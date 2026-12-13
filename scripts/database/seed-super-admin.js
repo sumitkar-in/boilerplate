@@ -14,7 +14,11 @@ const REPO_ROOT = path.join(__dirname, '../..');
 // invoked from the repo root (pnpm scripts) or from apps/api (pnpm --filter).
 require('dotenv').config({ path: path.join(REPO_ROOT, '.env') });
 const crypto = require('crypto');
-const bcrypt = require('bcrypt');
+const bcrypt = require(
+  require.resolve('bcrypt', {
+    paths: [__dirname, path.join(REPO_ROOT, 'apps/api/node_modules')],
+  }),
+);
 const { Client } = require('pg');
 const { parseArgs } = require('../generators/_lib/parse-args');
 

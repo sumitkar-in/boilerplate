@@ -19,8 +19,8 @@ overrides:
   "browserslist@<=4.28.6": ">=4.28.7"
   "minimatch@<11.0.10": ">=11.0.10"
   "glob@<=14.0.5": ">=14.0.6"
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     - GHSA-v3m3-f69x-jf25
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.2'
