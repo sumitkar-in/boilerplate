@@ -35,19 +35,51 @@ export type CompanyDraft = {
     : string;
 };
 
+const COMPANY_PROFILE_KEYS: (keyof CompanyProfile)[] = [
+  "companyCode",
+  "companyType",
+  "booksType",
+  "formationDate",
+  "isActive",
+  "branchAccounting",
+  "address",
+  "city",
+  "gstStateCode",
+  "pinCode",
+  "phone",
+  "email",
+  "panNumber",
+  "cinApplicable",
+  "cinNumber",
+  "tdsApplicable",
+  "tdsNumber",
+  "udyamRegistered",
+  "udyamNumber",
+  "startupIndiaRegistered",
+  "startupIndiaNumber",
+  "gstRegistered",
+  "gstNumber",
+  "gstRegistrationDate",
+];
+
 export const getCompany = () => apiFetch<CompanyProfile>("/org/company");
 export const saveCompany = (draft: CompanyDraft) =>
   apiFetch<CompanyProfile>("/org/company", {
     method: "PUT",
     body: Object.fromEntries(
-      Object.entries(draft).map(([k, v]) => [k, v === "" ? null : v]),
+      COMPANY_PROFILE_KEYS.map((k) => {
+        const v = draft[k];
+        if (typeof v !== "string") return [k, v];
+        const trimmed = v.trim();
+        return [k, trimmed === "" ? null : trimmed];
+      }),
     ),
   });
 
 export const toDraft = (p: CompanyProfile): CompanyDraft =>
   Object.fromEntries(
-    Object.entries(p).map(([k, v]) => [
-      k,
-      typeof v === "boolean" ? v : (v ?? ""),
-    ]),
+    COMPANY_PROFILE_KEYS.map((k) => {
+      const v = p[k];
+      return [k, typeof v === "boolean" ? v : (v ?? "")];
+    }),
   ) as CompanyDraft;

@@ -38,7 +38,7 @@ export class CompanyProfileService {
       branchAccounting: dto.branchAccounting ?? false,
       address: clean(dto.address),
       city: clean(dto.city),
-      gstStateCode: dto.gstStateCode ?? null,
+      gstStateCode: clean(dto.gstStateCode),
       pinCode: clean(dto.pinCode),
       phone: clean(dto.phone),
       email: clean(dto.email)?.toLowerCase() ?? null,

@@ -14,6 +14,10 @@ export function ContactFields({ draft, set, disabled }: FieldsProps) {
       type={type}
       value={draft[key]}
       maxLength={max}
+      placeholder={key === "gstStateCode" ? "29" : undefined}
+      inputMode={
+        key === "gstStateCode" || key === "pinCode" ? "numeric" : undefined
+      }
       disabled={disabled}
       onChange={(e) => set(key, e.target.value)}
     />
