@@ -4,16 +4,27 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-
 const ALL_MODULES = [
-  'bpql', 'calendar', 'departments', 'documents', 'employees', 'knowledge-bot',
-  'notes', 'notifications', 'tasks', 'visitors',
-  'crm', 'accounting', 'hrms', 'payroll',
+  'bpql',
+  'calendar',
+  'departments',
+  'documents',
+  'employees',
+  'knowledge-bot',
+  'notes',
+  'notifications',
+  'tasks',
+  'visitors',
+  'crm',
+  'accounting',
+  'people',
+  'payroll',
 ];
 // Business modules: other modules are reachable only through their index.ts
 // (public service/types) or domain events, never their internals. See docs/FOLDER-STRUCTURE.md.
-const BUSINESS_MODULES = ['crm', 'accounting', 'hrms', 'payroll'];
-const MONEY_NAMES = '/amount|price|total|tax|fee|balance|gross|net|salary|wage|cost/i';
+const BUSINESS_MODULES = ['crm', 'accounting', 'people', 'payroll'];
+const MONEY_NAMES =
+  '/amount|price|total|tax|fee|balance|gross|net|salary|wage|cost/i';
 
 export default tseslint.config(
   {
@@ -43,8 +54,11 @@ export default tseslint.config(
       // Generated module stubs (see scripts/generators/_templates/) take
       // TenantContext and similar params ahead of having a real query to use
       // them in yet — prefix with `_` once intentionally unused for now.
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      "prettier/prettier": ["error", { endOfLine: "auto" }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      'prettier/prettier': ['error', { endOfLine: 'auto' }],
     },
   },
   ...BUSINESS_MODULES.map((self) => ({
@@ -83,6 +97,23 @@ export default tseslint.config(
     },
   },
   {
+    // R-14: tunables belong in config, tenant settings or rule data, not inline. Warnings until R-1 to R-13 are
+    // done, then errors. 0, 1, -1 and 2 (halving, pairs) are allowed.
+    files: ['src/modules/**/domain/**/*.ts', 'src/modules/**/*.service.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-magic-numbers': [
+        'warn',
+        {
+          ignore: [0, 1, -1, 2],
+          ignoreArrayIndexes: true,
+          ignoreDefaultValues: true,
+          enforceConst: true,
+        },
+      ],
+    },
+  },
+  {
     // Rule M1: no `number` for money. Scoped to code that owns money, so existing
     // list envelopes (`total: number`) are untouched.
     files: [
@@ -93,14 +124,16 @@ export default tseslint.config(
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...['PropertyDefinition', 'TSPropertySignature', 'Identifier'].map((node) => ({
-          selector:
-            node === 'Identifier'
-              ? `Identifier[name=${MONEY_NAMES}] > TSTypeAnnotation TSNumberKeyword`
-              : `${node}[key.name=${MONEY_NAMES}] TSNumberKeyword`,
-          message:
-            'Money must be bigint minor units (see docs/architecture/MONEY.md M1), not number.',
-        })),
+        ...['PropertyDefinition', 'TSPropertySignature', 'Identifier'].map(
+          (node) => ({
+            selector:
+              node === 'Identifier'
+                ? `Identifier[name=${MONEY_NAMES}] > TSTypeAnnotation TSNumberKeyword`
+                : `${node}[key.name=${MONEY_NAMES}] TSNumberKeyword`,
+            message:
+              'Money must be bigint minor units (see docs/architecture/MONEY.md M1), not number.',
+          }),
+        ),
       ],
     },
   },

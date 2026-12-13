@@ -1,5 +1,9 @@
-import { CalendarAgenda, CalendarMonthGrid, type CalendarGridDay } from '@boilerplate/ui-common';
-import type { CalendarEvent } from '../api';
+import {
+  CalendarAgenda,
+  CalendarMonthGrid,
+  type CalendarGridDay,
+} from "@boilerplate/ui-common";
+import type { CalendarEvent } from "../api";
 import {
   DEFAULT_CALENDAR_DATE_SETTINGS,
   eventTouchesTenantDate,
@@ -9,7 +13,7 @@ import {
   getWeekdayLabels,
   toDateKey,
   type CalendarDateSettings,
-} from './calendarDates';
+} from "./calendarDates";
 
 export function CalendarMonthView({
   events,
@@ -27,11 +31,18 @@ export function CalendarMonthView({
   dateSettings?: CalendarDateSettings;
 }) {
   const days = buildCalendarDays(month, events, dateSettings);
-  const weekdayLabels = getWeekdayLabels(dateSettings.weekStartsOn, dateSettings.locale);
+  const weekdayLabels = getWeekdayLabels(
+    dateSettings.weekStartsOn,
+    dateSettings.locale,
+  );
   const selectedKey = toDateKey(selectedDate);
   const selectedEvents = events
-    .filter((event) => eventTouchesTenantDate(event, selectedDate, dateSettings))
-    .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+    .filter((event) =>
+      eventTouchesTenantDate(event, selectedDate, dateSettings),
+    )
+    .sort(
+      (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime(),
+    );
 
   function shiftMonth(delta: number) {
     onMonthChange(new Date(month.getFullYear(), month.getMonth() + delta, 1));
@@ -41,7 +52,10 @@ export function CalendarMonthView({
     <section className="calendar-shell" aria-label="Calendar month view">
       <div className="calendar-layout">
         <CalendarMonthGrid
-          monthLabel={formatFloatingDate(month, dateSettings, { month: 'long', year: 'numeric' })}
+          monthLabel={formatFloatingDate(month, dateSettings, {
+            month: "long",
+            year: "numeric",
+          })}
           weekdayLabels={weekdayLabels}
           days={days}
           selectedKey={selectedKey}
@@ -51,8 +65,13 @@ export function CalendarMonthView({
           onNextMonth={() => shiftMonth(1)}
         />
         <CalendarAgenda
-          weekdayLabel={formatFloatingDate(selectedDate, dateSettings, { weekday: 'short' })}
-          dateLabel={formatFloatingDate(selectedDate, dateSettings, { month: 'short', day: 'numeric' })}
+          weekdayLabel={formatFloatingDate(selectedDate, dateSettings, {
+            weekday: "short",
+          })}
+          dateLabel={formatFloatingDate(selectedDate, dateSettings, {
+            month: "short",
+            day: "numeric",
+          })}
           events={selectedEvents.map((event) => ({
             id: event.id,
             title: event.title,
@@ -68,7 +87,11 @@ export function CalendarMonthView({
   );
 }
 
-function buildCalendarDays(month: Date, events: CalendarEvent[], dateSettings: CalendarDateSettings): CalendarGridDay[] {
+function buildCalendarDays(
+  month: Date,
+  events: CalendarEvent[],
+  dateSettings: CalendarDateSettings,
+): CalendarGridDay[] {
   const { from } = getMonthRange(month, dateSettings.weekStartsOn);
   const todayKey = toDateKey(new Date());
 
@@ -84,7 +107,10 @@ function buildCalendarDays(month: Date, events: CalendarEvent[], dateSettings: C
       isToday: key === todayKey,
       events: events
         .filter((event) => eventTouchesTenantDate(event, date, dateSettings))
-        .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
+        .sort(
+          (a, b) =>
+            new Date(a.startAt).getTime() - new Date(b.startAt).getTime(),
+        )
         .map((event) => ({
           id: event.id,
           title: event.title,
@@ -96,7 +122,10 @@ function buildCalendarDays(month: Date, events: CalendarEvent[], dateSettings: C
   });
 }
 
-function formatEventTime(event: CalendarEvent, dateSettings: CalendarDateSettings) {
-  if (event.allDay) return 'All day';
+function formatEventTime(
+  event: CalendarEvent,
+  dateSettings: CalendarDateSettings,
+) {
+  if (event.allDay) return "All day";
   return `${formatTenantTime(event.startAt, dateSettings)} - ${formatTenantTime(event.endAt, dateSettings)}`;
 }

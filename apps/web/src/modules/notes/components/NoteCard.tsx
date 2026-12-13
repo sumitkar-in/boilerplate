@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
-import { NoteCard as UiNoteCard } from '@boilerplate/ui-common';
-import type { Note } from '../api';
-import { NOTE_COLORS, type NotePatch } from './types';
+import { useTranslation } from "react-i18next";
+import { NoteCard as UiNoteCard } from "@boilerplate/ui-common";
+import type { Note } from "../api";
+import { NOTE_COLORS, type NotePatch } from "./types";
 
 export function NoteCard({
   note,
@@ -26,24 +26,26 @@ export function NoteCard({
       note={note}
       colors={NOTE_COLORS}
       labels={{
-        pin: t('notes.pin'),
-        unpin: t('notes.unpin'),
-        removeLabel: t('notes.removeLabel'),
-        labelPlaceholder: t('notes.labelPlaceholder'),
-        addLabel: t('notes.addLabel'),
-        edit: t('notes.edit'),
-        color: t('notes.color'),
-        labels: t('notes.labels'),
-        reminder: t('notes.reminder'),
-        copy: t('notes.copy'),
-        duplicate: t('notes.duplicate'),
-        restore: t('notes.restore'),
-        deleteForever: t('notes.deleteForever'),
-        archive: t('notes.archive'),
-        unarchive: t('notes.unarchive'),
-        trash: t('notes.trash'),
+        pin: t("notes.pin"),
+        unpin: t("notes.unpin"),
+        removeLabel: t("notes.removeLabel"),
+        labelPlaceholder: t("notes.labelPlaceholder"),
+        addLabel: t("notes.addLabel"),
+        edit: t("notes.edit"),
+        color: t("notes.color"),
+        labels: t("notes.labels"),
+        reminder: t("notes.reminder"),
+        copy: t("notes.copy"),
+        duplicate: t("notes.duplicate"),
+        restore: t("notes.restore"),
+        deleteForever: t("notes.deleteForever"),
+        archive: t("notes.archive"),
+        unarchive: t("notes.unarchive"),
+        trash: t("notes.trash"),
       }}
-      onPatchNote={(patch) => onPatchNote(note.id, { ...patch, color: patch.color ?? undefined })}
+      onPatchNote={(patch) =>
+        onPatchNote(note.id, { ...patch, color: patch.color ?? undefined })
+      }
       onEdit={() => onEdit(note)}
       onTrash={() => onTrash(note.id)}
       onDelete={() => onDelete(note.id)}

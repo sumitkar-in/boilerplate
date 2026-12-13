@@ -1,5 +1,5 @@
-import { buildQueryString } from '@boilerplate/ui-common';
-import { apiFetch } from '../../../core/api-client';
+import { buildQueryString } from "@boilerplate/ui-common";
+import { apiFetch } from "../../../core/api-client";
 
 export type Visitor = {
   id: string;
@@ -24,7 +24,7 @@ export type VisitorListParams = {
   search?: string;
   filters?: string;
   sortBy?: string;
-  sortDir?: 'asc' | 'desc';
+  sortDir?: "asc" | "desc";
   limit?: number;
   offset?: number;
 };
@@ -36,18 +36,23 @@ export type VisitorListResult = {
   offset: number;
 };
 
-export function listVisitors(params: VisitorListParams = {}): Promise<VisitorListResult> {
+export function listVisitors(
+  params: VisitorListParams = {},
+): Promise<VisitorListResult> {
   return apiFetch<VisitorListResult>(`/visitors${buildQueryString(params)}`);
 }
 
 export function createVisitor(input: VisitorInput): Promise<Visitor> {
-  return apiFetch<Visitor>('/visitors', { method: 'POST', body: input });
+  return apiFetch<Visitor>("/visitors", { method: "POST", body: input });
 }
 
-export function updateVisitor(id: string, input: Partial<VisitorInput>): Promise<Visitor> {
-  return apiFetch<Visitor>(`/visitors/${id}`, { method: 'PATCH', body: input });
+export function updateVisitor(
+  id: string,
+  input: Partial<VisitorInput>,
+): Promise<Visitor> {
+  return apiFetch<Visitor>(`/visitors/${id}`, { method: "PATCH", body: input });
 }
 
 export function deleteVisitor(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/visitors/${id}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/visitors/${id}`, { method: "DELETE" });
 }

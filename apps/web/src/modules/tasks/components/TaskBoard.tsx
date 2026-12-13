@@ -1,9 +1,9 @@
-import { Plus } from 'lucide-react';
-import { DndContext, useDroppable, type DragEndEvent } from '@dnd-kit/core';
-import type { Employee } from '../../employees/api';
-import type { Task, TaskInput, TaskStatus } from '../api';
-import { STATUSES } from './taskOptions';
-import { TaskCard } from './TaskCard';
+import { Plus } from "lucide-react";
+import { DndContext, useDroppable, type DragEndEvent } from "@dnd-kit/core";
+import type { Employee } from "../../employees/api";
+import type { Task, TaskInput, TaskStatus } from "../api";
+import { STATUSES } from "./taskOptions";
+import { TaskCard } from "./TaskCard";
 
 function TaskColumn(props: {
   status: TaskStatus;
@@ -18,12 +18,14 @@ function TaskColumn(props: {
   return (
     <section
       ref={setNodeRef}
-      className={`tasks-column ${isOver ? 'tasks-column--over' : ''}`}
+      className={`tasks-column ${isOver ? "tasks-column--over" : ""}`}
     >
       <div className="tasks-column__header">
         <strong>{props.label}</strong>
         <span>{props.tasks.length}</span>
-        <button type="button" onClick={() => props.onCreate(props.status)}><Plus size={14} /></button>
+        <button type="button" onClick={() => props.onCreate(props.status)}>
+          <Plus size={14} />
+        </button>
       </div>
       <div className="tasks-column__body">
         {props.tasks.map((task) => (
@@ -55,7 +57,9 @@ export function TaskBoard({
 }) {
   function handleDragEnd(event: DragEndEvent) {
     const task = tasks.find((item) => item.id === String(event.active.id));
-    const nextStatus = event.over?.id ? String(event.over.id) as TaskStatus : null;
+    const nextStatus = event.over?.id
+      ? (String(event.over.id) as TaskStatus)
+      : null;
     if (!task || !nextStatus || task.status === nextStatus) return;
     if (!STATUSES.some((status) => status.key === nextStatus)) return;
     onMove(task, { status: nextStatus });

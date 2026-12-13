@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Check, Edit2, Trash2, X } from 'lucide-react';
-import { Button, Switch } from '@boilerplate/ui-common';
-import type { EmployeeCustomField } from '../api';
-import type { EmployeeColumn } from './useEmployeeColumns';
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Edit2, Trash2, X } from "lucide-react";
+import { Button, Switch } from "@boilerplate/ui-common";
+import type { EmployeeCustomField } from "../api";
+import type { EmployeeColumn } from "./useEmployeeColumns";
 
 type ColumnManagerRowProps = {
   column: EmployeeColumn;
@@ -15,7 +15,14 @@ type ColumnManagerRowProps = {
   onRemove: (id: string) => void;
 };
 
-export function ColumnManagerRow({ column, field, visible, onToggle, onRename, onRemove }: ColumnManagerRowProps) {
+export function ColumnManagerRow({
+  column,
+  field,
+  visible,
+  onToggle,
+  onRename,
+  onRemove,
+}: ColumnManagerRowProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -35,8 +42,10 @@ export function ColumnManagerRow({ column, field, visible, onToggle, onRename, o
   }
 
   const typeBadge = field
-    ? t(`employees.type${field.type.charAt(0).toUpperCase()}${field.type.slice(1)}`)
-    : t('employees.builtinBadge');
+    ? t(
+        `employees.type${field.type.charAt(0).toUpperCase()}${field.type.slice(1)}`,
+      )
+    : t("employees.builtinBadge");
 
   return (
     <div className="ecm-row">
@@ -44,7 +53,7 @@ export function ColumnManagerRow({ column, field, visible, onToggle, onRename, o
         checked={visible}
         onChange={() => onToggle()}
         ariaLabel={column.title}
-        title={visible ? t('employees.hideColumn') : t('employees.showColumn')}
+        title={visible ? t("employees.hideColumn") : t("employees.showColumn")}
       />
 
       {draft !== null && field ? (
@@ -55,28 +64,52 @@ export function ColumnManagerRow({ column, field, visible, onToggle, onRename, o
             disabled={isSaving}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') void commitRename();
-              if (event.key === 'Escape') setDraft(null);
+              if (event.key === "Enter") void commitRename();
+              if (event.key === "Escape") setDraft(null);
             }}
-            aria-label={t('employees.renameField')}
+            aria-label={t("employees.renameField")}
           />
-          <Button variant="ghost" size="sm" onClick={() => void commitRename()} disabled={isSaving} title={t('employees.save')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void commitRename()}
+            disabled={isSaving}
+            title={t("employees.save")}
+          >
             <Check size={14} />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={isSaving} title={t('employees.cancel')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setDraft(null)}
+            disabled={isSaving}
+            title={t("employees.cancel")}
+          >
             <X size={14} />
           </Button>
         </div>
       ) : (
         <>
           <span className="ecm-row__title">{column.title}</span>
-          <span className={`ecm-badge${field ? ' ecm-badge--custom' : ''}`}>{typeBadge}</span>
+          <span className={`ecm-badge${field ? " ecm-badge--custom" : ""}`}>
+            {typeBadge}
+          </span>
           {field && (
             <div className="ecm-row__actions">
-              <Button variant="ghost" size="sm" onClick={() => setDraft(field.label)} title={t('employees.renameField')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDraft(field.label)}
+                title={t("employees.renameField")}
+              >
                 <Edit2 size={14} />
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => onRemove(field.id)} title={t('employees.removeColumn')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onRemove(field.id)}
+                title={t("employees.removeColumn")}
+              >
                 <Trash2 size={14} />
               </Button>
             </div>

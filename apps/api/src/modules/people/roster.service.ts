@@ -1,0 +1,100 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, inArray } from 'drizzle-orm';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { activeDays, statusFor } from './domain/hr';
+import {
+  hrIdentifier,
+  hrPayrollStatus,
+  hrProfile,
+  hrStint,
+} from './entities/hr';
+
+export interface RosterEntry {
+  employeeId: string;
+  employeeCode: string;
+  /** Days of the month inside an employment stint. */
+  activeDays: number;
+  daysInMonth: number;
+  /** First day of the earliest stint, for service-length rules such as gratuity. */
+  firstJoinedOn: string;
+}
+
+/** Who is paid in a month and for how many days. Payroll reads this through the People index, never the tables. */
+@Injectable()
+export class RosterService {
+  constructor(private readonly tenantDb: TenantDbService) {}
+
+  /** `month` is `YYYY-MM`. Employees on the payroll that month with at least one active day. */
+  async forMonth(tenant: TenantContext, month: string): Promise<RosterEntry[]> {
+    const from = `${month}-01`;
+    const [y, m] = month.split('-').map(Number);
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const to = `${month}-${String(daysInMonth).padStart(2, '0')}`;
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const statuses = await db.select().from(hrPayrollStatus);
+      const byEmployee = new Map<string, typeof statuses>();
+      for (const s of statuses)
+        byEmployee.set(s.employeeId, [
+          ...(byEmployee.get(s.employeeId) ?? []),
+          s,
+        ]);
+      const paid = [...byEmployee]
+        .filter(([, rows]) => statusFor(rows, month)?.status === 'payroll')
+        .map(([id]) => id);
+      if (!paid.length) return [];
+      const [stints, profiles] = await Promise.all([
+        db
+          .select()
+          .from(hrStint)
+          .where(inArray(hrStint.employeeId, paid))
+          .orderBy(asc(hrStint.joinedOn)),
+        db.select().from(hrProfile).where(inArray(hrProfile.employeeId, paid)),
+      ]);
+      const code = new Map(profiles.map((p) => [p.employeeId, p.employeeCode]));
+      return paid
+        .map((employeeId) => {
+          const own = stints.filter((s) => s.employeeId === employeeId);
+          return {
+            employeeId,
+            employeeCode: code.get(employeeId) ?? '',
+            activeDays: activeDays(own, from, to),
+            daysInMonth,
+            firstJoinedOn: own[0]?.joinedOn ?? from,
+          };
+        })
+        .filter((r) => r.activeDays > 0)
+        .sort((a, b) => a.employeeCode.localeCompare(b.employeeCode));
+    });
+  }
+
+  /**
+   * Unmasked bank account and bank code, for building a payment file. Callers must be allowed to export pay data;
+   * the values never go in a log or a list response.
+   */
+  async bankDetails(
+    tenant: TenantContext,
+    employeeIds: string[],
+  ): Promise<Map<string, { account?: string; code?: string }>> {
+    const out = new Map<string, { account?: string; code?: string }>();
+    if (!employeeIds.length) return out;
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrIdentifier)
+        .where(
+          and(
+            inArray(hrIdentifier.employeeId, employeeIds),
+            inArray(hrIdentifier.kind, ['bank_account', 'bank_code']),
+          ),
+        ),
+    );
+    for (const r of rows) {
+      const cur = out.get(r.employeeId) ?? {};
+      if (r.kind === 'bank_account') cur.account = r.value;
+      else cur.code = r.value;
+      out.set(r.employeeId, cur);
+    }
+    return out;
+  }
+}

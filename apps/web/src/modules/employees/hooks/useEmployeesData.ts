@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useFeatureFlag, useServerTable, useToast } from '@boilerplate/ui-common';
-import { listDepartments, type Department } from '../../departments/api';
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  useFeatureFlag,
+  useServerTable,
+  useToast,
+} from "@boilerplate/ui-common";
+import { listDepartments, type Department } from "../../departments/api";
 import {
   createCustomField,
   createEmployee,
@@ -15,7 +19,7 @@ import {
   type EmployeeCustomField,
   type EmployeeCustomFieldInput,
   type EmployeeInput,
-} from '../api';
+} from "../api";
 
 // Dropdown data (departments) isn't paginated — fetch one generous page.
 const DROPDOWN_LIMIT = 500;
@@ -23,17 +27,22 @@ const DROPDOWN_LIMIT = 500;
 export function useEmployeesData() {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const departmentsEnabled = useFeatureFlag('departments');
+  const departmentsEnabled = useFeatureFlag("departments");
 
   const [rows, setRows] = useState<Employee[] | null>(null);
   const [total, setTotal] = useState(0);
   const table = useServerTable();
-  const [departmentFilter, setDepartmentFilterValue] = useState('');
+  const [departmentFilter, setDepartmentFilterValue] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
   const [customFields, setCustomFields] = useState<EmployeeCustomField[]>([]);
   const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
 
-  const { query: tableQuery, page: tablePage, pageSize: tablePageSize, setPage: setTablePage } = table;
+  const {
+    query: tableQuery,
+    page: tablePage,
+    pageSize: tablePageSize,
+    setPage: setTablePage,
+  } = table;
 
   const load = useCallback(async () => {
     try {
@@ -49,9 +58,20 @@ export function useEmployeesData() {
       setRows(result.rows);
       setTotal(result.total);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.loadFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.loadFailed"),
+        "error",
+      );
     }
-  }, [departmentFilter, showToast, t, tableQuery, tablePage, tablePageSize, setTablePage]);
+  }, [
+    departmentFilter,
+    showToast,
+    t,
+    tableQuery,
+    tablePage,
+    tablePageSize,
+    setTablePage,
+  ]);
 
   // Debounced so typing in the global search doesn't fire a request per key.
   useEffect(() => {
@@ -60,10 +80,13 @@ export function useEmployeesData() {
   }, [load]);
 
   // Narrowing criteria restart pagination from the first page.
-  const changeDepartmentFilter = useCallback((value: string) => {
-    setDepartmentFilterValue(value);
-    setTablePage(0);
-  }, [setTablePage]);
+  const changeDepartmentFilter = useCallback(
+    (value: string) => {
+      setDepartmentFilterValue(value);
+      setTablePage(0);
+    },
+    [setTablePage],
+  );
 
   useEffect(() => {
     if (!departmentsEnabled) return;
@@ -75,7 +98,10 @@ export function useEmployeesData() {
 
   useEffect(() => {
     listCustomFields().then(setCustomFields, (err: unknown) => {
-      showToast(err instanceof Error ? err.message : t('employees.loadFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.loadFailed"),
+        "error",
+      );
     });
   }, [showToast, t]);
 
@@ -86,15 +112,21 @@ export function useEmployeesData() {
     );
   }, []);
 
-  async function saveEmployee(editingId: string | null, input: EmployeeInput): Promise<boolean> {
+  async function saveEmployee(
+    editingId: string | null,
+    input: EmployeeInput,
+  ): Promise<boolean> {
     try {
       if (editingId) await updateEmployee(editingId, input);
       else await createEmployee(input);
-      showToast(t('employees.saveSuccess'), 'success');
+      showToast(t("employees.saveSuccess"), "success");
       await load();
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.saveFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.saveFailed"),
+        "error",
+      );
       return false;
     }
   }
@@ -102,11 +134,14 @@ export function useEmployeesData() {
   async function removeEmployee(id: string): Promise<boolean> {
     try {
       await deleteEmployee(id);
-      showToast(t('employees.deleteSuccess'), 'success');
+      showToast(t("employees.deleteSuccess"), "success");
       await load();
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.deleteFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.deleteFailed"),
+        "error",
+      );
       return false;
     }
   }
@@ -114,45 +149,67 @@ export function useEmployeesData() {
   async function saveCell(row: Employee, columnKey: string, value: string) {
     const nextValue = value.trim();
     let patch: Partial<EmployeeInput>;
-    if (columnKey === 'department') {
+    if (columnKey === "department") {
       patch = { departmentId: nextValue || null };
-    } else if (columnKey === 'manager') {
+    } else if (columnKey === "manager") {
       patch = { managerId: nextValue || null };
-    } else if (columnKey.startsWith('custom:')) {
-      patch = { customFields: { [columnKey.slice('custom:'.length)]: nextValue } };
+    } else if (columnKey.startsWith("custom:")) {
+      patch = {
+        customFields: { [columnKey.slice("custom:".length)]: nextValue },
+      };
     } else {
       if (!nextValue) {
-        showToast(t('employees.validationRequired'), 'error');
+        showToast(t("employees.validationRequired"), "error");
         return;
       }
       patch = { [columnKey]: nextValue };
     }
     try {
       const updated = await updateEmployee(row.id, patch);
-      setRows((current) => current?.map((item) => (item.id === row.id ? updated : item)) ?? current);
+      setRows(
+        (current) =>
+          current?.map((item) => (item.id === row.id ? updated : item)) ??
+          current,
+      );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.saveFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.saveFailed"),
+        "error",
+      );
     }
   }
 
-  async function addCustomField(input: EmployeeCustomFieldInput): Promise<EmployeeCustomField | null> {
+  async function addCustomField(
+    input: EmployeeCustomFieldInput,
+  ): Promise<EmployeeCustomField | null> {
     try {
       const field = await createCustomField(input);
       setCustomFields((current) => [...current, field]);
       return field;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.fieldSaveFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.fieldSaveFailed"),
+        "error",
+      );
       return null;
     }
   }
 
-  async function renameCustomField(id: string, label: string): Promise<boolean> {
+  async function renameCustomField(
+    id: string,
+    label: string,
+  ): Promise<boolean> {
     try {
       const field = await updateCustomField(id, { label });
-      setCustomFields((current) => current.map((entry) => (entry.id === id ? field : entry)));
+      setCustomFields((current) =>
+        current.map((entry) => (entry.id === id ? field : entry)),
+      );
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.fieldSaveFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.fieldSaveFailed"),
+        "error",
+      );
       return false;
     }
   }
@@ -163,7 +220,10 @@ export function useEmployeesData() {
       setCustomFields((current) => current.filter((field) => field.id !== id));
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.fieldDeleteFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.fieldDeleteFailed"),
+        "error",
+      );
     }
   }
 

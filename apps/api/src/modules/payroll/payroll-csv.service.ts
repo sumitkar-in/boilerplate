@@ -1,0 +1,72 @@
+import { InjectQueue } from '@nestjs/bullmq';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Queue } from 'bullmq';
+import { StorageService } from '../../core/storage/storage.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import {
+  PAYROLL_CSV_QUEUE,
+  type PaymentFileJobData,
+  type PaymentFileResult,
+} from './jobs/payroll-csv.types';
+import { RunsService } from './runs.service';
+
+const JOB_RETENTION = { age: 24 * 60 * 60 };
+
+/** Producer side of the payment-file pipeline: the worker builds the file; the API only queues, reports and serves it. */
+@Injectable()
+export class PayrollCsvService {
+  constructor(
+    @InjectQueue(PAYROLL_CSV_QUEUE)
+    private readonly queue: Queue<PaymentFileJobData>,
+    private readonly storage: StorageService,
+    private readonly runs: RunsService,
+  ) {}
+
+  /** Checks the run can be paid first, so a missing bank account fails here, not in a background job nobody watches. */
+  async enqueue(tenant: TenantContext, runId: string) {
+    await this.runs.paymentRows(tenant, runId);
+    const job = await this.queue.add(
+      'payment-file',
+      {
+        tenant: {
+          tenantId: tenant.tenantId,
+          tenantSlug: tenant.tenantSlug,
+          schemaName: tenant.schemaName,
+        },
+        runId,
+      },
+      { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
+    );
+    return { jobId: String(job.id) };
+  }
+
+  private async owned(tenant: TenantContext, jobId: string) {
+    const job = await this.queue.getJob(jobId);
+    if (!job || job.data.tenant.tenantId !== tenant.tenantId)
+      throw new NotFoundException('Job not found');
+    return job;
+  }
+
+  async status(tenant: TenantContext, jobId: string) {
+    const job = await this.owned(tenant, jobId);
+    return {
+      jobId: String(job.id),
+      state: await job.getState(),
+      result: (job.returnvalue as unknown) ?? null,
+      error: job.failedReason ?? null,
+    };
+  }
+
+  async download(tenant: TenantContext, jobId: string) {
+    const job = await this.owned(tenant, jobId);
+    if ((await job.getState()) !== 'completed')
+      throw new BadRequestException('The file is not ready yet');
+    const result = job.returnvalue as PaymentFileResult;
+    const { buffer } = await this.storage.getFileBuffer(result.key);
+    return { buffer, fileName: result.fileName };
+  }
+}

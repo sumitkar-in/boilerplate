@@ -1,5 +1,5 @@
-import type { RouteObject } from 'react-router-dom';
-import type { ModuleConfig } from '@boilerplate/contracts';
+import type { RouteObject } from "react-router-dom";
+import type { ModuleConfig } from "@boilerplate/contracts";
 
 export type { ModuleConfig };
 
@@ -18,22 +18,38 @@ export type FeatureModule = {
 // import() for it. See: skills/frontend-module/SKILL.md
 const featureModules: FeatureModule[] = [
   // new modules are appended below this line — see scripts/generators/generate-frontend-module.js
-  { key: 'retail', load: () => import('../modules/retail/routes') },
-  { key: 'assets', load: () => import('../modules/assets/routes') },
-  { key: 'inventory', load: () => import('../modules/inventory/routes') },
-  { key: 'accounting', load: () => import('../modules/accounting/routes') },
-  { key: 'crm', load: () => import('../modules/crm/routes') },
-  { key: 'visitors', load: () => import('../modules/visitors/routes') },
-  { key: 'calendar', load: () => import('../modules/calendar/routes') },
-  { key: 'departments', load: () => import('../modules/departments/routes') },
-  { key: 'employees', load: () => import('../modules/employees/routes') },
-  { key: 'notes', load: () => import('../modules/notes/routes') },
-  { key: 'tasks', load: () => import('../modules/tasks/routes') },
-  { key: 'documents', load: () => import('../modules/documents/routes') },
-  { key: 'bpql', load: () => import('../modules/bpql/routes') },
-  { key: 'knowledge-bot', load: () => import('../modules/knowledge-bot/routes') },
+  { key: 'payroll', load: () => import('../modules/payroll/routes') },
+  { key: "people", load: () => import("../modules/people/routes") },
+  { key: "loans", load: () => import("../modules/loans/routes") },
+  { key: "retail", load: () => import("../modules/retail/routes") },
+  { key: "assets", load: () => import("../modules/assets/routes") },
+  { key: "inventory", load: () => import("../modules/inventory/routes") },
+  { key: "accounting", load: () => import("../modules/accounting/routes") },
+  { key: "crm", load: () => import("../modules/crm/routes") },
+  { key: "visitors", load: () => import("../modules/visitors/routes") },
+  { key: "calendar", load: () => import("../modules/calendar/routes") },
+  { key: "departments", load: () => import("../modules/departments/routes") },
+  { key: "employees", load: () => import("../modules/employees/routes") },
+  { key: "notes", load: () => import("../modules/notes/routes") },
+  { key: "tasks", load: () => import("../modules/tasks/routes") },
+  { key: "documents", load: () => import("../modules/documents/routes") },
+  { key: "bpql", load: () => import("../modules/bpql/routes") },
+  {
+    key: "knowledge-bot",
+    load: () => import("../modules/knowledge-bot/routes"),
+  },
 ];
 
-export function getEnabledModules(enabledFeatureKeys: Set<string>): FeatureModule[] {
-  return featureModules.filter((m) => enabledFeatureKeys.has(m.key));
+/** With People on, its Employees and Departments tabs replace the standalone entries, so each appears once. */
+const FOLDED_INTO_People = new Set(["employees", "departments"]);
+
+export function getEnabledModules(
+  enabledFeatureKeys: Set<string>,
+): FeatureModule[] {
+  const folded = enabledFeatureKeys.has("people");
+  return featureModules.filter(
+    (m) =>
+      enabledFeatureKeys.has(m.key) &&
+      !(folded && FOLDED_INTO_People.has(m.key)),
+  );
 }

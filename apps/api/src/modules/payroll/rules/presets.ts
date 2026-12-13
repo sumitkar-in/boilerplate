@@ -1,0 +1,176 @@
+/**
+ * India planning defaults, installed once per tenant as dated rule data. Every row is `verified: false` until an
+ * adviser signs it off; a tenant replaces a rule by inserting a newer row with a later effective date. Amounts are
+ * minor units of the tenant's base currency (paise); rates are basis points.
+ */
+export const PACK = 'india';
+export const PRESET_EFFECTIVE_FROM = '2000-01-01';
+
+export interface PfRule {
+  employeeBp: number;
+  employerBp: number;
+  wageCeilingMinor: string;
+  /** Pay on the actual wage above the ceiling when true. */
+  contributeOnActual: boolean;
+}
+export interface EsiRule {
+  /** Eligible when gross is at or below this. */
+  grossCeilingMinor: string;
+  employeeBp: number;
+  employerBp: number;
+}
+export interface Slab {
+  fromMinor: string;
+  toMinor: string | null;
+  /** Flat amount (professional tax) or rate in basis points (income tax). */
+  amountMinor?: string;
+  rateBp?: number;
+}
+export interface LwfRule {
+  employeeMinor: string;
+  employerMinor: string;
+  /** Calendar months (1 to 12) in which it is collected. */
+  months: number[];
+}
+export interface BonusRule {
+  eligibilityCeilingMinor: string;
+  calcCeilingMinor: string;
+  rateBp: number;
+}
+export interface GratuityRule {
+  numerator: number;
+  denominator: number;
+  minYears: number;
+  capMinor: string;
+}
+export interface TdsRegime {
+  slabs: Slab[];
+  standardDeductionMinor: string;
+  rebateLimitMinor: string;
+  rebateMaxMinor: string;
+  cessBp: number;
+  surcharge: Array<{ aboveMinor: string; rateBp: number }>;
+}
+export interface TdsRule {
+  regimes: Record<'new' | 'old', TdsRegime>;
+}
+
+const LAKH = 10_000_000n; // 1,00,000 rupees in paise
+const L = (n: bigint) => (n * LAKH).toString();
+
+export const RULE_PRESETS: Array<{
+  key: string;
+  value: unknown;
+  source: string;
+}> = [
+  {
+    key: 'pf',
+    value: {
+      employeeBp: 1200,
+      employerBp: 1200,
+      wageCeilingMinor: '1500000',
+      contributeOnActual: false,
+    } satisfies PfRule,
+    source: 'planning default: provident fund',
+  },
+  {
+    key: 'esi',
+    value: {
+      grossCeilingMinor: '2100000',
+      employeeBp: 75,
+      employerBp: 325,
+    } satisfies EsiRule,
+    source: 'planning default: employee state insurance',
+  },
+  {
+    // West Bengal professional tax on monthly gross. `from` is inclusive and `to` exclusive, so "up to 10,000" ends at
+    // 10,000.01. Other states are added as `pt.<STATE>` rows by the tenant.
+    key: 'pt.WB',
+    value: [
+      { fromMinor: '0', toMinor: '1000001', amountMinor: '0' },
+      { fromMinor: '1000001', toMinor: '1500001', amountMinor: '11000' },
+      { fromMinor: '1500001', toMinor: '2500001', amountMinor: '13000' },
+      { fromMinor: '2500001', toMinor: '4000001', amountMinor: '15000' },
+      { fromMinor: '4000001', toMinor: null, amountMinor: '20000' },
+    ] satisfies Slab[],
+    source:
+      'planning default: West Bengal professional tax slabs (verify against the current state schedule)',
+  },
+  {
+    key: 'lwf',
+    value: {
+      employeeMinor: '2000',
+      employerMinor: '4000',
+      months: [6, 12],
+    } satisfies LwfRule,
+    source: 'planning default: labour welfare fund (state specific)',
+  },
+  {
+    key: 'bonus',
+    value: {
+      eligibilityCeilingMinor: '2100000',
+      calcCeilingMinor: '700000',
+      rateBp: 833,
+    } satisfies BonusRule,
+    source: 'planning default: statutory bonus',
+  },
+  {
+    key: 'gratuity',
+    value: {
+      numerator: 15,
+      denominator: 26,
+      minYears: 5,
+      capMinor: '200000000',
+    } satisfies GratuityRule,
+    source: 'planning default: gratuity',
+  },
+  {
+    key: 'tds',
+    value: {
+      regimes: {
+        new: {
+          slabs: [
+            { fromMinor: '0', toMinor: L(4n), rateBp: 0 },
+            { fromMinor: L(4n), toMinor: L(8n), rateBp: 500 },
+            { fromMinor: L(8n), toMinor: L(12n), rateBp: 1000 },
+            { fromMinor: L(12n), toMinor: L(16n), rateBp: 1500 },
+            { fromMinor: L(16n), toMinor: L(20n), rateBp: 2000 },
+            { fromMinor: L(20n), toMinor: L(24n), rateBp: 2500 },
+            { fromMinor: L(24n), toMinor: null, rateBp: 3000 },
+          ],
+          standardDeductionMinor: '7500000',
+          rebateLimitMinor: L(12n),
+          rebateMaxMinor: '6000000',
+          cessBp: 400,
+          surcharge: [
+            { aboveMinor: L(50n), rateBp: 1000 },
+            { aboveMinor: L(100n), rateBp: 1500 },
+            { aboveMinor: L(200n), rateBp: 2500 },
+          ],
+        },
+        old: {
+          slabs: [
+            { fromMinor: '0', toMinor: '25000000', rateBp: 0 },
+            { fromMinor: '25000000', toMinor: L(5n), rateBp: 500 },
+            { fromMinor: L(5n), toMinor: L(10n), rateBp: 2000 },
+            { fromMinor: L(10n), toMinor: null, rateBp: 3000 },
+          ],
+          standardDeductionMinor: '5000000',
+          rebateLimitMinor: L(5n),
+          rebateMaxMinor: '1250000',
+          cessBp: 400,
+          surcharge: [
+            { aboveMinor: L(50n), rateBp: 1000 },
+            { aboveMinor: L(100n), rateBp: 1500 },
+            { aboveMinor: L(200n), rateBp: 2500 },
+          ],
+        },
+      },
+    } satisfies TdsRule,
+    source:
+      'planning default: income tax, new and old regime (verify before use)',
+  },
+];
+
+/** The rule key for professional tax in a state, for example `pt.WB`. */
+export const ptKey = (state: string): string => `pt.${state.toUpperCase()}`;

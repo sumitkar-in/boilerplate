@@ -1,5 +1,5 @@
-import { SchemaFormModal, type SchemaFieldSpec } from '@boilerplate/ui-common';
-import type { Visitor, VisitorInput } from '../api';
+import { SchemaFormModal, type SchemaFieldSpec } from "@boilerplate/ui-common";
+import type { Visitor, VisitorInput } from "../api";
 
 type VisitorFormModalProps = {
   isOpen: boolean;
@@ -16,10 +16,15 @@ function getDefaultEntryTime(): string {
 }
 
 const FIELDS: SchemaFieldSpec[] = [
-  { key: 'name', label: 'Name', required: true },
-  { key: 'phone', label: 'Phone', required: true },
-  { key: 'email', label: 'Email', type: 'email', required: true },
-  { key: 'entryTime', label: 'Entry Time', type: 'datetime-local', required: true },
+  { key: "name", label: "Name", required: true },
+  { key: "phone", label: "Phone", required: true },
+  { key: "email", label: "Email", type: "email", required: true },
+  {
+    key: "entryTime",
+    label: "Entry Time",
+    type: "datetime-local",
+    required: true,
+  },
 ];
 
 export function VisitorFormModal({
@@ -31,9 +36,9 @@ export function VisitorFormModal({
 }: VisitorFormModalProps) {
   const initial = isOpen
     ? {
-        name: visitor?.name ?? '',
-        phone: visitor?.phone ?? '',
-        email: visitor?.email ?? '',
+        name: visitor?.name ?? "",
+        phone: visitor?.phone ?? "",
+        email: visitor?.email ?? "",
         entryTime: visitor?.entryTime
           ? new Date(visitor.entryTime).toISOString().slice(0, 16)
           : getDefaultEntryTime(),
@@ -43,17 +48,17 @@ export function VisitorFormModal({
   return (
     <SchemaFormModal
       isOpen={isOpen}
-      title={visitor ? 'Edit Visitor' : 'Create Visitor'}
+      title={visitor ? "Edit Visitor" : "Create Visitor"}
       fields={FIELDS}
       initial={initial}
       isSubmitting={isSubmitting}
-      saveLabel={isSubmitting ? 'Saving...' : 'Save Visitor'}
+      saveLabel={isSubmitting ? "Saving..." : "Save Visitor"}
       onClose={onClose}
       onSubmit={(values) =>
         onSubmit({
-          name: String(values.name ?? ''),
-          phone: String(values.phone ?? ''),
-          email: String(values.email ?? ''),
+          name: String(values.name ?? ""),
+          phone: String(values.phone ?? ""),
+          email: String(values.email ?? ""),
           entryTime: new Date(String(values.entryTime)).toISOString(),
         })
       }

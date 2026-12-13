@@ -1,0 +1,223 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+describe('People (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  let n = 0;
+  const api = () => request(app.getHttpServer());
+  const auth = (r: request.Test) => r.set('Authorization', `Bearer ${token}`);
+  const get = (url: string) => auth(api().get(`/api/v1${url}`));
+  const post = (url: string, body: object = {}) =>
+    auth(api().post(`/api/v1${url}`)).send(body);
+  const put = (url: string, body: object) =>
+    auth(api().put(`/api/v1${url}`)).send(body);
+  const patch = (url: string, body: object) =>
+    auth(api().patch(`/api/v1${url}`)).send(body);
+  const employee = async () =>
+    (
+      await post('/employees', {
+        name: `Person ${++n}`,
+        phone: `+9198000000${10 + n}`,
+        email: `person${n}@example.com`,
+      }).expect(201)
+    ).body.id as string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({ features: ['people', 'employees'] });
+    token = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
+        .expect(201)
+    ).body.accessToken;
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('gives each profile the next gapless code and a join entry', async () => {
+    const a = await employee();
+    const b = await employee();
+    const pa = (
+      await post('/people/profiles', {
+        employeeId: a,
+        joiningDate: '2026-01-05',
+      }).expect(201)
+    ).body;
+    const pb = (
+      await post('/people/profiles', {
+        employeeId: b,
+        joiningDate: '2026-02-01',
+      }).expect(201)
+    ).body;
+    expect(pa.employeeCode).toBe('EMP-0001');
+    expect(pb.employeeCode).toBe('EMP-0002');
+    await post('/people/profiles', {
+      employeeId: a,
+      joiningDate: '2026-01-05',
+    }).expect(409);
+    const history = (await get(`/people/profiles/${a}/history`).expect(200))
+      .body;
+    expect(history[0].event).toBe('join');
+  });
+
+  it('refuses a future joining date', async () => {
+    const e = await employee();
+    await post('/people/profiles', {
+      employeeId: e,
+      joiningDate: '2999-01-01',
+    }).expect(400);
+  });
+
+  it('a leaving date makes the employee inactive and clearing it reactivates', async () => {
+    const e = await employee();
+    await post('/people/profiles', {
+      employeeId: e,
+      joiningDate: '2026-01-05',
+    }).expect(201);
+    await patch(`/people/profiles/${e}`, { leavingDate: '2026-01-05' }).expect(
+      400,
+    );
+    const left = (
+      await patch(`/people/profiles/${e}`, {
+        leavingDate: '2026-03-31',
+      }).expect(200)
+    ).body;
+    expect(left.isActive).toBe(false);
+    const back = (
+      await patch(`/people/profiles/${e}`, { leavingDate: null }).expect(200)
+    ).body;
+    expect(back.isActive).toBe(true);
+    const events = (
+      await get(`/people/profiles/${e}/history`).expect(200)
+    ).body.map((h: { event: string }) => h.event);
+    expect(events).toContain('leave');
+  });
+
+  it('filters the list by status', async () => {
+    const left = (await get('/people/profiles?status=left').expect(200)).body;
+    expect(
+      left.rows.every((r: { leavingDate: string | null }) => r.leavingDate),
+    ).toBe(true);
+    const active = (await get('/people/profiles?status=active').expect(200))
+      .body;
+    expect(active.rows.length).toBeGreaterThan(0);
+  });
+
+  it('stores identifiers normalised, shows them masked and warns on a duplicate tax id', async () => {
+    const a = await employee();
+    const b = await employee();
+    const r = (
+      await put(`/people/profiles/${a}/identifiers`, {
+        kind: 'tax_id',
+        value: ' abcde1234f ',
+      }).expect(200)
+    ).body;
+    expect(r.value).toBe('******234F');
+    const shown = (await get(`/people/profiles/${a}/identifiers`).expect(200))
+      .body;
+    expect(shown[0].value).toBe('******234F');
+    await put(`/people/profiles/${a}/identifiers`, {
+      kind: 'tax_id',
+      value: '123',
+    }).expect(400);
+    const dup = (
+      await put(`/people/profiles/${b}/identifiers`, {
+        kind: 'tax_id',
+        value: 'ABCDE1234F',
+      }).expect(200)
+    ).body;
+    expect(dup.warnings[0].code).toBe('HR_DUPLICATE_TAX_ID');
+  });
+
+  it('keeps an append-only payroll-status history', async () => {
+    const e = await employee();
+    await post(`/people/profiles/${e}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2026-01',
+    }).expect(201);
+    await post(`/people/profiles/${e}/payroll-status`, {
+      status: 'non_payroll',
+      effectiveMonth: '2026-06',
+    }).expect(201);
+    await post(`/people/profiles/${e}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2026-06',
+    }).expect(409);
+    const h = (await get(`/people/profiles/${e}/payroll-status`).expect(200))
+      .body;
+    expect(h).toHaveLength(2);
+  });
+
+  it('serves dated rules and a settings row', async () => {
+    const rules = (await get('/people/rules').expect(200)).body;
+    expect(
+      rules.some(
+        (r: { key: string; verified: boolean }) =>
+          r.key === 'tax_id' && !r.verified,
+      ),
+    ).toBe(true);
+    await put('/people/settings', { codePrefix: 'E-', codePadding: 3 }).expect(
+      200,
+    );
+  });
+
+  it('supports several stints under one profile and code', async () => {
+    const e = await employee();
+    const first = (
+      await post('/people/profiles', {
+        employeeId: e,
+        joiningDate: '2025-01-10',
+      }).expect(201)
+    ).body;
+    await post(`/people/profiles/${e}/rejoin`, {
+      joiningDate: '2025-09-15',
+    }).expect(400);
+    await patch(`/people/profiles/${e}`, {
+      leavingDate: '2025-06-30',
+      leaveReason: 'Resigned',
+    }).expect(200);
+    await post(`/people/profiles/${e}/rejoin`, {
+      joiningDate: '2025-06-30',
+    }).expect(400);
+    const back = (
+      await post(`/people/profiles/${e}/rejoin`, {
+        joiningDate: '2025-09-15',
+      }).expect(201)
+    ).body;
+    expect(back.employeeCode).toBe(first.employeeCode);
+    expect(back.isActive).toBe(true);
+    expect(back.leavingDate).toBeNull();
+    await post(`/people/profiles/${e}/rejoin`, {
+      joiningDate: '2025-10-01',
+    }).expect(400);
+    await patch(`/people/profiles/${e}`, { leavingDate: '2026-03-31' }).expect(
+      200,
+    );
+    await post(`/people/profiles/${e}/rejoin`, {
+      joiningDate: '2026-05-01',
+    }).expect(201);
+    const stints = (await get(`/people/profiles/${e}/stints`).expect(200)).body;
+    expect(stints).toHaveLength(3);
+    expect(stints[0].leftOn).toBe('2025-06-30');
+    expect(stints[0].leaveReason).toBe('Resigned');
+    expect(stints[2].leftOn).toBeNull();
+    const events = (
+      await get(`/people/profiles/${e}/history`).expect(200)
+    ).body.map((h: { event: string }) => h.event);
+    expect(events.filter((x: string) => x === 'rehire')).toHaveLength(2);
+  });
+});

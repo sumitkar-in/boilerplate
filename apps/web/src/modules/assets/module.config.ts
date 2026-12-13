@@ -6,7 +6,7 @@ export const moduleConfig: ModuleConfig = {
   label: "Assets",
   navLabel: "Assets",
   navLabelKey: "assets.title",
-  icon: "Landmark",
+  icon: "Briefcase",
   category: "Business",
   order: 35,
 };

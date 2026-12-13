@@ -1,19 +1,19 @@
-import { TaskFilterBar } from '@boilerplate/ui-common';
-import type { Employee } from '../../employees/api';
-import type { TaskPriority, TaskStatus, TaskType } from '../api';
-import { PRIORITIES, STATUSES, TYPES } from './taskOptions';
+import { TaskFilterBar } from "@boilerplate/ui-common";
+import type { Employee } from "../../employees/api";
+import type { TaskPriority, TaskStatus, TaskType } from "../api";
+import { PRIORITIES, STATUSES, TYPES } from "./taskOptions";
 
 export function TaskFilters(props: {
   search: string;
-  status: TaskStatus | '';
-  type: TaskType | '';
-  priority: TaskPriority | '';
+  status: TaskStatus | "";
+  type: TaskType | "";
+  priority: TaskPriority | "";
   assigneeIds: string[];
   employees: Employee[];
   onSearch: (value: string) => void;
-  onStatus: (value: TaskStatus | '') => void;
-  onType: (value: TaskType | '') => void;
-  onPriority: (value: TaskPriority | '') => void;
+  onStatus: (value: TaskStatus | "") => void;
+  onType: (value: TaskType | "") => void;
+  onPriority: (value: TaskPriority | "") => void;
   onAssignees: (value: string[]) => void;
   onClear: () => void;
 }) {
@@ -29,9 +29,9 @@ export function TaskFilters(props: {
       priorityOptions={PRIORITIES}
       assigneeOptions={props.employees}
       onSearch={props.onSearch}
-      onStatus={(v) => props.onStatus(v as TaskStatus | '')}
-      onType={(v) => props.onType(v as TaskType | '')}
-      onPriority={(v) => props.onPriority(v as TaskPriority | '')}
+      onStatus={(v) => props.onStatus(v as TaskStatus | "")}
+      onType={(v) => props.onType(v as TaskType | "")}
+      onPriority={(v) => props.onPriority(v as TaskPriority | "")}
       onAssignees={props.onAssignees}
       onClear={props.onClear}
     />

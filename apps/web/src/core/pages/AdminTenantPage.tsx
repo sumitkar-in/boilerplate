@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Building2,
   Settings,
   ShieldCheck,
   Trash2,
-} from 'lucide-react';
-import { Button, useTenant } from '@boilerplate/ui-common';
-import type { TenantRole } from '@boilerplate/ui-common';
+} from "lucide-react";
+import { Button, useTenant } from "@boilerplate/ui-common";
+import type { TenantRole } from "@boilerplate/ui-common";
 import {
   apiDeleteTenant,
   apiImpersonateTenantUser,
@@ -26,8 +26,8 @@ import {
   type AuditLogRow,
   type MemberRow,
   type TenantFeatureRow,
-} from '../api-client';
-import { TenantMembersPanel } from './admin/TenantMembersPanel';
+} from "../api-client";
+import { TenantMembersPanel } from "./admin/TenantMembersPanel";
 
 type TenantPageData = {
   tenant: AdminTenantRow | null;
@@ -38,9 +38,13 @@ type TenantPageData = {
 
 function pickSettingsMember(members: MemberRow[]): MemberRow | undefined {
   return (
-    members.find((member) => member.status === 'active' && member.role === 'owner') ??
-    members.find((member) => member.status === 'active' && member.role === 'admin') ??
-    members.find((member) => member.status === 'active')
+    members.find(
+      (member) => member.status === "active" && member.role === "owner",
+    ) ??
+    members.find(
+      (member) => member.status === "active" && member.role === "admin",
+    ) ??
+    members.find((member) => member.status === "active")
   );
 }
 
@@ -81,7 +85,7 @@ export function AdminTenantPage() {
     setMembers(data.members);
     setFeatures(data.features);
     setAuditLogs(data.auditLogs);
-    setError(data.tenant ? null : 'Tenant not found');
+    setError(data.tenant ? null : "Tenant not found");
   }
 
   async function reloadTenantPage() {
@@ -89,7 +93,7 @@ export function AdminTenantPage() {
     try {
       applyTenantPageData(await fetchTenantPage(tenantId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load tenant');
+      setError(err instanceof Error ? err.message : "Could not load tenant");
     }
   }
 
@@ -103,7 +107,9 @@ export function AdminTenantPage() {
       },
       (err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not load tenant');
+          setError(
+            err instanceof Error ? err.message : "Could not load tenant",
+          );
         }
       },
     );
@@ -119,32 +125,38 @@ export function AdminTenantPage() {
     try {
       await apiUpdateTenantStatus(
         tenant.id,
-        tenant.status === 'active' ? 'suspended' : 'active',
+        tenant.status === "active" ? "suspended" : "active",
       );
       await reloadTenantPage();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update tenant status');
+      setError(
+        err instanceof Error ? err.message : "Could not update tenant status",
+      );
     }
   }
 
   async function handleDeleteTenant() {
     if (!tenant) return;
-    if (!window.confirm(`Delete tenant "${tenant.slug}" and its schema? This cannot be undone.`)) {
+    if (
+      !window.confirm(
+        `Delete tenant "${tenant.slug}" and its schema? This cannot be undone.`,
+      )
+    ) {
       return;
     }
     setError(null);
     try {
       await apiDeleteTenant(tenant.id);
-      navigate('/admin/tenants', { replace: true });
+      navigate("/admin/tenants", { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete tenant');
+      setError(err instanceof Error ? err.message : "Could not delete tenant");
     }
   }
 
-  async function handleOpenAsTenant(member?: MemberRow, path = '/') {
+  async function handleOpenAsTenant(member?: MemberRow, path = "/") {
     if (!tenant || !member) return;
     setError(null);
-    setIsOpeningSettings(path === '/settings/tenant');
+    setIsOpeningSettings(path === "/settings/tenant");
     try {
       savePlatformSessionBackup();
       const res = await apiImpersonateTenantUser(tenant.id, member.userId);
@@ -156,7 +168,9 @@ export function AdminTenantPage() {
       await refreshMe();
       navigate(path, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open tenant session');
+      setError(
+        err instanceof Error ? err.message : "Could not open tenant session",
+      );
     } finally {
       setIsOpeningSettings(false);
     }
@@ -166,20 +180,24 @@ export function AdminTenantPage() {
     if (!tenant) return;
     const next = !feature.enabled;
     setError(null);
-    setFeatures((current) =>
-      current?.map((row) =>
-        row.key === feature.key ? { ...row, enabled: next } : row,
-      ) ?? current,
+    setFeatures(
+      (current) =>
+        current?.map((row) =>
+          row.key === feature.key ? { ...row, enabled: next } : row,
+        ) ?? current,
     );
     try {
       await apiUpdateTenantFeature(tenant.id, feature.key, next);
     } catch (err) {
-      setFeatures((current) =>
-        current?.map((row) =>
-          row.key === feature.key ? { ...row, enabled: feature.enabled } : row,
-        ) ?? current,
+      setFeatures(
+        (current) =>
+          current?.map((row) =>
+            row.key === feature.key
+              ? { ...row, enabled: feature.enabled }
+              : row,
+          ) ?? current,
       );
-      setError(err instanceof Error ? err.message : 'Could not update feature');
+      setError(err instanceof Error ? err.message : "Could not update feature");
     }
   }
 
@@ -190,7 +208,7 @@ export function AdminTenantPage() {
       await apiSuperAdminCreateInvite(tenant.id, email, role as TenantRole);
       await reloadTenantPage();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not invite user');
+      setError(err instanceof Error ? err.message : "Could not invite user");
     }
   }
 
@@ -205,17 +223,23 @@ export function AdminTenantPage() {
       });
       await reloadTenantPage();
       if (created.temporaryPassword) {
-        setError(`Temporary password for ${created.email}: ${created.temporaryPassword}`);
+        setError(
+          `Temporary password for ${created.email}: ${created.temporaryPassword}`,
+        );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add user');
+      setError(err instanceof Error ? err.message : "Could not add user");
     }
   }
 
   if (!tenant && !error) {
     return (
       <section className="boilerplate-view-container">
-        <div className="full-page-spinner" role="status" aria-label="Loading tenant">
+        <div
+          className="full-page-spinner"
+          role="status"
+          aria-label="Loading tenant"
+        >
           <div className="spinner" />
         </div>
       </section>
@@ -233,10 +257,11 @@ export function AdminTenantPage() {
           <div className="admin-tenant-title-row">
             <Building2 size={28} />
             <div>
-              <h1>{tenant?.slug ?? 'Tenant not found'}</h1>
+              <h1>{tenant?.slug ?? "Tenant not found"}</h1>
               {tenant && (
                 <p className="hint-text">
-                  {tenant.schemaName} · Created {new Date(tenant.createdAt).toLocaleDateString()}
+                  {tenant.schemaName} · Created{" "}
+                  {new Date(tenant.createdAt).toLocaleDateString()}
                 </p>
               )}
             </div>
@@ -247,17 +272,20 @@ export function AdminTenantPage() {
           <div className="button-row">
             <Button
               variant="secondary"
-              onClick={() => void handleOpenAsTenant(settingsMember, '/settings/tenant')}
-              disabled={!settingsMember || tenant.status !== 'active' || isOpeningSettings}
+              onClick={() =>
+                void handleOpenAsTenant(settingsMember, "/settings/tenant")
+              }
+              disabled={
+                !settingsMember ||
+                tenant.status !== "active" ||
+                isOpeningSettings
+              }
             >
               <Settings size={16} />
               Tenant settings
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => void handleToggleStatus()}
-            >
-              {tenant.status === 'active' ? 'Suspend' : 'Activate'}
+            <Button variant="ghost" onClick={() => void handleToggleStatus()}>
+              {tenant.status === "active" ? "Suspend" : "Activate"}
             </Button>
             <Button variant="danger" onClick={() => void handleDeleteTenant()}>
               <Trash2 size={16} />
@@ -274,7 +302,9 @@ export function AdminTenantPage() {
           <div className="admin-tenant-summary">
             <div>
               <span className="metric-label">Status</span>
-              <strong className={`badge status-badge status-badge--${tenant.status}`}>
+              <strong
+                className={`badge status-badge status-badge--${tenant.status}`}
+              >
                 {tenant.status}
               </strong>
             </div>
@@ -284,17 +314,21 @@ export function AdminTenantPage() {
             </div>
             <div>
               <span className="metric-label">Enabled modules</span>
-              <strong>{features?.filter((feature) => feature.enabled).length ?? 0}</strong>
+              <strong>
+                {features?.filter((feature) => feature.enabled).length ?? 0}
+              </strong>
             </div>
           </div>
 
           <div className="admin-tenant-grid">
             <TenantMembersPanel
               members={members}
-              tenantActive={tenant.status === 'active'}
+              tenantActive={tenant.status === "active"}
               onImpersonate={(member) => void handleOpenAsTenant(member)}
               onInviteUser={(email, role) => void handleInviteUser(email, role)}
-              onAddUser={(email, fullName, role) => void handleAddUser(email, fullName, role)}
+              onAddUser={(email, fullName, role) =>
+                void handleAddUser(email, fullName, role)
+              }
             />
 
             <section className="card admin-panel">
@@ -318,7 +352,9 @@ export function AdminTenantPage() {
                     />
                   </label>
                 ))}
-                {features?.length === 0 && <p className="hint-text">No feature modules available.</p>}
+                {features?.length === 0 && (
+                  <p className="hint-text">No feature modules available.</p>
+                )}
               </div>
             </section>
 
@@ -331,11 +367,14 @@ export function AdminTenantPage() {
                   <div key={log.id} className="admin-tenant-audit-row">
                     <strong>{log.action}</strong>
                     <small>
-                      {log.userEmail ?? 'System'} · {new Date(log.createdAt).toLocaleString()}
+                      {log.userEmail ?? "System"} ·{" "}
+                      {new Date(log.createdAt).toLocaleString()}
                     </small>
                   </div>
                 ))}
-                {auditLogs?.length === 0 && <p className="hint-text">No recent activity.</p>}
+                {auditLogs?.length === 0 && (
+                  <p className="hint-text">No recent activity.</p>
+                )}
               </div>
             </section>
           </div>

@@ -27,7 +27,10 @@ export function CounterPage() {
   const [selectedWarehouseId, setSelectedWarehouseId] = useState("");
   const [addingCustomer, setAddingCustomer] = useState(false);
   const activeWarehouseId =
-    selectedWarehouseId || settings?.defaultWarehouseId || warehouses?.[0]?.id || "";
+    selectedWarehouseId ||
+    settings?.defaultWarehouseId ||
+    warehouses?.[0]?.id ||
+    "";
   const counter = useCounter(
     (bill) =>
       void openPdf(`/retail/bills/${bill.id}/pdf`).catch(() => undefined),

@@ -1,7 +1,7 @@
-import { buildQueryString } from '@boilerplate/ui-common';
-import { apiFetch } from '../../../core/api-client';
+import { buildQueryString } from "@boilerplate/ui-common";
+import { apiFetch } from "../../../core/api-client";
 
-export type BpqlFieldType = 'text' | 'number' | 'boolean' | 'date' | 'select';
+export type BpqlFieldType = "text" | "number" | "boolean" | "date" | "select";
 
 export type BpqlFieldDefinition = {
   key: string;
@@ -52,55 +52,78 @@ export type BpqlRowQuery = {
 };
 
 export function listBpqlTables(): Promise<BpqlTable[]> {
-  return apiFetch<BpqlTable[]>('/bpql/tables');
+  return apiFetch<BpqlTable[]>("/bpql/tables");
 }
 
 export function createBpqlTable(input: BpqlTableInput): Promise<BpqlTable> {
-  return apiFetch<BpqlTable>('/bpql/tables', { method: 'POST', body: input });
+  return apiFetch<BpqlTable>("/bpql/tables", { method: "POST", body: input });
 }
 
-export function updateBpqlTable(slug: string, input: Partial<BpqlTableInput>): Promise<BpqlTable> {
-  return apiFetch<BpqlTable>(`/bpql/tables/${slug}`, { method: 'PATCH', body: input });
+export function updateBpqlTable(
+  slug: string,
+  input: Partial<BpqlTableInput>,
+): Promise<BpqlTable> {
+  return apiFetch<BpqlTable>(`/bpql/tables/${slug}`, {
+    method: "PATCH",
+    body: input,
+  });
 }
 
 export function deleteBpqlTable(slug: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/bpql/tables/${slug}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/bpql/tables/${slug}`, { method: "DELETE" });
 }
 
 export function listBpqlRows(
   slug: string,
   params: BpqlRowQuery = {},
 ): Promise<BpqlListResult<BpqlRow>> {
-  return apiFetch<BpqlListResult<BpqlRow>>(`/bpql/tables/${slug}/rows${buildQueryString(params)}`);
+  return apiFetch<BpqlListResult<BpqlRow>>(
+    `/bpql/tables/${slug}/rows${buildQueryString(params)}`,
+  );
 }
 
-export function createBpqlRow(slug: string, data: BpqlRowData): Promise<BpqlRow> {
-  return apiFetch<BpqlRow>(`/bpql/tables/${slug}/rows`, { method: 'POST', body: { data } });
-}
-
-export function updateBpqlRow(slug: string, rowId: string, data: BpqlRowData): Promise<BpqlRow> {
-  return apiFetch<BpqlRow>(`/bpql/tables/${slug}/rows/${rowId}`, {
-    method: 'PATCH',
+export function createBpqlRow(
+  slug: string,
+  data: BpqlRowData,
+): Promise<BpqlRow> {
+  return apiFetch<BpqlRow>(`/bpql/tables/${slug}/rows`, {
+    method: "POST",
     body: { data },
   });
 }
 
-export function deleteBpqlRow(slug: string, rowId: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/bpql/tables/${slug}/rows/${rowId}`, { method: 'DELETE' });
+export function updateBpqlRow(
+  slug: string,
+  rowId: string,
+  data: BpqlRowData,
+): Promise<BpqlRow> {
+  return apiFetch<BpqlRow>(`/bpql/tables/${slug}/rows/${rowId}`, {
+    method: "PATCH",
+    body: { data },
+  });
+}
+
+export function deleteBpqlRow(
+  slug: string,
+  rowId: string,
+): Promise<{ ok: true }> {
+  return apiFetch<{ ok: true }>(`/bpql/tables/${slug}/rows/${rowId}`, {
+    method: "DELETE",
+  });
 }
 
 // --- BPQL where-clause / saved queries / charts (BI layer) ---
 
 export type BpqlOperator =
-  | 'equals'
-  | 'notEquals'
-  | 'contains'
-  | 'blank'
-  | 'notBlank'
-  | 'greaterThan'
-  | 'greaterOrEqual'
-  | 'lessThan'
-  | 'lessOrEqual';
+  | "equals"
+  | "notEquals"
+  | "contains"
+  | "blank"
+  | "notBlank"
+  | "greaterThan"
+  | "greaterOrEqual"
+  | "lessThan"
+  | "lessOrEqual";
 
 export type BpqlWhereClause = {
   field: string;
@@ -116,7 +139,7 @@ export type BpqlSavedQuery = {
   search: string | null;
   where: BpqlWhereClause[];
   sortBy: string | null;
-  sortDir: 'asc' | 'desc' | null;
+  sortDir: "asc" | "desc" | null;
   columns: string[] | null;
   createdAt: string;
   updatedAt: string;
@@ -129,13 +152,14 @@ export type BpqlSavedQueryInput = {
   search?: string;
   where?: BpqlWhereClause[];
   sortBy?: string;
-  sortDir?: 'asc' | 'desc';
+  sortDir?: "asc" | "desc";
   columns?: string[];
 };
 
-export type BpqlChartType = 'bar' | 'line' | 'area' | 'pie' | 'number' | 'table';
-export type BpqlAggFunction = 'count' | 'sum' | 'avg' | 'min' | 'max';
-export type BpqlChartPlacement = 'bpql' | 'dashboard';
+export type BpqlChartType =
+  "bar" | "line" | "area" | "pie" | "number" | "table";
+export type BpqlAggFunction = "count" | "sum" | "avg" | "min" | "max";
+export type BpqlChartPlacement = "bpql" | "dashboard";
 
 export type BpqlChart = {
   id: string;
@@ -175,8 +199,14 @@ export type BpqlChartInput = {
 };
 
 export type BpqlAggregateRow = { group: string | null; value: number };
-export type BpqlAggregateResult = { rows: BpqlAggregateRow[]; aggFunction: BpqlAggFunction };
-export type BpqlChartDataResult = { chart: BpqlChart; rows: BpqlAggregateRow[] };
+export type BpqlAggregateResult = {
+  rows: BpqlAggregateRow[];
+  aggFunction: BpqlAggFunction;
+};
+export type BpqlChartDataResult = {
+  chart: BpqlChart;
+  rows: BpqlAggregateRow[];
+};
 
 export type BpqlAggregateQuery = {
   table: string;
@@ -188,23 +218,35 @@ export type BpqlAggregateQuery = {
   groupLimit?: number;
 };
 
-export function listBpqlSavedQueries(tableSlug?: string): Promise<BpqlSavedQuery[]> {
-  return apiFetch<BpqlSavedQuery[]>(`/bpql/queries${buildQueryString({ table: tableSlug })}`);
+export function listBpqlSavedQueries(
+  tableSlug?: string,
+): Promise<BpqlSavedQuery[]> {
+  return apiFetch<BpqlSavedQuery[]>(
+    `/bpql/queries${buildQueryString({ table: tableSlug })}`,
+  );
 }
 
-export function createBpqlSavedQuery(input: BpqlSavedQueryInput): Promise<BpqlSavedQuery> {
-  return apiFetch<BpqlSavedQuery>('/bpql/queries', { method: 'POST', body: input });
+export function createBpqlSavedQuery(
+  input: BpqlSavedQueryInput,
+): Promise<BpqlSavedQuery> {
+  return apiFetch<BpqlSavedQuery>("/bpql/queries", {
+    method: "POST",
+    body: input,
+  });
 }
 
 export function updateBpqlSavedQuery(
   id: string,
   input: Partial<BpqlSavedQueryInput>,
 ): Promise<BpqlSavedQuery> {
-  return apiFetch<BpqlSavedQuery>(`/bpql/queries/${id}`, { method: 'PATCH', body: input });
+  return apiFetch<BpqlSavedQuery>(`/bpql/queries/${id}`, {
+    method: "PATCH",
+    body: input,
+  });
 }
 
 export function deleteBpqlSavedQuery(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/bpql/queries/${id}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/bpql/queries/${id}`, { method: "DELETE" });
 }
 
 export function listBpqlCharts(
@@ -214,24 +256,32 @@ export function listBpqlCharts(
 }
 
 export function createBpqlChart(input: BpqlChartInput): Promise<BpqlChart> {
-  return apiFetch<BpqlChart>('/bpql/charts', { method: 'POST', body: input });
+  return apiFetch<BpqlChart>("/bpql/charts", { method: "POST", body: input });
 }
 
-export function updateBpqlChart(id: string, input: Partial<BpqlChartInput>): Promise<BpqlChart> {
-  return apiFetch<BpqlChart>(`/bpql/charts/${id}`, { method: 'PATCH', body: input });
+export function updateBpqlChart(
+  id: string,
+  input: Partial<BpqlChartInput>,
+): Promise<BpqlChart> {
+  return apiFetch<BpqlChart>(`/bpql/charts/${id}`, {
+    method: "PATCH",
+    body: input,
+  });
 }
 
 export function deleteBpqlChart(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/bpql/charts/${id}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/bpql/charts/${id}`, { method: "DELETE" });
 }
 
 export function getBpqlChartData(id: string): Promise<BpqlChartDataResult> {
   return apiFetch<BpqlChartDataResult>(`/bpql/charts/${id}/data`);
 }
 
-export function runBpqlAggregateQuery(query: BpqlAggregateQuery): Promise<BpqlAggregateResult> {
-  return apiFetch<BpqlAggregateResult>('/bpql/query/aggregate', {
-    method: 'POST',
+export function runBpqlAggregateQuery(
+  query: BpqlAggregateQuery,
+): Promise<BpqlAggregateResult> {
+  return apiFetch<BpqlAggregateResult>("/bpql/query/aggregate", {
+    method: "POST",
     body: query,
   });
 }

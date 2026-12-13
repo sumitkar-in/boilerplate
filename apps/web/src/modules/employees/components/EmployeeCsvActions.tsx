@@ -1,14 +1,14 @@
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Columns3 } from 'lucide-react';
-import { Button, CsvActionButtons, useToast } from '@boilerplate/ui-common';
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Columns3 } from "lucide-react";
+import { Button, CsvActionButtons, useToast } from "@boilerplate/ui-common";
 import {
   downloadEmployeeExport,
   startEmployeeExport,
   startEmployeeImport,
   waitForEmployeeCsvJob,
   type EmployeeImportSummary,
-} from '../api';
+} from "../api";
 
 type EmployeeCsvActionsProps = {
   search: string;
@@ -43,13 +43,16 @@ export function EmployeeCsvActions({
       await waitForEmployeeCsvJob(jobId);
       const blob = await downloadEmployeeExport(jobId);
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.download = 'employees.csv';
+      link.download = "employees.csv";
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.exportFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.exportFailed"),
+        "error",
+      );
     } finally {
       setIsExporting(false);
     }
@@ -63,16 +66,19 @@ export function EmployeeCsvActions({
       const status = await waitForEmployeeCsvJob(jobId);
       const summary = status.result as EmployeeImportSummary;
       showToast(
-        t('employees.importSummary', {
+        t("employees.importSummary", {
           created: summary.created,
           updated: summary.updated,
           skipped: summary.skipped,
         }),
-        summary.skipped > 0 ? 'info' : 'success',
+        summary.skipped > 0 ? "info" : "success",
       );
       onImported();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('employees.importFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("employees.importFailed"),
+        "error",
+      );
     } finally {
       setIsImporting(false);
     }
@@ -82,14 +88,18 @@ export function EmployeeCsvActions({
     <div className="flex items-center gap-2">
       <CsvActionButtons
         busy={isExporting || isImporting}
-        importLabel={isImporting ? t('employees.importing') : t('employees.importCsv')}
-        exportLabel={isExporting ? t('employees.exporting') : t('employees.exportAll')}
+        importLabel={
+          isImporting ? t("employees.importing") : t("employees.importCsv")
+        }
+        exportLabel={
+          isExporting ? t("employees.exporting") : t("employees.exportAll")
+        }
         onImportFile={(file) => void handleImportFile(file)}
         onExport={() => void handleExport()}
       />
       <Button size="sm" variant="outline" onClick={onColumnsClick}>
         <Columns3 size={14} aria-hidden="true" />
-        {t('employees.columnsButton')}
+        {t("employees.columnsButton")}
       </Button>
     </div>
   );

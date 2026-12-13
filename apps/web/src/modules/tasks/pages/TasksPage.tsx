@@ -1,10 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  Filter,
-  Plus,
-  Settings2,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Filter, Plus, Settings2 } from "lucide-react";
 import {
   Button,
   ConfirmDialog,
@@ -14,16 +10,20 @@ import {
   ProjectSidebarList,
   Tabs,
   useToast,
-} from '@boilerplate/ui-common';
-import { listEmployees, type Employee } from '../../employees/api';
-import { ProjectSettingsModal } from '../components/ProjectSettingsModal';
-import { SprintPage } from '../components/SprintPage';
-import { SprintGroupedTaskList } from '../components/SprintGroupedTaskList';
-import { TaskFilters } from '../components/TaskFilters';
-import { TaskModal } from '../components/TaskModal';
-import { toProjectKanbanColumns } from '../components/toProjectKanban';
-import { emptySprintForm, sprintToForm, type SprintForm } from '../components/sprintForm';
-import { EMPTY_TASK } from '../components/taskOptions';
+} from "@boilerplate/ui-common";
+import { listEmployees, type Employee } from "../../employees/api";
+import { ProjectSettingsModal } from "../components/ProjectSettingsModal";
+import { SprintPage } from "../components/SprintPage";
+import { SprintGroupedTaskList } from "../components/SprintGroupedTaskList";
+import { TaskFilters } from "../components/TaskFilters";
+import { TaskModal } from "../components/TaskModal";
+import { toProjectKanbanColumns } from "../components/toProjectKanban";
+import {
+  emptySprintForm,
+  sprintToForm,
+  type SprintForm,
+} from "../components/sprintForm";
+import { EMPTY_TASK } from "../components/taskOptions";
 import {
   createTaskProject,
   createTask,
@@ -47,9 +47,9 @@ import {
   type TaskSprint,
   type TaskStatus,
   type TaskType,
-} from '../api';
+} from "../api";
 
-type ViewMode = 'kanban' | 'list' | 'sprints';
+type ViewMode = "kanban" | "list" | "sprints";
 
 export function TasksPage() {
   const { showToast } = useToast();
@@ -57,32 +57,42 @@ export function TasksPage() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [total, setTotal] = useState(0);
   const [projects, setProjects] = useState<TaskProject[]>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [selectedProjectId, setSelectedProjectId] = useState("");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [customFields, setCustomFields] = useState<TaskCustomField[]>([]);
   const [sprints, setSprints] = useState<TaskSprint[]>([]);
-  const [viewMode, setViewMode] = useState<ViewMode>('kanban');
+  const [viewMode, setViewMode] = useState<ViewMode>("kanban");
   const [showFilters, setShowFilters] = useState(false);
   const [starredIds, setStarredIds] = useState<Record<string, boolean>>({});
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<TaskStatus | ''>('');
-  const [type, setType] = useState<TaskType | ''>('');
-  const [priority, setPriority] = useState<TaskPriority | ''>('');
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<TaskStatus | "">("");
+  const [type, setType] = useState<TaskType | "">("");
+  const [priority, setPriority] = useState<TaskPriority | "">("");
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isProjectSettingsOpen, setIsProjectSettingsOpen] = useState(false);
   const [form, setForm] = useState<TaskInput>(EMPTY_TASK);
   const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
-  const [pendingSprintDelete, setPendingSprintDelete] = useState<TaskSprint | null>(null);
+  const [pendingSprintDelete, setPendingSprintDelete] =
+    useState<TaskSprint | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeletingSprint, setIsDeletingSprint] = useState(false);
-  const [fieldForm, setFieldForm] = useState<{ label: string; type: TaskCustomFieldType; options: string }>({
-    label: '',
-    type: 'text',
-    options: '',
+  const [fieldForm, setFieldForm] = useState<{
+    label: string;
+    type: TaskCustomFieldType;
+    options: string;
+  }>({
+    label: "",
+    type: "text",
+    options: "",
   });
-  const [projectForm, setProjectForm] = useState({ id: '', name: '', code: '', description: '' });
+  const [projectForm, setProjectForm] = useState({
+    id: "",
+    name: "",
+    code: "",
+    description: "",
+  });
   const [sprintForm, setSprintForm] = useState<SprintForm>(emptySprintForm());
 
   const employeeById = useMemo(
@@ -103,7 +113,9 @@ export function TasksPage() {
     }
     try {
       const filters = priority
-        ? JSON.stringify([{ field: 'priority', operator: 'equals', value: priority }])
+        ? JSON.stringify([
+            { field: "priority", operator: "equals", value: priority },
+          ])
         : undefined;
       const result = await listTasks({
         search: search.trim() || undefined,
@@ -113,13 +125,16 @@ export function TasksPage() {
         filters,
         limit: 500,
         offset: 0,
-        sortBy: 'updatedAt',
-        sortDir: 'desc',
+        sortBy: "updatedAt",
+        sortDir: "desc",
       });
       setTasks(result.rows);
       setTotal(result.total);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load tasks', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not load tasks",
+        "error",
+      );
     }
   }, [priority, search, selectedProjectId, showToast, status, type]);
 
@@ -132,8 +147,10 @@ export function TasksPage() {
     listTaskProjects().then(
       (rows) => {
         setProjects(rows);
-        setSelectedProjectId((current) => current || rows[0]?.id || '');
-        setSprintForm((current) => current.projectId ? current : emptySprintForm(rows[0]?.id || ''));
+        setSelectedProjectId((current) => current || rows[0]?.id || "");
+        setSprintForm((current) =>
+          current.projectId ? current : emptySprintForm(rows[0]?.id || ""),
+        );
       },
       () => setProjects([]),
     );
@@ -141,20 +158,14 @@ export function TasksPage() {
       (result) => setEmployees(result.rows),
       () => setEmployees([]),
     );
-    listTaskCustomFields().then(
-      setCustomFields,
-      () => setCustomFields([]),
-    );
-    listTaskSprints().then(
-      setSprints,
-      () => setSprints([]),
-    );
+    listTaskCustomFields().then(setCustomFields, () => setCustomFields([]));
+    listTaskSprints().then(setSprints, () => setSprints([]));
   }, []);
 
-  function openCreate(statusKey: TaskStatus = 'todo') {
+  function openCreate(statusKey: TaskStatus = "todo") {
     if (!selectedProjectId) {
       setIsProjectSettingsOpen(true);
-      showToast('Create a project before adding tasks', 'error');
+      showToast("Create a project before adding tasks", "error");
       return;
     }
     setForm({ ...EMPTY_TASK, projectId: selectedProjectId, status: statusKey });
@@ -163,22 +174,25 @@ export function TasksPage() {
 
   async function saveTask() {
     if (!form.title.trim()) {
-      showToast('Task title is required', 'error');
+      showToast("Task title is required", "error");
       return;
     }
     if (!form.projectId) {
-      showToast('Project is required', 'error');
+      showToast("Project is required", "error");
       return;
     }
     setIsSubmitting(true);
     try {
       const created = await createTask(form);
-      showToast('Task saved', 'success');
+      showToast("Task saved", "success");
       setIsTaskModalOpen(false);
       await load();
       navigate(`/task/${created.taskKey}`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save task', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save task",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -187,16 +201,23 @@ export function TasksPage() {
   async function quickUpdate(task: Task, patch: Partial<TaskInput>) {
     try {
       const updated = await updateTask(task.id, patch);
-      setTasks((current) => current?.map((item) => (item.id === task.id ? updated : item)) ?? current);
+      setTasks(
+        (current) =>
+          current?.map((item) => (item.id === task.id ? updated : item)) ??
+          current,
+      );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not update task', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not update task",
+        "error",
+      );
     }
   }
 
   async function saveCustomField() {
     if (!fieldForm.label.trim()) return;
     if (!projectForm.id) {
-      showToast('Select a project before adding custom fields', 'error');
+      showToast("Select a project before adding custom fields", "error");
       return;
     }
     try {
@@ -204,20 +225,27 @@ export function TasksPage() {
         projectId: projectForm.id,
         label: fieldForm.label,
         type: fieldForm.type,
-        options: fieldForm.type === 'select'
-          ? fieldForm.options.split(',').map((item) => item.trim()).filter(Boolean)
-          : [],
+        options:
+          fieldForm.type === "select"
+            ? fieldForm.options
+                .split(",")
+                .map((item) => item.trim())
+                .filter(Boolean)
+            : [],
       });
       setCustomFields((current) => [...current, field]);
-      setFieldForm({ label: '', type: 'text', options: '' });
+      setFieldForm({ label: "", type: "text", options: "" });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not create custom field', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not create custom field",
+        "error",
+      );
     }
   }
 
   async function saveProject() {
     if (!projectForm.name.trim() || !projectForm.code.trim()) {
-      showToast('Project name and code are required', 'error');
+      showToast("Project name and code are required", "error");
       return;
     }
     try {
@@ -232,20 +260,25 @@ export function TasksPage() {
       setProjects((current) => {
         const exists = current.some((project) => project.id === saved.id);
         return exists
-          ? current.map((project) => (project.id === saved.id ? saved : project))
+          ? current.map((project) =>
+              project.id === saved.id ? saved : project,
+            )
           : [...current, saved].sort((a, b) => a.name.localeCompare(b.name));
       });
       setSelectedProjectId(saved.id);
-      setProjectForm({ id: '', name: '', code: '', description: '' });
-      showToast('Project saved', 'success');
+      setProjectForm({ id: "", name: "", code: "", description: "" });
+      showToast("Project saved", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save project', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save project",
+        "error",
+      );
     }
   }
 
   async function saveSprint() {
     if (!sprintForm.projectId || !sprintForm.name.trim()) {
-      showToast('Sprint project and name are required', 'error');
+      showToast("Sprint project and name are required", "error");
       return;
     }
     try {
@@ -264,12 +297,17 @@ export function TasksPage() {
         const exists = current.some((sprint) => sprint.id === saved.id);
         return exists
           ? current.map((sprint) => (sprint.id === saved.id ? saved : sprint))
-          : [...current, saved].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+          : [...current, saved].sort((a, b) =>
+              a.createdAt.localeCompare(b.createdAt),
+            );
       });
       setSprintForm(emptySprintForm(selectedProjectId || saved.projectId));
-      showToast('Sprint saved', 'success');
+      showToast("Sprint saved", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save sprint', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save sprint",
+        "error",
+      );
     }
   }
 
@@ -278,14 +316,24 @@ export function TasksPage() {
     setIsDeletingSprint(true);
     try {
       await deleteTaskSprint(pendingSprintDelete.id);
-      setSprints((current) => current.filter((sprint) => sprint.id !== pendingSprintDelete.id));
-      setTasks((current) => current?.map((task) => (
-        task.sprintId === pendingSprintDelete.id ? { ...task, sprintId: null } : task
-      )) ?? current);
+      setSprints((current) =>
+        current.filter((sprint) => sprint.id !== pendingSprintDelete.id),
+      );
+      setTasks(
+        (current) =>
+          current?.map((task) =>
+            task.sprintId === pendingSprintDelete.id
+              ? { ...task, sprintId: null }
+              : task,
+          ) ?? current,
+      );
       setPendingSprintDelete(null);
-      showToast('Sprint deleted', 'success');
+      showToast("Sprint deleted", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete sprint', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete sprint",
+        "error",
+      );
     } finally {
       setIsDeletingSprint(false);
     }
@@ -297,16 +345,21 @@ export function TasksPage() {
     try {
       await deleteTask(pendingDelete.id);
       setPendingDelete(null);
-      showToast('Task deleted', 'success');
+      showToast("Task deleted", "success");
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete task', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete task",
+        "error",
+      );
     } finally {
       setIsDeleting(false);
     }
   }
 
-  const projectSprints = sprints.filter((sprint) => sprint.projectId === selectedProjectId);
+  const projectSprints = sprints.filter(
+    (sprint) => sprint.projectId === selectedProjectId,
+  );
   const filteredTasks = (tasks ?? []).filter((task) => {
     if (assigneeIds.length === 0) return true;
     return task.assigneeIds.some((id) => assigneeIds.includes(id));
@@ -320,14 +373,17 @@ export function TasksPage() {
     [employeeById, filteredTasks],
   );
   const sidebarProjects = useMemo(
-    () => projects.map((p) => ({
-      id: p.id,
-      name: p.name,
-      starred: Boolean(starredIds[p.id]),
-    })),
+    () =>
+      projects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        starred: Boolean(starredIds[p.id]),
+      })),
     [projects, starredIds],
   );
-  const hasActiveFilters = Boolean(search || status || type || priority || assigneeIds.length > 0);
+  const hasActiveFilters = Boolean(
+    search || status || type || priority || assigneeIds.length > 0,
+  );
 
   return (
     <section className="flex flex-col gap-4" aria-label="Tasks">
@@ -341,7 +397,7 @@ export function TasksPage() {
             setSprintForm(emptySprintForm(id));
           }}
           onCreateProject={() => {
-            setProjectForm({ id: '', name: '', code: '', description: '' });
+            setProjectForm({ id: "", name: "", code: "", description: "" });
             setIsProjectSettingsOpen(true);
           }}
           onToggleStar={(id) =>
@@ -351,7 +407,7 @@ export function TasksPage() {
 
         <div className="flex flex-col gap-3 p-4 min-w-0">
           <PageHeader
-            title={selectedProject?.name ?? 'Task management'}
+            title={selectedProject?.name ?? "Task management"}
             subtitle={
               selectedProject
                 ? `${selectedProject.code} · ${total} tasks`
@@ -360,12 +416,14 @@ export function TasksPage() {
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <Button
-                  variant={showFilters || hasActiveFilters ? 'secondary' : 'outline'}
+                  variant={
+                    showFilters || hasActiveFilters ? "secondary" : "outline"
+                  }
                   size="sm"
                   onClick={() => setShowFilters((v) => !v)}
                 >
                   <Filter size={14} aria-hidden="true" />
-                  Filter{hasActiveFilters ? ' •' : ''}
+                  Filter{hasActiveFilters ? " •" : ""}
                 </Button>
                 <Button
                   variant="outline"
@@ -385,7 +443,11 @@ export function TasksPage() {
                   <Settings2 size={14} aria-hidden="true" />
                   Settings
                 </Button>
-                <Button variant="primary" size="sm" onClick={() => openCreate()}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => openCreate()}
+                >
                   <Plus size={14} aria-hidden="true" />
                   New task
                 </Button>
@@ -395,9 +457,9 @@ export function TasksPage() {
 
           <Tabs
             items={[
-              { id: 'kanban', label: 'Board' },
-              { id: 'list', label: 'List', badge: total },
-              { id: 'sprints', label: 'Sprints', badge: projectSprints.length },
+              { id: "kanban", label: "Board" },
+              { id: "list", label: "List", badge: total },
+              { id: "sprints", label: "Sprints", badge: projectSprints.length },
             ]}
             activeId={viewMode}
             onChange={(id) => setViewMode(id as ViewMode)}
@@ -417,10 +479,10 @@ export function TasksPage() {
               onPriority={setPriority}
               onAssignees={setAssigneeIds}
               onClear={() => {
-                setSearch('');
-                setStatus('');
-                setType('');
-                setPriority('');
+                setSearch("");
+                setStatus("");
+                setType("");
+                setPriority("");
                 setAssigneeIds([]);
               }}
             />
@@ -435,7 +497,12 @@ export function TasksPage() {
                   variant="primary"
                   size="sm"
                   onClick={() => {
-                    setProjectForm({ id: '', name: '', code: '', description: '' });
+                    setProjectForm({
+                      id: "",
+                      name: "",
+                      code: "",
+                      description: "",
+                    });
                     setIsProjectSettingsOpen(true);
                   }}
                 >
@@ -444,7 +511,7 @@ export function TasksPage() {
                 </Button>
               }
             />
-          ) : viewMode === 'sprints' ? (
+          ) : viewMode === "sprints" ? (
             <SprintPage
               projects={projects}
               selectedProjectId={selectedProjectId}
@@ -454,9 +521,9 @@ export function TasksPage() {
               onSave={() => void saveSprint()}
               onEdit={(sprint) => setSprintForm(sprintToForm(sprint))}
               onDelete={setPendingSprintDelete}
-              onBack={() => setViewMode('kanban')}
+              onBack={() => setViewMode("kanban")}
             />
-          ) : viewMode === 'kanban' ? (
+          ) : viewMode === "kanban" ? (
             <ProjectKanbanBoard
               columns={kanbanColumns}
               onCardClick={(card) => {
@@ -505,12 +572,14 @@ export function TasksPage() {
         onClose={() => setIsProjectSettingsOpen(false)}
         onForm={setProjectForm}
         onFieldForm={setFieldForm}
-        onEdit={(project) => setProjectForm({
-          id: project.id,
-          name: project.name,
-          code: project.code,
-          description: project.description,
-        })}
+        onEdit={(project) =>
+          setProjectForm({
+            id: project.id,
+            name: project.name,
+            code: project.code,
+            description: project.description,
+          })
+        }
         onSave={() => void saveProject()}
         onSaveCustomField={() => void saveCustomField()}
       />
@@ -518,7 +587,11 @@ export function TasksPage() {
       <ConfirmDialog
         isOpen={pendingDelete !== null}
         title="Delete task?"
-        message={pendingDelete ? `Delete ${pendingDelete.taskKey}? This cannot be undone.` : ''}
+        message={
+          pendingDelete
+            ? `Delete ${pendingDelete.taskKey}? This cannot be undone.`
+            : ""
+        }
         confirmLabel="Delete"
         cancelLabel="Cancel"
         danger
@@ -530,7 +603,11 @@ export function TasksPage() {
       <ConfirmDialog
         isOpen={pendingSprintDelete !== null}
         title="Delete sprint?"
-        message={pendingSprintDelete ? `Delete ${pendingSprintDelete.name}? Tasks will move back to the backlog.` : ''}
+        message={
+          pendingSprintDelete
+            ? `Delete ${pendingSprintDelete.name}? Tasks will move back to the backlog.`
+            : ""
+        }
         confirmLabel="Delete"
         cancelLabel="Cancel"
         danger

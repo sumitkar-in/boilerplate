@@ -4,7 +4,10 @@ import {
   ACCOUNTING_ROLE_PERMISSIONS,
   ASSETS_ROLE_PERMISSIONS,
   CRM_ROLE_PERMISSIONS,
+  PAYROLL_ROLE_PERMISSIONS,
+  PEOPLE_ROLE_PERMISSIONS,
   INVENTORY_ROLE_PERMISSIONS,
+  LOANS_ROLE_PERMISSIONS,
   ORG_ROLE_PERMISSIONS,
   RETAIL_ROLE_PERMISSIONS,
 } from '@boilerplate/contracts';
@@ -39,6 +42,9 @@ describe.each([
     INVENTORY_ROLE_PERMISSIONS,
   ],
   ['assets', ['0016_assets_role_permissions.sql'], ASSETS_ROLE_PERMISSIONS],
+  ['people', ['0020_people_role_permissions.sql'], PEOPLE_ROLE_PERMISSIONS],
+  ['payroll', ['0021_payroll_role_permissions.sql'], PAYROLL_ROLE_PERMISSIONS],
+  ['loans', ['0019_loans_role_permissions.sql'], LOANS_ROLE_PERMISSIONS],
   ['retail', ['0017_retail_role_permissions.sql'], RETAIL_ROLE_PERMISSIONS],
 ] as const)('%s role-grant migrations', (_module, files, roles) => {
   it.each(Object.entries(roles))(

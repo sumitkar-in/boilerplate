@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { useTenant } from '@boilerplate/ui-common';
-import { ThemeToggle } from '../components/ThemeToggle';
-import './auth.css';
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useTenant } from "@boilerplate/ui-common";
+import { ThemeToggle } from "../components/ThemeToggle";
+import "./auth.css";
 
 type LocationState = {
   fallbackLoginPath?: string;
@@ -19,9 +19,9 @@ export function TwoFactorVerifyPage() {
   const location = useLocation();
   const state = location.state as LocationState | null;
   const partialToken = state?.partialToken;
-  const fallbackLoginPath = state?.fallbackLoginPath ?? '/login';
-  const returnTo = state?.returnTo ?? '/';
-  const [code, setCode] = useState('');
+  const fallbackLoginPath = state?.fallbackLoginPath ?? "/login";
+  const returnTo = state?.returnTo ?? "/";
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,7 +37,9 @@ export function TwoFactorVerifyPage() {
       await verifyTwoFactor(partialToken as string, code.trim());
       navigate(returnTo, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('twoFactorVerify.invalidCode'));
+      setError(
+        err instanceof Error ? err.message : t("twoFactorVerify.invalidCode"),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -49,17 +51,22 @@ export function TwoFactorVerifyPage() {
         <ThemeToggle />
       </div>
       <form className="auth-card" onSubmit={(e) => void handleSubmit(e)}>
-        <h1>{t('twoFactorVerify.title')}</h1>
-        <p className="hint-text">
-          {t('twoFactorVerify.description')}
-        </p>
+        <h1>{t("twoFactorVerify.title")}</h1>
+        <p className="hint-text">{t("twoFactorVerify.description")}</p>
         {error && <p className="error-text">{error}</p>}
         <label>
-          {t('twoFactorVerify.codeLabel')}
-          <input value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
+          {t("twoFactorVerify.codeLabel")}
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            required
+            autoFocus
+          />
         </label>
         <button type="submit" className="button" disabled={submitting}>
-          {submitting ? t('twoFactorVerify.verifying') : t('twoFactorVerify.verifyButton')}
+          {submitting
+            ? t("twoFactorVerify.verifying")
+            : t("twoFactorVerify.verifyButton")}
         </button>
       </form>
     </div>

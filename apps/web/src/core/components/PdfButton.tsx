@@ -1,6 +1,5 @@
-import { Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button, useToast } from "@boilerplate/ui-common";
+import { PdfButton as UiPdfButton } from "@boilerplate/ui-common";
 import { openPdf } from "../pdf";
 
 type Props = {
@@ -11,26 +10,16 @@ type Props = {
   variant?: "primary" | "outline" | "ghost" | "secondary";
 };
 
-/** One button for every printable document: it opens the PDF the backend PDF engine makes (company letterhead included). */
-export function PdfButton({
-  path,
-  label,
-  size = "sm",
-  variant = "outline",
-}: Props) {
+/** Binds the UI kit's button to this app's PDF fetch and language. */
+export function PdfButton({ path, label, size, variant }: Props) {
   const { t } = useTranslation();
-  const { showToast } = useToast();
-  const open = () =>
-    openPdf(path).catch((e: unknown) =>
-      showToast(
-        e instanceof Error && e.message ? e.message : t("common.pdfFailed"),
-        "error",
-      ),
-    );
   return (
-    <Button variant={variant} size={size} onClick={() => void open()}>
-      <Printer size={14} aria-hidden="true" />
-      {label ?? t("common.print")}
-    </Button>
+    <UiPdfButton
+      onOpen={() => openPdf(path)}
+      label={label ?? t("common.print")}
+      failedMessage={t("common.pdfFailed")}
+      size={size}
+      variant={variant}
+    />
   );
 }

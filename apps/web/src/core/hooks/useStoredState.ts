@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 export function useStoredState<T>(key: string, fallback: T) {
   const [hasStoredValue] = useState(() => {

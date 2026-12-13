@@ -1,4 +1,4 @@
-# Plan: Accounting first, then HRMS and Payroll
+# Plan: Accounting first, then People and Payroll
 
 Updated 2026-12-12 (after multi-branch, Branches screen and per-user branch access). This replaces the long status tracker. Steps follow the life of a transaction in the books: set up, record, post, settle, tax, bank, report, close the year.
 
@@ -23,157 +23,56 @@ Updated 2026-12-12 (after multi-branch, Branches screen and per-user branch acce
 | 9c | Retail module (simplified) | Built: counter billing, purchase entry, GRN, returns, day report, PDF prints (ADR 0101). Not built: partial returns, discounts, loyalty, walk-in party, k6 and Grafana |
 | 9d | Backend PDF engine | Built: engine, letterhead, accounting, inventory, assets and retail prints (ADR 0102). Not built: ledger report, day book, ageing, cash flow, audit trail PDFs, worker rendering |
 | 10 | Year-end close | Not planned yet (added below) |
-| 11 | Fixed assets and loans | Later |
-| 12 | HRMS | Not started |
-| 13 | Payroll, posting one journal into Accounting | Not started |
-| - | Clean-up: remove hard-coded values (R-1 to R-14) | R-1 to R-4, R-6, R-10, R-11 done; the rest runs alongside |
+| 11 | Fixed assets and loans | Built: assets finance core (ADR 0100) and loans module, two-way (ADR 0104). Open items listed in step 11 |
+| 12 | People | Phase 1 done: profiles, identifiers, histories, multiple stints, CSV, screens (ADR 0105). Phase 2 (holidays, leave, shifts, punches) needs your approval |
+| 13 | Payroll, posting one journal into Accounting | Built: components, structures, India rule pack, runs, TDS, PT, payslip PDF, bank file, loan recovery, correction runs, web screens (ADR 0106, proposed). Open items listed in step 13 |
+| - | Clean-up: remove hard-coded values (R-1 to R-14) | All done except R-12 and R-13 (about 390 `no-magic-numbers` warnings) |
 
 CRM (leads, deals, accounts) is finished and already creates customer parties in Accounting.
 
 ## 2. Next moves, in this order
 
-Done since the last update: R-1 to R-4, R-6, R-10, R-11, the Step 2 forms, the voucher entry screen, the Settings tab, tax country and state lists, Parties v2 (P-1 to P-5), undo allocation, branch filters on every report, per-branch totals (API), per-user branch access, and the Branches screen.
+Built so far: steps 1 to 10, 12 (phase 1) and 13, the loans module, assets finance, retail in simplified form, and the inventory lot work. Nothing below is built until you confirm its spec.
 
-1. ~~Maker-checker for lock changes~~ done (ADR 0093 is `proposed` until accepted).
-2. ~~Cost centres~~ done. **Retail module** (step 9c): spec below; nothing is built until you confirm it.
-3. **Statements screen**: P&L and balance sheet pages on top of the finished APIs, then cash flow (indirect first).
-4. **T-179 banking** (B-1 to B-5).
-5. **T-178 PR 4** (k6, golden fixtures, docs) and **G-2 to G-5** (retire a rate, HSN, SAC and UQC masters with bulk import).
-6. **INV-2 onward** (items, inventory groups, stock). The retail module sits on top of this.
-7. **Year-end close** (step 10).
-8. **Remaining clean-up**: R-5, R-7 to R-9, R-12, R-13; **R-14** last (lint rule for magic numbers).
-9. **HRMS**, then **Payroll**: each needs your approval of the module list, schema and commands first.
-
-## 3. The steps
-
-### Step 1. Foundation (done)
-- [x] `core/money`: integer minor units, explicit rounding, exact allocation, currency checks.
-- [x] `core/events`: outbox and inbox, so an event commits or rolls back with its data.
-- [x] `core/numbering`: gapless numbers per series and period.
-- [x] `core/rules-runtime`: dated, versioned rule data with a `verified` flag.
-- [x] `core/workflow` (ranks, state transitions) and the money UI components.
-
-**Done when:** no amount is a float anywhere; a rolled-back document gives its number back.
-
-### Step 2. Set up the books
-- [x] T-170 Chart of accounts: groups and ledgers by nature, default chart, role grants, tree page.
-- [x] T-171 Voucher types and numbering series, per period, with format lock and preview.
-- [x] One base currency per tenant, locked after the first voucher; the setting is on the Periods tab.
-- [x] Forms: custom group, ledger, voucher type and series. Chart tree gets New group, New ledger, add-ledger-under-group and edit; voucher types page gets New type, New series and edit. System rows stay locked; the server's rules come back as toasts.
-- [x] R-4, R-10, R-11: control groups, system ledgers (round-off, suspense, opening balance, retained earnings, FX) and the default chart come from settings and presets, not code. Chart and voucher types are rule packs; `ac_party_settings` and `ac_system_ledgers` are filled by the chart install; code asks `AccountingSettingsService.systemLedgerId(db, role)`; routes `GET settings/maps`, `PUT settings/system-ledgers`, `PUT settings/party-control` under the periods permissions. Settings tab on the web (built-in ledgers, party ledgers, ageing buckets).
-
-**Done when:** a new tenant installs a chart, picks a base currency and can add its own groups and ledgers from the screen.
-
-### Step 3. Record entries
-- [x] Sales invoice, purchase invoice and expense (paid now or on credit), API and web forms.
-- [x] Branch on a voucher (optional), validated against the branch list.
-- [x] Manual voucher entry screen: journal, payment, receipt, contra. New Vouchers tab; payment and receipt take one balancing line on the cash or bank account, contra moves one amount, journal is free debit and credit rows. Server checks balance, lock and numbering.
-
-**Done when:** every voucher type can be entered from the screen and posts a balanced entry.
-
-### Step 4. Post and protect (done)
-- [x] T-172 One posting path. Debits equal credits at commit. Posted vouchers cannot be changed or deleted (database triggers). Corrections are reversal vouchers, admin only.
-- [x] T-173 Period locks, by through-date and by date range, with a reason to reopen and an append-only lock log.
-- [x] Maker-checker for lock changes (ADR 0093, migration `0019`): tenant setting, off by default; a second person with `accounting:periods:approve` approves; turning it off also needs approval.
-
-**Done when:** no tool, API or SQL statement can alter a posted entry.
-
-### Step 5. Receivables and payables
-- [x] T-177 Parties with their own sub-ledgers, bills raised by voucher lines, allocation of receipts and payments, auto-allocation, ageing, and the four web tabs.
-- [x] T-181 A converted CRM lead becomes a customer party automatically.
-- [x] R-6: ageing buckets are a tenant setting (`PUT accounting/settings/ageing-edges`, null goes back to the default declared in `domain/ageing.ts`; a request's `edges` still wins).
-- [x] Parties v2, one PR each:
-  - [x] P-1 registration type, tax identifier format check, contact and address (`ac_party_details`, `PUT accounting/parties/:id/details`). The state is the party's tax profile jurisdiction; the id prefix must match it. Rules are rule data (`verified: false`) checked on write only; existing parties have no type chosen and stay valid.
-  - [x] P-2 tax identifier history, append-only (`ac_party_tax_id_history`, `GET accounting/parties/:id/tax-id-history`). The first row's previous value is the id at creation. A party with history cannot be deleted, only deactivated.
-  - [x] P-3 credit limit and credit days (`ac_party_credit`, `GET|PUT accounting/parties/:id/credit`). The limit is minor units in the base currency and only warns: a sales invoice returns `warnings[]` and still posts, worked out as the receivable stood right after that voucher so a replay warns the same. Credit days default a sales or purchase bill's due date. Not applied to expenses on credit.
-  - [x] P-4 opening balance as a dated opening voucher (`POST accounting/parties/:id/opening-balance`). Date rule: on or before the first non-opening voucher, so any number of parties can each take one. One live opening voucher per party (409; correct it by reversing). An owed balance carries a bill; an advance does not. Posted against the opening-balance system ledger through `postWithin`; audit written after commit.
-  - [x] P-5 CSV import and export in the worker (`POST accounting/csv/import|export`, job status and download routes), plus server-side filters on the list (kind, active, registration type, search). Import goes through the same create path as the API and is safe to re-run: a code that exists is counted as `existing` and left alone. Opening balances are not imported; post them per party (P-4).
-- [x] Undo an allocation from the screen: the bill view lists what was applied (`GET accounting/bills/:id/allocations`) with Undo on the live ones, for the configure role. An undo adds a mirror row; the original stays on record.
-
-**Done when:** total ageing equals the Trade Receivables (or Payables) control balance in the trial balance.
-
-### Step 6. Tax
-- [x] T-178 PR 1: tax codes, dated insert-only rates, party tax profile, line-level calculator, sample preset (`verified: false`).
-- [x] T-178 PR 2: tax lines on invoices and expenses, posting to output and input tax ledgers.
-- [x] R-1, R-2, R-3 (migration `0012`): rounding mode (tenant setting, else the preset's), input credit per rate class (`recoverable` or `blocked`, stored on each tax line) and the component-to-ledger map are data, seeded from the preset and editable under `accounting:tax-settings:*`. Open: partial credit (needs a split row per component, so a new migration), not built.
-- [x] T-178 PR 3 / G-1: Tax tab (codes table, dated rates dialog, collapsed setup panel) and the tax column on invoices and expenses. A wrong rate is fixed with a new dated row, never an edit.
-- [x] Country and state lists: the tax settings take a country; choosing India fills the state picker with the 38 state and territory codes (rule data `accounting.jurisdictions.in.sample`, `verified: false`, West Bengal also found by Paschimbanga and PBG). Party tax profiles, expense counterparties and the company jurisdiction are checked against the list once a country is chosen; with none chosen, free-text codes work as before. Adding a country is adding one rule file.
-- [x] T-178 PR 4: k6 tax flow, 22 golden fixtures, docs (reverse charge, nexus, withholding and stacked fixtures wait for those features).
-- [x] G-2 retire a rate: `POST accounting/tax-rates/retire` adds a dated retired row (accounting `0028`); a document dated on or after it finds no rate (409), older ones keep theirs, a later dated rate brings it back.
-- [x] G-3 to G-5 HSN/SAC and UQC masters (`ac_hsn_codes`, `ac_uqc`, accounting `0028`), UQC defaults from rule data (`verified: false`), CSV import and export in the worker (`hsn-codes`, `uqc`). Permissions follow `tax-codes`. Open: web screens, items pointing at an HSN or SAC code.
-
-**Done when:** a tax return total equals the balance of the tax ledgers for the same period.
-
-### Step 7. Banking and reconciliation (T-179)
-- [x] B-1 Bank accounts (type, overdraft limit, masked account number) with their own ledger.
-- [x] B-2 Which branches may use which bank account.
-- [x] B-3 Opening balance as a dated voucher.
-- [x] B-4 Bank picker on payment, receipt and contra vouchers.
-- [x] B-5 Statement import in the worker, matching to voucher lines, reconciliation, reconciled-balance report.
-
-**Done when:** book balance minus uncleared items equals the bank statement balance.
-
-### Step 8. Reports
-- [x] Day book (T-174), ledger with running balance (T-175), trial balance (T-176), profit and loss and balance sheet APIs (T-180).
-- [x] Statements screens (Reports > Profit and loss, Balance sheet, Cash flow): groups expand to ledgers, each ledger amount opens the ledger report with the same filters. Cash flow is indirect; each balance sheet group has a class (cash, operating, investing, financing; unset follows the parent), seeded from the default chart, migration `0021`.
-- [x] Branch filter on the day book, ledger, trial balance, profit and loss, balance sheet, bills, ageing and settlements (`branchId` = a branch, or `none` for vouchers without one; omitted = all). Each branch's trial balance and balance sheet balance on their own. A bill takes the branch of the voucher that raised it; a receipt or payment in another branch may settle it, so one branch's ageing equals its receivable control balance only while allocation stays inside the branch.
-- [x] Branches screen (Setup > Branches) and a branch filter on the day book, ledger, trial balance, bills, ageing and settlements. The by-branch web tab was dropped in favour of the filter.
-- [x] By-branch reports (API only): profit and loss and the trial balance with a column per branch, one for vouchers without a branch, and the consolidated total, from one grouped query (`GET accounting/reports/by-branch/{profit-loss,trial-balance}`). Every row's columns add up to its total, and each column of the trial balance balances.
-- [x] Per-user branch access (ADR 0092): `org_user_branches`, `GET org/me/branches`, `GET|PUT org/users/:userId/branches`. A user with assigned branches (and without `org:user-branches:update`) sees only those branches' vouchers and reports, posts only to them, and gets 404 for anything else. Branch access card in Accounting settings; entry pickers and report filters follow the limit.
-- [x] Nightly verifier: trial balance balanced and sub-ledgers equal control ledgers, for every tenant. Worker job on `ACCOUNTING_VERIFY_CRON`; also checks voucher totals, bill lines and allocation caps. A mismatch is logged and audited (`accounting.verifier.failed`); nothing blocks on it yet (year-end close will).
-
-**Done when:** every figure drills down to its vouchers and the balance sheet balances.
-
-### Step 9. Stock and branches (Inventory)
-- [x] INV-0, INV-1, INV-1b: branches as a core table, contracts and roles, branch on vouchers.
-- [x] Branches screen (Setup > Branches) and per-user branch access (ADR 0092): see step 8.
-- [x] INV-2 Items, item groups, units (screens and API). [ ] Still open from I-1 to I-6: ledgers by nature, dated item tax code, HSN or SAC, unit conversions.
-- [x] INV-3 Stock engine, weighted average, warehouses, opening stock, count sheets, screens and forms (ADR 0098, proposed).
-- [x] INV-4 Stock journals into Accounting inside the document's transaction, period locks respected, reversal mirrors, `stock-reconciliation` report (migrations accounting `0025`, inventory `0003`). Open: opening-journal catch-up for documents posted before the link.
-- [x] INV-5 Transfers with an in-transit stage and a GRN (goods received note): dispatch and each partial receipt are stock documents (`transfer_dispatch`, `transfer_receipt`) with their own journals (Dr Stock in transit / Cr Inventory; Dr Inventory and Dr Stock gain or loss / Cr Stock in transit), shortages written off with a reason, refused between branches under different tax registrations, a transfer document cannot be reversed. Tables `iv_transfers`, `iv_transfer_lines`, `iv_transfer_events` (inventory `0004`), new role `stock_in_transit` (accounting `0026`). No drafts: creating a transfer dispatches it. Open: cancel, in-transit and transfer-register reports, events, tax document for cross-registration transfers.
-- [ ] INV-6 Reports and verifier. INV-7 Per-item tax. INV-8, INV-9 Screens. INV-10 CSV, k6, Grafana.
-- [ ] I-9 to I-14: item change timeline, warnings, delete rule, stock read surface for other modules, item screens, item CSV (full text in the detail file).
-
-**Done when:** stock value equals the Inventory control ledger.
-
-### Step 9b. Cost centres (done; ADR 0095, migration `0020`)
-- Tables in `accounting`: `ac_cost_centres` (code unique case-insensitively, name, optional parent, active) and `ac_voucher_line_cost_centres` (voucher, line, cost centre, `amount_minor` bigint, currency). The allocation table is append-only like voucher lines; a commit-time check makes a line's allocations add up to its amount whenever it has any.
-- Which ledger natures may carry a cost centre is a tenant setting (default income and expense), not code.
-- Reports: profit and loss and ledger take `costCentreId`; a cost centre by period pivot reuses the branch pivot. Posted allocations are never edited; a correction is a reversal, as for vouchers.
-- Permissions `accounting:cost-centres:*`, a role migration, an allocation editor on each income or expense line of the entry forms, a Cost centres tab under Setup, CSV in the worker.
-- Commands (after you confirm): `pnpm generate:model --module=accounting --model=cost-centre --prefix=ac --fields=code:string,name:string,parentId:uuid?,isActive:boolean`; the allocation table and its triggers are a hand-written migration `0020`. ADR first: "Cost centres as line allocations".
-- **Done when:** the cost centre totals of a period add up to the profit and loss of the same period.
-
-### Step 9c. Retail module (built in simplified form; the rest of this spec is still open)
-- A new `retail` module with its own feature key (off by default) and permissions. Items master and inventory groups are INV-2 and live in `inventory` (ADR 0090); retail reads them through the inventory port. So the order is INV-2 to INV-4 first, then retail.
-- Tables (`rt_` prefix): `rt_estimates` and lines (quotes, no posting, convertible to a bill), `rt_bills` and lines (sale at the counter, with a per-line dated tax code from the item), `rt_payments` (cash, card, UPI as a tenant list, never code). Numbers come from `core/numbering` series for estimates and bills.
-- Posting: a finalised bill posts one sales voucher through Accounting's exported service (tax lines, receipts for the payments), and takes stock out through the inventory port, in one transaction; a return is a reversal, never an edit. Walk-in customers use a tenant-set default party.
-- Web: a counter screen (item search, quantities, tax, payment), estimates list, bills list with print view; lists use `AdvancedDataTable`.
-- Commands (after you confirm): `pnpm generate:module --name=retail --label="Retail"`, then `pnpm generate:model --module=retail --model=estimate|bill|payment ...` with the fields confirmed, `pnpm generate:frontend-module --name=retail --platform=web`, plus k6 and Grafana generators. ADR first: "Retail billing posts to Accounting".
-- **Done when:** the day's bills total equals the sales and tax ledger movement of the day, and stock on hand equals the inventory control ledger.
-
-### Step 10. Year-end close (added; not in the old tracker)
-- [x] Closing entries move income and expense into retained earnings, with approval (ADR 0099, accounting `0027`, `year-close` endpoints, e2e `accounting-year-close`).
-- [x] Opening balances roll into the next year (balance sheet ledgers carry on; income and expense are zeroed by the close).
-- [~] Locked year and reopening with a reason are done. The audit trail is built (hash-chained, append-only, filtered list, verify, CSV export in the worker, tenant settings screen; core `0015`); the year-close screen is still open. Not built: field-level before and after values, read logging.
+1. **People phase 2** (needs your approval of module list, schema and commands): holidays, leave types and balances, shifts and rosters, punches or attendance, regularisation, self-service profile. Unpaid days then come from leave and attendance instead of being typed per run, and overtime feeds payroll.
+2. **Payroll follow-ups** (inside the approved phase):
+   - Accept ADR 0106 (and 0104, 0105) after an adviser checks the India rule pack: PF, ESI, PT slabs for West Bengal, LWF, TDS slabs.
+   - Statutory returns and challans: PF ECR, ESI, PT and TDS (Form 24Q) files.
+   - Full and final settlement for an exit: leave encashment, gratuity, notice recovery.
+   - Reimbursements, bonus runs and off-cycle payments; payslip email; bank file layouts for named banks (today a generic CSV).
+   - Structure screen with a component picker, a payroll reports page (register, statutory summary, journal tie-out), and a browser check of the payroll screens.
+   - Extra states for professional tax beyond West Bengal; LWF per state.
+3. **Loans follow-ups**: loan documents and collateral, rate revision split across an accrual period, accrual settings screen, loans reports and CSV; decide the direction of deposits taken from customers; a recovery report for employee loans.
+4. **Retail and inventory gaps**: partial returns, discounts, loyalty, walk-in party, k6 and Grafana for retail; lot costing for a lot sold at the counter needs an e2e test; remaining PDF prints (ledger, day book, ageing, cash flow, audit trail) and worker rendering.
+5. **Tax masters**: T-178 PR 4 (k6, golden fixtures, docs), G-2 to G-5 (retire a rate, HSN, SAC and UQC masters with bulk import).
+6. **Remaining clean-up**: R-12 picker sizes, R-13 inline numbers; then make R-14 an error. Run `pnpm audit` after the new `cron` and `gsap` dependencies.
+7. **Ui-common**: fold the loans and payroll `ListPage` copies into `ServerListPage`; load-more for the period history page (R-8).
+8. **Test gaps**: payment-file worker job end to end, people CSV worker, payroll screens in a browser.
 
 **Done when:** the new year opens with balances equal to last year's closing balance sheet.
 
 ### Step 11. Fixed assets and loans (later)
 - [x] Assets finance core (ADR 0100): categories with a depreciation profile, register, capitalise, depreciation run posting through Accounting (straight line and written down value), disposal with gain or loss, summary by category, web screens. Tagging, RFID, custody, maintenance, audits, consumables and licences stay open.
-- [ ] Loans, mortgages and deposits: one `loans` module, spec to be approved first.
+- [x] Loans work both ways: borrowed from a bank or the market (`loan_taken`, `mortgage`), lent to employees (`loan_given`, linked to the employee by `employeeId`); the counterparty type is checked against the kind.
+- [x] Loans, mortgages and deposits (ADR 0104, proposed): one `loans` module with products, accounts, schedules (equal instalments, flat, interest only), disbursal, repayment with penalty, prepayment with a rebuilt schedule, dated rate revisions, and monthly accrual posting through Accounting. Web screens, k6 scenario and Grafana dashboard included. Deposits are treated as placed by us (an asset). Open: loan documents and collateral records, rate revision applying mid-period, accrual config screen, loans reports, CSV.
 
-### Step 12. HRMS (extends `employees` and `departments`)
-- [ ] H-1 Core fields, employee code from numbering, joining and leaving dates.
-- [ ] H-2, H-3 Identifiers and bank details, masked, hidden from users without permission.
-- [ ] H-4, H-5 Employment history, payroll-status history.
-- [ ] H-6 Filters, CSV. Then holidays, leave, shifts, punches, regularisation, self-service profile.
+### Step 12. People (extends `employees` and `departments`)
+- [x] H-1 Core fields, employee code from numbering, joining and leaving dates (ADR 0105, proposed; module `people`, migration `0001`, role grants `0020`).
+- [x] H-2, H-3 Identifiers and bank details, masked, hidden from users without `people:identifiers:read`. Formats are dated rule data (India defaults, unverified).
+- [x] H-4, H-5 Employment history (join, leave, rehire linked through the tax id, duplicate warning) and payroll-status history, read by Payroll through `IdentifiersService.payrollStatusFor`.
+- [x] People web: Employees and Departments are tabs of People; with `people` on, the standalone entries are hidden.
+- [x] Renamed HRMS to People: feature key `people`, permissions `people:*`, routes `/people`, ADR 0105 `pe-01` (table prefix stays `hr_`). Multiple entry and exit: `hr_stints`, `POST people/profiles/:id/rejoin`, one profile and code across stints, `activeDays` for payroll proration.
+- [x] H-6 Filters (type, status, joining range) and CSV import and export in the worker (identifiers are never in the CSV). Web screens, k6 and Grafana done.
+- [ ] Then holidays, leave, shifts, punches, regularisation, self-service profile (second People phase). Open in H: statutory thresholds (Y-1) are stored but nothing reads them until Payroll has salary to compare; CSV worker has no e2e test.
 
 ### Step 13. Payroll
-- [ ] Salary components with a formula, structures and revisions (Y-2).
-- [ ] Regular run, then statutory presets (PF, ESI, PT, LWF, gratuity, bonus) as dated rule data (Y-1).
-- [ ] TDS, payslips, payment files, loans and arrears.
-- [ ] T-220 Post one payroll journal into Accounting to component payable ledgers, by event (Y-3).
+- [x] Salary components with a formula, structures and revisions (Y-2).
+- [x] Regular run, then statutory presets (PF, ESI, PT by state with West Bengal seeded, LWF, gratuity, bonus) as dated rule data (Y-1). Threshold warnings: PF wage ceiling, ESI eligibility, bonus eligibility, negative net.
+- [x] TDS (annualised projection, new and old regime) and arrears and recoveries.
+- [x] Payslip PDFs, bank payment file (worker), web screens, automatic loan recovery from salary, supplementary (correction) runs.
+- [x] T-220 Post one payroll journal into Accounting to component payable ledgers, by event (Y-3).
+- [x] Correction runs: a supplementary run carries only the difference from what the month already paid (negative amounts flip the journal sides; `voucherDate` can post in a later period). Loan recovery: instalments due on employee loans are withheld into a clearing ledger and repaid through the loans module after approval; a run cannot be locked until all are repaid.
+- [ ] Open: statutory returns and challans, full and final settlement, reimbursements and off-cycle runs, payslip email, named-bank file layouts, structure component picker, payroll reports, leave and attendance input (People phase 2), more PT states.
 
 **Done when:** a locked run cannot change, and the salary payable ledger equals the payslips.
 
@@ -182,9 +81,9 @@ Done since the last update: R-1 to R-4, R-6, R-10, R-11, the Step 2 forms, the v
 Every limit, rate, rounding mode, bucket, prefix and ledger mapping lives in config, tenant settings or dated rule data, never inline. The rule is in `CLAUDE.md`. Remaining items:
 
 - [x] R-1 to R-3 tax (step 6). [x] R-4, R-10, R-11 accounting settings and presets (step 2).
-- [ ] R-5 party code prefix from a numbering series. [x] R-6 ageing buckets. [ ] R-7 minimum reason length. R-8 period history paging.
-- [ ] R-9 event relay limits and timings into config. R-12 picker sizes. R-13 remaining inline numbers.
-- [ ] R-14 lint rule for magic numbers, and a list of every setting, its source and default.
+- [x] R-5 CRM party code prefix (`CRM_PARTY_CODE_PREFIX`; kept deterministic per account so a retry cannot make a second party, so not a numbering series). [x] R-6 ageing buckets. [x] R-7 minimum reason length (`REASON_MIN_LENGTH`). [x] R-8 period history paged through `limit` and `offset` with `historyTotal`.
+- [x] R-9 event relay limits and timings into config (`EVENTS_*`). [ ] R-12 picker sizes. [ ] R-13 remaining inline numbers (327 `no-magic-numbers` warnings list them).
+- [x] R-14 `no-magic-numbers` as a warning on domain and service files, and `docs/best-practices/SETTINGS-REGISTRY.md`. It becomes an error once R-12 and R-13 are done.
 
 ## 5. Ground rules
 
@@ -237,7 +136,7 @@ Full index: `docs/adr/README.md`; progress report: `docs/adr/PROGRESS.md`. CLAUD
 | Accounting | 0032 Accounting, 0031 Tax, 0013 Events | accepted |
 | Accounting, awaiting your acceptance | 0093 maker-checker, 0094 party tax id history and opening balance | proposed |
 | Inventory and branches | 0089 branches in `core/org`, 0090 accounting and inventory linked through ports, 0091 nullable `branch_id` on vouchers, 0092 limiting a user to some branches | accepted |
-| HRMS and Payroll | 0034 Payroll, 0036 Shared workflow, 0037 Frontend | accepted |
+| People and Payroll | 0034 Payroll, 0036 Shared workflow, 0037 Frontend | accepted |
 | Marketing | 0066 to 0085 (MK-01 to MK-20); the earlier 0045 to 0064 copies are deferred | accepted |
 | Later | 0033 Financing, 0035 Assets (step 11) | proposed, deferred |
 | Not needed yet | 0015 Adapters, 0022 Admins, 0023 Custom domains | proposed, deferred |

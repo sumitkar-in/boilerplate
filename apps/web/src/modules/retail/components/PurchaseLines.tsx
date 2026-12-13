@@ -51,7 +51,8 @@ export function PurchaseLines({
               const found = (items ?? []).find((i) => i.id === itemId);
               edit(n, {
                 itemId,
-                ...(found?.purchasePriceMinor && (!r.unitCostMinor || r.unitCostMinor === "0")
+                ...(found?.purchasePriceMinor &&
+                (!r.unitCostMinor || r.unitCostMinor === "0")
                   ? { unitCostMinor: found.purchasePriceMinor }
                   : {}),
               });

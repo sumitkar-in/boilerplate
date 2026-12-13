@@ -33,6 +33,12 @@ import { InventoryCsvProcessor } from './modules/inventory/jobs/inventory-csv.pr
 import { INVENTORY_CSV_QUEUE } from './modules/inventory/jobs/inventory-csv.types';
 import { DepartmentsModule } from './modules/departments/departments.module';
 import { EmployeesModule } from './modules/employees/employees.module';
+import { PeopleCsvProcessor } from './modules/people/jobs/people-csv.processor';
+import { PEOPLE_CSV_QUEUE } from './modules/people/jobs/people-csv.types';
+import { PeopleModule } from './modules/people';
+import { PayrollModule } from './modules/payroll';
+import { PayrollCsvProcessor } from './modules/payroll/jobs/payroll-csv.processor';
+import { PAYROLL_CSV_QUEUE } from './modules/payroll/jobs/payroll-csv.types';
 import { EmployeeCsvProcessor } from './modules/employees/jobs/employee-csv.processor';
 import { EMPLOYEE_CSV_QUEUE } from './modules/employees/jobs/employee-csv.types';
 import { NotesSweepProcessor } from './modules/notes/jobs/notes-sweep.processor';
@@ -73,11 +79,15 @@ import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.
     CrmModule,
     AccountingModule,
     InventoryModule,
+    PeopleModule,
+    PayrollModule,
     NotificationsModule,
     BullModule.registerQueue({ name: EMPLOYEE_CSV_QUEUE }),
     BullModule.registerQueue({ name: CRM_CSV_QUEUE }),
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
     BullModule.registerQueue({ name: INVENTORY_CSV_QUEUE }),
+    BullModule.registerQueue({ name: PEOPLE_CSV_QUEUE }),
+    BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
     BullModule.registerQueue({ name: STOCK_VERIFY_QUEUE }),
     BullModule.registerQueue({ name: AUDIT_EXPORT_QUEUE }),
     BullModule.registerQueue({ name: NOTES_SWEEP_QUEUE }),
@@ -96,6 +106,8 @@ import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.
     LedgerVerifyCron,
     LedgerVerifyCronProcessor,
     InventoryCsvProcessor,
+    PeopleCsvProcessor,
+    PayrollCsvProcessor,
     StockVerifyCron,
     StockVerifyCronProcessor,
   ],

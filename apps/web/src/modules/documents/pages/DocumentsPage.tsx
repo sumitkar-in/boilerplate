@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Clock3, Edit3, FileText, MessageSquare, Plus, Save, X } from 'lucide-react';
-import { Button, ConfirmDialog, useToast } from '@boilerplate/ui-common';
+import { useCallback, useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import {
+  Clock3,
+  Edit3,
+  FileText,
+  MessageSquare,
+  Plus,
+  Save,
+  X,
+} from "lucide-react";
+import { Button, ConfirmDialog, useToast } from "@boilerplate/ui-common";
 import {
   addDocumentComment,
   createPage,
@@ -16,16 +24,22 @@ import {
   type DocSpace,
   type DocumentDetail,
   type DocumentPage,
-} from '../api';
-import { CreateSpaceModal, type SpaceForm } from '../components/CreateSpaceModal';
-import { DocumentEditor } from '../components/DocumentEditor';
-import { DocumentInspectorPanel, type InspectorPanel } from '../components/DocumentInspectorPanel';
-import { DocumentReader } from '../components/DocumentReader';
-import { DocumentsSidebar } from '../components/DocumentsSidebar';
-import { markdownToHtml } from '../lib/markdown';
-import { pageUrlSegment, resolvePageFromSegment } from '../lib/url';
+} from "../api";
+import {
+  CreateSpaceModal,
+  type SpaceForm,
+} from "../components/CreateSpaceModal";
+import { DocumentEditor } from "../components/DocumentEditor";
+import {
+  DocumentInspectorPanel,
+  type InspectorPanel,
+} from "../components/DocumentInspectorPanel";
+import { DocumentReader } from "../components/DocumentReader";
+import { DocumentsSidebar } from "../components/DocumentsSidebar";
+import { markdownToHtml } from "../lib/markdown";
+import { pageUrlSegment, resolvePageFromSegment } from "../lib/url";
 
-const EMPTY_SPACE: SpaceForm = { key: '', name: '', description: '' };
+const EMPTY_SPACE: SpaceForm = { key: "", name: "", description: "" };
 
 export function DocumentsPage() {
   const { showToast } = useToast();
@@ -35,25 +49,28 @@ export function DocumentsPage() {
   const [pages, setPages] = useState<DocumentPage[]>([]);
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [draft, setDraft] = useState<DocumentDetail | null>(null);
-  const [search, setSearch] = useState('');
-  const [label, setLabel] = useState('');
+  const [search, setSearch] = useState("");
+  const [label, setLabel] = useState("");
   const [spaceForm, setSpaceForm] = useState<SpaceForm>(EMPTY_SPACE);
   const [isSpaceModalOpen, setIsSpaceModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [activePanel, setActivePanel] = useState<InspectorPanel | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState("");
   const [pendingDelete, setPendingDelete] = useState<
-    { type: 'space'; id: string; name: string } | { type: 'page'; id: string; name: string } | null
+    | { type: "space"; id: string; name: string }
+    | { type: "page"; id: string; name: string }
+    | null
   >(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Derived state from URL parameters
-  const selectedSpace = spaces.find((s) => s.key === spaceKey || s.id === spaceKey) || spaces[0];
-  const selectedSpaceId = selectedSpace?.id || '';
+  const selectedSpace =
+    spaces.find((s) => s.key === spaceKey || s.id === spaceKey) || spaces[0];
+  const selectedSpaceId = selectedSpace?.id || "";
 
   const selectedPage = resolvePageFromSegment(pages, pageSlug) || pages[0];
-  const selectedPageId = selectedPage?.id || '';
+  const selectedPageId = selectedPage?.id || "";
 
   const loadPages = useCallback(async () => {
     if (!selectedSpaceId) {
@@ -92,7 +109,9 @@ export function DocumentsPage() {
     if (selectedSpaceId && pages.length > 0 && !pageSlug) {
       const space = spaces.find((s) => s.id === selectedSpaceId);
       if (space && pages[0]) {
-        navigate(`/documents/${space.key}/${pageUrlSegment(pages[0])}`, { replace: true });
+        navigate(`/documents/${space.key}/${pageUrlSegment(pages[0])}`, {
+          replace: true,
+        });
       }
     }
   }, [spaceKey, pageSlug, spaces, pages, selectedSpaceId, navigate]);
@@ -134,9 +153,9 @@ export function DocumentsPage() {
         // Automatically convert markdown to HTML and format to rich_text on load
         let content = page.content;
         let format = page.format;
-        if (format === 'markdown') {
+        if (format === "markdown") {
           content = markdownToHtml(content);
-          format = 'rich_text';
+          format = "rich_text";
         }
         const updatedPage = { ...page, format, content };
         setDetail(updatedPage);
@@ -161,22 +180,25 @@ export function DocumentsPage() {
       setSpaceForm(EMPTY_SPACE);
       setIsSpaceModalOpen(false);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not create space', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not create space",
+        "error",
+      );
     }
   }
 
   async function createChildPage(parentId?: string | null) {
     if (!selectedSpaceId) {
-      showToast('Create a space first', 'error');
+      showToast("Create a space first", "error");
       return;
     }
     try {
       const page = await createPage({
         spaceId: selectedSpaceId,
         parentId: parentId ?? null,
-        title: 'Untitled page',
-        format: 'rich_text',
-        content: '',
+        title: "Untitled page",
+        format: "rich_text",
+        content: "",
       });
       setPages((current) => [...current, page]);
       const space = spaces.find((s) => s.id === selectedSpaceId);
@@ -185,7 +207,10 @@ export function DocumentsPage() {
       }
       setIsEditing(true);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not create page', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not create page",
+        "error",
+      );
     }
   }
 
@@ -201,18 +226,25 @@ export function DocumentsPage() {
         parentId: draft.parentId,
         spaceId: draft.spaceId,
       });
-      setPages((current) => current.map((item) => (item.id === page.id ? page : item)));
+      setPages((current) =>
+        current.map((item) => (item.id === page.id ? page : item)),
+      );
       const updated = await getPage(page.id);
       setDetail(updated);
       setDraft(updated);
       setIsEditing(false);
       const space = spaces.find((s) => s.id === selectedSpaceId);
       if (space) {
-        navigate(`/documents/${space.key}/${pageUrlSegment(page)}`, { replace: true });
+        navigate(`/documents/${space.key}/${pageUrlSegment(page)}`, {
+          replace: true,
+        });
       }
-      showToast('Page saved', 'success');
+      showToast("Page saved", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save page', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save page",
+        "error",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -222,12 +254,15 @@ export function DocumentsPage() {
     if (!detail || !comment.trim()) return;
     try {
       await addDocumentComment(detail.id, comment.trim());
-      setComment('');
+      setComment("");
       const updated = await getPage(detail.id);
       setDetail(updated);
       setDraft(updated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not add comment', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not add comment",
+        "error",
+      );
     }
   }
 
@@ -239,9 +274,12 @@ export function DocumentsPage() {
       setDraft(restored);
       setIsEditing(false);
       await loadPages();
-      showToast('Revision restored', 'success');
+      showToast("Revision restored", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not restore revision', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not restore revision",
+        "error",
+      );
     }
   }
 
@@ -262,24 +300,28 @@ export function DocumentsPage() {
 
   function requestDeleteSpace(spaceId: string) {
     const space = spaces.find((s) => s.id === spaceId);
-    if (space) setPendingDelete({ type: 'space', id: space.id, name: space.name });
+    if (space)
+      setPendingDelete({ type: "space", id: space.id, name: space.name });
   }
 
   function requestDeletePage(pageId: string) {
     const page = pages.find((p) => p.id === pageId);
-    if (page) setPendingDelete({ type: 'page', id: page.id, name: page.title });
+    if (page) setPendingDelete({ type: "page", id: page.id, name: page.title });
   }
 
   async function confirmDelete() {
     if (!pendingDelete) return;
     setIsDeleting(true);
     try {
-      if (pendingDelete.type === 'space') {
+      if (pendingDelete.type === "space") {
         await deleteSpace(pendingDelete.id);
         const remaining = spaces.filter((s) => s.id !== pendingDelete.id);
         setSpaces(remaining);
         if (selectedSpaceId === pendingDelete.id) {
-          navigate(remaining[0] ? `/documents/${remaining[0].key}` : '/documents', { replace: true });
+          navigate(
+            remaining[0] ? `/documents/${remaining[0].key}` : "/documents",
+            { replace: true },
+          );
         }
       } else {
         await deletePage(pendingDelete.id);
@@ -289,10 +331,16 @@ export function DocumentsPage() {
           if (space) navigate(`/documents/${space.key}`, { replace: true });
         }
       }
-      showToast(`${pendingDelete.type === 'space' ? 'Space' : 'Page'} deleted`, 'success');
+      showToast(
+        `${pendingDelete.type === "space" ? "Space" : "Page"} deleted`,
+        "success",
+      );
       setPendingDelete(null);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete",
+        "error",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -333,34 +381,52 @@ export function DocumentsPage() {
         <div className="documents-topbar">
           <div>
             <p>
-              {selectedSpace?.name ?? 'Documentation'}
-              {detail && !isEditing ? ` · Updated ${new Date(detail.updatedAt).toLocaleDateString()}` : ''}
+              {selectedSpace?.name ?? "Documentation"}
+              {detail && !isEditing
+                ? ` · Updated ${new Date(detail.updatedAt).toLocaleDateString()}`
+                : ""}
             </p>
-            <h1>{detail?.title ?? 'Select or create a page'}</h1>
+            <h1>{detail?.title ?? "Select or create a page"}</h1>
           </div>
           {detail && (
             <div className="documents-topbar__actions">
               {isEditing ? (
                 <>
-                  <Button variant="ghost" onClick={cancelEditing} disabled={isSaving}>
+                  <Button
+                    variant="ghost"
+                    onClick={cancelEditing}
+                    disabled={isSaving}
+                  >
                     <X size={16} /> Cancel
                   </Button>
-                  <Button variant="primary" onClick={() => void savePage()} disabled={!draft || isSaving}>
+                  <Button
+                    variant="primary"
+                    onClick={() => void savePage()}
+                    disabled={!draft || isSaving}
+                  >
                     <Save size={16} />
-                    {isSaving ? 'Saving...' : 'Save'}
+                    {isSaving ? "Saving..." : "Save"}
                   </Button>
                 </>
               ) : (
                 <>
                   <Button
-                    variant={activePanel === 'comments' ? 'secondary' : 'ghost'}
-                    onClick={() => setActivePanel((current) => (current === 'comments' ? null : 'comments'))}
+                    variant={activePanel === "comments" ? "secondary" : "ghost"}
+                    onClick={() =>
+                      setActivePanel((current) =>
+                        current === "comments" ? null : "comments",
+                      )
+                    }
                   >
                     <MessageSquare size={16} /> Comments
                   </Button>
                   <Button
-                    variant={activePanel === 'history' ? 'secondary' : 'ghost'}
-                    onClick={() => setActivePanel((current) => (current === 'history' ? null : 'history'))}
+                    variant={activePanel === "history" ? "secondary" : "ghost"}
+                    onClick={() =>
+                      setActivePanel((current) =>
+                        current === "history" ? null : "history",
+                      )
+                    }
                   >
                     <Clock3 size={16} /> History
                   </Button>
@@ -397,8 +463,13 @@ export function DocumentsPage() {
           <div className="documents-empty">
             <FileText size={32} />
             <h2>No page selected</h2>
-            <p>Create a page in {selectedSpace?.name ?? 'a space'} to start documenting.</p>
-            <Button variant="primary" onClick={() => void createChildPage()}><Plus size={16} /> New page</Button>
+            <p>
+              Create a page in {selectedSpace?.name ?? "a space"} to start
+              documenting.
+            </p>
+            <Button variant="primary" onClick={() => void createChildPage()}>
+              <Plus size={16} /> New page
+            </Button>
           </div>
         )}
       </main>
@@ -413,9 +484,9 @@ export function DocumentsPage() {
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title={pendingDelete?.type === 'space' ? 'Delete space' : 'Delete page'}
+        title={pendingDelete?.type === "space" ? "Delete space" : "Delete page"}
         message={
-          pendingDelete?.type === 'space'
+          pendingDelete?.type === "space"
             ? `Delete "${pendingDelete.name}" and all of its pages? This can't be undone.`
             : `Delete "${pendingDelete?.name}" and any sub-pages? This can't be undone.`
         }

@@ -1,7 +1,14 @@
-import { TableSchemaModal } from '@boilerplate/ui-common';
-import type { BpqlTableInput } from '../api';
+import { TableSchemaModal } from "@boilerplate/ui-common";
+import type { BpqlTableInput } from "../api";
 
-export function TableModal({ isOpen, form, isSubmitting, onClose, onChange, onSave }: {
+export function TableModal({
+  isOpen,
+  form,
+  isSubmitting,
+  onClose,
+  onChange,
+  onSave,
+}: {
   isOpen: boolean;
   form: BpqlTableInput;
   isSubmitting: boolean;

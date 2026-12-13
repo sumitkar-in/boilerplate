@@ -1,7 +1,7 @@
-import { NoteSection as UiNoteSection } from '@boilerplate/ui-common';
-import type { Note } from '../api';
-import { NoteCard } from './NoteCard';
-import type { NotePatch, ViewMode } from './types';
+import { NoteSection as UiNoteSection } from "@boilerplate/ui-common";
+import type { Note } from "../api";
+import { NoteCard } from "./NoteCard";
+import type { NotePatch, ViewMode } from "./types";
 
 export function NoteSection({
   title,
@@ -25,7 +25,11 @@ export function NoteSection({
   onCopy: (note: Note) => void;
 }) {
   return (
-    <UiNoteSection title={title} viewMode={viewMode} isEmpty={notes.length === 0}>
+    <UiNoteSection
+      title={title}
+      viewMode={viewMode}
+      isEmpty={notes.length === 0}
+    >
       {notes.map((note) => (
         <NoteCard
           key={note.id}

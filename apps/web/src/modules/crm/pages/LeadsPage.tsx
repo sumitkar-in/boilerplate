@@ -64,7 +64,9 @@ export function LeadsPage() {
               <EditableCell
                 value={r.name}
                 ariaLabel={t("crm.field.name")}
-                onCommit={(next) => (next ? update(r.id, { name: next }) : false)}
+                onCommit={(next) =>
+                  next ? update(r.id, { name: next }) : false
+                }
                 renderDisplay={(v) => <strong>{v}</strong>}
               />
             ),

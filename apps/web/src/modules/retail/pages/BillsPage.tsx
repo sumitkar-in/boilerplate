@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useAccess } from "@boilerplate/ui-common";
+import { Button, ServerListPage, useAccess } from "@boilerplate/ui-common";
 import { PdfButton } from "../../../core/components/PdfButton";
-import { ServerListPage } from "../../../core/components/ServerListPage";
 import { listBills, type Bill } from "../api/retail";
 import {
   moneyColumn,

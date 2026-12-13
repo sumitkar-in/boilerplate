@@ -6,9 +6,11 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -36,8 +38,8 @@ export class PeriodsController {
   @ApiOkResponse({
     description: 'The lock date, the base currency and the lock history.',
   })
-  get(@CurrentTenant() tenant: TenantContext) {
-    return this.periods.get(tenant);
+  get(@CurrentTenant() tenant: TenantContext, @Query() page: ListQueryDto) {
+    return this.periods.get(tenant, page);
   }
 
   @Post('ranges')

@@ -1,9 +1,17 @@
-import { useTranslation } from 'react-i18next';
-import { SettingsPanel, SettingsSaveBar as UiSettingsSaveBar } from '@boilerplate/ui-common';
+import { useTranslation } from "react-i18next";
+import {
+  SettingsPanel,
+  SettingsSaveBar as UiSettingsSaveBar,
+} from "@boilerplate/ui-common";
 
 export { SettingsPanel };
 
-export function SettingsSaveBar({ saving, loading, onReset, onSave }: {
+export function SettingsSaveBar({
+  saving,
+  loading,
+  onReset,
+  onSave,
+}: {
   saving: boolean;
   loading: boolean;
   onReset: () => void;
@@ -16,9 +24,9 @@ export function SettingsSaveBar({ saving, loading, onReset, onSave }: {
       loading={loading}
       onReset={onReset}
       onSave={onSave}
-      resetLabel={t('tenantSettings.resetButton')}
-      saveLabel={t('tenantSettings.saveButton')}
-      savingLabel={t('tenantSettings.savingButton')}
+      resetLabel={t("tenantSettings.resetButton")}
+      saveLabel={t("tenantSettings.saveButton")}
+      savingLabel={t("tenantSettings.savingButton")}
     />
   );
 }

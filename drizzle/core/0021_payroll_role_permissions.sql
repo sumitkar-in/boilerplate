@@ -1,0 +1,13 @@
+-- Adds the Payroll permissions to the system roles of existing tenants. Only admins see or change salary data.
+-- Additive and idempotent. Must mirror the role permissions in packages/contracts (checked by role-migrations.spec.ts).
+UPDATE tenant_roles r
+SET permissions = (
+      SELECT COALESCE(jsonb_agg(DISTINCT p), '[]'::jsonb)
+      FROM jsonb_array_elements_text(r.permissions || v.extra::jsonb) AS p
+    ),
+    updated_at = now()
+FROM (
+  VALUES
+    ('admin', '["payroll:*"]')
+) AS v(key, extra)
+WHERE r.key = v.key AND r.is_system = true;

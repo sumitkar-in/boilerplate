@@ -39,7 +39,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | AD-30 | Large tenants | Adapted | Schema-per-tenant already allows moving a tenant schema to another database later; keep a `database_target` seam in the tenant record as a later step. |
 | AD-31 | Tax | Adopted | Generic tax lines on documents (table `tax_lines`) and tax archetypes; GST preset on by default for India; custom taxes by cloning. Lives inside the Accounting module (`domain/tax`, `rules/`). |
 | AD-32 | Accounting | Adopted | Single posting path; balanced per currency; period locks; sharded/derived balances summed on read; statements from report definitions. |
-| AD-33 | Financing | Deferred | Loans, mortgages and deposits use `core/finance-math` with versioned schedules. Build after the Accounting core; not needed for the first CRM/HRMS/Payroll release. |
+| AD-33 | Financing | Deferred | Loans, mortgages and deposits use `core/finance-math` with versioned schedules. Build after the Accounting core; not needed for the first CRM/People/Payroll release. |
 | AD-34 | Payroll | Adopted | Statutory archetypes and withholding methods parameterised by dated rules; a `rule_snapshot` stored per run; chunked runs in the worker with a completion barrier; payroll journal posted to Accounting by event. |
 | AD-35 | Assets | Deferred | Asset management is a separate future module; Accounting owns fixed-asset depreciation only if/when needed. |
 | AD-36 | Shared workflow | Adapted | Shared workflow engine, fractional rank and query language live in `apps/api/src/core/workflow` and are used by Tasks and CRM pipelines (kanban: `skills/page-view-kanban`). |
@@ -76,10 +76,13 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | MK-18 | WABA tokens encrypted and rotated; app secret in SecretsPort | Credential protection |
 | MK-19 | Contacts unique per (tenant, business portfolio, BSUID) | BSUID scoping |
 | MK-20 | Append-only message events with daily rollups; insights synced nightly | Fast, reconcilable reporting |
-| IV-01 | Branches live in `core/org` (core tenant table and service), not a feature module | Modules cannot be always-on; HRMS must not depend on inventory |
+| IV-01 | Branches live in `core/org` (core tenant table and service), not a feature module | Modules cannot be always-on; People must not depend on inventory |
 | IV-02 | Accounting and inventory link synchronously through ports and a registry, never imports | Stock and journal commit together; no circular module dependency |
 | IV-03 | Nullable `branch_id` on `ac_vouchers`, no FK, validated by `BranchesService`, hashed only when present | Branch reports without backfilling an append-only table |
 | AC-01 | Period lock changes can need a second person's approval (tenant setting, off by default) | One admin cannot reopen, post and relock alone |
 | AC-02 | Party tax id history is append-only; an opening balance is a dated voucher | Old ids stay provable; no editable balances |
 | AC-03 | Cost centres are append-only allocations beside voucher lines | Split lines without multiplying ledgers |
 | AC-04 | A bank account owns a ledger; matches are append-only and must total the statement line | Books tie to the bank without editing posted data |
+| 0104 | LN-01 Loans, mortgages and deposits module | Loans | Proposed |
+| 0105 | PE-01 People core profile, identifiers and histories | People | Proposed |
+| 0106 | PR-01 Payroll | Payroll | Proposed |

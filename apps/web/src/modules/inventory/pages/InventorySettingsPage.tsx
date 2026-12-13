@@ -68,7 +68,10 @@ export function InventorySettingsPage() {
     setAddingField(true);
     try {
       await createLotField({
-        code: code.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_"),
+        code: code
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_]/g, "_"),
         label: label.trim(),
         kind,
       });

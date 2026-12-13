@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useServerTable, useToast } from '@boilerplate/ui-common';
+import { useCallback, useEffect, useState } from "react";
+import { useServerTable, useToast } from "@boilerplate/ui-common";
 import {
   createVisitor,
   deleteVisitor,
@@ -7,7 +7,7 @@ import {
   updateVisitor,
   type Visitor,
   type VisitorInput,
-} from '../api';
+} from "../api";
 
 export function useVisitorsData() {
   const { showToast } = useToast();
@@ -16,7 +16,12 @@ export function useVisitorsData() {
   const [total, setTotal] = useState(0);
   const table = useServerTable();
 
-  const { query: tableQuery, page: tablePage, pageSize: tablePageSize, setPage: setTablePage } = table;
+  const {
+    query: tableQuery,
+    page: tablePage,
+    pageSize: tablePageSize,
+    setPage: setTablePage,
+  } = table;
 
   const load = useCallback(async () => {
     try {
@@ -29,7 +34,10 @@ export function useVisitorsData() {
       setRows(result.rows);
       setTotal(result.total);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load visitors', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Failed to load visitors",
+        "error",
+      );
     }
   }, [showToast, tableQuery, tablePage, tablePageSize, setTablePage]);
 
@@ -39,15 +47,21 @@ export function useVisitorsData() {
     return () => clearTimeout(timer);
   }, [load]);
 
-  async function saveVisitor(editingId: string | null, input: VisitorInput): Promise<boolean> {
+  async function saveVisitor(
+    editingId: string | null,
+    input: VisitorInput,
+  ): Promise<boolean> {
     try {
       if (editingId) await updateVisitor(editingId, input);
       else await createVisitor(input);
-      showToast('Visitor saved successfully', 'success');
+      showToast("Visitor saved successfully", "success");
       await load();
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to save visitor', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Failed to save visitor",
+        "error",
+      );
       return false;
     }
   }
@@ -55,11 +69,14 @@ export function useVisitorsData() {
   async function removeVisitor(id: string): Promise<boolean> {
     try {
       await deleteVisitor(id);
-      showToast('Visitor deleted successfully', 'success');
+      showToast("Visitor deleted successfully", "success");
       await load();
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to delete visitor', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Failed to delete visitor",
+        "error",
+      );
       return false;
     }
   }
@@ -69,11 +86,14 @@ export function useVisitorsData() {
       const now = new Date();
       now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
       await updateVisitor(id, { exitTime: now.toISOString().slice(0, 16) });
-      showToast('Exit marked successfully', 'success');
+      showToast("Exit marked successfully", "success");
       await load();
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to mark exit', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Failed to mark exit",
+        "error",
+      );
       return false;
     }
   }

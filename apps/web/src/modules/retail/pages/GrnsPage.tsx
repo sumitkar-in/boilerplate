@@ -1,7 +1,7 @@
+import { ServerListPage } from "@boilerplate/ui-common";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PdfButton } from "../../../core/components/PdfButton";
-import { ServerListPage } from "../../../core/components/ServerListPage";
 import { listGrns, type Grn } from "../api/retail";
 import { textColumn } from "../components/billColumns";
 

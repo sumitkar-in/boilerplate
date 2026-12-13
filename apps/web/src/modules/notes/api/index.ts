@@ -1,7 +1,7 @@
-import { buildQueryString } from '@boilerplate/ui-common';
-import { apiFetch } from '../../../core/api-client';
+import { buildQueryString } from "@boilerplate/ui-common";
+import { apiFetch } from "../../../core/api-client";
 
-export type NoteStatus = 'active' | 'archived' | 'trashed';
+export type NoteStatus = "active" | "archived" | "trashed";
 
 export type Note = {
   id: string;
@@ -41,21 +41,26 @@ export type NoteListParams = {
   limit?: number;
   offset?: number;
   sortBy?: string;
-  sortDir?: 'asc' | 'desc';
+  sortDir?: "asc" | "desc";
 };
 
-export function listNotes(params: NoteListParams = {}): Promise<NoteListResponse> {
+export function listNotes(
+  params: NoteListParams = {},
+): Promise<NoteListResponse> {
   return apiFetch<NoteListResponse>(`/notes${buildQueryString(params)}`);
 }
 
 export function createNote(input: NoteInput): Promise<Note> {
-  return apiFetch<Note>('/notes', { method: 'POST', body: input });
+  return apiFetch<Note>("/notes", { method: "POST", body: input });
 }
 
-export function updateNote(id: string, input: Partial<NoteInput>): Promise<Note> {
-  return apiFetch<Note>(`/notes/${id}`, { method: 'PATCH', body: input });
+export function updateNote(
+  id: string,
+  input: Partial<NoteInput>,
+): Promise<Note> {
+  return apiFetch<Note>(`/notes/${id}`, { method: "PATCH", body: input });
 }
 
 export function deleteNote(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/notes/${id}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/notes/${id}`, { method: "DELETE" });
 }

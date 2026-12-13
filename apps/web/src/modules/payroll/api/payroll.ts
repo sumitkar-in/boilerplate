@@ -1,0 +1,197 @@
+import {
+  buildQueryString,
+  type ServerTableQuery,
+} from "@boilerplate/ui-common";
+import type { PayrollRunStatus } from "@boilerplate/contracts";
+import { apiDownload, apiFetch } from "../../../core/api-client";
+
+const PICKER_PAGE = 500;
+const POLL_MS = 1000;
+const POLL_TIMEOUT_MS = 60_000;
+
+export type ListResult<T> = { rows: T[]; total: number };
+
+export type PayComponent = {
+  id: string;
+  code: string;
+  name: string;
+  kind: "earning" | "deduction" | "employer";
+  calc: "fixed" | "formula" | "statutory";
+  formula: string | null;
+  statutory: string | null;
+  taxable: boolean;
+  countsInGross: boolean;
+  prorate: boolean;
+  expenseLedgerId: string | null;
+  payableLedgerId: string | null;
+  isActive: boolean;
+};
+export type PayStructure = {
+  id: string;
+  code: string;
+  name: string;
+  componentIds: string[];
+};
+export type PayRun = {
+  id: string;
+  month: string;
+  kind: string;
+  status: PayrollRunStatus;
+  currency: string;
+  totalGrossMinor: string;
+  totalNetMinor: string;
+  totalEmployerMinor: string;
+  preparedBy: string | null;
+};
+export type PayLine = {
+  id: string;
+  componentCode: string;
+  componentName: string;
+  kind: string;
+  amountMinor: string;
+};
+export type PaySlip = {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  payableDays: number;
+  unpaidDays: number;
+  grossMinor: string;
+  deductionsMinor: string;
+  netMinor: string;
+  warnings: Array<{ code: string; message: string }>;
+  lines: PayLine[];
+};
+export type LoanRecovery = {
+  id: string;
+  employeeId: string;
+  loanAccountNo: string;
+  amountMinor: string;
+  appliedAt: string | null;
+};
+export type PayRunDetail = PayRun & {
+  payslips: PaySlip[];
+  loanRecoveries: LoanRecovery[];
+};
+export type RecoveryOutcome = {
+  applied: number;
+  failed: Array<{ loanAccountNo: string; message: string }>;
+};
+export type PayAdjustment = {
+  id: string;
+  employeeId: string;
+  kind: string;
+  amountMinor: string;
+  currency: string;
+  reason: string;
+  month: string;
+  appliedRunId: string | null;
+};
+export type PayRule = {
+  id: string;
+  key: string;
+  effectiveFrom: string;
+  verified: boolean;
+  source: string | null;
+};
+export type PayrollSettings = {
+  roundingMode: string;
+  tdsRegime: string;
+  fyStartMonth: number;
+  ptState: string;
+  separateApprover: boolean;
+  netPayableLedgerId: string | null;
+  loanRecoveryLedgerId: string | null;
+};
+export type Ledger = { id: string; code: string; name: string };
+export type Payee = { employeeId: string; employeeCode: string; name: string };
+export type Assignment = {
+  id: string;
+  structureId: string;
+  effectiveFrom: string;
+  increaseMinor: string;
+  currency: string;
+};
+
+const post = <T>(path: string, body: object = {}) =>
+  apiFetch<T>(path, { method: "POST", body });
+
+export const listRuns = (q: ServerTableQuery) =>
+  apiFetch<ListResult<PayRun>>(`/payroll/runs${buildQueryString(q)}`);
+export const getRun = (id: string) =>
+  apiFetch<PayRunDetail>(`/payroll/runs/${id}`);
+export const prepareRun = (
+  month: string,
+  unpaid: object[],
+  supplementary = false,
+) => post<PayRunDetail>("/payroll/runs", { month, unpaid, supplementary });
+export const approveRun = (id: string, idempotencyKey: string) =>
+  post<{ recoveries: RecoveryOutcome }>(`/payroll/runs/${id}/approve`, {
+    idempotencyKey,
+  });
+export const applyRecoveries = (id: string) =>
+  post<RecoveryOutcome>(`/payroll/runs/${id}/apply-recoveries`);
+export const lockRun = (id: string) => post(`/payroll/runs/${id}/lock`);
+export const payslipPdf = (runId: string, employeeId: string) =>
+  apiDownload(`/payroll/runs/${runId}/payslips/${employeeId}/pdf`);
+
+type Job = { state: string; error: string | null };
+/** The file is built by the worker: queue it, poll until it is ready, then fetch it. */
+export async function paymentFile(runId: string): Promise<Blob> {
+  const { jobId } = await post<{ jobId: string }>(
+    `/payroll/runs/${runId}/payment-file`,
+  );
+  const deadline = Date.now() + POLL_TIMEOUT_MS;
+  for (;;) {
+    const job = await apiFetch<Job>(`/payroll/jobs/${jobId}`);
+    if (job.state === "completed")
+      return apiDownload(`/payroll/jobs/${jobId}/download`);
+    if (job.state === "failed") throw new Error(job.error ?? "Job failed");
+    if (Date.now() > deadline) throw new Error("Timed out");
+    await new Promise((r) => setTimeout(r, POLL_MS));
+  }
+}
+
+export const listComponents = () =>
+  apiFetch<PayComponent[]>("/payroll/components");
+export const saveComponent = (id: string | null, body: object) =>
+  id
+    ? apiFetch<PayComponent>(`/payroll/components/${id}`, {
+        method: "PATCH",
+        body,
+      })
+    : post<PayComponent>("/payroll/components", body);
+export const listStructures = () =>
+  apiFetch<PayStructure[]>("/payroll/structures");
+export const createStructure = (body: object) =>
+  post<PayStructure>("/payroll/structures", body);
+
+export const listPayees = (q: ServerTableQuery) =>
+  apiFetch<ListResult<Payee>>(`/people/profiles${buildQueryString(q)}`);
+export const payHistory = (employeeId: string) =>
+  apiFetch<Assignment[]>(`/payroll/employees/${employeeId}/assignments`);
+export const assignPay = (employeeId: string, body: object) =>
+  post(`/payroll/employees/${employeeId}/assignments`, body);
+
+export const listAdjustments = () =>
+  apiFetch<PayAdjustment[]>("/payroll/adjustments");
+export const createAdjustment = (body: object) =>
+  post("/payroll/adjustments", body);
+
+export const getSettings = () => apiFetch<PayrollSettings>("/payroll/settings");
+export const putSettings = (body: object) =>
+  apiFetch<PayrollSettings>("/payroll/settings", { method: "PUT", body });
+export const listRules = () => apiFetch<PayRule[]>("/payroll/rules");
+export const installRules = () =>
+  post<{ installed: number }>("/payroll/rules/install");
+export const addRule = (body: object) => post("/payroll/rules", body);
+
+export const allLedgers = () =>
+  apiFetch<ListResult<Ledger>>(
+    `/accounting/ledgers${buildQueryString({ limit: PICKER_PAGE })}`,
+  ).then((r) => r.rows);
+export const allPayees = () =>
+  apiFetch<ListResult<Payee>>(
+    `/people/profiles${buildQueryString({ limit: PICKER_PAGE })}`,
+  ).then((r) => r.rows);

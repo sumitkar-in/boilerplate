@@ -12,6 +12,8 @@ import { createSpace, listSpaces, createPage, listPages, updatePage } from './sc
 import { listNotifications } from './scenarios/notification.js';
 import { createCustomField, listCustomFields, updateCustomField, createEmployee, listEmployees, updateEmployee } from './scenarios/employee.js';
 // generated scenario imports are appended below this line — see scripts/generators/generate-k6-scenario.js
+import { createHrProfile, listHrProfiles, updateHrProfile, deleteHrProfile } from './scenarios/hr-profile.js';
+import { createLoanProduct, listLoanProducts, updateLoanProduct, deleteLoanProduct } from './scenarios/loan-product.js';
 import { crmFlow } from './scenarios/crm.js';
 import { accountingChartFlow, accountingNumberingFlow, accountingPostingFlow, accountingTaxFlow } from './scenarios/accounting.js';
 import { inventoryFlow } from './scenarios/inventory.js';
@@ -156,6 +158,20 @@ export default function (data) {
     listNotifications(tenantToken, tenantId);
 
     // generated module scenario calls are inserted below this line — see scripts/generators/generate-k6-scenario.js
+    // HrProfiles
+    const hrProfileRes = createHrProfile(tenantToken, tenantId, 1);
+    if (hrProfileRes && hrProfileRes.id) {
+      listHrProfiles(tenantToken, tenantId);
+      updateHrProfile(tenantToken, tenantId, hrProfileRes.id);
+      deleteHrProfile(tenantToken, tenantId, hrProfileRes.id);
+    }
+    // LoanProducts
+    const loanProductRes = createLoanProduct(tenantToken, tenantId, 1);
+    if (loanProductRes && loanProductRes.id) {
+      listLoanProducts(tenantToken, tenantId);
+      updateLoanProduct(tenantToken, tenantId, loanProductRes.id);
+      deleteLoanProduct(tenantToken, tenantId, loanProductRes.id);
+    }
     // CRM and Accounting lifecycles
     crmFlow(tenantToken, tenantId, 1);
     accountingChartFlow(tenantToken, tenantId, 1);

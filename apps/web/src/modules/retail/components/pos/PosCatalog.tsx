@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
 import { Barcode, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button, Input, MoneyDisplay, StatusPill } from "@boilerplate/ui-common";
+import {
+  Button,
+  Input,
+  MoneyDisplay,
+  StatusPill,
+} from "@boilerplate/ui-common";
 import type { ItemRef, Ref } from "../../api/refs";
 
 type Props = {
@@ -49,8 +54,7 @@ export function PosCatalog({
     const exact = items.find(
       (it) =>
         it.isActive !== false &&
-        (it.sku.toLowerCase() === q ||
-          (it.barcode ?? "").toLowerCase() === q),
+        (it.sku.toLowerCase() === q || (it.barcode ?? "").toLowerCase() === q),
     );
     const target = exact ?? (filtered.length === 1 ? filtered[0] : undefined);
     if (target) {

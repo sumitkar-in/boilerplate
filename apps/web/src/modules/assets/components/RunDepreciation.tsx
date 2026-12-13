@@ -45,13 +45,15 @@ export function RunDepreciation({
   }
 
   return (
-    <div className="mb-4 flex items-end gap-3">
-      <Input
-        label={t("assets.depreciation.periodEnd")}
-        value={date}
-        placeholder="YYYY-MM-DD"
-        onChange={(e) => setDate(e.target.value)}
-      />
+    <div className="flex flex-wrap items-end gap-3 [&_.ui-field]:mb-0!">
+      <div className="w-48">
+        <Input
+          label={t("assets.depreciation.periodEnd")}
+          value={date}
+          placeholder="YYYY-MM-DD"
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </div>
       <Button variant="primary" disabled={busy} onClick={() => void run()}>
         {t("assets.depreciation.run")}
       </Button>

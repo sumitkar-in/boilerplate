@@ -45,7 +45,7 @@ UI page layouts come from the `skills/page-view-*` skills — the user picks one
 Keep LLM calls cheap: prefer running scripts over emitting code; read only the files you're changing; trust generator/console output instead of re-reading results; keep answers and specs compact.
 
 
-## Business modules (CRM, Accounting, HRMS, Payroll)
+## Business modules (CRM, Accounting, People, Payroll)
 
 - Each is a module under `apps/api/src/modules/<key>/` with its own feature key; start from generators, then add `domain/` (pure code), `rules/` (dated data), `events/`, `<key>.meta.ts`, `index.ts`. Folder map: `docs/FOLDER-STRUCTURE.md`.
 - Modules never import another module's internals: use its exported service (`index.ts`) or a domain event (outbox). Payroll posts to Accounting by event; CRM links to Accounting through its service.
@@ -54,4 +54,4 @@ Keep LLM calls cheap: prefer running scripts over emitting code; read only the f
 - No hard-coded values: every tunable (limits, thresholds, rounding modes, bucket edges, retry counts, page sizes, code prefixes, number formats, ledger and group mappings) comes from the config service, tenant settings or versioned rule data, with its default declared once in that source. Inline literals in logic are rejected in review. Feature keys, permission keys, event names and schema names are contracts and stay typed constants in `@boilerplate/contracts`.
 - Posted/approved/locked records are immutable; corrections are new documents. Every posting goes through the single posting service.
 - Decisions: `docs/architecture/DECISIONS.md` and `docs/adr/`; practices: `docs/best-practices/`. Write an ADR (`skills/write-adr`) before changing a boundary.
-- Delivery: phases CRM -> Accounting -> HRMS -> Payroll (`docs/DELIVERY-PLAN.md`). Show module list, schema and generator commands and wait for confirmation per phase. One task per PR, behind the feature key, with unit tests on pure calculations and `pnpm lint && pnpm build && pnpm --filter api test` green. Layer order: contracts, migrations, API, web, worker. HRMS extends `employees`/`departments`; never duplicate them.
+- Delivery: phases CRM -> Accounting -> People -> Payroll (`docs/DELIVERY-PLAN.md`). Show module list, schema and generator commands and wait for confirmation per phase. One task per PR, behind the feature key, with unit tests on pure calculations and `pnpm lint && pnpm build && pnpm --filter api test` green. Layer order: contracts, migrations, API, web, worker. People extends `employees`/`departments`; never duplicate them.

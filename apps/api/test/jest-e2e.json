@@ -13,7 +13,5 @@
     "^@boilerplate/(.*)$": "<rootDir>/../../../packages/$1/src",
     "^nestlens$": "<rootDir>/mocks/nestlens.mock.ts"
   },
-  "transformIgnorePatterns": [
-    "node_modules/(?!.*\\.mjs$)"
-  ]
+  "transformIgnorePatterns": ["node_modules/(?!.*\\.mjs$)"]
 }

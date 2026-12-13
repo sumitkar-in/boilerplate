@@ -1,4 +1,4 @@
-import { MAX_EVENT_ATTEMPTS, backoffMs, truncateError } from './backoff';
+import { backoffMs, truncateError } from './backoff';
 import { assertEventName, isEventName } from './event-name';
 import { EventRegistry } from './event-registry.service';
 import { EventsService } from './events.service';
@@ -21,13 +21,13 @@ describe('event names', () => {
 });
 
 describe('backoff', () => {
-  it('doubles from 5s and caps at 30 minutes', () => {
-    expect([1, 2, 3, 4].map(backoffMs)).toEqual([
+  const cfg = { baseMs: 5_000, capMs: 1_800_000 };
+  it('doubles from the base and caps', () => {
+    expect([1, 2, 3, 4].map((n) => backoffMs(n, cfg))).toEqual([
       5_000, 10_000, 20_000, 40_000,
     ]);
-    expect(backoffMs(0)).toBe(5_000);
-    expect(backoffMs(50)).toBe(30 * 60_000);
-    expect(MAX_EVENT_ATTEMPTS).toBeGreaterThan(1);
+    expect(backoffMs(0, cfg)).toBe(5_000);
+    expect(backoffMs(50, cfg)).toBe(1_800_000);
   });
   it('truncates errors and never throws on odd values', () => {
     expect(truncateError(new Error('x'.repeat(900))).length).toBe(500);

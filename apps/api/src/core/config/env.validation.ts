@@ -47,6 +47,58 @@ export class EnvSchema {
   @IsOptional()
   INVENTORY_VERIFY_CRON = '0 3 * * *';
 
+  /** Event relay: attempts before an event is dead-lettered. */
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  EVENTS_MAX_ATTEMPTS = 8;
+
+  /** Event relay: how long a claimed event stays leased to one worker (ms). */
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1000)
+  @IsOptional()
+  EVENTS_LEASE_MS = 120_000;
+
+  /** Event relay: how often the worker sweeps tenants for due events (ms). */
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1000)
+  @IsOptional()
+  EVENTS_RELAY_SWEEP_MS = 30_000;
+
+  /** Event relay: first retry delay (ms); each retry doubles it up to the cap. */
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  EVENTS_BACKOFF_BASE_MS = 5000;
+
+  /** Event relay: longest retry delay (ms). */
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  EVENTS_BACKOFF_CAP_MS = 1_800_000;
+
+  /** Shortest reason accepted where a reason is required (reopening a period, and the like). */
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  REASON_MIN_LENGTH = 3;
+
+  /** Prefix of the code given to a party created from a converted CRM lead. */
+  @IsString()
+  @IsOptional()
+  CRM_PARTY_CODE_PREFIX = 'CRM-';
+
+  /** When loan and deposit interest is accrued and posted (cron, server time). */
+  @IsString()
+  @IsOptional()
+  LOANS_ACCRUAL_CRON = '0 4 1 * *';
+
   // A missing secret falls back to a dev-only value with a logged warning;
   // in production that fallback would silently sign every session, so the
   // process refuses to start instead.

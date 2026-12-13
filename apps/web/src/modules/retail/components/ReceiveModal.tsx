@@ -13,11 +13,7 @@ import {
 } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../core/hooks/useIdempotentKey";
 import { warehouseRefs } from "../api/refs";
-import {
-  getPurchase,
-  receivePurchase,
-  type GrnLotInput,
-} from "../api/retail";
+import { getPurchase, receivePurchase, type GrnLotInput } from "../api/retail";
 
 const today = () => new Date().toISOString().slice(0, 10);
 

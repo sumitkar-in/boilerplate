@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
-import { Button, useAccess } from "@boilerplate/ui-common";
+import { Button, ServerListPage, useAccess } from "@boilerplate/ui-common";
 import { PdfButton } from "../../../core/components/PdfButton";
-import { ServerListPage } from "../../../core/components/ServerListPage";
 import { listPurchases, type Purchase } from "../api/retail";
 import {
   moneyColumn,

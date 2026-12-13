@@ -80,7 +80,9 @@ export function PaymentPanel(p: Props) {
         </Button>
       </div>
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
-        <span className="text-sm text-[var(--text)]">{t("retail.counter.inclusive")}</span>
+        <span className="text-sm text-[var(--text)]">
+          {t("retail.counter.inclusive")}
+        </span>
         <Switch
           checked={p.inclusive}
           onChange={p.onInclusive}
@@ -106,9 +108,13 @@ export function PaymentPanel(p: Props) {
           ).map(([key, g]) => (
             <div key={key} className="flex justify-between">
               <span>
-                {g.label} ({(g.rateBp / 100).toFixed(g.rateBp % 100 === 0 ? 0 : 2)}%)
+                {g.label} (
+                {(g.rateBp / 100).toFixed(g.rateBp % 100 === 0 ? 0 : 2)}%)
               </span>
-              <MoneyDisplay minorUnits={g.minor.toString()} currency={p.currency} />
+              <MoneyDisplay
+                minorUnits={g.minor.toString()}
+                currency={p.currency}
+              />
             </div>
           ))}
         </div>

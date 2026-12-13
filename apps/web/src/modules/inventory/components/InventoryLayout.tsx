@@ -3,7 +3,12 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModuleMenuBar, PageShell } from "@boilerplate/ui-common";
 import { MASTER_TABS, STOCK_TABS } from "../tabs";
 
-const CATALOG_TABS = [...MASTER_TABS, "warehouses", "lots", "item-history"] as const;
+const CATALOG_TABS = [
+  ...MASTER_TABS,
+  "warehouses",
+  "lots",
+  "item-history",
+] as const;
 const OPERATIONS_TABS = [
   "stock-on-hand",
   "stock-documents",
