@@ -88,14 +88,21 @@ async function ensurePortsFree(ports) {
   }
 }
 
+function spawnPnpm(args) {
+  if (process.platform === 'win32') {
+    return spawn(`pnpm ${args.join(' ')}`, [], { stdio: 'inherit', shell: true });
+  }
+  return spawn('pnpm', args, { stdio: 'inherit' });
+}
+
 async function main() {
   const apiPort = readEnvPort(3000);
   const webPort = Number(process.env.VITE_PORT || 5173);
 
   await ensurePortsFree([apiPort, webPort]);
 
-  const api = spawn('pnpm', ['dev:api'], { stdio: 'inherit' });
-  const web = spawn('pnpm', ['dev:web'], { stdio: 'inherit' });
+  const api = spawnPnpm(['dev:api']);
+  const web = spawnPnpm(['dev:web']);
 
   const shutdown = (signal) => {
     api.kill(signal);
