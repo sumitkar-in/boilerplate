@@ -1,13 +1,13 @@
 import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcrypt';
-import { authenticator } from 'otplib';
+import { generateSecret, generateURI, verifySync } from 'otplib';
 import QRCode from 'qrcode';
 
 const BACKUP_CODE_COUNT = 10;
 const BACKUP_CODE_HASH_ROUNDS = 10;
 
 export function generateTotpSecret(): string {
-  return authenticator.generateSecret();
+  return generateSecret();
 }
 
 export function buildOtpauthUrl(
@@ -15,7 +15,7 @@ export function buildOtpauthUrl(
   secret: string,
   issuer: string,
 ): string {
-  return authenticator.keyuri(accountEmail, issuer, secret);
+  return generateURI({ issuer, label: accountEmail, secret });
 }
 
 export function generateQrCodeDataUrl(otpauthUrl: string): Promise<string> {
@@ -24,7 +24,7 @@ export function generateQrCodeDataUrl(otpauthUrl: string): Promise<string> {
 
 export function verifyTotpCode(secret: string, code: string): boolean {
   try {
-    return authenticator.verify({ token: code, secret });
+    return verifySync({ token: code, secret }).valid;
   } catch {
     return false;
   }

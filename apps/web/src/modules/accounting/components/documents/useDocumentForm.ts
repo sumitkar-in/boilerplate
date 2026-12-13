@@ -1,0 +1,142 @@
+import { useRef, useState } from "react";
+import type { DocInput, DocItem, DocKind } from "../../api/documents";
+import { postDocument, type PostedDoc } from "../../api/documents";
+
+export type FormItem = DocItem & { key: number };
+export type PaidMode = "now" | "credit";
+
+const today = () => new Date().toISOString().slice(0, 10);
+let nextKey = 1;
+export const blankItem = (): FormItem => ({
+  key: nextKey++,
+  ledgerId: "",
+  amountMinor: "0",
+  narration: "",
+});
+const newIdempotencyKey = () => `doc-${crypto.randomUUID()}`;
+
+/** Total of the item amounts in minor units, exact. */
+export const totalMinor = (items: readonly DocItem[]): bigint =>
+  items.reduce((s, i) => s + BigInt(i.amountMinor || "0"), 0n);
+
+/**
+ * Form state and submit for a sales invoice, purchase invoice or expense. A retry of the same content reuses
+ * its idempotency key (so a double click or a lost response never posts twice); changed content gets a new one.
+ */
+export function useDocumentForm(kind: DocKind, currency: string) {
+  const [date, setDate] = useState(today);
+  const [dueDate, setDueDate] = useState("");
+  const [partyId, setPartyId] = useState("");
+  const [billNo, setBillNo] = useState("");
+  const [paidMode, setPaidMode] = useState<PaidMode>("now");
+  const [paidFromLedgerId, setPaidFrom] = useState("");
+  const [narration, setNarration] = useState("");
+  const [priceInclusive, setPriceInclusive] = useState(false);
+  const [counterpartyJurisdiction, setCounterpartyJurisdiction] = useState("");
+  const [branchId, setBranchId] = useState("");
+  const [items, setItems] = useState<FormItem[]>(() => [blankItem()]);
+  const [saving, setSaving] = useState(false);
+  const attempt = useRef<{ body: string; key: string } | null>(null);
+
+  const onCredit =
+    kind === "purchase" || (kind === "expense" && paidMode === "credit");
+  const needsParty = kind === "sales" || onCredit;
+  const total = totalMinor(items);
+  /** Every item has a ledger and a positive amount. Checked on Post, not on the button: an amount field only
+   * commits on blur, so a button that waited for it would stay disabled under the user's click. */
+  const amountsOk = () =>
+    items.every((i) => i.ledgerId && BigInt(i.amountMinor || "0") > 0n);
+  const ready =
+    items.length > 0 &&
+    items.every((i) => i.ledgerId) &&
+    (!needsParty || partyId !== "") &&
+    (!onCredit || billNo.trim() !== "") &&
+    (kind !== "expense" || paidMode === "credit" || paidFromLedgerId !== "");
+
+  const hasTax = items.some((i) => i.taxCodeId);
+  const build = (key: string): DocInput => ({
+    kind,
+    date,
+    currency,
+    idempotencyKey: key,
+    ...(narration.trim() && { narration: narration.trim() }),
+    ...(branchId && { branchId }),
+    items: items.map(
+      ({ ledgerId, amountMinor, narration: n, taxCodeId, costCentreId }) => ({
+        ledgerId,
+        amountMinor,
+        ...(n?.trim() && { narration: n.trim() }),
+        ...(taxCodeId && { taxCodeId }),
+        ...(costCentreId && { costCentreId }),
+      }),
+    ),
+    ...(hasTax && { priceInclusive }),
+    ...(hasTax &&
+      kind === "expense" &&
+      paidMode === "now" &&
+      counterpartyJurisdiction.trim() && {
+        counterpartyJurisdiction: counterpartyJurisdiction.trim(),
+      }),
+    ...(dueDate && (kind !== "expense" || onCredit) && { dueDate }),
+    ...(needsParty && { partyId }),
+    ...(onCredit && { billNo: billNo.trim() }),
+    ...(kind === "expense" && paidMode === "now" && { paidFromLedgerId }),
+  });
+
+  async function submit(): Promise<PostedDoc> {
+    setSaving(true);
+    try {
+      const probe = JSON.stringify({ ...build(""), idempotencyKey: "" });
+      if (attempt.current?.body !== probe) {
+        attempt.current = { body: probe, key: newIdempotencyKey() };
+      }
+      return await postDocument(build(attempt.current.key));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function reset() {
+    attempt.current = null;
+    setDueDate("");
+    setBillNo("");
+    setNarration("");
+    setPriceInclusive(false);
+    setCounterpartyJurisdiction("");
+    setItems([blankItem()]);
+  }
+
+  return {
+    date,
+    setDate,
+    branchId,
+    setBranchId,
+    dueDate,
+    setDueDate,
+    partyId,
+    setPartyId,
+    billNo,
+    setBillNo,
+    paidMode,
+    setPaidMode,
+    paidFromLedgerId,
+    setPaidFrom,
+    narration,
+    setNarration,
+    priceInclusive,
+    setPriceInclusive,
+    counterpartyJurisdiction,
+    setCounterpartyJurisdiction,
+    hasTax,
+    items,
+    setItems,
+    total,
+    ready,
+    amountsOk,
+    saving,
+    onCredit,
+    needsParty,
+    submit,
+    reset,
+  };
+}

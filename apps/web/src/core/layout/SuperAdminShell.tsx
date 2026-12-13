@@ -1,8 +1,8 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, LayoutGrid, MenuSquare, Blocks } from 'lucide-react';
-import { useTenant } from '@boilerplate/ui-common';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { PageMotion } from '../components/PageMotion';
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { LogOut, LayoutGrid, MenuSquare, Blocks } from "lucide-react";
+import { useTenant } from "@boilerplate/ui-common";
+import { ThemeToggle } from "../components/ThemeToggle";
+import { PageMotion } from "../components/PageMotion";
 
 export function SuperAdminShell() {
   const { logout, sessionType } = useTenant();
@@ -10,10 +10,10 @@ export function SuperAdminShell() {
 
   async function handleLogout() {
     await logout();
-    navigate('/super-admin/login', { replace: true });
+    navigate("/super-admin/login", { replace: true });
   }
 
-  if (sessionType !== 'platform') {
+  if (sessionType !== "platform") {
     return (
       <div className="forbidden-notice">
         You must be in a platform session to view this area.
@@ -28,18 +28,22 @@ export function SuperAdminShell() {
           <Blocks size={20} className="super-admin-brand-icon" />
           <span className="super-admin-brand-text">Platform Admin</span>
         </div>
-        
+
         <nav className="super-admin-nav">
           <NavLink
             to="/admin/tenants"
-            className={({ isActive }) => `super-admin-nav__link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) =>
+              `super-admin-nav__link ${isActive ? "active" : ""}`
+            }
           >
             <LayoutGrid size={16} />
             <span>Tenants</span>
           </NavLink>
           <NavLink
             to="/admin/menu"
-            className={({ isActive }) => `super-admin-nav__link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) =>
+              `super-admin-nav__link ${isActive ? "active" : ""}`
+            }
           >
             <MenuSquare size={16} />
             <span>Global Menu Order</span>
@@ -48,7 +52,11 @@ export function SuperAdminShell() {
 
         <div className="super-admin-header__actions">
           <ThemeToggle />
-          <button className="super-admin-header__logout" onClick={() => void handleLogout()} title="Log out">
+          <button
+            className="super-admin-header__logout"
+            onClick={() => void handleLogout()}
+            title="Log out"
+          >
             <LogOut size={16} />
           </button>
         </div>

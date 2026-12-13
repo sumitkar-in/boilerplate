@@ -1,0 +1,59 @@
+import { Navigate, type RouteObject } from "react-router-dom";
+import { AccountingLayout } from "./components/AccountingNav";
+import { ChartPage } from "./pages/ChartPage";
+import { DocumentsPage } from "./pages/DocumentsPage";
+import { VoucherEntryPage } from "./pages/VoucherEntryPage";
+import { AgeingPage } from "./pages/AgeingPage";
+import { BillsPage } from "./pages/BillsPage";
+import { PartiesPage } from "./pages/PartiesPage";
+import { SettlementsPage } from "./pages/SettlementsPage";
+import { DayBookPage } from "./pages/DayBookPage";
+import { LedgerReportPage } from "./pages/LedgerReportPage";
+import { BankAccountsPage } from "./pages/BankAccountsPage";
+import { ReconciliationPage } from "./pages/ReconciliationPage";
+import { CostCentresPage } from "./pages/CostCentresPage";
+import { BranchesPage } from "./pages/BranchesPage";
+import { TrialBalancePage } from "./pages/TrialBalancePage";
+import { ProfitLossPage } from "./pages/ProfitLossPage";
+import { BalanceSheetPage } from "./pages/BalanceSheetPage";
+import { CashFlowPage } from "./pages/CashFlowPage";
+import { PeriodsPage } from "./pages/PeriodsPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { TaxPage } from "./pages/TaxPage";
+import { VoucherTypesPage } from "./pages/VoucherTypesPage";
+
+// Lazy-loaded by core/module-loader.ts, only once the tenant has "accounting" enabled.
+// One tab per area; vouchers, reports and banking join as their tasks land.
+const routes: RouteObject[] = [
+  {
+    element: <AccountingLayout />,
+    children: [
+      { index: true, element: <Navigate to="chart" replace /> },
+      { path: "chart", element: <ChartPage /> },
+      { path: "documents", element: <DocumentsPage /> },
+      { path: "vouchers", element: <VoucherEntryPage /> },
+      { path: "parties", element: <PartiesPage /> },
+      { path: "bills", element: <BillsPage /> },
+      { path: "settlements", element: <SettlementsPage /> },
+      { path: "ageing", element: <AgeingPage /> },
+      { path: "voucher-types", element: <VoucherTypesPage /> },
+      { path: "tax", element: <TaxPage /> },
+      { path: "periods", element: <PeriodsPage /> },
+      { path: "settings", element: <SettingsPage /> },
+      { path: "day-book", element: <DayBookPage /> },
+      { path: "ledger", element: <LedgerReportPage /> },
+      { path: "trial-balance", element: <TrialBalancePage /> },
+      { path: "profit-loss", element: <ProfitLossPage /> },
+      { path: "balance-sheet", element: <BalanceSheetPage /> },
+      { path: "cash-flow", element: <CashFlowPage /> },
+      { path: "bank-accounts", element: <BankAccountsPage /> },
+      { path: "reconciliation", element: <ReconciliationPage /> },
+      { path: "branches", element: <BranchesPage /> },
+      { path: "cost-centres", element: <CostCentresPage /> },
+    ],
+  },
+];
+
+export { moduleConfig } from "./module.config";
+
+export default routes;

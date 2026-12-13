@@ -1,0 +1,74 @@
+import {
+  Body,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { CreateStageDto } from './dto/create-stage.dto';
+import { UpdateStageDto } from './dto/update-stage.dto';
+import { StagesService } from './stages.service';
+
+@TenantModuleController('crm', 'crm/stages')
+export class StagesController {
+  constructor(private readonly service: StagesService) {}
+
+  @Get()
+  @Permissions('crm:stages:read')
+  @ApiOkResponse({
+    description: 'Lists stages with search, filters, sorting and pagination.',
+  })
+  findAll(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: ListQueryDto,
+  ) {
+    return this.service.findAll(tenant, query);
+  }
+
+  @Post()
+  @Permissions('crm:stages:create')
+  @ApiCreatedResponse({ description: 'Creates a stage.' })
+  create(@CurrentTenant() tenant: TenantContext, @Body() dto: CreateStageDto) {
+    return this.service.createFromDto(tenant, dto);
+  }
+
+  @Get(':id')
+  @Permissions('crm:stages:read')
+  @ApiOkResponse({ description: 'Returns a stage by id.' })
+  findOne(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.findOne(tenant, id);
+  }
+
+  @Patch(':id')
+  @Permissions('crm:stages:update')
+  @ApiOkResponse({ description: 'Updates a stage.' })
+  update(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateStageDto,
+  ) {
+    return this.service.updateFromDto(tenant, id, dto);
+  }
+
+  @Delete(':id')
+  @Permissions('crm:stages:delete')
+  @ApiOkResponse({ description: 'Deletes a stage.' })
+  remove(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.remove(tenant, id);
+  }
+}

@@ -1,0 +1,99 @@
+export const ACCOUNTING_CSV_QUEUE = 'accounting-csv';
+
+export const ACCOUNTING_CSV_RESOURCES = [
+  'parties',
+  'cost-centres',
+  'hsn-codes',
+  'uqc',
+] as const;
+export type AccountingCsvResource = (typeof ACCOUNTING_CSV_RESOURCES)[number];
+
+/** Limits of one CSV job, declared once. A request body can never raise them. */
+export const ACCOUNTING_CSV_LIMITS = {
+  exportPageSize: 1000,
+  maxImportRows: 50_000,
+  maxReportedErrors: 50,
+  maxCsvChars: 20 * 1024 * 1024,
+  jobRetentionSeconds: 24 * 60 * 60,
+  concurrency: 2,
+} as const;
+
+/** CSV column <-> field. Headers are the field keys, matched case-insensitively. Opening balances are not imported. */
+export const ACCOUNTING_CSV_COLUMNS: Record<
+  AccountingCsvResource,
+  { export: readonly string[]; import: readonly string[] }
+> = {
+  parties: {
+    export: ['code', 'name', 'kind', 'email', 'phone', 'taxId', 'isActive'],
+    import: ['code', 'name', 'kind', 'email', 'phone', 'taxId'],
+  },
+  // A parent is named by its code and must already exist, so list parents first.
+  'cost-centres': {
+    export: ['code', 'name', 'parentCode', 'isActive'],
+    import: ['code', 'name', 'parentCode', 'isActive'],
+  },
+  // kind is hsn or sac; taxCode names an existing tax code by its code.
+  'hsn-codes': {
+    export: ['kind', 'code', 'description', 'taxCode', 'isActive'],
+    import: ['kind', 'code', 'description', 'taxCode', 'isActive'],
+  },
+  uqc: {
+    export: ['code', 'name', 'isActive'],
+    import: ['code', 'name', 'isActive'],
+  },
+};
+
+/** The permission resource a CSV resource is checked against; the tax masters follow the tax codes. */
+export const ACCOUNTING_CSV_PERMISSION: Record<AccountingCsvResource, string> =
+  {
+    parties: 'parties',
+    'cost-centres': 'cost-centres',
+    'hsn-codes': 'tax-codes',
+    uqc: 'tax-codes',
+  };
+
+/** JSON-serialisable slice of TenantContext that a queued job carries. */
+export type AccountingCsvTenant = {
+  tenantId: string;
+  tenantSlug: string;
+  schemaName: string;
+  userId: string;
+};
+
+export type AccountingCsvExportJobData = {
+  tenant: AccountingCsvTenant;
+  resource: AccountingCsvResource;
+  query: object;
+};
+export type AccountingCsvImportJobData = {
+  tenant: AccountingCsvTenant;
+  resource: AccountingCsvResource;
+  csv: string;
+};
+/** A bank statement import; `resource` is there for the job status response. */
+export type BankStatementJobData = {
+  tenant: AccountingCsvTenant;
+  resource: 'bank-statements';
+  bankAccountId: string;
+  openingBalanceMinor: string;
+  closingBalanceMinor: string;
+  csv: string;
+};
+export type AccountingCsvJobData =
+  | AccountingCsvExportJobData
+  | AccountingCsvImportJobData
+  | BankStatementJobData;
+
+export type AccountingCsvExportResult = {
+  key: string;
+  fileName: string;
+  rowCount: number;
+};
+/** `existing` rows already had that code and were left alone, which makes re-running the same file safe. */
+export type AccountingCsvImportResult = {
+  rowsRead: number;
+  created: number;
+  existing: number;
+  skipped: number;
+  errors: Array<{ line: number; message: string }>;
+};

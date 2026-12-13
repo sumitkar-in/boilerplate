@@ -1,6 +1,6 @@
 .app-shell {
   display: grid;
-  grid-template-columns: 268px minmax(0, 1fr);
+  grid-template-columns: 216px minmax(0, 1fr);
   min-height: 100svh;
   overflow-x: clip;
   background: var(--bg);
@@ -8,7 +8,7 @@
 }
 
 .app-shell--collapsed {
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 
 .app-shell__sidebar {
@@ -17,8 +17,9 @@
   z-index: 30;
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: 100svh;
-  padding: 22px 18px 18px;
+  padding: 14px 12px 12px;
   background: var(--rail);
   border-right: 1px solid var(--border);
   color: var(--rail-text);
@@ -39,9 +40,9 @@
 .app-shell__brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 46px;
-  margin-bottom: 24px;
+  gap: 10px;
+  min-height: 36px;
+  margin-bottom: 14px;
 }
 
 .app-shell__brand-mark {
@@ -49,9 +50,9 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-h);
@@ -69,7 +70,7 @@
   min-width: 0;
   color: var(--rail-heading);
   font-family: var(--display);
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 780;
   white-space: nowrap;
 }
@@ -97,7 +98,10 @@
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .app-shell__collapse-toggle {
@@ -147,12 +151,12 @@
 .app-shell__nav .ui-sidebar__menu {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   list-style: none;
 }
 
 .app-shell__nav-section {
-  margin: 16px 8px 6px;
+  margin: 10px 8px 4px;
   color: var(--rail-muted);
   font-size: 10px;
   font-weight: 750;
@@ -165,15 +169,17 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 28px;
-  padding: 4px 8px;
+  gap: 8px;
+  min-height: 26px;
+  padding: 3px 8px;
   border-radius: 6px;
   color: var(--rail-text);
   font-size: 12px;
   font-weight: 550;
   text-decoration: none;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .app-shell__nav-link:hover,
@@ -191,13 +197,13 @@
 .app-shell__nav-link.active::before,
 .app-shell__nav a.active::before {
   position: absolute;
-  top: 9px;
-  bottom: 9px;
+  top: 6px;
+  bottom: 6px;
   left: 0;
   width: 3px;
   border-radius: 999px;
   background: var(--accent);
-  content: '';
+  content: "";
 }
 
 .app-shell__nav-link.active .app-shell__nav-icon,
@@ -211,7 +217,7 @@
 }
 
 .app-shell--collapsed .app-shell__sidebar {
-  padding-inline: 15px;
+  padding-inline: 12px;
 }
 
 .app-shell--collapsed .app-shell__brand {
@@ -262,9 +268,9 @@
   display: grid;
   grid-template-columns: 30px minmax(0, 620px) minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  min-height: 72px;
-  padding: 14px 32px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 24px;
   background: var(--rail);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(18px);
@@ -326,20 +332,20 @@
 
 .app-shell__search-icon {
   position: absolute;
-  left: 15px;
+  left: 12px;
   color: var(--text-muted);
   pointer-events: none;
 }
 
 .app-shell__search input {
-  height: 40px;
-  padding: 0 50px 0 46px;
+  height: 32px;
+  padding: 0 44px 0 36px;
   border-color: var(--border);
-  border-radius: 12px;
+  border-radius: 9px;
   background: var(--rail-control);
   color: var(--rail-heading);
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .app-shell__search input::placeholder {
@@ -354,14 +360,14 @@
 
 .app-shell__shortcut-badge {
   position: absolute;
-  right: 10px;
-  padding: 2px 7px;
+  right: 8px;
+  padding: 1px 6px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 5px;
   background: var(--rail-control-hover);
   color: color-mix(in srgb, var(--rail-heading) 58%, transparent);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .app-shell__topbar-spacer {
@@ -671,14 +677,14 @@
 .app-shell__content {
   flex: 1;
   min-width: 0;
-  padding: 28px;
+  padding: 14px 16px;
   overflow: auto;
 }
 
 @media (max-width: 1080px) {
   .app-shell__topbar {
     grid-template-columns: 30px minmax(0, 620px) minmax(0, 1fr);
-    padding-inline: 28px;
+    padding-inline: 20px;
   }
 }
 
@@ -756,7 +762,7 @@
   .app-shell__topbar {
     position: sticky;
     grid-template-columns: 38px minmax(0, 1fr);
-    padding: 12px 16px;
+    padding: 8px 14px;
   }
 
   .app-shell__mobile-menu {
@@ -797,7 +803,7 @@
   }
 
   .app-shell__content {
-    padding: 18px 16px 28px;
+    padding: 12px;
   }
 }
 

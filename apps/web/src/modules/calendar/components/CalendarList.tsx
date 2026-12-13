@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Button, AdvancedDataTable, type AdvancedTableColumn } from '@boilerplate/ui-common';
-import { CalendarDays, Trash2 } from 'lucide-react';
+import { Button, AdvancedDataTable, RowActions, StatusPill, type AdvancedTableColumn } from '@boilerplate/ui-common';
+import { CalendarDays } from 'lucide-react';
 import type { CalendarEvent } from '../api';
 import {
   DEFAULT_CALENDAR_DATE_SETTINGS,
@@ -59,9 +59,11 @@ export function CalendarList({
       getValue: (row) => row.isMasked ? 'Private' : row.visibility,
       filterable: false,
       render: (row) => (
-        <span className={`calendar-visibility calendar-visibility--${row.visibility}`}>
-          {row.isMasked ? 'Private' : row.visibility}
-        </span>
+        <StatusPill
+          label={row.isMasked ? 'Private' : row.visibility}
+          tone={row.visibility === 'public' ? 'info' : 'neutral'}
+          dot={false}
+        />
       ),
     },
     {
@@ -72,16 +74,10 @@ export function CalendarList({
       render: (row) => row.isOwner === false ? (
         <span className="calendar-readonly-action">View only</span>
       ) : (
-        <div className="calendar-list-actions">
-          {onEdit && (
-            <Button variant="ghost" size="sm" onClick={() => onEdit(row)}>
-              Edit
-            </Button>
-          )}
-          <Button variant="ghost" size="sm" onClick={() => onDelete(row)}>
-            <Trash2 size={16} color="red" />
-          </Button>
-        </div>
+        <RowActions
+          onEdit={onEdit ? () => onEdit(row) : undefined}
+          onDelete={() => onDelete(row)}
+        />
       )
     }
   ], [dateSettings, onDelete, onEdit]);

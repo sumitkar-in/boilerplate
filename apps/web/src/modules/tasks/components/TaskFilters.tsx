@@ -1,4 +1,4 @@
-import { Filter, Search, UserRound } from 'lucide-react';
+import { TaskFilterBar } from '@boilerplate/ui-common';
 import type { Employee } from '../../employees/api';
 import type { TaskPriority, TaskStatus, TaskType } from '../api';
 import { PRIORITIES, STATUSES, TYPES } from './taskOptions';
@@ -17,39 +17,23 @@ export function TaskFilters(props: {
   onAssignees: (value: string[]) => void;
   onClear: () => void;
 }) {
-  const selectedNames = props.employees
-    .filter((employee) => props.assigneeIds.includes(employee.id))
-    .map((employee) => employee.name);
-
   return (
-    <div className="tasks-filters">
-      <label className="tasks-search"><Search size={16} /><input value={props.search} onChange={(event) => props.onSearch(event.target.value)} placeholder="Search key, summary, description" /></label>
-      <select value={props.status} onChange={(event) => props.onStatus(event.target.value as TaskStatus | '')}><option value="">All status</option>{STATUSES.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
-      <select value={props.type} onChange={(event) => props.onType(event.target.value as TaskType | '')}><option value="">All types</option>{TYPES.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
-      <select value={props.priority} onChange={(event) => props.onPriority(event.target.value as TaskPriority | '')}><option value="">All priorities</option>{PRIORITIES.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
-      <details className="tasks-assignee-filter">
-        <summary><UserRound size={14} /> {selectedNames.length ? selectedNames.join(', ') : 'Any assignee'}</summary>
-        <div>
-          {props.employees.map((employee) => (
-            <label key={employee.id}>
-              <input
-                type="checkbox"
-                checked={props.assigneeIds.includes(employee.id)}
-                onChange={(event) => {
-                  props.onAssignees(
-                    event.target.checked
-                      ? [...props.assigneeIds, employee.id]
-                      : props.assigneeIds.filter((id) => id !== employee.id),
-                  );
-                }}
-              />
-              {employee.name}
-            </label>
-          ))}
-          {props.employees.length === 0 ? <p>No employees</p> : null}
-        </div>
-      </details>
-      <button type="button" onClick={props.onClear}><Filter size={14} /> Clear</button>
-    </div>
+    <TaskFilterBar
+      search={props.search}
+      status={props.status}
+      type={props.type}
+      priority={props.priority}
+      assigneeIds={props.assigneeIds}
+      statusOptions={STATUSES}
+      typeOptions={TYPES}
+      priorityOptions={PRIORITIES}
+      assigneeOptions={props.employees}
+      onSearch={props.onSearch}
+      onStatus={(v) => props.onStatus(v as TaskStatus | '')}
+      onType={(v) => props.onType(v as TaskType | '')}
+      onPriority={(v) => props.onPriority(v as TaskPriority | '')}
+      onAssignees={props.onAssignees}
+      onClear={props.onClear}
+    />
   );
 }

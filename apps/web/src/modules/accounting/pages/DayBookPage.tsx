@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { PdfButton } from "../../../core/components/PdfButton";
+import {
+  AdvancedDataTable,
+  ErrorState,
+  MoneyDisplay,
+  useServerTable,
+  type AdvancedTableColumn,
+} from "@boilerplate/ui-common";
+import { getDayBook, type DayBook, type DayBookRow, type Range } from "../api";
+import { useBranches } from "../components/branches/useBranches";
+import { RangeBar } from "../components/RangeBar";
+
+/** Every voucher in date order for a range. The server pages and orders it; the table only shows the page. */
+export function DayBookPage() {
+  const { t } = useTranslation();
+  const table = useServerTable();
+  const { byId: branchById } = useBranches(false);
+  const [range, setRange] = useState<Range>({});
+  const [book, setBook] = useState<DayBook | null>(null);
+  const [error, setError] = useState("");
+  const { page, pageSize, setPage } = table;
+
+  const load = useCallback(async () => {
+    try {
+      setError("");
+      setBook(
+        await getDayBook({
+          ...range,
+          limit: pageSize,
+          offset: page * pageSize,
+        }),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
+    }
+  }, [range, page, pageSize, t]);
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  const plain = { sortable: false, filterable: false } as const;
+  const columns: AdvancedTableColumn<DayBookRow>[] = [
+    {
+      key: "voucherDate",
+      title: t("accounting.reports.date"),
+      ...plain,
+      getValue: (r) => r.voucherDate,
+    },
+    {
+      key: "number",
+      title: t("accounting.reports.number"),
+      ...plain,
+      getValue: (r) => r.number,
+    },
+    {
+      key: "type",
+      title: t("accounting.reports.type"),
+      ...plain,
+      getValue: (r) => r.voucherTypeName,
+    },
+    {
+      key: "branch",
+      title: t("accounting.reports.branch"),
+      ...plain,
+      getValue: (r) =>
+        r.branchId ? (branchById.get(r.branchId)?.code ?? "?") : "",
+    },
+    {
+      key: "narration",
+      title: t("accounting.reports.narration"),
+      ...plain,
+      getValue: (r) => r.narration,
+    },
+    {
+      key: "total",
+      title: t("accounting.reports.amount"),
+      ...plain,
+      align: "right",
+      getValue: (r) => r.totalMinor,
+      render: (r) => (
+        <MoneyDisplay minorUnits={r.totalMinor} currency={r.currency} />
+      ),
+    },
+    {
+      key: "pdf",
+      title: "",
+      ...plain,
+      getValue: () => "",
+      render: (r) => (
+        <PdfButton path={`/accounting/vouchers/${r.id}/pdf`} variant="ghost" />
+      ),
+    },
+  ];
+  return (
+    <section
+      className="boilerplate-view-container"
+      aria-label={t("accounting.reports.dayBook")}
+    >
+      <div className="ui-page-body">
+        <RangeBar
+          onApply={(r) => {
+            setPage(0);
+            setRange(r);
+          }}
+        />
+        {error && <ErrorState title={error} onRetry={() => void load()} />}
+        {book && (
+          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2.5 text-sm">
+            <span className="text-[var(--text-muted)]">
+              {t("accounting.reports.rangeTotal", { count: book.total })}
+            </span>
+            <MoneyDisplay
+              minorUnits={book.rangeTotalMinor}
+              currency={book.currency ?? undefined}
+            />
+          </div>
+        )}
+        <AdvancedDataTable<DayBookRow>
+          data={book?.rows ?? []}
+          columns={columns}
+          rowKey={(r) => r.id}
+          isLoading={book === null && !error}
+          emptyMessage={t("accounting.reports.empty")}
+          enableToolbar={false}
+          pagination={{
+            page,
+            pageSize,
+            total: book?.total ?? 0,
+            onPageChange: setPage,
+            onPageSizeChange: table.setPageSize,
+          }}
+        />
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,139 @@
+export const ACCOUNTING_FEATURE_KEY = 'accounting';
+
+/**
+ * Every resource the accounting module exposes. A new resource needs a core role migration for existing
+ * tenants (0013 added the tax ones); the role-migrations spec checks the migrations against these grants.
+ */
+export const ACCOUNTING_RESOURCES = [
+  'groups',
+  'ledgers',
+  'voucher-types',
+  'vouchers',
+  'periods',
+  'parties',
+  'bills',
+  'tax-codes',
+  'tax-rates',
+  'tax-settings',
+  'tax-profiles',
+  'tax-lines',
+  'bank-accounts',
+  'reconciliations',
+  'reports',
+  'cost-centres',
+] as const;
+export type AccountingResource = (typeof ACCOUNTING_RESOURCES)[number];
+
+/**
+ * `reverse` is separate from `create`: members may post vouchers, only admins may reverse one. `approve` is
+ * separate from `update`: it decides another person's period lock change (ADR 0093).
+ */
+export const ACCOUNTING_ACTIONS = ['read', 'create', 'update', 'delete', 'reverse', 'approve'] as const;
+export type AccountingAction = (typeof ACCOUNTING_ACTIONS)[number];
+
+/** `accounting:<resource>:<action>` */
+export const accountingPermission = (resource: AccountingResource, action: AccountingAction) =>
+  `accounting:${resource}:${action}` as const;
+
+/**
+ * Financial controls stay with admins: chart structure, voucher types, period locks and banking set-up.
+ * Members read everything and may post vouchers (corrections are reversals, never edits or deletes).
+ */
+export const ACCOUNTING_ROLE_PERMISSIONS = {
+  admin: ['accounting:*'],
+  member: [
+    ...ACCOUNTING_RESOURCES.map((r) => accountingPermission(r, 'read')),
+    accountingPermission('vouchers', 'create'),
+    accountingPermission('parties', 'create'),
+    accountingPermission('parties', 'update'),
+  ],
+  viewer: ACCOUNTING_RESOURCES.map((r) => accountingPermission(r, 'read')),
+} as const;
+
+export const ACCOUNT_NATURES = ['asset', 'liability', 'equity', 'income', 'expense'] as const;
+export type AccountNature = (typeof ACCOUNT_NATURES)[number];
+
+/** What a system ledger is for. Code asks for a role; the tenant's settings say which ledger plays it. */
+export const SYSTEM_LEDGER_ROLES = [
+  'round_off',
+  'suspense',
+  'opening_balance',
+  'retained_earnings',
+  'fx_realised',
+  'fx_unrealised',
+  // Stock journals (ADR 0098): the stock asset and the counter side of each stock document type.
+  'inventory',
+  'stock_received_not_billed',
+  'cost_of_goods_sold',
+  'stock_consumption',
+  'stock_adjustment',
+  'stock_in_transit',
+] as const;
+export type SystemLedgerRole = (typeof SYSTEM_LEDGER_ROLES)[number];
+
+/** The two party sub-ledgers: what a customer owes, and what a vendor is owed. */
+export const PARTY_CONTROL_KINDS = ['receivable', 'payable'] as const;
+export type PartyControlKind = (typeof PARTY_CONTROL_KINDS)[number];
+
+export const BANK_ACCOUNT_TYPES = ['current', 'savings', 'overdraft', 'cash_credit'] as const;
+export type BankAccountType = (typeof BANK_ACCOUNT_TYPES)[number];
+
+/** Which part of the cash flow statement a group's movement belongs to; `cash` groups are the cash itself. */
+export const CASH_FLOW_CLASSES = ['cash', 'operating', 'investing', 'financing'] as const;
+export type CashFlowClass = (typeof CASH_FLOW_CLASSES)[number];
+
+/** Natures whose normal balance is a debit; the rest are credit-normal. */
+export const DEBIT_NORMAL_NATURES: readonly AccountNature[] = ['asset', 'expense'];
+
+/** A party is a customer, a vendor or both; the kind decides which sub-ledgers it owns. */
+export const PARTY_KINDS = ['customer', 'vendor', 'both'] as const;
+export type PartyKind = (typeof PARTY_KINDS)[number];
+
+/** Party fields that identify a person or business: never written to logs or audit metadata. */
+export const PARTY_PII_FIELDS = [
+  'email',
+  'phone',
+  'taxId',
+  'contactPerson',
+  'address',
+  'city',
+  'postalCode',
+] as const;
+
+/** How a party is registered for tax. Whether each needs a tax id is rule data, not code. */
+export const PARTY_REGISTRATION_TYPES = [
+  'regular',
+  'composition',
+  'unregistered',
+  'special_zone',
+  'export',
+] as const;
+export type PartyRegistrationType = (typeof PARTY_REGISTRATION_TYPES)[number];
+
+export const VOUCHER_KINDS = [
+  'journal',
+  'payment',
+  'receipt',
+  'contra',
+  'sales',
+  'purchase',
+  'credit_note',
+  'debit_note',
+] as const;
+export type VoucherKind = (typeof VOUCHER_KINDS)[number];
+
+/** How a numbering series resets its counter. */
+export const SERIES_RESET_POLICIES = ['never', 'calendar-year', 'fiscal-year', 'monthly'] as const;
+export type SeriesResetPolicy = (typeof SERIES_RESET_POLICIES)[number];
+
+/** What a period lock change request asks for (ADR 0093). */
+export const LOCK_REQUEST_KINDS = [
+  'set_through',
+  'lock_range',
+  'unlock_range',
+  'disable_approval',
+] as const;
+export type LockRequestKind = (typeof LOCK_REQUEST_KINDS)[number];
+
+export const LOCK_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export type LockRequestStatus = (typeof LOCK_REQUEST_STATUSES)[number];

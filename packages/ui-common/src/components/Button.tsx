@@ -21,6 +21,7 @@ export const Button: React.FC<ButtonProps> = ({
     'ui-button',
     `ui-button--${variant}`,
     `ui-button--${size}`,
+    'whitespace-nowrap shrink-0',
     className,
   ].filter(Boolean).join(' ');
 

@@ -1,5 +1,4 @@
-import { resolve } from 'node:path';
-import { config } from 'dotenv';
+import './core/config/load-env';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -7,11 +6,6 @@ import type { NextFunction, Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { appConfig, staticEnv } from './core/config';
-
-// Resolved relative to this file rather than process.cwd() — `pnpm
-// --filter api ...` runs with cwd=apps/api, not the repo root, so a bare
-// `dotenv/config` (which defaults to `${cwd}/.env`) silently finds nothing.
-config({ path: resolve(__dirname, '../../..', '.env') });
 
 function securityHeaders(
   isProduction: boolean,

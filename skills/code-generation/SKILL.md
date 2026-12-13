@@ -23,6 +23,7 @@ Match the request to a generator + template. If the fit is ambiguous, ask the us
 | --- | --- | --- |
 | CRUD model with API + UI page | `pnpm generate:crud --model=x --fields=a:string,b:email` | `skills/crud-module` |
 | Backend-only NestJS module | `pnpm generate:module --name=x` | `skills/nestjs-module` |
+| Another model (API only) in an existing multi-resource module | `pnpm generate:model --module=x --model=y --fields=a:string,b:uuid?` (add `--migration=0002_name.sql` once `0001_init.sql` has been applied to any tenant: migrations are recorded by file name and must never change) | `skills/crud-module` |
 | Drizzle entity in an existing module | `pnpm generate:entity --module=x --name=y` | `skills/migrations` |
 | Frontend module (web/mobile shell) | `pnpm generate:frontend-module --name=x` | `skills/frontend-module` |
 | Cron/scheduled job | `pnpm generate:cron-job --module=x --name=y` | `skills/cron-jobs` |

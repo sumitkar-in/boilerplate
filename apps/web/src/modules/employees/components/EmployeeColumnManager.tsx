@@ -1,10 +1,6 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronRight, Settings2 } from 'lucide-react';
-import { Button, Modal } from '@boilerplate/ui-common';
+import { ColumnManagerModal, type ColumnManagerItem } from '@boilerplate/ui-common';
 import type { EmployeeCustomField, EmployeeCustomFieldInput } from '../api';
-import { AddCustomFieldForm } from './AddCustomFieldForm';
-import { ColumnManagerRow } from './ColumnManagerRow';
 import type { EmployeeColumn } from './useEmployeeColumns';
 
 type EmployeeColumnManagerProps = {
@@ -33,67 +29,64 @@ export function EmployeeColumnManager({
   onRemoveField,
 }: EmployeeColumnManagerProps) {
   const { t } = useTranslation();
-  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
-
   const dataColumns = columns.filter((column) => column.kind !== 'actions');
   const visibleCount = dataColumns.filter((column) => visibleColumns.includes(column.key)).length;
   const fieldByColumnKey = new Map(customFields.map((field) => [`custom:${field.fieldKey}`, field]));
 
+  const items: ColumnManagerItem[] = columns.map((column) => {
+    const field = fieldByColumnKey.get(column.key);
+    return {
+      key: column.key,
+      title: column.title,
+      kind: column.kind,
+      customFieldId: field?.id,
+      customFieldLabel: field?.label,
+      typeBadge: field
+        ? t(`employees.type${field.type.charAt(0).toUpperCase()}${field.type.slice(1)}`)
+        : t('employees.builtinBadge'),
+    };
+  });
+
   return (
-    <Modal
+    <ColumnManagerModal
       isOpen={isOpen}
-      onClose={onClose}
       title={t('employees.manageColumns')}
-      maxWidth="760px"
-      footer={
-        <Button variant="primary" onClick={onClose}>
-          {t('employees.done')}
-        </Button>
-      }
-    >
-      <div className="employee-column-manager">
-        <div className="ecm-section-head">
-          <span className="ecm-section-head__title">
-            {t('employees.visibleCount', { visible: visibleCount, total: dataColumns.length })}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onShowAll}
-            disabled={visibleCount === dataColumns.length}
-          >
-            {t('employees.showAll')}
-          </Button>
-        </div>
-
-        <div className="ecm-list" aria-label={t('employees.availableColumns')}>
-          {dataColumns.map((column) => (
-            <ColumnManagerRow
-              key={column.key}
-              column={column}
-              field={fieldByColumnKey.get(column.key)}
-              visible={visibleColumns.includes(column.key)}
-              onToggle={() => onToggleColumn(column.key)}
-              onRename={onRenameField}
-              onRemove={onRemoveField}
-            />
-          ))}
-        </div>
-
-        <div className="ecm-advanced">
-          <button
-            type="button"
-            className="ecm-advanced__toggle"
-            onClick={() => setIsAdvancedOpen((open) => !open)}
-            aria-expanded={isAdvancedOpen}
-          >
-            {isAdvancedOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-            <Settings2 size={14} />
-            <span>{t('employees.advancedToggle')}</span>
-          </button>
-          {isAdvancedOpen && <AddCustomFieldForm onAdd={onAddField} />}
-        </div>
-      </div>
-    </Modal>
+      doneLabel={t('employees.done')}
+      visibleCountLabel={t('employees.visibleCount', { visible: visibleCount, total: dataColumns.length })}
+      showAllLabel={t('employees.showAll')}
+      availableColumnsAriaLabel={t('employees.availableColumns')}
+      advancedToggleLabel={t('employees.advancedToggle')}
+      hideColumnTitle={t('employees.hideColumn')}
+      showColumnTitle={t('employees.showColumn')}
+      renameFieldAriaLabel={t('employees.renameField')}
+      saveTitle={t('employees.save')}
+      cancelTitle={t('employees.cancel')}
+      removeColumnTitle={t('employees.removeColumn')}
+      columns={items}
+      visibleColumns={visibleColumns}
+      onClose={onClose}
+      onToggleColumn={onToggleColumn}
+      onShowAll={onShowAll}
+      onAddField={(input) => onAddField(input)}
+      onRenameField={onRenameField}
+      onRemoveField={onRemoveField}
+      customFieldCreatorProps={{
+        hintText: t('employees.advancedHint'),
+        labelText: t('employees.customFieldLabel'),
+        placeholderText: t('employees.customFieldPlaceholder'),
+        typeLabelText: t('employees.customFieldType'),
+        optionsLabelText: t('employees.customFieldOptions'),
+        optionsPlaceholderText: t('employees.customFieldOptionsPlaceholder'),
+        optionsHelperText: t('employees.customFieldOptionsHint'),
+        addLabel: t('employees.addField'),
+        savingLabel: t('employees.saving'),
+        typeLabels: {
+          text: t('employees.typeText'),
+          number: t('employees.typeNumber'),
+          date: t('employees.typeDate'),
+          select: t('employees.typeSelect'),
+        },
+      }}
+    />
   );
 }

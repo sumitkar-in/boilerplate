@@ -20,7 +20,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .chat-widget__fab:hover {
@@ -157,7 +159,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, opacity 0.2s;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
 }
 
 .chat-widget__send-button:disabled {
@@ -165,27 +169,29 @@
   cursor: not-allowed;
 }
 
-:root[data-theme='dark'] .chat-widget__popover {
+:root[data-theme="dark"] .chat-widget__popover {
   background: #1e293b;
   border-color: #334155;
 }
 
-:root[data-theme='dark'] .chat-widget__messages {
+:root[data-theme="dark"] .chat-widget__messages {
   background: #0f172a;
 }
 
-:root[data-theme='dark'] .chat-widget__message--assistant .chat-widget__message-bubble {
+:root[data-theme="dark"]
+  .chat-widget__message--assistant
+  .chat-widget__message-bubble {
   background: #1e293b;
   color: #e2e8f0;
   border-color: #334155;
 }
 
-:root[data-theme='dark'] .chat-widget__input-form {
+:root[data-theme="dark"] .chat-widget__input-form {
   background: #1e293b;
   border-color: #334155;
 }
 
-:root[data-theme='dark'] .chat-widget__input {
+:root[data-theme="dark"] .chat-widget__input {
   background: #0f172a;
   border-color: #334155;
   color: #e2e8f0;

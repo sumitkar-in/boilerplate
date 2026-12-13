@@ -1,3 +1,4 @@
+import { NoteSection as UiNoteSection } from '@boilerplate/ui-common';
 import type { Note } from '../api';
 import { NoteCard } from './NoteCard';
 import type { NotePatch, ViewMode } from './types';
@@ -23,24 +24,20 @@ export function NoteSection({
   onDuplicate: (note: Note) => void;
   onCopy: (note: Note) => void;
 }) {
-  if (notes.length === 0) return null;
   return (
-    <section className="notes-section" aria-label={title}>
-      <h2>{title}</h2>
-      <div className={`notes-card-board notes-card-board--${viewMode}`}>
-        {notes.map((note) => (
-          <NoteCard
-            key={note.id}
-            note={note}
-            onPatchNote={onPatchNote}
-            onEdit={onEdit}
-            onTrash={onTrash}
-            onDelete={onDelete}
-            onDuplicate={onDuplicate}
-            onCopy={onCopy}
-          />
-        ))}
-      </div>
-    </section>
+    <UiNoteSection title={title} viewMode={viewMode} isEmpty={notes.length === 0}>
+      {notes.map((note) => (
+        <NoteCard
+          key={note.id}
+          note={note}
+          onPatchNote={onPatchNote}
+          onEdit={onEdit}
+          onTrash={onTrash}
+          onDelete={onDelete}
+          onDuplicate={onDuplicate}
+          onCopy={onCopy}
+        />
+      ))}
+    </UiNoteSection>
   );
 }

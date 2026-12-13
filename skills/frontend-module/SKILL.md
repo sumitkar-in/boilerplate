@@ -1,3 +1,8 @@
+---
+name: frontend-module
+description: Create and register feature-gated web and mobile micro-frontend modules using ModuleConfig from @boilerplate/contracts.
+---
+
 # Skill: Frontend Module Shape (Micro-Frontend)
 
 ## What

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Edit2, Trash2 } from 'lucide-react';
-import { Button, type AdvancedTableColumn, type AdvancedTableEditType } from '@boilerplate/ui-common';
+import { RowActions, type AdvancedTableColumn, type AdvancedTableEditType } from '@boilerplate/ui-common';
 import type { Department } from '../../departments/api';
 import type { Employee, EmployeeCustomField } from '../api';
 
@@ -113,14 +112,12 @@ export function useEmployeeColumns({
         width: '106px',
         isAction: true,
         render: (row) => (
-          <div className="ui-actions">
-            <Button variant="ghost" size="sm" onClick={() => onEdit(row)} title={t('employees.edit')}>
-              <Edit2 size={14} />
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => onDelete(row)} title={t('employees.delete')}>
-              <Trash2 size={14} />
-            </Button>
-          </div>
+          <RowActions
+            editLabel={t('employees.edit')}
+            deleteLabel={t('employees.delete')}
+            onEdit={() => onEdit(row)}
+            onDelete={() => onDelete(row)}
+          />
         ),
       },
     ];

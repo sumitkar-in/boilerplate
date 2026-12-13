@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Plus, Users } from 'lucide-react';
 import { AdvancedDataTable, Button, ConfirmDialog, EmptyState } from '@boilerplate/ui-common';
-import { ViewToolbar } from '../../../core/components/ViewToolbar';
 import type { Visitor, VisitorInput } from '../api';
 import { useVisitorColumns } from '../components/useVisitorColumns';
 import { VisitorFormModal } from '../components/VisitorFormModal';
@@ -43,16 +42,6 @@ export function VisitorPage() {
 
   return (
     <section className="boilerplate-view-container employee-grid-view" aria-label="Visitors">
-      <ViewToolbar
-        viewName="All Visitors"
-        count={data.total}
-        primaryActionLabel="Create Visitor"
-        onPrimaryAction={() => {
-          setEditing(null);
-          setIsFormOpen(true);
-        }}
-      />
-
       <div className="ui-page-body">
         {hasNoDataAtAll ? (
           <EmptyState
@@ -75,6 +64,19 @@ export function VisitorPage() {
             isLoading={data.rows === null}
             emptyMessage="No visitors match the current filters."
             searchPlaceholder="Search visitors..."
+            toolbarActions={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setEditing(null);
+                  setIsFormOpen(true);
+                }}
+              >
+                <Plus size={14} aria-hidden="true" />
+                Create Visitor
+              </Button>
+            }
             searchValue={data.table.search}
             onSearchChange={data.table.setSearch}
             sort={data.table.sort}

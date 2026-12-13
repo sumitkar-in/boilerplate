@@ -1,0 +1,197 @@
+import {
+  Body,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Headers,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
+import { assetRegisterPdf, depreciationRunPdf } from './prints/assets.print';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { AccountingSettingsService } from '../accounting';
+import { AssetsReportsService } from './assets-reports.service';
+import { AssetsSettingsService } from './assets-settings.service';
+import { AssetsService } from './assets.service';
+import { DepreciationService } from './depreciation.service';
+import { DisposalsService } from './disposals.service';
+import {
+  CapitaliseDto,
+  DisposeDto,
+  RunDepreciationDto,
+  UpdateAssetsSettingsDto,
+} from './dto/assets-actions.dto';
+import { CreateAssetDto } from './dto/create-asset.dto';
+import { UpdateAssetDto } from './dto/update-asset.dto';
+
+@TenantModuleController('assets', 'assets')
+export class AssetsController {
+  constructor(
+    private readonly assets: AssetsService,
+    private readonly depreciation: DepreciationService,
+    private readonly disposals: DisposalsService,
+    private readonly reports: AssetsReportsService,
+    private readonly settings: AssetsSettingsService,
+    private readonly pdf: PdfService,
+    private readonly accountingSettings: AccountingSettingsService,
+  ) {}
+
+  @Get('settings')
+  @Permissions('assets:settings:read')
+  getSettings(@CurrentTenant() tenant: TenantContext) {
+    return this.settings.get(tenant);
+  }
+
+  @Put('settings')
+  @Permissions('assets:settings:update')
+  putSettings(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: UpdateAssetsSettingsDto,
+  ) {
+    return this.settings.update(tenant, dto);
+  }
+
+  @Get('reports/summary')
+  @Permissions('assets:reports:read')
+  summary(@CurrentTenant() tenant: TenantContext) {
+    return this.reports.summary(tenant);
+  }
+
+  @Get('pdf')
+  @Permissions('assets:assets:read')
+  async registerPdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: ListQueryDto,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const page = await this.assets.findAll(tenant, {
+      ...query,
+      limit: this.pdf.maxRows,
+      offset: 0,
+    });
+    const { baseCurrency } = await this.accountingSettings.get(tenant);
+    const doc = assetRegisterPdf(
+      { currency: baseCurrency ?? '', rows: page.rows, total: page.total },
+      this.pdf.localeFor(lang),
+    );
+    sendPdf(
+      res,
+      await this.pdf.render(tenant, doc),
+      safeFileName(doc.fileName, 'assets'),
+    );
+  }
+
+  @Get('depreciation/runs/:id/pdf')
+  @Permissions('assets:depreciation:read')
+  async runPdf(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const doc = depreciationRunPdf(
+      await this.depreciation.printRun(tenant, id),
+      this.pdf.localeFor(lang),
+    );
+    sendPdf(
+      res,
+      await this.pdf.render(tenant, doc),
+      safeFileName(doc.fileName, 'depreciation'),
+    );
+  }
+
+  @Get('depreciation/runs')
+  @Permissions('assets:depreciation:read')
+  runs(@CurrentTenant() tenant: TenantContext) {
+    return this.depreciation.runs(tenant);
+  }
+
+  @Get('depreciation/runs/:id/lines')
+  @Permissions('assets:depreciation:read')
+  lines(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.depreciation.lines(tenant, id);
+  }
+
+  @Post('depreciation/run')
+  @Permissions('assets:depreciation:run')
+  run(@CurrentTenant() tenant: TenantContext, @Body() dto: RunDepreciationDto) {
+    return this.depreciation.run(tenant, dto);
+  }
+
+  @Get()
+  @Permissions('assets:assets:read')
+  findAll(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: ListQueryDto,
+  ) {
+    return this.assets.findAll(tenant, query);
+  }
+
+  @Post()
+  @Permissions('assets:assets:create')
+  create(@CurrentTenant() tenant: TenantContext, @Body() dto: CreateAssetDto) {
+    return this.assets.create(tenant, dto);
+  }
+
+  @Get(':id')
+  @Permissions('assets:assets:read')
+  findOne(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.assets.findOne(tenant, id);
+  }
+
+  @Patch(':id')
+  @Permissions('assets:assets:update')
+  update(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAssetDto,
+  ) {
+    return this.assets.update(tenant, id, dto);
+  }
+
+  @Delete(':id')
+  @Permissions('assets:assets:delete')
+  remove(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.assets.remove(tenant, id);
+  }
+
+  @Post(':id/capitalise')
+  @Permissions('assets:assets:update')
+  capitalise(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CapitaliseDto,
+  ) {
+    return this.assets.capitalise(tenant, id, dto);
+  }
+
+  @Post(':id/dispose')
+  @Permissions('assets:disposals:dispose')
+  dispose(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DisposeDto,
+  ) {
+    return this.disposals.dispose(tenant, id, dto);
+  }
+}

@@ -29,7 +29,7 @@ class AttendeeInputDto {
 
   @IsString()
   @MaxLength(255)
-  email: string;
+  email!: string;
 
   @IsOptional()
   @IsString()
@@ -40,7 +40,7 @@ class AttendeeInputDto {
 export class CreateCalendarEventDto {
   @IsString()
   @MaxLength(255)
-  title: string;
+  title!: string;
 
   @IsOptional()
   @IsString()
@@ -59,10 +59,10 @@ export class CreateCalendarEventDto {
   visibility?: EventVisibility;
 
   @IsDateString()
-  startAt: string;
+  startAt!: string;
 
   @IsDateString()
-  endAt: string;
+  endAt!: string;
 
   @IsBoolean()
   @IsOptional()

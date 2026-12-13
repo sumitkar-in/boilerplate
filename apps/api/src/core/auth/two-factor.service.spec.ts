@@ -1,5 +1,5 @@
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
-import { authenticator } from 'otplib';
+import { generateSecret, generateSync } from 'otplib';
 import { TwoFactorService } from './two-factor.service';
 import { hashBackupCode } from './two-factor.util';
 import type { UserRecord } from '../users/users.service';
@@ -106,7 +106,7 @@ describe('TwoFactorService', () => {
     );
     const userWithSecret = {
       ...baseUser,
-      twoFactorSecret: authenticator.generateSecret(),
+      twoFactorSecret: generateSecret(),
     };
 
     await expect(
@@ -124,9 +124,9 @@ describe('TwoFactorService', () => {
       usersService as never,
       appConfigMock as never,
     );
-    const secret = authenticator.generateSecret();
+    const secret = generateSecret();
     const userWithSecret = { ...baseUser, twoFactorSecret: secret };
-    const code = authenticator.generate(secret);
+    const code = generateSync({ secret });
 
     const result = await service.confirmEnable(userWithSecret, code);
 
@@ -167,12 +167,12 @@ describe('TwoFactorService', () => {
         usersService as never,
         appConfigMock as never,
       );
-      const secret = authenticator.generateSecret();
+      const secret = generateSecret();
       const userWithSecret = { ...baseUser, twoFactorSecret: secret };
 
       const ok = await service.verifyLoginCode(
         userWithSecret,
-        authenticator.generate(secret),
+        generateSync({ secret }),
       );
       expect(ok).toBe(true);
     });
@@ -192,7 +192,7 @@ describe('TwoFactorService', () => {
       );
       const userWithSecret = {
         ...baseUser,
-        twoFactorSecret: authenticator.generateSecret(),
+        twoFactorSecret: generateSecret(),
       };
 
       const ok = await service.verifyLoginCode(userWithSecret, plainCode);
@@ -217,7 +217,7 @@ describe('TwoFactorService', () => {
       );
       const userWithSecret = {
         ...baseUser,
-        twoFactorSecret: authenticator.generateSecret(),
+        twoFactorSecret: generateSecret(),
       };
 
       const ok = await service.verifyLoginCode(userWithSecret, 'totally-wrong');

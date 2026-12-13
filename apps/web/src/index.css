@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+@source "../../../packages/ui-common/src";
 
 :root {
   --text: #27272a;
@@ -287,6 +289,19 @@ textarea {
   width: 100%;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-start: 12px;
+  padding-inline-end: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+}
+[dir='rtl'] select {
+  background-position: left 12px center;
+}
 input:focus,
 select:focus,
 textarea:focus {
@@ -402,6 +417,112 @@ tr:hover td {
   min-height: 0;
   overflow: auto;
   padding: 0;
+}
+
+.ui-form--inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-form--inline .ui-field {
+  flex: 0 1 200px;
+  min-width: 160px;
+  margin: 0;
+}
+
+.ui-form__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.ui-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--rail);
+  color: var(--rail-text);
+  border-inline-end: 1px solid var(--border);
+}
+
+.ui-sidebar__header {
+  padding: 12px 14px;
+  font-weight: 600;
+  color: var(--rail-heading);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-sidebar__content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ui-sidebar__footer {
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--rail-muted);
+  border-top: 1px solid var(--border);
+}
+
+.ui-sidebar__group-label {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--rail-muted);
+}
+
+.ui-sidebar__menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ui-sidebar__menu-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--rail-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ui-sidebar__menu-button:hover {
+  background: var(--rail-control);
+}
+
+.ui-sidebar__menu-button.is-active,
+.ui-sidebar__menu-button[data-active='true'] {
+  background: var(--rail-active);
+  color: var(--accent);
+}
+
+.ui-sidebar__menu-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .page-motion {
@@ -522,9 +643,10 @@ tr:hover td {
   width: 190px;
   max-width: 100%;
   padding: 0 8px;
+  padding-inline-end: 30px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   font-size: 12px;
 }
@@ -2884,8 +3006,8 @@ tr:hover td {
   gap: 7px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  border-radius: 8px;
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 2px;
   background: var(--surface-soft);
 }
 
@@ -2997,67 +3119,6 @@ tr:hover td {
   border-radius: 10px;
   overflow: hidden;
   box-shadow: var(--shadow);
-}
-
-.boilerplate-view-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--view-header);
-}
-
-.boilerplate-view-tabs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.boilerplate-view-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: transparent;
-  border: none;
-  font-size: 13px;
-  font-weight: 750;
-  color: var(--text-h);
-}
-
-.boilerplate-view-tab-count {
-  color: var(--text-muted);
-  font-weight: 650;
-}
-
-.boilerplate-view-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.boilerplate-view-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: transparent;
-  border: none;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.boilerplate-view-action-btn:hover {
-  background: var(--surface-hover);
-  color: var(--text-h);
 }
 
 .boilerplate-table-wrapper {
@@ -3396,14 +3457,18 @@ textarea.ui-table__cell-input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 38px;
+  gap: 12px;
+  /* Same box as a native select or input (see the global input rule), so side-by-side fields line up. */
+  min-height: 36px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--text);
+  color: var(--text-h);
   font: inherit;
+  font-size: 13px;
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
   text-align: left;
   cursor: pointer;
 }
@@ -3778,36 +3843,6 @@ label {
 .ui-field__hint,
 .ui-field__error {
   font-size: 12px;
-}
-
-.boilerplate-view-toolbar {
-  min-height: 58px;
-  background: color-mix(in srgb, var(--view-header) 82%, var(--surface));
-}
-
-.boilerplate-view-tab {
-  min-height: 32px;
-  padding: 0;
-  color: var(--text-h);
-  font-size: 13px;
-}
-
-.boilerplate-view-action-btn {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.boilerplate-view-action-btn:hover {
-  border-color: var(--border);
-  background: var(--surface);
 }
 
 .ui-table-wrap {
@@ -5361,6 +5396,47 @@ td {
 .bpql-actions {
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.bpql-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.bpql-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bpql-tabs button:hover {
+  color: var(--text);
+}
+
+.bpql-tabs button[aria-current='true'] {
+  background: var(--surface);
+  color: var(--text-h);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.bpql-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .bpql-layout {

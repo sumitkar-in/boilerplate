@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { TENANT_ROLE_KEYS, type TenantRole } from '@boilerplate/contracts';
 import {
   AdvancedDataTable,
@@ -13,7 +14,6 @@ import {
   useTenant,
 } from '@boilerplate/ui-common';
 import { useTranslation } from 'react-i18next';
-import { ViewToolbar } from '../components/ViewToolbar';
 import {
   apiCreateTenantUser,
   apiCreateInvite,
@@ -190,12 +190,6 @@ export function MembersSettingsPage() {
 
   return (
     <section className="boilerplate-view-container" aria-label={t('membersSettings.title')}>
-      <ViewToolbar
-        viewName={t('membersSettings.title')}
-        count={total}
-        primaryActionLabel={t('membersSettings.addUserTitle')}
-        onPrimaryAction={openAddModal}
-      />
       {error && <p className="error-text">{error}</p>}
 
       <div className="ui-page-body">
@@ -219,16 +213,22 @@ export function MembersSettingsPage() {
             onPageSizeChange: table.setPageSize,
           }}
           toolbarActions={
-            <select
-              className="toolbar-select"
-              value={statusFilter}
-              aria-label={t('membersSettings.columnStatus')}
-              onChange={(event) => changeStatusFilter(event.target.value as '' | 'invited' | 'active')}
-            >
-              <option value="">{t('membersSettings.allStatuses')}</option>
-              <option value="invited">{t('membersSettings.statusInvited')}</option>
-              <option value="active">{t('membersSettings.statusActive')}</option>
-            </select>
+            <>
+              <select
+                className="toolbar-select"
+                value={statusFilter}
+                aria-label={t('membersSettings.columnStatus')}
+                onChange={(event) => changeStatusFilter(event.target.value as '' | 'invited' | 'active')}
+              >
+                <option value="">{t('membersSettings.allStatuses')}</option>
+                <option value="invited">{t('membersSettings.statusInvited')}</option>
+                <option value="active">{t('membersSettings.statusActive')}</option>
+              </select>
+              <Button variant="primary" size="sm" onClick={openAddModal}>
+                <Plus size={14} aria-hidden="true" />
+                {t('membersSettings.addUserTitle')}
+              </Button>
+            </>
           }
         />
       </div>

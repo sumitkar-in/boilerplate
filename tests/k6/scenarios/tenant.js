@@ -5,7 +5,7 @@ export function createTenant(token, index) {
   const randomStr = Math.random().toString(36).substring(7);
   const payload = {
     slug: `test-tenant-${__VU}-${__ITER}-${randomStr}`,
-    features: ['employees', 'departments', 'tasks', 'notes', 'documents', 'notifications'],
+    features: ['employees', 'departments', 'tasks', 'notes', 'documents', 'notifications', 'visitors', 'crm', 'accounting'],
   };
 
   const res = makeRequest('POST', '/admin/tenants', payload, {

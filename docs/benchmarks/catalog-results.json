@@ -1,0 +1,83 @@
+{
+  "pg": "postgres:16-alpine",
+  "date": "2026-12-10",
+  "note": "Reconstructed from the run log; the script now writes results incrementally.",
+  "results": [
+    {
+      "tenants": 100,
+      "tables": 40,
+      "relations": 8000,
+      "provisionTotalMs": 17440,
+      "provisionPerTenantMs": 174,
+      "pgDumpSchemaMs": 1407,
+      "catalogBytes": 67297280,
+      "dbBytes": 149068823,
+      "planColdMs": 0.737,
+      "planWarmMs": 0.028,
+      "migrateOneColumnAllTenantsMs": 60,
+      "vacuumAnalyzeAllMs": 1774
+    },
+    {
+      "tenants": 500,
+      "tables": 40,
+      "relations": 40000,
+      "provisionTotalMs": 104254,
+      "provisionPerTenantMs": 209,
+      "pgDumpSchemaMs": 4881,
+      "catalogBytes": 288022528,
+      "dbBytes": 708770839,
+      "planColdMs": 1.159,
+      "planWarmMs": 0.026,
+      "migrateOneColumnAllTenantsMs": 285,
+      "vacuumAnalyzeAllMs": 11626
+    },
+    {
+      "tenants": 2000,
+      "tables": 40,
+      "relations": 160000,
+      "provisionTotalMs": 449088,
+      "provisionPerTenantMs": 225,
+      "pgDumpSchemaMs": 17672,
+      "catalogBytes": 1116143616,
+      "dbBytes": 2808044567,
+      "planColdMs": 2.176,
+      "planWarmMs": 0.032,
+      "migrateOneColumnAllTenantsMs": 2905,
+      "vacuumAnalyzeAllMs": 69546
+    },
+    {
+      "tenants": 100,
+      "tables": 160,
+      "relations": 32000,
+      "provisionTotalMs": 54774,
+      "provisionPerTenantMs": 548,
+      "pgDumpSchemaMs": 3492,
+      "catalogBytes": 236052480,
+      "dbBytes": 572202007,
+      "planColdMs": 0.881,
+      "planWarmMs": 0.029,
+      "migrateOneColumnAllTenantsMs": 70,
+      "vacuumAnalyzeAllMs": 6852
+    },
+    {
+      "tenants": 500,
+      "tables": 160,
+      "relations": 160000,
+      "provisionTotalMs": 395630,
+      "provisionPerTenantMs": 791,
+      "pgDumpSchemaMs": 13666,
+      "catalogBytes": 1113137152,
+      "dbBytes": 2805562391,
+      "planColdMs": 2.02,
+      "planWarmMs": 0.019,
+      "migrateOneColumnAllTenantsMs": 837,
+      "vacuumAnalyzeAllMs": 62567
+    },
+    {
+      "tenants": 2000,
+      "tables": 160,
+      "relations": 640000,
+      "error": "not run to completion: No space left on device (Docker VM disk 19.5 GB)"
+    }
+  ]
+}

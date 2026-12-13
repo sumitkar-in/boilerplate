@@ -148,7 +148,11 @@ function uniqueDrizzleImports(fields) {
 function writeBackend(vars) {
   const dir = path.join(ROOT, 'apps/api/src/modules', vars.moduleKey);
   if (fs.existsSync(dir)) {
-    fail(`apps/api/src/modules/${vars.moduleKey}/ already exists — refusing to overwrite.`);
+    fail(
+      `apps/api/src/modules/${vars.moduleKey}/ already exists — refusing to overwrite.\n` +
+        `  To add another model to an existing multi-resource module, use:\n` +
+        `  pnpm generate:model --module=${vars.moduleKey} --model=<model> --fields=<name:type[?],...> [--prefix=<table prefix>]`,
+    );
   }
 
   log(`Writing backend CRUD module apps/api/src/modules/${vars.moduleKey}/`);

@@ -28,13 +28,14 @@ export function useApi<TData, TParams extends unknown[] = []>(
   const [error, setError] = useState<Error | null>(null);
 
   const fnRef = useRef(fn);
-  fnRef.current = fn;
-
   const onSuccessRef = useRef(options.onSuccess);
-  onSuccessRef.current = options.onSuccess;
-
   const onErrorRef = useRef(options.onError);
-  onErrorRef.current = options.onError;
+
+  useEffect(() => {
+    fnRef.current = fn;
+    onSuccessRef.current = options.onSuccess;
+    onErrorRef.current = options.onError;
+  });
 
   const execute = useCallback(
     async (...params: TParams): Promise<TData | null> => {
@@ -66,7 +67,7 @@ export function useApi<TData, TParams extends unknown[] = []>(
 
   useEffect(() => {
     if (options.immediate) {
-      void execute(...([] as unknown as TParams));
+      void Promise.resolve().then(() => execute(...([] as unknown as TParams)));
     }
   }, [options.immediate, execute]);
 

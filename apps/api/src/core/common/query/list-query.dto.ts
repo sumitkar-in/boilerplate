@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Transform, Type, plainToInstance } from 'class-transformer';
 import {
   IsArray,
   IsIn,
@@ -99,12 +99,17 @@ export class ListQueryDto {
   })
   @IsOptional()
   // Query strings arrive as text — parse here so nested validation runs on
-  // the array. On malformed JSON we keep the raw string so @IsArray rejects
-  // it with a 400 instead of a 500 from an uncaught parse error.
+  // the array. class-transformer applies @Type before custom transforms, so
+  // the parsed objects must be turned into ListFilterDto instances here or
+  // whitelist validation rejects every key. On malformed JSON we keep the raw
+  // string so @IsArray rejects it with a 400 instead of a 500.
   @Transform(({ value }: { value: unknown }) => {
     if (typeof value !== 'string') return value;
     try {
-      return JSON.parse(value) as unknown;
+      const parsed = JSON.parse(value) as unknown;
+      return Array.isArray(parsed)
+        ? plainToInstance(ListFilterDto, parsed)
+        : parsed;
     } catch {
       return value;
     }

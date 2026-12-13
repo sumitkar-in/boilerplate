@@ -1,0 +1,201 @@
+{
+  "pii": [
+    {
+      "table": "users",
+      "column": "email",
+      "category": "contact",
+      "purpose": "Sign-in identifier and account messages",
+      "lawfulBasis": "contract",
+      "storage": "plain",
+      "masking": "partial"
+    },
+    {
+      "table": "users",
+      "column": "display_name",
+      "category": "identity",
+      "purpose": "Show who a person is inside their organisation",
+      "lawfulBasis": "contract",
+      "storage": "plain"
+    },
+    {
+      "table": "users",
+      "column": "password_hash",
+      "category": "credential",
+      "purpose": "Authenticate the account",
+      "lawfulBasis": "contract",
+      "storage": "hash",
+      "masking": "full"
+    },
+    {
+      "table": "users",
+      "column": "mfa_secret_enc",
+      "category": "credential",
+      "purpose": "Second-factor authentication",
+      "lawfulBasis": "contract",
+      "storage": "encrypted",
+      "masking": "full"
+    },
+    {
+      "table": "user_sessions",
+      "column": "ip",
+      "category": "network",
+      "purpose": "Session security and the list of own sessions",
+      "lawfulBasis": "legitimate_interest",
+      "storage": "plain",
+      "masking": "partial"
+    },
+    {
+      "table": "user_sessions",
+      "column": "user_agent",
+      "category": "network",
+      "purpose": "Session security and the list of own sessions",
+      "lawfulBasis": "legitimate_interest",
+      "storage": "plain"
+    },
+    {
+      "table": "events",
+      "column": "ip",
+      "category": "network",
+      "purpose": "Accountability: who did what from where (audit trail)",
+      "lawfulBasis": "legal_obligation",
+      "storage": "plain",
+      "masking": "partial"
+    },
+    {
+      "table": "events",
+      "column": "user_agent",
+      "category": "network",
+      "purpose": "Accountability: who did what from where (audit trail)",
+      "lawfulBasis": "legal_obligation",
+      "storage": "plain"
+    },
+    {
+      "table": "tenant_memberships",
+      "column": "job_title",
+      "category": "identity",
+      "purpose": "Show who a member is inside their organisation",
+      "lawfulBasis": "contract",
+      "storage": "plain"
+    },
+    {
+      "table": "tenant_invitations",
+      "column": "email",
+      "category": "contact",
+      "purpose": "Send the invitation and bind it to its address",
+      "lawfulBasis": "contract",
+      "storage": "plain"
+    },
+    {
+      "table": "tenant_invitations",
+      "column": "token_hash",
+      "category": "credential",
+      "purpose": "Recognise the link of an invitation without storing it",
+      "lawfulBasis": "contract",
+      "storage": "hash"
+    },
+    {
+      "table": "refresh_tokens",
+      "column": "token_hash",
+      "category": "credential",
+      "purpose": "Keep a signed-in session alive",
+      "lawfulBasis": "contract",
+      "storage": "hash",
+      "masking": "full"
+    },
+    {
+      "table": "login_attempts",
+      "column": "email_lower",
+      "category": "contact",
+      "purpose": "Detect and slow down password guessing",
+      "lawfulBasis": "legitimate_interest",
+      "storage": "plain",
+      "masking": "partial"
+    },
+    {
+      "table": "login_attempts",
+      "column": "ip",
+      "category": "network",
+      "purpose": "Detect and slow down password guessing",
+      "lawfulBasis": "legitimate_interest",
+      "storage": "plain",
+      "masking": "partial"
+    },
+    {
+      "table": "user_tokens",
+      "column": "email",
+      "category": "contact",
+      "purpose": "Deliver password reset and address verification links",
+      "lawfulBasis": "contract",
+      "storage": "plain",
+      "masking": "partial"
+    },
+    {
+      "table": "user_tokens",
+      "column": "token_hash",
+      "category": "credential",
+      "purpose": "Verify password reset and address verification links",
+      "lawfulBasis": "contract",
+      "storage": "hash",
+      "masking": "full"
+    },
+    {
+      "table": "user_recovery_codes",
+      "column": "code_hash",
+      "category": "credential",
+      "purpose": "Recover an account that lost its second factor",
+      "lawfulBasis": "contract",
+      "storage": "hash",
+      "masking": "full"
+    },
+    {
+      "table": "notifications",
+      "column": "title",
+      "category": "content",
+      "purpose": "In-app notification text, which may mention people",
+      "lawfulBasis": "contract",
+      "storage": "plain"
+    },
+    {
+      "table": "notifications",
+      "column": "body",
+      "category": "content",
+      "purpose": "In-app notification text, which may mention people",
+      "lawfulBasis": "contract",
+      "storage": "plain"
+    }
+  ],
+  "exempt": [
+    {
+      "table": "tenant_branding",
+      "column": "display_name",
+      "reason": "Name of the organisation, not of a person"
+    },
+    {
+      "table": "tenant_branding",
+      "column": "email_from_name",
+      "reason": "Sender name chosen for the organisation"
+    },
+    {
+      "table": "tenant_security_policies",
+      "column": "min_password_length",
+      "reason": "A number: the minimum length the organisation requires"
+    },
+    {
+      "table": "tenant_security_policies",
+      "column": "allowed_email_domains",
+      "reason": "Domains of the organisation, not of a person"
+    },
+    {
+      "table": "tenant_security_policies",
+      "column": "ip_allowlist",
+      "reason": "Office and VPN networks chosen by the organisation, not addresses of people"
+    }
+  ],
+  "retention": [
+    {
+      "table": "events",
+      "purpose": "Accountability: who did what from where (audit trail)",
+      "days": 400
+    }
+  ]
+}

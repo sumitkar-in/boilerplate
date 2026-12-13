@@ -45,9 +45,13 @@
     "predocker:up": "bash scripts/generate-dev-certs.sh",
     "docker:up": "docker compose -f infra/docker/docker-compose.yml --env-file .env up -d --build",
     "docker:down": "docker compose -f infra/docker/docker-compose.yml --env-file .env down",
+    "infra:up": "docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.infra.yml --env-file .env up -d postgres redis",
+    "infra:down": "docker compose -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.infra.yml --env-file .env stop postgres redis",
+    "dev": "node scripts/dev.js",
     "dev:api": "pnpm --filter api start:dev",
     "dev:worker": "pnpm --filter api start:worker:dev",
     "dev:web": "pnpm --filter web dev",
+    "storybook": "pnpm --filter web storybook",
     "dev:mobile": "pnpm --filter mobile start",
     "db:clean": "docker compose -f infra/docker/docker-compose.yml --env-file .env run --rm --no-deps api node scripts/database/clean-database.js",
     "db:fresh": "pnpm db:clean && pnpm migrate:core && pnpm migrate:tenants && pnpm seed:super-admin",
@@ -57,9 +61,11 @@
     "tenant:create": "docker compose -f infra/docker/docker-compose.yml --env-file .env run --rm --no-deps api node scripts/database/create-tenant.js",
     "seed:super-admin": "docker compose -f infra/docker/docker-compose.yml --env-file .env run --rm --no-deps api node scripts/database/seed-super-admin.js",
     "seed:bpql": "pnpm dlx tsx scripts/seed-bpql-dummy.ts",
+    "seed:demo": "node scripts/seed-crm-accounting-demo.ts",
     "generate:module": "node scripts/generators/generate-module.js",
     "generate:entity": "node scripts/generators/generate-entity.js",
     "generate:crud": "node scripts/generators/generate-crud.js",
+    "generate:model": "node scripts/generators/generate-model.js",
     "generate:cron-job": "node scripts/generators/generate-cron-job.js",
     "generate:frontend-module": "node scripts/generators/generate-frontend-module.js",
     "generate:k6-scenario": "node scripts/generators/generate-k6-scenario.js",
@@ -67,12 +73,12 @@
     "prepare": "husky && pnpm --filter @boilerplate/contracts build"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.0",
-    "@commitlint/config-conventional": "^21.2.0",
-    "dotenv": "^17.4.2",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "dotenv": "^18.0.10",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.8",
-    "pg": "^8.22.0"
+    "lint-staged": "^17.7.0",
+    "pg": "^8.23.1"
   },
   "lint-staged": {
     "apps/api/**/*.ts": [

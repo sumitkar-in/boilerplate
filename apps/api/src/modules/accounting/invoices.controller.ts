@@ -1,0 +1,54 @@
+import { Body, Post } from '@nestjs/common';
+import { ApiCreatedResponse } from '@nestjs/swagger';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import {
+  ExpenseDto,
+  PurchaseInvoiceDto,
+  SalesInvoiceDto,
+} from './dto/invoice.dto';
+import { InvoicesService } from './invoices.service';
+
+/**
+ * Invoice and expense entry. Each call posts one voucher through the posting engine, so the permission is the
+ * one for posting vouchers. Corrections are reversals (POST vouchers/:id/reverse), never edits.
+ */
+@TenantModuleController('accounting', 'accounting')
+export class InvoicesController {
+  constructor(private readonly invoices: InvoicesService) {}
+
+  @Post('invoices/sales')
+  @Permissions('accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description:
+      "Posts a sales invoice: debits the customer's receivable, credits the income ledgers, and creates a receivable bill numbered with the voucher number.",
+  })
+  sales(@CurrentTenant() tenant: TenantContext, @Body() dto: SalesInvoiceDto) {
+    return this.invoices.sales(tenant, dto);
+  }
+
+  @Post('invoices/purchase')
+  @Permissions('accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description:
+      "Posts a purchase invoice: debits the expense or asset ledgers, credits the vendor's payable, and creates a payable bill with the vendor's invoice number.",
+  })
+  purchase(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: PurchaseInvoiceDto,
+  ) {
+    return this.invoices.purchase(tenant, dto);
+  }
+
+  @Post('expenses')
+  @Permissions('accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description:
+      'Books an expense, paid now from cash or bank (no bill) or on credit to a vendor (a payable bill).',
+  })
+  expense(@CurrentTenant() tenant: TenantContext, @Body() dto: ExpenseDto) {
+    return this.invoices.expense(tenant, dto);
+  }
+}

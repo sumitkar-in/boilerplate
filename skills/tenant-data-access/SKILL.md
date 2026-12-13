@@ -1,3 +1,8 @@
+---
+name: tenant-data-access
+description: Enforce TenantContext-scoped queries for all tenant-schema tables across backend services.
+---
+
 # Skill: Tenant-Scoped Data Access
 
 ## What

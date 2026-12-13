@@ -1,0 +1,196 @@
+import {
+  buildQueryString,
+  type ServerTableQuery,
+} from "@boilerplate/ui-common";
+import { apiFetch } from "../../../core/api-client";
+
+export type Page<T> = { rows: T[]; total: number };
+
+export type BillLineInput = {
+  itemId: string;
+  quantity: string;
+  unitPriceMinor: string;
+  taxCodeId?: string;
+  lotId?: string;
+};
+export type PaymentInput = { modeId: string; amountMinor: string };
+export type BillPreviewBody = {
+  billDate: string;
+  partyId?: string;
+  priceInclusive?: boolean;
+  lines: BillLineInput[];
+};
+export type BillTaxLine = {
+  itemNo: number;
+  component: string;
+  label: string;
+  rateBp: number;
+  baseMinor: string;
+  amountMinor: string;
+};
+export type BillPreview = {
+  currency: string;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+  lines: Array<{ lineNo: number; amountMinor: string; netMinor: string }>;
+  taxLines?: BillTaxLine[];
+};
+export type Bill = {
+  id: string;
+  number: string;
+  billDate: string;
+  status: "posted" | "returned";
+  currency: string;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+  returnedOn: string | null;
+  returnReason: string | null;
+};
+export type BillDetail = Bill & {
+  lines: Array<{
+    lineNo: number;
+    item: string;
+    sku: string;
+    quantity: string;
+    unitPriceMinor: string;
+    amountMinor: string;
+  }>;
+  payments: Array<{ modeId: string; name: string; amountMinor: string }>;
+};
+
+export const previewBill = (body: BillPreviewBody) =>
+  apiFetch<BillPreview>("/retail/bills/preview", { method: "POST", body });
+export const createBill = (
+  body: BillPreviewBody & {
+    payments: PaymentInput[];
+    idempotencyKey: string;
+    warehouseId?: string;
+    partyId?: string;
+  },
+) => apiFetch<Bill>("/retail/bills", { method: "POST", body });
+export const listBills = (q: ServerTableQuery) =>
+  apiFetch<Page<Bill>>(`/retail/bills${buildQueryString(q)}`);
+export const getBill = (id: string) =>
+  apiFetch<BillDetail>(`/retail/bills/${id}`);
+export const returnBill = (
+  id: string,
+  body: { returnDate: string; reason: string; idempotencyKey: string },
+) => apiFetch<Bill>(`/retail/bills/${id}/return`, { method: "POST", body });
+
+export type Purchase = {
+  id: string;
+  number: string;
+  supplierBillNo: string;
+  purchaseDate: string;
+  status: "open" | "partly_received" | "received";
+  currency: string;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+};
+export type PurchaseDetail = Purchase & {
+  lines: Array<{
+    id: string;
+    item: string;
+    sku: string;
+    quantity: string;
+    receivedQuantity: string;
+    unitCostMinor: string;
+    amountMinor: string;
+  }>;
+};
+export type PurchaseBody = {
+  partyId: string;
+  supplierBillNo: string;
+  purchaseDate: string;
+  idempotencyKey: string;
+  lines: Array<{
+    itemId: string;
+    quantity: string;
+    unitCostMinor: string;
+    taxCodeId?: string;
+  }>;
+};
+export type GrnLotInput = {
+  lotNo: string;
+  quantity: string;
+  mfgDate?: string;
+  expiryDate?: string;
+  salePriceMinor?: string;
+};
+export type GrnBody = {
+  warehouseId: string;
+  receiptDate: string;
+  idempotencyKey: string;
+  lines: Array<{
+    purchaseLineId: string;
+    quantity: string;
+    lots?: GrnLotInput[];
+  }>;
+};
+export type Grn = {
+  id: string;
+  number: string;
+  purchaseId: string;
+  purchaseNumber: string;
+  receiptDate: string;
+};
+
+export const listPurchases = (q: ServerTableQuery) =>
+  apiFetch<Page<Purchase>>(`/retail/purchases${buildQueryString(q)}`);
+export const getPurchase = (id: string) =>
+  apiFetch<PurchaseDetail>(`/retail/purchases/${id}`);
+export const createPurchase = (body: PurchaseBody) =>
+  apiFetch<Purchase>("/retail/purchases", { method: "POST", body });
+export const receivePurchase = (id: string, body: GrnBody) =>
+  apiFetch<Grn>(`/retail/purchases/${id}/receive`, { method: "POST", body });
+export const listGrns = (q: ServerTableQuery) =>
+  apiFetch<Page<Grn>>(`/retail/grns${buildQueryString(q)}`);
+
+export type RetailSettings = {
+  allowWithoutStock: boolean;
+  salesLedgerId: string | null;
+  defaultWarehouseId: string | null;
+  roundingMode: string;
+  billPrefix: string;
+  purchasePrefix: string;
+  grnPrefix: string;
+  codePadding: number;
+};
+export type PaymentMode = {
+  id: string;
+  code: string;
+  name: string;
+  ledgerId: string;
+  isActive: boolean;
+};
+export type DayReport = {
+  date: string;
+  currency: string | null;
+  bills: number;
+  returns: number;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+  returnedMinor: string;
+  byMode: Array<{ modeId: string; name: string; amountMinor: string }>;
+};
+
+export const getSettings = () => apiFetch<RetailSettings>("/retail/settings");
+export const saveSettings = (body: Partial<RetailSettings>) =>
+  apiFetch<RetailSettings>("/retail/settings", { method: "PUT", body });
+export const listModes = () => apiFetch<PaymentMode[]>("/retail/payment-modes");
+export const createMode = (body: {
+  code: string;
+  name: string;
+  ledgerId: string;
+}) => apiFetch<PaymentMode>("/retail/payment-modes", { method: "POST", body });
+export const updateMode = (id: string, body: Partial<PaymentMode>) =>
+  apiFetch<PaymentMode>(`/retail/payment-modes/${id}`, {
+    method: "PATCH",
+    body,
+  });
+export const dayReport = (date: string) =>
+  apiFetch<DayReport>(`/retail/reports/day?date=${date}`);

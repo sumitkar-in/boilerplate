@@ -1,16 +1,16 @@
-import { useState, useEffect, useRef } from 'react';
-import { MessageSquare, X, Send } from 'lucide-react';
-import { 
-  listKnowledgeMessages, 
-  askKnowledgeBotStream, 
-  type KnowledgeMessage 
-} from '../../../modules/knowledge-bot/api';
-import './ChatWidget.css';
+import { useState, useEffect, useRef } from "react";
+import { MessageSquare, X, Send } from "lucide-react";
+import {
+  listKnowledgeMessages,
+  askKnowledgeBotStream,
+  type KnowledgeMessage,
+} from "../../../modules/knowledge-bot/api";
+import "./ChatWidget.css";
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<KnowledgeMessage[]>([]);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -23,7 +23,7 @@ export function ChatWidget() {
   }, [isOpen]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
 
   async function handleSend(e: React.FormEvent) {
@@ -32,7 +32,7 @@ export function ChatWidget() {
 
     const userMessage: KnowledgeMessage = {
       id: Date.now().toString(),
-      role: 'user',
+      role: "user",
       content: inputValue,
       model: null,
       citations: [],
@@ -40,38 +40,50 @@ export function ChatWidget() {
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    setInputValue('');
+    setInputValue("");
     setIsLoading(true);
-    
-    const tempId = Date.now().toString() + '-assistant';
+
+    const tempId = Date.now().toString() + "-assistant";
     setMessages((prev) => [
       ...prev,
       {
         id: tempId,
-        role: 'assistant',
-        content: '',
+        role: "assistant",
+        content: "",
         model: null,
         citations: [],
         createdAt: new Date().toISOString(),
-      }
+      },
     ]);
 
     try {
-      let content = '';
+      let content = "";
       for await (const chunk of askKnowledgeBotStream(userMessage.content)) {
         content += chunk.delta;
-        setMessages((prev) => 
-          prev.map((msg) => 
-            msg.id === tempId ? { ...msg, content, model: chunk.model ?? msg.model, citations: chunk.citations ?? msg.citations } : msg
-          )
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === tempId
+              ? {
+                  ...msg,
+                  content,
+                  model: chunk.model ?? msg.model,
+                  citations: chunk.citations ?? msg.citations,
+                }
+              : msg,
+          ),
         );
       }
     } catch (err) {
       console.error(err);
-      setMessages((prev) => 
-        prev.map((msg) => 
-          msg.id === tempId ? { ...msg, content: msg.content + '\n\n**Error:** Failed to get response.' } : msg
-        )
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === tempId
+            ? {
+                ...msg,
+                content: msg.content + "\n\n**Error:** Failed to get response.",
+              }
+            : msg,
+        ),
       );
     } finally {
       setIsLoading(false);
@@ -89,16 +101,25 @@ export function ChatWidget() {
         <div className="chat-widget__popover">
           <div className="chat-widget__header">
             <h3>AI Assistant</h3>
-            <button type="button" onClick={() => setIsOpen(false)} className="chat-widget__close">
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="chat-widget__close"
+            >
               <X size={20} />
             </button>
           </div>
-          
+
           <div className="chat-widget__messages">
             {messages.map((msg) => (
-              <div key={msg.id} className={`chat-widget__message chat-widget__message--${msg.role}`}>
-                <div className={`chat-widget__message-bubble${!msg.content ? ' chat-widget__message-bubble--typing' : ''}`}>
-                  {msg.content || 'Thinking...'}
+              <div
+                key={msg.id}
+                className={`chat-widget__message chat-widget__message--${msg.role}`}
+              >
+                <div
+                  className={`chat-widget__message-bubble${!msg.content ? " chat-widget__message-bubble--typing" : ""}`}
+                >
+                  {msg.content || "Thinking..."}
                 </div>
               </div>
             ))}
@@ -114,15 +135,19 @@ export function ChatWidget() {
               className="chat-widget__input"
               disabled={isLoading}
             />
-            <button type="submit" disabled={!inputValue.trim() || isLoading} className="chat-widget__send-button">
+            <button
+              type="submit"
+              disabled={!inputValue.trim() || isLoading}
+              className="chat-widget__send-button"
+            >
               <Send size={16} />
             </button>
           </form>
         </div>
       )}
-      <button 
-        type="button" 
-        className="chat-widget__fab" 
+      <button
+        type="button"
+        className="chat-widget__fab"
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Toggle chat"
       >
@@ -133,7 +158,8 @@ export function ChatWidget() {
 }
 
 function sortMessages(messages: KnowledgeMessage[]) {
-  return [...messages].sort((left, right) => (
-    new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
-  ));
+  return [...messages].sort(
+    (left, right) =>
+      new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime(),
+  );
 }

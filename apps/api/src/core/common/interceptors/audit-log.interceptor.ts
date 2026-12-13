@@ -15,6 +15,25 @@ import type { Request } from 'express';
  * and records them to the AuditLogService for SOC 2 compliance.
  * Runs after authentication and authorization, so req.user is populated.
  */
+const USER_AGENT_MAX = 200;
+
+/** The thing a route works on: its static path segments up to the first parameter, `accounting/vouchers` for `/accounting/vouchers/:id/reverse`. */
+export function entityOf(path: string): string | undefined {
+  const parts = path
+    .split('/')
+    .filter(Boolean)
+    .filter((p, i) => !(i < 2 && (p === 'api' || /^v\d+$/.test(p))));
+  const end = parts.findIndex((p) => p.startsWith(':'));
+  const own = (end === -1 ? parts : parts.slice(0, end)).slice(0, 2);
+  return own.length > 0 ? own.join('/') : undefined;
+}
+
+/** The record's id from the route, when there is one. */
+export function entityIdOf(params: unknown): string | undefined {
+  const id = (params as Record<string, unknown> | undefined)?.id;
+  return typeof id === 'string' ? id : undefined;
+}
+
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
   constructor(private readonly auditLogService: AuditLogService) {}
@@ -50,25 +69,26 @@ export class AuditLogInterceptor implements NestInterceptor {
     },
     status: string,
   ) {
-    // Attempt to get tenantId from context, fallback to req.user's tenant
-    let tenantId: string | null = null;
+    // The signed-in person and tenant come from the request's tenant context (set by the auth middleware);
+    // `req.user` is not populated on this stack, so relying on it alone left every write unrecorded.
+    let tenantId: string | null = req.user?.tenantId || null;
+    let userId: string | undefined = req.user?.id;
     try {
       const tc = getTenantContext();
       tenantId = tc.tenantId;
+      userId = userId ?? tc.userId;
     } catch {
-      tenantId = req.user?.tenantId || null;
+      // No tenant context: a public route or a platform request.
     }
-
-    const userId = req.user?.id;
-    // Don't log if we can't identify the user (e.g. public login route),
-    // though auth service already logs login events.
+    // Nobody to attribute it to (e.g. the public login route; the auth service logs sign-ins itself).
     if (!userId) return;
 
-    // Redact sensitive payload fields
-    const body = req.body ? { ...(req.body as Record<string, unknown>) } : {};
-    if (body.password) body.password = '[REDACTED]';
-    if (body.token) body.token = '[REDACTED]';
-    if (body.refreshToken) body.refreshToken = '[REDACTED]';
+    // Only the names of the fields that were sent are kept, never their values: request bodies carry
+    // passwords, tokens and personal data, and the trail must not become a second copy of them.
+    const fields =
+      req.body && typeof req.body === 'object'
+        ? Object.keys(req.body as Record<string, unknown>)
+        : [];
 
     const route = req.route as { path?: string } | undefined;
     const action = `${req.method} ${route?.path || req.path}`;
@@ -79,10 +99,15 @@ export class AuditLogInterceptor implements NestInterceptor {
         tenantId,
         userId,
         action,
+        entity: entityOf(route?.path || req.path),
+        entityId: entityIdOf(req.params),
+        outcome: status === 'success' ? 'success' : 'error',
         metadata: {
           status,
           ip: req.ip,
-          body,
+          userAgent: req.get('user-agent')?.slice(0, USER_AGENT_MAX),
+          requestId: req.id,
+          fields,
         },
       })
       .catch((err) => {

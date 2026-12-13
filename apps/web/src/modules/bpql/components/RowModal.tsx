@@ -1,7 +1,26 @@
-import { Button, Input, Modal, SearchableSelect } from '@boilerplate/ui-common';
+import { SchemaFormModal, type SchemaFieldSpec } from '@boilerplate/ui-common';
 import type { BpqlFieldDefinition, BpqlRowData, BpqlTable } from '../api';
 
-export function RowModal({ isOpen, table, value, isSubmitting, onClose, onChange, onSave }: {
+function toSpec(field: BpqlFieldDefinition): SchemaFieldSpec {
+  if (field.type === 'boolean') return { key: field.key, label: field.label, type: 'checkbox', required: field.required };
+  if (field.type === 'select') {
+    return {
+      key: field.key,
+      label: field.label,
+      type: 'select',
+      required: field.required,
+      options: [{ value: '', label: 'Select' }, ...(field.options ?? []).map((item) => ({ value: item, label: item }))],
+    };
+  }
+  return {
+    key: field.key,
+    label: field.label,
+    type: field.type === 'number' ? 'number' : 'text',
+    required: field.required,
+  };
+}
+
+export function RowModal({ isOpen, table, value, isSubmitting, onClose, onChange: _onChange, onSave }: {
   isOpen: boolean;
   table: BpqlTable | null;
   value: BpqlRowData;
@@ -10,43 +29,24 @@ export function RowModal({ isOpen, table, value, isSubmitting, onClose, onChange
   onChange: (value: BpqlRowData) => void;
   onSave: () => void;
 }) {
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={table ? `${table.name} row` : 'BPQL row'}
-      maxWidth="760px"
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={onSave} disabled={isSubmitting}>{isSubmitting ? 'Saving...' : 'Save row'}</Button></>}
-    >
-      <div className="bpql-form">
-        {table?.fields.map((field) => (
-          <BpqlFieldInput
-            key={field.key}
-            field={field}
-            value={value[field.key]}
-            onChange={(fieldValue) => onChange({ ...value, [field.key]: fieldValue })}
-          />
-        ))}
-      </div>
-    </Modal>
-  );
-}
+  const fields = (table?.fields ?? []).map(toSpec);
+  const initial = isOpen
+    ? Object.fromEntries(fields.map((f) => [f.key, value[f.key] == null ? '' : String(value[f.key])]))
+    : null;
 
-function BpqlFieldInput({ field, value, onChange }: {
-  field: BpqlFieldDefinition;
-  value: string | number | boolean | null | undefined;
-  onChange: (value: string | number | boolean | null) => void;
-}) {
-  if (field.type === 'boolean') {
-    return (
-      <label className="bpql-check">
-        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} />
-        {field.label}
-      </label>
-    );
-  }
-  if (field.type === 'select') {
-    return <SearchableSelect label={field.label} value={String(value ?? '')} options={[{ value: '', label: 'Select' }, ...(field.options ?? []).map((item) => ({ value: item, label: item }))]} onValueChange={onChange} />;
-  }
-  return <Input label={field.label} type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />;
+  return (
+    <SchemaFormModal
+      isOpen={isOpen}
+      title={table ? `${table.name} row` : 'BPQL row'}
+      fields={fields}
+      initial={initial}
+      isSubmitting={isSubmitting}
+      saveLabel={isSubmitting ? 'Saving...' : 'Save row'}
+      onClose={onClose}
+      onSubmit={(values) => {
+        _onChange(values as BpqlRowData);
+        onSave();
+      }}
+    />
+  );
 }

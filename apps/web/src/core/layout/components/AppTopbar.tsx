@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
-import { AppIcon } from './AppIcon';
-import type { ShellNavItem } from './AppSidebar';
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { AppIcon } from "@boilerplate/ui-common";
+import type { ShellNavItem } from "./AppSidebar";
 
 type AppTopbarProps = {
   searchQuery: string;
@@ -35,7 +35,10 @@ export function AppTopbar({
   const [activeIndex, setActiveIndex] = useState(0);
   const hasQuery = searchQuery.trim().length > 0;
   const showResults = isSearchOpen && (hasQuery || searchResults.length > 0);
-  const selectedIndex = Math.min(activeIndex, Math.max(searchResults.length - 1, 0));
+  const selectedIndex = Math.min(
+    activeIndex,
+    Math.max(searchResults.length - 1, 0),
+  );
 
   useEffect(() => {
     function handleDocumentMouseDown(event: MouseEvent) {
@@ -45,18 +48,18 @@ export function AppTopbar({
     }
 
     function handleGlobalKeyDown(event: globalThis.KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         inputRef.current?.focus();
         setIsSearchOpen(true);
       }
     }
 
-    document.addEventListener('mousedown', handleDocumentMouseDown);
-    document.addEventListener('keydown', handleGlobalKeyDown);
+    document.addEventListener("mousedown", handleDocumentMouseDown);
+    document.addEventListener("keydown", handleGlobalKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleDocumentMouseDown);
-      document.removeEventListener('keydown', handleGlobalKeyDown);
+      document.removeEventListener("mousedown", handleDocumentMouseDown);
+      document.removeEventListener("keydown", handleGlobalKeyDown);
     };
   }, []);
 
@@ -72,23 +75,25 @@ export function AppTopbar({
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'ArrowDown') {
+    if (event.key === "ArrowDown") {
       event.preventDefault();
       setIsSearchOpen(true);
-      setActiveIndex((index) => Math.min(index + 1, Math.max(searchResults.length - 1, 0)));
+      setActiveIndex((index) =>
+        Math.min(index + 1, Math.max(searchResults.length - 1, 0)),
+      );
       return;
     }
 
-    if (event.key === 'ArrowUp') {
+    if (event.key === "ArrowUp") {
       event.preventDefault();
       setIsSearchOpen(true);
       setActiveIndex((index) => Math.max(index - 1, 0));
       return;
     }
 
-    if (event.key === 'Escape') {
+    if (event.key === "Escape") {
       event.preventDefault();
-      if (searchQuery) onSearchChange('');
+      if (searchQuery) onSearchChange("");
       setIsSearchOpen(false);
     }
   }
@@ -108,17 +113,36 @@ export function AppTopbar({
         type="button"
         className="app-shell__collapse-toggle app-shell__collapse-toggle--topbar"
         onClick={onToggleSidebarCollapse}
-        aria-label={sidebarCollapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+        aria-label={
+          sidebarCollapsed
+            ? t("shell.expandSidebar")
+            : t("shell.collapseSidebar")
+        }
         aria-expanded={!sidebarCollapsed}
-        title={sidebarCollapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+        title={
+          sidebarCollapsed
+            ? t("shell.expandSidebar")
+            : t("shell.collapseSidebar")
+        }
       >
-        {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        {sidebarCollapsed ? (
+          <PanelLeftOpen size={18} />
+        ) : (
+          <PanelLeftClose size={18} />
+        )}
       </button>
 
       {hideSearch ? (
-        <div className="app-shell__tenant-name">{tenantName ?? 'Workspace'}</div>
+        <div className="app-shell__tenant-name">
+          {tenantName ?? "Workspace"}
+        </div>
       ) : (
-        <form className="app-shell__search" ref={searchRef} role="search" onSubmit={handleSearchSubmit}>
+        <form
+          className="app-shell__search"
+          ref={searchRef}
+          role="search"
+          onSubmit={handleSearchSubmit}
+        >
           <div className="app-shell__search-field">
             <Search size={15} className="app-shell__search-icon" />
             <input
@@ -136,15 +160,23 @@ export function AppTopbar({
               aria-label="Search pages"
               aria-expanded={showResults}
               aria-controls="app-shell-search-results"
-              aria-activedescendant={showResults && searchResults[selectedIndex] ? `search-result-${searchResults[selectedIndex].key}` : undefined}
+              aria-activedescendant={
+                showResults && searchResults[selectedIndex]
+                  ? `search-result-${searchResults[selectedIndex].key}`
+                  : undefined
+              }
             />
             <kbd className="app-shell__shortcut-badge">⌘K</kbd>
           </div>
 
           {showResults && (
-            <div className="app-shell__search-results" id="app-shell-search-results" role="listbox">
+            <div
+              className="app-shell__search-results"
+              id="app-shell-search-results"
+              role="listbox"
+            >
               <div className="app-shell__search-results-head">
-                {hasQuery ? 'Search results' : 'Quick navigation'}
+                {hasQuery ? "Search results" : "Quick navigation"}
               </div>
               {searchResults.length > 0 ? (
                 searchResults.map((item, index) => (
@@ -152,7 +184,7 @@ export function AppTopbar({
                     key={`${item.key}:${item.path}`}
                     id={`search-result-${item.key}`}
                     type="button"
-                    className={`app-shell__search-result${index === selectedIndex ? ' app-shell__search-result--active' : ''}`}
+                    className={`app-shell__search-result${index === selectedIndex ? " app-shell__search-result--active" : ""}`}
                     role="option"
                     aria-selected={index === selectedIndex}
                     onMouseEnter={() => setActiveIndex(index)}
@@ -162,19 +194,25 @@ export function AppTopbar({
                       <AppIcon name={item.icon || item.key} size={16} />
                     </span>
                     <span className="app-shell__search-result-main">
-                      <span className="app-shell__search-result-label">{item.label}</span>
+                      <span className="app-shell__search-result-label">
+                        {item.label}
+                      </span>
                       <span className="app-shell__search-result-description">
                         {item.description ?? item.path}
                       </span>
                     </span>
                     <span className="app-shell__search-result-meta">
-                      <span>{item.category ?? 'View'}</span>
-                      <span className="app-shell__search-result-path">{item.path}</span>
+                      <span>{item.category ?? "View"}</span>
+                      <span className="app-shell__search-result-path">
+                        {item.path}
+                      </span>
                     </span>
                   </button>
                 ))
               ) : (
-                <div className="app-shell__search-empty">{t('shell.searchEmpty')}</div>
+                <div className="app-shell__search-empty">
+                  {t("shell.searchEmpty")}
+                </div>
               )}
             </div>
           )}

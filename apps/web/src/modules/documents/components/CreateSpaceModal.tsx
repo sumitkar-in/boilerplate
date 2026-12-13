@@ -1,30 +1,56 @@
-import { Button, Input, Modal, Textarea } from '@boilerplate/ui-common';
+import { useTranslation } from 'react-i18next';
+import { Button, Input, Modal } from '@boilerplate/ui-common';
 
-export type SpaceForm = { key: string; name: string; description: string };
+export interface SpaceForm {
+  key: string;
+  name: string;
+  description: string;
+}
 
-export function CreateSpaceModal({ isOpen, form, onChange, onClose, onSave }: {
+interface CreateSpaceModalProps {
   isOpen: boolean;
   form: SpaceForm;
   onChange: (form: SpaceForm) => void;
   onClose: () => void;
   onSave: () => void;
-}) {
+}
+
+export function CreateSpaceModal({ isOpen, form, onChange, onClose, onSave }: CreateSpaceModalProps) {
+  const { t } = useTranslation();
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Create space"
+      title={t('documents.createSpaceTitle')}
       maxWidth="720px"
-      footer={(
+      footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={onSave}>Create</Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="primary" onClick={onSave}>
+            {t('documents.create')}
+          </Button>
         </>
-      )}
+      }
     >
-      <Input label="Key" value={form.key} onChange={(event) => onChange({ ...form, key: event.target.value.toUpperCase() })} placeholder="ENG" />
-      <Input label="Name" value={form.name} onChange={(event) => onChange({ ...form, name: event.target.value })} placeholder="Engineering" />
-      <Textarea label="Description" value={form.description} onChange={(event) => onChange({ ...form, description: event.target.value })} rows={3} />
+      <Input
+        label={t('documents.key')}
+        value={form.key}
+        onChange={(event) => onChange({ ...form, key: event.target.value.toUpperCase() })}
+        placeholder="ENG"
+      />
+      <Input
+        label={t('documents.name')}
+        value={form.name}
+        onChange={(event) => onChange({ ...form, name: event.target.value })}
+        placeholder="Engineering"
+      />
+      <Input
+        label={t('documents.description')}
+        value={form.description}
+        onChange={(event) => onChange({ ...form, description: event.target.value })}
+      />
     </Modal>
   );
 }

@@ -1,0 +1,170 @@
+import type { PdfDocument } from '../../../core/pdf';
+
+const label = (s: string) =>
+  s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+export interface BillPrint {
+  number: string;
+  billDate: string;
+  status: string;
+  currency: string;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+  lines: Array<{
+    item: string;
+    quantity: string;
+    unitPriceMinor: string;
+    amountMinor: string;
+  }>;
+  payments: Array<{ name: string; amountMinor: string }>;
+}
+
+/** The counter receipt: narrow paper, items, tax and how it was paid. */
+export function billPdf(b: BillPrint, locale: string): PdfDocument {
+  const m = (minor: string) => ({ money: { minor, currency: b.currency } });
+  return {
+    title: `Bill ${b.number}`,
+    subtitle: b.billDate,
+    locale,
+    size: 'receipt',
+    fileName: `bill-${b.number}`,
+    watermark: b.status === 'returned' ? 'RETURNED' : undefined,
+    footerNote: 'Thank you',
+    blocks: [
+      {
+        type: 'table',
+        columns: [
+          { key: 'item', header: 'Item', weight: 5 },
+          { key: 'qty', header: 'Qty', weight: 1, align: 'right' },
+          { key: 'amount', header: 'Amount', weight: 2 },
+        ],
+        rows: b.lines.map((l) => ({
+          item: l.item,
+          qty: l.quantity,
+          amount: m(l.amountMinor),
+        })),
+      },
+      {
+        type: 'totals',
+        rows: [
+          { label: 'Subtotal', value: m(b.subtotalMinor) },
+          { label: 'Tax', value: m(b.taxMinor) },
+          { label: 'Total', value: m(b.totalMinor), strong: true },
+          ...b.payments.map((p) => ({
+            label: p.name,
+            value: m(p.amountMinor),
+          })),
+        ],
+      },
+    ],
+  };
+}
+
+export interface PurchasePrint {
+  number: string;
+  supplierBillNo: string;
+  purchaseDate: string;
+  status: string;
+  currency: string;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+  lines: Array<{
+    item: string;
+    quantity: string;
+    receivedQuantity: string;
+    unitCostMinor: string;
+    amountMinor: string;
+  }>;
+}
+
+export function purchasePdf(p: PurchasePrint, locale: string): PdfDocument {
+  const m = (minor: string) => ({ money: { minor, currency: p.currency } });
+  return {
+    title: `Purchase ${p.number}`,
+    locale,
+    fileName: `purchase-${p.number}`,
+    footerNote: 'This is a computer generated document',
+    blocks: [
+      {
+        type: 'keyValues',
+        rows: [
+          { label: 'Purchase no.', value: p.number },
+          { label: 'Supplier bill', value: p.supplierBillNo },
+          { label: 'Date', value: p.purchaseDate },
+          { label: 'Status', value: label(p.status) },
+        ],
+      },
+      {
+        type: 'table',
+        columns: [
+          { key: 'item', header: 'Item', weight: 4 },
+          { key: 'qty', header: 'Ordered', weight: 2, align: 'right' },
+          { key: 'got', header: 'Received', weight: 2, align: 'right' },
+          { key: 'cost', header: 'Unit cost', weight: 2 },
+          { key: 'amount', header: 'Amount', weight: 2 },
+        ],
+        rows: p.lines.map((l) => ({
+          item: l.item,
+          qty: l.quantity,
+          got: l.receivedQuantity,
+          cost: m(l.unitCostMinor),
+          amount: m(l.amountMinor),
+        })),
+      },
+      {
+        type: 'totals',
+        rows: [
+          { label: 'Subtotal', value: m(p.subtotalMinor) },
+          { label: 'Tax', value: m(p.taxMinor) },
+          { label: 'Total', value: m(p.totalMinor), strong: true },
+        ],
+      },
+    ],
+  };
+}
+
+export interface GrnPrint {
+  number: string;
+  purchaseNumber: string;
+  supplierBillNo: string;
+  receiptDate: string;
+  lines: Array<{ sku: string; item: string; quantity: string }>;
+}
+
+export function grnPdf(g: GrnPrint, locale: string): PdfDocument {
+  return {
+    title: `Goods received note ${g.number}`,
+    locale,
+    fileName: `grn-${g.number}`,
+    footerNote: 'This is a computer generated document',
+    blocks: [
+      {
+        type: 'keyValues',
+        rows: [
+          { label: 'GRN no.', value: g.number },
+          { label: 'Purchase', value: g.purchaseNumber },
+          { label: 'Supplier bill', value: g.supplierBillNo },
+          { label: 'Received on', value: g.receiptDate },
+        ],
+      },
+      {
+        type: 'table',
+        columns: [
+          { key: 'item', header: 'Item', weight: 6 },
+          {
+            key: 'qty',
+            header: 'Quantity received',
+            weight: 2,
+            align: 'right',
+          },
+        ],
+        rows: g.lines.map((l) => ({
+          item: `${l.sku} ${l.item}`.trim(),
+          qty: l.quantity,
+        })),
+      },
+    ],
+  };
+}

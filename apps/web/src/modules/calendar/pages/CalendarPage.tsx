@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, Plus } from 'lucide-react';
-import { ConfirmDialog, useToast, Button } from '@boilerplate/ui-common';
+import { Plus } from 'lucide-react';
+import { ConfirmDialog, PageHeader, useToast, Button } from '@boilerplate/ui-common';
 import { DayPicker } from 'react-day-picker';
 import { enUS, fr, hi } from 'date-fns/locale';
 import 'react-day-picker/dist/style.css'; // ensure styles are loaded
@@ -115,18 +115,15 @@ export function CalendarPage() {
 
   return (
     <div className="page calendar-page">
-      <header className="page-header">
-        <div>
-          <h1 className="page-title">
-            <CalendarDays size={24} />
-            Calendar
-          </h1>
-          <p className="hint-text">Manage Calendar for the current tenant.</p>
-        </div>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus size={16} /> New Event
-        </Button>
-      </header>
+      <PageHeader
+        title="Calendar"
+        subtitle="Manage Calendar for the current tenant."
+        actions={
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus size={16} /> New Event
+          </Button>
+        }
+      />
       
       <div className="calendar-page__content">
         <div className="calendar-picker-card">

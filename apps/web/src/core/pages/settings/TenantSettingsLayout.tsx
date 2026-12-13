@@ -4,6 +4,7 @@ import {
   Bell,
   Building2,
   Database,
+  History,
   LayoutDashboard,
   Link as LinkIcon,
   Menu,
@@ -16,6 +17,8 @@ import { useToast } from '@boilerplate/ui-common';
 import { apiGetTenantSettings, type TenantSettings } from '../../api-client';
 
 const SECTIONS = [
+  { path: 'audit-trail', labelKey: 'tenantSettings.sectionAuditTrail', icon: History },
+  { path: 'company', labelKey: 'tenantSettings.sectionCompany', icon: Building2 },
   { path: 'branding', labelKey: 'tenantSettings.sectionBranding', icon: Palette },
   { path: 'general', labelKey: 'tenantSettings.sectionGeneral', icon: Settings2 },
   { path: 'dashboard', labelKey: 'tenantSettings.sectionDashboard', icon: LayoutDashboard },

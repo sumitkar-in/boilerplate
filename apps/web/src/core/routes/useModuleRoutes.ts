@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
-import type { RouteObject } from 'react-router-dom';
-import { getEnabledModules } from '../module-loader';
+import { useEffect, useState } from "react";
+import type { RouteObject } from "react-router-dom";
+import { getEnabledModules } from "../module-loader";
 
-export type ModuleNavItem = { key: string; navLabel: string; icon?: string };
+export type ModuleNavItem = {
+  key: string;
+  navLabel: string;
+  icon?: string;
+  category?: string;
+  order?: number;
+};
 
 type ModuleRoutesState = {
   routeObjects: RouteObject[];
@@ -14,24 +20,46 @@ type ModuleRoutesState = {
 // module.config) — only ever calls .load() for keys present in
 // enabledFeatureKeys, so a disabled module's bundle is never fetched.
 // See: docs/multi-tenant-modular-boilerplate-architecture.md §11.1
-export function useModuleRoutes(enabledFeatureKeys: Set<string>): ModuleRoutesState {
-  const keysSignature = Array.from(enabledFeatureKeys).sort().join(',');
-  const [state, setState] = useState<ModuleRoutesState>({ routeObjects: [], navItems: [], loading: true });
+export function useModuleRoutes(
+  enabledFeatureKeys: Set<string>,
+): ModuleRoutesState {
+  const keysSignature = Array.from(enabledFeatureKeys).sort().join(",");
+  const [state, setState] = useState<ModuleRoutesState>({
+    routeObjects: [],
+    navItems: [],
+    loading: true,
+  });
 
   useEffect(() => {
     let cancelled = false;
     const modules = getEnabledModules(enabledFeatureKeys);
-    Promise.all(modules.map((m) => m.load())).then((loaded) => {
+    // allSettled: one module that fails to load must not blank the whole nav.
+    Promise.allSettled(modules.map((m) => m.load())).then((results) => {
       if (cancelled) return;
-      const routeObjects: RouteObject[] = loaded.map((mod, i) => ({
-        path: modules[i].key,
+      const ok = results.flatMap((r, i) => {
+        if (r.status === "fulfilled")
+          return [{ key: modules[i].key, mod: r.value }];
+        console.error(`Failed to load module "${modules[i].key}"`, r.reason);
+        return [];
+      });
+      const routeObjects: RouteObject[] = ok.map(({ key, mod }) => ({
+        path: key,
         children: mod.default,
       }));
-      const navItems: ModuleNavItem[] = loaded.map((mod, i) => ({
-        key: modules[i].key,
-        navLabel: mod.moduleConfig.navLabel ?? mod.moduleConfig.label,
-        icon: (mod.moduleConfig as { icon?: string }).icon,
-      }));
+      const navItems: ModuleNavItem[] = ok.flatMap(({ key, mod }) => {
+        const { navLinks, navLabel, label, icon, category, order } =
+          mod.moduleConfig;
+        const item = { icon, category, order };
+        // A module with several pages gets a sidebar group of its own, one link each.
+        if (navLinks)
+          return navLinks.map((link) => ({
+            ...item,
+            key: `${key}/${link.path}`,
+            navLabel: link.label,
+            category: navLabel ?? label,
+          }));
+        return [{ ...item, key, navLabel: navLabel ?? label }];
+      });
       setState({ routeObjects, navItems, loading: false });
     });
 

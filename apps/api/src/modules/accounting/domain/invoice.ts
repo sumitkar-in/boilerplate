@@ -1,0 +1,146 @@
+import { MAX_DB_MINOR } from '../../../core/money';
+import type { AccountNature } from '@boilerplate/contracts';
+import type { DraftLine } from './voucher';
+
+/** A broken invoice or expense rule; the service maps it to 400. */
+export class InvoiceRuleError extends Error {}
+
+export const MAX_ITEMS = 100;
+
+export interface ItemInput {
+  ledgerId: string;
+  /** Positive integer minor units. */
+  minor: bigint;
+  narration?: string;
+  /** The whole item goes to this cost centre (the posted amount, after any tax is taken out). */
+  costCentreId?: string;
+}
+
+export type DocumentKind = 'sales' | 'purchase' | 'expense';
+
+/** Natures an item ledger may have, per document: what an invoice or expense can credit or debit. */
+export const ITEM_NATURES: Record<DocumentKind, readonly AccountNature[]> = {
+  sales: ['income'],
+  // A purchase can be an expense, or stock and equipment (an asset).
+  purchase: ['expense', 'asset'],
+  expense: ['expense'],
+};
+
+/** The ledger an expense is paid from: cash or bank. */
+export const PAID_FROM_NATURES: readonly AccountNature[] = ['asset'];
+
+export function assertNature(
+  role: string,
+  nature: string,
+  allowed: readonly AccountNature[],
+): void {
+  if (!(allowed as readonly string[]).includes(nature)) {
+    throw new InvoiceRuleError(
+      `${role} must be a ${allowed.join(' or ')} ledger, not ${nature}`,
+    );
+  }
+}
+
+/** Sum of the items, exact. 1..100 items, each positive, the total within the database range. */
+export function sumItems(items: readonly ItemInput[]): bigint {
+  if (items.length < 1)
+    throw new InvoiceRuleError('At least one item is required');
+  if (items.length > MAX_ITEMS) {
+    throw new InvoiceRuleError(`At most ${MAX_ITEMS} items are allowed`);
+  }
+  let total = 0n;
+  items.forEach((it, i) => {
+    if (it.minor <= 0n) {
+      throw new InvoiceRuleError(`Item ${i + 1}: the amount must be positive`);
+    }
+    total += it.minor;
+  });
+  if (total > MAX_DB_MINOR) {
+    throw new InvoiceRuleError('The invoice total is too large');
+  }
+  return total;
+}
+
+/** Tax entries are positive amounts too; a zero-rated component has no voucher line, so it is not listed. */
+function sumTax(tax: readonly ItemInput[] = []): bigint {
+  let total = 0n;
+  for (const t of tax) {
+    if (t.minor <= 0n)
+      throw new InvoiceRuleError('A tax amount must be positive');
+    total += t.minor;
+  }
+  return total;
+}
+
+const lineOf = (it: ItemInput, side: 'debit' | 'credit'): DraftLine => ({
+  ledgerId: it.ledgerId,
+  side,
+  minor: it.minor,
+  ...(it.narration ? { narration: it.narration } : {}),
+  ...(it.costCentreId
+    ? { costCentres: [{ costCentreId: it.costCentreId, minor: it.minor }] }
+    : {}),
+});
+
+/**
+ * Sales invoice: the party's receivable ledger is debited with the total and carries the bill; each item
+ * credits an income ledger. The bill number is the voucher number (gapless), so none is passed.
+ */
+export function salesInvoiceLines(a: {
+  partyLedgerId: string;
+  items: readonly ItemInput[];
+  /** Output tax, one entry per ledger: credited, and included in the party's total. */
+  tax?: readonly ItemInput[];
+  dueDate?: string;
+}): DraftLine[] {
+  const total = sumItems(a.items) + sumTax(a.tax);
+  return [
+    {
+      ledgerId: a.partyLedgerId,
+      side: 'debit',
+      minor: total,
+      bill: a.dueDate ? { dueDate: a.dueDate } : {},
+    },
+    ...a.items.map((it) => lineOf(it, 'credit')),
+    ...(a.tax ?? []).map((it) => lineOf(it, 'credit')),
+  ];
+}
+
+/**
+ * Purchase invoice (or an expense on credit): each item debits an expense or asset ledger; the vendor's
+ * payable ledger is credited with the total and carries the bill, numbered with the vendor's own invoice number.
+ */
+export function purchaseInvoiceLines(a: {
+  partyLedgerId: string;
+  billNo: string;
+  items: readonly ItemInput[];
+  /** Input tax, one entry per ledger: debited, and included in the vendor's total. */
+  tax?: readonly ItemInput[];
+  dueDate?: string;
+}): DraftLine[] {
+  const total = sumItems(a.items) + sumTax(a.tax);
+  return [
+    ...a.items.map((it) => lineOf(it, 'debit')),
+    ...(a.tax ?? []).map((it) => lineOf(it, 'debit')),
+    {
+      ledgerId: a.partyLedgerId,
+      side: 'credit',
+      minor: total,
+      bill: { billNo: a.billNo, ...(a.dueDate ? { dueDate: a.dueDate } : {}) },
+    },
+  ];
+}
+
+/** An expense paid now: each item debits an expense ledger; cash or bank is credited with the total. No bill. */
+export function paidExpenseLines(a: {
+  paidFromLedgerId: string;
+  items: readonly ItemInput[];
+  tax?: readonly ItemInput[];
+}): DraftLine[] {
+  const total = sumItems(a.items) + sumTax(a.tax);
+  return [
+    ...a.items.map((it) => lineOf(it, 'debit')),
+    ...(a.tax ?? []).map((it) => lineOf(it, 'debit')),
+    { ledgerId: a.paidFromLedgerId, side: 'credit', minor: total },
+  ];
+}

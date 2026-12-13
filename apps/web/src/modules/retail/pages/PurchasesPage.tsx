@@ -1,0 +1,95 @@
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
+import { Button, useAccess } from "@boilerplate/ui-common";
+import { PdfButton } from "../../../core/components/PdfButton";
+import { ServerListPage } from "../../../core/components/ServerListPage";
+import { listPurchases, type Purchase } from "../api/retail";
+import {
+  moneyColumn,
+  statusColumn,
+  textColumn,
+} from "../components/billColumns";
+import { PurchaseModal } from "../components/PurchaseModal";
+import { ReceiveModal } from "../components/ReceiveModal";
+
+export function PurchasesPage() {
+  const { t } = useTranslation();
+  const { canWrite } = useAccess();
+  const [adding, setAdding] = useState<(() => unknown) | null>(null);
+  const [receiving, setReceiving] = useState<{
+    id: string;
+    reload: () => unknown;
+  } | null>(null);
+  const columns = useMemo(
+    () => [
+      textColumn<Purchase>("number", t("retail.number"), (r) => r.number),
+      textColumn<Purchase>(
+        "supplierBill",
+        t("retail.purchases.supplierBill"),
+        (r) => r.supplierBillNo,
+      ),
+      textColumn<Purchase>("date", t("retail.date"), (r) => r.purchaseDate),
+      moneyColumn<Purchase>(
+        "total",
+        t("retail.total"),
+        (r) => r.totalMinor,
+        (r) => r.currency,
+      ),
+      statusColumn<Purchase>(t),
+    ],
+    [t],
+  );
+  return (
+    <>
+      <ServerListPage<Purchase>
+        title={t("retail.purchases.title")}
+        emptyMessage={t("retail.purchases.empty")}
+        searchPlaceholder={t("retail.search")}
+        loadFailed={t("retail.failed")}
+        load={listPurchases}
+        columns={columns}
+        rowKey={(r) => r.id}
+        toolbar={(reload) =>
+          canWrite ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setAdding(() => reload)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              {t("retail.purchases.new")}
+            </Button>
+          ) : undefined
+        }
+        actions={(r, reload) => (
+          <div className="flex gap-1">
+            <PdfButton path={`/retail/purchases/${r.id}/pdf`} variant="ghost" />
+            {canWrite && r.status !== "received" && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setReceiving({ id: r.id, reload })}
+              >
+                {t("retail.purchases.receive")}
+              </Button>
+            )}
+          </div>
+        )}
+      />
+      {adding && (
+        <PurchaseModal
+          onClose={() => setAdding(null)}
+          onDone={() => void adding()}
+        />
+      )}
+      {receiving && (
+        <ReceiveModal
+          purchaseId={receiving.id}
+          onClose={() => setReceiving(null)}
+          onDone={() => void receiving.reload()}
+        />
+      )}
+    </>
+  );
+}

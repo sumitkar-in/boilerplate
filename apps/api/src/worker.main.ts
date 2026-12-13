@@ -1,11 +1,7 @@
-import { resolve } from 'node:path';
-import { config } from 'dotenv';
+import './core/config/load-env';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { WorkerModule } from './worker.module';
-
-// Same cwd-independent .env resolution as main.ts.
-config({ path: resolve(__dirname, '../../..', '.env') });
 
 // Headless Nest application context: no HTTP server, just the BullMQ
 // consumers registered in WorkerModule. Run with `pnpm --filter api

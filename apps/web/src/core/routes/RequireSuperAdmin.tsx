@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { useTenant } from '@boilerplate/ui-common';
+import type { ReactNode } from "react";
+import { useTenant } from "@boilerplate/ui-common";
 
 // Client-side convenience gate only — real enforcement is server-side
 // (SuperAdminGuard, see apps/api/src/core/common/guards/super-admin.guard.ts).
@@ -8,7 +8,11 @@ import { useTenant } from '@boilerplate/ui-common';
 export function RequireSuperAdmin({ children }: { children: ReactNode }) {
   const { user } = useTenant();
   if (!user?.isSuperAdmin) {
-    return <p className="forbidden-notice">You don't have permission to view this page.</p>;
+    return (
+      <p className="forbidden-notice">
+        You don't have permission to view this page.
+      </p>
+    );
   }
   return <>{children}</>;
 }

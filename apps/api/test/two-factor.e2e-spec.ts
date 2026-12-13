@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { authenticator } from 'otplib';
+import { generateSync } from 'otplib';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import {
@@ -55,7 +55,7 @@ describe('Two-factor authentication (e2e)', () => {
   });
 
   it('enables 2FA with the right code and returns backup codes', async () => {
-    const code = authenticator.generate(secret);
+    const code = generateSync({ secret });
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/2fa/enable')
       .set('Authorization', `Bearer ${accessToken}`)
@@ -103,7 +103,7 @@ describe('Two-factor authentication (e2e)', () => {
       .post('/api/v1/auth/2fa/verify-login')
       .send({
         partialToken: login.body.partialToken,
-        code: authenticator.generate(secret),
+        code: generateSync({ secret }),
       })
       .expect(201);
 
@@ -146,7 +146,7 @@ describe('Two-factor authentication (e2e)', () => {
       .post('/api/v1/auth/2fa/verify-login')
       .send({
         partialToken: login.body.partialToken,
-        code: authenticator.generate(secret),
+        code: generateSync({ secret }),
       })
       .expect(201);
 
@@ -167,7 +167,7 @@ describe('Two-factor authentication (e2e)', () => {
       .post('/api/v1/auth/2fa/verify-login')
       .send({
         partialToken: login.body.partialToken,
-        code: authenticator.generate(secret),
+        code: generateSync({ secret }),
       })
       .expect(201);
 

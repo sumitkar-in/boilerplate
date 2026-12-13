@@ -1,4 +1,5 @@
 node_modules/
+.pnpm-store/
 dist/
 build/
 .expo/
@@ -6,7 +7,9 @@ build/
 *.log
 .DS_Store
 coverage/
+storybook-static/
 infra/docker/nginx/certs/
 summary.html
 scripts/debug/out*.txt
 scripts/debug/*.png
+*.tsbuildinfo

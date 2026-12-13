@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Users } from 'lucide-react';
-import { AdvancedDataTable, Button, ConfirmDialog, EmptyState, SearchableSelect } from '@boilerplate/ui-common';
-import { ViewToolbar } from '../../../core/components/ViewToolbar';
+import { Plus } from 'lucide-react';
+import { AdvancedDataTable, Button, ConfirmDialog, SearchableSelect } from '@boilerplate/ui-common';
 import { useStoredState } from '../../../core/hooks/useStoredState';
 import type { Employee, EmployeeInput } from '../api';
 import { EmployeeColumnManager } from '../components/EmployeeColumnManager';
@@ -69,80 +68,66 @@ export function EmployeePage() {
     data.rows !== null && data.total === 0 && !data.table.search.trim() && !data.departmentFilter;
 
   return (
-    <section className="boilerplate-view-container employee-grid-view" aria-label={t('employees.title')}>
-      <ViewToolbar
-        viewName={t('employees.allEmployees')}
-        count={data.total}
-        primaryActionLabel={t('employees.createEmployee')}
-        onPrimaryAction={() => {
-          setEditing(null);
-          setIsFormOpen(true);
-        }}
-      />
-
+    <section className="boilerplate-view-container" aria-label={t('employees.title')}>
       <div className="ui-page-body">
-        {hasNoDataAtAll ? (
-          <EmptyState
-            className="card empty-state--spacious"
-            icon={<Users size={28} />}
-            title={t('employees.emptyTitle')}
-            description={t('employees.emptySubtitle')}
-            action={
-              <Button variant="primary" onClick={() => setIsFormOpen(true)}>
-                <Plus size={16} />
+        <AdvancedDataTable<Employee>
+          data={data.rows ?? []}
+          columns={tableColumns}
+          rowKey={(row) => row.id}
+          isLoading={data.rows === null}
+          emptyMessage={hasNoDataAtAll ? t('employees.emptyTitle') : t('employees.emptyFiltered')}
+          searchPlaceholder={t('employees.searchPlaceholder')}
+          searchValue={data.table.search}
+          onSearchChange={data.table.setSearch}
+          columnFilters={data.table.columnFilters}
+          onColumnFilterChange={data.table.onColumnFilterChange}
+          dynamicFilters={data.table.dynamicFilters}
+          onDynamicFiltersChange={data.table.onDynamicFiltersChange}
+          sort={data.table.sort}
+          onSortChange={data.table.onSortChange}
+          pagination={{
+            page: data.table.page,
+            pageSize: data.table.pageSize,
+            total: data.total,
+            onPageChange: data.table.setPage,
+            onPageSizeChange: data.table.setPageSize,
+          }}
+          toolbarActions={
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setEditing(null);
+                  setIsFormOpen(true);
+                }}
+              >
+                <Plus size={14} aria-hidden="true" />
                 {t('employees.createEmployee')}
               </Button>
-            }
-          />
-        ) : (
-          <AdvancedDataTable<Employee>
-            data={data.rows ?? []}
-            columns={tableColumns}
-            rowKey={(row) => row.id}
-            isLoading={data.rows === null}
-            emptyMessage={t('employees.emptyFiltered')}
-            searchPlaceholder={t('employees.searchPlaceholder')}
-            searchValue={data.table.search}
-            onSearchChange={data.table.setSearch}
-            columnFilters={data.table.columnFilters}
-            onColumnFilterChange={data.table.onColumnFilterChange}
-            dynamicFilters={data.table.dynamicFilters}
-            onDynamicFiltersChange={data.table.onDynamicFiltersChange}
-            sort={data.table.sort}
-            onSortChange={data.table.onSortChange}
-            pagination={{
-              page: data.table.page,
-              pageSize: data.table.pageSize,
-              total: data.total,
-              onPageChange: data.table.setPage,
-              onPageSizeChange: data.table.setPageSize,
-            }}
-            toolbarActions={
-              <>
-                {data.departmentsEnabled && data.departments.length > 0 && (
-                  <SearchableSelect
-                    className="toolbar-select"
-                    value={data.departmentFilter}
-                    placeholder={t('employees.allDepartments')}
-                    searchPlaceholder={t('employees.searchPlaceholder')}
-                    options={[
-                      { value: '', label: t('employees.allDepartments') },
-                      ...data.departments.map((department) => ({ value: department.id, label: department.name })),
-                    ]}
-                    onValueChange={data.setDepartmentFilter}
-                  />
-                )}
-                <EmployeeCsvActions
-                  search={data.table.search}
-                  departmentId={data.departmentFilter}
-                  onImported={() => void data.reload()}
-                  onColumnsClick={() => setIsColumnManagerOpen(true)}
+              {data.departmentsEnabled && data.departments.length > 0 && (
+                <SearchableSelect
+                  className="toolbar-select"
+                  value={data.departmentFilter}
+                  placeholder={t('employees.allDepartments')}
+                  searchPlaceholder={t('employees.searchPlaceholder')}
+                  options={[
+                    { value: '', label: t('employees.allDepartments') },
+                    ...data.departments.map((department) => ({ value: department.id, label: department.name })),
+                  ]}
+                  onValueChange={data.setDepartmentFilter}
                 />
-              </>
-            }
-            onCellEdit={(row, column, value) => data.saveCell(row, column.key, value)}
-          />
-        )}
+              )}
+              <EmployeeCsvActions
+                search={data.table.search}
+                departmentId={data.departmentFilter}
+                onImported={() => void data.reload()}
+                onColumnsClick={() => setIsColumnManagerOpen(true)}
+              />
+            </>
+          }
+          onCellEdit={(row, column, value) => data.saveCell(row, column.key, value)}
+        />
       </div>
 
       <EmployeeColumnManager

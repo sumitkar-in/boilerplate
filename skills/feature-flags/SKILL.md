@@ -1,3 +1,8 @@
+---
+name: feature-flags
+description: Gate backend routes, jobs, cron sweeps, and frontend module bundles behind tenant-specific feature flags.
+---
+
 # Skill: Feature Flags (Tenant-Specific Toggles)
 
 ## What

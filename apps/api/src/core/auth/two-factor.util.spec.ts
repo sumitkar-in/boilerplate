@@ -6,7 +6,7 @@ import {
   verifyBackupCode,
   verifyTotpCode,
 } from './two-factor.util';
-import { authenticator } from 'otplib';
+import { generateSync } from 'otplib';
 
 describe('two-factor.util', () => {
   describe('generateTotpSecret', () => {
@@ -35,7 +35,7 @@ describe('two-factor.util', () => {
   describe('verifyTotpCode', () => {
     it('accepts a code generated from the same secret', () => {
       const secret = generateTotpSecret();
-      const code = authenticator.generate(secret);
+      const code = generateSync({ secret });
       expect(verifyTotpCode(secret, code)).toBe(true);
     });
 
@@ -47,7 +47,7 @@ describe('two-factor.util', () => {
     it('rejects a code generated from a different secret', () => {
       const secretA = generateTotpSecret();
       const secretB = generateTotpSecret();
-      const codeForB = authenticator.generate(secretB);
+      const codeForB = generateSync({ secret: secretB });
       expect(verifyTotpCode(secretA, codeForB)).toBe(false);
     });
 

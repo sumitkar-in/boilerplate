@@ -1,0 +1,59 @@
+import { useTranslation } from "react-i18next";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ModuleMenuBar, PageShell, useAccess } from "@boilerplate/ui-common";
+import { RETAIL_TABS } from "../tabs";
+
+/** The module's menu. Settings are for admins; everything else is for whoever works the counter. */
+export function RetailLayout() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { canConfigure } = useAccess();
+  const tabs = RETAIL_TABS.filter((tab) => tab !== "settings" || canConfigure);
+  const active = tabs.find((tab) => pathname.endsWith(`/${tab}`)) ?? tabs[0];
+
+  const groups = [
+    {
+      id: "sales",
+      label: "Sales",
+      items: (["counter", "pos", "bills"] as const).map((tab) => ({
+        id: tab,
+        label: t(`retail.tabs.${tab}`),
+      })),
+    },
+    {
+      id: "stock",
+      label: "Stock",
+      items: (["purchases", "grns"] as const).map((tab) => ({
+        id: tab,
+        label: t(`retail.tabs.${tab}`),
+      })),
+    },
+    {
+      id: "reports",
+      label: t("retail.tabs.reports"),
+      items: [{ id: "reports", label: t("retail.tabs.reports") }],
+    },
+    ...(canConfigure
+      ? [
+          {
+            id: "settings",
+            label: t("retail.tabs.settings"),
+            items: [{ id: "settings", label: t("retail.tabs.settings") }],
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <PageShell label={t("retail.title")}>
+      <ModuleMenuBar
+        ariaLabel={t("retail.title")}
+        activeId={active}
+        onSelect={(tab) => navigate(tab)}
+        groups={groups}
+      />
+      <Outlet />
+    </PageShell>
+  );
+}

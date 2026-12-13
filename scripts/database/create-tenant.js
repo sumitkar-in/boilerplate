@@ -74,6 +74,15 @@ async function main() {
     }
   }
 
+  // Modules whose feature.json says defaultEnabled come with every tenant.
+  for (const d of fs.readdirSync(MODULES_DIR, { withFileTypes: true })) {
+    const manifest = path.join(MODULES_DIR, d.name, 'feature.json');
+    if (d.isDirectory() && fs.existsSync(manifest)) {
+      const { key, defaultEnabled } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+      if (defaultEnabled === true && !features.includes(key)) features.push(key);
+    }
+  }
+
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   try {

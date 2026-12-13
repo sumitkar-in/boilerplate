@@ -4,8 +4,6 @@
     "declaration": true,
     "declarationMap": true,
     "emitDeclarationOnly": false,
-    "ignoreDeprecations": "6.0",
-    "module": "commonjs",
     "outDir": "dist",
     "rootDir": "src",
     "sourceMap": true

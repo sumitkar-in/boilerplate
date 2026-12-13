@@ -18,10 +18,15 @@ import {
   EnvSchema,
 } from './core/config';
 import { DatabaseModule } from './core/database/database.module';
+import { EventsModule } from './core/events/events.module';
+import { NumberingModule } from './core/numbering/numbering.module';
+import { OrgModule } from './core/org';
+import { PdfModule } from './core/pdf';
 import { FeatureFlagsModule } from './core/feature-flags/feature-flags.module';
 import { LoggingModule } from './core/logging/logging.module';
 import { MetricsModule } from './core/metrics/metrics.module';
 import { RedisModule } from './core/redis/redis.module';
+import { AuditTrailModule } from './core/audit/audit-trail.module';
 import { StorageModule } from './core/storage/storage.module';
 import { SchedulingModule } from './core/scheduling/scheduling.module';
 import { TenantsModule } from './core/tenants/tenants.module';
@@ -36,6 +41,11 @@ import { KnowledgeBotModule } from './modules/knowledge-bot/knowledge-bot.module
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { VisitorModule } from './modules/visitors/visitors.module';
+import { CrmModule } from './modules/crm/crm.module';
+import { AccountingModule } from './modules/accounting/accounting.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
+import { AssetsModule } from './modules/assets/assets.module';
+import { RetailModule } from './modules/retail/retail.module';
 // Toggles the Prometheus /metrics endpoint and its collection
 // interceptor — leave off unless the `observability` compose profile
 // (infra/docker/docker-compose.yml) is actually running. See README
@@ -92,6 +102,10 @@ const nestLensEnabled =
     LoggingModule,
     ...(observabilityEnabled ? [MetricsModule] : []),
     DatabaseModule,
+    EventsModule,
+    NumberingModule,
+    OrgModule,
+    PdfModule,
     RedisModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
@@ -103,12 +117,18 @@ const nestLensEnabled =
       ],
     }),
     StorageModule,
+    AuditTrailModule,
     FeatureFlagsModule,
     SchedulingModule,
     UsersModule,
     TenantsModule,
     AuthModule,
     // feature modules are registered below this line, one per generated module — see scripts/generators/generate-module.js
+    RetailModule,
+    AssetsModule,
+    InventoryModule,
+    AccountingModule,
+    CrmModule,
     VisitorModule,
     NotificationsModule,
     DepartmentsModule,

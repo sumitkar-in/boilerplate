@@ -1,60 +1,63 @@
-import { Navigate, useRoutes, type RouteObject } from 'react-router-dom';
-import { useTenant } from '@boilerplate/ui-common';
-import { AppShell } from '../layout/AppShell';
-import { AcceptInvitePage } from '../pages/AcceptInvitePage';
-import { AdminTenantPage } from '../pages/AdminTenantPage';
-import { AdminTenantsPage } from '../pages/AdminTenantsPage';
-import { DashboardPage } from '../pages/DashboardPage';
-import { LoginPage } from '../pages/LoginPage';
-import { MembersSettingsPage } from '../pages/MembersSettingsPage';
-import { MenuOrderPage } from '../pages/MenuOrderPage';
-import { RolesSettingsPage } from '../pages/RolesSettingsPage';
-import { TaskDetailPage } from '../../modules/tasks/pages/TaskDetailPage';
-import { SecuritySettingsPage } from '../pages/SecuritySettingsPage';
-import { AccessPolicySection } from '../pages/settings/AccessPolicySection';
-import { BrandingSection } from '../pages/settings/BrandingSection';
-import { DashboardSection } from '../pages/settings/DashboardSection';
-import { DataSection } from '../pages/settings/DataSection';
-import { GeneralSection } from '../pages/settings/GeneralSection';
-import { IntegrationsSection } from '../pages/settings/IntegrationsSection';
-import { NavigationSection } from '../pages/settings/NavigationSection';
-import { NotificationsSection } from '../pages/settings/NotificationsSection';
-import { TenantSettingsLayout } from '../pages/settings/TenantSettingsLayout';
-import { TwoFactorVerifyPage } from '../pages/TwoFactorVerifyPage';
-import { ProtectedRoute } from './ProtectedRoute';
-import { RequireRole } from './RequireRole';
-import { RequireSuperAdmin } from './RequireSuperAdmin';
-import { useModuleRoutes } from './useModuleRoutes';
-
-import { SuperAdminShell } from '../layout/SuperAdminShell';
+import { Navigate, useRoutes, type RouteObject } from "react-router-dom";
+import { useTenant } from "@boilerplate/ui-common";
+import { AppShell } from "../layout/AppShell";
+import { AcceptInvitePage } from "../pages/AcceptInvitePage";
+import { AdminTenantPage } from "../pages/AdminTenantPage";
+import { AdminTenantsPage } from "../pages/AdminTenantsPage";
+import { DashboardPage } from "../pages/DashboardPage";
+import { LoginPage } from "../pages/LoginPage";
+import { MembersSettingsPage } from "../pages/MembersSettingsPage";
+import { MenuOrderPage } from "../pages/MenuOrderPage";
+import { RolesSettingsPage } from "../pages/RolesSettingsPage";
+import { TaskDetailPage } from "../../modules/tasks/pages/TaskDetailPage";
+import { SecuritySettingsPage } from "../pages/SecuritySettingsPage";
+import { AccessPolicySection } from "../pages/settings/AccessPolicySection";
+import { BrandingSection } from "../pages/settings/BrandingSection";
+import { AuditTrailSection } from "../pages/settings/AuditTrailSection";
+import { CompanySection } from "../pages/settings/CompanySection";
+import { DashboardSection } from "../pages/settings/DashboardSection";
+import { DataSection } from "../pages/settings/DataSection";
+import { GeneralSection } from "../pages/settings/GeneralSection";
+import { IntegrationsSection } from "../pages/settings/IntegrationsSection";
+import { NavigationSection } from "../pages/settings/NavigationSection";
+import { NotificationsSection } from "../pages/settings/NotificationsSection";
+import { TenantSettingsLayout } from "../pages/settings/TenantSettingsLayout";
+import { TwoFactorVerifyPage } from "../pages/TwoFactorVerifyPage";
+import { ProtectedRoute } from "./ProtectedRoute";
+import { RequireRole } from "./RequireRole";
+import { RequireSuperAdmin } from "./RequireSuperAdmin";
+import { useModuleRoutes } from "./useModuleRoutes";
 
 export function AppRoutes() {
   const { status, enabledFeatureKeys } = useTenant();
-  const { routeObjects, navItems, loading } = useModuleRoutes(enabledFeatureKeys);
+  const { routeObjects, navItems, loading } =
+    useModuleRoutes(enabledFeatureKeys);
 
   // useRoutes() must be called unconditionally on every render (Rules of
   // Hooks) — the loading state is expressed as a route tree instead of an
   // early return before the hook.
-  const showSpinner = status === 'loading' || loading;
+  const showSpinner = status === "loading" || loading;
 
   const routeTree: RouteObject[] = showSpinner
-    ? [{ path: '*', element: <FullPageSpinner /> }]
-      : [
-        { path: '/login', element: <LoginPage /> },
+    ? [{ path: "*", element: <FullPageSpinner /> }]
+    : [
+        { path: "/login", element: <LoginPage /> },
         {
-          path: '/super-admin/login',
+          path: "/super-admin/login",
           element: <LoginPage mode="super-admin" />,
         },
-        { path: '/login/2fa', element: <TwoFactorVerifyPage /> },
-        { path: '/accept-invite', element: <AcceptInvitePage /> },
+        { path: "/login/2fa", element: <TwoFactorVerifyPage /> },
+        { path: "/accept-invite", element: <AcceptInvitePage /> },
         {
           element: <ProtectedRoute />,
           children: [
             {
-              element: <SuperAdminShell />,
+              element: <AppShell navItems={navItems} />,
               children: [
+                { index: true, element: <DashboardPage /> },
+
                 {
-                  path: 'admin',
+                  path: "admin",
                   element: (
                     <RequireSuperAdmin>
                       <Navigate to="/admin/tenants" replace />
@@ -62,7 +65,7 @@ export function AppRoutes() {
                   ),
                 },
                 {
-                  path: 'admin/tenants',
+                  path: "admin/tenants",
                   element: (
                     <RequireSuperAdmin>
                       <AdminTenantsPage />
@@ -70,7 +73,7 @@ export function AppRoutes() {
                   ),
                 },
                 {
-                  path: 'admin/tenants/:tenantId',
+                  path: "admin/tenants/:tenantId",
                   element: (
                     <RequireSuperAdmin>
                       <AdminTenantPage />
@@ -78,71 +81,76 @@ export function AppRoutes() {
                   ),
                 },
                 {
-                  path: 'admin/menu',
+                  path: "admin/menu",
                   element: (
                     <RequireSuperAdmin>
                       <MenuOrderPage scope="global" />
                     </RequireSuperAdmin>
                   ),
                 },
-              ]
-            },
-            {
-              element: <AppShell navItems={navItems} />,
-              children: [
-                { index: true, element: <DashboardPage /> },
-                { path: 'settings/security', element: <SecuritySettingsPage /> },
                 {
-                  path: 'settings/tenant',
+                  path: "settings/security",
+                  element: <SecuritySettingsPage />,
+                },
+                {
+                  path: "settings/tenant",
                   element: (
-                    <RequireRole roles={['owner', 'admin']}>
+                    <RequireRole roles={["owner", "admin"]}>
                       <TenantSettingsLayout />
                     </RequireRole>
                   ),
                   children: [
-                    { index: true, element: <Navigate to="branding" replace /> },
-                    { path: 'branding', element: <BrandingSection /> },
-                    { path: 'general', element: <GeneralSection /> },
-                    { path: 'dashboard', element: <DashboardSection /> },
-                    { path: 'navigation', element: <NavigationSection /> },
-                    { path: 'notifications', element: <NotificationsSection /> },
-                    { path: 'access-policy', element: <AccessPolicySection /> },
-                    { path: 'integrations', element: <IntegrationsSection /> },
-                    { path: 'data', element: <DataSection /> },
+                    {
+                      index: true,
+                      element: <Navigate to="branding" replace />,
+                    },
+                    { path: "company", element: <CompanySection /> },
+                    { path: "audit-trail", element: <AuditTrailSection /> },
+                    { path: "branding", element: <BrandingSection /> },
+                    { path: "general", element: <GeneralSection /> },
+                    { path: "dashboard", element: <DashboardSection /> },
+                    { path: "navigation", element: <NavigationSection /> },
+                    {
+                      path: "notifications",
+                      element: <NotificationsSection />,
+                    },
+                    { path: "access-policy", element: <AccessPolicySection /> },
+                    { path: "integrations", element: <IntegrationsSection /> },
+                    { path: "data", element: <DataSection /> },
                   ],
                 },
                 {
-                  path: 'settings/members',
+                  path: "settings/members",
                   element: (
-                    <RequireRole roles={['owner', 'admin']}>
+                    <RequireRole roles={["owner", "admin"]}>
                       <MembersSettingsPage />
                     </RequireRole>
                   ),
                 },
                 {
-                  path: 'settings/menu',
+                  path: "settings/menu",
                   element: (
-                    <RequireRole roles={['owner']}>
+                    <RequireRole roles={["owner"]}>
                       <MenuOrderPage scope="tenant" />
                     </RequireRole>
                   ),
                 },
                 {
-                  path: 'settings/roles',
+                  path: "settings/roles",
                   element: (
-                    <RequireRole roles={['owner']}>
+                    <RequireRole roles={["owner"]}>
                       <RolesSettingsPage />
                     </RequireRole>
                   ),
                 },
-                { path: 'task/:taskKey', element: <TaskDetailPage /> },
+                { path: "task/:taskKey", element: <TaskDetailPage /> },
                 ...routeObjects,
-                { path: '*', element: <DashboardPage /> },
+                { path: "*", element: <DashboardPage /> },
               ],
             },
           ],
         },
-        { path: '*', element: <LoginPage /> },
+        { path: "*", element: <LoginPage /> },
       ];
 
   return useRoutes(routeTree);

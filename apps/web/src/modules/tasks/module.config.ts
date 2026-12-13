@@ -1,8 +1,10 @@
-import type { ModuleConfig } from '@boilerplate/contracts';
+import type { ModuleConfig } from "@boilerplate/contracts";
 
 export const moduleConfig: ModuleConfig = {
-  key: 'tasks',
-  label: 'Tasks',
-  navLabel: 'Tasks',
-  icon: 'Kanban',
+  key: "tasks",
+  label: "Tasks",
+  navLabel: "Tasks",
+  icon: "Kanban",
+  category: "Workspace",
+  order: 10,
 };

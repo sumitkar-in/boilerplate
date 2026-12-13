@@ -1,0 +1,31 @@
+-- The company behind the tenant: who it is, where, and its registrations. One row per tenant. The name and
+-- logo stay on the tenant record (branding), so there is one source for them.
+CREATE TABLE IF NOT EXISTS company_profile (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  company_code varchar(32),
+  company_type varchar(20) CHECK (company_type IN ('private_limited','public_limited','opc','section_8','llp','partnership','proprietorship','trust','other')),
+  books_type varchar(24) NOT NULL DEFAULT 'accounts_with_inventory' CHECK (books_type IN ('accounts_only','accounts_with_inventory')),
+  formation_date date,
+  is_active boolean NOT NULL DEFAULT true,
+  branch_accounting boolean NOT NULL DEFAULT false,
+  address text,
+  city varchar(120),
+  gst_state_code varchar(2),
+  pin_code varchar(6),
+  phone varchar(32),
+  email varchar(255),
+  pan_number varchar(10),
+  cin_applicable boolean NOT NULL DEFAULT false,
+  cin_number varchar(21),
+  tds_applicable boolean NOT NULL DEFAULT false,
+  tds_number varchar(10),
+  udyam_registered boolean NOT NULL DEFAULT false,
+  udyam_number varchar(24),
+  startup_india_registered boolean NOT NULL DEFAULT false,
+  startup_india_number varchar(32),
+  gst_registered boolean NOT NULL DEFAULT false,
+  gst_number varchar(15),
+  gst_registration_date date,
+  updated_by uuid,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

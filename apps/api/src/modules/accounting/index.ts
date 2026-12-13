@@ -1,0 +1,8 @@
+// Public surface of the accounting module. Other modules import from here only.
+export { AccountingModule } from './accounting.module';
+export { AccountingService } from './accounting.service';
+export { AccountingSettingsService } from './settings.service';
+export { accountingMeta } from './accounting.meta';
+export { PostingService } from './posting.service';
+export { InvoicesService } from './invoices.service';
+export { TaxService } from './tax.service';

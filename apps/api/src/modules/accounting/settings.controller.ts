@@ -1,0 +1,87 @@
+import { Body, Get, Put } from '@nestjs/common';
+import { ApiOkResponse } from '@nestjs/swagger';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { SetBaseCurrencyDto } from './dto/post-voucher.dto';
+import {
+  AgeingEdgesDto,
+  PartyControlDto,
+  SystemLedgersDto,
+} from './dto/settings-maps.dto';
+import { AccountingSettingsService } from './settings.service';
+
+// Governed by the periods permissions: admins configure the books, everyone can read them.
+@TenantModuleController('accounting', 'accounting/settings')
+export class SettingsController {
+  constructor(private readonly settings: AccountingSettingsService) {}
+
+  @Get()
+  @Permissions('accounting:periods:read')
+  @ApiOkResponse({ description: 'Accounting settings.' })
+  get(@CurrentTenant() tenant: TenantContext) {
+    return this.settings.get(tenant);
+  }
+
+  @Get('maps')
+  @Permissions('accounting:periods:read')
+  @ApiOkResponse({
+    description:
+      "Which ledger plays each system role, where each party kind's own ledger goes, and the nature each role needs.",
+  })
+  maps(@CurrentTenant() tenant: TenantContext) {
+    return this.settings.getMaps(tenant);
+  }
+
+  @Put('ageing-edges')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({
+    description:
+      'Sets the ageing bucket edges in days past due; send null to use the default again.',
+  })
+  putAgeingEdges(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: AgeingEdgesDto,
+  ) {
+    return this.settings.putAgeingEdges(tenant, dto.edges ?? null);
+  }
+
+  @Put('system-ledgers')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({
+    description: 'Maps system roles to ledgers of the right nature.',
+  })
+  putSystemLedgers(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: SystemLedgersDto,
+  ) {
+    return this.settings.putSystemLedgers(tenant, dto.entries);
+  }
+
+  @Put('party-control')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({
+    description:
+      'Sets the control group and ledger code template for party ledgers. Applies to parties created afterwards.',
+  })
+  putPartyControl(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: PartyControlDto,
+  ) {
+    return this.settings.putPartyControl(tenant, dto.entries);
+  }
+
+  @Put('base-currency')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({
+    description:
+      'Sets the base currency of the books. Locked once a voucher is posted.',
+  })
+  setBaseCurrency(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: SetBaseCurrencyDto,
+  ) {
+    return this.settings.setBaseCurrency(tenant, dto.currency);
+  }
+}

@@ -1,0 +1,22 @@
+import { Navigate, type RouteObject } from "react-router-dom";
+import { AssetsLayout } from "./components/AssetsLayout";
+import { AssetCategoriesPage } from "./pages/AssetCategoriesPage";
+import { AssetRegisterPage } from "./pages/AssetRegisterPage";
+import { DepreciationPage } from "./pages/DepreciationPage";
+
+// Lazy-loaded by core/module-loader.ts, only once the tenant has "assets" enabled.
+const routes: RouteObject[] = [
+  {
+    element: <AssetsLayout />,
+    children: [
+      { index: true, element: <Navigate to="register" replace /> },
+      { path: "register", element: <AssetRegisterPage /> },
+      { path: "categories", element: <AssetCategoriesPage /> },
+      { path: "depreciation", element: <DepreciationPage /> },
+    ],
+  },
+];
+
+export { moduleConfig } from "./module.config";
+
+export default routes;

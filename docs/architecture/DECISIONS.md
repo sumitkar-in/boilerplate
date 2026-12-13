@@ -1,0 +1,85 @@
+# Architectural Decisions (aligned to the boilerplate)
+
+One list of every decision, rewritten against the actual boilerplate. Status: **Adopted** (as in saas-starter), **Adapted** (kept in spirit, paths/tools changed), **Replaced** (boilerplate approach wins), **Deferred** (valid, not needed yet).
+Accepted ADRs are superseded, never edited (`skills/write-adr`).
+
+## Platform and module decisions
+
+| ID | Area | Status | Decision for this repository |
+|---|---|---|---|
+| AD-01 | Repository | Adapted | pnpm workspaces monorepo with `apps/{api,web,mobile,ai}` and `packages/{contracts,ui-common}`; backend business code in `apps/api/src/modules/<key>`, cross-cutting in `apps/api/src/core`. No Turborepo and no `libs/features/packs/rules` top-level folders. |
+| AD-02 | Layering | Adapted | `modules -> core`; modules never import another module's internals, only its exported service (or consume its events); `core` never imports `modules`. Enforce with ESLint `no-restricted-imports` zones. |
+| AD-03 | Framework | Adopted | NestJS (API + BullMQ worker), React + Vite (web), React Native + Expo (mobile). |
+| AD-04 | Tenancy | Replaced | Shared PostgreSQL 16 database, **one schema per tenant** (`tenant_<slug>`), control plane in `core`. Tables are plain-named; `withTenantDb()` sets `search_path`. The saas-starter's `t{tenantId}_` prefixed tables, `TenantTableRegistry` and per-prefix DDL generation are not used. |
+| AD-05 | Identifier safety | Adapted | Schema names are produced only by tenant provisioning and validated by a strict pattern before `SET search_path`; no table or schema identifier ever comes from request input. |
+| AD-06 | Data access | Adopted | Drizzle query builders only; raw SQL only in `apps/api/src/core/database/raw` with an exceptions register (`skills/add-raw-query-exception`). |
+| AD-07 | Tenant DDL | Replaced | Per-module SQL migration files (`apps/api/src/modules/<key>/migrations/NNNN_*.sql`) generated/scaffolded by `pnpm generate:module\|entity`; applied by `pnpm migrate:module <key>` and `pnpm migrate:tenants`. No `DdlGenerator`, snapshots or `defineTenantTable`. |
+| AD-08 | Tenant migrations | Adapted | The existing `tenant-migration-runner` applies module migrations per tenant. Additive or expand -> migrate -> contract. Add advisory locks, checksums and a backup gate as hardening. |
+| AD-09 | Module enablement | Replaced | A module is enabled per tenant through its feature key (`feature.json`, `packages/contracts/src/features.ts`, feature-flags service). Enabling applies the module's migrations to that tenant's schema; disabling keeps data. `defaultEnabled: false` for new modules. |
+| AD-10 | Context | Adapted | `TenantContext` is resolved by the tenant resolver middleware and held in AsyncLocalStorage; services take it as the first argument. `withTenantDb()` currently does `SET search_path` / `RESET search_path` on a pooled client and opens no transaction; multi-statement writes must use `db.transaction` inside the callback. |
+| AD-11 | IDs and time | Adapted | UUID primary keys (`defaultRandom()`), `timestamptz` for system timestamps, `date` for business dates, money as `bigint` minor units + `char(3)` currency. UUID v7 and epoch-ms timestamps from the saas-starter are not adopted. |
+| AD-12 | Validation | Replaced | class-validator DTOs with the global `ValidationPipe({ whitelist: true })`. Zod is not used for DTOs; rule files and DSLs are validated by their own schema checks. |
+| AD-13 | Events | Adopted | Transactional outbox -> BullMQ relay with consumer inbox dedupe; payloads carry ids only. Built in `apps/api/src/core/events` (outbox, inbox, relay). |
+| AD-14 | Jobs | Adapted | BullMQ worker (`worker.module.ts`) and `@nestjs/schedule` cron via `generate:cron-job`; payloads carry tenant slug + ids; processors rebuild context and re-check the feature flag. |
+| AD-15 | Adapters | Deferred | External systems (e-invoice, bank files, WhatsApp, email/SMS, storage) sit behind ports in `apps/api/src/core/adapters/<port>` with env-selected drivers and a fake driver for tests. |
+| AD-16 | Money | Adopted | Integer minor units, explicit rounding, exact allocation in `apps/api/src/core/money` (rules M1-M20 in `docs/architecture/MONEY.md`). Amounts cross the API as strings. |
+| AD-17 | Rules as data | Adopted | Tax, payroll statutory, accounting profiles and return layouts are dated data files under `apps/api/src/modules/<module>/rules/`; code implements archetypes; presets are immutable and customised by cloning. |
+| AD-18 | Numbering | Adopted | One numbering service in `apps/api/src/core/numbering`: gapless counters per (document type, series, fiscal period) using row locks. |
+| AD-19 | Immutability | Adopted | Posted vouchers, issued invoices, approved payroll runs and locked periods are immutable (DB trigger in module migrations); corrections are new documents (reversal). |
+| AD-20 | Entitlements | Adapted | Feature keys per tenant via the existing feature-flags service, plus RBAC permissions. Plans, usage meters and versioned billing are out of scope until a billing module exists. |
+| AD-21 | Identity | Adapted | Existing `core/auth` (JWT + refresh). Hardening backlog: Argon2id, refresh rotation with reuse detection, MFA/step-up for payroll approval, period lock and bank-file download. |
+| AD-22 | Platform admins | Deferred | Platform super-admin exists (`seed:super-admin`). Multiple admins with 4-eyes approvals and break-glass are deferred. |
+| AD-23 | Custom domains | Deferred | Tenants resolve by subdomain / `x-tenant-id` / JWT claim. Custom domains with SNI/ACME (saas-starter ADR 0087) are deferred. |
+| AD-24 | Audit | Adapted | Use the existing `core/common/audit-log.service`; add audit events for every money, payroll, permission and period-lock change. Hash chaining and WORM anchors are a later hardening step. |
+| AD-25 | Operations | Adapted | Migrations run after a verified backup, rehearsed on staging (`docs/runbook.md`, `skills/run-migration-safely`). A DB-backed maintenance flag is deferred. |
+| AD-26 | Privacy | Adapted | PII declared per column in `<key>.meta.ts`; statutory identifiers encrypted/tokenised and masked; DSR export/erase handlers per module (`skills/add-dsr-handler`); retention rules respect statutory retention floors. |
+| AD-27 | Run modes | Adapted | Mode A: `pnpm docker:up`. Mode B: Node on host (`dev:api`, `dev:worker`, `dev:web`) with Postgres/Redis in Docker. Env-only differences. |
+| AD-28 | Releases | Adapted | Lockstep versions via `scripts/release-version.js`; tag `vX.Y.Z`; CI in `.github/workflows`. Release manifests, provenance and environment approvals are later hardening. |
+| AD-29 | Delivery | Adopted | Every unit of work is committable and deployable alone, behind the module feature flag when user-facing. |
+| AD-30 | Large tenants | Adapted | Schema-per-tenant already allows moving a tenant schema to another database later; keep a `database_target` seam in the tenant record as a later step. |
+| AD-31 | Tax | Adopted | Generic tax lines on documents (table `tax_lines`) and tax archetypes; GST preset on by default for India; custom taxes by cloning. Lives inside the Accounting module (`domain/tax`, `rules/`). |
+| AD-32 | Accounting | Adopted | Single posting path; balanced per currency; period locks; sharded/derived balances summed on read; statements from report definitions. |
+| AD-33 | Financing | Deferred | Loans, mortgages and deposits use `core/finance-math` with versioned schedules. Build after the Accounting core; not needed for the first CRM/HRMS/Payroll release. |
+| AD-34 | Payroll | Adopted | Statutory archetypes and withholding methods parameterised by dated rules; a `rule_snapshot` stored per run; chunked runs in the worker with a completion barrier; payroll journal posted to Accounting by event. |
+| AD-35 | Assets | Deferred | Asset management is a separate future module; Accounting owns fixed-asset depreciation only if/when needed. |
+| AD-36 | Shared workflow | Adapted | Shared workflow engine, fractional rank and query language live in `apps/api/src/core/workflow` and are used by Tasks and CRM pipelines (kanban: `skills/page-view-kanban`). |
+| AD-37 | Frontend | Adapted | One UI kit in `packages/ui-common` (incl. `AdvancedDataTable`), i18next, lucide icons, page layouts from `skills/page-view-*`. WCAG 2.2 AA and RTL are targets. |
+| BP-01 | Generator first | Adopted | Never hand-write what a generator produces: `generate:module\|entity\|crud\|frontend-module\|cron-job\|k6-scenario\|grafana-dashboard`. Show the spec, confirm, run, do not read back. |
+| BP-02 | Feature-key gating | Adopted | Each module has `feature.json` and a key in `@boilerplate/contracts`; routes use `@TenantModuleController` + `@Permissions`; the web module loader loads a module only for tenants that have the key. |
+| BP-03 | List endpoints | Adopted | `ListQueryDto` + `listAndCount()` returning `{ rows, total, limit, offset }`; tables are `AdvancedDataTable` with server-side search/filter/pagination only. |
+| BP-04 | Bulk work in the worker | Adopted | CSV import/export and other heavy jobs run in the BullMQ worker, never in the API process. Reference module: `employees`. |
+| BP-05 | Shared contracts | Adopted | Role keys, feature keys, module config types and API envelopes come from `@boilerplate/contracts`; never redeclared locally. |
+| BP-06 | Error mapping | Adopted | Global `PostgresExceptionFilter` maps 23505 to 409; `assertFound()` for not-found; services do not catch unique violations. |
+| BP-07 | Secrets and PII in logs | Adopted | Secrets only via `.env`/config; never log tokens or PII; jsonb custom-field values sanitised against definitions. |
+
+## Marketing / WhatsApp decisions (Deferred, module-scoped)
+
+| ID | Decision | Rationale |
+|---|---|---|
+| MK-01 | Direct WhatsApp Cloud API behind `WhatsAppPort`; tenants connect their own WABAs via Embedded Signup (platform as Tech Provider) | Tenant ownership, no intermediary lock-in |
+| MK-02 | One pinned Graph API version (`WA_GRAPH_VERSION`, initially v27.0); upgrades are tasks with contract tests | Stable behaviour across releases |
+| MK-03 | All marketing templates via the Marketing Messages API (`/marketing_messages`); others via `/messages` | TTL, max price, optimisation; avoids the Cloud API marketing sunset |
+| MK-04 | One app-level webhook routed by `phone_number_id` | Simple, verified ingress |
+| MK-05 | BSUID is the primary contact key; phone and username are attributes | Usernames can hide phone numbers |
+| MK-06 | Identity-change system messages link previous and new BSUIDs | One contact across changes |
+| MK-07 | Signature-verified, stored, deduplicated, asynchronous webhook processing | Retries and duplicates are normal |
+| MK-08 | Monotonic message status | Out-of-order status webhooks |
+| MK-09 | Inbound media copied to storage immediately | Media URLs are short-lived |
+| MK-10 | Per-number priority queues and token buckets; idempotent sends | Throughput limits; fast inbox |
+| MK-11 | Templates mirrored locally, synced by API and webhooks | Meta is the source of truth |
+| MK-12 | Leads reuse `libs/kit` workflow/rank/query language | Jira-like leads |
+| MK-13 | Opt-in required for marketing; opt-out immediate | Policy and privacy compliance |
+| MK-14 | Message pricing as dated rate-card data; costs stored in minor units | Pricing changes often |
+| MK-15 | Customer-service and free-entry-point windows tracked per contact per number | Avoids send errors and surprise charges |
+| MK-16 | Automation loop guard, rate limits and budget caps | No reply storms or runaway cost |
+| MK-17 | Optional AI agent through `AiAgentPort` (default none) with the same guardrails | Replaceable, auditable |
+| MK-18 | WABA tokens encrypted and rotated; app secret in SecretsPort | Credential protection |
+| MK-19 | Contacts unique per (tenant, business portfolio, BSUID) | BSUID scoping |
+| MK-20 | Append-only message events with daily rollups; insights synced nightly | Fast, reconcilable reporting |
+| IV-01 | Branches live in `core/org` (core tenant table and service), not a feature module | Modules cannot be always-on; HRMS must not depend on inventory |
+| IV-02 | Accounting and inventory link synchronously through ports and a registry, never imports | Stock and journal commit together; no circular module dependency |
+| IV-03 | Nullable `branch_id` on `ac_vouchers`, no FK, validated by `BranchesService`, hashed only when present | Branch reports without backfilling an append-only table |
+| AC-01 | Period lock changes can need a second person's approval (tenant setting, off by default) | One admin cannot reopen, post and relock alone |
+| AC-02 | Party tax id history is append-only; an opening balance is a dated voucher | Old ids stay provable; no editable balances |
+| AC-03 | Cost centres are append-only allocations beside voucher lines | Split lines without multiplying ledgers |
+| AC-04 | A bank account owns a ledger; matches are append-only and must total the statement line | Books tie to the bank without editing posted data |

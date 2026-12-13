@@ -27,6 +27,7 @@ export const TenantSwitcher: React.FC<TenantSwitcherProps> = ({
           }
         }}
         style={{
+          width: 'auto',
           padding: '6px 10px',
           borderRadius: '6px',
           border: '1px solid var(--border, #cbd5e1)',

@@ -1,0 +1,150 @@
+import { BullModule } from '@nestjs/bullmq';
+import { Module } from '@nestjs/common';
+import { CrmModule } from '../crm';
+import { CrmLeadConvertedHandler } from './events/crm-lead-converted.handler';
+import { ChartController } from './chart.controller';
+import { ChartService } from './chart.service';
+import { AccountingService } from './accounting.service';
+import { GroupsController } from './groups.controller';
+import { GroupsService } from './groups.service';
+import { LedgersController } from './ledgers.controller';
+import { LedgersService } from './ledgers.service';
+import { VoucherTypesController } from './voucher-types.controller';
+import { VoucherTypesService } from './voucher-types.service';
+import { SeriesController } from './series.controller';
+import { SeriesService } from './series.service';
+import { AuditLogService } from '../../core/common/audit-log.service';
+import { AgeingService } from './ageing.service';
+import { AllocationsController } from './allocations.controller';
+import { AllocationsService } from './allocations.service';
+import { InvoicesController } from './invoices.controller';
+import { InvoicesService } from './invoices.service';
+import { BillsController } from './bills.controller';
+import { BillsService } from './bills.service';
+import { PeriodsController } from './periods.controller';
+import { PeriodsService } from './periods.service';
+import { HsnCodesController, UqcController } from './tax-masters.controller';
+import { HsnCodesService, UqcService } from './tax-masters.service';
+import { YearCloseController } from './year-close.controller';
+import { YearCloseService } from './year-close.service';
+import { LockRequestsService } from './lock-requests.service';
+import { PostingService } from './posting.service';
+import { ReportsController } from './reports.controller';
+import { ReportsService } from './reports.service';
+import { SettingsController } from './settings.controller';
+import { AccountingSettingsService } from './settings.service';
+import { VouchersController } from './vouchers.controller';
+import { VouchersService } from './vouchers.service';
+import { PartiesController } from './parties.controller';
+import { TaxController } from './tax.controller';
+import { TaxService } from './tax.service';
+import { CostCentreReportsService } from './cost-centre-reports.service';
+import { BankMatchingService } from './bank-matching.service';
+import { BankReconciliationReportService } from './bank-reconciliation-report.service';
+import { BankStatementsService } from './bank-statements.service';
+import { ReconciliationsController } from './reconciliations.controller';
+import { LedgerVerifyService } from './ledger-verify.service';
+import { CashFlowService } from './cash-flow.service';
+import { BranchReportsService } from './branch-reports.service';
+import { AccountingCsvController } from './accounting-csv.controller';
+import { AccountingCsvService } from './accounting-csv.service';
+import { ACCOUNTING_CSV_QUEUE } from './jobs/accounting-csv.types';
+import { PartiesService } from './parties.service';
+import { PartyCreditService } from './party-credit.service';
+import { PartyOpeningService } from './party-opening.service';
+import { PartyDetailsService } from './party-details.service';
+import { TaxCodesController } from './tax-codes.controller';
+import { TaxCodesService } from './tax-codes.service';
+import { CostCentresController } from './cost-centres.controller';
+import { CostCentresService } from './cost-centres.service';
+import { BankAccountsController } from './bank-accounts.controller';
+import { BankAccountsService } from './bank-accounts.service';
+
+@Module({
+  // Accounting reaches CRM only through its public surface (CrmService) to link a converted lead's account.
+  // The CSV consumer (jobs/accounting-csv.processor.ts) is registered by WorkerModule; the API only enqueues.
+  imports: [
+    CrmModule,
+    BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
+  ],
+  controllers: [
+    BankAccountsController,
+    ReconciliationsController,
+    CostCentresController,
+    AccountingCsvController,
+    TaxController,
+    TaxCodesController,
+    PartiesController,
+    ChartController,
+    GroupsController,
+    LedgersController,
+    VoucherTypesController,
+    SeriesController,
+    SettingsController,
+    PeriodsController,
+    BillsController,
+    AllocationsController,
+    InvoicesController,
+    ReportsController,
+    VouchersController,
+    YearCloseController,
+    HsnCodesController,
+    UqcController,
+  ],
+  providers: [
+    BankAccountsService,
+    CostCentresService,
+    CrmLeadConvertedHandler,
+    TaxService,
+    TaxCodesService,
+    PartiesService,
+    PartyDetailsService,
+    PartyCreditService,
+    PartyOpeningService,
+    AccountingCsvService,
+    BranchReportsService,
+    CostCentreReportsService,
+    CashFlowService,
+    LedgerVerifyService,
+    BankStatementsService,
+    BankMatchingService,
+    BankReconciliationReportService,
+    SeriesService,
+    VoucherTypesService,
+    AuditLogService,
+    PostingService,
+    PeriodsService,
+    YearCloseService,
+    HsnCodesService,
+    UqcService,
+    LockRequestsService,
+    BillsService,
+    AllocationsService,
+    InvoicesService,
+    AgeingService,
+    ReportsService,
+    AccountingSettingsService,
+    VouchersService,
+    AccountingService,
+    ChartService,
+    GroupsService,
+    LedgersService,
+    // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
+  ],
+  // Other modules access this module's data through AccountingService —
+  // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
+  exports: [
+    AccountingService,
+    AccountingSettingsService,
+    PostingService,
+    PartiesService,
+    CostCentresService,
+    HsnCodesService,
+    UqcService,
+    LedgerVerifyService,
+    BankStatementsService,
+    InvoicesService,
+    TaxService,
+  ],
+})
+export class AccountingModule {}

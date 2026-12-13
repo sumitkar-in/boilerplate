@@ -147,6 +147,20 @@ pnpm dev:web
 pnpm dev:mobile   # optional
 ```
 
+### Storybook (`@boilerplate/ui-common` Component Catalog)
+
+Storybook previews all shared UI components (`packages/ui-common`) without needing the API or database running:
+
+```bash
+# Start Storybook dev server (http://localhost:6006)
+pnpm storybook
+
+# Or build the static Storybook bundle (outputs to apps/web/storybook-static)
+pnpm --filter web build-storybook
+```
+
+Stories live in `apps/web/src/stories/*.stories.tsx` and import components from `@boilerplate/ui-common`.
+
 ---
 
 ## 🛡️ Pre-commit Hooks

@@ -12,6 +12,9 @@ import { createSpace, listSpaces, createPage, listPages, updatePage } from './sc
 import { listNotifications } from './scenarios/notification.js';
 import { createCustomField, listCustomFields, updateCustomField, createEmployee, listEmployees, updateEmployee } from './scenarios/employee.js';
 // generated scenario imports are appended below this line — see scripts/generators/generate-k6-scenario.js
+import { crmFlow } from './scenarios/crm.js';
+import { accountingChartFlow, accountingNumberingFlow, accountingPostingFlow, accountingTaxFlow } from './scenarios/accounting.js';
+import { inventoryFlow } from './scenarios/inventory.js';
 import { createVisitor, listVisitors, updateVisitor, deleteVisitor } from './scenarios/visitor.js';
 
 export const options = {
@@ -153,6 +156,13 @@ export default function (data) {
     listNotifications(tenantToken, tenantId);
 
     // generated module scenario calls are inserted below this line — see scripts/generators/generate-k6-scenario.js
+    // CRM and Accounting lifecycles
+    crmFlow(tenantToken, tenantId, 1);
+    accountingChartFlow(tenantToken, tenantId, 1);
+    accountingNumberingFlow(tenantToken, tenantId, 1);
+    accountingPostingFlow(tenantToken, tenantId, 1);
+    accountingTaxFlow(tenantToken, tenantId);
+    inventoryFlow(tenantToken, tenantId, 1);
     // Visitors
     const visitorRes = createVisitor(tenantToken, tenantId, 1);
     if (visitorRes && visitorRes.id) {

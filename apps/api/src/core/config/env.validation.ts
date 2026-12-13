@@ -37,6 +37,16 @@ export class EnvSchema {
   @IsOptional()
   REDIS_URL = 'redis://localhost:6379';
 
+  /** When the accounting books verifier runs (cron, server time). */
+  @IsString()
+  @IsOptional()
+  ACCOUNTING_VERIFY_CRON = '0 2 * * *';
+
+  /** When the inventory stock verifier runs (cron, server time). */
+  @IsString()
+  @IsOptional()
+  INVENTORY_VERIFY_CRON = '0 3 * * *';
+
   // A missing secret falls back to a dev-only value with a logged warning;
   // in production that fallback would silently sign every session, so the
   // process refuses to start instead.

@@ -1,0 +1,87 @@
+import { Body, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { AllocationsService } from './allocations.service';
+import {
+  AllocateDto,
+  AutoAllocateDto,
+  ReverseAllocationDto,
+} from './dto/allocation.dto';
+import { SettlementsQueryDto } from './dto/bills-query.dto';
+
+/**
+ * Matching receipts and payments against bills. Reading is open to anyone who can read bills; changing
+ * allocations needs `accounting:bills:update` (admins by default).
+ */
+@TenantModuleController('accounting', 'accounting')
+export class AllocationsController {
+  constructor(private readonly allocations: AllocationsService) {}
+
+  @Get('settlements')
+  @Permissions('accounting:bills:read')
+  @ApiOkResponse({
+    description:
+      'Receipts and payments on party ledgers with the unapplied amount of each, paged on the server.',
+  })
+  settlements(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: SettlementsQueryDto,
+  ) {
+    return this.allocations.settlements(tenant, q);
+  }
+
+  @Get('bills/:id/allocations')
+  @Permissions('accounting:bills:read')
+  @ApiOkResponse({
+    description:
+      'The allocations of a bill, each with whether it was undone (reversedAt) and whether Undo is offered.',
+  })
+  forBill(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.allocations.forBill(tenant, id);
+  }
+
+  @Post('bills/:id/allocate')
+  @Permissions('accounting:bills:update')
+  @ApiCreatedResponse({
+    description: 'Allocates part or all of a settlement line to this bill.',
+  })
+  allocate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AllocateDto,
+  ) {
+    return this.allocations.allocate(tenant, id, dto);
+  }
+
+  @Post('settlements/auto-allocate')
+  @Permissions('accounting:bills:update')
+  @ApiCreatedResponse({
+    description:
+      "Fills the party's oldest open bills (by due date) from the unapplied amount of a settlement line.",
+  })
+  autoAllocate(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: AutoAllocateDto,
+  ) {
+    return this.allocations.autoAllocate(tenant, dto);
+  }
+
+  @Post('allocations/:id/reverse')
+  @Permissions('accounting:bills:update')
+  @ApiCreatedResponse({
+    description: 'Undoes an allocation with a mirror row.',
+  })
+  reverse(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReverseAllocationDto,
+  ) {
+    return this.allocations.reverse(tenant, id, dto);
+  }
+}

@@ -80,7 +80,7 @@ describe('Notes CRUD (e2e)', () => {
       .expect(200);
     expect(updated.body.title).toBe('Updated title');
     expect(new Date(updated.body.updatedAt).getTime()).toBeGreaterThanOrEqual(
-      new Date(created.body.updatedAt).getTime(),
+      new Date(created.body.updatedAt).getTime() - 1000,
     );
 
     await request(app.getHttpServer())

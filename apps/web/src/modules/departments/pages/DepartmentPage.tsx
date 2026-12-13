@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Building2, Edit2, Plus, Trash2 } from 'lucide-react';
+import { Building2, Plus } from 'lucide-react';
 import {
   AdvancedDataTable,
   Button,
   ConfirmDialog,
   EmptyState,
+  RowActions,
   useServerTable,
   useToast,
   type AdvancedTableColumn,
 } from '@boilerplate/ui-common';
-import { ViewToolbar } from '../../../core/components/ViewToolbar';
 import {
   createDepartment,
   deleteDepartment,
@@ -77,14 +77,15 @@ export function DepartmentPage() {
         width: '106px',
         isAction: true,
         render: (row) => (
-          <div className="ui-actions">
-            <Button variant="ghost" size="sm" onClick={() => { setEditing(row); setIsFormOpen(true); }} title={t('departments.edit')}>
-              <Edit2 size={14} />
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setPendingDelete(row)} title={t('departments.delete')}>
-              <Trash2 size={14} />
-            </Button>
-          </div>
+          <RowActions
+            editLabel={t('departments.edit')}
+            deleteLabel={t('departments.delete')}
+            onEdit={() => {
+              setEditing(row);
+              setIsFormOpen(true);
+            }}
+            onDelete={() => setPendingDelete(row)}
+          />
         ),
       },
     ],
@@ -125,13 +126,6 @@ export function DepartmentPage() {
 
   return (
     <section className="boilerplate-view-container" aria-label={t('departments.title')}>
-      <ViewToolbar
-        viewName={t('departments.allDepartments')}
-        count={total}
-        primaryActionLabel={t('departments.createDepartment')}
-        onPrimaryAction={() => { setEditing(null); setIsFormOpen(true); }}
-      />
-
       <div className="ui-page-body">
         {hasNoDataAtAll ? (
           <EmptyState
@@ -154,6 +148,19 @@ export function DepartmentPage() {
             isLoading={rows === null}
             emptyMessage={t('departments.emptyFiltered')}
             searchPlaceholder={t('departments.searchPlaceholder')}
+            toolbarActions={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setEditing(null);
+                  setIsFormOpen(true);
+                }}
+              >
+                <Plus size={14} aria-hidden="true" />
+                {t('departments.createDepartment')}
+              </Button>
+            }
             searchValue={table.search}
             onSearchChange={table.setSearch}
             columnFilters={table.columnFilters}

@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Columns3, FileDown, FileUp, MoreHorizontal } from 'lucide-react';
-import { useToast } from '@boilerplate/ui-common';
+import { Columns3 } from 'lucide-react';
+import { Button, CsvActionButtons, useToast } from '@boilerplate/ui-common';
 import {
   downloadEmployeeExport,
   startEmployeeExport,
@@ -22,13 +22,16 @@ type EmployeeCsvActionsProps = {
  * polled to completion, unlike the table's built-in "Export CSV" which
  * only covers the currently loaded page.
  */
-export function EmployeeCsvActions({ search, departmentId, onImported, onColumnsClick }: EmployeeCsvActionsProps) {
+export function EmployeeCsvActions({
+  search,
+  departmentId,
+  onImported,
+  onColumnsClick,
+}: EmployeeCsvActionsProps) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
 
   async function handleExport() {
     setIsExporting(true);
@@ -72,73 +75,22 @@ export function EmployeeCsvActions({ search, departmentId, onImported, onColumns
       showToast(err instanceof Error ? err.message : t('employees.importFailed'), 'error');
     } finally {
       setIsImporting(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }
 
   return (
-    <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv,text/csv"
-        style={{ display: 'none' }}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) void handleImportFile(file);
-        }}
+    <div className="flex items-center gap-2">
+      <CsvActionButtons
+        busy={isExporting || isImporting}
+        importLabel={isImporting ? t('employees.importing') : t('employees.importCsv')}
+        exportLabel={isExporting ? t('employees.exporting') : t('employees.exportAll')}
+        onImportFile={(file) => void handleImportFile(file)}
+        onExport={() => void handleExport()}
       />
-      <div className="employee-table-actions">
-        <button
-          type="button"
-          className="employee-table-actions__trigger"
-          onClick={() => setIsOpen((current) => !current)}
-          aria-haspopup="menu"
-          aria-expanded={isOpen}
-          aria-label="More employee table actions"
-        >
-          <MoreHorizontal size={18} />
-        </button>
-        {isOpen && (
-          <div className="employee-table-actions__menu" role="menu">
-            <button
-              type="button"
-              role="menuitem"
-              disabled={isImporting}
-              onClick={() => {
-                setIsOpen(false);
-                fileInputRef.current?.click();
-              }}
-            >
-              <FileUp size={14} />
-              {isImporting ? t('employees.importing') : t('employees.importCsv')}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              disabled={isExporting}
-              onClick={() => {
-                setIsOpen(false);
-                void handleExport();
-              }}
-            >
-              <FileDown size={14} />
-              {isExporting ? t('employees.exporting') : t('employees.exportAll')}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setIsOpen(false);
-                onColumnsClick();
-              }}
-            >
-              <Columns3 size={14} />
-              {t('employees.columnsButton')}
-            </button>
-          </div>
-        )}
-      </div>
-    </>
+      <Button size="sm" variant="outline" onClick={onColumnsClick}>
+        <Columns3 size={14} aria-hidden="true" />
+        {t('employees.columnsButton')}
+      </Button>
+    </div>
   );
 }

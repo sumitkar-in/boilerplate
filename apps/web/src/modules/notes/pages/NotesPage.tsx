@@ -18,12 +18,13 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  FilterButton,
   Input,
   Modal,
+  SearchBar,
   Textarea,
   useToast,
 } from '@boilerplate/ui-common';
-import { FilterButton } from '../components/FilterButton';
 import { NoteComposer } from '../components/NoteComposer';
 import { NoteSection } from '../components/NoteSection';
 import type { NoteFilter, NotePatch, ViewMode } from '../components/types';
@@ -232,14 +233,11 @@ export function NotesPage() {
       />
 
       <div className="notes-keep-controls">
-        <label className="notes-search">
-          <Search size={17} />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('notes.searchPlaceholder')}
-          />
-        </label>
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder={t('notes.searchPlaceholder')}
+        />
         <div className="notes-filter-tabs" role="tablist" aria-label={t('notes.filterLabel')}>
           <FilterButton active={filter === 'active'} onClick={() => setFilter('active')} label={t('notes.active')} count={counts.active} />
           <FilterButton active={filter === 'archived'} onClick={() => setFilter('archived')} label={t('notes.archived')} count={counts.archived} />

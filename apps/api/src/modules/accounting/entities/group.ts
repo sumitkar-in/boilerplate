@@ -1,0 +1,19 @@
+import type { CashFlowClass } from '@boilerplate/contracts';
+import { pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+
+export const acGroup = pgTable('ac_groups', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: varchar('name', { length: 255 }).notNull(),
+  nature: varchar('nature', { length: 16 }).notNull(),
+  parentId: uuid('parent_id'),
+  templateCode: varchar('template_code', { length: 64 }),
+  cashFlowClass: varchar('cash_flow_class', {
+    length: 16,
+  }).$type<CashFlowClass>(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

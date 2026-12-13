@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { AdvancedDataTable, type AdvancedTableColumn, Button, Modal, useServerTable } from '@boilerplate/ui-common';
-import { ViewToolbar } from '../components/ViewToolbar';
 import {
   apiCreateTenant,
   apiDeleteTenant,
@@ -175,15 +175,9 @@ export function AdminTenantsPage() {
 
   return (
     <section className="boilerplate-view-container" aria-label={t('adminTenants.title')}>
-      <ViewToolbar
-        viewName={t('adminTenants.title')}
-        count={total}
-        primaryActionLabel={t('adminTenants.createBtn')}
-        onPrimaryAction={() => setIsCreateModalOpen(true)}
-      />
       {error && <p className="error-text" style={{ padding: '0 24px' }}>{error}</p>}
 
-      <div className="ui-page-body" style={{ marginTop: '20px' }}>
+      <div className="ui-page-body">
         <AdvancedDataTable<AdminTenantRow>
           data={tenants ?? []}
           columns={columns}
@@ -203,16 +197,22 @@ export function AdminTenantsPage() {
             onPageSizeChange: table.setPageSize,
           }}
           toolbarActions={
-            <select
-              className="toolbar-select"
-              value={statusFilter}
-              aria-label="Status"
-              onChange={(event) => changeStatusFilter(event.target.value as '' | 'active' | 'suspended')}
-            >
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-            </select>
+            <>
+              <select
+                className="toolbar-select"
+                value={statusFilter}
+                aria-label="Status"
+                onChange={(event) => changeStatusFilter(event.target.value as '' | 'active' | 'suspended')}
+              >
+                <option value="">All statuses</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+              </select>
+              <Button variant="primary" size="sm" onClick={() => setIsCreateModalOpen(true)}>
+                <Plus size={14} aria-hidden="true" />
+                {t('adminTenants.createBtn')}
+              </Button>
+            </>
           }
         />
       </div>

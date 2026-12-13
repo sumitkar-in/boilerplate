@@ -1,3 +1,8 @@
+---
+name: migrations
+description: Create and run core and module-owned tenant schema migrations with Drizzle and the repo migration scripts.
+---
+
 # Skill: Module-Owned Migrations
 
 ## What

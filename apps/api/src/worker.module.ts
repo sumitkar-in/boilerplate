@@ -3,10 +3,34 @@ import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
 import { configLoaders, validateEnv } from './core/config';
 import { DatabaseModule } from './core/database/database.module';
+import { EventsModule } from './core/events/events.module';
+import { EventsRelayModule } from './core/events/events-relay.module';
+import { PdfModule } from './core/pdf';
+import { NumberingModule } from './core/numbering/numbering.module';
 import { FeatureFlagsModule } from './core/feature-flags/feature-flags.module';
 import { LoggingModule } from './core/logging/logging.module';
 import { RedisModule } from './core/redis/redis.module';
+import { AuditExportProcessor } from './core/audit/audit-export.processor';
+import { AUDIT_EXPORT_QUEUE } from './core/audit/audit-export.types';
+import { AuditLogService } from './core/common/audit-log.service';
 import { StorageModule } from './core/storage/storage.module';
+import { OrgModule } from './core/org';
+import { AccountingModule } from './modules/accounting';
+import { LedgerVerifyCron } from './modules/accounting/cron/ledger-verify.cron';
+import { LedgerVerifyCronProcessor } from './modules/accounting/cron/ledger-verify-cron.processor';
+import { LEDGER_VERIFY_QUEUE } from './modules/accounting/cron/ledger-verify.types';
+import { TenantSweepService } from './core/scheduling/tenant-sweep.service';
+import { AccountingCsvProcessor } from './modules/accounting/jobs/accounting-csv.processor';
+import { ACCOUNTING_CSV_QUEUE } from './modules/accounting/jobs/accounting-csv.types';
+import { CrmModule } from './modules/crm/crm.module';
+import { CrmCsvProcessor } from './modules/crm/jobs/crm-csv.processor';
+import { CRM_CSV_QUEUE } from './modules/crm/jobs/crm-csv.types';
+import { InventoryModule } from './modules/inventory';
+import { StockVerifyCron } from './modules/inventory/cron/stock-verify.cron';
+import { StockVerifyCronProcessor } from './modules/inventory/cron/stock-verify-cron.processor';
+import { STOCK_VERIFY_QUEUE } from './modules/inventory/cron/stock-verify.types';
+import { InventoryCsvProcessor } from './modules/inventory/jobs/inventory-csv.processor';
+import { INVENTORY_CSV_QUEUE } from './modules/inventory/jobs/inventory-csv.types';
 import { DepartmentsModule } from './modules/departments/departments.module';
 import { EmployeesModule } from './modules/employees/employees.module';
 import { EmployeeCsvProcessor } from './modules/employees/jobs/employee-csv.processor';
@@ -37,19 +61,43 @@ import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.
     FeatureFlagsModule,
     LoggingModule,
     DatabaseModule,
+    EventsModule,
+    EventsRelayModule,
+    NumberingModule,
+    PdfModule,
     RedisModule,
     StorageModule,
     DepartmentsModule,
     EmployeesModule,
+    OrgModule,
+    CrmModule,
+    AccountingModule,
+    InventoryModule,
     NotificationsModule,
     BullModule.registerQueue({ name: EMPLOYEE_CSV_QUEUE }),
+    BullModule.registerQueue({ name: CRM_CSV_QUEUE }),
+    BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
+    BullModule.registerQueue({ name: INVENTORY_CSV_QUEUE }),
+    BullModule.registerQueue({ name: STOCK_VERIFY_QUEUE }),
+    BullModule.registerQueue({ name: AUDIT_EXPORT_QUEUE }),
     BullModule.registerQueue({ name: NOTES_SWEEP_QUEUE }),
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
+    BullModule.registerQueue({ name: LEDGER_VERIFY_QUEUE }),
   ],
   providers: [
     EmployeeCsvProcessor,
+    CrmCsvProcessor,
+    AccountingCsvProcessor,
+    AuditExportProcessor,
+    AuditLogService,
     NotesSweepProcessor,
     NotificationsProcessor,
+    TenantSweepService,
+    LedgerVerifyCron,
+    LedgerVerifyCronProcessor,
+    InventoryCsvProcessor,
+    StockVerifyCron,
+    StockVerifyCronProcessor,
   ],
 })
 export class WorkerModule {}

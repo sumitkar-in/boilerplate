@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Columns3,
-  FolderKanban,
-  List,
+  Filter,
   Plus,
   Settings2,
 } from 'lucide-react';
 import {
   Button,
   ConfirmDialog,
-  SearchableSelect,
+  EmptyState,
+  PageHeader,
+  ProjectKanbanBoard,
+  ProjectSidebarList,
+  Tabs,
   useToast,
 } from '@boilerplate/ui-common';
 import { listEmployees, type Employee } from '../../employees/api';
 import { ProjectSettingsModal } from '../components/ProjectSettingsModal';
 import { SprintPage } from '../components/SprintPage';
 import { SprintGroupedTaskList } from '../components/SprintGroupedTaskList';
-import { TaskBoard } from '../components/TaskBoard';
 import { TaskFilters } from '../components/TaskFilters';
 import { TaskModal } from '../components/TaskModal';
+import { toProjectKanbanColumns } from '../components/toProjectKanban';
 import { emptySprintForm, sprintToForm, type SprintForm } from '../components/sprintForm';
 import { EMPTY_TASK } from '../components/taskOptions';
 import {
@@ -60,6 +62,8 @@ export function TasksPage() {
   const [customFields, setCustomFields] = useState<TaskCustomField[]>([]);
   const [sprints, setSprints] = useState<TaskSprint[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>('kanban');
+  const [showFilters, setShowFilters] = useState(false);
+  const [starredIds, setStarredIds] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<TaskStatus | ''>('');
   const [type, setType] = useState<TaskType | ''>('');
@@ -307,104 +311,177 @@ export function TasksPage() {
     if (assigneeIds.length === 0) return true;
     return task.assigneeIds.some((id) => assigneeIds.includes(id));
   });
+  const taskById = useMemo(
+    () => new Map(filteredTasks.map((t) => [t.id, t])),
+    [filteredTasks],
+  );
+  const kanbanColumns = useMemo(
+    () => toProjectKanbanColumns(filteredTasks, employeeById),
+    [employeeById, filteredTasks],
+  );
+  const sidebarProjects = useMemo(
+    () => projects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      starred: Boolean(starredIds[p.id]),
+    })),
+    [projects, starredIds],
+  );
+  const hasActiveFilters = Boolean(search || status || type || priority || assigneeIds.length > 0);
 
   return (
-    <section className="tasks-page" aria-label="Tasks">
-      <div className="tasks-header">
-        <div>
-          <p className="tasks-eyebrow">Project</p>
-          <h1>{selectedProject?.name ?? 'Task management'}</h1>
-          <span>{selectedProject ? `${selectedProject.code} project · ` : ''}{total} issues across kanban and list views</span>
-        </div>
-        <div className="tasks-header__actions">
-          <label className="tasks-project-select">
-            <FolderKanban size={15} />
-            <SearchableSelect
-              value={selectedProjectId}
-              placeholder="Select project"
-              options={[
-                { value: '', label: 'Select project' },
-                ...projects.map((project) => ({
-                  value: project.id,
-                  label: `${project.name} (${project.code})`,
-                })),
-              ]}
-              onValueChange={(value) => {
-                setSelectedProjectId(value);
-                setSprintForm(emptySprintForm(value));
+    <section className="flex flex-col gap-4" aria-label="Tasks">
+      <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] min-h-[calc(100vh-140px)] rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+        <ProjectSidebarList
+          title="Projects"
+          projects={sidebarProjects}
+          selectedId={selectedProjectId}
+          onSelect={(id) => {
+            setSelectedProjectId(id);
+            setSprintForm(emptySprintForm(id));
+          }}
+          onCreateProject={() => {
+            setProjectForm({ id: '', name: '', code: '', description: '' });
+            setIsProjectSettingsOpen(true);
+          }}
+          onToggleStar={(id) =>
+            setStarredIds((prev) => ({ ...prev, [id]: !prev[id] }))
+          }
+        />
+
+        <div className="flex flex-col gap-3 p-4 min-w-0">
+          <PageHeader
+            title={selectedProject?.name ?? 'Task management'}
+            subtitle={
+              selectedProject
+                ? `${selectedProject.code} · ${total} tasks`
+                : `${total} tasks`
+            }
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant={showFilters || hasActiveFilters ? 'secondary' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowFilters((v) => !v)}
+                >
+                  <Filter size={14} aria-hidden="true" />
+                  Filter{hasActiveFilters ? ' •' : ''}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (selectedProject) {
+                      setProjectForm({
+                        id: selectedProject.id,
+                        name: selectedProject.name,
+                        code: selectedProject.code,
+                        description: selectedProject.description,
+                      });
+                    }
+                    setIsProjectSettingsOpen(true);
+                  }}
+                >
+                  <Settings2 size={14} aria-hidden="true" />
+                  Settings
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => openCreate()}>
+                  <Plus size={14} aria-hidden="true" />
+                  New task
+                </Button>
+              </div>
+            }
+          />
+
+          <Tabs
+            items={[
+              { id: 'kanban', label: 'Board' },
+              { id: 'list', label: 'List', badge: total },
+              { id: 'sprints', label: 'Sprints', badge: projectSprints.length },
+            ]}
+            activeId={viewMode}
+            onChange={(id) => setViewMode(id as ViewMode)}
+          />
+
+          {(showFilters || hasActiveFilters) && (
+            <TaskFilters
+              search={search}
+              status={status}
+              type={type}
+              priority={priority}
+              assigneeIds={assigneeIds}
+              employees={employees}
+              onSearch={setSearch}
+              onStatus={setStatus}
+              onType={setType}
+              onPriority={setPriority}
+              onAssignees={setAssigneeIds}
+              onClear={() => {
+                setSearch('');
+                setStatus('');
+                setType('');
+                setPriority('');
+                setAssigneeIds([]);
               }}
             />
-          </label>
-          <Button variant="ghost" onClick={() => setIsProjectSettingsOpen(true)}>
-            <Settings2 size={16} /> Projects
-          </Button>
-          <button className="tasks-view-toggle" aria-pressed={viewMode === 'kanban'} onClick={() => setViewMode('kanban')}>
-            <Columns3 size={16} /> Board
-          </button>
-          <button className="tasks-view-toggle" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}>
-            <List size={16} /> List
-          </button>
-          <button className="tasks-view-toggle" aria-pressed={viewMode === 'sprints'} onClick={() => setViewMode('sprints')}>
-            <FolderKanban size={16} /> Sprints
-          </button>
-          <Button variant="primary" onClick={() => openCreate()}>
-            <Plus size={16} /> Create
-          </Button>
+          )}
+
+          {!selectedProject ? (
+            <EmptyState
+              title="No project selected"
+              description="Create a project from the sidebar to start organizing tasks."
+              action={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setProjectForm({ id: '', name: '', code: '', description: '' });
+                    setIsProjectSettingsOpen(true);
+                  }}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  New project
+                </Button>
+              }
+            />
+          ) : viewMode === 'sprints' ? (
+            <SprintPage
+              projects={projects}
+              selectedProjectId={selectedProjectId}
+              sprints={sprints}
+              form={sprintForm}
+              onForm={setSprintForm}
+              onSave={() => void saveSprint()}
+              onEdit={(sprint) => setSprintForm(sprintToForm(sprint))}
+              onDelete={setPendingSprintDelete}
+              onBack={() => setViewMode('kanban')}
+            />
+          ) : viewMode === 'kanban' ? (
+            <ProjectKanbanBoard
+              columns={kanbanColumns}
+              onCardClick={(card) => {
+                const match = taskById.get(card.id);
+                if (match) navigate(`/task/${match.taskKey}`);
+              }}
+              onAddCard={(colId) => openCreate(colId as TaskStatus)}
+              onMoveTask={(taskId, toStatus) => {
+                const match = taskById.get(taskId);
+                if (match && match.status !== toStatus) {
+                  void quickUpdate(match, { status: toStatus as TaskStatus });
+                }
+              }}
+            />
+          ) : (
+            <SprintGroupedTaskList
+              tasks={filteredTasks}
+              sprints={projectSprints}
+              employeeById={employeeById}
+              onOpen={(task) => navigate(`/task/${task.taskKey}`)}
+              onMove={(task, patch) => void quickUpdate(task, patch)}
+            />
+          )}
         </div>
       </div>
-
-      <TaskFilters
-        search={search}
-        status={status}
-        type={type}
-        priority={priority}
-        assigneeIds={assigneeIds}
-        employees={employees}
-        onSearch={setSearch}
-        onStatus={setStatus}
-        onType={setType}
-        onPriority={setPriority}
-        onAssignees={setAssigneeIds}
-        onClear={() => {
-          setSearch('');
-          setStatus('');
-          setType('');
-          setPriority('');
-          setAssigneeIds([]);
-        }}
-      />
-
-      {viewMode === 'sprints' ? (
-        <SprintPage
-          projects={projects}
-          selectedProjectId={selectedProjectId}
-          sprints={sprints}
-          form={sprintForm}
-          onForm={setSprintForm}
-          onSave={() => void saveSprint()}
-          onEdit={(sprint) => setSprintForm(sprintToForm(sprint))}
-          onDelete={setPendingSprintDelete}
-          onBack={() => setViewMode('kanban')}
-        />
-      ) : viewMode === 'kanban' ? (
-        <TaskBoard
-          tasks={filteredTasks}
-          employeeById={employeeById}
-          onCreate={openCreate}
-          onOpen={(task) => navigate(`/task/${task.taskKey}`)}
-          onMove={(task, patch) => void quickUpdate(task, patch)}
-        />
-      ) : (
-        <div className="boilerplate-view-container tasks-list-panel">
-          <SprintGroupedTaskList
-            tasks={filteredTasks}
-            sprints={projectSprints}
-            employeeById={employeeById}
-            onOpen={(task) => navigate(`/task/${task.taskKey}`)}
-            onMove={(task, patch) => void quickUpdate(task, patch)}
-          />
-        </div>
-      )}
 
       <TaskModal
         isOpen={isTaskModalOpen}

@@ -1,0 +1,905 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
+import { and, asc, desc, eq, lte, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { CURRENCY_EXPONENTS } from '@boilerplate/contracts';
+import { AuditLogService } from '../../core/common/audit-log.service';
+import { assertFound } from '../../core/common/crud/crud.helpers';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import type { CurrencyCode, RoundingMode } from '../../core/money';
+import {
+  calculateTax,
+  TaxRuleError,
+  type TaxComponentRate,
+} from './domain/tax';
+import type {
+  CreateTaxRateDto,
+  RetireTaxRateDto,
+  PartyTaxProfileDto,
+  TaxCreditRulesDto,
+  TaxLedgerMapDto,
+  TaxPreviewDto,
+  TaxSettingsDto,
+} from './dto/tax.dto';
+import { acTaxCode } from './entities/tax-code';
+import { BranchesService, type BranchRegistration } from '../../core/org';
+import { regionProblem, taxIdProblem } from './domain/jurisdiction';
+import {
+  JURISDICTION_PACKS,
+  jurisdictionPack,
+} from './rules/presets/jurisdictions';
+import {
+  acPartyTaxProfile,
+  acTaxCreditRule,
+  acTaxLedgerMap,
+  acTaxLine,
+  acTaxRate,
+  acTaxSettings,
+} from './entities/tax';
+import {
+  assertDisjoint,
+  creditFor,
+  ledgerFor,
+  NATURE_FOR_TREATMENT,
+  TaxPolicyError,
+} from './domain/tax-policy';
+import { acParty } from './entities/party';
+import { acGroup } from './entities/group';
+import { acLedger } from './entities/ledger';
+import type { ItemInput } from './domain/invoice';
+import type { TaxLineDraft } from './domain/voucher';
+import {
+  planDocumentTax,
+  totalsByComponent,
+  type CreditTreatment,
+  type DocumentTaxPlan,
+  type PlanItem,
+  type TaxTreatment,
+} from './domain/tax-plan';
+import { acSettings } from './entities/voucher';
+import {
+  TAX_PRESETS,
+  TAX_PRESET_KEY,
+  type TaxPresetData,
+} from './rules/presets/gst-sample';
+
+type Scope = 'always' | 'within' | 'between';
+
+/** The tenant's rounding mode, or the preset's when the tenant has not chosen one: the default lives there. */
+function roundingModeOf(tenantMode?: string | null): RoundingMode {
+  const preset = TAX_PRESETS.versions<TaxPresetData>(TAX_PRESET_KEY)[0];
+  return (
+    (tenantMode as RoundingMode | null | undefined) ?? preset.data.rounding.mode
+  );
+}
+
+/** Tax rates in force on a date: for each component of a code, the latest row that started on or before it. */
+export async function ratesInForce(
+  db: NodePgDatabase,
+  taxCodeId: string,
+  asOf: string,
+) {
+  return db
+    .selectDistinctOn([acTaxRate.component], {
+      id: acTaxRate.id,
+      component: acTaxRate.component,
+      label: acTaxRate.label,
+      scope: acTaxRate.scope,
+      rateBp: acTaxRate.rateBp,
+      effectiveFrom: acTaxRate.effectiveFrom,
+      verified: acTaxRate.verified,
+      retired: acTaxRate.retired,
+    })
+    .from(acTaxRate)
+    .where(
+      and(
+        eq(acTaxRate.taxCodeId, taxCodeId),
+        lte(acTaxRate.effectiveFrom, asOf),
+      ),
+    )
+    .orderBy(acTaxRate.component, desc(acTaxRate.effectiveFrom))
+    .then((rows) => rows.filter((r) => !r.retired));
+}
+
+const sameJurisdiction = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+@Injectable()
+export class TaxService implements OnModuleInit {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly audit: AuditLogService,
+    private readonly branches: BranchesService,
+  ) {}
+
+  onModuleInit() {
+    this.branches.addRegistrationCheck((db, r) =>
+      this.assertRegistration(db, r),
+    );
+  }
+
+  /** A branch's registration must fit the country in the tax settings. No accounting tables or country = no check. */
+  private async assertRegistration(db: NodePgDatabase, r: BranchRegistration) {
+    const found = await db.execute(
+      sql`SELECT to_regclass('ac_tax_settings') IS NOT NULL AS found`,
+    );
+    if (!found.rows[0]?.found) return;
+    const [s] = await db.select().from(acTaxSettings);
+    const pack = s?.country ? jurisdictionPack(s.country)?.data : undefined;
+    const problem =
+      (r.jurisdictionCode && regionProblem(pack, r.jurisdictionCode)) ||
+      (r.taxRegistrationRef &&
+        taxIdProblem(pack, r.jurisdictionCode, r.taxRegistrationRef));
+    if (problem) throw new BadRequestException(problem);
+  }
+
+  // ---- rates (insert-only) ----------------------------------------------------------------------------
+
+  async listRates(tenant: TenantContext, taxCodeId?: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(acTaxRate)
+        .where(taxCodeId ? eq(acTaxRate.taxCodeId, taxCodeId) : undefined)
+        .orderBy(asc(acTaxRate.component), desc(acTaxRate.effectiveFrom))
+        .limit(500),
+    );
+  }
+
+  async createRate(tenant: TenantContext, dto: CreateTaxRateDto) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [code] = await db
+        .select()
+        .from(acTaxCode)
+        .where(eq(acTaxCode.id, dto.taxCodeId));
+      assertFound(code, 'Tax code');
+      // A duplicate (code, component, date) is the unique constraint's 409.
+      return db
+        .insert(acTaxRate)
+        .values({
+          taxCodeId: dto.taxCodeId,
+          component: dto.component,
+          label: dto.label,
+          scope: dto.scope,
+          rateBp: dto.rateBp,
+          effectiveFrom: dto.effectiveFrom,
+          verified: dto.verified ?? false,
+          source: dto.source ?? null,
+          createdBy: tenant.userId ?? null,
+        })
+        .returning();
+    });
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.tax-rate.create',
+      metadata: {
+        taxCodeId: dto.taxCodeId,
+        component: dto.component,
+        rateBp: dto.rateBp,
+        effectiveFrom: dto.effectiveFrom,
+      },
+    });
+    return row;
+  }
+
+  /** Ends a component's rate from a date: a retired row, so history stays and older documents keep their rate. */
+  async retireRate(tenant: TenantContext, dto: RetireTaxRateDto) {
+    const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [code] = await db
+        .select()
+        .from(acTaxCode)
+        .where(eq(acTaxCode.id, dto.taxCodeId));
+      assertFound(code, 'Tax code');
+      const current = (
+        await ratesInForce(db, dto.taxCodeId, dto.effectiveFrom)
+      ).find((r) => r.component === dto.component);
+      if (!current)
+        throw new ConflictException(
+          `${dto.component} has no rate in force on ${dto.effectiveFrom}, so there is nothing to retire`,
+        );
+      const [created] = await db
+        .insert(acTaxRate)
+        .values({
+          taxCodeId: dto.taxCodeId,
+          component: dto.component,
+          label: current.label,
+          scope: current.scope,
+          rateBp: 0,
+          retired: true,
+          effectiveFrom: dto.effectiveFrom,
+          verified: false,
+          source: dto.source ?? null,
+          createdBy: tenant.userId ?? null,
+        })
+        .returning();
+      return created;
+    });
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.tax-rate.retire',
+      metadata: {
+        taxCodeId: dto.taxCodeId,
+        component: dto.component,
+        effectiveFrom: dto.effectiveFrom,
+      },
+    });
+    return row;
+  }
+
+  // ---- settings and party profiles --------------------------------------------------------------------
+
+  /** Refuses a jurisdiction code that is not on the list of the country chosen in the tax settings. No country = no check. */
+  private async assertRegion(db: NodePgDatabase, code: string) {
+    const [s] = await db.select().from(acTaxSettings);
+    const problem = regionProblem(
+      s?.country ? jurisdictionPack(s.country)?.data : undefined,
+      code,
+    );
+    if (problem) throw new BadRequestException(problem);
+  }
+
+  /** The countries that have a jurisdiction list. */
+  countries() {
+    return JURISDICTION_PACKS.map((p) => ({
+      code: p.data.country,
+      name: p.data.countryName,
+      verified: p.verified,
+    }));
+  }
+
+  /** The sub-jurisdictions of one country, for pickers. */
+  jurisdictions(country: string) {
+    const pack = jurisdictionPack(country);
+    if (!pack)
+      throw new NotFoundException(`No jurisdiction list for ${country}`);
+    return { ...pack.data, verified: pack.verified, source: pack.source };
+  }
+
+  async getSettings(tenant: TenantContext) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(acTaxSettings),
+    );
+    // Nothing is defaulted here: a tenant that has not saved settings sees nulls, and the rounding mode
+    // that will apply is reported from the preset, where the default is declared.
+    return {
+      country: row?.country ?? null,
+      jurisdictionCode: row?.jurisdictionCode ?? null,
+      scheme: row?.scheme ?? null,
+      priceInclusiveDefault: row?.priceInclusiveDefault ?? null,
+      roundingMode: row?.roundingMode ?? null,
+      effectiveRoundingMode: roundingModeOf(row?.roundingMode),
+    };
+  }
+
+  async putSettings(tenant: TenantContext, dto: TaxSettingsDto) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [current] = await db.select().from(acTaxSettings);
+      const country = dto.country ?? current?.country ?? undefined;
+      const code = dto.jurisdictionCode ?? current?.jurisdictionCode;
+      if (dto.country && !jurisdictionPack(dto.country)) {
+        throw new BadRequestException(
+          `No jurisdiction list for country ${dto.country}`,
+        );
+      }
+      if (country && code) {
+        const problem = regionProblem(jurisdictionPack(country)?.data, code);
+        if (problem) throw new BadRequestException(problem);
+      }
+      return db
+        .insert(acTaxSettings)
+        .values({
+          id: true,
+          country: dto.country ?? null,
+          jurisdictionCode: dto.jurisdictionCode ?? null,
+          // Left undefined when not given, so the column default applies (declared once, in the table).
+          scheme: dto.scheme,
+          priceInclusiveDefault: dto.priceInclusiveDefault,
+          roundingMode: dto.roundingMode,
+        })
+        .onConflictDoUpdate({
+          target: acTaxSettings.id,
+          set: {
+            ...(dto.country !== undefined && { country: dto.country }),
+            ...(dto.jurisdictionCode !== undefined && {
+              jurisdictionCode: dto.jurisdictionCode,
+            }),
+            ...(dto.scheme !== undefined && { scheme: dto.scheme }),
+            ...(dto.priceInclusiveDefault !== undefined && {
+              priceInclusiveDefault: dto.priceInclusiveDefault,
+            }),
+            ...(dto.roundingMode !== undefined && {
+              roundingMode: dto.roundingMode,
+            }),
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+    });
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.tax-settings.update',
+      metadata: {
+        country: row.country,
+        scheme: row.scheme,
+        jurisdictionCode: row.jurisdictionCode,
+        roundingMode: row.roundingMode,
+      },
+    });
+    return row;
+  }
+
+  async getProfile(tenant: TenantContext, partyId: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [p] = await db
+        .select({ id: acParty.id })
+        .from(acParty)
+        .where(eq(acParty.id, partyId));
+      assertFound(p, 'Party');
+      return db
+        .select()
+        .from(acPartyTaxProfile)
+        .where(eq(acPartyTaxProfile.partyId, partyId));
+    });
+    return row ?? { partyId, jurisdictionCode: null, isConsumer: false };
+  }
+
+  async putProfile(
+    tenant: TenantContext,
+    partyId: string,
+    dto: PartyTaxProfileDto,
+  ) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [p] = await db
+        .select({ id: acParty.id })
+        .from(acParty)
+        .where(eq(acParty.id, partyId));
+      assertFound(p, 'Party');
+      await this.assertRegion(db, dto.jurisdictionCode);
+      return db
+        .insert(acPartyTaxProfile)
+        .values({
+          partyId,
+          jurisdictionCode: dto.jurisdictionCode,
+          isConsumer: dto.isConsumer ?? false,
+        })
+        .onConflictDoUpdate({
+          target: acPartyTaxProfile.partyId,
+          set: {
+            jurisdictionCode: dto.jurisdictionCode,
+            isConsumer: dto.isConsumer ?? false,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+    });
+    return row;
+  }
+
+  // ---- preset -----------------------------------------------------------------------------------------
+
+  /** Clones the immutable sample pack into this tenant's own rows. Safe to run again; never overwrites. */
+  async installPreset(tenant: TenantContext) {
+    const preset = TAX_PRESETS.versions<TaxPresetData>(TAX_PRESET_KEY)[0];
+    const counts = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        let codes = 0;
+        let rates = 0;
+        for (const c of preset.data.codes) {
+          const inserted = await tx
+            .insert(acTaxCode)
+            .values({
+              code: c.code,
+              name: c.name,
+              kind: c.kind,
+              rateClass: c.rateClass,
+            })
+            .onConflictDoNothing()
+            .returning({ id: acTaxCode.id });
+          codes += inserted.length;
+          const [row] = await tx
+            .select({ id: acTaxCode.id })
+            .from(acTaxCode)
+            .where(sql`lower(${acTaxCode.code}) = lower(${c.code})`);
+          for (const r of c.rates) {
+            const added = await tx
+              .insert(acTaxRate)
+              .values({
+                taxCodeId: row.id,
+                component: r.component,
+                label: r.label,
+                scope: r.scope,
+                rateBp: r.rateBp,
+                effectiveFrom: preset.effectiveFrom,
+                verified: preset.verified,
+                source: preset.source ?? null,
+                createdBy: tenant.userId ?? null,
+              })
+              .onConflictDoNothing()
+              .returning({ id: acTaxRate.id });
+            rates += added.length;
+          }
+        }
+        for (const [rateClass, treatment] of Object.entries(
+          preset.data.creditRules,
+        )) {
+          await tx
+            .insert(acTaxCreditRule)
+            .values({ rateClass, treatment })
+            .onConflictDoNothing();
+        }
+        // The component ledgers and the map. Skipped (not failed) when the chart is not installed yet:
+        // run the install again after installing the default chart.
+        let ledgers = 0;
+        let ledgersSkipped = 0;
+        for (const l of preset.data.ledgers) {
+          const [group] = await tx
+            .select({ id: acGroup.id })
+            .from(acGroup)
+            .where(eq(acGroup.templateCode, l.groupTemplateCode));
+          if (!group) {
+            ledgersSkipped += 1;
+            continue;
+          }
+          const find = () =>
+            tx
+              .select({ id: acLedger.id })
+              .from(acLedger)
+              .where(sql`lower(${acLedger.code}) = lower(${l.code})`);
+          let [ledger] = await find();
+          if (!ledger) {
+            await tx
+              .insert(acLedger)
+              .values({
+                name: l.name,
+                code: l.code,
+                nature: l.nature,
+                groupId: group.id,
+                isSystem: true,
+              })
+              .onConflictDoNothing();
+            [ledger] = await find();
+            ledgers += 1;
+          }
+          await tx
+            .insert(acTaxLedgerMap)
+            .values({
+              direction: l.direction,
+              component: l.component,
+              treatment: l.treatment,
+              ledgerId: ledger.id,
+            })
+            .onConflictDoNothing();
+        }
+        return { codes, rates, ledgers, ledgersSkipped };
+      }),
+    );
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.tax-preset.install',
+      metadata: { preset: TAX_PRESET_KEY, version: preset.version, ...counts },
+    });
+    return {
+      preset: TAX_PRESET_KEY,
+      version: preset.version,
+      verified: preset.verified,
+      ...counts,
+    };
+  }
+
+  // ---- tax on a document (used by invoices and expenses) ----------------------------------------------
+
+  /**
+   * The tax for a document's items, ready to post: the amount to post to each item's own ledger, one voucher
+   * line per tax component and treatment, and the tax lines to store. Null when no item carries a tax code.
+   * Rounding, credit treatment and ledgers come from the tenant's tax policy; nothing is created on the fly.
+   */
+  async planDocument(
+    tenant: TenantContext,
+    a: {
+      docKind: 'sales' | 'purchase' | 'expense';
+      date: string;
+      currency: string;
+      items: ReadonlyArray<{ amount: bigint; taxCodeId?: string }>;
+      partyId?: string;
+      counterpartyJurisdiction?: string;
+      /** A walk-in sale at the counter: with no party, the buyer is taken to be in the seller's own jurisdiction. */
+      counterpartyIsLocal?: boolean;
+      priceInclusive?: boolean;
+      /** The branch the document is booked on: its jurisdiction is the company's side of the supply. */
+      branchId?: string;
+      /** The item ledgers of the document, so a tax ledger that is also an item ledger is refused. */
+      itemLedgerIds?: readonly string[];
+    },
+  ): Promise<null | {
+    itemAmounts: bigint[];
+    taxLines: TaxLineDraft[];
+    ledgerLines: ItemInput[];
+  }> {
+    if (!a.items.some((i) => i.taxCodeId)) return null;
+    const direction = a.docKind === 'sales' ? 'output' : 'input';
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [settings] = await db.select().from(acTaxSettings);
+      const own =
+        (await this.branches.jurisdictionOf(db, a.branchId)) ??
+        settings?.jurisdictionCode;
+      if (!settings || !own) {
+        throw new BadRequestException(
+          'Set the company jurisdiction in the tax settings first',
+        );
+      }
+      let counterparty = a.counterpartyJurisdiction;
+      if (a.partyId) {
+        const [profile] = await db
+          .select()
+          .from(acPartyTaxProfile)
+          .where(eq(acPartyTaxProfile.partyId, a.partyId));
+        if (!profile) {
+          throw new BadRequestException(
+            'The party has no tax profile: set its jurisdiction first',
+          );
+        }
+        counterparty = profile.jurisdictionCode;
+      }
+      if (!counterparty && a.counterpartyIsLocal) counterparty = own;
+      if (!counterparty) {
+        throw new BadRequestException(
+          'Give a party with a tax profile or a counterpartyJurisdiction',
+        );
+      }
+      if (!a.partyId && !a.counterpartyIsLocal)
+        await this.assertRegion(db, counterparty);
+      const supply = sameJurisdiction(own, counterparty) ? 'within' : 'between';
+
+      const ids = [
+        ...new Set(a.items.flatMap((i) => (i.taxCodeId ? [i.taxCodeId] : []))),
+      ];
+      const codes = new Map<string, typeof acTaxCode.$inferSelect>();
+      const rates = new Map<string, Awaited<ReturnType<typeof ratesInForce>>>();
+      for (const id of ids) {
+        const [code] = await db
+          .select()
+          .from(acTaxCode)
+          .where(eq(acTaxCode.id, id));
+        if (!code)
+          throw new BadRequestException(
+            'A tax code on the document was not found',
+          );
+        if (!code.isActive)
+          throw new BadRequestException(`Tax code ${code.code} is inactive`);
+        const inForce = await ratesInForce(db, id, a.date);
+        if (
+          inForce.length === 0 &&
+          code.rateClass !== 'exempt' &&
+          code.rateClass !== 'out-of-scope'
+        ) {
+          throw new ConflictException(
+            `No rate is in force for ${code.code} on ${a.date}`,
+          );
+        }
+        codes.set(id, code);
+        rates.set(id, inForce);
+      }
+
+      const creditRules = new Map(
+        (await db.select().from(acTaxCreditRule)).map((r) => [
+          r.rateClass,
+          r.treatment as CreditTreatment,
+        ]),
+      );
+      const ledgerMap = new Map(
+        (await db.select().from(acTaxLedgerMap)).map((r) => [
+          `${r.direction}\u0000${r.component}\u0000${r.treatment}`,
+          r.ledgerId,
+        ]),
+      );
+      const items: PlanItem[] = a.items.map((i) => ({
+        amount: i.amount,
+        tax: i.taxCodeId
+          ? {
+              taxCodeId: i.taxCodeId,
+              credit:
+                direction === 'input'
+                  ? this.credit(creditRules, codes.get(i.taxCodeId)!.rateClass)
+                  : 'recoverable',
+              components: rates.get(i.taxCodeId)!.map((r) => ({
+                component: r.component,
+                scope: r.scope as Scope,
+                rateBp: r.rateBp,
+                rateId: r.id,
+                label: r.label,
+              })),
+            }
+          : undefined,
+      }));
+      let plan: DocumentTaxPlan;
+      try {
+        plan = planDocumentTax({
+          currency: a.currency as CurrencyCode,
+          items,
+          supply,
+          direction,
+          priceInclusive: a.priceInclusive ?? settings.priceInclusiveDefault,
+          mode: roundingModeOf(settings.roundingMode),
+        });
+      } catch (e) {
+        if (e instanceof TaxRuleError) throw new BadRequestException(e.message);
+        throw e;
+      }
+
+      const ledgerId = (component: string, treatment: TaxTreatment): string => {
+        try {
+          return ledgerFor(ledgerMap, direction, component, treatment);
+        } catch (e) {
+          if (e instanceof TaxPolicyError)
+            throw new ConflictException(e.message);
+          throw e;
+        }
+      };
+      const totals = totalsByComponent(plan.taxLines);
+      const used = totals.map((t) => ledgerId(t.component, t.treatment));
+      try {
+        assertDisjoint(used, a.itemLedgerIds ?? []);
+      } catch (e) {
+        if (e instanceof TaxPolicyError)
+          throw new BadRequestException(e.message);
+        throw e;
+      }
+      return {
+        itemAmounts: plan.itemAmounts,
+        taxLines: plan.taxLines.map((l) => ({
+          ...l,
+          ledgerId: ledgerId(l.component, l.treatment),
+        })),
+        ledgerLines: totals
+          .filter((t) => t.amountMinor > 0n)
+          .map((t) => ({
+            ledgerId: ledgerId(t.component, t.treatment),
+            minor: t.amountMinor,
+            narration: `${t.label} tax`,
+          })),
+      };
+    });
+  }
+
+  /** The credit treatment for a rate class; a missing rule is a conflict, never a silent "claimable". */
+  private credit(
+    rules: ReadonlyMap<string, CreditTreatment>,
+    rateClass: string,
+  ): CreditTreatment {
+    try {
+      return creditFor(rules, rateClass);
+    } catch (e) {
+      if (e instanceof TaxPolicyError) throw new ConflictException(e.message);
+      throw e;
+    }
+  }
+
+  // ---- tax policy: credit rules and the component to ledger map ---------------------------------------
+
+  async getCreditRules(tenant: TenantContext) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(acTaxCreditRule).orderBy(asc(acTaxCreditRule.rateClass)),
+    );
+    return {
+      rules: rows.map((r) => ({
+        rateClass: r.rateClass,
+        treatment: r.treatment,
+      })),
+    };
+  }
+
+  async putCreditRules(tenant: TenantContext, dto: TaxCreditRulesDto) {
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        for (const r of dto.rules) {
+          await tx
+            .insert(acTaxCreditRule)
+            .values({ rateClass: r.rateClass, treatment: r.treatment })
+            .onConflictDoUpdate({
+              target: acTaxCreditRule.rateClass,
+              set: { treatment: r.treatment, updatedAt: new Date() },
+            });
+        }
+      }),
+    );
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.tax-credit-rules.update',
+      metadata: { rules: dto.rules.length },
+    });
+    return this.getCreditRules(tenant);
+  }
+
+  async getLedgerMap(tenant: TenantContext) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(acTaxLedgerMap)
+        .orderBy(
+          asc(acTaxLedgerMap.direction),
+          asc(acTaxLedgerMap.component),
+          asc(acTaxLedgerMap.treatment),
+        ),
+    );
+    return {
+      entries: rows.map((r) => ({
+        direction: r.direction,
+        component: r.component,
+        treatment: r.treatment,
+        ledgerId: r.ledgerId,
+      })),
+    };
+  }
+
+  /** Maps components to ledgers. The ledger's nature must suit the treatment, and a party ledger never will. */
+  async putLedgerMap(tenant: TenantContext, dto: TaxLedgerMapDto) {
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        for (const e of dto.entries) {
+          const [ledger] = await tx
+            .select({ nature: acLedger.nature })
+            .from(acLedger)
+            .where(eq(acLedger.id, e.ledgerId));
+          if (!ledger)
+            throw new BadRequestException('A mapped ledger was not found');
+          const need = NATURE_FOR_TREATMENT[e.treatment];
+          if (ledger.nature !== need) {
+            throw new BadRequestException(
+              `A ${e.treatment} tax ledger must be a ${need} ledger`,
+            );
+          }
+          await tx
+            .insert(acTaxLedgerMap)
+            .values(e)
+            .onConflictDoUpdate({
+              target: [
+                acTaxLedgerMap.direction,
+                acTaxLedgerMap.component,
+                acTaxLedgerMap.treatment,
+              ],
+              set: { ledgerId: e.ledgerId, updatedAt: new Date() },
+            });
+        }
+      }),
+    );
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.tax-ledger-map.update',
+      metadata: { entries: dto.entries.length },
+    });
+    return this.getLedgerMap(tenant);
+  }
+
+  /** Tax lines of one voucher. */
+  async linesOf(tenant: TenantContext, voucherId: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(acTaxLine)
+        .where(eq(acTaxLine.voucherId, voucherId))
+        .orderBy(asc(acTaxLine.itemNo), asc(acTaxLine.component)),
+    );
+    return rows.map((r) => ({
+      ...r,
+      baseMinor: r.baseMinor.toString(),
+      amountMinor: r.amountMinor.toString(),
+    }));
+  }
+
+  // ---- preview (no posting) ---------------------------------------------------------------------------
+
+  async preview(tenant: TenantContext, dto: TaxPreviewDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [code] = await db
+        .select()
+        .from(acTaxCode)
+        .where(eq(acTaxCode.id, dto.taxCodeId));
+      assertFound(code, 'Tax code');
+      if (!code.isActive) throw new BadRequestException('Tax code is inactive');
+      const [settings] = await db.select().from(acTaxSettings);
+      const [books] = await db.select().from(acSettings);
+      const supplier =
+        (await this.branches.jurisdictionOf(db, dto.branchId)) ??
+        settings?.jurisdictionCode;
+      if (!settings || !supplier) {
+        throw new BadRequestException(
+          'Set the company jurisdiction in the tax settings first',
+        );
+      }
+      let customer = dto.customerJurisdiction;
+      if (dto.partyId) {
+        const [profile] = await db
+          .select()
+          .from(acPartyTaxProfile)
+          .where(eq(acPartyTaxProfile.partyId, dto.partyId));
+        if (!profile) {
+          throw new BadRequestException(
+            'The party has no tax profile: set its jurisdiction first',
+          );
+        }
+        customer = profile.jurisdictionCode;
+      }
+      if (!customer) {
+        throw new BadRequestException(
+          'Give a partyId or a customerJurisdiction',
+        );
+      }
+      const currency = dto.currency ?? books?.baseCurrency;
+      if (!currency || !(currency in CURRENCY_EXPONENTS)) {
+        throw new BadRequestException(
+          'Give a currency or set the base currency',
+        );
+      }
+      const rates = await ratesInForce(db, code.id, dto.date);
+      if (
+        rates.length === 0 &&
+        code.rateClass !== 'exempt' &&
+        code.rateClass !== 'out-of-scope'
+      ) {
+        throw new ConflictException(
+          `No rate is in force for ${code.code} on ${dto.date}`,
+        );
+      }
+      const components: TaxComponentRate[] = rates.map((r) => ({
+        component: r.component,
+        scope: r.scope as Scope,
+        rateBp: r.rateBp,
+      }));
+      const supply = sameJurisdiction(supplier, customer)
+        ? 'within'
+        : 'between';
+      try {
+        const result = calculateTax({
+          currency: currency as CurrencyCode,
+          lines: dto.lines.map((l) => BigInt(l.amountMinor)),
+          components,
+          supply,
+          priceInclusive: dto.priceInclusive ?? settings.priceInclusiveDefault,
+          mode: roundingModeOf(settings.roundingMode),
+        });
+        return {
+          currency,
+          supply,
+          taxCode: { id: code.id, code: code.code, rateClass: code.rateClass },
+          // Planning defaults until an adviser signs them off: surface it so no one treats a preview as advice.
+          verified: rates.length > 0 && rates.every((r) => r.verified),
+          rates: rates.map((r) => ({
+            id: r.id,
+            component: r.component,
+            label: r.label,
+            scope: r.scope,
+            rateBp: r.rateBp,
+            effectiveFrom: r.effectiveFrom,
+          })),
+          baseMinor: result.baseMinor.toString(),
+          taxMinor: result.taxMinor.toString(),
+          grossMinor: result.grossMinor.toString(),
+          lines: result.lines.map((l) => ({
+            baseMinor: l.baseMinor.toString(),
+            taxMinor: l.taxMinor.toString(),
+            components: l.components.map((c) => ({
+              component: c.component,
+              rateBp: c.rateBp,
+              amountMinor: c.amountMinor.toString(),
+            })),
+          })),
+        };
+      } catch (e) {
+        if (e instanceof TaxRuleError) throw new BadRequestException(e.message);
+        throw e;
+      }
+    });
+  }
+}

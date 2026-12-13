@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Button, Input, Modal, useToast } from '@boilerplate/ui-common';
+import { SchemaFormModal, type SchemaFieldSpec } from '@boilerplate/ui-common';
 import type { Visitor, VisitorInput } from '../api';
 
 type VisitorFormModalProps = {
@@ -10,27 +9,18 @@ type VisitorFormModalProps = {
   onSubmit: (input: VisitorInput) => void;
 };
 
-type FormState = {
-  name: string;
-  phone: string;
-  email: string;
-  entryTime: string;
-};
-
 function getDefaultEntryTime(): string {
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   return now.toISOString().slice(0, 16);
 }
 
-function buildFormState(visitor: Visitor | null): FormState {
-  return {
-    name: visitor?.name ?? '',
-    phone: visitor?.phone ?? '',
-    email: visitor?.email ?? '',
-    entryTime: visitor?.entryTime ? new Date(visitor.entryTime).toISOString().slice(0, 16) : getDefaultEntryTime(),
-  };
-}
+const FIELDS: SchemaFieldSpec[] = [
+  { key: 'name', label: 'Name', required: true },
+  { key: 'phone', label: 'Phone', required: true },
+  { key: 'email', label: 'Email', type: 'email', required: true },
+  { key: 'entryTime', label: 'Entry Time', type: 'datetime-local', required: true },
+];
 
 export function VisitorFormModal({
   isOpen,
@@ -39,74 +29,34 @@ export function VisitorFormModal({
   onClose,
   onSubmit,
 }: VisitorFormModalProps) {
-  const { showToast } = useToast();
-  const [form, setForm] = useState<FormState>(() => buildFormState(visitor));
-
-  const formKey = isOpen ? (visitor?.id ?? 'new') : null;
-  const [seededKey, setSeededKey] = useState(formKey);
-  if (formKey !== seededKey) {
-    setSeededKey(formKey);
-    if (formKey !== null) setForm(buildFormState(visitor));
-  }
-
-  function handleSave() {
-    if (!form.name.trim() || !form.phone.trim() || !form.email.trim() || !form.entryTime) {
-      showToast('All fields are required', 'error');
-      return;
-    }
-    onSubmit({
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      email: form.email.trim(),
-      entryTime: new Date(form.entryTime).toISOString(),
-    });
-  }
+  const initial = isOpen
+    ? {
+        name: visitor?.name ?? '',
+        phone: visitor?.phone ?? '',
+        email: visitor?.email ?? '',
+        entryTime: visitor?.entryTime
+          ? new Date(visitor.entryTime).toISOString().slice(0, 16)
+          : getDefaultEntryTime(),
+      }
+    : null;
 
   return (
-    <Modal
+    <SchemaFormModal
       isOpen={isOpen}
-      onClose={onClose}
       title={visitor ? 'Edit Visitor' : 'Create Visitor'}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSave} disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Visitor'}
-          </Button>
-        </>
+      fields={FIELDS}
+      initial={initial}
+      isSubmitting={isSubmitting}
+      saveLabel={isSubmitting ? 'Saving...' : 'Save Visitor'}
+      onClose={onClose}
+      onSubmit={(values) =>
+        onSubmit({
+          name: String(values.name ?? ''),
+          phone: String(values.phone ?? ''),
+          email: String(values.email ?? ''),
+          entryTime: new Date(String(values.entryTime)).toISOString(),
+        })
       }
-    >
-      <Input
-        label="Name"
-        value={form.name}
-        onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-        placeholder="Ada Lovelace"
-        required
-      />
-      <Input
-        label="Phone"
-        value={form.phone}
-        onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-        placeholder="+15551234567"
-        required
-      />
-      <Input
-        label="Email"
-        type="email"
-        value={form.email}
-        onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-        placeholder="person@example.com"
-        required
-      />
-      <Input
-        label="Entry Time"
-        type="datetime-local"
-        value={form.entryTime}
-        onChange={(e) => setForm((p) => ({ ...p, entryTime: e.target.value }))}
-        required
-      />
-    </Modal>
+    />
   );
 }

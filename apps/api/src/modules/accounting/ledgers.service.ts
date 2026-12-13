@@ -1,0 +1,166 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { eq, or } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { AccountNature } from '@boilerplate/contracts';
+import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
+import { assertFound } from '../../core/common/crud/crud.helpers';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import type { CreateLedgerDto } from './dto/create-ledger.dto';
+import type { UpdateLedgerDto } from './dto/update-ledger.dto';
+import { assertNatureMatches } from './domain/group-tree';
+import { acGroup } from './entities/group';
+import { acLedger } from './entities/ledger';
+import { acParty } from './entities/party';
+import { acVoucherLine } from './entities/voucher';
+import { chartRule } from './groups.service';
+
+const PARTY_OWNED =
+  'This ledger belongs to a party and is managed with it; change the party instead';
+
+const SYSTEM_LOCKED =
+  'System ledgers are managed by the platform and cannot be changed or deleted';
+
+@Injectable()
+export class LedgersService extends TenantCrudService<typeof acLedger> {
+  constructor(tenantDb: TenantDbService) {
+    super(tenantDb, acLedger, 'Ledger', {
+      fields: {
+        name: acLedger.name,
+        code: acLedger.code,
+        nature: acLedger.nature,
+        groupId: acLedger.groupId,
+        isContra: acLedger.isContra,
+        isSystem: acLedger.isSystem,
+        createdAt: acLedger.createdAt,
+      },
+      searchFields: ['name', 'code'],
+      defaultSort: { field: 'code', direction: 'asc' },
+    });
+  }
+
+  override createFromDto(tenant: TenantContext, dto: CreateLedgerDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [group] = await tx
+          .select()
+          .from(acGroup)
+          .where(eq(acGroup.id, dto.groupId));
+        if (!group) throw new NotFoundException('Group not found');
+        chartRule(() =>
+          assertNatureMatches(
+            dto.nature,
+            group.nature as AccountNature,
+            'ledger',
+          ),
+        );
+        const [row] = await tx
+          .insert(acLedger)
+          .values({
+            name: dto.name,
+            code: dto.code,
+            nature: dto.nature,
+            groupId: dto.groupId,
+            isContra: dto.isContra ?? false,
+            isSystem: false,
+          })
+          .returning();
+        return row;
+      }),
+    );
+  }
+
+  override updateFromDto(
+    tenant: TenantContext,
+    id: string,
+    dto: UpdateLedgerDto,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [current] = await tx
+          .select()
+          .from(acLedger)
+          .where(eq(acLedger.id, id))
+          .for('update');
+        if (!current) throw new NotFoundException('Ledger not found');
+        if (current.isSystem) throw new ConflictException(SYSTEM_LOCKED);
+        if (await this.ownedByParty(tx, id))
+          throw new ConflictException(PARTY_OWNED);
+        const nature = (dto.nature ?? current.nature) as AccountNature;
+        const groupId = dto.groupId ?? current.groupId;
+        const isContra = dto.isContra ?? current.isContra;
+        if (
+          nature !== current.nature ||
+          groupId !== current.groupId ||
+          isContra !== current.isContra
+        ) {
+          // Reclassifying a ledger with postings silently rewrites every past statement.
+          const [posted] = await tx
+            .select({ id: acVoucherLine.id })
+            .from(acVoucherLine)
+            .where(eq(acVoucherLine.ledgerId, id))
+            .limit(1);
+          if (posted) {
+            throw new ConflictException(
+              'A ledger with postings cannot change its group, nature or contra flag; create a new ledger instead',
+            );
+          }
+        }
+        const [group] = await tx
+          .select()
+          .from(acGroup)
+          .where(eq(acGroup.id, groupId));
+        if (!group) throw new BadRequestException('Group not found');
+        chartRule(() =>
+          assertNatureMatches(nature, group.nature as AccountNature, 'ledger'),
+        );
+        const [row] = await tx
+          .update(acLedger)
+          .set({
+            name: dto.name ?? current.name,
+            code: dto.code ?? current.code,
+            nature,
+            groupId,
+            isContra,
+            updatedAt: new Date(),
+          })
+          .where(eq(acLedger.id, id))
+          .returning();
+        return row;
+      }),
+    );
+  }
+
+  override async remove(tenant: TenantContext, id: string) {
+    const row = assertFound(await this.getRow(tenant, id), 'Ledger');
+    if (row.isSystem) throw new ConflictException(SYSTEM_LOCKED);
+    const owned = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.ownedByParty(db, id),
+    );
+    if (owned) throw new ConflictException(PARTY_OWNED);
+    return super.remove(tenant, id);
+  }
+
+  /** A party's receivable or payable ledger: its name, code and group follow the party, not direct edits. */
+  private async ownedByParty(
+    db: Pick<NodePgDatabase, 'select'>,
+    ledgerId: string,
+  ): Promise<boolean> {
+    const [p] = await db
+      .select({ id: acParty.id })
+      .from(acParty)
+      .where(
+        or(
+          eq(acParty.receivableLedgerId, ledgerId),
+          eq(acParty.payableLedgerId, ledgerId),
+        ),
+      )
+      .limit(1);
+    return Boolean(p);
+  }
+}

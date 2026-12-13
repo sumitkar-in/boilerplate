@@ -1,0 +1,206 @@
+import { Injectable } from '@nestjs/common';
+import { asc, eq, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { assertFound } from '../../core/common/crud/crud.helpers';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { AccountingSettingsService } from '../accounting';
+import { StockService } from '../inventory';
+import type {
+  CreatePaymentModeDto,
+  UpdatePaymentModeDto,
+  UpdateRetailSettingsDto,
+} from './dto/retail.dto';
+import {
+  retailBill,
+  retailBillPayment,
+  retailPaymentMode,
+  retailSettings,
+} from './entities/retail';
+
+/** Names of the ledgers made for the defaults; their groups come from the default chart. */
+const DEFAULT_LEDGERS = {
+  sales: { code: 'RETAIL-SALES', name: 'Retail sales' },
+};
+const DEFAULT_MODES = [
+  {
+    code: 'CASH',
+    name: 'Cash',
+    group: 'cash',
+    ledgerCode: 'RETAIL-CASH',
+    ledgerName: 'Cash at counter',
+  },
+  {
+    code: 'CARD',
+    name: 'Card or UPI',
+    group: 'bank',
+    ledgerCode: 'RETAIL-BANK',
+    ledgerName: 'Card and UPI receipts',
+  },
+];
+
+@Injectable()
+export class RetailSettingsService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly accounting: AccountingSettingsService,
+    private readonly stock: StockService,
+  ) {}
+
+  /**
+   * The one settings row, created on first use so its defaults come from the table, not from code. Anything the
+   * counter needs and the tenant has not chosen gets a default the first time: the sales ledger, the default
+   * warehouse and two payment modes (cash, and card or UPI into the bank), each with a ledger made under the
+   * default chart's own group. A tenant without the default chart keeps the "not set" refusals.
+   */
+  async read(db: NodePgDatabase) {
+    await db.insert(retailSettings).values({}).onConflictDoNothing();
+    let [row] = await db.select().from(retailSettings);
+    const patch: Partial<typeof retailSettings.$inferInsert> = {};
+    if (!row.salesLedgerId) {
+      const id = await this.accounting.ensureLedger(db, {
+        group: 'sales',
+        code: DEFAULT_LEDGERS.sales.code,
+        name: DEFAULT_LEDGERS.sales.name,
+        nature: 'income',
+      });
+      if (id) patch.salesLedgerId = id;
+    }
+    if (!row.defaultWarehouseId) {
+      const id = await this.stock.defaultWarehouseId(db);
+      if (id) patch.defaultWarehouseId = id;
+    }
+    if (Object.keys(patch).length > 0) {
+      [row] = await db
+        .update(retailSettings)
+        .set(patch)
+        .where(eq(retailSettings.id, true))
+        .returning();
+    }
+    return row;
+  }
+
+  /** The payment modes, with cash and card or UPI made on first use when the tenant has none. */
+  private async modes(db: NodePgDatabase) {
+    const existing = await db
+      .select()
+      .from(retailPaymentMode)
+      .orderBy(asc(retailPaymentMode.name));
+    if (existing.length > 0) return existing;
+    for (const m of DEFAULT_MODES) {
+      const ledgerId = await this.accounting.ensureLedger(db, {
+        group: m.group,
+        code: m.ledgerCode,
+        name: m.ledgerName,
+        nature: 'asset',
+      });
+      if (ledgerId)
+        await db
+          .insert(retailPaymentMode)
+          .values({ code: m.code, name: m.name, ledgerId })
+          .onConflictDoNothing();
+    }
+    return db
+      .select()
+      .from(retailPaymentMode)
+      .orderBy(asc(retailPaymentMode.name));
+  }
+
+  get(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) => this.read(db));
+  }
+
+  update(tenant: TenantContext, dto: UpdateRetailSettingsDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await this.read(db);
+      await db
+        .update(retailSettings)
+        .set({ ...dto, updatedAt: new Date() })
+        .where(eq(retailSettings.id, true));
+      return this.read(db);
+    });
+  }
+
+  listModes(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) => this.modes(db));
+  }
+
+  createMode(tenant: TenantContext, dto: CreatePaymentModeDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db.insert(retailPaymentMode).values(dto).returning();
+      return row;
+    });
+  }
+
+  updateMode(tenant: TenantContext, id: string, dto: UpdatePaymentModeDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .update(retailPaymentMode)
+        .set({ ...dto, updatedAt: new Date() })
+        .where(eq(retailPaymentMode.id, id))
+        .returning();
+      return assertFound(row, 'Payment mode');
+    });
+  }
+
+  /** One day at the counter: bills and returns, sales and tax, and how the money came in. */
+  async dayReport(tenant: TenantContext, date: string) {
+    const { baseCurrency } = await this.accounting.get(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [sales] = await db
+        .select({
+          bills: sql<number>`count(*) filter (where ${retailBill.status} = 'posted')::int`,
+          returns: sql<number>`count(*) filter (where ${retailBill.status} = 'returned')::int`,
+          subtotal: sql<string>`coalesce(sum(${retailBill.subtotalMinor}) filter (where ${retailBill.status} = 'posted'), 0)::text`,
+          tax: sql<string>`coalesce(sum(${retailBill.taxMinor}) filter (where ${retailBill.status} = 'posted'), 0)::text`,
+          total: sql<string>`coalesce(sum(${retailBill.totalMinor}) filter (where ${retailBill.status} = 'posted'), 0)::text`,
+        })
+        .from(retailBill)
+        .where(eq(retailBill.billDate, date));
+      const [returned] = await db
+        .select({
+          total: sql<string>`coalesce(sum(${retailBill.totalMinor}), 0)::text`,
+        })
+        .from(retailBill)
+        .where(eq(retailBill.returnedOn, date));
+      const modes = await db
+        .select({
+          modeId: retailPaymentMode.id,
+          code: retailPaymentMode.code,
+          name: retailPaymentMode.name,
+          amount: sql<string>`coalesce(sum(${retailBillPayment.amountMinor}), 0)::text`,
+        })
+        .from(retailBillPayment)
+        .innerJoin(retailBill, eq(retailBill.id, retailBillPayment.billId))
+        .innerJoin(
+          retailPaymentMode,
+          eq(retailPaymentMode.id, retailBillPayment.modeId),
+        )
+        .where(
+          sql`${retailBill.billDate} = ${date} and ${retailBill.status} = 'posted'`,
+        )
+        .groupBy(
+          retailPaymentMode.id,
+          retailPaymentMode.code,
+          retailPaymentMode.name,
+        )
+        .orderBy(asc(retailPaymentMode.name));
+      return {
+        date,
+        currency: baseCurrency,
+        bills: sales.bills,
+        returns: sales.returns,
+        subtotalMinor: sales.subtotal,
+        taxMinor: sales.tax,
+        totalMinor: sales.total,
+        returnedMinor: returned.total,
+        byMode: modes.map((m) => ({
+          modeId: m.modeId,
+          code: m.code,
+          name: m.name,
+          amountMinor: m.amount,
+        })),
+      };
+    });
+  }
+}

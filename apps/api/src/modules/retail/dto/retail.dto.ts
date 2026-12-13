@@ -1,0 +1,344 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { IsMoneyMinor } from '../../../core/money';
+
+/** The most lines on one counter bill or purchase entry. */
+export const MAX_RETAIL_LINES = 200;
+const QUANTITY = /^\d{1,12}(\.\d{1,4})?$/;
+const ROUNDING = ['HALF_UP', 'HALF_EVEN', 'HALF_DOWN', 'UP', 'DOWN'];
+
+class KeyDto {
+  @ApiProperty({ description: 'Sent again on a retry so nothing posts twice.' })
+  @IsString()
+  @MinLength(8)
+  @MaxLength(100)
+  idempotencyKey!: string;
+}
+
+export class BillLineDto {
+  @ApiProperty()
+  @IsUUID()
+  itemId!: string;
+
+  @ApiProperty({ example: '2.5' })
+  @Matches(QUANTITY)
+  quantity!: string;
+
+  @ApiProperty({ description: 'Price of one unit in minor units.' })
+  @IsMoneyMinor()
+  unitPriceMinor!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  taxCodeId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The lot, serial or IMEI sold; needed for an item tracked by lot.',
+  })
+  @IsOptional()
+  @IsUUID()
+  lotId?: string;
+}
+
+export class BillPaymentDto {
+  @ApiProperty()
+  @IsUUID()
+  modeId!: string;
+
+  @ApiProperty()
+  @IsMoneyMinor()
+  amountMinor!: string;
+}
+
+export class BillPreviewDto {
+  @ApiProperty({ example: '2026-12-13' })
+  @IsDateString()
+  billDate!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ description: 'A customer, when the buyer is known.' })
+  @IsOptional()
+  @IsUUID()
+  partyId?: string;
+
+  @ApiPropertyOptional({ description: 'Prices already include tax.' })
+  @IsOptional()
+  @IsBoolean()
+  priceInclusive?: boolean;
+
+  @ApiProperty({ type: [BillLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_RETAIL_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => BillLineDto)
+  lines!: BillLineDto[];
+}
+
+export class CreateBillDto extends BillPreviewDto {
+  @ApiPropertyOptional({ description: 'Defaults to the retail settings.' })
+  @IsOptional()
+  @IsUUID()
+  warehouseId?: string;
+
+  @ApiPropertyOptional({ type: [BillPaymentDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => BillPaymentDto)
+  payments?: BillPaymentDto[];
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(8)
+  @MaxLength(100)
+  idempotencyKey!: string;
+}
+
+export class ReturnBillDto extends KeyDto {
+  @ApiProperty({ example: '2026-12-14' })
+  @IsDateString()
+  returnDate!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class PurchaseLineDto {
+  @ApiProperty()
+  @IsUUID()
+  itemId!: string;
+
+  @ApiProperty({ example: '10' })
+  @Matches(QUANTITY)
+  quantity!: string;
+
+  @ApiProperty({ description: 'Cost of one unit in minor units, without tax.' })
+  @IsMoneyMinor()
+  unitCostMinor!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  taxCodeId?: string;
+}
+
+export class CreatePurchaseDto extends KeyDto {
+  @ApiProperty()
+  @IsUUID()
+  partyId!: string;
+
+  @ApiProperty({ description: "The supplier's own bill number." })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  supplierBillNo!: string;
+
+  @ApiProperty({ example: '2026-12-13' })
+  @IsDateString()
+  purchaseDate!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiProperty({ type: [PurchaseLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_RETAIL_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => PurchaseLineDto)
+  lines!: PurchaseLineDto[];
+}
+
+/** One lot (batch, serial or IMEI) of the quantity received on a line. */
+export class GrnLotDto {
+  @ApiProperty({ example: '10' })
+  @Matches(QUANTITY)
+  quantity!: string;
+
+  @ApiProperty({ description: 'Batch number, serial number or IMEI.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  lotNo!: string;
+
+  @ApiPropertyOptional({ example: '2027-06-30' })
+  @IsOptional()
+  @IsDateString()
+  expiryDate?: string;
+
+  @ApiPropertyOptional({ example: '2026-06-30' })
+  @IsOptional()
+  @IsDateString()
+  mfgDate?: string;
+
+  @ApiPropertyOptional({ description: 'Sale price of one unit, minor units.' })
+  @IsOptional()
+  @IsMoneyMinor()
+  salePriceMinor?: string;
+
+  @ApiPropertyOptional({ description: 'Values of the lot fields, by code.' })
+  @IsOptional()
+  @IsObject()
+  attributes?: Record<string, unknown>;
+}
+
+export class GrnLineDto {
+  @ApiProperty()
+  @IsUUID()
+  purchaseLineId!: string;
+
+  @ApiProperty({ example: '10' })
+  @Matches(QUANTITY)
+  quantity!: string;
+
+  @ApiPropertyOptional({
+    type: [GrnLotDto],
+    description:
+      'For an item tracked by lot: the lots that make up the quantity (their quantities add up to it).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => GrnLotDto)
+  lots?: GrnLotDto[];
+}
+
+export class CreateGrnDto extends KeyDto {
+  @ApiProperty()
+  @IsUUID()
+  warehouseId!: string;
+
+  @ApiProperty({ example: '2026-12-14' })
+  @IsDateString()
+  receiptDate!: string;
+
+  @ApiProperty({ type: [GrnLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_RETAIL_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => GrnLineDto)
+  lines!: GrnLineDto[];
+}
+
+export class UpdateRetailSettingsDto {
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  salesLedgerId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  defaultWarehouseId?: string | null;
+
+  @ApiPropertyOptional({ enum: ROUNDING })
+  @IsOptional()
+  @IsIn(ROUNDING)
+  roundingMode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9/_-]{0,12}$/)
+  billPrefix?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9/_-]{0,12}$/)
+  purchasePrefix?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9/_-]{0,12}$/)
+  grnPrefix?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  codePadding?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Let a bill sell more than is on hand; the shortfall moves no stock.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  allowWithoutStock?: boolean;
+}
+
+export class CreatePaymentModeDto {
+  @ApiProperty()
+  @IsString()
+  @Matches(/^[A-Za-z0-9._-]{1,32}$/)
+  code!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  name!: string;
+
+  @ApiProperty({ description: 'The cash or bank ledger the money lands in.' })
+  @IsUUID()
+  ledgerId!: string;
+}
+
+export class UpdatePaymentModeDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  name?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  ledgerId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class DayReportQueryDto {
+  @ApiProperty({ example: '2026-12-13' })
+  @IsDateString()
+  date!: string;
+}

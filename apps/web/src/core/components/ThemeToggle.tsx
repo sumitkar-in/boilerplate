@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { ThemeToggle as UiThemeToggle } from '@boilerplate/ui-common';
 import { applyTheme, getInitialTheme, storeTheme, type ThemeMode } from '../theme';
 
 type ThemeToggleProps = {
@@ -23,15 +23,11 @@ export function ThemeToggle({ className = '', showLabel = false }: ThemeTogglePr
   }
 
   return (
-    <button
-      type="button"
-      className={`theme-toggle ${className}`.trim()}
-      onClick={toggleTheme}
-      aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-    >
-      {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-      {showLabel && <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>}
-    </button>
+    <UiThemeToggle
+      theme={theme}
+      onToggle={toggleTheme}
+      className={className}
+      showLabel={showLabel}
+    />
   );
 }

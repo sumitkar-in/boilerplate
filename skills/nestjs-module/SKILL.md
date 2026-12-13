@@ -1,3 +1,8 @@
+---
+name: nestjs-module
+description: Standard NestJS backend feature module structure, controller decorators, TenantContext services, and generators.
+---
+
 # Skill: NestJS Feature Module Shape
 
 ## What

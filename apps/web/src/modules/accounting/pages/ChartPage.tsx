@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  ChartOfAccountsToolbar,
+  ChartOfAccountsTree,
+  useToast,
+  type AccountNature,
+} from "@boilerplate/ui-common";
+import { getChartTree, seedDefaultChart, type ChartNode } from "../api";
+import { useCanConfigure } from "../hooks";
+import { toTreeNodes } from "../components/chartRows";
+import { ChartEmpty } from "../components/chart/ChartEmpty";
+import {
+  ChartFormHost,
+  type ChartForm,
+} from "../components/chart/ChartFormHost";
+
+/** Chart of accounts: groups with their child groups and ledgers; installs the default chart on an empty tenant. */
+export function ChartPage() {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const canConfigure = useCanConfigure();
+  const [tree, setTree] = useState<ChartNode[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [nature, setNature] = useState<AccountNature | "">("");
+  const [defaultExpanded, setDefaultExpanded] = useState(false);
+  const [treeKey, setTreeKey] = useState(0);
+  const [form, setForm] = useState<ChartForm | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setTree(await getChartTree());
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("accounting.loadFailed"),
+        "error",
+      );
+      setTree([]);
+    }
+  }, [showToast, t]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  async function install() {
+    setBusy(true);
+    try {
+      await seedDefaultChart();
+      showToast(t("accounting.chart.installed"), "success");
+      await load();
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("accounting.loadFailed"),
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (tree && tree.length === 0) {
+    return (
+      <ChartEmpty
+        canConfigure={canConfigure}
+        busy={busy}
+        onInstall={() => void install()}
+      />
+    );
+  }
+
+  const natures: Record<AccountNature, string> = {
+    asset: t("accounting.nature.asset"),
+    liability: t("accounting.nature.liability"),
+    equity: t("accounting.nature.equity"),
+    income: t("accounting.nature.income"),
+    expense: t("accounting.nature.expense"),
+  };
+
+  return (
+    <section
+      className="flex flex-col gap-4"
+      aria-label={t("accounting.chart.title")}
+    >
+      <ChartOfAccountsToolbar
+        search={search}
+        onSearchChange={setSearch}
+        canConfigure={canConfigure}
+        onNewGroup={() => setForm({ kind: "group" })}
+        onNewLedger={() => setForm({ kind: "ledger" })}
+        nature={nature}
+        onNatureChange={setNature}
+        onExpandAll={() => {
+          setDefaultExpanded(true);
+          setTreeKey((k) => k + 1);
+        }}
+        onCollapseAll={() => {
+          setDefaultExpanded(false);
+          setTreeKey((k) => k + 1);
+        }}
+        labels={{
+          natures,
+          newGroup: t("accounting.chart.newGroup"),
+          newLedger: t("accounting.chart.newLedger"),
+        }}
+      />
+      <ChartOfAccountsTree
+        key={treeKey}
+        nodes={toTreeNodes(tree ?? [])}
+        search={search}
+        canConfigure={canConfigure}
+        onAddChild={(p) => setForm({ kind: "ledger", groupId: p.id })}
+        onEditAccount={(r) => setForm({ kind: r.kind, id: r.id })}
+        natureFilter={nature}
+        defaultExpanded={defaultExpanded || Boolean(search.trim() || nature)}
+        labels={{
+          name: t("accounting.chart.name"),
+          code: t("accounting.chart.code"),
+          nature: t("accounting.chart.nature"),
+          system: t("accounting.chart.system"),
+          natures,
+        }}
+      />
+      {form && tree && (
+        <ChartFormHost
+          form={form}
+          tree={tree}
+          onClose={() => setForm(null)}
+          onSaved={() => void load()}
+        />
+      )}
+    </section>
+  );
+}

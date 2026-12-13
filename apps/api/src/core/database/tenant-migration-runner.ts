@@ -156,6 +156,7 @@ async function applyMigrationFile(
     const message = err instanceof Error ? err.message : String(err);
     throw new Error(
       `Migration "${filename}" failed against schema "${schemaName}": ${message}`,
+      { cause: err },
     );
   } finally {
     await client.query('SET search_path TO public');

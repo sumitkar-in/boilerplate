@@ -1,0 +1,30 @@
+import { Navigate, type RouteObject } from "react-router-dom";
+import { RetailLayout } from "./components/RetailLayout";
+import { BillsPage } from "./pages/BillsPage";
+import { CounterPage } from "./pages/CounterPage";
+import { DayReportPage } from "./pages/DayReportPage";
+import { GrnsPage } from "./pages/GrnsPage";
+import { PosPage } from "./pages/PosPage";
+import { PurchasesPage } from "./pages/PurchasesPage";
+import { SettingsPage } from "./pages/SettingsPage";
+
+// Lazy-loaded by core/module-loader.ts, only once the tenant has "retail" enabled.
+const routes: RouteObject[] = [
+  {
+    element: <RetailLayout />,
+    children: [
+      { index: true, element: <Navigate to="counter" replace /> },
+      { path: "counter", element: <CounterPage /> },
+      { path: "pos", element: <PosPage /> },
+      { path: "bills", element: <BillsPage /> },
+      { path: "purchases", element: <PurchasesPage /> },
+      { path: "grns", element: <GrnsPage /> },
+      { path: "reports", element: <DayReportPage /> },
+      { path: "settings", element: <SettingsPage /> },
+    ],
+  },
+];
+
+export { moduleConfig } from "./module.config";
+
+export default routes;

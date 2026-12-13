@@ -1,0 +1,235 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ACCOUNTING_FEATURE_KEY } from '@boilerplate/contracts';
+import { and, desc, eq, lte, sql } from 'drizzle-orm';
+import { currency } from '../../core/money';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import { BranchAccessService } from '../../core/org';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { AccountingSettingsService, PostingService } from '../accounting';
+import { AssetsSettingsService } from './assets-settings.service';
+import { depreciationFor } from './domain/depreciation';
+import type { RunDepreciationDto } from './dto/assets-actions.dto';
+import { assetsAsset, assetsDepreciation, assetsRun } from './entities/asset';
+import { assetsCategory } from './entities/category';
+
+/** A run's amounts per branch, currency and ledger pair, so each branch gets one balanced journal. */
+type Group = {
+  branchId: string | null;
+  currency: string;
+  lines: Map<string, { expense: string; accumulated: string; minor: bigint }>;
+};
+
+@Injectable()
+export class DepreciationService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly posting: PostingService,
+    private readonly accounting: AccountingSettingsService,
+    private readonly access: BranchAccessService,
+    private readonly settings: AssetsSettingsService,
+  ) {}
+
+  /**
+   * Depreciates every active asset through `periodEnd` and posts one journal per branch (Dr expense, Cr accumulated
+   * depreciation) dated that day, so period locks apply. Runs only go forward: the period end must be after the last run.
+   * Everything happens in one transaction, so a refusal (locked period, unmapped ledger) leaves nothing behind.
+   */
+  async run(tenant: TenantContext, dto: RunDepreciationDto) {
+    if (!tenant.enabledFeatures.has(ACCOUNTING_FEATURE_KEY))
+      throw new ConflictException(
+        'Depreciation posts to Accounting: turn it on first',
+      );
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':assets-run'))`,
+        );
+        const [last] = await tx
+          .select({ periodEnd: assetsRun.periodEnd })
+          .from(assetsRun)
+          .orderBy(desc(assetsRun.periodEnd))
+          .limit(1);
+        if (last && dto.periodEnd <= last.periodEnd)
+          throw new ConflictException(
+            `A run through ${last.periodEnd} already exists: choose a later period end`,
+          );
+        const { roundingMode } = await this.settings.read(tx);
+        const rows = await tx
+          .select({ asset: assetsAsset, category: assetsCategory })
+          .from(assetsAsset)
+          .innerJoin(
+            assetsCategory,
+            eq(assetsCategory.id, assetsAsset.categoryId),
+          )
+          .where(
+            and(
+              eq(assetsAsset.status, 'active'),
+              lte(assetsAsset.startDate, dto.periodEnd),
+            ),
+          );
+
+        const groups = new Map<string, Group>();
+        const lineRows: Array<
+          typeof assetsDepreciation.$inferInsert & { _g: string }
+        > = [];
+        const updates: Array<{ id: string; amount: bigint }> = [];
+        for (const { asset, category } of rows) {
+          const amount = depreciationFor(
+            {
+              method: asset.method as 'slm' | 'wdv',
+              costMinor: asset.costMinor,
+              salvageMinor: asset.salvageMinor,
+              startDate: asset.startDate!,
+              lifeMonths: asset.lifeMonths,
+              rateBp: asset.rateBp,
+              depreciatedMinor: asset.depreciatedMinor,
+              depreciatedThrough: asset.depreciatedThrough,
+              currency: currency(asset.currency),
+            },
+            dto.periodEnd,
+            roundingMode,
+          );
+          if (amount === 0n) continue;
+          if (!category.expenseLedgerId || !category.accumulatedLedgerId)
+            throw new ConflictException(
+              `Category ${category.code} has no depreciation ledgers: set them first`,
+            );
+          await this.access.assertCanPost(tenant, asset.branchId);
+          const gKey = `${asset.branchId ?? '-'}|${asset.currency}`;
+          const g: Group = groups.get(gKey) ?? {
+            branchId: asset.branchId,
+            currency: asset.currency,
+            lines: new Map(),
+          };
+          const lKey = `${category.expenseLedgerId}|${category.accumulatedLedgerId}`;
+          const l = g.lines.get(lKey) ?? {
+            expense: category.expenseLedgerId,
+            accumulated: category.accumulatedLedgerId,
+            minor: 0n,
+          };
+          l.minor += amount;
+          g.lines.set(lKey, l);
+          groups.set(gKey, g);
+          lineRows.push({
+            _g: gKey,
+            runId: '',
+            assetId: asset.id,
+            fromDate: asset.depreciatedThrough ?? asset.startDate!,
+            toDate: dto.periodEnd,
+            amountMinor: amount,
+            bookValueAfterMinor:
+              asset.costMinor - asset.depreciatedMinor - amount,
+            voucherId: '',
+          });
+          updates.push({ id: asset.id, amount });
+        }
+        if (updates.length === 0)
+          return { run: null, totalMinor: '0', assets: 0 };
+
+        const voucherTypeId = await this.accounting.journalVoucherTypeId(tx);
+        const vouchers = new Map<string, string>();
+        for (const [gKey, g] of groups) {
+          const result = await this.posting.postWithin(tx, {
+            voucherTypeId,
+            voucherDate: dto.periodEnd,
+            currency: g.currency,
+            narration: `Depreciation through ${dto.periodEnd}`,
+            branchId: g.branchId ?? undefined,
+            source: { type: 'assets.depreciation', id: dto.periodEnd },
+            idempotencyKey: `assets-run:${dto.idempotencyKey}:${gKey}`,
+            actorId: tenant.userId,
+            lines: [...g.lines.values()].flatMap((l) => [
+              { ledgerId: l.expense, side: 'debit' as const, minor: l.minor },
+              {
+                ledgerId: l.accumulated,
+                side: 'credit' as const,
+                minor: l.minor,
+              },
+            ]),
+          });
+          vouchers.set(gKey, result.voucher.id);
+        }
+        const total = updates.reduce((s, u) => s + u.amount, 0n);
+        const [run] = await tx
+          .insert(assetsRun)
+          .values({
+            periodEnd: dto.periodEnd,
+            totalMinor: total,
+            createdBy: tenant.userId,
+          })
+          .returning();
+        await tx.insert(assetsDepreciation).values(
+          lineRows.map(({ _g, ...r }) => ({
+            ...r,
+            runId: run.id,
+            voucherId: vouchers.get(_g)!,
+          })),
+        );
+        for (const u of updates) {
+          await tx
+            .update(assetsAsset)
+            .set({
+              depreciatedMinor: sql`${assetsAsset.depreciatedMinor} + ${u.amount}`,
+              depreciatedThrough: dto.periodEnd,
+              updatedAt: new Date(),
+            })
+            .where(eq(assetsAsset.id, u.id));
+        }
+        return {
+          run: { id: run.id, periodEnd: run.periodEnd },
+          totalMinor: total.toString(),
+          assets: updates.length,
+        };
+      }),
+    );
+  }
+
+  async runs(tenant: TenantContext) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(assetsRun).orderBy(desc(assetsRun.periodEnd)),
+    );
+    return rows.map((r) => ({ ...r, totalMinor: r.totalMinor.toString() }));
+  }
+
+  /** The depreciation lines of one run, for the schedule. */
+  async lines(tenant: TenantContext, runId: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          line: assetsDepreciation,
+          assetNo: assetsAsset.assetNo,
+          name: assetsAsset.name,
+        })
+        .from(assetsDepreciation)
+        .innerJoin(assetsAsset, eq(assetsAsset.id, assetsDepreciation.assetId))
+        .where(eq(assetsDepreciation.runId, runId))
+        .orderBy(assetsAsset.assetNo),
+    );
+    return rows.map((r) => ({
+      assetNo: r.assetNo,
+      name: r.name,
+      fromDate: r.line.fromDate,
+      toDate: r.line.toDate,
+      amountMinor: r.line.amountMinor.toString(),
+      bookValueAfterMinor: r.line.bookValueAfterMinor.toString(),
+      voucherId: r.line.voucherId,
+    }));
+  }
+
+  /** One run with its lines and currency, for printing the schedule. */
+  async printRun(tenant: TenantContext, id: string) {
+    const [run] = (await this.runs(tenant)).filter((r) => r.id === id);
+    if (!run) throw new NotFoundException('Depreciation run not found');
+    const { baseCurrency } = await this.accounting.get(tenant);
+    return {
+      currency: baseCurrency ?? '',
+      periodEnd: run.periodEnd,
+      totalMinor: run.totalMinor,
+      lines: await this.lines(tenant, id),
+    };
+  }
+}

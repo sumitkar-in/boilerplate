@@ -1,0 +1,83 @@
+import { DISPOSAL_METHODS, type DisposalMethod } from '@boilerplate/contracts';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsDateString,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
+import { IsMoneyMinor } from '../../../core/money';
+
+export class CapitaliseDto {
+  @ApiProperty({
+    description: 'The day depreciation starts, counted in.',
+    example: '2026-04-01',
+  })
+  @IsDateString({ strict: true })
+  startDate!: string;
+}
+
+export class RunDepreciationDto {
+  @ApiProperty({
+    description: 'Depreciate every active asset through this day.',
+    example: '2026-04-30',
+  })
+  @IsDateString({ strict: true })
+  periodEnd!: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  idempotencyKey!: string;
+}
+
+export class DisposeDto {
+  @ApiProperty({ enum: DISPOSAL_METHODS })
+  @IsIn(DISPOSAL_METHODS)
+  method!: DisposalMethod;
+
+  @ApiProperty({ example: '2026-09-30' })
+  @IsDateString({ strict: true })
+  disposedOn!: string;
+
+  @ApiPropertyOptional({
+    description: 'Proceeds in minor units; nil for a scrap or write off.',
+  })
+  @IsOptional()
+  @IsMoneyMinor()
+  proceedsMinor?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The bank, cash or receivable ledger the proceeds go to; needed when there are proceeds.',
+  })
+  @IsOptional()
+  @IsUUID()
+  proceedsLedgerId?: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  idempotencyKey!: string;
+}
+
+export class UpdateAssetsSettingsDto {
+  @ApiPropertyOptional({
+    description: 'Where the gain or loss on a disposal goes.',
+  })
+  @IsOptional()
+  @IsUUID()
+  gainLossLedgerId?: string;
+
+  @ApiPropertyOptional({
+    enum: ['HALF_UP', 'HALF_EVEN', 'HALF_DOWN', 'UP', 'DOWN'],
+  })
+  @IsOptional()
+  @IsIn(['HALF_UP', 'HALF_EVEN', 'HALF_DOWN', 'UP', 'DOWN'])
+  roundingMode?: 'HALF_UP' | 'HALF_EVEN' | 'HALF_DOWN' | 'UP' | 'DOWN';
+}

@@ -127,9 +127,12 @@ export async function teardownTestTenant(tenant: TestTenant): Promise<void> {
     await client.query('DELETE FROM invites WHERE tenant_id = $1', [
       tenant.tenantId,
     ]);
+    // The audit trail is append-only; removing a whole tenant is the one allowed purge.
+    await client.query("SELECT set_config('app.audit_purge', 'on', false)");
     await client.query('DELETE FROM audit_logs WHERE tenant_id = $1', [
       tenant.tenantId,
     ]);
+    await client.query("SELECT set_config('app.audit_purge', 'off', false)");
     await client.query('DELETE FROM feature_flags WHERE tenant_id = $1', [
       tenant.tenantId,
     ]);

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { Edit2, Trash2 } from 'lucide-react';
-import { Button, type AdvancedTableColumn } from '@boilerplate/ui-common';
+import { Button, RowActions, type AdvancedTableColumn } from '@boilerplate/ui-common';
 import type { Visitor } from '../api';
 
 export type VisitorColumn = AdvancedTableColumn<Visitor> & { kind: 'builtin' | 'actions' };
@@ -62,14 +61,12 @@ export function useVisitorColumns({
       width: '106px',
       isAction: true,
       render: (row) => (
-        <div className="ui-actions">
-          <Button variant="ghost" size="sm" onClick={() => onEdit(row)} title="Edit Visitor">
-            <Edit2 size={14} />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onDelete(row)} title="Delete Visitor">
-            <Trash2 size={14} />
-          </Button>
-        </div>
+        <RowActions
+          editLabel="Edit Visitor"
+          deleteLabel="Delete Visitor"
+          onEdit={() => onEdit(row)}
+          onDelete={() => onDelete(row)}
+        />
       ),
     },
   ], [onDelete, onEdit, onExit]);

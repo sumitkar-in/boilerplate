@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Edit2, Trash2, X } from 'lucide-react';
-import { Button } from '@boilerplate/ui-common';
+import { Button, Switch } from '@boilerplate/ui-common';
 import type { EmployeeCustomField } from '../api';
 import type { EmployeeColumn } from './useEmployeeColumns';
 
@@ -40,10 +40,12 @@ export function ColumnManagerRow({ column, field, visible, onToggle, onRename, o
 
   return (
     <div className="ecm-row">
-      <label className="ecm-switch" title={visible ? t('employees.hideColumn') : t('employees.showColumn')}>
-        <input type="checkbox" checked={visible} onChange={onToggle} aria-label={column.title} />
-        <span className="ecm-switch__track" aria-hidden="true" />
-      </label>
+      <Switch
+        checked={visible}
+        onChange={() => onToggle()}
+        ariaLabel={column.title}
+        title={visible ? t('employees.hideColumn') : t('employees.showColumn')}
+      />
 
       {draft !== null && field ? (
         <div className="ecm-rename">

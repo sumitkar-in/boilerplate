@@ -4,6 +4,7 @@
 
 // Web UI Building Block Components (web-only DOM components)
 export * from './components';
+export * from './components/PageShell';
 
 // Shared API transport (web + mobile) — see skills/frontend-module/SKILL.md
 export * from './api/http-client';
@@ -23,5 +24,9 @@ export type { SessionType } from '@boilerplate/contracts';
 export { useApi } from './hooks/useApi';
 export type { UseApiOptions, UseApiReturn } from './hooks/useApi';
 export { useFeatureFlag } from './hooks/useFeatureFlag';
+export { useAccess, accessFor } from './hooks/useAccess';
+export type { Access } from './hooks/useAccess';
+export { useAsyncData } from './hooks/useAsyncData';
+export type { AsyncData } from './hooks/useAsyncData';
 export { useServerTable } from './hooks/useServerTable';
 export type { ServerTableQuery, UseServerTableResult } from './hooks/useServerTable';

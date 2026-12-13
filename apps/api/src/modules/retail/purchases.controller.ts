@@ -1,0 +1,81 @@
+import {
+  Body,
+  Get,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { CreateGrnDto, CreatePurchaseDto } from './dto/retail.dto';
+import { GrnsService } from './grns.service';
+import { purchasePdf } from './prints/retail.print';
+import { PurchasesService } from './purchases.service';
+
+/** Purchase entries (the supplier bill) and the goods received against them. */
+@TenantModuleController('retail', 'retail/purchases')
+export class PurchasesController {
+  constructor(
+    private readonly purchases: PurchasesService,
+    private readonly grns: GrnsService,
+    private readonly pdf: PdfService,
+  ) {}
+
+  @Get()
+  @Permissions('retail:purchases:read')
+  list(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.purchases.list(t, q);
+  }
+
+  @Post()
+  @Permissions('retail:purchases:create')
+  create(@CurrentTenant() t: TenantContext, @Body() dto: CreatePurchaseDto) {
+    return this.purchases.create(t, dto);
+  }
+
+  @Get(':id/pdf')
+  @Permissions('retail:purchases:read')
+  async pdfOf(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const doc = purchasePdf(
+      await this.purchases.get(t, id),
+      this.pdf.localeFor(lang),
+    );
+    sendPdf(
+      res,
+      await this.pdf.render(t, doc),
+      safeFileName(doc.fileName, 'purchase'),
+    );
+  }
+
+  @Get(':id')
+  @Permissions('retail:purchases:read')
+  get(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.purchases.get(t, id);
+  }
+
+  @Post(':id/receive')
+  @Permissions('retail:grns:create')
+  receive(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateGrnDto,
+  ) {
+    return this.grns.create(t, id, dto);
+  }
+}

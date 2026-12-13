@@ -1,0 +1,235 @@
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { BankStatementsService } from '../src/modules/accounting/bank-statements.service';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+describe('Accounting bank reconciliation (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  let statements: BankStatementsService;
+  let account: { id: string; ledgerId: string };
+  let types: Array<{ id: string; code: string }>;
+  let income: string;
+  let expense: string;
+  let ownerId: string;
+  const api = () => request(app.getHttpServer());
+  const get = (url: string) =>
+    api().get(`/api/v1${url}`).set('Authorization', `Bearer ${token}`);
+  const post = (url: string, body: object = {}) =>
+    api()
+      .post(`/api/v1${url}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+  const base = '/accounting/reconciliations';
+  const header = 'date,description,reference,withdrawal,deposit';
+
+  const journal = async (
+    date: string,
+    debit: string,
+    credit: string,
+    minor: string,
+  ) =>
+    (
+      await post('/accounting/vouchers', {
+        voucherTypeId: types.find((t) => t.code === 'JV')!.id,
+        voucherDate: date,
+        currency: 'INR',
+        idempotencyKey: randomUUID(),
+        lines: [
+          { ledgerId: debit, side: 'debit', minor },
+          { ledgerId: credit, side: 'credit', minor },
+        ],
+      }).expect(201)
+    ).body.id as string;
+
+  const importStatement = (opening: string, closing: string, rows: string[]) =>
+    statements.import(
+      {
+        tenantId: tenant.tenantId,
+        schemaName: tenant.schemaName,
+        userId: ownerId,
+      },
+      {
+        bankAccountId: account.id,
+        openingBalanceMinor: opening,
+        closingBalanceMinor: closing,
+        csv: [header, ...rows].join('\n'),
+      },
+    );
+
+  const lines = async (status = 'all') =>
+    (
+      await get(
+        `${base}/lines?bankAccountId=${account.id}&status=${status}`,
+      ).expect(200)
+    ).body.rows as Array<{ id: string; description: string }>;
+  const report = async () =>
+    (
+      await get(
+        `${base}/report?bankAccountId=${account.id}&asOf=2026-06-30`,
+      ).expect(200)
+    ).body;
+  const match = (lineId: string, voucherId: string, lineNo: number) =>
+    post(`${base}/lines/${lineId}/match`, {
+      entries: [{ voucherId, lineNo }],
+      idempotencyKey: randomUUID(),
+    });
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    statements = app.get(BankStatementsService, { strict: false });
+    tenant = await provisionTestTenant({ features: ['accounting'] });
+    const login = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
+        .expect(201)
+    ).body;
+    token = login.accessToken;
+    ownerId = JSON.parse(
+      Buffer.from(token.split('.')[1], 'base64url').toString(),
+    ).sub as string;
+    await post('/accounting/chart/seed-default').expect(201);
+    await post('/accounting/voucher-types/seed-default').expect(201);
+    await api()
+      .put('/api/v1/accounting/settings/base-currency')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currency: 'INR' })
+      .expect(200);
+    account = (
+      await post('/accounting/bank-accounts', {
+        code: 'HDFC',
+        name: 'HDFC current',
+        accountType: 'current',
+        bankName: 'HDFC Bank',
+        accountLast4: '1234',
+      }).expect(201)
+    ).body;
+    types = (await get('/accounting/voucher-types?limit=100').expect(200)).body
+      .rows;
+    const groups = (await get('/accounting/groups?limit=200').expect(200)).body
+      .rows as Array<{ id: string; name: string }>;
+    const ledger = async (code: string, group: string, nature: string) =>
+      (
+        await post('/accounting/ledgers', {
+          code,
+          name: code,
+          nature,
+          groupId: groups.find((g) => g.name === group)!.id,
+        }).expect(201)
+      ).body.id as string;
+    income = await ledger('SALE', 'Sales', 'income');
+    expense = await ledger('CHG', 'Finance Costs', 'expense');
+    await post(`/accounting/bank-accounts/${account.id}/opening`, {
+      date: '2026-06-01',
+      side: 'debit',
+      amountMinor: '100000',
+      idempotencyKey: randomUUID(),
+    }).expect(201);
+  });
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('reconciles the statement to the books once everything is matched', async () => {
+    const sale = await journal('2026-06-02', account.ledgerId, income, '50000');
+    await journal('2026-06-29', expense, account.ledgerId, '30000');
+
+    await expect(
+      importStatement('100000', '1', ['2026-06-03,Sale,,,500']),
+    ).rejects.toThrow(/add up/);
+    await importStatement('100000', '148000', [
+      '2026-06-03,Sale,N1,,500',
+      '2026-06-30,Bank charges,,20,',
+    ]);
+    await expect(
+      importStatement('100000', '148000', [
+        '2026-06-03,Sale,N1,,500',
+        '2026-06-30,Bank charges,,20,',
+      ]),
+    ).rejects.toThrow(/already has/);
+
+    // With only the default branch there is nothing to choose: the voucher takes it.
+    const main = (await get('/org/branches').expect(200)).body.rows[0];
+    expect(
+      (await get(`/accounting/vouchers/${sale}`).expect(200)).body,
+    ).toMatchObject({ branchId: main.id });
+
+    const [receipt, charge] = await lines();
+    const candidates = (
+      await get(
+        `${base}/candidates?bankAccountId=${account.id}&statementLineId=${receipt.id}`,
+      ).expect(200)
+    ).body.rows;
+    expect(candidates[0]).toMatchObject({
+      voucherId: sale,
+      amountMinor: '50000',
+    });
+
+    // The wrong amount is refused by the database at commit.
+    await match(charge.id, sale, 1).expect(400);
+    await match(receipt.id, sale, 1).expect(201);
+    await match(receipt.id, sale, 1).expect(409);
+
+    let r = await report();
+    expect(r).toMatchObject({
+      statementMinor: '148000',
+      bookMinor: '120000',
+      unclearedMinor: '-30000',
+      unbookedMinor: '-2000',
+      differenceMinor: '0',
+    });
+
+    // The bank charge gets a voucher and is matched: only the unpresented cheque is left.
+    const booked = await journal(
+      '2026-06-30',
+      expense,
+      account.ledgerId,
+      '2000',
+    );
+    await match(charge.id, booked, 2).expect(201);
+    r = await report();
+    expect(r).toMatchObject({
+      unbookedMinor: '0',
+      differenceMinor: '0',
+      bookMinor: '118000',
+    });
+    expect(r.uncleared).toHaveLength(1);
+
+    // Reversing a matched voucher keeps the match; the reversal is simply one more uncleared entry.
+    await post(`/accounting/vouchers/${booked}/reverse`, {
+      voucherDate: '2026-06-30',
+      idempotencyKey: randomUUID(),
+    }).expect(201);
+    r = await report();
+    expect(r).toMatchObject({ differenceMinor: '0', bookMinor: '120000' });
+    expect(r.uncleared).toHaveLength(2);
+  });
+
+  it('keeps history when a match is undone', async () => {
+    const [receipt] = await lines('matched');
+    const body = { idempotencyKey: randomUUID() };
+    await post(`${base}/lines/${receipt.id}/unmatch`, body).expect(201);
+    await post(`${base}/lines/${receipt.id}/unmatch`, body).expect(201);
+    expect(await lines('unmatched')).toHaveLength(1);
+    expect((await report()).differenceMinor).toBe('0');
+
+    const statementId = (
+      await get(`${base}/statements?bankAccountId=${account.id}`).expect(200)
+    ).body.rows[0].id;
+    await api()
+      .delete(`/api/v1${base}/statements/${statementId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(409);
+  });
+});

@@ -12,18 +12,16 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(__dirname, './src'),
+      '@boilerplate/contracts': resolve(__dirname, '../../packages/contracts/src'),
     },
   },
   server: {
     proxy: {
       '/api': {
-        target: 'https://localhost',
+        target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3000',
         changeOrigin: true,
         secure: false,
       },
     },
-  },
-  optimizeDeps: {
-    include: ['@boilerplate/contracts', '@boilerplate/ui-common'],
   },
 })

@@ -3,6 +3,7 @@ import { appConfig } from './app.config';
 import { authConfig } from './auth.config';
 import { databaseConfig } from './database.config';
 import { loggingConfig } from './logging.config';
+import { pdfConfig } from './pdf.config';
 import { redisConfig } from './redis.config';
 import { storageConfig } from './storage.config';
 import { tenantConfig } from './tenant.config';
@@ -13,6 +14,7 @@ export * from './auth.config';
 export * from './database.config';
 export * from './logging.config';
 export * from './nestlens-access';
+export * from './pdf.config';
 export * from './redis.config';
 export * from './storage.config';
 export * from './tenant.config';
@@ -26,6 +28,7 @@ export const configLoaders = [
   authConfig,
   databaseConfig,
   loggingConfig,
+  pdfConfig,
   redisConfig,
   storageConfig,
   tenantConfig,

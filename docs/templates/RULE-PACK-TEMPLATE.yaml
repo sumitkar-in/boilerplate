@@ -1,0 +1,18 @@
+# apps/api/src/modules/<module>/rules/<code>/manifest.yaml — data only; validated by engine schemas
+code: J-XXX                 # opaque jurisdiction code chosen by operator
+name: "Display name (translatable label)"
+version: 1.0.0
+requiresEngine: { accounting: "^1.0.0", payroll: "^1.0.0" }
+adviserSignOff: { by: "", ref: "", date: "" }
+ruleSets:
+  - kind: tax-type            # see docs/modules/*.md
+    file: tax/vat1.yaml
+  - kind: wage-definition     # see docs/modules/*.md
+    file: payroll/wages.yaml
+  - kind: statutory-component
+    file: payroll/s5-slabs.yaml
+  - kind: accounting-profile
+    file: accounting/profile.yaml
+fixtures:
+  - fixtures/tax/*.json
+  - fixtures/payroll/*.json

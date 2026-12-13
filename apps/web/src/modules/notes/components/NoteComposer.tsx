@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Modal, Input, Textarea } from '@boilerplate/ui-common';
+import { NoteComposerModal } from '@boilerplate/ui-common';
 import type { NoteInput } from '../api';
 
 export function NoteComposer({
@@ -20,35 +20,21 @@ export function NoteComposer({
   const { t } = useTranslation();
 
   return (
-    <Modal
-      isOpen={open}
-      onClose={onCancel}
-      title={t('notes.createNote')}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onCancel} disabled={isSubmitting}>
-            {t('notes.cancel')}
-          </Button>
-          <Button variant="primary" onClick={onSave} disabled={isSubmitting}>
-            {isSubmitting ? t('notes.saving') : t('notes.save')}
-          </Button>
-        </>
-      }
-    >
-      <Input
-        label={t('notes.titleLabel')}
-        value={value.title}
-        onChange={(event) => onChange({ ...value, title: event.target.value })}
-        placeholder={t('notes.titlePlaceholder')}
-      />
-      <Textarea
-        label={t('notes.contentLabel')}
-        value={value.content}
-        onChange={(event) => onChange({ ...value, content: event.target.value })}
-        rows={6}
-        placeholder={t('notes.contentPlaceholder')}
-        required
-      />
-    </Modal>
+    <NoteComposerModal
+      open={open}
+      value={value}
+      isSubmitting={isSubmitting}
+      modalTitle={t('notes.createNote')}
+      titleLabel={t('notes.titleLabel')}
+      titlePlaceholder={t('notes.titlePlaceholder')}
+      contentLabel={t('notes.contentLabel')}
+      contentPlaceholder={t('notes.contentPlaceholder')}
+      cancelLabel={t('notes.cancel')}
+      saveLabel={t('notes.save')}
+      savingLabel={t('notes.saving')}
+      onChange={onChange}
+      onCancel={onCancel}
+      onSave={onSave}
+    />
   );
 }

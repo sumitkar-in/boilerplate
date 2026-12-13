@@ -29,7 +29,11 @@ const MODULES_DIR = join(__dirname, '../../modules');
 const TENANT_MIGRATIONS_DIR = join(__dirname, '../../../../../drizzle/tenant');
 const SAFE_FEATURE_KEY = /^[a-z0-9][a-z0-9-]*$/;
 
-export type AvailableModule = { key: string; label: string };
+export type AvailableModule = {
+  key: string;
+  label: string;
+  defaultEnabled?: boolean;
+};
 
 /**
  * HTTP-triggered counterpart to scripts/database/create-tenant.js
@@ -66,15 +70,31 @@ export class TenantProvisioningService {
         const manifest = JSON.parse(readFileSync(featureJsonPath, 'utf8')) as {
           key: string;
           label: string;
+          defaultEnabled?: boolean;
         };
-        return [{ key: manifest.key, label: manifest.label }];
+        return [
+          {
+            key: manifest.key,
+            label: manifest.label,
+            defaultEnabled: manifest.defaultEnabled === true,
+          },
+        ];
       });
+  }
+
+  /** The features a tenant gets: the ones asked for plus every module whose `feature.json` says `defaultEnabled`. */
+  withDefaultFeatures(requested: string[]): string[] {
+    const defaults = this.listAvailableModules()
+      .filter((m) => m.defaultEnabled)
+      .map((m) => m.key);
+    return [...new Set([...requested, ...defaults])];
   }
 
   async provisionTenant(
     slug: string,
-    features: string[],
+    requestedFeatures: string[],
   ): Promise<TenantRecord> {
+    const features = this.withDefaultFeatures(requestedFeatures);
     const normalizedSlug = slug.toLowerCase();
     if (await this.tenantsService.findBySlug(normalizedSlug)) {
       throw new BadRequestException(
@@ -145,9 +165,12 @@ export class TenantProvisioningService {
       await client.query('DELETE FROM invites WHERE tenant_id = $1', [
         tenant.id,
       ]);
+      // The audit trail is append-only; removing a whole tenant is the one allowed purge.
+      await client.query("SELECT set_config('app.audit_purge', 'on', false)");
       await client.query('DELETE FROM audit_logs WHERE tenant_id = $1', [
         tenant.id,
       ]);
+      await client.query("SELECT set_config('app.audit_purge', 'off', false)");
       await client.query('DELETE FROM feature_flags WHERE tenant_id = $1', [
         tenant.id,
       ]);

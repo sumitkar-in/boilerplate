@@ -1,3 +1,8 @@
+---
+name: cron-jobs
+description: Choose and generate in-process @Cron() sweeps or per-tenant BullMQ repeatable jobs in the boilerplate API.
+---
+
 # Skill: Cron Jobs / Scheduled Tasks
 
 ## What

@@ -17,6 +17,7 @@ import {
   ApiOkResponse,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
+import type {} from 'multer';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
