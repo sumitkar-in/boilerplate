@@ -70,6 +70,8 @@
     "generate:frontend-module": "node scripts/generators/generate-frontend-module.js",
     "generate:k6-scenario": "node scripts/generators/generate-k6-scenario.js",
     "generate:grafana-dashboard": "node scripts/generators/generate-grafana-dashboard.js",
+    "security:secrets": "node scripts/security/check-secrets.js",
+    "security:audit": "pnpm audit --audit-level=high && pnpm security:secrets",
     "prepare": "husky && pnpm --filter @boilerplate/contracts build"
   },
   "devDependencies": {
