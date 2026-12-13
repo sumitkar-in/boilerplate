@@ -1,8 +1,21 @@
 import { PdfButton } from "../../../core/components/PdfButton";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useAccess, useAsyncData } from "@boilerplate/ui-common";
-import { getBaseCurrency, getSummary, listRuns, runLines } from "../api/assets";
+import {
+  AdvancedDataTable,
+  Button,
+  Card,
+  useAccess,
+  useAsyncData,
+  type AdvancedTableColumn,
+} from "@boilerplate/ui-common";
+import {
+  getBaseCurrency,
+  getSummary,
+  listRuns,
+  runLines,
+  type CategorySummary,
+} from "../api/assets";
 import { money } from "../components/money";
 import { RunDepreciation } from "../components/RunDepreciation";
 
@@ -28,74 +41,95 @@ export function DepreciationPage() {
   const { data: base } = useAsyncData(getBaseCurrency, failed);
   const cur = base ?? "";
   const m = (v: string) => money(v, cur, i18n.language);
+  const categoryColumns: AdvancedTableColumn<CategorySummary>[] = [
+    {
+      key: "name",
+      title: t("assets.name"),
+      render: (c) => `${c.code} ${c.name}`,
+    },
+    { key: "assets", title: t("assets.depreciation.count") },
+    {
+      key: "costMinor",
+      title: t("assets.register.cost"),
+      render: (c) => m(c.costMinor),
+    },
+    {
+      key: "depreciatedMinor",
+      title: t("assets.register.depreciated"),
+      render: (c) => m(c.depreciatedMinor),
+    },
+    {
+      key: "bookValueMinor",
+      title: t("assets.register.bookValue"),
+      render: (c) => m(c.bookValueMinor),
+    },
+  ];
+
   return (
     <section
       className="boilerplate-view-container"
       aria-label={t("assets.depreciation.title")}
     >
-      <div className="ui-page-body">
+      <div className="flex flex-col gap-4 p-4">
         {canConfigure && (
-          <RunDepreciation
-            currency={cur}
-            onDone={() => setTick((n) => n + 1)}
-          />
-        )}
-        <h3 className="mb-2 font-semibold">
-          {t("assets.depreciation.byCategory")}
-        </h3>
-        <table className="mb-6 w-full text-sm">
-          <thead>
-            <tr className="text-left">
-              <th>{t("assets.name")}</th>
-              <th>{t("assets.depreciation.count")}</th>
-              <th>{t("assets.register.cost")}</th>
-              <th>{t("assets.register.depreciated")}</th>
-              <th>{t("assets.register.bookValue")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(summary.data?.r ?? []).map((c) => (
-              <tr key={c.categoryId}>
-                <td>
-                  {c.code} {c.name}
-                </td>
-                <td>{c.assets}</td>
-                <td>{m(c.costMinor)}</td>
-                <td>{m(c.depreciatedMinor)}</td>
-                <td>{m(c.bookValueMinor)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h3 className="mb-2 font-semibold">{t("assets.depreciation.runs")}</h3>
-        {(runs.data?.r ?? []).length === 0 && (
-          <p>{t("assets.depreciation.empty")}</p>
-        )}
-        {(runs.data?.r ?? []).map((r) => (
-          <div key={r.id} className="mb-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setOpen(open === r.id ? null : r.id)}
-            >
-              {r.periodEnd}: {m(r.totalMinor)}
-            </Button>
-            <PdfButton
-              path={`/assets/depreciation/runs/${r.id}/pdf`}
-              variant="ghost"
+          <Card>
+            <RunDepreciation
+              currency={cur}
+              onDone={() => setTick((n) => n + 1)}
             />
-            {open === r.id && (
-              <ul className="ml-4 text-sm">
-                {(lines.data ?? []).map((l) => (
-                  <li key={`${l.assetNo}-${l.toDate}`}>
-                    {l.assetNo} {l.name}: {m(l.amountMinor)} (
-                    {t("assets.register.bookValue")} {m(l.bookValueAfterMinor)})
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
+          </Card>
+        )}
+
+        <Card title={t("assets.depreciation.byCategory")}>
+          <AdvancedDataTable
+            data={summary.data?.r ?? []}
+            columns={categoryColumns}
+            rowKey={(c) => c.categoryId}
+            isLoading={summary.loading}
+          />
+        </Card>
+
+        <Card title={t("assets.depreciation.runs")}>
+          {(runs.data?.r ?? []).length === 0 ? (
+            <p className="text-sm text-[var(--text-muted)]">
+              {t("assets.depreciation.empty")}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {(runs.data?.r ?? []).map((r) => (
+                <div
+                  key={r.id}
+                  className="rounded border border-[var(--border)] p-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setOpen(open === r.id ? null : r.id)}
+                    >
+                      {r.periodEnd}: {m(r.totalMinor)}
+                    </Button>
+                    <PdfButton
+                      path={`/assets/depreciation/runs/${r.id}/pdf`}
+                      variant="ghost"
+                    />
+                  </div>
+                  {open === r.id && (
+                    <ul className="mt-2 ml-4 flex flex-col gap-1 text-sm text-[var(--text-muted)]">
+                      {(lines.data ?? []).map((l) => (
+                        <li key={`${l.assetNo}-${l.toDate}`}>
+                          {l.assetNo} {l.name}: {m(l.amountMinor)} (
+                          {t("assets.register.bookValue")}{" "}
+                          {m(l.bookValueAfterMinor)})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 import { sql } from 'drizzle-orm';
 import { EventRegistry } from '../src/core/events/event-registry.service';
 import { EventsService } from '../src/core/events/events.service';
-import { MAX_EVENT_ATTEMPTS } from '../src/core/events/backoff';
+import { ConfigService } from '@nestjs/config';
 import { OutboxRelayService } from '../src/core/events/outbox-relay.service';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
 import type { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
@@ -14,6 +14,14 @@ import {
 } from './utils/test-db';
 
 /** Real-Postgres checks of the concurrency guarantees in core/events and core/numbering. */
+const MAX_EVENT_ATTEMPTS = 8;
+const relayConfig = new ConfigService({
+  EVENTS_MAX_ATTEMPTS: MAX_EVENT_ATTEMPTS,
+  EVENTS_LEASE_MS: 120_000,
+  EVENTS_BACKOFF_BASE_MS: 5_000,
+  EVENTS_BACKOFF_CAP_MS: 1_800_000,
+});
+
 describe('core/events + core/numbering (Postgres)', () => {
   let tenant: TestTenant;
   let pool: Pool;
@@ -44,6 +52,7 @@ describe('core/events + core/numbering (Postgres)', () => {
       tenantDb,
       registry,
       flags as unknown as FeatureFlagsService,
+      relayConfig,
     );
     await tenantDb.withTenantDb(ctx, (db) =>
       db.execute(sql`DELETE FROM event_outbox`),
@@ -97,6 +106,7 @@ describe('core/events + core/numbering (Postgres)', () => {
       tenantDb,
       registry,
       flags as unknown as FeatureFlagsService,
+      relayConfig,
     );
     await Promise.all([
       relay.drainTenant(ctx),
@@ -165,8 +175,8 @@ describe('core/events + core/numbering (Postgres)', () => {
     const handle = jest.fn().mockResolvedValue(undefined);
     registry.register({
       eventType: 'crm.lead.converted',
-      name: 'hrms.skipped',
-      featureKey: 'hrms',
+      name: 'people.skipped',
+      featureKey: 'people',
       handle,
     });
     await publish(1);

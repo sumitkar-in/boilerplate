@@ -1,8 +1,10 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { AuditLogService } from '../../core/common/audit-log.service';
@@ -55,6 +57,7 @@ export class LockRequestsService {
     private readonly tenantDb: TenantDbService,
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
+    private readonly config: ConfigService,
   ) {}
 
   async approve(tenant: TenantContext, id: string) {
@@ -66,6 +69,7 @@ export class LockRequestsService {
           tx,
           this.events,
           toChange(request),
+          this.config.getOrThrow<number>('REASON_MIN_LENGTH'),
         );
         if (request.kind === 'set_through') {
           rules(() =>
@@ -93,6 +97,11 @@ export class LockRequestsService {
   }
 
   reject(tenant: TenantContext, id: string, note: string) {
+    const min = this.config.getOrThrow<number>('REASON_MIN_LENGTH');
+    if (note.trim().length < min)
+      throw new BadRequestException(
+        `A reason of at least ${min} characters is required`,
+      );
     return this.drop(tenant, id, 'rejected', note.trim());
   }
 

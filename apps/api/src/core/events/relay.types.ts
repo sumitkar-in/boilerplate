@@ -1,7 +1,6 @@
 export const EVENTS_RELAY_QUEUE = 'events-relay';
 export const EVENTS_RELAY_SWEEP_JOB = 'sweep';
 export const EVENTS_RELAY_DRAIN_JOB = 'drain';
-export const EVENTS_RELAY_SWEEP_EVERY_MS = 30_000;
 
 export interface EventsRelayDrainJobData {
   tenantId: string;

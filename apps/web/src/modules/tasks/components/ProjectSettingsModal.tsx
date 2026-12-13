@@ -1,5 +1,5 @@
-import { ProjectSettingsDialog } from '@boilerplate/ui-common';
-import type { TaskCustomField, TaskCustomFieldType, TaskProject } from '../api';
+import { ProjectSettingsDialog } from "@boilerplate/ui-common";
+import type { TaskCustomField, TaskCustomFieldType, TaskProject } from "../api";
 
 export function ProjectSettingsModal(props: {
   isOpen: boolean;
@@ -8,8 +8,17 @@ export function ProjectSettingsModal(props: {
   customFields: TaskCustomField[];
   fieldForm: { label: string; type: TaskCustomFieldType; options: string };
   onClose: () => void;
-  onForm: (value: { id: string; name: string; code: string; description: string }) => void;
-  onFieldForm: (value: { label: string; type: TaskCustomFieldType; options: string }) => void;
+  onForm: (value: {
+    id: string;
+    name: string;
+    code: string;
+    description: string;
+  }) => void;
+  onFieldForm: (value: {
+    label: string;
+    type: TaskCustomFieldType;
+    options: string;
+  }) => void;
   onEdit: (project: TaskProject) => void;
   onSave: () => void;
   onSaveCustomField: () => void;

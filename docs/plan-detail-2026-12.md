@@ -2,7 +2,7 @@
 
 Kept verbatim so no item text is lost. The current plan is `plan.md` at the repo root; the IDs there (T-, R-, P-, B-, G-, H-, Y-, I-, INV-) point to the entries below.
 
-# Plan: CRM, Accounting, HRMS, Payroll
+# Plan: CRM, Accounting, People, Payroll
 
 Status tracker for adding four tenant-gated modules to the boilerplate. Updated 2026-12-12 (T-173 done).
 
@@ -13,7 +13,7 @@ Status tracker for adding four tenant-gated modules to the boilerplate. Updated 
 ## Fixed constraints
 
 1. Tenancy is schema-per-tenant via `withTenantDb()`. No `t{tenantId}_` prefixed tables.
-2. HRMS extends the existing `employees` and `departments` modules. No duplicates.
+2. People extends the existing `employees` and `departments` modules. No duplicates.
 3. Money is integer minor units (`bigint` + `char(3)`) through one `core/money` lib. No floats.
 4. Tax and statutory rates are dated, versioned rule data. Presets are planning defaults until an adviser verifies them.
 5. Each module has its own feature key (`defaultEnabled: false`) and RBAC permissions in `@boilerplate/contracts`.
@@ -55,7 +55,7 @@ Location: `apps/api/src/core/money/` (`currencies.ts`, `errors.ts`, `rational.ts
 - [x] `core/rules-runtime`: `RuleSet` over JSON rule files with `code`, `version`, inclusive `effectiveFrom`/`effectiveTo`, explicit `verified` flag. `resolve(code, asOf)` throws if none is effective, overlapping or duplicate versions are rejected, `unverified()` lists planning defaults, `loadRuleSet(dir)` reads `*.json`. JSON, no new dependency.
 - [x] Money wire format: `toMoneyDto` / `fromMoneyDto` (amounts as `{ minor: string, currency }`; a test proves it survives `JSON.stringify`), `@IsMoneyMinor()` and `@IsCurrencyCode()` validators.
 - [x] ISO 4217 exponents moved to `@boilerplate/contracts` (`CURRENCY_EXPONENTS`, `MoneyDto`) and UI-safe string helpers `minorToDecimal`, `decimalToMinor`, `formatMoney`, `isSupportedCurrency`. `core/money` now imports the table from contracts. Contracts must be rebuilt (`pnpm --filter @boilerplate/contracts build`) before lint sees new exports.
-- [x] ESLint in `apps/api/eslint.config.mjs`: `core/` cannot import `modules/`; `crm`, `accounting`, `hrms` and `payroll` can import other modules only through `index.ts`; `number` is banned for money-named identifiers in `core/money` and those four modules (list envelopes elsewhere are untouched).
+- [x] ESLint in `apps/api/eslint.config.mjs`: `core/` cannot import `modules/`; `crm`, `accounting`, `people` and `payroll` can import other modules only through `index.ts`; `number` is banned for money-named identifiers in `core/money` and those four modules (list envelopes elsewhere are untouched).
 - [x] `sql-conformance.spec.ts` runs in the normal test gate: no `REAL`/`FLOAT`/`DOUBLE PRECISION`/`MONEY` columns in any migration, `*_minor` columns are `bigint`, business-module money columns are `bigint` with a `currency` column. Replaces a separate `lint:sql` script.
 - API suite: 267 tests passing.
 
@@ -121,7 +121,7 @@ Requested 2026-12-12: item master, tax per item, inventory management with branc
 - [x] INV-1b: nullable `branch_id` on `ac_vouchers` (`0008_voucher_branch.sql`, applied; no FK; ADR 0091). `branchId` is optional on manual vouchers, invoices and expenses, validated through `BranchesService.assertUsable` (unknown or inactive branch is 400), hashed only when present (the pinned-hash test is unchanged), and inherited by reversals without re-checking. Branch-wise reports are not built (they need an optional `branchId` filter on the reports).
 - [ ] INV-1 branches, INV-2 items, UoM, categories, accounts, dated tax codes, INV-3 stock engine and weighted-average valuation, INV-4 accounting journals and invoice item lines, INV-5 branch transfers (in transit), INV-6 reports and verifier, INV-7 per-item tax (after T-178), INV-8 and INV-9 web, INV-10 worker CSV, k6, Grafana.
 
-### Phase 3: HRMS (`hrms`), tasks T-200 to T-209 in order
+### Phase 3: People (`people`), tasks T-200 to T-209 in order
 - [ ] Extend `employees` and `departments`: identifiers, documents, employment history, org structure.
 - [ ] Holidays.
 - [ ] Leave: policies, ledger, requests, approvals.
@@ -129,7 +129,7 @@ Requested 2026-12-12: item master, tax per item, inventory management with branc
 - [ ] Punches and attendance (mobile punch in `apps/mobile`).
 - [ ] Regularisation.
 - [ ] Self-service profile.
-- [ ] Per module: PII flags, k6, Grafana, worker CSV, `docs/modules/hrms.md`.
+- [ ] Per module: PII flags, k6, Grafana, worker CSV, `docs/modules/people.md`.
 
 ### Phase 4: Payroll (`payroll`), tasks T-210 to T-220 in order
 - [ ] Salary components with a formula DSL (`add-salary-component`).
@@ -139,7 +139,7 @@ Requested 2026-12-12: item master, tax per item, inventory management with branc
 - [ ] TDS.
 - [ ] Payslips and payment files.
 - [ ] Loans and arrears.
-- [ ] T-220: post the payroll journal into Accounting by event. HRMS to Payroll goes through the HRMS public service or events.
+- [ ] T-220: post the payroll journal into Accounting by event. People to Payroll goes through the People public service or events.
 - [ ] Audit events on every payroll and money change, immutability of locked runs, k6, Grafana, `docs/modules/payroll.md`.
 
 ## Standing rule: no hard-coded values (requested 2026-12-12)
@@ -186,13 +186,13 @@ The old software's Parties, Banks, Employees, GST Rates, UQC Codes and HSN/SAC s
 - [ ] G-4 Bulk CSV import of the HSN/SAC master and the UQC list in the worker; the shipped lists are immutable presets marked `verified: false`.
 - [ ] G-5 HSN or SAC reference on items and a UQC reference on units of measure (part of INV-2); statutory digit-length rules as dated rule data.
 
-### HRMS: employees extension (Phase 3, before holidays and leave; confirm the spec first)
+### People: employees extension (Phase 3, before holidays and leave; confirm the spec first)
 - [ ] H-1 Core HR fields on `employees`: code from `core/numbering` (gapless, race-safe), joining and leaving dates (leaving after joining, not in the future for joining), type, designation, branch id, active flag; a leaving date makes the employee inactive and reactivating clears it.
 - [ ] H-2 Identifiers and bank details with PII flags: tax id (PAN-style), national id (masked, last four only, excluded from exports by default), provident-fund and insurance numbers, bank account (masked) and its code; format checks and normalisation (case, digits only).
 - [ ] H-3 Field-level access: users without the manage permission do not see or change identifiers, bank or salary-related fields (explicit omit or 403, not silent nulling).
 - [ ] H-4 Employment history (join, leave, rehire) and rehire linking through the tax id, with a non-blocking duplicate warning in `warnings[]`.
-- [ ] H-5 Payroll-status history (payroll or non-payroll, effective month, remarks), owned by HRMS and read by Payroll through the public service.
-- [ ] H-6 List filters (type, status, joining-date range), CSV import and export covering the new fields, `hrms` permission resources and role migration.
+- [ ] H-5 Payroll-status history (payroll or non-payroll, effective month, remarks), owned by People and read by Payroll through the public service.
+- [ ] H-6 List filters (type, status, joining-date range), CSV import and export covering the new fields, `people` permission resources and role migration.
 
 ### Payroll additions (Phase 4)
 - [ ] Y-1 Statutory thresholds such as the insurance wage ceiling are dated rule data (planning defaults, `verified: false`), never constants; crossing one returns a `warnings[]` entry.
@@ -243,7 +243,7 @@ Mapping: old inventory group = `iv_categories`; old item GST fields = the dated 
 - [ ] Release flag per PR plus the module feature key, default off.
 - [ ] Unit tests on pure calculations (posting, payroll, tax).
 - [ ] k6 scenario and Grafana dashboard per new module.
-- [ ] Update `docs/modules/*.md` as each module lands (`crm.md` and `accounting-module.md` exist; `hrms-module.md` and `payroll-module.md` will be named the same way because `PAYROLL.md` is already the spec).
+- [ ] Update `docs/modules/*.md` as each module lands (`crm.md` and `accounting-module.md` exist; `people-module.md` and `payroll-module.md` will be named the same way because `PAYROLL.md` is already the spec).
 - [ ] `pnpm audit` whenever dependencies change.
 - [ ] Optional later: financing, assets, marketing/WhatsApp feeding CRM.
 
@@ -259,7 +259,7 @@ Mapping: old inventory group = `iv_categories`; old item GST fields = the dated 
 - **Default menu:** modules name a `category` and `order` in `module.config.ts`; the sidebar groups by category (Business, People, Workspace, Intelligence) and Menu order starts from the same default, with a Reset button.
 
 ## Platform fixes made along the way
-- `generate:model` names permissions after the model (`accounting:series:read`), which role grants built from the contracts never include. `permissions.spec.ts` now guards accounting; extend it to each new business module (HRMS, Payroll) or add a `--resource` flag to the generator.
+- `generate:model` names permissions after the model (`accounting:series:read`), which role grants built from the contracts never include. `permissions.spec.ts` now guards accounting; extend it to each new business module (People, Payroll) or add a `--resource` flag to the generator.
 - Platform (super-admin) sessions no longer see tenant-only sidebar items; they have no tenant id, so Members and Roles failed with "Malformed identifier or value".
 - Existing tenants must have the platform tables from `drizzle/tenant/0002` (`event_outbox`, `event_inbox`, `number_series`) before they use CRM conversion or any posting. Run `pnpm migrate:tenants` (or `node scripts/database/migrate-tenants.js` locally) after pulling. The local `demo` tenant was missing them and is now migrated.
 - Reversal retries replay by idempotency key regardless of date, and a deactivated voucher type no longer blocks reversing vouchers already posted under it.

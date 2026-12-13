@@ -117,33 +117,44 @@ export async function teardownTestTenant(tenant: TestTenant): Promise<void> {
       [tenant.tenantId],
     );
 
-    await client.query(
-      'DELETE FROM two_factor_backup_codes WHERE user_id = ANY($1::uuid[])',
-      [memberships.map((m) => m.user_id)],
-    );
-    await client.query('DELETE FROM refresh_tokens WHERE tenant_id = $1', [
+    const userIds = [...new Set(memberships.map((m) => m.user_id))].sort();
+    const run = async (sql: string, params: unknown[]) => {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          return await client.query(sql, params);
+        } catch (err) {
+          const code = (err as { code?: string })?.code;
+          if (code === '40P01' && attempt < 3) {
+            await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+            continue;
+          }
+          throw err;
+        }
+      }
+    };
+    if (userIds.length > 0) {
+      await run(
+        'DELETE FROM two_factor_backup_codes WHERE user_id = ANY($1::uuid[])',
+        [userIds],
+      );
+    }
+    await run('DELETE FROM refresh_tokens WHERE tenant_id = $1', [
       tenant.tenantId,
     ]);
-    await client.query('DELETE FROM invites WHERE tenant_id = $1', [
-      tenant.tenantId,
-    ]);
+    await run('DELETE FROM invites WHERE tenant_id = $1', [tenant.tenantId]);
     // The audit trail is append-only; removing a whole tenant is the one allowed purge.
     await client.query("SELECT set_config('app.audit_purge', 'on', false)");
-    await client.query('DELETE FROM audit_logs WHERE tenant_id = $1', [
-      tenant.tenantId,
-    ]);
+    await run('DELETE FROM audit_logs WHERE tenant_id = $1', [tenant.tenantId]);
     await client.query("SELECT set_config('app.audit_purge', 'off', false)");
-    await client.query('DELETE FROM feature_flags WHERE tenant_id = $1', [
+    await run('DELETE FROM feature_flags WHERE tenant_id = $1', [
       tenant.tenantId,
     ]);
-    await client.query('DELETE FROM tenant_memberships WHERE tenant_id = $1', [
+    await run('DELETE FROM tenant_memberships WHERE tenant_id = $1', [
       tenant.tenantId,
     ]);
-    await client.query('DELETE FROM tenants WHERE id = $1', [tenant.tenantId]);
-    if (memberships.length > 0) {
-      await client.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [
-        memberships.map((m) => m.user_id),
-      ]);
+    await run('DELETE FROM tenants WHERE id = $1', [tenant.tenantId]);
+    if (userIds.length > 0) {
+      await run('DELETE FROM users WHERE id = ANY($1::uuid[])', [userIds]);
     }
   } finally {
     await client.end();

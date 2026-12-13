@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { AuditLogService } from '../../core/common/audit-log.service';
@@ -12,7 +13,6 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { todayUtc } from './clock';
-import { MIN_REASON_LENGTH } from './domain/period-lock';
 import {
   YearEndError,
   assertCloseable,
@@ -58,6 +58,7 @@ export class YearCloseService {
     private readonly settings: AccountingSettingsService,
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
+    private readonly config: ConfigService,
   ) {}
 
   async list(tenant: TenantContext) {
@@ -274,9 +275,10 @@ export class YearCloseService {
   /** Only the latest closed year can be reopened, so retained earnings never skip a year. */
   async reopen(tenant: TenantContext, id: string, reason: string) {
     const why = reason.trim();
-    if (why.length < MIN_REASON_LENGTH)
+    const min = this.config.getOrThrow<number>('REASON_MIN_LENGTH');
+    if (why.length < min)
       throw new BadRequestException(
-        `A reason of at least ${MIN_REASON_LENGTH} characters is required to reopen a year`,
+        `A reason of at least ${min} characters is required to reopen a year`,
       );
     const row = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {

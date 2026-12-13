@@ -1,0 +1,45 @@
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { AdvancedDataTable, useAsyncData } from "@boilerplate/ui-common";
+import { listRules, type HrRule } from "../api/hrms";
+
+/** The dated rule data behind identifier formats and statutory thresholds. Presets are planning defaults. */
+export function RulesPage() {
+  const { t } = useTranslation();
+  const { data, loading } = useAsyncData(listRules, t("hrms.loadFailed"));
+  const columns = useMemo(() => {
+    const text = (key: string, title: string, v: (r: HrRule) => string) => ({
+      key,
+      title,
+      filterable: false,
+      sortable: false,
+      getValue: v,
+    });
+    return [
+      text("kind", t("hrms.rules.kind"), (r) =>
+        t(`hrms.rules.kinds.${r.kind}`),
+      ),
+      text("key", t("hrms.rules.key"), (r) => r.key),
+      text("from", t("hrms.rules.effectiveFrom"), (r) => r.effectiveFrom),
+      text("verified", t("hrms.rules.verified"), (r) =>
+        r.verified ? t("hrms.rules.yes") : t("hrms.rules.planning"),
+      ),
+    ];
+  }, [t]);
+  return (
+    <section
+      className="boilerplate-view-container"
+      aria-label={t("hrms.rules.title")}
+    >
+      <div className="ui-page-body">
+        <AdvancedDataTable<HrRule>
+          data={data ?? []}
+          columns={columns}
+          rowKey={(r) => r.id}
+          isLoading={loading}
+          emptyMessage={t("hrms.rules.empty")}
+        />
+      </div>
+    </section>
+  );
+}

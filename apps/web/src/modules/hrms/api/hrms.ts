@@ -1,0 +1,131 @@
+import {
+  buildQueryString,
+  type ServerTableQuery,
+} from "@boilerplate/ui-common";
+import type {
+  HrEmployeeType,
+  HrHistoryEvent,
+  HrIdentifierKind,
+  HrPayrollStatus,
+} from "@boilerplate/contracts";
+import { apiDownload, apiFetch } from "../../../core/api-client";
+
+export type ListResult<T> = { rows: T[]; total: number };
+
+export type HrProfile = {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  name: string;
+  type: HrEmployeeType;
+  designation: string | null;
+  branchId: string | null;
+  joiningDate: string;
+  leavingDate: string | null;
+  isActive: boolean;
+};
+export type HrIdentifier = { kind: HrIdentifierKind; value: string };
+export type HrHistory = {
+  id: string;
+  event: HrHistoryEvent;
+  eventDate: string;
+  remarks: string | null;
+};
+export type HrPayrollEntry = {
+  id: string;
+  status: HrPayrollStatus;
+  effectiveMonth: string;
+  remarks: string | null;
+};
+export type HrRule = {
+  id: string;
+  kind: "format" | "threshold";
+  key: string;
+  effectiveFrom: string;
+  verified: boolean;
+  source: string | null;
+};
+export type EmployeeOption = { id: string; name: string; email: string };
+export type HrFilters = {
+  type?: string;
+  status?: string;
+  joinedFrom?: string;
+  joinedTo?: string;
+};
+type CsvJob = {
+  state: string;
+  error: string | null;
+  result: { created: number; skipped: number } | null;
+};
+
+/** The server's largest page: a picker reads everything in one request. */
+const PICKER_PAGE = 500;
+const POLL_MS = 1000;
+const POLL_TIMEOUT_MS = 120_000;
+
+export const listProfiles = (q: ServerTableQuery, f: HrFilters = {}) =>
+  apiFetch<ListResult<HrProfile>>(
+    `/hrms/profiles${buildQueryString({ ...q, ...f })}`,
+  );
+export const getProfile = (employeeId: string) =>
+  apiFetch<HrProfile>(`/hrms/profiles/${employeeId}`);
+export const createProfile = (body: object) =>
+  apiFetch<HrProfile>("/hrms/profiles", { method: "POST", body });
+export const updateProfile = (employeeId: string, body: object) =>
+  apiFetch<HrProfile>(`/hrms/profiles/${employeeId}`, {
+    method: "PATCH",
+    body,
+  });
+export const getIdentifiers = (employeeId: string) =>
+  apiFetch<HrIdentifier[]>(`/hrms/profiles/${employeeId}/identifiers`);
+export const setIdentifier = (
+  employeeId: string,
+  body: { kind: HrIdentifierKind; value: string },
+) =>
+  apiFetch<{ warnings: Array<{ message: string }> }>(
+    `/hrms/profiles/${employeeId}/identifiers`,
+    { method: "PUT", body },
+  );
+export const getHistory = (employeeId: string) =>
+  apiFetch<HrHistory[]>(`/hrms/profiles/${employeeId}/history`);
+export const getPayrollStatus = (employeeId: string) =>
+  apiFetch<HrPayrollEntry[]>(`/hrms/profiles/${employeeId}/payroll-status`);
+export const addPayrollStatus = (employeeId: string, body: object) =>
+  apiFetch<HrPayrollEntry>(`/hrms/profiles/${employeeId}/payroll-status`, {
+    method: "POST",
+    body,
+  });
+export const listRules = () => apiFetch<HrRule[]>("/hrms/rules");
+export const allEmployees = () =>
+  apiFetch<ListResult<EmployeeOption>>(
+    `/employees${buildQueryString({ limit: PICKER_PAGE })}`,
+  ).then((r) => r.rows);
+
+async function waitForJob(jobId: string): Promise<CsvJob> {
+  const deadline = Date.now() + POLL_TIMEOUT_MS;
+  for (;;) {
+    const job = await apiFetch<CsvJob>(`/hrms/jobs/${jobId}`);
+    if (job.state === "completed") return job;
+    if (job.state === "failed") throw new Error(job.error ?? "Job failed");
+    if (Date.now() > deadline) throw new Error("Timed out");
+    await new Promise((r) => setTimeout(r, POLL_MS));
+  }
+}
+export async function exportProfilesCsv(filter: HrFilters): Promise<Blob> {
+  const { jobId } = await apiFetch<{ jobId: string }>("/hrms/profiles/export", {
+    method: "POST",
+    body: {
+      status: filter.status || undefined,
+      type: filter.type || undefined,
+    },
+  });
+  await waitForJob(jobId);
+  return apiDownload(`/hrms/jobs/${jobId}/download`);
+}
+export async function importProfilesCsv(csv: string) {
+  const { jobId } = await apiFetch<{ jobId: string }>("/hrms/profiles/import", {
+    method: "POST",
+    body: { csv },
+  });
+  return (await waitForJob(jobId)).result;
+}

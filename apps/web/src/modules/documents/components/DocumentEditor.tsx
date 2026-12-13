@@ -1,8 +1,11 @@
-import { Input, PillsInput } from '@boilerplate/ui-common';
-import type { DocumentDetail } from '../api';
-import { RichTextEditor } from './RichTextEditor';
+import { Input, PillsInput } from "@boilerplate/ui-common";
+import type { DocumentDetail } from "../api";
+import { RichTextEditor } from "./RichTextEditor";
 
-export function DocumentEditor({ draft, onChange }: {
+export function DocumentEditor({
+  draft,
+  onChange,
+}: {
   draft: DocumentDetail;
   onChange: (draft: DocumentDetail) => void;
 }) {
@@ -12,7 +15,9 @@ export function DocumentEditor({ draft, onChange }: {
         <Input
           className="documents-title-input"
           value={draft.title}
-          onChange={(event) => onChange({ ...draft, title: event.target.value })}
+          onChange={(event) =>
+            onChange({ ...draft, title: event.target.value })
+          }
           placeholder="Untitled"
         />
         <div className="documents-editor__row">

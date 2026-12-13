@@ -1,4 +1,4 @@
-import type { TaskSprint, TaskSprintStatus } from '../api';
+import type { TaskSprint, TaskSprintStatus } from "../api";
 
 export type SprintForm = {
   id: string;
@@ -10,22 +10,22 @@ export type SprintForm = {
   endDate: string;
 };
 
-export function emptySprintForm(projectId = ''): SprintForm {
+export function emptySprintForm(projectId = ""): SprintForm {
   return {
-    id: '',
+    id: "",
     projectId,
-    name: '',
-    goal: '',
-    status: 'planned',
-    startDate: '',
-    endDate: '',
+    name: "",
+    goal: "",
+    status: "planned",
+    startDate: "",
+    endDate: "",
   };
 }
 
 export function toDateInput(value: string | null | undefined) {
-  if (!value) return '';
+  if (!value) return "";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime())) return "";
   return date.toISOString().slice(0, 10);
 }
 

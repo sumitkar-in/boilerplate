@@ -1,0 +1,266 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lte,
+  type SQL,
+} from 'drizzle-orm';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import { NumberingService } from '../../core/numbering';
+import { BranchesService } from '../../core/org';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { EmployeesService } from '../employees';
+import {
+  HrRuleError,
+  isActiveFor,
+  validateDates,
+  validateRejoin,
+} from './domain/hr';
+import type {
+  CreateProfileDto,
+  ProfileQueryDto,
+  RejoinDto,
+  UpdateProfileDto,
+} from './dto/people.dto';
+import { hrEmploymentHistory, hrProfile, hrStint } from './entities/hr';
+import { PeopleSettingsService } from './people-settings.service';
+
+const listConfig: ListQueryConfig = {
+  fields: {
+    employeeCode: hrProfile.employeeCode,
+    type: hrProfile.type,
+    joiningDate: hrProfile.joiningDate,
+    createdAt: hrProfile.createdAt,
+  },
+  searchFields: ['employeeCode', 'designation'],
+  defaultSort: { field: 'employeeCode', direction: 'asc' },
+};
+
+const SERIES = 'people.employee';
+const asRule = <T>(fn: () => T): T => {
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof HrRuleError) throw new BadRequestException(e.message);
+    throw e;
+  }
+};
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+@Injectable()
+export class ProfilesService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly numbering: NumberingService,
+    private readonly settings: PeopleSettingsService,
+    private readonly employees: EmployeesService,
+    private readonly branches: BranchesService,
+  ) {}
+
+  async findAll(tenant: TenantContext, q: ProfileQueryDto) {
+    const extra: SQL[] = [];
+    if (q.type) extra.push(eq(hrProfile.type, q.type));
+    if (q.status === 'active') extra.push(isNull(hrProfile.leavingDate));
+    if (q.status === 'left') extra.push(isNotNull(hrProfile.leavingDate));
+    if (q.joinedFrom) extra.push(gte(hrProfile.joiningDate, q.joinedFrom));
+    if (q.joinedTo) extra.push(lte(hrProfile.joiningDate, q.joinedTo));
+    const page = await this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, hrProfile, q, listConfig, extra),
+    );
+    const rows = await Promise.all(
+      page.rows.map(async (r) => ({
+        ...r,
+        name: (await this.employees.findOne(tenant, r.employeeId)).name,
+      })),
+    );
+    return { ...page, rows };
+  }
+
+  async findOne(tenant: TenantContext, employeeId: string) {
+    const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [r] = await db
+        .select()
+        .from(hrProfile)
+        .where(eq(hrProfile.employeeId, employeeId));
+      return r;
+    });
+    assertFound(row, 'Profile');
+    return {
+      ...row,
+      name: (await this.employees.findOne(tenant, employeeId)).name,
+    };
+  }
+
+  /** Gives an existing employee its HR profile: a gapless code, a joining date and the first history entry. */
+  async create(tenant: TenantContext, dto: CreateProfileDto) {
+    await this.employees.findOne(tenant, dto.employeeId);
+    asRule(() => validateDates(dto.joiningDate, null, todayIso()));
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        if (dto.branchId) await this.branches.assertUsable(tx, [dto.branchId]);
+        const [dup] = await tx
+          .select({ id: hrProfile.id })
+          .from(hrProfile)
+          .where(eq(hrProfile.employeeId, dto.employeeId));
+        if (dup)
+          throw new ConflictException('This employee already has a profile');
+        const { codePrefix, codePadding } = await this.settings.read(tx);
+        const { formatted } = await this.numbering.next(tx, SERIES, '', {
+          prefix: codePrefix,
+          padding: codePadding,
+        });
+        const [row] = await tx
+          .insert(hrProfile)
+          .values({ ...dto, employeeCode: formatted })
+          .returning();
+        await tx.insert(hrStint).values({
+          employeeId: dto.employeeId,
+          joinedOn: dto.joiningDate,
+          createdBy: tenant.userId,
+        });
+        await tx.insert(hrEmploymentHistory).values({
+          employeeId: dto.employeeId,
+          event: 'join',
+          eventDate: dto.joiningDate,
+          createdBy: tenant.userId,
+        });
+        return row;
+      }),
+    );
+  }
+
+  /** A leaving date makes the employee inactive and records it; clearing it reactivates them. */
+  async update(
+    tenant: TenantContext,
+    employeeId: string,
+    dto: UpdateProfileDto,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [cur] = await tx
+          .select()
+          .from(hrProfile)
+          .where(eq(hrProfile.employeeId, employeeId))
+          .for('update');
+        assertFound(cur, 'Profile');
+        if (dto.branchId) await this.branches.assertUsable(tx, [dto.branchId]);
+        const leaving =
+          dto.leavingDate === undefined ? cur.leavingDate : dto.leavingDate;
+        asRule(() => validateDates(cur.joiningDate, leaving, todayIso()));
+        const { leavingDate: _l, leaveReason: _r, ...rest } = dto;
+        void _l;
+        void _r;
+        const [row] = await tx
+          .update(hrProfile)
+          .set({
+            ...rest,
+            leavingDate: leaving,
+            isActive: isActiveFor(leaving),
+            updatedAt: new Date(),
+          })
+          .where(and(eq(hrProfile.id, cur.id)))
+          .returning();
+        // The profile mirrors the latest stint: a leaving date closes it, and clearing it reopens it.
+        const [latest] = await tx
+          .select()
+          .from(hrStint)
+          .where(eq(hrStint.employeeId, employeeId))
+          .orderBy(desc(hrStint.joinedOn))
+          .limit(1)
+          .for('update');
+        if (latest)
+          await tx
+            .update(hrStint)
+            .set({
+              leftOn: leaving,
+              leaveReason: leaving
+                ? (dto.leaveReason ?? latest.leaveReason)
+                : null,
+            })
+            .where(eq(hrStint.id, latest.id));
+        if (leaving && leaving !== cur.leavingDate)
+          await tx.insert(hrEmploymentHistory).values({
+            employeeId,
+            event: 'leave',
+            eventDate: leaving,
+            createdBy: tenant.userId,
+          });
+        return row;
+      }),
+    );
+  }
+
+  /** Every stint of employment, oldest first. */
+  async stints(tenant: TenantContext, employeeId: string) {
+    await this.findOne(tenant, employeeId);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrStint)
+        .where(eq(hrStint.employeeId, employeeId))
+        .orderBy(asc(hrStint.joinedOn)),
+    );
+  }
+
+  /**
+   * Brings a former employee back: a new stint under the same profile and employee code. The last stint must be
+   * closed and the new joining date must come after it. The profile then shows the new stint.
+   */
+  async rejoin(tenant: TenantContext, employeeId: string, dto: RejoinDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [cur] = await tx
+          .select()
+          .from(hrProfile)
+          .where(eq(hrProfile.employeeId, employeeId))
+          .for('update');
+        assertFound(cur, 'Profile');
+        const stints = await tx
+          .select()
+          .from(hrStint)
+          .where(eq(hrStint.employeeId, employeeId));
+        asRule(() =>
+          validateRejoin(
+            stints.map((x) => ({ joinedOn: x.joinedOn, leftOn: x.leftOn })),
+            dto.joiningDate,
+            todayIso(),
+          ),
+        );
+        await tx.insert(hrStint).values({
+          employeeId,
+          joinedOn: dto.joiningDate,
+          createdBy: tenant.userId,
+        });
+        const [row] = await tx
+          .update(hrProfile)
+          .set({
+            joiningDate: dto.joiningDate,
+            leavingDate: null,
+            isActive: true,
+            updatedAt: new Date(),
+          })
+          .where(eq(hrProfile.id, cur.id))
+          .returning();
+        await tx.insert(hrEmploymentHistory).values({
+          employeeId,
+          event: 'rehire',
+          eventDate: dto.joiningDate,
+          remarks: dto.remarks,
+          createdBy: tenant.userId,
+        });
+        return row;
+      }),
+    );
+  }
+}

@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Database, Plus, Search, Settings2, Table2, Trash2 } from 'lucide-react';
-import { Button, ConfirmDialog, useToast } from '@boilerplate/ui-common';
+import { useEffect, useMemo, useState } from "react";
+import {
+  BarChart3,
+  Database,
+  Plus,
+  Search,
+  Settings2,
+  Table2,
+  Trash2,
+} from "lucide-react";
+import { Button, ConfirmDialog, useToast } from "@boilerplate/ui-common";
 import {
   createBpqlRow,
   createBpqlTable,
@@ -14,29 +22,32 @@ import {
   type BpqlRowData,
   type BpqlTable,
   type BpqlTableInput,
-} from '../api';
-import { BpqlChartsPanel } from '../components/BpqlChartsPanel';
-import { BpqlDataTable } from '../components/BpqlDataTable';
-import { TableModal } from '../components/TableModal';
-import { EMPTY_TABLE } from '../components/tableDefaults';
-import { RowModal } from '../components/RowModal';
+} from "../api";
+import { BpqlChartsPanel } from "../components/BpqlChartsPanel";
+import { BpqlDataTable } from "../components/BpqlDataTable";
+import { TableModal } from "../components/TableModal";
+import { EMPTY_TABLE } from "../components/tableDefaults";
+import { RowModal } from "../components/RowModal";
 
 export function BpqlPage() {
   const { showToast } = useToast();
-  const [view, setView] = useState<'data' | 'charts'>('data');
+  const [view, setView] = useState<"data" | "charts">("data");
   const [tables, setTables] = useState<BpqlTable[]>([]);
-  const [selectedSlug, setSelectedSlug] = useState('');
+  const [selectedSlug, setSelectedSlug] = useState("");
   const [rows, setRows] = useState<BpqlRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [isTableModalOpen, setIsTableModalOpen] = useState(false);
   const [isRowModalOpen, setIsRowModalOpen] = useState(false);
   const [tableForm, setTableForm] = useState<BpqlTableInput>(EMPTY_TABLE);
-  const [editingTableSlug, setEditingTableSlug] = useState('');
+  const [editingTableSlug, setEditingTableSlug] = useState("");
   const [rowForm, setRowForm] = useState<BpqlRowData>({});
   const [editingRow, setEditingRow] = useState<BpqlRow | null>(null);
-  const [pendingDeleteTable, setPendingDeleteTable] = useState<BpqlTable | null>(null);
-  const [pendingDeleteRow, setPendingDeleteRow] = useState<BpqlRow | null>(null);
+  const [pendingDeleteTable, setPendingDeleteTable] =
+    useState<BpqlTable | null>(null);
+  const [pendingDeleteRow, setPendingDeleteRow] = useState<BpqlRow | null>(
+    null,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const selectedTable = useMemo(
@@ -48,9 +59,12 @@ export function BpqlPage() {
     try {
       const data = await listBpqlTables();
       setTables(data);
-      setSelectedSlug((current) => current || data[0]?.slug || '');
+      setSelectedSlug((current) => current || data[0]?.slug || "");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load BPQL tables', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not load BPQL tables",
+        "error",
+      );
     }
   }
 
@@ -61,11 +75,17 @@ export function BpqlPage() {
       return;
     }
     try {
-      const result = await listBpqlRows(selectedSlug, { search: search.trim() || undefined, limit: 100 });
+      const result = await listBpqlRows(selectedSlug, {
+        search: search.trim() || undefined,
+        limit: 100,
+      });
       setRows(result.rows);
       setTotal(result.total);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load BPQL rows', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not load BPQL rows",
+        "error",
+      );
     }
   }
 
@@ -75,11 +95,14 @@ export function BpqlPage() {
       (data) => {
         if (cancelled) return;
         setTables(data);
-        setSelectedSlug((current) => current || data[0]?.slug || '');
+        setSelectedSlug((current) => current || data[0]?.slug || "");
       },
       (err) => {
         if (!cancelled) {
-          showToast(err instanceof Error ? err.message : 'Could not load BPQL tables', 'error');
+          showToast(
+            err instanceof Error ? err.message : "Could not load BPQL tables",
+            "error",
+          );
         }
       },
     );
@@ -95,13 +118,19 @@ export function BpqlPage() {
         setTotal(0);
         return;
       }
-      listBpqlRows(selectedSlug, { search: search.trim() || undefined, limit: 100 }).then(
+      listBpqlRows(selectedSlug, {
+        search: search.trim() || undefined,
+        limit: 100,
+      }).then(
         (result) => {
           setRows(result.rows);
           setTotal(result.total);
         },
         (err) => {
-          showToast(err instanceof Error ? err.message : 'Could not load BPQL rows', 'error');
+          showToast(
+            err instanceof Error ? err.message : "Could not load BPQL rows",
+            "error",
+          );
         },
       );
     }, 200);
@@ -109,20 +138,29 @@ export function BpqlPage() {
   }, [search, selectedSlug, showToast]);
 
   function openTableModal(table?: BpqlTable) {
-    setEditingTableSlug(table?.slug ?? '');
-    setTableForm(table ? {
-      name: table.name,
-      slug: table.slug,
-      description: table.description,
-      fields: table.fields,
-    } : EMPTY_TABLE);
+    setEditingTableSlug(table?.slug ?? "");
+    setTableForm(
+      table
+        ? {
+            name: table.name,
+            slug: table.slug,
+            description: table.description,
+            fields: table.fields,
+          }
+        : EMPTY_TABLE,
+    );
     setIsTableModalOpen(true);
   }
 
   function openRowModal(row?: BpqlRow) {
     if (!selectedTable) return;
     setEditingRow(row ?? null);
-    setRowForm(row?.data ?? Object.fromEntries(selectedTable.fields.map((field) => [field.key, ''])));
+    setRowForm(
+      row?.data ??
+        Object.fromEntries(
+          selectedTable.fields.map((field) => [field.key, ""]),
+        ),
+    );
     setIsRowModalOpen(true);
   }
 
@@ -135,9 +173,12 @@ export function BpqlPage() {
       await loadTables();
       setSelectedSlug(saved.slug);
       setIsTableModalOpen(false);
-      showToast('BPQL table saved', 'success');
+      showToast("BPQL table saved", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save BPQL table', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save BPQL table",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -147,13 +188,17 @@ export function BpqlPage() {
     if (!selectedTable) return;
     setIsSubmitting(true);
     try {
-      if (editingRow) await updateBpqlRow(selectedTable.slug, editingRow.id, rowForm);
+      if (editingRow)
+        await updateBpqlRow(selectedTable.slug, editingRow.id, rowForm);
       else await createBpqlRow(selectedTable.slug, rowForm);
       setIsRowModalOpen(false);
       await loadRows();
-      showToast('BPQL row saved', 'success');
+      showToast("BPQL row saved", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save BPQL row', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save BPQL row",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -164,11 +209,14 @@ export function BpqlPage() {
     try {
       await deleteBpqlTable(pendingDeleteTable.slug);
       setPendingDeleteTable(null);
-      setSelectedSlug('');
+      setSelectedSlug("");
       await loadTables();
-      showToast('BPQL table deleted', 'success');
+      showToast("BPQL table deleted", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete BPQL table', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete BPQL table",
+        "error",
+      );
     }
   }
 
@@ -178,9 +226,12 @@ export function BpqlPage() {
       await deleteBpqlRow(selectedTable.slug, pendingDeleteRow.id);
       setPendingDeleteRow(null);
       await loadRows();
-      showToast('BPQL row deleted', 'success');
+      showToast("BPQL row deleted", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete BPQL row', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete BPQL row",
+        "error",
+      );
     }
   }
 
@@ -190,20 +241,34 @@ export function BpqlPage() {
         <div>
           <p className="bpql-eyebrow">Tenant custom data</p>
           <h1>BPQL</h1>
-          <span>{tables.length} custom tables · {total} rows in view</span>
+          <span>
+            {tables.length} custom tables · {total} rows in view
+          </span>
         </div>
         <div className="bpql-actions">
           <div className="bpql-tabs">
-            <button type="button" aria-current={view === 'data'} onClick={() => setView('data')}>
+            <button
+              type="button"
+              aria-current={view === "data"}
+              onClick={() => setView("data")}
+            >
               <Table2 size={14} /> Data
             </button>
-            <button type="button" aria-current={view === 'charts'} onClick={() => setView('charts')}>
+            <button
+              type="button"
+              aria-current={view === "charts"}
+              onClick={() => setView("charts")}
+            >
               <BarChart3 size={14} /> Charts
             </button>
           </div>
-          {view === 'data' && (
+          {view === "data" && (
             <>
-              <Button variant="ghost" onClick={() => openTableModal(selectedTable ?? undefined)} disabled={!selectedTable}>
+              <Button
+                variant="ghost"
+                onClick={() => openTableModal(selectedTable ?? undefined)}
+                disabled={!selectedTable}
+              >
                 <Settings2 size={16} /> Table settings
               </Button>
               <Button variant="primary" onClick={() => openTableModal()}>
@@ -214,7 +279,7 @@ export function BpqlPage() {
         </div>
       </div>
 
-      {view === 'charts' ? (
+      {view === "charts" ? (
         <BpqlChartsPanel tables={tables} placement="bpql" />
       ) : (
         <div className="bpql-layout">
@@ -234,7 +299,9 @@ export function BpqlPage() {
                 <small>{table.slug}</small>
               </button>
             ))}
-            {tables.length === 0 ? <p>Create a tenant table to start storing custom data.</p> : null}
+            {tables.length === 0 ? (
+              <p>Create a tenant table to start storing custom data.</p>
+            ) : null}
           </aside>
 
           <main className="bpql-main">
@@ -243,10 +310,16 @@ export function BpqlPage() {
                 <div className="bpql-table-header">
                   <div>
                     <h2>{selectedTable.name}</h2>
-                    <p>{selectedTable.description || `${selectedTable.fields.length} fields`}</p>
+                    <p>
+                      {selectedTable.description ||
+                        `${selectedTable.fields.length} fields`}
+                    </p>
                   </div>
                   <div className="bpql-actions">
-                    <Button variant="ghost" onClick={() => setPendingDeleteTable(selectedTable)}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => setPendingDeleteTable(selectedTable)}
+                    >
                       <Trash2 size={16} /> Delete table
                     </Button>
                     <Button variant="primary" onClick={() => openRowModal()}>
@@ -257,7 +330,11 @@ export function BpqlPage() {
                 <div className="bpql-toolbar">
                   <label className="bpql-search">
                     <Search size={16} />
-                    <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search BPQL data" />
+                    <input
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder="Search BPQL data"
+                    />
                   </label>
                 </div>
                 <BpqlDataTable
@@ -301,7 +378,11 @@ export function BpqlPage() {
       <ConfirmDialog
         isOpen={pendingDeleteTable !== null}
         title="Delete BPQL table?"
-        message={pendingDeleteTable ? `Delete ${pendingDeleteTable.name} and all of its rows?` : ''}
+        message={
+          pendingDeleteTable
+            ? `Delete ${pendingDeleteTable.name} and all of its rows?`
+            : ""
+        }
         confirmLabel="Delete"
         cancelLabel="Cancel"
         danger

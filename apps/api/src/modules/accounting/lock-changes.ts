@@ -5,7 +5,6 @@ import { assertFound } from '../../core/common/crud/crud.helpers';
 import type { EventsService } from '../../core/events/events.service';
 import { todayUtc } from './clock';
 import {
-  MIN_REASON_LENGTH,
   PeriodLockError,
   overlapping,
   validateLockChange,
@@ -61,6 +60,7 @@ export async function prepareLockChange(
   tx: NodePgDatabase,
   events: EventsService,
   change: LockChange,
+  minReasonLength: number,
 ): Promise<Prepared> {
   const [settings] = await tx.select().from(acSettings).for('update');
   const previous = settings?.lockedThrough ?? null;
@@ -78,6 +78,7 @@ export async function prepareLockChange(
           next,
           today: todayUtc(),
           reason: change.reason,
+          minReasonLength,
         }),
       );
       return prepared(async ({ maker, actor }) => {
@@ -143,9 +144,9 @@ export async function prepareLockChange(
       });
     }
     case 'unlock_range': {
-      if (change.reason.length < MIN_REASON_LENGTH) {
+      if (change.reason.length < minReasonLength) {
         throw new BadRequestException(
-          `Reopening a locked period needs a reason of at least ${MIN_REASON_LENGTH} characters`,
+          `Reopening a locked period needs a reason of at least ${minReasonLength} characters`,
         );
       }
       const id = change.rangeId;

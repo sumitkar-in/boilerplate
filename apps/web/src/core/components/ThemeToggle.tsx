@@ -1,13 +1,21 @@
-import { useEffect, useState } from 'react';
-import { ThemeToggle as UiThemeToggle } from '@boilerplate/ui-common';
-import { applyTheme, getInitialTheme, storeTheme, type ThemeMode } from '../theme';
+import { useEffect, useState } from "react";
+import { ThemeToggle as UiThemeToggle } from "@boilerplate/ui-common";
+import {
+  applyTheme,
+  getInitialTheme,
+  storeTheme,
+  type ThemeMode,
+} from "../theme";
 
 type ThemeToggleProps = {
   className?: string;
   showLabel?: boolean;
 };
 
-export function ThemeToggle({ className = '', showLabel = false }: ThemeToggleProps) {
+export function ThemeToggle({
+  className = "",
+  showLabel = false,
+}: ThemeToggleProps) {
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
 
   useEffect(() => {
@@ -16,7 +24,7 @@ export function ThemeToggle({ className = '', showLabel = false }: ThemeTogglePr
 
   function toggleTheme() {
     setTheme((current) => {
-      const next = current === 'dark' ? 'light' : 'dark';
+      const next = current === "dark" ? "light" : "dark";
       storeTheme(next);
       return next;
     });

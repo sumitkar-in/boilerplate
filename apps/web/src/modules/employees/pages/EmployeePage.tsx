@@ -1,18 +1,23 @@
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
-import { AdvancedDataTable, Button, ConfirmDialog, SearchableSelect } from '@boilerplate/ui-common';
-import { useStoredState } from '../../../core/hooks/useStoredState';
-import type { Employee, EmployeeInput } from '../api';
-import { EmployeeColumnManager } from '../components/EmployeeColumnManager';
-import { EmployeeCsvActions } from '../components/EmployeeCsvActions';
-import { EmployeeFormModal } from '../components/EmployeeFormModal';
-import { useEmployeeColumns } from '../components/useEmployeeColumns';
-import { useEmployeesData } from '../hooks/useEmployeesData';
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
+import {
+  AdvancedDataTable,
+  Button,
+  ConfirmDialog,
+  SearchableSelect,
+} from "@boilerplate/ui-common";
+import { useStoredState } from "../../../core/hooks/useStoredState";
+import type { Employee, EmployeeInput } from "../api";
+import { EmployeeColumnManager } from "../components/EmployeeColumnManager";
+import { EmployeeCsvActions } from "../components/EmployeeCsvActions";
+import { EmployeeFormModal } from "../components/EmployeeFormModal";
+import { useEmployeeColumns } from "../components/useEmployeeColumns";
+import { useEmployeesData } from "../hooks/useEmployeesData";
 
 // Hidden (not visible) keys are stored so newly added custom fields
 // default to visible without any migration of the stored value.
-const HIDDEN_COLUMNS_KEY = 'boilerplate.employeeHiddenColumns';
+const HIDDEN_COLUMNS_KEY = "boilerplate.employeeHiddenColumns";
 
 export function EmployeePage() {
   const { t } = useTranslation();
@@ -23,7 +28,10 @@ export function EmployeePage() {
   const [pendingDelete, setPendingDelete] = useState<Employee | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isColumnManagerOpen, setIsColumnManagerOpen] = useState(false);
-  const [hiddenColumns, setHiddenColumns] = useStoredState<string[]>(HIDDEN_COLUMNS_KEY, []);
+  const [hiddenColumns, setHiddenColumns] = useStoredState<string[]>(
+    HIDDEN_COLUMNS_KEY,
+    [],
+  );
 
   const allColumns = useEmployeeColumns({
     departments: data.departments,
@@ -37,12 +45,14 @@ export function EmployeePage() {
     onDelete: setPendingDelete,
   });
   const tableColumns = allColumns.filter(
-    (column) => column.kind === 'actions' || !hiddenColumns.includes(column.key),
+    (column) =>
+      column.kind === "actions" || !hiddenColumns.includes(column.key),
   );
 
   function toggleColumn(columnKey: string) {
     setHiddenColumns((current) => {
-      if (current.includes(columnKey)) return current.filter((key) => key !== columnKey);
+      if (current.includes(columnKey))
+        return current.filter((key) => key !== columnKey);
       // Never allow hiding the last visible data column.
       if (tableColumns.length <= 2) return current;
       return [...current, columnKey];
@@ -65,18 +75,28 @@ export function EmployeePage() {
   }
 
   const hasNoDataAtAll =
-    data.rows !== null && data.total === 0 && !data.table.search.trim() && !data.departmentFilter;
+    data.rows !== null &&
+    data.total === 0 &&
+    !data.table.search.trim() &&
+    !data.departmentFilter;
 
   return (
-    <section className="boilerplate-view-container" aria-label={t('employees.title')}>
+    <section
+      className="boilerplate-view-container"
+      aria-label={t("employees.title")}
+    >
       <div className="ui-page-body">
         <AdvancedDataTable<Employee>
           data={data.rows ?? []}
           columns={tableColumns}
           rowKey={(row) => row.id}
           isLoading={data.rows === null}
-          emptyMessage={hasNoDataAtAll ? t('employees.emptyTitle') : t('employees.emptyFiltered')}
-          searchPlaceholder={t('employees.searchPlaceholder')}
+          emptyMessage={
+            hasNoDataAtAll
+              ? t("employees.emptyTitle")
+              : t("employees.emptyFiltered")
+          }
+          searchPlaceholder={t("employees.searchPlaceholder")}
           searchValue={data.table.search}
           onSearchChange={data.table.setSearch}
           columnFilters={data.table.columnFilters}
@@ -103,17 +123,20 @@ export function EmployeePage() {
                 }}
               >
                 <Plus size={14} aria-hidden="true" />
-                {t('employees.createEmployee')}
+                {t("employees.createEmployee")}
               </Button>
               {data.departmentsEnabled && data.departments.length > 0 && (
                 <SearchableSelect
                   className="toolbar-select"
                   value={data.departmentFilter}
-                  placeholder={t('employees.allDepartments')}
-                  searchPlaceholder={t('employees.searchPlaceholder')}
+                  placeholder={t("employees.allDepartments")}
+                  searchPlaceholder={t("employees.searchPlaceholder")}
                   options={[
-                    { value: '', label: t('employees.allDepartments') },
-                    ...data.departments.map((department) => ({ value: department.id, label: department.name })),
+                    { value: "", label: t("employees.allDepartments") },
+                    ...data.departments.map((department) => ({
+                      value: department.id,
+                      label: department.name,
+                    })),
                   ]}
                   onValueChange={data.setDepartmentFilter}
                 />
@@ -126,14 +149,18 @@ export function EmployeePage() {
               />
             </>
           }
-          onCellEdit={(row, column, value) => data.saveCell(row, column.key, value)}
+          onCellEdit={(row, column, value) =>
+            data.saveCell(row, column.key, value)
+          }
         />
       </div>
 
       <EmployeeColumnManager
         isOpen={isColumnManagerOpen}
         columns={allColumns}
-        visibleColumns={allColumns.map((column) => column.key).filter((key) => !hiddenColumns.includes(key))}
+        visibleColumns={allColumns
+          .map((column) => column.key)
+          .filter((key) => !hiddenColumns.includes(key))}
         customFields={data.customFields}
         onClose={() => setIsColumnManagerOpen(false)}
         onToggleColumn={toggleColumn}
@@ -157,10 +184,10 @@ export function EmployeePage() {
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title={t('employees.deleteConfirmTitle')}
-        message={t('employees.deleteConfirm')}
-        confirmLabel={t('employees.delete')}
-        cancelLabel={t('employees.cancel')}
+        title={t("employees.deleteConfirmTitle")}
+        message={t("employees.deleteConfirm")}
+        confirmLabel={t("employees.delete")}
+        cancelLabel={t("employees.cancel")}
         danger
         isConfirming={isDeleting}
         onConfirm={() => void handleConfirmDelete()}

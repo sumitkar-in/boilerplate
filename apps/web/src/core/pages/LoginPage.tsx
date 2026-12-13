@@ -1,34 +1,34 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { useTenant } from '@boilerplate/ui-common';
-import { apiGetTenantBranding } from '../api-client';
-import type { TenantBranding } from '../api-client';
-import { ThemeToggle } from '../components/ThemeToggle';
-import './auth.css';
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useTenant } from "@boilerplate/ui-common";
+import { apiGetTenantBranding } from "../api-client";
+import type { TenantBranding } from "../api-client";
+import { ThemeToggle } from "../components/ThemeToggle";
+import "./auth.css";
 
-type LoginMode = 'tenant' | 'super-admin';
+type LoginMode = "tenant" | "super-admin";
 
-export function LoginPage({ mode = 'tenant' }: { mode?: LoginMode }) {
+export function LoginPage({ mode = "tenant" }: { mode?: LoginMode }) {
   const { t } = useTranslation();
   const { login, loginSuperAdmin } = useTenant();
   const navigate = useNavigate();
-  const [tenantSlug, setTenantSlug] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [tenantSlug, setTenantSlug] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [branding, setBranding] = useState<TenantBranding | null>(null);
 
   useEffect(() => {
-    if (mode !== 'tenant') return;
+    if (mode !== "tenant") return;
     const slug = tenantSlug.trim();
     if (!slug) {
       const timer = setTimeout(() => setBranding(null), 0);
       return () => clearTimeout(timer);
     }
-    if (mode !== 'tenant') {
+    if (mode !== "tenant") {
       return;
     }
     let cancelled = false;
@@ -49,25 +49,25 @@ export function LoginPage({ mode = 'tenant' }: { mode?: LoginMode }) {
     setSubmitting(true);
     try {
       const result =
-        mode === 'super-admin'
+        mode === "super-admin"
           ? await loginSuperAdmin(email.trim(), password)
           : await login(tenantSlug.trim(), email.trim(), password);
       if (result.twoFactorRequired) {
-        navigate('/login/2fa', {
+        navigate("/login/2fa", {
           state: {
             partialToken: result.partialToken,
-            returnTo: mode === 'super-admin' ? '/admin/tenants' : '/',
+            returnTo: mode === "super-admin" ? "/admin/tenants" : "/",
             fallbackLoginPath:
-              mode === 'super-admin' ? '/super-admin/login' : '/login',
+              mode === "super-admin" ? "/super-admin/login" : "/login",
           },
         });
       } else {
-        navigate(mode === 'super-admin' ? '/admin/tenants' : '/', {
+        navigate(mode === "super-admin" ? "/admin/tenants" : "/", {
           replace: true,
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('login.loginFailed'));
+      setError(err instanceof Error ? err.message : t("login.loginFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -79,19 +79,26 @@ export function LoginPage({ mode = 'tenant' }: { mode?: LoginMode }) {
         <ThemeToggle />
       </div>
       <form className="auth-card" onSubmit={(e) => void handleSubmit(e)}>
-        {mode === 'tenant' && branding?.logoUrl && (
+        {mode === "tenant" && branding?.logoUrl && (
           <div className="auth-card__logo">
-            <img src={branding.logoUrl} alt={branding.companyName ?? 'Company logo'} />
+            <img
+              src={branding.logoUrl}
+              alt={branding.companyName ?? "Company logo"}
+            />
           </div>
         )}
-        <h1>{mode === 'super-admin' ? t('login.superAdminTitle') : t('login.title')}</h1>
-        {mode === 'tenant' && branding?.companyName && (
+        <h1>
+          {mode === "super-admin"
+            ? t("login.superAdminTitle")
+            : t("login.title")}
+        </h1>
+        {mode === "tenant" && branding?.companyName && (
           <p className="auth-card__subtitle">{branding.companyName}</p>
         )}
         {error && <p className="error-text">{error}</p>}
-        {mode === 'tenant' && (
+        {mode === "tenant" && (
           <label>
-            {t('login.tenantSlugLabel')}
+            {t("login.tenantSlugLabel")}
             <input
               value={tenantSlug}
               onChange={(e) => setTenantSlug(e.target.value)}
@@ -102,18 +109,18 @@ export function LoginPage({ mode = 'tenant' }: { mode?: LoginMode }) {
           </label>
         )}
         <label>
-          {t('login.emailLabel')}
+          {t("login.emailLabel")}
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             required
-            autoFocus={mode === 'super-admin'}
+            autoFocus={mode === "super-admin"}
           />
         </label>
         <label>
-          {t('login.passwordLabel')}
+          {t("login.passwordLabel")}
           <input
             type="password"
             value={password}
@@ -124,10 +131,10 @@ export function LoginPage({ mode = 'tenant' }: { mode?: LoginMode }) {
         </label>
         <button type="submit" className="button" disabled={submitting}>
           {submitting
-            ? t('login.signingIn')
-            : mode === 'super-admin'
-              ? t('login.signInSuperAdmin')
-              : t('login.signIn')}
+            ? t("login.signingIn")
+            : mode === "super-admin"
+              ? t("login.signInSuperAdmin")
+              : t("login.signIn")}
         </button>
       </form>
     </div>

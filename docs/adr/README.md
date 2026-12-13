@@ -113,3 +113,6 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0100 | AS-01 Fixed assets, finance core | Assets | Proposed |
 | 0101 | RT-01 Retail billing posts to Accounting | Retail | Proposed |
 | 0102 | PDF Backend PDF engine | Core | Proposed |
+| 0104 | LN-01 Loans, mortgages and deposits module | Loans | Proposed |
+| 0105 | PE-01 People core profile, identifiers and histories | People | Proposed |
+| 0106 | PR-01 Payroll | Payroll | Proposed |

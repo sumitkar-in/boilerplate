@@ -1,5 +1,5 @@
-import { buildQueryString } from '@boilerplate/ui-common';
-import { apiFetch } from '../../../core/api-client';
+import { buildQueryString } from "@boilerplate/ui-common";
+import { apiFetch } from "../../../core/api-client";
 
 export type CalendarAttendee = {
   id: string;
@@ -8,7 +8,7 @@ export type CalendarAttendee = {
   employeeId?: string;
   email: string;
   name: string;
-  status: 'pending' | 'accepted' | 'declined' | 'tentative';
+  status: "pending" | "accepted" | "declined" | "tentative";
 };
 
 export type CalendarEvent = {
@@ -16,9 +16,9 @@ export type CalendarEvent = {
   ownerUserId: string;
   title: string;
   description: string;
-  type: 'meeting' | 'event' | 'reminder' | 'block';
-  status: 'confirmed' | 'tentative' | 'cancelled';
-  visibility: 'public' | 'private';
+  type: "meeting" | "event" | "reminder" | "block";
+  status: "confirmed" | "tentative" | "cancelled";
+  visibility: "public" | "private";
   startAt: string;
   endAt: string;
   allDay: boolean;
@@ -34,9 +34,9 @@ export type CalendarEvent = {
 export type CalendarEventInput = {
   title: string;
   description?: string;
-  type?: 'meeting' | 'event' | 'reminder' | 'block';
-  status?: 'confirmed' | 'tentative' | 'cancelled';
-  visibility?: 'public' | 'private';
+  type?: "meeting" | "event" | "reminder" | "block";
+  status?: "confirmed" | "tentative" | "cancelled";
+  visibility?: "public" | "private";
   startAt: string;
   endAt: string;
   allDay?: boolean;
@@ -54,11 +54,13 @@ export type CalendarEventInput = {
 
 export type QueryCalendarEventsDto = {
   from?: string; // ISO string
-  to?: string;   // ISO string
+  to?: string; // ISO string
   search?: string;
 };
 
-export function listCalendarEvents(query: QueryCalendarEventsDto = {}): Promise<CalendarEvent[]> {
+export function listCalendarEvents(
+  query: QueryCalendarEventsDto = {},
+): Promise<CalendarEvent[]> {
   return apiFetch<CalendarEvent[]>(`/calendar${buildQueryString(query)}`);
 }
 
@@ -66,20 +68,28 @@ export function getCalendarEvent(id: string): Promise<CalendarEvent> {
   return apiFetch<CalendarEvent>(`/calendar/${id}`);
 }
 
-export function createCalendarEvent(input: CalendarEventInput): Promise<CalendarEvent> {
-  return apiFetch<CalendarEvent>('/calendar', { method: 'POST', body: input });
+export function createCalendarEvent(
+  input: CalendarEventInput,
+): Promise<CalendarEvent> {
+  return apiFetch<CalendarEvent>("/calendar", { method: "POST", body: input });
 }
 
-export function updateCalendarEvent(id: string, input: Partial<CalendarEventInput>): Promise<CalendarEvent> {
-  return apiFetch<CalendarEvent>(`/calendar/${id}`, { method: 'PATCH', body: input });
+export function updateCalendarEvent(
+  id: string,
+  input: Partial<CalendarEventInput>,
+): Promise<CalendarEvent> {
+  return apiFetch<CalendarEvent>(`/calendar/${id}`, {
+    method: "PATCH",
+    body: input,
+  });
 }
 
 export function deleteCalendarEvent(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/calendar/${id}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/calendar/${id}`, { method: "DELETE" });
 }
 
 export function exportCalendarIcs(): Promise<Blob> {
-  return apiFetch<Blob>('/calendar/export.ics');
+  return apiFetch<Blob>("/calendar/export.ics");
 }
 
 export type CheckAvailabilityInput = {
@@ -95,6 +105,11 @@ export type BusyBlock = {
   status: string;
 };
 
-export function checkCalendarAvailability(input: CheckAvailabilityInput): Promise<BusyBlock[]> {
-  return apiFetch<BusyBlock[]>('/calendar/availability', { method: 'POST', body: input });
+export function checkCalendarAvailability(
+  input: CheckAvailabilityInput,
+): Promise<BusyBlock[]> {
+  return apiFetch<BusyBlock[]>("/calendar/availability", {
+    method: "POST",
+    body: input,
+  });
 }

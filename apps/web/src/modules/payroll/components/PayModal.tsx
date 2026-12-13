@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { PAYROLL_TDS_REGIMES } from "@boilerplate/contracts";
+import {
+  SchemaFormModal,
+  useAsyncData,
+  useToast,
+} from "@boilerplate/ui-common";
+import {
+  assignPay,
+  listComponents,
+  listStructures,
+  payHistory,
+  type Payee,
+} from "../api/payroll";
+
+const PREFIX = "amount_";
+
+/** Sets or revises one employee's pay: a structure, an effective date and the monthly amount of each fixed component. */
+export function PayModal({
+  payee,
+  onClose,
+  onDone,
+}: {
+  payee: Payee;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const failed = t("payroll.loadFailed");
+  const { data } = useAsyncData(
+    () =>
+      Promise.all([
+        listStructures(),
+        listComponents(),
+        payHistory(payee.employeeId),
+      ]),
+    failed,
+  );
+  const [saving, setSaving] = useState(false);
+  if (!data) return null;
+  const [structures, components, history] = data;
+  const fixed = components.filter(
+    (c) => c.calc === "fixed" && c.kind === "earning" && c.isActive,
+  );
+  const last = history[0];
+
+  async function submit(v: Record<string, unknown>) {
+    setSaving(true);
+    try {
+      const values = fixed
+        .filter((c) => String(v[PREFIX + c.code] ?? "").trim())
+        .map((c) => ({
+          componentId: c.id,
+          amountMinor: String(v[PREFIX + c.code]).trim(),
+        }));
+      await assignPay(payee.employeeId, {
+        structureId: v.structureId,
+        effectiveFrom: String(v.effectiveFrom).trim(),
+        currency: String(v.currency).trim().toUpperCase(),
+        tdsRegime: v.tdsRegime || undefined,
+        ptState: String(v.ptState ?? "").trim() || undefined,
+        values,
+      });
+      showToast(t("payroll.saved"), "success");
+      onDone();
+      onClose();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : failed, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <SchemaFormModal
+      isOpen
+      title={`${t("payroll.pay.set")}: ${payee.name}`}
+      cancelLabel={t("payroll.cancel")}
+      saveLabel={t("payroll.save")}
+      isSubmitting={saving}
+      columns={2}
+      initial={{
+        structureId: last?.structureId,
+        currency: last?.currency ?? "INR",
+      }}
+      fields={[
+        {
+          key: "structureId",
+          label: t("payroll.pay.structure"),
+          type: "select",
+          required: true,
+          options: structures.map((s) => ({
+            value: s.id,
+            label: `${s.code} ${s.name}`,
+          })),
+        },
+        {
+          key: "effectiveFrom",
+          label: t("payroll.pay.effectiveFrom"),
+          required: true,
+          placeholder: "YYYY-MM-DD",
+        },
+        { key: "currency", label: t("payroll.pay.currency"), required: true },
+        {
+          key: "tdsRegime",
+          label: t("payroll.settings.tdsRegime"),
+          type: "select",
+          options: [
+            { value: "", label: t("payroll.pay.useDefault") },
+            ...PAYROLL_TDS_REGIMES.map((r) => ({ value: r, label: r })),
+          ],
+        },
+        {
+          key: "ptState",
+          label: t("payroll.settings.ptState"),
+          placeholder: t("payroll.pay.useDefault"),
+        },
+        ...fixed.map((c) => ({
+          key: PREFIX + c.code,
+          label: `${c.name} (${c.code})`,
+          placeholder: t("payroll.minorHint"),
+        })),
+      ]}
+      onClose={onClose}
+      onSubmit={(v) => void submit(v)}
+    />
+  );
+}

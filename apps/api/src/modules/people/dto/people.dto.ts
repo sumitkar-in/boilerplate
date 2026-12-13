@@ -1,0 +1,164 @@
+import {
+  HR_EMPLOYEE_TYPES,
+  HR_IDENTIFIER_KINDS,
+  HR_PAYROLL_STATUSES,
+  type HrEmployeeType,
+  type HrIdentifierKind,
+  type HrPayrollStatus,
+} from '@boilerplate/contracts';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { ListQueryDto } from '../../../core/common/query/list-query.dto';
+
+export class CreateProfileDto {
+  @ApiProperty() @IsUUID() employeeId!: string;
+  @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
+  @IsOptional()
+  @IsIn(HR_EMPLOYEE_TYPES)
+  type?: HrEmployeeType;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  designation?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
+  @ApiProperty({ example: '2026-04-01' })
+  @IsDateString({ strict: true })
+  joiningDate!: string;
+}
+
+export class UpdateProfileDto {
+  @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
+  @IsOptional()
+  @IsIn(HR_EMPLOYEE_TYPES)
+  type?: HrEmployeeType;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  designation?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
+  @ApiPropertyOptional({
+    description: 'Set to leave, null to reactivate.',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  leavingDate?: string | null;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  leaveReason?: string;
+}
+
+export class RejoinDto {
+  @ApiProperty({ example: '2026-04-01' })
+  @IsDateString({ strict: true })
+  joiningDate!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  remarks?: string;
+}
+
+export class ProfileQueryDto extends ListQueryDto {
+  @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
+  @IsOptional()
+  @IsIn(HR_EMPLOYEE_TYPES)
+  type?: HrEmployeeType;
+  @ApiPropertyOptional({ enum: ['active', 'left'] })
+  @IsOptional()
+  @IsIn(['active', 'left'])
+  status?: 'active' | 'left';
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString({ strict: true })
+  joinedFrom?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString({ strict: true })
+  joinedTo?: string;
+}
+
+export class SetIdentifierDto {
+  @ApiProperty({ enum: HR_IDENTIFIER_KINDS })
+  @IsIn(HR_IDENTIFIER_KINDS)
+  kind!: HrIdentifierKind;
+  @ApiProperty() @IsString() @MaxLength(64) value!: string;
+}
+
+export class PayrollStatusDto {
+  @ApiProperty({ enum: HR_PAYROLL_STATUSES })
+  @IsIn(HR_PAYROLL_STATUSES)
+  status!: HrPayrollStatus;
+  @ApiProperty({ example: '2026-04' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  effectiveMonth!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  remarks?: string;
+}
+
+export class CreateRuleDto {
+  @ApiProperty({ enum: ['format', 'threshold'] })
+  @IsIn(['format', 'threshold'])
+  kind!: 'format' | 'threshold';
+  @ApiProperty() @IsString() @MaxLength(64) key!: string;
+  @ApiProperty() @IsObject() value!: Record<string, unknown>;
+  @ApiProperty() @IsDateString({ strict: true }) effectiveFrom!: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() verified?: boolean;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  source?: string;
+}
+
+export class UpdateHrSettingsDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  codePrefix?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(12)
+  codePadding?: number;
+}
+
+export class CsvExportDto {
+  @ApiPropertyOptional({ enum: ['active', 'left'] })
+  @IsOptional()
+  @IsIn(['active', 'left'])
+  status?: 'active' | 'left';
+  @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
+  @IsOptional()
+  @IsIn(HR_EMPLOYEE_TYPES)
+  type?: HrEmployeeType;
+}
+
+export class CsvImportDto {
+  @ApiProperty({ description: 'The CSV text, with a header row.' })
+  @IsString()
+  @MaxLength(5_000_000)
+  csv!: string;
+}

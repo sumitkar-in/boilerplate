@@ -1,4 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   ACCOUNTING_FEATURE_KEY,
   CRM_LEAD_CONVERTED_EVENT,
@@ -13,8 +14,8 @@ import { CrmService } from '../../crm';
 import { PartiesService } from '../parties.service';
 
 /** Same account always yields the same code, so a retry cannot make a second party. Fits the 40-char party code. */
-export const crmPartyCode = (accountId: string) =>
-  `CRM-${accountId.replace(/-/g, '')}`;
+export const crmPartyCode = (prefix: string, accountId: string) =>
+  `${prefix}${accountId.replace(/-/g, '')}`;
 
 /**
  * T-181: a converted CRM lead becomes an accounting customer.
@@ -31,6 +32,7 @@ export class CrmLeadConvertedHandler implements OnModuleInit {
     private readonly registry: EventRegistry,
     private readonly crm: CrmService,
     private readonly parties: PartiesService,
+    private readonly config: ConfigService,
   ) {}
 
   onModuleInit(): void {
@@ -57,7 +59,10 @@ export class CrmLeadConvertedHandler implements OnModuleInit {
         await this.parties.createInTx(
           tx,
           {
-            code: crmPartyCode(accountId),
+            code: crmPartyCode(
+              this.config.getOrThrow<string>('CRM_PARTY_CODE_PREFIX'),
+              accountId,
+            ),
             name: account.name,
             kind: 'customer',
             email: account.email ?? undefined,

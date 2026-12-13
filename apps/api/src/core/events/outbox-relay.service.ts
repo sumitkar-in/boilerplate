@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   and,
   asc,
@@ -13,12 +14,7 @@ import {
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { TenantDbService } from '../database/tenant-db.service';
 import { eventInbox, eventOutbox } from '../database/schema/tenant-schema';
-import {
-  LEASE_MS,
-  MAX_EVENT_ATTEMPTS,
-  backoffMs,
-  truncateError,
-} from './backoff';
+import { backoffMs, truncateError } from './backoff';
 import { EventRegistry } from './event-registry.service';
 import type { EventEnvelope } from './events.types';
 
@@ -42,7 +38,20 @@ export class OutboxRelayService {
     private readonly tenantDb: TenantDbService,
     private readonly registry: EventRegistry,
     private readonly featureFlags: FeatureFlagsService,
+    private readonly config: ConfigService,
   ) {}
+
+  private get tuning() {
+    const get = (k: string) => this.config.getOrThrow<number>(k);
+    return {
+      leaseMs: get('EVENTS_LEASE_MS'),
+      maxAttempts: get('EVENTS_MAX_ATTEMPTS'),
+      backoff: {
+        baseMs: get('EVENTS_BACKOFF_BASE_MS'),
+        capMs: get('EVENTS_BACKOFF_CAP_MS'),
+      },
+    };
+  }
 
   /**
    * Time comes from the database clock (`now()`), so app/DB clock skew cannot hide due rows.
@@ -78,7 +87,7 @@ export class OutboxRelayService {
         return tx
           .update(eventOutbox)
           .set({
-            lockedUntil: sql`${now} + ${LEASE_MS} * interval '1 millisecond'`,
+            lockedUntil: sql`${now} + ${this.tuning.leaseMs} * interval '1 millisecond'`,
             attempts: sql`${eventOutbox.attempts} + 1`,
           })
           .where(
@@ -145,14 +154,14 @@ export class OutboxRelayService {
             lockedUntil: null,
             lastError: null,
           }
-        : row.attempts >= MAX_EVENT_ATTEMPTS
+        : row.attempts >= this.tuning.maxAttempts
           ? {
               status: 'dead',
               lockedUntil: null,
               lastError: truncateError(failure),
             }
           : {
-              nextAttemptAt: sql`${now} + ${backoffMs(row.attempts)} * interval '1 millisecond'`,
+              nextAttemptAt: sql`${now} + ${backoffMs(row.attempts, this.tuning.backoff)} * interval '1 millisecond'`,
               lockedUntil: null,
               lastError: truncateError(failure),
             };

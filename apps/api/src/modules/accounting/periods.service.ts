@@ -1,5 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { desc, eq, sql } from 'drizzle-orm';
+import { DEFAULT_LIST_LIMIT } from '../../core/common/crud/crud.helpers';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
@@ -13,18 +16,19 @@ import {
 import { acSettings } from './entities/voucher';
 import { prepareLockChange, type LockChange } from './lock-changes';
 
-const HISTORY_LIMIT = 100;
-
 @Injectable()
 export class PeriodsService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
+    private readonly config: ConfigService,
   ) {}
 
   /** The current lock, the base currency, the change history (newest first) and the change requests. */
-  async get(tenant: TenantContext) {
+  async get(tenant: TenantContext, page: ListQueryDto = {}) {
+    const limit = page.limit ?? DEFAULT_LIST_LIMIT;
+    const offset = page.offset ?? 0;
     const canApprove = hasPermission(
       tenant.permissions,
       'accounting:periods:approve',
@@ -35,7 +39,14 @@ export class PeriodsService {
         .select()
         .from(acPeriodLockLog)
         .orderBy(desc(acPeriodLockLog.createdAt))
-        .limit(HISTORY_LIMIT);
+        .limit(limit)
+        .offset(offset);
+      const [{ historyTotal }] = await db
+        .select({ historyTotal: sql<number>`count(*)::int` })
+        .from(acPeriodLockLog);
+      const [{ requestsTotal }] = await db
+        .select({ requestsTotal: sql<number>`count(*)::int` })
+        .from(acLockRequest);
       const ranges = await db
         .select()
         .from(acPeriodLock)
@@ -47,12 +58,17 @@ export class PeriodsService {
           sql`${acLockRequest.status} = 'pending' DESC`,
           desc(acLockRequest.requestedAt),
         )
-        .limit(HISTORY_LIMIT);
+        .limit(limit)
+        .offset(offset);
       return {
         lockedThrough: settings?.lockedThrough ?? null,
         baseCurrency: settings?.baseCurrency ?? null,
         approvalRequired: settings?.lockApprovalRequired ?? false,
         history,
+        historyTotal,
+        requestsTotal,
+        limit,
+        offset,
         ranges,
         requests: requests.map((r) => {
           const mine = r.requestedBy === tenant.userId;
@@ -137,7 +153,12 @@ export class PeriodsService {
   private async submit(tenant: TenantContext, change: LockChange) {
     const outcome = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const prepared = await prepareLockChange(tx, this.events, change);
+        const prepared = await prepareLockChange(
+          tx,
+          this.events,
+          change,
+          this.config.getOrThrow<number>('REASON_MIN_LENGTH'),
+        );
         const [settings] = await tx.select().from(acSettings);
         if (!settings?.lockApprovalRequired) {
           return prepared.apply({ maker: tenant.userId, actor: tenant.userId });

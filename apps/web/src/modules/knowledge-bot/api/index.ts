@@ -1,6 +1,6 @@
-import { apiFetch, apiFetchStream } from '../../../core/api-client';
+import { apiFetch, apiFetchStream } from "../../../core/api-client";
 
-export type KnowledgeSourceKind = 'text' | 'url' | 'file' | 'database' | 'api';
+export type KnowledgeSourceKind = "text" | "url" | "file" | "database" | "api";
 
 export type KnowledgeSource = {
   id: string;
@@ -24,7 +24,7 @@ export type KnowledgeSkill = {
 
 export type KnowledgeMessage = {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   model: string | null;
   citations: Array<Record<string, string>>;
@@ -32,7 +32,7 @@ export type KnowledgeMessage = {
 };
 
 export function listKnowledgeSources(): Promise<KnowledgeSource[]> {
-  return apiFetch<KnowledgeSource[]>('/knowledge-bot/sources');
+  return apiFetch<KnowledgeSource[]>("/knowledge-bot/sources");
 }
 
 export function createKnowledgeSource(input: {
@@ -41,15 +41,20 @@ export function createKnowledgeSource(input: {
   content?: string;
   metadata?: Record<string, unknown>;
 }): Promise<KnowledgeSource> {
-  return apiFetch<KnowledgeSource>('/knowledge-bot/sources', { method: 'POST', body: input });
+  return apiFetch<KnowledgeSource>("/knowledge-bot/sources", {
+    method: "POST",
+    body: input,
+  });
 }
 
 export function deleteKnowledgeSource(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/knowledge-bot/sources/${id}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/knowledge-bot/sources/${id}`, {
+    method: "DELETE",
+  });
 }
 
 export function listKnowledgeSkills(): Promise<KnowledgeSkill[]> {
-  return apiFetch<KnowledgeSkill[]>('/knowledge-bot/skills');
+  return apiFetch<KnowledgeSkill[]>("/knowledge-bot/skills");
 }
 
 export function createKnowledgeSkill(input: {
@@ -58,26 +63,39 @@ export function createKnowledgeSkill(input: {
   instruction?: string;
   enabled?: boolean;
 }): Promise<KnowledgeSkill> {
-  return apiFetch<KnowledgeSkill>('/knowledge-bot/skills', { method: 'POST', body: input });
+  return apiFetch<KnowledgeSkill>("/knowledge-bot/skills", {
+    method: "POST",
+    body: input,
+  });
 }
 
 export function deleteKnowledgeSkill(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/knowledge-bot/skills/${id}`, { method: 'DELETE' });
+  return apiFetch<{ ok: true }>(`/knowledge-bot/skills/${id}`, {
+    method: "DELETE",
+  });
 }
 
 export function listKnowledgeMessages(): Promise<KnowledgeMessage[]> {
-  return apiFetch<KnowledgeMessage[]>('/knowledge-bot/messages');
+  return apiFetch<KnowledgeMessage[]>("/knowledge-bot/messages");
 }
 
 export function listKnowledgeModels(): Promise<string[]> {
-  return apiFetch<{ models: string[] }>('/knowledge-bot/models').then((res) => res.models);
+  return apiFetch<{ models: string[] }>("/knowledge-bot/models").then(
+    (res) => res.models,
+  );
 }
 
-export function askKnowledgeBot(message: string, model?: string): Promise<KnowledgeMessage & { answer: string }> {
-  return apiFetch<KnowledgeMessage & { answer: string }>('/knowledge-bot/chat', {
-    method: 'POST',
-    body: { message, model: model?.trim() || undefined },
-  });
+export function askKnowledgeBot(
+  message: string,
+  model?: string,
+): Promise<KnowledgeMessage & { answer: string }> {
+  return apiFetch<KnowledgeMessage & { answer: string }>(
+    "/knowledge-bot/chat",
+    {
+      method: "POST",
+      body: { message, model: model?.trim() || undefined },
+    },
+  );
 }
 
 // One SSE frame from POST /knowledge-bot/chat/stream — mirrors
@@ -96,8 +114,11 @@ export function askKnowledgeBotStream(
   message: string,
   model?: string,
 ): AsyncGenerator<KnowledgeChatStreamChunk> {
-  return apiFetchStream<KnowledgeChatStreamChunk>('/knowledge-bot/chat/stream', {
-    method: 'POST',
-    body: { message, model: model?.trim() || undefined },
-  });
+  return apiFetchStream<KnowledgeChatStreamChunk>(
+    "/knowledge-bot/chat/stream",
+    {
+      method: "POST",
+      body: { message, model: model?.trim() || undefined },
+    },
+  );
 }

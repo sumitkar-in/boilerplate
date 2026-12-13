@@ -50,9 +50,7 @@ export const vendorRefs = () =>
     p.filter((x) => x.kind !== "customer"),
   );
 export const customerRefs = () =>
-  all("/accounting/parties").then((p) =>
-    p.filter((x) => x.kind !== "vendor"),
-  );
+  all("/accounting/parties").then((p) => p.filter((x) => x.kind !== "vendor"));
 export const createCustomer = (body: {
   name: string;
   phone?: string;

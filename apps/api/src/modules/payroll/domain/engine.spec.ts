@@ -1,0 +1,177 @@
+import type { CurrencyCode } from '../../../core/money';
+import {
+  RULE_PRESETS,
+  type BonusRule,
+  type EsiRule,
+  type GratuityRule,
+  type LwfRule,
+  type PfRule,
+  type Slab,
+  type TdsRule,
+} from '../rules/presets';
+import {
+  calculatePayslip,
+  type ComponentDef,
+  type EngineInput,
+} from './engine';
+
+const INR = 'INR' as CurrencyCode;
+const r = <T>(k: string) => RULE_PRESETS.find((x) => x.key === k)!.value as T;
+const rules = {
+  pf: r<PfRule>('pf'),
+  esi: r<EsiRule>('esi'),
+  pt: r<Slab[]>('pt.WB'),
+  lwf: r<LwfRule>('lwf'),
+  bonus: r<BonusRule>('bonus'),
+  gratuity: r<GratuityRule>('gratuity'),
+  tds: r<TdsRule>('tds'),
+};
+const c = (
+  over: Partial<ComponentDef> & Pick<ComponentDef, 'code' | 'kind' | 'calc'>,
+): ComponentDef => ({
+  name: over.code,
+  formula: null,
+  statutory: null,
+  tags: [],
+  taxable: false,
+  countsInGross: false,
+  prorate: true,
+  ...over,
+});
+const components: ComponentDef[] = [
+  c({
+    code: 'BASIC',
+    kind: 'earning',
+    calc: 'fixed',
+    tags: ['basic'],
+    taxable: true,
+    countsInGross: true,
+  }),
+  c({
+    code: 'HRA',
+    kind: 'earning',
+    calc: 'formula',
+    formula: 'BASIC * 0.4',
+    taxable: true,
+    countsInGross: true,
+  }),
+  c({
+    code: 'PF_EE',
+    kind: 'deduction',
+    calc: 'statutory',
+    statutory: 'pf_employee',
+  }),
+  c({
+    code: 'PF_ER',
+    kind: 'employer',
+    calc: 'statutory',
+    statutory: 'pf_employer',
+  }),
+  c({ code: 'PT', kind: 'deduction', calc: 'statutory', statutory: 'pt' }),
+];
+const base = (over: Partial<EngineInput> = {}): EngineInput => ({
+  currency: INR,
+  mode: 'HALF_UP',
+  components,
+  fixedAmounts: new Map([['BASIC', 5_000_000n]]),
+  month: '2026-04',
+  daysInMonth: 30,
+  activeDays: 30,
+  unpaidDays: 0,
+  rules,
+  tds: {
+    regime: 'new',
+    ytdTaxableMinor: 0n,
+    ytdWithheldMinor: 0n,
+    monthsRemaining: 12,
+  },
+  ...over,
+});
+const line = (p: ReturnType<typeof calculatePayslip>, code: string) =>
+  p.lines.find((l) => l.code === code)!.amountMinor;
+
+describe('calculatePayslip', () => {
+  it('computes a full month', () => {
+    const p = calculatePayslip(base());
+    expect(line(p, 'BASIC')).toBe(5_000_000n);
+    expect(line(p, 'HRA')).toBe(2_000_000n);
+    expect(p.grossMinor).toBe(7_000_000n);
+    expect(line(p, 'PF_EE')).toBe(180_000n); // capped at the ceiling
+    expect(line(p, 'PT')).toBe(20_000n);
+    expect(p.deductionsMinor).toBe(200_000n);
+    expect(p.netMinor).toBe(6_800_000n);
+    expect(p.employerMinor).toBe(180_000n);
+    expect(p.warnings.map((w) => w.code)).toContain('PF_WAGE_CEILING');
+  });
+  it('prorates for days outside a stint and for unpaid leave', () => {
+    const half = calculatePayslip(base({ activeDays: 15 }));
+    expect(line(half, 'BASIC')).toBe(2_500_000n);
+    expect(half.payableDays).toBe(15);
+    const leave = calculatePayslip(base({ unpaidDays: 3 }));
+    expect(line(leave, 'BASIC')).toBe(4_500_000n);
+    const none = calculatePayslip(base({ activeDays: 0 }));
+    expect(none.grossMinor).toBe(0n);
+    expect(line(none, 'PT')).toBe(0n);
+  });
+  it('refuses a statutory component with no rule in force', () => {
+    expect(() => calculatePayslip(base({ rules: {} }))).toThrow(/No pf rule/);
+  });
+  it('flags a negative net', () => {
+    const p = calculatePayslip(
+      base({
+        fixedAmounts: new Map([['BASIC', 0n]]),
+        components: [
+          ...components,
+          c({ code: 'ADV', kind: 'deduction', calc: 'fixed', prorate: false }),
+        ],
+      }),
+    );
+    expect(p.netMinor).toBe(0n);
+  });
+  it('adds arrears and recoveries to net without moving statutory wages', () => {
+    const p = calculatePayslip(
+      base({
+        adjustments: [
+          {
+            code: 'ARREAR',
+            name: 'Arrear',
+            kind: 'earning',
+            amountMinor: 500_000n,
+            taxable: true,
+          },
+          {
+            code: 'RECOVERY',
+            name: 'Advance',
+            kind: 'deduction',
+            amountMinor: 100_000n,
+            taxable: false,
+          },
+        ],
+      }),
+    );
+    expect(line(p, 'PF_EE')).toBe(180_000n);
+    expect(p.grossMinor).toBe(7_500_000n);
+    expect(p.deductionsMinor).toBe(300_000n);
+    expect(p.netMinor).toBe(7_200_000n);
+    expect(p.taxableMinor).toBe(7_500_000n);
+  });
+  it('computes income tax last from taxable pay', () => {
+    const withTds = [
+      ...components,
+      c({
+        code: 'TDS',
+        kind: 'deduction',
+        calc: 'statutory',
+        statutory: 'tds',
+      }),
+    ];
+    const p = calculatePayslip(
+      base({
+        components: withTds,
+        fixedAmounts: new Map([['BASIC', 8_928_572n]]),
+      }),
+    );
+    expect(line(p, 'TDS')).toBeGreaterThan(0n);
+    expect(p.netMinor).toBe(p.grossMinor - p.deductionsMinor);
+  });
+});

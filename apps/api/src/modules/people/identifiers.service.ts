@@ -1,0 +1,170 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, ne } from 'drizzle-orm';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { EmployeesService } from '../employees';
+import {
+  HrRuleError,
+  maskIdentifier,
+  normaliseIdentifier,
+  statusFor,
+} from './domain/hr';
+import type { PayrollStatusDto, SetIdentifierDto } from './dto/people.dto';
+import {
+  hrEmploymentHistory,
+  hrIdentifier,
+  hrPayrollStatus,
+  hrProfile,
+} from './entities/hr';
+import { RulesService } from './rules.service';
+
+export type HrWarning = { code: string; message: string };
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** Identifiers (PII, shown masked), the employment history and the payroll-status history. */
+@Injectable()
+export class IdentifiersService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly rules: RulesService,
+    private readonly employees: EmployeesService,
+  ) {}
+
+  /** Masked by default; the controller only passes `reveal` for callers with the reveal permission. */
+  async list(tenant: TenantContext, employeeId: string, reveal = false) {
+    await this.employees.findOne(tenant, employeeId);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const rows = await db
+        .select()
+        .from(hrIdentifier)
+        .where(eq(hrIdentifier.employeeId, employeeId))
+        .orderBy(asc(hrIdentifier.kind));
+      const out: Array<{ kind: string; value: string; updatedAt: Date }> = [];
+      for (const r of rows) {
+        const rule = await this.rules.formatFor(db, r.kind, todayIso());
+        out.push({
+          kind: r.kind,
+          value: reveal ? r.value : maskIdentifier(r.value, rule?.visible ?? 4),
+          updatedAt: r.updatedAt,
+        });
+      }
+      return out;
+    });
+  }
+
+  /** Checks the format, stores the normalised value, and warns (never blocks) when another employee has the same tax id. */
+  async set(tenant: TenantContext, employeeId: string, dto: SetIdentifierDto) {
+    await this.employees.findOne(tenant, employeeId);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const rule = await this.rules.formatFor(tx, dto.kind, todayIso());
+        if (!rule)
+          throw new BadRequestException(`No format is defined for ${dto.kind}`);
+        let value: string;
+        try {
+          value = normaliseIdentifier(dto.value, rule);
+        } catch (e) {
+          if (e instanceof HrRuleError)
+            throw new BadRequestException(e.message);
+          throw e;
+        }
+        await tx
+          .insert(hrIdentifier)
+          .values({ employeeId, kind: dto.kind, value })
+          .onConflictDoUpdate({
+            target: [hrIdentifier.employeeId, hrIdentifier.kind],
+            set: { value, updatedAt: new Date() },
+          });
+        const warnings: HrWarning[] = [];
+        if (dto.kind === 'tax_id') {
+          const [other] = await tx
+            .select({ employeeId: hrIdentifier.employeeId })
+            .from(hrIdentifier)
+            .where(
+              and(
+                eq(hrIdentifier.kind, 'tax_id'),
+                eq(hrIdentifier.value, value),
+                ne(hrIdentifier.employeeId, employeeId),
+              ),
+            )
+            .limit(1);
+          if (other) {
+            warnings.push({
+              code: 'HR_DUPLICATE_TAX_ID',
+              message: 'Another employee has the same tax id',
+            });
+            const [earlier] = await tx
+              .select()
+              .from(hrProfile)
+              .where(eq(hrProfile.employeeId, other.employeeId));
+            const [mine] = await tx
+              .select()
+              .from(hrProfile)
+              .where(eq(hrProfile.employeeId, employeeId));
+            if (earlier?.leavingDate && mine)
+              await tx.insert(hrEmploymentHistory).values({
+                employeeId,
+                event: 'rehire',
+                eventDate: mine.joiningDate,
+                linkedEmployeeId: other.employeeId,
+                createdBy: tenant.userId,
+              });
+          }
+        }
+        return {
+          kind: dto.kind,
+          value: maskIdentifier(value, rule.visible),
+          warnings,
+        };
+      }),
+    );
+  }
+
+  history(tenant: TenantContext, employeeId: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrEmploymentHistory)
+        .where(eq(hrEmploymentHistory.employeeId, employeeId))
+        .orderBy(
+          desc(hrEmploymentHistory.eventDate),
+          desc(hrEmploymentHistory.createdAt),
+        ),
+    );
+  }
+
+  payrollHistory(tenant: TenantContext, employeeId: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrPayrollStatus)
+        .where(eq(hrPayrollStatus.employeeId, employeeId))
+        .orderBy(desc(hrPayrollStatus.effectiveMonth)),
+    );
+  }
+
+  async setPayrollStatus(
+    tenant: TenantContext,
+    employeeId: string,
+    dto: PayrollStatusDto,
+  ) {
+    await this.employees.findOne(tenant, employeeId);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .insert(hrPayrollStatus)
+        .values({ ...dto, employeeId, createdBy: tenant.userId })
+        .returning();
+      return row;
+    });
+  }
+
+  /** What Payroll reads: the status in force for a month, or undefined before any entry. */
+  async payrollStatusFor(
+    tenant: TenantContext,
+    employeeId: string,
+    month: string,
+  ) {
+    const rows = await this.payrollHistory(tenant, employeeId);
+    return statusFor(rows, month)?.status;
+  }
+}

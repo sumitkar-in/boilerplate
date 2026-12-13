@@ -1,9 +1,6 @@
 /** A broken period-lock rule; the service maps it to 400 (or 409 for a locked date). */
 export class PeriodLockError extends Error {}
 
-/** Shortest written reason accepted for reopening or refusing (moves to settings with R-7). */
-export const MIN_REASON_LENGTH = 3;
-
 /** Thrown when a posting date falls in a locked period. */
 export class PeriodLockedError extends PeriodLockError {}
 
@@ -44,6 +41,8 @@ export interface LockChange {
   next: string | null;
   today: string;
   reason: string;
+  /** Shortest reason accepted for reopening; from `REASON_MIN_LENGTH` in the config. */
+  minReasonLength: number;
 }
 
 export type LockDirection = 'locked' | 'unlocked';
@@ -65,9 +64,9 @@ export function validateLockChange(c: LockChange): LockDirection {
   }
   const reopens =
     c.previous !== null && (c.next === null || c.next < c.previous);
-  if (reopens && c.reason.trim().length < MIN_REASON_LENGTH) {
+  if (reopens && c.reason.trim().length < c.minReasonLength) {
     throw new PeriodLockError(
-      `Reopening a locked period needs a reason of at least ${MIN_REASON_LENGTH} characters`,
+      `Reopening a locked period needs a reason of at least ${c.minReasonLength} characters`,
     );
   }
   return reopens ? 'unlocked' : 'locked';

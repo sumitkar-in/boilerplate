@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Building2, Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Building2, Plus } from "lucide-react";
 import {
   AdvancedDataTable,
   Button,
@@ -10,7 +10,7 @@ import {
   useServerTable,
   useToast,
   type AdvancedTableColumn,
-} from '@boilerplate/ui-common';
+} from "@boilerplate/ui-common";
 import {
   createDepartment,
   deleteDepartment,
@@ -18,8 +18,8 @@ import {
   updateDepartment,
   type Department,
   type DepartmentInput,
-} from '../api';
-import { DepartmentFormModal } from '../components/DepartmentFormModal';
+} from "../api";
+import { DepartmentFormModal } from "../components/DepartmentFormModal";
 
 export function DepartmentPage() {
   const { t } = useTranslation();
@@ -39,7 +39,10 @@ export function DepartmentPage() {
       setRows(result.rows);
       setTotal(result.total);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('departments.loadFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("departments.loadFailed"),
+        "error",
+      );
     }
   }, [showToast, t, table.query]);
 
@@ -51,35 +54,35 @@ export function DepartmentPage() {
   const columns = useMemo<AdvancedTableColumn<Department>[]>(
     () => [
       {
-        key: 'name',
-        title: t('departments.columnName'),
+        key: "name",
+        title: t("departments.columnName"),
         getValue: (row) => row.name,
         render: (row) => <strong>{row.name}</strong>,
         editable: true,
-        editType: 'text',
-      },
-      { 
-        key: 'description', 
-        title: t('departments.columnDescription'), 
-        getValue: (row) => row.description ?? '',
-        editable: true,
-        editType: 'textarea',
+        editType: "text",
       },
       {
-        key: 'createdAt',
-        title: t('departments.columnCreatedAt'),
+        key: "description",
+        title: t("departments.columnDescription"),
+        getValue: (row) => row.description ?? "",
+        editable: true,
+        editType: "textarea",
+      },
+      {
+        key: "createdAt",
+        title: t("departments.columnCreatedAt"),
         getValue: (row) => new Date(row.createdAt).toLocaleDateString(),
       },
       {
-        key: 'actions',
-        title: '',
-        align: 'right',
-        width: '106px',
+        key: "actions",
+        title: "",
+        align: "right",
+        width: "106px",
         isAction: true,
         render: (row) => (
           <RowActions
-            editLabel={t('departments.edit')}
-            deleteLabel={t('departments.delete')}
+            editLabel={t("departments.edit")}
+            deleteLabel={t("departments.delete")}
             onEdit={() => {
               setEditing(row);
               setIsFormOpen(true);
@@ -97,11 +100,14 @@ export function DepartmentPage() {
     try {
       if (editing) await updateDepartment(editing.id, input);
       else await createDepartment(input);
-      showToast(t('departments.saveSuccess'), 'success');
+      showToast(t("departments.saveSuccess"), "success");
       setIsFormOpen(false);
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('departments.saveFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("departments.saveFailed"),
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -112,11 +118,14 @@ export function DepartmentPage() {
     setIsDeleting(true);
     try {
       await deleteDepartment(pendingDelete.id);
-      showToast(t('departments.deleteSuccess'), 'success');
+      showToast(t("departments.deleteSuccess"), "success");
       setPendingDelete(null);
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('departments.deleteFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("departments.deleteFailed"),
+        "error",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -125,18 +134,21 @@ export function DepartmentPage() {
   const hasNoDataAtAll = rows !== null && total === 0 && !table.search.trim();
 
   return (
-    <section className="boilerplate-view-container" aria-label={t('departments.title')}>
+    <section
+      className="boilerplate-view-container"
+      aria-label={t("departments.title")}
+    >
       <div className="ui-page-body">
         {hasNoDataAtAll ? (
           <EmptyState
             className="card empty-state--spacious"
             icon={<Building2 size={28} />}
-            title={t('departments.emptyTitle')}
-            description={t('departments.emptySubtitle')}
+            title={t("departments.emptyTitle")}
+            description={t("departments.emptySubtitle")}
             action={
               <Button variant="primary" onClick={() => setIsFormOpen(true)}>
                 <Plus size={16} />
-                {t('departments.createDepartment')}
+                {t("departments.createDepartment")}
               </Button>
             }
           />
@@ -146,8 +158,8 @@ export function DepartmentPage() {
             columns={columns}
             rowKey={(row) => row.id}
             isLoading={rows === null}
-            emptyMessage={t('departments.emptyFiltered')}
-            searchPlaceholder={t('departments.searchPlaceholder')}
+            emptyMessage={t("departments.emptyFiltered")}
+            searchPlaceholder={t("departments.searchPlaceholder")}
             toolbarActions={
               <Button
                 variant="primary"
@@ -158,7 +170,7 @@ export function DepartmentPage() {
                 }}
               >
                 <Plus size={14} aria-hidden="true" />
-                {t('departments.createDepartment')}
+                {t("departments.createDepartment")}
               </Button>
             }
             searchValue={table.search}
@@ -185,10 +197,15 @@ export function DepartmentPage() {
                   [column.key]: value,
                 };
                 await updateDepartment(row.id, input);
-                showToast(t('departments.saveSuccess'), 'success');
+                showToast(t("departments.saveSuccess"), "success");
                 await load();
               } catch (err) {
-                showToast(err instanceof Error ? err.message : t('departments.saveFailed'), 'error');
+                showToast(
+                  err instanceof Error
+                    ? err.message
+                    : t("departments.saveFailed"),
+                  "error",
+                );
                 throw err;
               }
             }}
@@ -206,10 +223,10 @@ export function DepartmentPage() {
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title={t('departments.deleteConfirmTitle')}
-        message={t('departments.deleteConfirm')}
-        confirmLabel={t('departments.delete')}
-        cancelLabel={t('departments.cancel')}
+        title={t("departments.deleteConfirmTitle")}
+        message={t("departments.deleteConfirm")}
+        confirmLabel={t("departments.delete")}
+        cancelLabel={t("departments.cancel")}
         danger
         isConfirming={isDeleting}
         onConfirm={() => void handleConfirmDelete()}

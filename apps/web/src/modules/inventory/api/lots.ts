@@ -85,7 +85,8 @@ export const updateLot = (
   },
 ) => apiFetch(`/inventory/lots/${id}`, { method: "PATCH", body });
 
-export const listLotFields = () => apiFetch<LotField[]>("/inventory/lots/fields");
+export const listLotFields = () =>
+  apiFetch<LotField[]>("/inventory/lots/fields");
 
 export const createLotField = (body: {
   code: string;
@@ -96,7 +97,8 @@ export const createLotField = (body: {
 export const updateLotField = (
   id: string,
   body: { label?: string; isActive?: boolean },
-) => apiFetch<LotField>(`/inventory/lots/fields/${id}`, { method: "PATCH", body });
+) =>
+  apiFetch<LotField>(`/inventory/lots/fields/${id}`, { method: "PATCH", body });
 
 export const getLotSettings = () =>
   apiFetch<{ nearExpiryDays: number }>("/inventory/lots/settings");

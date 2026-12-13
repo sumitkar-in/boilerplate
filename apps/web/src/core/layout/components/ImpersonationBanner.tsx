@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ImpersonationBanner as UiImpersonationBanner, useTenant } from "@boilerplate/ui-common";
+import {
+  ImpersonationBanner as UiImpersonationBanner,
+  useTenant,
+} from "@boilerplate/ui-common";
 import { restorePlatformSessionBackup } from "../../api-client";
 
 /**

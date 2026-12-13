@@ -15,7 +15,10 @@ const PREVIEW_DELAY_MS = 300;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The state of the counter: the cart, the live totals from the server, the payments, and posting the bill. */
-export function useCounter(onPosted: (bill: Bill) => void, warehouseId?: string) {
+export function useCounter(
+  onPosted: (bill: Bill) => void,
+  warehouseId?: string,
+) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const keyFor = useIdempotentKey("bill");

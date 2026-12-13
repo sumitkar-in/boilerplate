@@ -24,7 +24,7 @@ boilerplate/
 │   │       │   calendar, visitors, notifications, bpql, knowledge-bot [exists]
 │   │       ├── crm/                   [new]
 │   │       ├── accounting/            [new]  (tax lines + statements inside)
-│   │       ├── hrms/                  [new]  leave, attendance, shifts, onboarding (extends employees/departments)
+│   │       ├── people/                  [new]  leave, attendance, shifts, onboarding (extends employees/departments)
 │   │       └── payroll/               [new]  salary structures, runs, payslips, statutory
 │   ├── web/src/
 │   │   ├── core/ (module-loader.ts, ...)          [exists]
@@ -42,7 +42,7 @@ boilerplate/
 │   ├── adr/                           [new]     numbered decision records
 │   ├── architecture/                  DECISIONS.md, MONEY.md [new]; multi-tenant-modular-boilerplate-architecture.md [exists]
 │   ├── best-practices/                [new]     engineering, data, money, security, testing, frontend, delivery
-│   ├── modules/                       [exists]  one doc per module (add crm, accounting, hrms, payroll)
+│   ├── modules/                       [exists]  one doc per module (add crm, accounting, people, payroll)
 │   ├── templates/                     [new]     ADR, PR, task
 │   ├── audits/                        [new]     outputs of code-audit / feature-audit
 │   ├── runbook.md, local-setup.md, ...[exists]
@@ -78,8 +78,8 @@ apps/api/src/modules/<key>/
 |---|---|---|---|
 | `crm` | `crm` | accounts, contacts, leads, deals, pipelines/stages, activities, notes | contacts link to Accounting parties (optional) |
 | `accounting` | `accounting` | companies, fiscal years, chart of accounts, voucher types/series, vouchers + lines, tax lines, bank accounts/reconciliation, period locks | `core/money`, `core/numbering`, `core/events` |
-| `hrms` | `hrms` | org units, employee identifiers/documents/history (extends `employees`), holidays, leave types/policies/ledger/requests, shifts, rosters, punches, attendance, onboarding, expenses | `employees`, `departments` |
-| `payroll` | `payroll` | salary components, structures, revisions, runs, payslips, statutory components, declarations, loans/arrears, F&F settlements, payment files | `hrms`, `accounting` (journal) |
+| `people` | `people` | org units, employee identifiers/documents/history (extends `employees`), holidays, leave types/policies/ledger/requests, shifts, rosters, punches, attendance, onboarding, expenses | `employees`, `departments` |
+| `payroll` | `payroll` | salary components, structures, revisions, runs, payslips, statutory components, declarations, loans/arrears, F&F settlements, payment files | `people`, `accounting` (journal) |
 
 Frontend: one web module per feature key under `apps/web/src/modules/<key>/` with pages chosen from `skills/page-view-*` (kanban for CRM pipelines, table-list for registers, dashboard for statements, document-editor for vouchers/payslips).
 
@@ -90,12 +90,12 @@ Phase detail, task order and confirmation gates: `docs/DELIVERY-PLAN.md`. Inside
 1. Foundations: `core/money`, `core/numbering`, `core/events` (outbox), `core/rules-runtime`, `core/workflow`, ESLint module-boundary zones.
 2. `crm` (self-contained): entities, pipeline kanban, activities and notes, lead -> customer conversion linked to the accounting party.
 3. `accounting` (T-170..T-181): chart of accounts, voucher types/series, posting engine, period locks, day book, ledger, trial balance, bill-wise AR/AP, then tax lines, banking, statements.
-4. `hrms` (T-200..T-209): extend employees/departments, holidays, leave, shifts, attendance, regularisation, self-service.
+4. `people` (T-200..T-209): extend employees/departments, holidays, leave, shifts, attendance, regularisation, self-service.
 5. `payroll` (T-210..T-220): components + formula DSL, structures, run, statutory presets, TDS, payslips/payment files, loans/arrears, journal -> accounting.
 6. Optional later: financing, assets, marketing/WhatsApp (feeds CRM).
 
 ## Naming and conventions
 
-- Folder/key `kebab-case` (`hrms`); tables `snake_case` plural without prefixes (`vouchers`, `leave_requests`); permission `<module>:<resource>:<action>`; migrations `NNNN_<verb>_<noun>.sql`.
+- Folder/key `kebab-case` (`people`); tables `snake_case` plural without prefixes (`vouchers`, `leave_requests`); permission `<module>:<resource>:<action>`; migrations `NNNN_<verb>_<noun>.sql`.
 - Money: `bigint` minor units + `char(3)` currency; dates: `date`; timestamps: `timestamptz`.
 - Events: `<module>.<entity>.<verb>` (`payroll.run.approved`).

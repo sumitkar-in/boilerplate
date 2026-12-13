@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 // Chat content comes straight from the LLM, so this renders basic markdown
 // (bold/italic/code/bullets) as React nodes directly — no
@@ -15,9 +15,11 @@ function formatInline(text: string, keyPrefix: string): ReactNode[] {
   while ((match = INLINE_PATTERN.exec(text)) !== null) {
     if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
     const key = `${keyPrefix}-${index++}`;
-    if (match[1] !== undefined) nodes.push(<strong key={key}>{match[1]}</strong>);
+    if (match[1] !== undefined)
+      nodes.push(<strong key={key}>{match[1]}</strong>);
     else if (match[2] !== undefined) nodes.push(<em key={key}>{match[2]}</em>);
-    else if (match[3] !== undefined) nodes.push(<code key={key}>{match[3]}</code>);
+    else if (match[3] !== undefined)
+      nodes.push(<code key={key}>{match[3]}</code>);
     lastIndex = INLINE_PATTERN.lastIndex;
   }
   if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
@@ -26,7 +28,7 @@ function formatInline(text: string, keyPrefix: string): ReactNode[] {
 
 // Renders chat message content: paragraphs, "- " bullet lists, and inline bold/italic/code spans.
 export function formatChatMessage(content: string): ReactNode {
-  const lines = content.split('\n');
+  const lines = content.split("\n");
   const blocks: ReactNode[] = [];
   let listItems: ReactNode[] = [];
 
@@ -38,12 +40,19 @@ export function formatChatMessage(content: string): ReactNode {
 
   lines.forEach((line, lineIndex) => {
     const trimmed = line.trim();
-    if (trimmed.startsWith('- ')) {
-      listItems.push(<li key={`item-${lineIndex}`}>{formatInline(trimmed.slice(2), `li-${lineIndex}`)}</li>);
+    if (trimmed.startsWith("- ")) {
+      listItems.push(
+        <li key={`item-${lineIndex}`}>
+          {formatInline(trimmed.slice(2), `li-${lineIndex}`)}
+        </li>,
+      );
       return;
     }
     flushList();
-    if (trimmed) blocks.push(<p key={`p-${lineIndex}`}>{formatInline(trimmed, `p-${lineIndex}`)}</p>);
+    if (trimmed)
+      blocks.push(
+        <p key={`p-${lineIndex}`}>{formatInline(trimmed, `p-${lineIndex}`)}</p>,
+      );
   });
   flushList();
 

@@ -1,5 +1,5 @@
-import { KnowledgeSkillsPanel as SharedKnowledgeSkillsPanel } from '@boilerplate/ui-common';
-import type { KnowledgeSkill } from '../api';
+import { KnowledgeSkillsPanel as SharedKnowledgeSkillsPanel } from "@boilerplate/ui-common";
+import type { KnowledgeSkill } from "../api";
 
 interface KnowledgeSkillsPanelProps {
   skills: KnowledgeSkill[];

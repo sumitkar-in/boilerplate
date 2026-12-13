@@ -1,5 +1,5 @@
-import { KnowledgeSourcesPanel as SharedKnowledgeSourcesPanel } from '@boilerplate/ui-common';
-import type { KnowledgeSource, KnowledgeSourceKind } from '../api';
+import { KnowledgeSourcesPanel as SharedKnowledgeSourcesPanel } from "@boilerplate/ui-common";
+import type { KnowledgeSource, KnowledgeSourceKind } from "../api";
 
 interface KnowledgeSourcesPanelProps {
   sources: KnowledgeSource[];

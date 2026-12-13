@@ -1,0 +1,253 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import {
+  LOAN_KIND_COUNTERPARTIES,
+  type LoanCounterpartyType,
+  type LoanProductKind,
+} from '@boilerplate/contracts';
+import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import { currency } from '../../core/money';
+import { BranchesService } from '../../core/org';
+import { EmployeesService } from '../employees';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { LoanRuleError, validateTerms } from './domain/loans';
+import type { CreateAccountDto, RateRevisionDto } from './dto/loans.dto';
+import { lnAccount } from './entities/account';
+import { lnEvent } from './entities/event';
+import { lnProduct } from './entities/product';
+import { lnRateRevision } from './entities/rate-revision';
+import { lnScheduleLine } from './entities/schedule-line';
+
+const listConfig: ListQueryConfig = {
+  fields: {
+    accountNo: lnAccount.accountNo,
+    partyRef: lnAccount.partyRef,
+    status: lnAccount.status,
+    startDate: lnAccount.startDate,
+    createdAt: lnAccount.createdAt,
+  },
+  searchFields: ['accountNo', 'partyRef'],
+  defaultSort: { field: 'createdAt', direction: 'desc' },
+};
+
+const out = <T extends Record<string, unknown>>(row: T) =>
+  Object.fromEntries(
+    Object.entries(row).map(([k, v]) => [
+      k,
+      typeof v === 'bigint' ? v.toString() : v,
+    ]),
+  );
+
+@Injectable()
+export class AccountsService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly branches: BranchesService,
+    private readonly employees: EmployeesService,
+  ) {}
+
+  async findAll(tenant: TenantContext, query: ListQueryDto) {
+    const page = await this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, lnAccount, query, listConfig),
+    );
+    return { ...page, rows: page.rows.map((r) => out(r)) };
+  }
+
+  async findOne(tenant: TenantContext, id: string) {
+    const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [r] = await db.select().from(lnAccount).where(eq(lnAccount.id, id));
+      return r;
+    });
+    return out(assertFound(row, 'Account'));
+  }
+
+  /** A new account starts as a draft: nothing is scheduled or posted until it is disbursed. */
+  async create(tenant: TenantContext, dto: CreateAccountDto) {
+    const principal = BigInt(dto.principalMinor);
+    try {
+      validateTerms({
+        method: 'emi',
+        principalMinor: principal,
+        currency: currency(dto.currency),
+        rateBp: dto.rateBp,
+        termMonths: dto.termMonths,
+        startDate: dto.startDate,
+      });
+    } catch (e) {
+      if (e instanceof LoanRuleError) throw new BadRequestException(e.message);
+      throw e;
+    }
+    let counterparty: LoanCounterpartyType = dto.counterpartyType ?? 'other';
+    if (dto.employeeId) await this.employees.findOne(tenant, dto.employeeId);
+    const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      if (dto.branchId) await this.branches.assertUsable(db, [dto.branchId]);
+      const [product] = await db
+        .select()
+        .from(lnProduct)
+        .where(eq(lnProduct.id, dto.productId));
+      assertFound(product, 'Product');
+      if (!product.isActive)
+        throw new ConflictException('This product is retired');
+      counterparty = this.checkCounterparty(
+        product.kind as LoanProductKind,
+        dto,
+      );
+      const [r] = await db
+        .insert(lnAccount)
+        .values({
+          ...dto,
+          counterpartyType: counterparty,
+          principalMinor: principal,
+          createdBy: tenant.userId,
+        })
+        .returning();
+      return r;
+    });
+    return out(row);
+  }
+
+  /** Borrowing is from a bank or the market; lending is to an employee or another party. An employee loan names the employee. */
+  private checkCounterparty(
+    kind: LoanProductKind,
+    dto: CreateAccountDto,
+  ): LoanCounterpartyType {
+    const type = dto.counterpartyType ?? 'other';
+    if (!LOAN_KIND_COUNTERPARTIES[kind].includes(type))
+      throw new BadRequestException(
+        `A ${kind.replace('_', ' ')} cannot have a ${type} as the other side`,
+      );
+    if ((type === 'employee') !== Boolean(dto.employeeId))
+      throw new BadRequestException(
+        type === 'employee'
+          ? 'An employee loan needs the employee'
+          : 'Only an employee loan takes an employee',
+      );
+    return type;
+  }
+
+  /** Open loans given to one employee, for Payroll to recover from salary. */
+  async openForEmployee(tenant: TenantContext, employeeId: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(lnAccount)
+        .where(
+          and(
+            eq(lnAccount.employeeId, employeeId),
+            eq(lnAccount.status, 'active'),
+          ),
+        ),
+    );
+    return rows.map((r) => out(r));
+  }
+
+  /**
+   * What an employee owes on active loans given to them, as of a date: the unpaid part of every instalment due by then.
+   * Payroll recovers this from salary. Penalties are not included; the repayment settles them first.
+   */
+  async dueForEmployee(
+    tenant: TenantContext,
+    employeeId: string,
+    onOrBefore: string,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const accounts = await db
+        .select()
+        .from(lnAccount)
+        .where(
+          and(
+            eq(lnAccount.employeeId, employeeId),
+            eq(lnAccount.status, 'active'),
+          ),
+        )
+        .orderBy(asc(lnAccount.startDate));
+      if (!accounts.length) return [];
+      const lines = await db
+        .select()
+        .from(lnScheduleLine)
+        .where(
+          and(
+            inArray(
+              lnScheduleLine.accountId,
+              accounts.map((a) => a.id),
+            ),
+            isNull(lnScheduleLine.supersededAt),
+            lte(lnScheduleLine.dueDate, onOrBefore),
+          ),
+        );
+      return accounts
+        .map((a) => ({
+          accountId: a.id,
+          accountNo: a.accountNo,
+          currency: a.currency,
+          dueMinor: lines
+            .filter((l) => l.accountId === a.id)
+            .reduce(
+              (t, l) =>
+                t +
+                (l.principalMinor - l.paidPrincipalMinor) +
+                (l.interestMinor - l.paidInterestMinor),
+              0n,
+            ),
+        }))
+        .filter((a) => a.dueMinor > 0n);
+    });
+  }
+
+  async schedule(tenant: TenantContext, id: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(lnScheduleLine)
+        .where(
+          and(
+            eq(lnScheduleLine.accountId, id),
+            isNull(lnScheduleLine.supersededAt),
+          ),
+        )
+        .orderBy(asc(lnScheduleLine.seq)),
+    );
+    return rows.map((r) => out(r));
+  }
+
+  async events(tenant: TenantContext, id: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(lnEvent)
+        .where(eq(lnEvent.accountId, id))
+        .orderBy(desc(lnEvent.eventDate), desc(lnEvent.createdAt)),
+    );
+    return rows.map((r) => out(r));
+  }
+
+  /** A dated floating-rate change; it applies to interest accrued from that day on. */
+  async reviseRate(tenant: TenantContext, id: string, dto: RateRevisionDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [acc] = await db
+        .select()
+        .from(lnAccount)
+        .where(eq(lnAccount.id, id));
+      assertFound(acc, 'Account');
+      if (acc.status === 'closed')
+        throw new ConflictException('A closed account has no rate to revise');
+      const [row] = await db
+        .insert(lnRateRevision)
+        .values({
+          accountId: id,
+          effectiveFrom: dto.effectiveFrom,
+          rateBp: dto.rateBp,
+          createdBy: tenant.userId,
+        })
+        .returning();
+      return out(row);
+    });
+  }
+}

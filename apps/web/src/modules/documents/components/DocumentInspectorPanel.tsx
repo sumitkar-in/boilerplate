@@ -1,7 +1,7 @@
-import { DocumentInspectorPanel as SharedDocumentInspectorPanel } from '@boilerplate/ui-common';
-import type { DocumentDetail } from '../api';
+import { DocumentInspectorPanel as SharedDocumentInspectorPanel } from "@boilerplate/ui-common";
+import type { DocumentDetail } from "../api";
 
-export type InspectorPanel = 'comments' | 'history';
+export type InspectorPanel = "comments" | "history";
 
 interface DocumentInspectorPanelProps {
   panel: InspectorPanel;

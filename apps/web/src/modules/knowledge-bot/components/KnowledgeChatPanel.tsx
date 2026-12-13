@@ -1,6 +1,6 @@
-import { KnowledgeChatPanel as SharedKnowledgeChatPanel } from '@boilerplate/ui-common';
-import type { KnowledgeMessage } from '../api';
-import { formatChatMessage } from '../lib/formatMessage';
+import { KnowledgeChatPanel as SharedKnowledgeChatPanel } from "@boilerplate/ui-common";
+import type { KnowledgeMessage } from "../api";
+import { formatChatMessage } from "../lib/formatMessage";
 
 interface KnowledgeChatPanelProps {
   messages: KnowledgeMessage[];
@@ -14,5 +14,10 @@ interface KnowledgeChatPanelProps {
 }
 
 export function KnowledgeChatPanel(props: KnowledgeChatPanelProps) {
-  return <SharedKnowledgeChatPanel {...props} renderMessageContent={formatChatMessage} />;
+  return (
+    <SharedKnowledgeChatPanel
+      {...props}
+      renderMessageContent={formatChatMessage}
+    />
+  );
 }

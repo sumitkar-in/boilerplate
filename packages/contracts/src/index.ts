@@ -13,4 +13,7 @@ export * from './accounting';
 export * from './org';
 export * from './inventory';
 export * from './assets';
+export * from './loans';
+export * from './people';
+export * from './payroll';
 export * from './retail';

@@ -1,6 +1,6 @@
-import { useTranslation } from 'react-i18next';
-import { SchemaFormModal } from '@boilerplate/ui-common';
-import type { Department, DepartmentInput } from '../api';
+import { useTranslation } from "react-i18next";
+import { SchemaFormModal } from "@boilerplate/ui-common";
+import type { Department, DepartmentInput } from "../api";
 
 type DepartmentFormModalProps = {
   isOpen: boolean;
@@ -22,24 +22,37 @@ export function DepartmentFormModal({
   return (
     <SchemaFormModal
       isOpen={isOpen}
-      title={department ? t('departments.editModalTitle') : t('departments.createModalTitle')}
+      title={
+        department
+          ? t("departments.editModalTitle")
+          : t("departments.createModalTitle")
+      }
       fields={[
-        { key: 'name', label: t('departments.nameLabel'), required: true },
-        { key: 'description', label: t('departments.descriptionLabel'), type: 'textarea' },
+        { key: "name", label: t("departments.nameLabel"), required: true },
+        {
+          key: "description",
+          label: t("departments.descriptionLabel"),
+          type: "textarea",
+        },
       ]}
       initial={
         isOpen
-          ? { name: department?.name ?? '', description: department?.description ?? '' }
+          ? {
+              name: department?.name ?? "",
+              description: department?.description ?? "",
+            }
           : null
       }
       isSubmitting={isSubmitting}
-      cancelLabel={t('departments.cancel')}
-      saveLabel={isSubmitting ? t('departments.saving') : t('departments.save')}
+      cancelLabel={t("departments.cancel")}
+      saveLabel={isSubmitting ? t("departments.saving") : t("departments.save")}
       onClose={onClose}
       onSubmit={(values) =>
         onSubmit({
-          name: String(values.name ?? '').trim(),
-          description: values.description ? String(values.description).trim() : undefined,
+          name: String(values.name ?? "").trim(),
+          description: values.description
+            ? String(values.description).trim()
+            : undefined,
         })
       }
     />

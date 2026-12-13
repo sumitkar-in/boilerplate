@@ -107,7 +107,10 @@ export function PosPage() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_26rem]">
-      <section className="flex flex-col gap-3" aria-label={t("retail.tabs.pos")}>
+      <section
+        className="flex flex-col gap-3"
+        aria-label={t("retail.tabs.pos")}
+      >
         <PosCatalog
           items={items ?? []}
           categories={categories ?? []}

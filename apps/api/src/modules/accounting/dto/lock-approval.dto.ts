@@ -6,7 +6,6 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { MIN_REASON_LENGTH } from '../domain/period-lock';
 
 export class SetLockApprovalDto {
   @ApiProperty({
@@ -28,7 +27,7 @@ export class SetLockApprovalDto {
 export class RejectLockRequestDto {
   @ApiProperty({ description: 'Why the request is refused.' })
   @IsString()
-  @MinLength(MIN_REASON_LENGTH)
+  @MinLength(1)
   @MaxLength(500)
   note!: string;
 }

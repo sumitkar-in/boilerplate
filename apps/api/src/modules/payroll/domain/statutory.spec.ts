@@ -1,0 +1,130 @@
+import type { CurrencyCode } from '../../../core/money';
+import {
+  RULE_PRESETS,
+  type BonusRule,
+  type EsiRule,
+  type GratuityRule,
+  type LwfRule,
+  type PfRule,
+  type Slab,
+  type TdsRule,
+} from '../rules/presets';
+import {
+  bonusAccrual,
+  esi,
+  gratuityAccrual,
+  gratuityDue,
+  lwf,
+  pf,
+  professionalTax,
+} from './statutory';
+import { annualTax, monthlyWithholding, slabTax } from './tds';
+
+const INR = 'INR' as CurrencyCode;
+const rule = <T>(key: string) =>
+  RULE_PRESETS.find((r) => r.key === key)!.value as T;
+const pfRule = rule<PfRule>('pf');
+const esiRule = rule<EsiRule>('esi');
+const tds = rule<TdsRule>('tds');
+
+describe('statutory', () => {
+  it('pf caps the wage at the ceiling and says so', () => {
+    const r = pf(2_000_000n, pfRule, 'employee', INR, 'HALF_UP');
+    expect(r.amountMinor).toBe(180_000n);
+    expect(r.warning).toBe('PF_WAGE_CEILING');
+    expect(pf(1_000_000n, pfRule, 'employer', INR, 'HALF_UP').amountMinor).toBe(
+      120_000n,
+    );
+    expect(
+      pf(
+        2_000_000n,
+        { ...pfRule, contributeOnActual: true },
+        'employee',
+        INR,
+        'HALF_UP',
+      ).amountMinor,
+    ).toBe(240_000n);
+  });
+  it('esi applies only at or below the gross ceiling', () => {
+    expect(
+      esi(2_000_000n, esiRule, 'employee', INR, 'HALF_UP').amountMinor,
+    ).toBe(15_000n);
+    expect(
+      esi(2_000_000n, esiRule, 'employer', INR, 'HALF_UP').amountMinor,
+    ).toBe(65_000n);
+    const over = esi(2_100_001n, esiRule, 'employee', INR, 'HALF_UP');
+    expect(over.amountMinor).toBe(0n);
+    expect(over.warning).toBe('ESI_NOT_ELIGIBLE');
+  });
+  it('professional tax picks the West Bengal slab', () => {
+    const slabs = rule<Slab[]>('pt.WB');
+    expect(professionalTax(1_000_000n, slabs)).toBe(0n); // 10,000 exactly: nil
+    expect(professionalTax(1_000_001n, slabs)).toBe(11_000n);
+    expect(professionalTax(1_500_000n, slabs)).toBe(11_000n); // 15,000
+    expect(professionalTax(1_500_001n, slabs)).toBe(13_000n);
+    expect(professionalTax(2_500_000n, slabs)).toBe(13_000n);
+    expect(professionalTax(4_000_000n, slabs)).toBe(15_000n); // 40,000
+    expect(professionalTax(4_000_001n, slabs)).toBe(20_000n);
+  });
+  it('lwf is collected only in its months', () => {
+    const r = rule<LwfRule>('lwf');
+    expect(lwf(6, r, 'employee')).toBe(2000n);
+    expect(lwf(5, r, 'employee')).toBe(0n);
+  });
+  it('bonus is capped at the calculation ceiling and needs eligibility', () => {
+    const r = rule<BonusRule>('bonus');
+    expect(
+      bonusAccrual(1_000_000n, 1_500_000n, r, INR, 'HALF_UP').amountMinor,
+    ).toBe(58_310n);
+    expect(
+      bonusAccrual(1_000_000n, 2_500_000n, r, INR, 'HALF_UP').amountMinor,
+    ).toBe(0n);
+  });
+  it('gratuity needs the minimum service and respects the cap', () => {
+    const r = rule<GratuityRule>('gratuity');
+    expect(gratuityDue(5_000_000n, 4, r, INR, 'HALF_UP')).toBe(0n);
+    expect(gratuityDue(5_200_000n, 5, r, INR, 'HALF_UP')).toBe(15_000_000n);
+    expect(gratuityDue(5_000_000_000n, 30, r, INR, 'HALF_UP')).toBe(
+      200_000_000n,
+    );
+    expect(gratuityAccrual(5_200_000n, r, INR, 'HALF_UP')).toBe(250_000n);
+  });
+});
+
+describe('income tax withholding', () => {
+  const regime = tds.regimes.new;
+  it('slab tax charges each slab only for the income inside it', () => {
+    expect(slabTax(80_000_000n, regime, INR, 'HALF_UP')).toBe(2_000_000n);
+  });
+  it('rebate clears the tax up to the rebate limit', () => {
+    expect(annualTax(127_500_000n, regime, INR, 'HALF_UP')).toBe(0n);
+  });
+  it('adds cess above the rebate limit', () => {
+    expect(annualTax(150_000_000n, regime, INR, 'HALF_UP')).toBe(9_750_000n);
+  });
+  it('spreads the yearly tax over the months left and never goes negative', () => {
+    const base = {
+      ytdTaxableMinor: 0n,
+      currentTaxableMinor: 12_500_000n,
+      monthsRemaining: 12,
+      ytdWithheldMinor: 0n,
+    };
+    expect(monthlyWithholding(base, regime, INR, 'HALF_UP')).toBe(812_500n);
+    expect(
+      monthlyWithholding(
+        { ...base, ytdWithheldMinor: 99_000_000n },
+        regime,
+        INR,
+        'HALF_UP',
+      ),
+    ).toBe(0n);
+    expect(
+      monthlyWithholding(
+        { ...base, monthsRemaining: 0 },
+        regime,
+        INR,
+        'HALF_UP',
+      ),
+    ).toBe(0n);
+  });
+});

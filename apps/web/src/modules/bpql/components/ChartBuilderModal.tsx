@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { ChartConfigModal, useToast, type ChartConfigValue } from '@boilerplate/ui-common';
+import { useState } from "react";
+import {
+  ChartConfigModal,
+  useToast,
+  type ChartConfigValue,
+} from "@boilerplate/ui-common";
 import type {
   BpqlAggFunction,
   BpqlChart,
@@ -7,7 +11,7 @@ import type {
   BpqlChartType,
   BpqlOperator,
   BpqlTable,
-} from '../api';
+} from "../api";
 
 export type ChartBuilderModalProps = {
   isOpen: boolean;
@@ -16,7 +20,10 @@ export type ChartBuilderModalProps = {
   onClose: () => void;
   onSaved: () => void;
   createChart: (input: BpqlChartInput) => Promise<BpqlChart>;
-  updateChart: (id: string, input: Partial<BpqlChartInput>) => Promise<BpqlChart>;
+  updateChart: (
+    id: string,
+    input: Partial<BpqlChartInput>,
+  ) => Promise<BpqlChart>;
 };
 
 export function ChartBuilderModal({
@@ -49,13 +56,16 @@ export function ChartBuilderModal({
         })),
         groupLimit: value.groupLimit,
         color: value.color,
-        placement: value.showOnDashboard ? 'dashboard' : 'bpql',
+        placement: value.showOnDashboard ? "dashboard" : "bpql",
       };
       if (chart) await updateChart(chart.id, input);
       else await createChart(input);
       onSaved();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save chart', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save chart",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -69,7 +79,7 @@ export function ChartBuilderModal({
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSave={save}
-      onValidationError={(msg) => showToast(msg, 'error')}
+      onValidationError={(msg) => showToast(msg, "error")}
     />
   );
 }

@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@boilerplate/contracts": "workspace:*",
+    "gsap": "^3.15.1",
     "lucide-react": "^1.89.0"
   }
 }

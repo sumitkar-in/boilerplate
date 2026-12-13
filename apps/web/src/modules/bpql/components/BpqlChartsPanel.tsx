@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ChartGridPanel, useToast } from '@boilerplate/ui-common';
+import { useEffect, useState } from "react";
+import { ChartGridPanel, useToast } from "@boilerplate/ui-common";
 import {
   createBpqlChart,
   deleteBpqlChart,
@@ -9,43 +9,52 @@ import {
   type BpqlAggregateRow,
   type BpqlChart,
   type BpqlTable,
-} from '../api';
-import { ChartRenderer } from './ChartRenderer';
-import { ChartBuilderModal } from './ChartBuilderModal';
+} from "../api";
+import { ChartRenderer } from "./ChartRenderer";
+import { ChartBuilderModal } from "./ChartBuilderModal";
 
 export type BpqlChartsPanelProps = {
   tables: BpqlTable[];
-  placement: 'bpql' | 'dashboard';
+  placement: "bpql" | "dashboard";
 };
 
 export function BpqlChartsPanel({ tables, placement }: BpqlChartsPanelProps) {
   const { showToast } = useToast();
-  const manage = placement === 'bpql';
+  const manage = placement === "bpql";
   const [charts, setCharts] = useState<BpqlChart[]>([]);
-  const [chartData, setChartData] = useState<Record<string, BpqlAggregateRow[]>>({});
+  const [chartData, setChartData] = useState<
+    Record<string, BpqlAggregateRow[]>
+  >({});
   const [chartErrors, setChartErrors] = useState<Record<string, string>>({});
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingChart, setEditingChart] = useState<BpqlChart | null>(null);
 
   async function load() {
     try {
-      const data = manage ? await listBpqlCharts() : await listBpqlCharts({ placement: 'dashboard' });
+      const data = manage
+        ? await listBpqlCharts()
+        : await listBpqlCharts({ placement: "dashboard" });
       setCharts(data);
       const entries = await Promise.all(
         data.map(async (chart) => {
           try {
             const result = await getBpqlChartData(chart.id);
-            return { id: chart.id, rows: result.rows, error: '' };
+            return { id: chart.id, rows: result.rows, error: "" };
           } catch (err) {
             return {
               id: chart.id,
               rows: [],
-              error: err instanceof Error ? err.message : 'Could not load chart data',
+              error:
+                err instanceof Error
+                  ? err.message
+                  : "Could not load chart data",
             };
           }
         }),
       );
-      setChartData(Object.fromEntries(entries.map((entry) => [entry.id, entry.rows])));
+      setChartData(
+        Object.fromEntries(entries.map((entry) => [entry.id, entry.rows])),
+      );
       setChartErrors(
         Object.fromEntries(
           entries
@@ -54,7 +63,10 @@ export function BpqlChartsPanel({ tables, placement }: BpqlChartsPanelProps) {
         ),
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load BPQL charts', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not load BPQL charts",
+        "error",
+      );
     }
   }
 
@@ -73,11 +85,14 @@ export function BpqlChartsPanel({ tables, placement }: BpqlChartsPanelProps) {
   async function toggleDashboardPin(chart: BpqlChart) {
     try {
       await updateBpqlChart(chart.id, {
-        placement: chart.placement === 'dashboard' ? 'bpql' : 'dashboard',
+        placement: chart.placement === "dashboard" ? "bpql" : "dashboard",
       });
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not update chart', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not update chart",
+        "error",
+      );
     }
   }
 
@@ -85,9 +100,12 @@ export function BpqlChartsPanel({ tables, placement }: BpqlChartsPanelProps) {
     try {
       await deleteBpqlChart(chart.id);
       await load();
-      showToast('Chart deleted', 'success');
+      showToast("Chart deleted", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete chart', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete chart",
+        "error",
+      );
     }
   }
 

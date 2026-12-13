@@ -92,11 +92,7 @@ export function NearExpiryPage() {
         getValue: (r) => String(r.daysLeft),
         render: (r) => (
           <StatusPill
-            label={
-              r.expired
-                ? t("inventory.lots.expired")
-                : `${r.daysLeft}d`
-            }
+            label={r.expired ? t("inventory.lots.expired") : `${r.daysLeft}d`}
             tone={r.expired ? "danger" : r.daysLeft <= 7 ? "warning" : "info"}
             dot={false}
           />

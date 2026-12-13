@@ -10,6 +10,7 @@ import {
 } from './period-lock';
 
 const change = (over: Partial<Parameters<typeof validateLockChange>[0]>) => ({
+  minReasonLength: 3,
   previous: null,
   next: '2026-06-30',
   today: '2026-12-12',

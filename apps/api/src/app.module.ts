@@ -46,6 +46,9 @@ import { AccountingModule } from './modules/accounting/accounting.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { AssetsModule } from './modules/assets/assets.module';
 import { RetailModule } from './modules/retail/retail.module';
+import { LoansModule } from './modules/loans/loans.module';
+import { PeopleModule } from './modules/people/people.module';
+import { PayrollModule } from './modules/payroll/payroll.module';
 // Toggles the Prometheus /metrics endpoint and its collection
 // interceptor — leave off unless the `observability` compose profile
 // (infra/docker/docker-compose.yml) is actually running. See README
@@ -124,6 +127,9 @@ const nestLensEnabled =
     TenantsModule,
     AuthModule,
     // feature modules are registered below this line, one per generated module — see scripts/generators/generate-module.js
+    PayrollModule,
+    PeopleModule,
+    LoansModule,
     RetailModule,
     AssetsModule,
     InventoryModule,

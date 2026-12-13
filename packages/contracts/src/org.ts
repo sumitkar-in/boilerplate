@@ -1,5 +1,5 @@
 /**
- * Organisation structure shared by business modules (inventory now, HRMS and accounting later). Not a feature-gated
+ * Organisation structure shared by business modules (inventory now, People and accounting later). Not a feature-gated
  * module: branches live in `core/org` (ADR 0089), so there is no feature key, only these permissions.
  */
 export const ORG_RESOURCES = ["branches", "user-branches", "company"] as const;

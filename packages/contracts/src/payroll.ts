@@ -1,0 +1,55 @@
+export const PAYROLL_FEATURE_KEY = "payroll";
+
+export const PAYROLL_RESOURCES = [
+  "components",
+  "structures",
+  "assignments",
+  "runs",
+  "adjustments",
+  "rules",
+  "settings",
+] as const;
+export type PayrollResource = (typeof PAYROLL_RESOURCES)[number];
+
+/** `approve` posts a run to the books, `lock` freezes it, and `export` releases the bank payment file; all are separate from `run` (prepare). */
+export const PAYROLL_ACTIONS = ["read", "create", "update", "delete", "run", "approve", "lock", "export"] as const;
+export type PayrollAction = (typeof PAYROLL_ACTIONS)[number];
+
+/** `payroll:<resource>:<action>` */
+export const payrollPermission = (resource: PayrollResource, action: PayrollAction) =>
+  `payroll:${resource}:${action}` as const;
+
+/** Salary data is sensitive: only admins see or change any of it. Members and viewers get nothing here. */
+export const PAYROLL_ROLE_PERMISSIONS = {
+  admin: ["payroll:*"],
+  member: [] as string[],
+  viewer: [] as string[],
+} as const;
+
+export const PAYROLL_COMPONENT_KINDS = ["earning", "deduction", "employer"] as const;
+export const PAYROLL_COMPONENT_CALCS = ["fixed", "formula", "statutory"] as const;
+export const PAYROLL_STATUTORY_CODES = [
+  "pf_employee",
+  "pf_employer",
+  "esi_employee",
+  "esi_employer",
+  "pt",
+  "lwf_employee",
+  "lwf_employer",
+  "bonus",
+  "gratuity",
+  "tds",
+] as const;
+export type PayrollStatutoryCode = (typeof PAYROLL_STATUTORY_CODES)[number];
+
+export const PAYROLL_RUN_KINDS = ["regular", "supplementary"] as const;
+export const PAYROLL_RUN_STATUSES = ["draft", "approved", "locked"] as const;
+export type PayrollRunStatus = (typeof PAYROLL_RUN_STATUSES)[number];
+export const PAYROLL_ADJUSTMENT_KINDS = ["arrear", "recovery"] as const;
+export const PAYROLL_TDS_REGIMES = ["new", "old"] as const;
+
+/** Outbox event names other modules may listen to. */
+export const PAYROLL_EVENTS = {
+  approved: "payroll.run.approved",
+  locked: "payroll.run.locked",
+} as const;

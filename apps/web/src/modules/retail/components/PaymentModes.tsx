@@ -11,7 +11,12 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { ledgerRefs } from "../api/refs";
-import { createMode, listModes, updateMode, type PaymentMode } from "../api/retail";
+import {
+  createMode,
+  listModes,
+  updateMode,
+  type PaymentMode,
+} from "../api/retail";
 
 /** Cash, card, UPI and so on: each mode names the cash or bank ledger the money lands in. */
 export function PaymentModes() {
@@ -81,7 +86,9 @@ export function PaymentModes() {
         >
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-medium text-[var(--text-h)]">{m.name}</span>
-            <span className="font-mono text-xs text-[var(--text-muted)]">{m.code}</span>
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              {m.code}
+            </span>
             {ledgerById.get(m.ledgerId) && (
               <span className="text-xs text-[var(--text-muted)]">
                 → {ledgerById.get(m.ledgerId)}
@@ -100,7 +107,9 @@ export function PaymentModes() {
             <Switch
               checked={m.isActive}
               ariaLabel={m.name}
-              onChange={(v) => void run(() => updateMode(m.id, { isActive: v }))}
+              onChange={(v) =>
+                void run(() => updateMode(m.id, { isActive: v }))
+              }
             />
           </div>
         </div>
@@ -134,7 +143,11 @@ export function PaymentModes() {
       <Modal
         isOpen={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing ? `${editing.name} (${editing.code})` : t("retail.settings.modes")}
+        title={
+          editing
+            ? `${editing.name} (${editing.code})`
+            : t("retail.settings.modes")
+        }
         maxWidth="480px"
         footer={
           <>

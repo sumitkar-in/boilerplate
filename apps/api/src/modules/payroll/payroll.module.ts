@@ -1,0 +1,39 @@
+import { BullModule } from '@nestjs/bullmq';
+import { Module } from '@nestjs/common';
+import { AccountingModule } from '../accounting';
+import { EmployeesModule } from '../employees';
+import { LoansCoreModule } from '../loans';
+import { PeopleModule } from '../people';
+import { PAYROLL_CSV_QUEUE } from './jobs/payroll-csv.types';
+import { PayrollCsvService } from './payroll-csv.service';
+import { AdjustmentsService } from './adjustments.service';
+import { ComponentsService } from './components.service';
+import { PayrollController } from './payroll.controller';
+import { PayrollSettingsService } from './payroll-settings.service';
+import { PayrollRulesService } from './rules.service';
+import { RunsService } from './runs.service';
+import { StructuresService } from './structures.service';
+
+@Module({
+  imports: [
+    AccountingModule,
+    EmployeesModule,
+    LoansCoreModule,
+    PeopleModule,
+    BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
+  ],
+  controllers: [PayrollController],
+  providers: [
+    PayrollSettingsService,
+    PayrollRulesService,
+    ComponentsService,
+    StructuresService,
+    AdjustmentsService,
+    RunsService,
+    PayrollCsvService,
+    // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
+  ],
+  // Other modules read payroll through these services, never by importing entities/.
+  exports: [RunsService, StructuresService],
+})
+export class PayrollModule {}

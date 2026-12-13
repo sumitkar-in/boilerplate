@@ -1,5 +1,5 @@
-import { DocumentTreeSidebar } from '@boilerplate/ui-common';
-import type { DocSpace, DocumentPage } from '../api';
+import { DocumentTreeSidebar } from "@boilerplate/ui-common";
+import type { DocSpace, DocumentPage } from "../api";
 
 interface DocumentsSidebarProps {
   spaces: DocSpace[];

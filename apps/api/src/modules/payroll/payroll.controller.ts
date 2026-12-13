@@ -1,0 +1,283 @@
+import {
+  Body,
+  Get,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { AdjustmentsService } from './adjustments.service';
+import { ComponentsService } from './components.service';
+import {
+  AssignDto,
+  CreateAdjustmentDto,
+  CreateComponentDto,
+  CreateStructureDto,
+  PrepareRunDto,
+  RuleDto,
+  RunActionDto,
+  UpdateComponentDto,
+  UpdatePayrollSettingsDto,
+} from './dto/payroll.dto';
+import { PayrollCsvService } from './payroll-csv.service';
+import { PayrollSettingsService } from './payroll-settings.service';
+import { payslipPdf } from './prints/payroll.print';
+import { PayrollRulesService } from './rules.service';
+import { RunsService } from './runs.service';
+import { StructuresService } from './structures.service';
+
+@TenantModuleController('payroll', 'payroll')
+export class PayrollController {
+  constructor(
+    private readonly settings: PayrollSettingsService,
+    private readonly rules: PayrollRulesService,
+    private readonly components: ComponentsService,
+    private readonly structures: StructuresService,
+    private readonly adjustments: AdjustmentsService,
+    private readonly runs: RunsService,
+    private readonly csv: PayrollCsvService,
+    private readonly pdf: PdfService,
+  ) {}
+
+  @Get('settings')
+  @Permissions('payroll:settings:read')
+  getSettings(@CurrentTenant() t: TenantContext) {
+    return this.settings.get(t);
+  }
+
+  @Put('settings')
+  @Permissions('payroll:settings:update')
+  putSettings(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: UpdatePayrollSettingsDto,
+  ) {
+    return this.settings.update(t, dto);
+  }
+
+  @Get('rules')
+  @Permissions('payroll:rules:read')
+  listRules(@CurrentTenant() t: TenantContext) {
+    return this.rules.list(t);
+  }
+
+  @Post('rules/install')
+  @Permissions('payroll:rules:create')
+  installRules(@CurrentTenant() t: TenantContext) {
+    return this.rules.install(t);
+  }
+
+  @Post('rules')
+  @Permissions('payroll:rules:create')
+  addRule(@CurrentTenant() t: TenantContext, @Body() dto: RuleDto) {
+    return this.rules.add(t, dto);
+  }
+
+  @Get('components')
+  @Permissions('payroll:components:read')
+  listComponents(@CurrentTenant() t: TenantContext) {
+    return this.components.list(t);
+  }
+
+  @Post('components')
+  @Permissions('payroll:components:create')
+  createComponent(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: CreateComponentDto,
+  ) {
+    return this.components.create(t, dto);
+  }
+
+  @Patch('components/:id')
+  @Permissions('payroll:components:update')
+  updateComponent(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateComponentDto,
+  ) {
+    return this.components.update(t, id, dto);
+  }
+
+  @Get('structures')
+  @Permissions('payroll:structures:read')
+  listStructures(@CurrentTenant() t: TenantContext) {
+    return this.structures.list(t);
+  }
+
+  @Post('structures')
+  @Permissions('payroll:structures:create')
+  createStructure(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: CreateStructureDto,
+  ) {
+    return this.structures.create(t, dto);
+  }
+
+  @Get('employees/:employeeId/assignments')
+  @Permissions('payroll:assignments:read')
+  history(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+  ) {
+    return this.structures.history(t, employeeId);
+  }
+
+  @Post('employees/:employeeId/assignments')
+  @Permissions('payroll:assignments:create')
+  assign(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Body() dto: AssignDto,
+  ) {
+    return this.structures.assign(t, employeeId, dto);
+  }
+
+  @Get('adjustments')
+  @Permissions('payroll:adjustments:read')
+  listAdjustments(
+    @CurrentTenant() t: TenantContext,
+    @Query('month') month?: string,
+  ) {
+    return this.adjustments.list(t, month);
+  }
+
+  @Post('adjustments')
+  @Permissions('payroll:adjustments:create')
+  createAdjustment(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: CreateAdjustmentDto,
+  ) {
+    return this.adjustments.create(t, dto);
+  }
+
+  @Get('runs')
+  @Permissions('payroll:runs:read')
+  listRuns(@CurrentTenant() t: TenantContext, @Query() query: ListQueryDto) {
+    return this.runs.list(t, query);
+  }
+
+  @Get('runs/:id/summary')
+  @Permissions('payroll:runs:read')
+  runSummary(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.runs.summary(t, id);
+  }
+
+  @Get('runs/:id')
+  @Permissions('payroll:runs:read')
+  getRun(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.runs.get(t, id);
+  }
+
+  @Post('runs')
+  @Permissions('payroll:runs:run')
+  prepare(@CurrentTenant() t: TenantContext, @Body() dto: PrepareRunDto) {
+    return this.runs.prepare(t, dto);
+  }
+
+  @Post('runs/:id/approve')
+  @Permissions('payroll:runs:approve')
+  approve(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RunActionDto,
+  ) {
+    return this.runs.approve(t, id, dto);
+  }
+
+  @Post('runs/:id/apply-recoveries')
+  @Permissions('payroll:runs:approve')
+  applyRecoveries(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.runs.applyRecoveries(t, id);
+  }
+
+  @Post('runs/:id/lock')
+  @Permissions('payroll:runs:lock')
+  lock(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.runs.lock(t, id);
+  }
+
+  @Get('runs/:id/payslips/:employeeId/pdf')
+  @Permissions('payroll:runs:read')
+  async payslipPdf(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { run, slip } = await this.runs.payslip(t, id, employeeId);
+    const doc = payslipPdf(
+      {
+        month: run.month,
+        currency: run.currency,
+        employeeCode: slip.employeeCode,
+        employeeName: slip.employeeName,
+        activeDays: slip.activeDays,
+        payableDays: slip.payableDays,
+        unpaidDays: slip.unpaidDays,
+        grossMinor: slip.grossMinor,
+        deductionsMinor: slip.deductionsMinor,
+        netMinor: slip.netMinor,
+        lines: slip.lines,
+      },
+      this.pdf.localeFor(lang),
+    );
+    sendPdf(
+      res,
+      await this.pdf.render(t, doc),
+      safeFileName(doc.fileName, 'payslip'),
+    );
+  }
+
+  // The payment file is built in the worker: these routes queue it, report on it and serve it.
+  @Post('runs/:id/payment-file')
+  @Permissions('payroll:runs:export')
+  paymentFile(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.csv.enqueue(t, id);
+  }
+
+  @Get('jobs/:jobId')
+  @Permissions('payroll:runs:export')
+  jobStatus(@CurrentTenant() t: TenantContext, @Param('jobId') jobId: string) {
+    return this.csv.status(t, jobId);
+  }
+
+  @Get('jobs/:jobId/download')
+  @Permissions('payroll:runs:export')
+  async download(
+    @CurrentTenant() t: TenantContext,
+    @Param('jobId') jobId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, fileName } = await this.csv.download(t, jobId);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(buffer);
+  }
+}

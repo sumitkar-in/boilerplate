@@ -72,8 +72,7 @@ export function CartTable({
     { value: "", label: t("retail.counter.noTax") },
     ...taxCodes.map((c) => ({
       value: c.id,
-      label:
-        c.ratePercent != null ? `${c.name} (${c.ratePercent}%)` : c.name,
+      label: c.ratePercent != null ? `${c.name} (${c.ratePercent}%)` : c.name,
     })),
   ];
   return (
@@ -149,11 +148,19 @@ export function CartTable({
             {lineTaxes.length > 0 && (
               <div className="flex flex-wrap gap-3 text-xs text-[var(--text-muted)]">
                 {lineTaxes.map((tl, i) => (
-                  <span key={`${tl.component}-${i}`} className="inline-flex items-center gap-1">
+                  <span
+                    key={`${tl.component}-${i}`}
+                    className="inline-flex items-center gap-1"
+                  >
                     <span>
-                      {tl.label || tl.component} ({(tl.rateBp / 100).toFixed(tl.rateBp % 100 === 0 ? 0 : 2)}%):
+                      {tl.label || tl.component} (
+                      {(tl.rateBp / 100).toFixed(tl.rateBp % 100 === 0 ? 0 : 2)}
+                      %):
                     </span>
-                    <MoneyDisplay minorUnits={tl.amountMinor} currency={currency} />
+                    <MoneyDisplay
+                      minorUnits={tl.amountMinor}
+                      currency={currency}
+                    />
                   </span>
                 ))}
               </div>

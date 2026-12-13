@@ -13,12 +13,21 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import type { BpqlAggregateRow, BpqlChartType } from '../api';
+} from "recharts";
+import type { BpqlAggregateRow, BpqlChartType } from "../api";
 
 // A small, theme-neutral categorical palette — swap for brand colors if
 // this starter is customized. See skills/frontend-module/SKILL.md.
-const PALETTE = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
+const PALETTE = [
+  "#3b82f6",
+  "#10b981",
+  "#f59e0b",
+  "#ef4444",
+  "#8b5cf6",
+  "#06b6d4",
+  "#ec4899",
+  "#84cc16",
+];
 
 export type ChartRendererProps = {
   chartType: BpqlChartType;
@@ -29,13 +38,25 @@ export type ChartRendererProps = {
 };
 
 /** Renders one BPQL chart's aggregated { group, value } rows with recharts. */
-export function ChartRenderer({ chartType, rows, color, height = 220, error }: ChartRendererProps) {
-  const data = rows.map((row) => ({ name: row.group ?? 'Total', value: row.value }));
+export function ChartRenderer({
+  chartType,
+  rows,
+  color,
+  height = 220,
+  error,
+}: ChartRendererProps) {
+  const data = rows.map((row) => ({
+    name: row.group ?? "Total",
+    value: row.value,
+  }));
   const accent = color || PALETTE[0];
 
   if (error) {
     return (
-      <div className="bpql-chart-state bpql-chart-state--error" style={{ minHeight: height }}>
+      <div
+        className="bpql-chart-state bpql-chart-state--error"
+        style={{ minHeight: height }}
+      >
         <strong>Chart data unavailable</strong>
         <span>{error}</span>
       </div>
@@ -51,7 +72,7 @@ export function ChartRenderer({ chartType, rows, color, height = 220, error }: C
     );
   }
 
-  if (chartType === 'number') {
+  if (chartType === "number") {
     const value = data[0]?.value ?? 0;
     return (
       <div className="bpql-chart-number" style={{ height }}>
@@ -62,9 +83,12 @@ export function ChartRenderer({ chartType, rows, color, height = 220, error }: C
     );
   }
 
-  if (chartType === 'table') {
+  if (chartType === "table") {
     return (
-      <div className="bpql-chart-table" style={{ maxHeight: height, overflowY: 'auto' }}>
+      <div
+        className="bpql-chart-table"
+        style={{ maxHeight: height, overflowY: "auto" }}
+      >
         <table>
           <tbody>
             {data.map((row) => (
@@ -79,12 +103,18 @@ export function ChartRenderer({ chartType, rows, color, height = 220, error }: C
     );
   }
 
-  if (chartType === 'pie') {
+  if (chartType === "pie") {
     return (
       <ResponsiveContainer width="100%" height={height}>
         <PieChart>
           <Tooltip />
-          <Pie data={data} dataKey="value" nameKey="name" outerRadius="80%" label>
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            outerRadius="80%"
+            label
+          >
             {data.map((entry, index) => (
               <Cell key={entry.name} fill={PALETTE[index % PALETTE.length]} />
             ))}
@@ -94,7 +124,7 @@ export function ChartRenderer({ chartType, rows, color, height = 220, error }: C
     );
   }
 
-  if (chartType === 'line') {
+  if (chartType === "line") {
     return (
       <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data}>
@@ -102,13 +132,19 @@ export function ChartRenderer({ chartType, rows, color, height = 220, error }: C
           <XAxis dataKey="name" />
           <YAxis />
           <Tooltip />
-          <Line type="monotone" dataKey="value" stroke={accent} strokeWidth={2} dot={false} />
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke={accent}
+            strokeWidth={2}
+            dot={false}
+          />
         </LineChart>
       </ResponsiveContainer>
     );
   }
 
-  if (chartType === 'area') {
+  if (chartType === "area") {
     return (
       <ResponsiveContainer width="100%" height={height}>
         <AreaChart data={data}>
@@ -116,7 +152,13 @@ export function ChartRenderer({ chartType, rows, color, height = 220, error }: C
           <XAxis dataKey="name" />
           <YAxis />
           <Tooltip />
-          <Area type="monotone" dataKey="value" stroke={accent} fill={accent} fillOpacity={0.25} />
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={accent}
+            fill={accent}
+            fillOpacity={0.25}
+          />
         </AreaChart>
       </ResponsiveContainer>
     );

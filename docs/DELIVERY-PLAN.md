@@ -1,6 +1,6 @@
-# Delivery plan: CRM, Accounting, HRMS, Payroll
+# Delivery plan: CRM, Accounting, People, Payroll
 
-Phase order is fixed: **CRM -> Accounting -> HRMS -> Payroll**. Task IDs (T-nnn) come from the saas-starter task set; they are an ordering reference only. Functional detail lives in `docs/modules/{ACCOUNTING,PAYROLL,TAX,MARKETING}.md` and `docs/architecture/MONEY.md`. Apply `docs/ALIGNMENT.md`: schema-per-tenant via `withTenantDb()`, never `t{tenantId}_` prefixed tables.
+Phase order is fixed: **CRM -> Accounting -> People -> Payroll**. Task IDs (T-nnn) come from the saas-starter task set; they are an ordering reference only. Functional detail lives in `docs/modules/{ACCOUNTING,PAYROLL,TAX,MARKETING}.md` and `docs/architecture/MONEY.md`. Apply `docs/ALIGNMENT.md`: schema-per-tenant via `withTenantDb()`, never `t{tenantId}_` prefixed tables.
 
 ## Rules for every phase
 
@@ -32,7 +32,7 @@ Phase order is fixed: **CRM -> Accounting -> HRMS -> Payroll**. Task IDs (T-nnn)
 
 Chart of accounts -> voucher types and series -> append-only posting engine -> period locks -> day book -> ledger -> trial balance -> bill-wise receivables/payables with ageing -> GST/tax lines -> banking and reconciliation -> financial statements. Map one PR per task ID in the order T-170..T-181; if a task doc is not at hand, confirm the mapping with the owner before starting. Skills: `post-voucher`, `add-tax-type`, `add-accounting-profile`, `add-jurisdiction-rule-pack`, `handle-money`.
 
-## Phase 3: HRMS (`hrms`), tasks T-200 to T-209, in order
+## Phase 3: People (`people`), tasks T-200 to T-209, in order
 
 Extend `employees` and `departments` (identifiers, documents, employment history, org structure); do not duplicate them. Then holidays -> leave (policies, ledger, requests, approvals) -> shifts -> punches and attendance -> regularisation -> self-service profile. Reference module: `employees`. Mobile punch via `apps/mobile/src/modules/`.
 

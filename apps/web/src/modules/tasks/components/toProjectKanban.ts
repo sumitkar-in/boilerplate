@@ -3,28 +3,28 @@ import type {
   ProjectTaskCardData,
   ProjectTaskPriority,
   StatusTone,
-} from '@boilerplate/ui-common';
-import type { Employee } from '../../employees/api';
-import type { Task, TaskPriority, TaskStatus } from '../api';
-import { STATUSES } from './taskOptions';
+} from "@boilerplate/ui-common";
+import type { Employee } from "../../employees/api";
+import type { Task, TaskPriority, TaskStatus } from "../api";
+import { STATUSES } from "./taskOptions";
 
 const STATUS_TONE: Record<TaskStatus, StatusTone> = {
-  backlog: 'neutral',
-  todo: 'info',
-  in_progress: 'warning',
-  review: 'info',
-  done: 'success',
+  backlog: "neutral",
+  todo: "info",
+  in_progress: "warning",
+  review: "info",
+  done: "success",
 };
 
 function mapPriority(priority: TaskPriority): ProjectTaskPriority {
-  if (priority === 'high' || priority === 'urgent') return 'high';
-  if (priority === 'low' || priority === 'lowest') return 'low';
-  return 'medium';
+  if (priority === "high" || priority === "urgent") return "high";
+  if (priority === "low" || priority === "lowest") return "low";
+  return "medium";
 }
 
 function initialsFor(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
+  if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -33,7 +33,7 @@ function formatDueDate(dueDate: string | null): string | undefined {
   if (!dueDate) return undefined;
   const d = new Date(dueDate);
   if (Number.isNaN(d.getTime())) return undefined;
-  return `Due ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  return `Due ${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
 export function toProjectKanbanColumns(

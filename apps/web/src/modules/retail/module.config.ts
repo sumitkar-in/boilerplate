@@ -6,7 +6,7 @@ export const moduleConfig: ModuleConfig = {
   label: "Retail",
   navLabel: "Retail",
   navLabelKey: "retail.title",
-  icon: "Package",
+  icon: "Store",
   category: "Business",
   order: 35,
 };

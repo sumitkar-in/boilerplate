@@ -1,0 +1,153 @@
+import {
+  Rational,
+  money,
+  mul,
+  round,
+  type CurrencyCode,
+  type RoundingMode,
+} from '../../../core/money';
+import type {
+  BonusRule,
+  EsiRule,
+  GratuityRule,
+  LwfRule,
+  PfRule,
+  Slab,
+} from '../rules/presets';
+
+const BP = 10_000n;
+const MONTHS_PER_YEAR = 12n;
+
+export interface Statutory {
+  amountMinor: bigint;
+  /** Set when a ceiling changed the result, so the run can tell the user. */
+  warning?: string;
+}
+
+const pct = (
+  base: bigint,
+  bp: number,
+  cur: CurrencyCode,
+  mode: RoundingMode,
+): bigint =>
+  round(mul(money(base, cur), new Rational(BigInt(bp), BP)), mode).minor;
+
+/** Provident fund: a rate of the contribution wage, capped at the ceiling unless the tenant pays on actual. */
+export function pf(
+  wageMinor: bigint,
+  rule: PfRule,
+  who: 'employee' | 'employer',
+  cur: CurrencyCode,
+  mode: RoundingMode,
+): Statutory {
+  const ceiling = BigInt(rule.wageCeilingMinor);
+  const capped = !rule.contributeOnActual && wageMinor > ceiling;
+  const base = capped ? ceiling : wageMinor;
+  return {
+    amountMinor: pct(
+      base,
+      who === 'employee' ? rule.employeeBp : rule.employerBp,
+      cur,
+      mode,
+    ),
+    warning: capped ? 'PF_WAGE_CEILING' : undefined,
+  };
+}
+
+/** Employee state insurance: only while gross is at or below the eligibility ceiling. */
+export function esi(
+  grossMinor: bigint,
+  rule: EsiRule,
+  who: 'employee' | 'employer',
+  cur: CurrencyCode,
+  mode: RoundingMode,
+): Statutory {
+  if (grossMinor > BigInt(rule.grossCeilingMinor))
+    return { amountMinor: 0n, warning: 'ESI_NOT_ELIGIBLE' };
+  // ESI rounds up to the next whole unit in practice; the mode is the tenant's choice.
+  return {
+    amountMinor: pct(
+      grossMinor,
+      who === 'employee' ? rule.employeeBp : rule.employerBp,
+      cur,
+      mode,
+    ),
+  };
+}
+
+/** Professional tax: the flat amount of the slab the monthly gross falls in. */
+export function professionalTax(grossMinor: bigint, slabs: Slab[]): bigint {
+  const slab = slabs.find(
+    (s) =>
+      grossMinor >= BigInt(s.fromMinor) &&
+      (s.toMinor === null || grossMinor < BigInt(s.toMinor)),
+  );
+  return slab ? BigInt(slab.amountMinor ?? '0') : 0n;
+}
+
+/** Labour welfare fund: collected only in the rule's months. */
+export function lwf(
+  month: number,
+  rule: LwfRule,
+  who: 'employee' | 'employer',
+): bigint {
+  if (!rule.months.includes(month)) return 0n;
+  return BigInt(who === 'employee' ? rule.employeeMinor : rule.employerMinor);
+}
+
+/** Statutory bonus accrued for one month: the rate on the wage, the wage capped at the calculation ceiling. */
+export function bonusAccrual(
+  wageMinor: bigint,
+  grossMinor: bigint,
+  rule: BonusRule,
+  cur: CurrencyCode,
+  mode: RoundingMode,
+): Statutory {
+  if (grossMinor > BigInt(rule.eligibilityCeilingMinor))
+    return { amountMinor: 0n, warning: 'BONUS_NOT_ELIGIBLE' };
+  const cap = BigInt(rule.calcCeilingMinor);
+  const base = wageMinor > cap ? cap : wageMinor;
+  return { amountMinor: pct(base, rule.rateBp, cur, mode) };
+}
+
+/** Gratuity due on exit: last wage x numerator / denominator x completed years, capped; nothing before the minimum service. */
+export function gratuityDue(
+  lastWageMinor: bigint,
+  completedYears: number,
+  rule: GratuityRule,
+  cur: CurrencyCode,
+  mode: RoundingMode,
+): bigint {
+  if (completedYears < rule.minYears) return 0n;
+  const amount = round(
+    mul(
+      money(lastWageMinor, cur),
+      new Rational(
+        BigInt(rule.numerator) * BigInt(completedYears),
+        BigInt(rule.denominator),
+      ),
+    ),
+    mode,
+  ).minor;
+  const cap = BigInt(rule.capMinor);
+  return amount > cap ? cap : amount;
+}
+
+/** Monthly provision for gratuity: one year's worth spread over twelve months. */
+export function gratuityAccrual(
+  wageMinor: bigint,
+  rule: GratuityRule,
+  cur: CurrencyCode,
+  mode: RoundingMode,
+): bigint {
+  return round(
+    mul(
+      money(wageMinor, cur),
+      new Rational(
+        BigInt(rule.numerator),
+        BigInt(rule.denominator) * MONTHS_PER_YEAR,
+      ),
+    ),
+    mode,
+  ).minor;
+}

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ConfirmDialog, useToast } from '@boilerplate/ui-common';
-import { apiGetTenantSettings } from '../../../core/api-client';
-import { KnowledgeChatPanel } from '../components/KnowledgeChatPanel';
-import { KnowledgeSkillsPanel } from '../components/KnowledgeSkillsPanel';
-import { KnowledgeSourcesPanel } from '../components/KnowledgeSourcesPanel';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ConfirmDialog, useToast } from "@boilerplate/ui-common";
+import { apiGetTenantSettings } from "../../../core/api-client";
+import { KnowledgeChatPanel } from "../components/KnowledgeChatPanel";
+import { KnowledgeSkillsPanel } from "../components/KnowledgeSkillsPanel";
+import { KnowledgeSourcesPanel } from "../components/KnowledgeSourcesPanel";
 import {
   askKnowledgeBotStream,
   createKnowledgeSkill,
@@ -18,7 +18,7 @@ import {
   type KnowledgeSkill,
   type KnowledgeSource,
   type KnowledgeSourceKind,
-} from '../api';
+} from "../api";
 
 export function KnowledgeBotPage() {
   const { showToast } = useToast();
@@ -26,16 +26,18 @@ export function KnowledgeBotPage() {
   const [skills, setSkills] = useState<KnowledgeSkill[]>([]);
   const [messages, setMessages] = useState<KnowledgeMessage[]>([]);
   const [models, setModels] = useState<string[]>([]);
-  const [sourceName, setSourceName] = useState('');
-  const [sourceKind, setSourceKind] = useState<KnowledgeSourceKind>('text');
-  const [sourceContent, setSourceContent] = useState('');
-  const [skillName, setSkillName] = useState('');
-  const [skillInstruction, setSkillInstruction] = useState('');
-  const [model, setModel] = useState('');
-  const [message, setMessage] = useState('');
+  const [sourceName, setSourceName] = useState("");
+  const [sourceKind, setSourceKind] = useState<KnowledgeSourceKind>("text");
+  const [sourceContent, setSourceContent] = useState("");
+  const [skillName, setSkillName] = useState("");
+  const [skillInstruction, setSkillInstruction] = useState("");
+  const [model, setModel] = useState("");
+  const [message, setMessage] = useState("");
   const [isAsking, setIsAsking] = useState(false);
-  const [pendingDeleteSource, setPendingDeleteSource] = useState<KnowledgeSource | null>(null);
-  const [pendingDeleteSkill, setPendingDeleteSkill] = useState<KnowledgeSkill | null>(null);
+  const [pendingDeleteSource, setPendingDeleteSource] =
+    useState<KnowledgeSource | null>(null);
+  const [pendingDeleteSkill, setPendingDeleteSkill] =
+    useState<KnowledgeSkill | null>(null);
 
   const orderedMessages = useMemo(() => [...messages].reverse(), [messages]);
 
@@ -56,11 +58,17 @@ export function KnowledgeBotPage() {
       try {
         await load();
       } catch (err) {
-        if (active) showToast(err instanceof Error ? err.message : 'Could not load knowledge bot', 'error');
+        if (active)
+          showToast(
+            err instanceof Error ? err.message : "Could not load knowledge bot",
+            "error",
+          );
       }
     };
     void fetchAll();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [load, showToast]);
 
   useEffect(() => {
@@ -72,15 +80,17 @@ export function KnowledgeBotPage() {
       if (!active) return;
       setModels(nextModels);
       const tenantDefault = settings?.settings.integrations.aiModel;
-      const fallback = nextModels[0] ?? 'qwen3:0.6b';
+      const fallback = nextModels[0] ?? "qwen3:0.6b";
       const resolvedDefault: string =
-        tenantDefault && (nextModels.length === 0 || nextModels.includes(tenantDefault))
+        tenantDefault &&
+        (nextModels.length === 0 || nextModels.includes(tenantDefault))
           ? tenantDefault
           : fallback;
       setModel((current) => current || resolvedDefault);
     });
-    return () => { active = false; };
-     
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function saveSource() {
@@ -92,11 +102,14 @@ export function KnowledgeBotPage() {
         content: sourceContent.trim(),
       });
       setSources((current) => [source, ...current]);
-      setSourceName('');
-      setSourceContent('');
-      showToast('Source added', 'success');
+      setSourceName("");
+      setSourceContent("");
+      showToast("Source added", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not add source', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not add source",
+        "error",
+      );
     }
   }
 
@@ -109,11 +122,14 @@ export function KnowledgeBotPage() {
         enabled: true,
       });
       setSkills((current) => [skill, ...current]);
-      setSkillName('');
-      setSkillInstruction('');
-      showToast('Skill added', 'success');
+      setSkillName("");
+      setSkillInstruction("");
+      showToast("Skill added", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not add skill', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not add skill",
+        "error",
+      );
     }
   }
 
@@ -121,11 +137,16 @@ export function KnowledgeBotPage() {
     if (!pendingDeleteSource) return;
     try {
       await deleteKnowledgeSource(pendingDeleteSource.id);
-      setSources((current) => current.filter((item) => item.id !== pendingDeleteSource.id));
+      setSources((current) =>
+        current.filter((item) => item.id !== pendingDeleteSource.id),
+      );
       setPendingDeleteSource(null);
-      showToast('Source deleted', 'success');
+      showToast("Source deleted", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete source', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete source",
+        "error",
+      );
     }
   }
 
@@ -133,11 +154,16 @@ export function KnowledgeBotPage() {
     if (!pendingDeleteSkill) return;
     try {
       await deleteKnowledgeSkill(pendingDeleteSkill.id);
-      setSkills((current) => current.filter((item) => item.id !== pendingDeleteSkill.id));
+      setSkills((current) =>
+        current.filter((item) => item.id !== pendingDeleteSkill.id),
+      );
       setPendingDeleteSkill(null);
-      showToast('Skill deleted', 'success');
+      showToast("Skill deleted", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not delete skill', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not delete skill",
+        "error",
+      );
     }
   }
 
@@ -146,7 +172,7 @@ export function KnowledgeBotPage() {
     const now = new Date().toISOString();
     const userMessage: KnowledgeMessage = {
       id: `local-user-${Date.now()}`,
-      role: 'user',
+      role: "user",
       content: message.trim(),
       model: null,
       citations: [],
@@ -155,17 +181,20 @@ export function KnowledgeBotPage() {
     const assistantMessageId = `local-assistant-${Date.now()}`;
     const assistantMessage: KnowledgeMessage = {
       id: assistantMessageId,
-      role: 'assistant',
-      content: '',
+      role: "assistant",
+      content: "",
       model: null,
       citations: [],
       createdAt: now,
     };
     setMessages((current) => [assistantMessage, userMessage, ...current]);
-    setMessage('');
+    setMessage("");
     setIsAsking(true);
     try {
-      for await (const chunk of askKnowledgeBotStream(userMessage.content, model)) {
+      for await (const chunk of askKnowledgeBotStream(
+        userMessage.content,
+        model,
+      )) {
         setMessages((current) =>
           current.map((item) =>
             item.id === assistantMessageId
@@ -184,9 +213,15 @@ export function KnowledgeBotPage() {
       await load();
     } catch (err) {
       setMessages((current) =>
-        current.filter((item) => item.id !== userMessage.id && item.id !== assistantMessageId),
+        current.filter(
+          (item) =>
+            item.id !== userMessage.id && item.id !== assistantMessageId,
+        ),
       );
-      showToast(err instanceof Error ? err.message : 'Could not reach the AI service', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not reach the AI service",
+        "error",
+      );
     } finally {
       setIsAsking(false);
     }
@@ -232,7 +267,11 @@ export function KnowledgeBotPage() {
       <ConfirmDialog
         isOpen={pendingDeleteSource !== null}
         title="Delete source?"
-        message={pendingDeleteSource ? `Delete "${pendingDeleteSource.name}"? This cannot be undone.` : ''}
+        message={
+          pendingDeleteSource
+            ? `Delete "${pendingDeleteSource.name}"? This cannot be undone.`
+            : ""
+        }
         confirmLabel="Delete"
         cancelLabel="Cancel"
         danger
@@ -242,7 +281,11 @@ export function KnowledgeBotPage() {
       <ConfirmDialog
         isOpen={pendingDeleteSkill !== null}
         title="Delete skill?"
-        message={pendingDeleteSkill ? `Delete "${pendingDeleteSkill.name}"? This cannot be undone.` : ''}
+        message={
+          pendingDeleteSkill
+            ? `Delete "${pendingDeleteSkill.name}"? This cannot be undone.`
+            : ""
+        }
         confirmLabel="Delete"
         cancelLabel="Cancel"
         danger

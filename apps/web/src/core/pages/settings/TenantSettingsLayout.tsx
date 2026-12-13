@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Bell,
   Building2,
@@ -11,22 +11,58 @@ import {
   Palette,
   Settings2,
   Shield,
-} from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { useToast } from '@boilerplate/ui-common';
-import { apiGetTenantSettings, type TenantSettings } from '../../api-client';
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useToast } from "@boilerplate/ui-common";
+import { apiGetTenantSettings, type TenantSettings } from "../../api-client";
 
 const SECTIONS = [
-  { path: 'audit-trail', labelKey: 'tenantSettings.sectionAuditTrail', icon: History },
-  { path: 'company', labelKey: 'tenantSettings.sectionCompany', icon: Building2 },
-  { path: 'branding', labelKey: 'tenantSettings.sectionBranding', icon: Palette },
-  { path: 'general', labelKey: 'tenantSettings.sectionGeneral', icon: Settings2 },
-  { path: 'dashboard', labelKey: 'tenantSettings.sectionDashboard', icon: LayoutDashboard },
-  { path: 'navigation', labelKey: 'tenantSettings.sectionNavigation', icon: Menu },
-  { path: 'notifications', labelKey: 'tenantSettings.sectionNotifications', icon: Bell },
-  { path: 'access-policy', labelKey: 'tenantSettings.sectionAccessPolicy', icon: Shield },
-  { path: 'integrations', labelKey: 'tenantSettings.sectionIntegrations', icon: LinkIcon },
-  { path: 'data', labelKey: 'tenantSettings.sectionData', icon: Database },
+  {
+    path: "audit-trail",
+    labelKey: "tenantSettings.sectionAuditTrail",
+    icon: History,
+  },
+  {
+    path: "company",
+    labelKey: "tenantSettings.sectionCompany",
+    icon: Building2,
+  },
+  {
+    path: "branding",
+    labelKey: "tenantSettings.sectionBranding",
+    icon: Palette,
+  },
+  {
+    path: "general",
+    labelKey: "tenantSettings.sectionGeneral",
+    icon: Settings2,
+  },
+  {
+    path: "dashboard",
+    labelKey: "tenantSettings.sectionDashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    path: "navigation",
+    labelKey: "tenantSettings.sectionNavigation",
+    icon: Menu,
+  },
+  {
+    path: "notifications",
+    labelKey: "tenantSettings.sectionNotifications",
+    icon: Bell,
+  },
+  {
+    path: "access-policy",
+    labelKey: "tenantSettings.sectionAccessPolicy",
+    icon: Shield,
+  },
+  {
+    path: "integrations",
+    labelKey: "tenantSettings.sectionIntegrations",
+    icon: LinkIcon,
+  },
+  { path: "data", labelKey: "tenantSettings.sectionData", icon: Database },
 ] as const;
 
 /**
@@ -46,14 +82,19 @@ export function TenantSettingsLayout() {
   const reload = useCallback(async () => {
     const data = await apiGetTenantSettings();
     setSettings(data);
-    document.documentElement.style.setProperty('--accent', data.brandColor);
-    document.title = data.companyName ? `${data.companyName} · Boilerplate` : 'Boilerplate';
+    document.documentElement.style.setProperty("--accent", data.brandColor);
+    document.title = data.companyName
+      ? `${data.companyName} · Boilerplate`
+      : "Boilerplate";
   }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void reload().catch((err: unknown) => {
-        showToast(err instanceof Error ? err.message : 'Could not load tenant settings', 'error');
+        showToast(
+          err instanceof Error ? err.message : "Could not load tenant settings",
+          "error",
+        );
       });
     }, 0);
     return () => window.clearTimeout(timer);
@@ -79,20 +120,29 @@ export function TenantSettingsLayout() {
         <div>
           <h1 className="page-title">
             <Building2 size={26} />
-            {t('tenantSettings.title')}
+            {t("tenantSettings.title")}
           </h1>
-          <p className="hint-text">{t('tenantSettings.subtitle')}</p>
+          <p className="hint-text">{t("tenantSettings.subtitle")}</p>
           <div className="tenant-settings-summary">
-            {settingsSummary.map((item) => <span key={item}>{item}</span>)}
+            {settingsSummary.map((item) => (
+              <span key={item}>{item}</span>
+            ))}
           </div>
         </div>
-        <button type="button" className="app-link" onClick={() => navigate('/settings/menu')}>
-          {t('tenantSettings.sectionMenuOrder') || 'Menu order'}
+        <button
+          type="button"
+          className="app-link"
+          onClick={() => navigate("/settings/menu")}
+        >
+          {t("tenantSettings.sectionMenuOrder") || "Menu order"}
         </button>
       </header>
 
       <div className="tenant-settings-shell">
-        <aside className="tenant-settings-nav" aria-label="Tenant settings sections">
+        <aside
+          className="tenant-settings-nav"
+          aria-label="Tenant settings sections"
+        >
           {SECTIONS.map(({ path, labelKey, icon: Icon }) => (
             <NavLink key={path} to={path} end>
               <Icon size={16} />

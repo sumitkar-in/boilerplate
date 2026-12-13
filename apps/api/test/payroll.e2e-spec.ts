@@ -1,0 +1,450 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+describe('Payroll (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  let n = 0;
+  const api = () => request(app.getHttpServer());
+  const auth = (r: request.Test) => r.set('Authorization', `Bearer ${token}`);
+  const get = (url: string) => auth(api().get(`/api/v1${url}`));
+  const post = (url: string, body: object = {}) =>
+    auth(api().post(`/api/v1${url}`)).send(body);
+  const put = (url: string, body: object) =>
+    auth(api().put(`/api/v1${url}`)).send(body);
+  const patch = (url: string, body: object) =>
+    auth(api().patch(`/api/v1${url}`)).send(body);
+
+  const ledger = async (code: string, nature: string, group: string) => {
+    const groups = (
+      await get(
+        `/accounting/groups?search=${encodeURIComponent(group)}`,
+      ).expect(200)
+    ).body.rows as Array<{ id: string; name: string }>;
+    return (
+      await post('/accounting/ledgers', {
+        name: code,
+        code,
+        nature,
+        groupId: groups.find((g) => g.name === group)!.id,
+      }).expect(201)
+    ).body.id as string;
+  };
+  const balance = async (id: string) => {
+    const rows = (await get('/accounting/reports/trial-balance').expect(200))
+      .body.rows as Array<{
+      ledgerId: string;
+      closingDebitMinor: string;
+      closingCreditMinor: string;
+    }>;
+    const r = rows.find((x) => x.ledgerId === id);
+    return r ? BigInt(r.closingDebitMinor) - BigInt(r.closingCreditMinor) : 0n;
+  };
+  const employee = async () =>
+    (
+      await post('/employees', {
+        name: `Person ${++n}`,
+        phone: `+9198000001${10 + n}`,
+        email: `payee${n}@example.com`,
+      }).expect(201)
+    ).body.id as string;
+
+  let structureId: string;
+  let comp: Record<string, string>;
+  let netPay: string;
+  let full: string;
+  let part: string;
+  let correction: string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({
+      features: ['payroll', 'people', 'employees', 'accounting', 'loans'],
+    });
+    token = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
+        .expect(201)
+    ).body.accessToken;
+    await post('/accounting/chart/seed-default').expect(201);
+    await post('/accounting/voucher-types/seed-default').expect(201);
+    await put('/accounting/settings/base-currency', { currency: 'INR' }).expect(
+      200,
+    );
+    await post('/payroll/rules/install').expect(201);
+
+    const salaryExp = await ledger('SALEXP', 'expense', 'Operating Expenses');
+    const pfExp = await ledger('PFEXP', 'expense', 'Operating Expenses');
+    const pfPay = await ledger('PFPAY', 'liability', 'Current Liabilities');
+    const ptPay = await ledger('PTPAY', 'liability', 'Current Liabilities');
+    netPay = await ledger('NETPAY', 'liability', 'Current Liabilities');
+
+    const mk = async (body: object) =>
+      (await post('/payroll/components', body).expect(201)).body.id as string;
+    comp = {
+      BASIC: await mk({
+        code: 'BASIC',
+        name: 'Basic',
+        kind: 'earning',
+        calc: 'fixed',
+        tags: ['basic'],
+        taxable: true,
+        countsInGross: true,
+        expenseLedgerId: salaryExp,
+      }),
+      HRA: await mk({
+        code: 'HRA',
+        name: 'House rent',
+        kind: 'earning',
+        calc: 'formula',
+        formula: 'BASIC * 0.4',
+        taxable: true,
+        countsInGross: true,
+        expenseLedgerId: salaryExp,
+      }),
+      PF_EE: await mk({
+        code: 'PF_EE',
+        name: 'PF employee',
+        kind: 'deduction',
+        calc: 'statutory',
+        statutory: 'pf_employee',
+        payableLedgerId: pfPay,
+      }),
+      PF_ER: await mk({
+        code: 'PF_ER',
+        name: 'PF employer',
+        kind: 'employer',
+        calc: 'statutory',
+        statutory: 'pf_employer',
+        expenseLedgerId: pfExp,
+        payableLedgerId: pfPay,
+      }),
+      PT: await mk({
+        code: 'PT',
+        name: 'Professional tax',
+        kind: 'deduction',
+        calc: 'statutory',
+        statutory: 'pt',
+        payableLedgerId: ptPay,
+      }),
+    };
+    structureId = (
+      await post('/payroll/structures', {
+        code: 'STD',
+        name: 'Standard',
+        componentIds: Object.values(comp),
+      }).expect(201)
+    ).body.id;
+
+    full = await employee();
+    part = await employee();
+    for (const [id, joined] of [
+      [full, '2026-01-01'],
+      [part, '2026-01-01'],
+    ]) {
+      await post('/people/profiles', {
+        employeeId: id,
+        joiningDate: joined,
+      }).expect(201);
+      await post(`/people/profiles/${id}/payroll-status`, {
+        status: 'payroll',
+        effectiveMonth: '2026-01',
+      }).expect(201);
+      await post(`/payroll/employees/${id}/assignments`, {
+        structureId,
+        effectiveFrom: '2026-01-01',
+        currency: 'INR',
+        values: [{ componentId: comp.BASIC, amountMinor: '5000000' }],
+      }).expect(201);
+    }
+    // Leaves on 15 April: 15 of 30 days.
+    await patch(`/people/profiles/${part}`, {
+      leavingDate: '2026-04-15',
+    }).expect(200);
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('prepares a month: formulas, statutory, West Bengal professional tax and proration', async () => {
+    const run = (await post('/payroll/runs', { month: '2026-04' }).expect(201))
+      .body;
+    const slips = run.payslips as Array<{
+      employeeId: string;
+      grossMinor: string;
+      netMinor: string;
+      payableDays: number;
+      warnings: Array<{ code: string }>;
+      lines: Array<{ componentCode: string; amountMinor: string }>;
+    }>;
+    const a = slips.find((s) => s.employeeId === full)!;
+    const line = (s: typeof a, c: string) =>
+      s.lines.find((l) => l.componentCode === c)?.amountMinor;
+    expect(a.grossMinor).toBe('7000000');
+    expect(line(a, 'HRA')).toBe('2000000');
+    expect(line(a, 'PF_EE')).toBe('180000');
+    expect(line(a, 'PT')).toBe('20000');
+    expect(a.netMinor).toBe('6800000');
+    expect(a.warnings.map((w) => w.code)).toContain('PF_WAGE_CEILING');
+    const b = slips.find((s) => s.employeeId === part)!;
+    expect(b.payableDays).toBe(15);
+    expect(line(b, 'BASIC')).toBe('2500000');
+    expect(
+      run.ruleSnapshot.rules.some((r: { key: string }) => r.key === 'pt.WB'),
+    ).toBe(true);
+    // Preparing again replaces the draft instead of adding a second run.
+    const again = (
+      await post('/payroll/runs', { month: '2026-04' }).expect(201)
+    ).body;
+    expect(again.id).toBe(run.id);
+  });
+
+  it('keeps approval apart from preparation, then posts one balanced journal', async () => {
+    const [run] = (await get('/payroll/runs').expect(200)).body.rows as Array<{
+      id: string;
+      totalNetMinor: string;
+    }>;
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'a1',
+    }).expect(403); // the same person prepared it
+    await put('/payroll/settings', { separateApprover: false }).expect(200);
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'a1',
+    }).expect(409); // no net payable ledger yet
+    await put('/payroll/settings', { netPayableLedgerId: netPay }).expect(200);
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'a1',
+    }).expect((r) => {
+      if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+    });
+    expect(await balance(netPay)).toBe(-BigInt(run.totalNetMinor));
+    const tb = (await get('/accounting/reports/trial-balance').expect(200))
+      .body as {
+      totalDebitMinor?: string;
+      totalCreditMinor?: string;
+    };
+    if (tb.totalDebitMinor)
+      expect(tb.totalDebitMinor).toBe(tb.totalCreditMinor);
+    await post('/payroll/runs', { month: '2026-04' }).expect(409); // approved runs are immutable
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'a2',
+    }).expect(409);
+    await post(`/payroll/runs/${run.id}/lock`).expect(201);
+    await post(`/payroll/runs/${run.id}/lock`).expect(409);
+  });
+
+  it('prints a payslip PDF and holds the payment file until bank details exist', async () => {
+    const [run] = (await get('/payroll/runs').expect(200)).body.rows as Array<{
+      id: string;
+    }>;
+    const pdf = await get(`/payroll/runs/${run.id}/payslips/${full}/pdf`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    const detail = (await get(`/payroll/runs/${run.id}`).expect(200)).body;
+    expect(detail.payslips[0].employeeName).toMatch(/^Person/);
+    // No bank details yet: the file is refused and names the people.
+    const refused = await post(`/payroll/runs/${run.id}/payment-file`).expect(
+      409,
+    );
+    expect(JSON.stringify(refused.body)).toContain('EMP-');
+    for (const id of [full, part]) {
+      const digits = String(1000000 + n++);
+      await put(`/people/profiles/${id}/identifiers`, {
+        kind: 'bank_account',
+        value: digits,
+      }).expect(200);
+      await put(`/people/profiles/${id}/identifiers`, {
+        kind: 'bank_code',
+        value: 'HDFC0001234',
+      }).expect(200);
+    }
+    const queued = (
+      await post(`/payroll/runs/${run.id}/payment-file`).expect(201)
+    ).body;
+    expect(queued.jobId).toBeTruthy();
+  });
+
+  it('corrects a locked month with a supplementary run that carries only the difference', async () => {
+    // A late pay rise back-dated to April: BASIC 50,000 becomes 60,000.
+    await post(`/payroll/employees/${full}/assignments`, {
+      structureId,
+      effectiveFrom: '2026-04-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '6000000' }],
+    }).expect(201);
+    await post('/payroll/runs', {
+      month: '2026-04',
+      supplementary: true,
+      employeeIds: [full],
+    })
+      .expect(201)
+      .expect((r) => {
+        const slip = r.body.payslips[0];
+        const line = (c: string) =>
+          slip.lines.find(
+            (l: { componentCode: string }) => l.componentCode === c,
+          )?.amountMinor;
+        expect(r.body.kind).toBe('supplementary');
+        expect(r.body.payslips).toHaveLength(1);
+        expect(line('BASIC')).toBe('1000000');
+        expect(line('HRA')).toBe('400000');
+        expect(line('PF_EE')).toBeUndefined(); // capped at the ceiling both times: no change
+        expect(slip.grossMinor).toBe('1400000');
+        expect(slip.netMinor).toBe('1400000');
+        correction = r.body.id;
+      });
+    const sum = (await get(`/payroll/runs/${correction}/summary`).expect(200))
+      .body;
+    expect(sum.tieOut.balanced).toBe(true);
+    expect(
+      sum.components.find((c: { code: string }) => c.code === 'BASIC').amount,
+    ).toBe('1000000');
+    await post(`/payroll/runs/${correction}/approve`, {
+      idempotencyKey: 'c1',
+      voucherDate: '2026-05-05',
+    }).expect(201);
+    const regular = (
+      await get('/payroll/runs?search=2026-04').expect(200)
+    ).body.rows.find((r: { kind: string }) => r.kind === 'regular');
+    expect(await balance(netPay)).toBe(
+      -(BigInt(regular.totalNetMinor) + 1_400_000n),
+    );
+    // Nothing left to correct: refused, and no empty draft is left behind.
+    await post('/payroll/runs', {
+      month: '2026-04',
+      supplementary: true,
+      employeeIds: [full],
+    }).expect(409);
+  });
+
+  it('recovers a loan given to an employee from salary and repays it through loans', async () => {
+    const clearing = await ledger('LNREC', 'liability', 'Current Liabilities');
+    const empLoan = await ledger('EMPLOAN', 'asset', 'Loans and Advances');
+    const prod = (
+      await post('/loans/products', {
+        code: 'EMPADV',
+        name: 'Employee advance',
+        kind: 'loan_given',
+        principalLedgerId: empLoan,
+        interestLedgerId: await ledger(
+          'EMPINT',
+          'income',
+          'Indirect and Other Income',
+        ),
+        accruedLedgerId: await ledger('EMPACC', 'asset', 'Current Assets'),
+        settlementLedgerId: clearing,
+      }).expect(201)
+    ).body.id as string;
+    const loan = (
+      await post('/loans/accounts', {
+        accountNo: 'ADV-1',
+        productId: prod,
+        partyRef: 'Employee',
+        counterpartyType: 'employee',
+        employeeId: full,
+        principalMinor: '600000',
+        currency: 'INR',
+        rateBp: 0,
+        termMonths: 6,
+        startDate: '2026-04-01',
+      }).expect(201)
+    ).body.id as string;
+    await post(`/loans/accounts/${loan}/disburse`, {
+      date: '2026-04-01',
+      idempotencyKey: 'adv-d',
+    }).expect(201);
+    // Without the recovery ledger the month cannot be prepared.
+    await post('/payroll/runs', { month: '2026-05' }).expect(409);
+    await put('/payroll/settings', { loanRecoveryLedgerId: clearing }).expect(
+      200,
+    );
+    const may = (await post('/payroll/runs', { month: '2026-05' }).expect(201))
+      .body;
+    expect(may.loanRecoveries).toHaveLength(1);
+    const withheld = BigInt(may.loanRecoveries[0].amountMinor);
+    expect(withheld).toBeGreaterThan(0n);
+    const slip = may.payslips.find(
+      (p: { employeeId: string }) => p.employeeId === full,
+    );
+    expect(
+      slip.lines.some(
+        (l: { componentCode: string }) => l.componentCode === 'LOAN_RECOVERY',
+      ),
+    ).toBe(true);
+    const approved = (
+      await post(`/payroll/runs/${may.id}/approve`, {
+        idempotencyKey: 'm1',
+      }).expect(201)
+    ).body;
+    expect(approved.recoveries.applied).toBe(1);
+    expect(approved.recoveries.failed).toHaveLength(0);
+    const account = (await get(`/loans/accounts/${loan}`).expect(200)).body;
+    expect(BigInt(account.outstandingMinor)).toBe(600_000n - withheld);
+    // Locking is allowed once every withheld instalment is repaid.
+    await post(`/payroll/runs/${may.id}/lock`).expect(201);
+  });
+
+  it('records a pay revision with the increase and refuses back-dating', async () => {
+    await post(`/payroll/employees/${full}/assignments`, {
+      structureId,
+      effectiveFrom: '2026-01-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '6000000' }],
+    }).expect(400);
+    const rev = (
+      await post(`/payroll/employees/${full}/assignments`, {
+        structureId,
+        effectiveFrom: '2026-07-01',
+        currency: 'INR',
+        values: [{ componentId: comp.BASIC, amountMinor: '7000000' }],
+      }).expect(201)
+    ).body;
+    expect(rev.increaseMinor).toBe('1000000');
+    expect(
+      (await get(`/payroll/employees/${full}/assignments`).expect(200)).body,
+    ).toHaveLength(3);
+  });
+
+  it('refuses a formula loop and an unknown function', async () => {
+    await post('/payroll/components', {
+      code: 'LOOPA',
+      name: 'A',
+      kind: 'earning',
+      calc: 'formula',
+      formula: 'LOOPB + 1',
+    }).expect(201);
+    await post('/payroll/components', {
+      code: 'LOOPB',
+      name: 'B',
+      kind: 'earning',
+      calc: 'formula',
+      formula: 'LOOPA + 1',
+    }).expect(400);
+    await post('/payroll/components', {
+      code: 'BAD',
+      name: 'Bad',
+      kind: 'earning',
+      calc: 'formula',
+      formula: 'process(1)',
+    }).expect(400);
+  });
+});

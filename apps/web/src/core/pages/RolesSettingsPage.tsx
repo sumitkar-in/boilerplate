@@ -1,18 +1,30 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Pencil, Plus, Shield } from 'lucide-react';
-import { PERMISSION_CATALOG } from '@boilerplate/contracts';
-import { Button, Checkbox, ConfirmDialog, Input, Modal, useToast } from '@boilerplate/ui-common';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { Pencil, Plus, Shield } from "lucide-react";
+import { PERMISSION_CATALOG } from "@boilerplate/contracts";
+import {
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  Input,
+  Modal,
+  useToast,
+} from "@boilerplate/ui-common";
+import { useTranslation } from "react-i18next";
 import {
   apiCreateTenantRole,
   apiDeleteTenantRole,
   apiListTenantRoles,
   apiUpdateTenantRole,
   type TenantRoleRow,
-} from '../api-client';
+} from "../api-client";
 
-const EMPTY_FORM = { key: '', name: '', description: '', permissions: ['modules:read'] };
+const EMPTY_FORM = {
+  key: "",
+  name: "",
+  description: "",
+  permissions: ["modules:read"],
+};
 
 export function RolesSettingsPage() {
   const { t } = useTranslation();
@@ -20,7 +32,9 @@ export function RolesSettingsPage() {
   const [roles, setRoles] = useState<TenantRoleRow[] | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<TenantRoleRow | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<TenantRoleRow | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -29,7 +43,10 @@ export function RolesSettingsPage() {
     try {
       setRoles(await apiListTenantRoles());
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('rolesSettings.loadFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("rolesSettings.loadFailed"),
+        "error",
+      );
     }
   }
 
@@ -40,7 +57,11 @@ export function RolesSettingsPage() {
         if (!cancelled) setRoles(rows);
       },
       (err: unknown) => {
-        if (!cancelled) showToast(err instanceof Error ? err.message : t('rolesSettings.loadFailed'), 'error');
+        if (!cancelled)
+          showToast(
+            err instanceof Error ? err.message : t("rolesSettings.loadFailed"),
+            "error",
+          );
       },
     );
     return () => {
@@ -60,7 +81,7 @@ export function RolesSettingsPage() {
     setForm({
       key: role.key,
       name: role.name,
-      description: role.description ?? '',
+      description: role.description ?? "",
       permissions: role.permissions ?? [],
     });
     setIsCreateOpen(true);
@@ -86,11 +107,19 @@ export function RolesSettingsPage() {
       }
       setForm(EMPTY_FORM);
       setIsCreateOpen(false);
-      showToast(editingKey ? t('rolesSettings.saveRoleButton') : t('rolesSettings.createRoleButton'), 'success');
+      showToast(
+        editingKey
+          ? t("rolesSettings.saveRoleButton")
+          : t("rolesSettings.createRoleButton"),
+        "success",
+      );
       setEditingKey(null);
       await loadRoles();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('rolesSettings.createFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("rolesSettings.createFailed"),
+        "error",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -104,7 +133,10 @@ export function RolesSettingsPage() {
       setPendingDelete(null);
       await loadRoles();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('rolesSettings.deleteFailed'), 'error');
+      showToast(
+        err instanceof Error ? err.message : t("rolesSettings.deleteFailed"),
+        "error",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -120,38 +152,53 @@ export function RolesSettingsPage() {
   }
 
   return (
-    <section className="boilerplate-view-container" aria-label={t('rolesSettings.title')}>
+    <section
+      className="boilerplate-view-container"
+      aria-label={t("rolesSettings.title")}
+    >
       <header className="page-header roles-settings-header">
         <div>
           <h1 className="page-title">
             <Shield size={24} />
-            {t('rolesSettings.title')}
+            {t("rolesSettings.title")}
           </h1>
-          <p className="hint-text">{t('rolesSettings.subtitle')}</p>
+          <p className="hint-text">{t("rolesSettings.subtitle")}</p>
         </div>
         <Button onClick={openCreate}>
-          <Plus size={16} /> {t('rolesSettings.addRoleButton')}
+          <Plus size={16} /> {t("rolesSettings.addRoleButton")}
         </Button>
       </header>
 
       <div className="ui-page-body roles-settings-body">
-        {roles?.length === 0 && <p className="hint-text">{t('rolesSettings.emptyState')}</p>}
+        {roles?.length === 0 && (
+          <p className="hint-text">{t("rolesSettings.emptyState")}</p>
+        )}
         <div className="members-list">
           {roles?.map((role) => (
             <div key={role.key} className="members-list__row">
               <div>
                 <strong>{role.name}</strong>
                 <p className="hint-text">
-                  {role.key} · {(role.permissions ?? []).join(', ')}
-                  {role.isSystem && <> · {t('rolesSettings.systemRoleHint')}</>}
+                  {role.key} · {(role.permissions ?? []).join(", ")}
+                  {role.isSystem && <> · {t("rolesSettings.systemRoleHint")}</>}
                 </p>
               </div>
               <div className="members-list__row-actions">
-                <Button variant="ghost" size="sm" disabled={role.isSystem} onClick={() => openEdit(role)}>
-                  <Pencil size={14} /> {t('rolesSettings.editButton')}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={role.isSystem}
+                  onClick={() => openEdit(role)}
+                >
+                  <Pencil size={14} /> {t("rolesSettings.editButton")}
                 </Button>
-                <Button variant="ghost" size="sm" disabled={role.isSystem} onClick={() => setPendingDelete(role)}>
-                  {t('rolesSettings.deleteButton')}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={role.isSystem}
+                  onClick={() => setPendingDelete(role)}
+                >
+                  {t("rolesSettings.deleteButton")}
                 </Button>
               </div>
             </div>
@@ -161,34 +208,51 @@ export function RolesSettingsPage() {
 
       <Modal
         isOpen={isCreateOpen}
-        onClose={() => { setIsCreateOpen(false); setForm(EMPTY_FORM); setEditingKey(null); }}
-        title={editingKey ? t('rolesSettings.editRoleHeading') : t('rolesSettings.createRoleHeading')}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setForm(EMPTY_FORM);
+          setEditingKey(null);
+        }}
+        title={
+          editingKey
+            ? t("rolesSettings.editRoleHeading")
+            : t("rolesSettings.createRoleHeading")
+        }
         maxWidth="720px"
       >
         <form onSubmit={(event) => void handleCreate(event)}>
           <Input
-            label={t('rolesSettings.keyLabel')}
+            label={t("rolesSettings.keyLabel")}
             value={form.key}
-            onChange={(event) => setForm((current) => ({ ...current, key: event.target.value }))}
-            placeholder={t('rolesSettings.keyPlaceholder')}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, key: event.target.value }))
+            }
+            placeholder={t("rolesSettings.keyPlaceholder")}
             disabled={editingKey !== null}
             required
           />
           <Input
-            label={t('rolesSettings.nameLabel')}
+            label={t("rolesSettings.nameLabel")}
             value={form.name}
-            onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-            placeholder={t('rolesSettings.namePlaceholder')}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, name: event.target.value }))
+            }
+            placeholder={t("rolesSettings.namePlaceholder")}
             required
           />
           <Input
-            label={t('rolesSettings.descriptionLabel')}
+            label={t("rolesSettings.descriptionLabel")}
             value={form.description}
-            onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-            placeholder={t('rolesSettings.descriptionPlaceholder')}
+            onChange={(event) =>
+              setForm((current) => ({
+                ...current,
+                description: event.target.value,
+              }))
+            }
+            placeholder={t("rolesSettings.descriptionPlaceholder")}
           />
           <div className="ui-field">
-            <label>{t('rolesSettings.permissionsLabel')}</label>
+            <label>{t("rolesSettings.permissionsLabel")}</label>
             <div className="feature-grid">
               {PERMISSION_CATALOG.map((permission) => (
                 <Checkbox
@@ -202,16 +266,24 @@ export function RolesSettingsPage() {
             </div>
           </div>
           <Button variant="primary" type="submit" disabled={isSaving}>
-            {isSaving ? '...' : editingKey ? t('rolesSettings.saveRoleButton') : t('rolesSettings.createRoleButton')}
+            {isSaving
+              ? "..."
+              : editingKey
+                ? t("rolesSettings.saveRoleButton")
+                : t("rolesSettings.createRoleButton")}
           </Button>
         </form>
       </Modal>
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title={t('rolesSettings.deleteRoleTitle')}
-        message={pendingDelete ? t('rolesSettings.deleteRoleMessage', { name: pendingDelete.name }) : ''}
-        confirmLabel={t('rolesSettings.deleteButton')}
+        title={t("rolesSettings.deleteRoleTitle")}
+        message={
+          pendingDelete
+            ? t("rolesSettings.deleteRoleMessage", { name: pendingDelete.name })
+            : ""
+        }
+        confirmLabel={t("rolesSettings.deleteButton")}
         cancelLabel="Cancel"
         danger
         isConfirming={isDeleting}

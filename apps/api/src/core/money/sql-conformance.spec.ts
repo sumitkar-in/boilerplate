@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
  *  - columns ending `_minor` are BIGINT everywhere.
  */
 const ROOT = resolve(__dirname, '../../../../..');
-const BUSINESS_MODULES = ['crm', 'accounting', 'hrms', 'payroll'];
+const BUSINESS_MODULES = ['crm', 'accounting', 'people', 'payroll'];
 const MONEY_COLUMN =
   /(amount|price|total|tax|fee|balance|gross|net|salary|wage|cost|debit|credit)/i;
 const FLOAT_TYPE = /\b(real|float\d*|double\s+precision|money)\b/i;

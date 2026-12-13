@@ -6,8 +6,7 @@
   justify-content: center;
   padding: 24px;
   background:
-    linear-gradient(180deg, rgba(37, 99, 235, 0.08), transparent 42%),
-    var(--bg);
+    linear-gradient(180deg, rgba(37, 99, 235, 0.08), transparent 42%), var(--bg);
 }
 
 .auth-page__tools {

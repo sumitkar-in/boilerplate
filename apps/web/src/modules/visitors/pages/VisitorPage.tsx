@@ -1,10 +1,15 @@
-import { useState } from 'react';
-import { Plus, Users } from 'lucide-react';
-import { AdvancedDataTable, Button, ConfirmDialog, EmptyState } from '@boilerplate/ui-common';
-import type { Visitor, VisitorInput } from '../api';
-import { useVisitorColumns } from '../components/useVisitorColumns';
-import { VisitorFormModal } from '../components/VisitorFormModal';
-import { useVisitorsData } from '../hooks/useVisitorsData';
+import { useState } from "react";
+import { Plus, Users } from "lucide-react";
+import {
+  AdvancedDataTable,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+} from "@boilerplate/ui-common";
+import type { Visitor, VisitorInput } from "../api";
+import { useVisitorColumns } from "../components/useVisitorColumns";
+import { VisitorFormModal } from "../components/VisitorFormModal";
+import { useVisitorsData } from "../hooks/useVisitorsData";
 
 export function VisitorPage() {
   const data = useVisitorsData();
@@ -38,10 +43,14 @@ export function VisitorPage() {
     if (removed) setPendingDelete(null);
   }
 
-  const hasNoDataAtAll = data.rows !== null && data.total === 0 && !data.table.search.trim();
+  const hasNoDataAtAll =
+    data.rows !== null && data.total === 0 && !data.table.search.trim();
 
   return (
-    <section className="boilerplate-view-container employee-grid-view" aria-label="Visitors">
+    <section
+      className="boilerplate-view-container employee-grid-view"
+      aria-label="Visitors"
+    >
       <div className="ui-page-body">
         {hasNoDataAtAll ? (
           <EmptyState

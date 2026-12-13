@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
 import request from 'supertest';
@@ -52,6 +53,7 @@ describe('T-181 crm.lead.converted creates the accounting party (e2e)', () => {
       app.get(TenantDbService),
       app.get(EventRegistry),
       app.get(FeatureFlagsService),
+      app.get(ConfigService),
     );
     token = (
       await api()

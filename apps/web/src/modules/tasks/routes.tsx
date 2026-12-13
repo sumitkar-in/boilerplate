@@ -1,6 +1,6 @@
-import type { RouteObject } from 'react-router-dom';
-import { TasksPage } from './pages/TasksPage';
-import { moduleConfig } from './module.config';
+import type { RouteObject } from "react-router-dom";
+import { TasksPage } from "./pages/TasksPage";
+import { moduleConfig } from "./module.config";
 
 const routes: RouteObject[] = [{ index: true, element: <TasksPage /> }];
 

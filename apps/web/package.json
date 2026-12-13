@@ -32,7 +32,6 @@
     "date-fns": "^4.4.0",
     "dompurify": "^3.5.1",
     "framer-motion": "^15.0.2",
-    "gsap": "^3.15.1",
     "i18next": "^27.2.11",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",

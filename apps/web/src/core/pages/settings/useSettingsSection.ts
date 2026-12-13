@@ -1,7 +1,11 @@
-import { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
-import { useToast } from '@boilerplate/ui-common';
-import { apiUpdateTenantSettings, type TenantSettings, type TenantSettingsPayload } from '../../api-client';
+import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { useToast } from "@boilerplate/ui-common";
+import {
+  apiUpdateTenantSettings,
+  type TenantSettings,
+  type TenantSettingsPayload,
+} from "../../api-client";
 
 export type TenantSettingsOutletContext = {
   settings: TenantSettings | null;
@@ -28,7 +32,9 @@ export function useSettingsSection<K extends keyof TenantSettingsPayload>(
   const { showToast } = useToast();
   const [value, setValue] = useState<TenantSettingsPayload[K]>(defaults);
   const [saving, setSaving] = useState(false);
-  const settingsKey = settings ? JSON.stringify(settings.settings[section]) : null;
+  const settingsKey = settings
+    ? JSON.stringify(settings.settings[section])
+    : null;
   const [seededKey, setSeededKey] = useState(settingsKey);
   if (settingsKey !== seededKey) {
     setSeededKey(settingsKey);
@@ -46,11 +52,16 @@ export function useSettingsSection<K extends keyof TenantSettingsPayload>(
   async function save() {
     setSaving(true);
     try {
-      await apiUpdateTenantSettings({ settings: { [section]: value } as Partial<TenantSettingsPayload> });
+      await apiUpdateTenantSettings({
+        settings: { [section]: value } as Partial<TenantSettingsPayload>,
+      });
       await reload();
-      showToast('Settings saved', 'success');
+      showToast("Settings saved", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save settings', 'error');
+      showToast(
+        err instanceof Error ? err.message : "Could not save settings",
+        "error",
+      );
     } finally {
       setSaving(false);
     }
