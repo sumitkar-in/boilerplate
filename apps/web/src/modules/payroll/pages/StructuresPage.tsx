@@ -17,7 +17,7 @@ import {
 } from "../api/payroll";
 import { col } from "../components/col";
 
-/** A structure is a named set of components. Its components are typed as a comma separated list of codes. */
+/** A structure is a named set of components, picked from the active component list. */
 export function StructuresPage() {
   const { t } = useTranslation();
   const { canConfigure } = useAccess();
@@ -32,15 +32,10 @@ export function StructuresPage() {
   async function submit(v: Record<string, unknown>) {
     setSaving(true);
     try {
-      const wanted = String(v.components ?? "")
-        .split(",")
-        .map((c) => c.trim().toLowerCase())
-        .filter(Boolean);
-      const ids = wanted.map(
-        (w) => (comps ?? []).find((c) => c.code.toLowerCase() === w)?.id,
-      );
-      if (ids.includes(undefined))
-        throw new Error(t("payroll.structures.unknown"));
+      const ids = (comps ?? [])
+        .filter((c) => v[`c_${c.id}`] === true)
+        .map((c) => c.id);
+      if (!ids.length) throw new Error(t("payroll.structures.pick"));
       await createStructure({
         code: String(v.code).trim(),
         name: String(v.name).trim(),
@@ -95,12 +90,13 @@ export function StructuresPage() {
           fields={[
             { key: "code", label: t("payroll.code"), required: true },
             { key: "name", label: t("payroll.name"), required: true },
-            {
-              key: "components",
-              label: t("payroll.structures.components"),
-              placeholder: "BASIC, HRA, PF_EE",
-              colSpan: 2,
-            },
+            ...(comps ?? [])
+              .filter((c) => c.isActive)
+              .map((c) => ({
+                key: `c_${c.id}`,
+                label: `${c.code} · ${c.name}`,
+                type: "checkbox" as const,
+              })),
           ]}
           onClose={() => setOpen(false)}
           onSubmit={(v) => void submit(v)}

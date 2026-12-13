@@ -166,6 +166,15 @@ export class PayrollController {
     return this.runs.list(t, query);
   }
 
+  @Get('runs/:id/summary')
+  @Permissions('payroll:runs:read')
+  runSummary(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.runs.summary(t, id);
+  }
+
   @Get('runs/:id')
   @Permissions('payroll:runs:read')
   getRun(

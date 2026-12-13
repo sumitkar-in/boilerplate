@@ -117,6 +117,60 @@ export class RunsService {
     return { ...page, rows: page.rows.map((r) => out(r)) };
   }
 
+  /**
+   * Totals of a run by component (the statutory summary: PF, ESI, PT, TDS and the rest) and a tie-out: gross less
+   * deductions must equal net, and the component totals must equal the payslip totals, or the run is inconsistent.
+   */
+  async summary(tenant: TenantContext, id: string) {
+    const run = await this.get(tenant, id);
+    const byCode = new Map<
+      string,
+      {
+        code: string;
+        name: string;
+        kind: string;
+        amount: bigint;
+        people: number;
+      }
+    >();
+    for (const slip of run.payslips)
+      for (const l of slip.lines) {
+        const row = byCode.get(l.componentCode) ?? {
+          code: l.componentCode,
+          name: l.componentName,
+          kind: l.kind,
+          amount: 0n,
+          people: 0,
+        };
+        row.amount += BigInt(l.amountMinor);
+        row.people += 1;
+        byCode.set(l.componentCode, row);
+      }
+    const rows = [...byCode.values()];
+    const sum = (kind: string) =>
+      rows.filter((r) => r.kind === kind).reduce((t, r) => t + r.amount, 0n);
+    const slipNet = run.payslips.reduce((t, p) => t + BigInt(p.netMinor), 0n);
+    const earnings = sum('earning');
+    const deductions = sum('deduction');
+    return {
+      runId: id,
+      month: run.month,
+      currency: run.currency,
+      employees: run.payslips.length,
+      components: rows.map((r) => ({ ...r, amount: r.amount.toString() })),
+      tieOut: {
+        earningsMinor: earnings.toString(),
+        deductionsMinor: deductions.toString(),
+        netFromComponentsMinor: (earnings - deductions).toString(),
+        netFromPayslipsMinor: slipNet.toString(),
+        runNetMinor: run.totalNetMinor,
+        balanced:
+          earnings - deductions === slipNet &&
+          slipNet.toString() === run.totalNetMinor,
+      },
+    };
+  }
+
   async get(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [run] = await db.select().from(prRun).where(eq(prRun.id, id));

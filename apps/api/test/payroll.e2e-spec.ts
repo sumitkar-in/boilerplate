@@ -312,6 +312,12 @@ describe('Payroll (e2e)', () => {
         expect(slip.netMinor).toBe('1400000');
         correction = r.body.id;
       });
+    const sum = (await get(`/payroll/runs/${correction}/summary`).expect(200))
+      .body;
+    expect(sum.tieOut.balanced).toBe(true);
+    expect(
+      sum.components.find((c: { code: string }) => c.code === 'BASIC').amount,
+    ).toBe('1000000');
     await post(`/payroll/runs/${correction}/approve`, {
       idempotencyKey: 'c1',
       voucherDate: '2026-05-05',

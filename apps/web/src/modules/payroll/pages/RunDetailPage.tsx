@@ -12,6 +12,7 @@ import { getRun, payslipPdf, type PaySlip } from "../api/payroll";
 import { col } from "../components/col";
 import { money, saveBlob } from "../components/money";
 import { RunActions } from "../components/RunActions";
+import { RunSummary } from "../components/RunSummary";
 
 /** One run: totals, every payslip with its warnings and PDF, and the approve, lock and payment-file actions. */
 export function RunDetailPage() {
@@ -98,6 +99,7 @@ export function RunDetailPage() {
         {canConfigure && (
           <RunActions run={run} onChanged={() => void reload()} />
         )}
+        <RunSummary runId={run.id} currency={run.currency} />
         <AdvancedDataTable<PaySlip>
           data={run.payslips}
           columns={columns}

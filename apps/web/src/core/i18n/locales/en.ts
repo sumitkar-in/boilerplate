@@ -987,6 +987,10 @@ export const en = {
         fileReady: "Payment file downloaded",
         supplementary: "Correction to an approved month (only the differences)",
         correction: "Correction",
+        people: "People",
+        amount: "Amount",
+        tiesOut: "Totals tie out: components, payslips and run agree",
+        outOfBalance: "Totals do not tie out: check this run before approving",
         loanRecoveries: "Loan recoveries",
         repaid: "repaid",
         notRepaid: "not repaid yet",
@@ -1026,6 +1030,7 @@ export const en = {
         empty: "No structures",
         new: "New structure",
         components: "Components",
+        pick: "Pick at least one component",
         unknown: "A component code is not defined",
       },
       adjustments: {

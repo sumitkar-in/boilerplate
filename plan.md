@@ -40,13 +40,13 @@ Built so far: steps 1 to 10, 12 (phase 1) and 13, the loans module, assets finan
    - Statutory returns and challans: PF ECR, ESI, PT and TDS (Form 24Q) files.
    - Full and final settlement for an exit: leave encashment, gratuity, notice recovery.
    - Reimbursements, bonus runs and off-cycle payments; payslip email; bank file layouts for named banks (today a generic CSV).
-   - Structure screen with a component picker, a payroll reports page (register, statutory summary, journal tie-out), and a browser check of the payroll screens.
+   - A browser check of the payroll screens (the picker and run summary are built).
    - Extra states for professional tax beyond West Bengal; LWF per state.
 3. **Loans follow-ups**: loan documents and collateral, rate revision split across an accrual period, accrual settings screen, loans reports and CSV; decide the direction of deposits taken from customers; a recovery report for employee loans.
 4. **Retail and inventory gaps**: partial returns, discounts, loyalty, walk-in party, k6 and Grafana for retail; lot costing for a lot sold at the counter needs an e2e test; remaining PDF prints (ledger, day book, ageing, cash flow, audit trail) and worker rendering.
 5. **Tax masters**: T-178 PR 4 (k6, golden fixtures, docs), G-2 to G-5 (retire a rate, HSN, SAC and UQC masters with bulk import).
-6. **Remaining clean-up**: R-12 picker sizes, R-13 inline numbers; then make R-14 an error. Run `pnpm audit` after the new `cron` and `gsap` dependencies.
-7. **Ui-common**: fold the loans and payroll `ListPage` copies into `ServerListPage`; load-more for the period history page (R-8).
+6. **Remaining clean-up**: R-12 picker sizes, R-13 inline numbers; then make R-14 an error. `pnpm audit` is clean after the `cron` and `gsap` dependencies.
+7. **Ui-common**: load-more for the period history page (R-8). (The loans and payroll `ListPage` copies now wrap `ServerListPage`.)
 8. **Test gaps**: payment-file worker job end to end, people CSV worker, payroll screens in a browser.
 
 **Done when:** the new year opens with balances equal to last year's closing balance sheet.
@@ -72,7 +72,8 @@ Built so far: steps 1 to 10, 12 (phase 1) and 13, the loans module, assets finan
 - [x] Payslip PDFs, bank payment file (worker), web screens, automatic loan recovery from salary, supplementary (correction) runs.
 - [x] T-220 Post one payroll journal into Accounting to component payable ledgers, by event (Y-3).
 - [x] Correction runs: a supplementary run carries only the difference from what the month already paid (negative amounts flip the journal sides; `voucherDate` can post in a later period). Loan recovery: instalments due on employee loans are withheld into a clearing ledger and repaid through the loans module after approval; a run cannot be locked until all are repaid.
-- [ ] Open: statutory returns and challans, full and final settlement, reimbursements and off-cycle runs, payslip email, named-bank file layouts, structure component picker, payroll reports, leave and attendance input (People phase 2), more PT states.
+- [x] Structure component picker (checkboxes from the active components) and a run summary: totals by component with a tie-out (components, payslips and run net must agree), on the run page and at `GET payroll/runs/:id/summary`.
+- [ ] Open: statutory returns and challans (PF ECR, ESI, PT, 24Q: each needs the official file layout), full and final settlement (needs leave balances from People phase 2), reimbursements and off-cycle runs, payslip email, named-bank file layouts (needs the bank's spec), leave and attendance input (People phase 2). More PT states are added as dated rule data with `POST payroll/rules` (key `pt.<STATE>`); only West Bengal is seeded, and every preset stays unverified until an adviser signs off.
 
 **Done when:** a locked run cannot change, and the salary payable ledger equals the payslips.
 

@@ -195,3 +195,17 @@ export const allPayees = () =>
   apiFetch<ListResult<Payee>>(
     `/people/profiles${buildQueryString({ limit: PICKER_PAGE })}`,
   ).then((r) => r.rows);
+
+export type RunSummary = {
+  employees: number;
+  components: Array<{
+    code: string;
+    name: string;
+    kind: string;
+    amount: string;
+    people: number;
+  }>;
+  tieOut: { balanced: boolean; netFromPayslipsMinor: string };
+};
+export const getRunSummary = (id: string) =>
+  apiFetch<RunSummary>(`/payroll/runs/${id}/summary`);
