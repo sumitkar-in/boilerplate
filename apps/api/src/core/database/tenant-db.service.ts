@@ -33,8 +33,15 @@ export class TenantDbService {
       await client.query(`SET search_path TO "${tenant.schemaName}", public`);
       return await fn(drizzle(client));
     } finally {
-      await client.query('RESET search_path');
-      client.release();
+      // A connection that cannot be reset may still point at this tenant's schema, so it is discarded rather than
+      // returned to the pool, and the error from `fn` (if any) is not replaced by the reset error.
+      let resetFailed = false;
+      try {
+        await client.query('RESET search_path');
+      } catch {
+        resetFailed = true;
+      }
+      client.release(resetFailed ? true : undefined);
     }
   }
 }
