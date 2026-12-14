@@ -60,6 +60,7 @@ services:
 
   # Internal API service. Host traffic reaches it only through Nginx at /api.
   api:
+    networks: [default, knowledge]
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
@@ -69,6 +70,8 @@ services:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/app_db
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
+      MFA_KEYS: ${MFA_KEYS:-}
+      AI_SIGNING_KEY: ${AI_SIGNING_KEY:-}
       WEB_URL: ${WEB_URL:-https://localhost}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
       OBSERVABILITY_ENABLED: ${OBSERVABILITY_ENABLED:-false}
@@ -107,6 +110,8 @@ services:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/app_db
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
+      MFA_KEYS: ${MFA_KEYS:-}
+      AI_SIGNING_KEY: ${AI_SIGNING_KEY:-}
       WEB_URL: ${WEB_URL:-https://localhost}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
       OBSERVABILITY_ENABLED: ${OBSERVABILITY_ENABLED:-false}
@@ -138,12 +143,13 @@ services:
       network: host
     profiles: ["ai"]
     environment:
-      AI_DATA_DIR: /app/data
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://192.168.0.178:11434}
+      AI_SIGNING_KEY: ${AI_SIGNING_KEY:-}
+      AI_ENV: ${AI_ENV:-production}
+      OLLAMA_ALLOWED_ORIGIN: ${OLLAMA_ALLOWED_ORIGIN:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:0.6b}
       AI_TEMPERATURE: ${AI_TEMPERATURE:-0.2}
-    volumes:
-      - ai_data:/app/data
+    networks: [knowledge]
 
   nginx:
     build:
@@ -224,6 +230,9 @@ services:
     depends_on:
       - grafana
 
+networks:
+  knowledge: {}
+
 volumes:
   postgres_data:
   pgadmin_data:
@@ -231,5 +240,4 @@ volumes:
   uploads_data:
   prometheus_data:
   loki_data:
-  ai_data:
   grafana_data:

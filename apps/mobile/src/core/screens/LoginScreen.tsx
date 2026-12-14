@@ -13,7 +13,9 @@ import { apiGetTenantBranding } from '../api-client';
 import type { TenantBranding } from '../api-client';
 
 export function LoginScreen() {
-  const { login } = useTenant();
+  const { login, verifyTwoFactor } = useTenant();
+  const [challenge, setChallenge] = useState('');
+  const [code, setCode] = useState('');
   const [tenantSlug, setTenantSlug] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,7 +49,12 @@ export function LoginScreen() {
     setLoading(true);
     setError(null);
     try {
-      await login(tenantSlug.trim().toLowerCase(), email.trim(), password);
+      if (challenge) {
+        await verifyTwoFactor(challenge, code.trim());
+      } else {
+        const result = await login(tenantSlug.trim().toLowerCase(), email.trim(), password);
+        if (result.twoFactorRequired) setChallenge(result.partialToken);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -55,6 +62,31 @@ export function LoginScreen() {
     }
   };
 
+  if (challenge)
+    return (
+      <View style={styles.container}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Two-factor authentication</Text>
+          <NativeErrorText message={error} tone="dark" centered />
+          <NativeTextField
+            tone="dark"
+            label="Authenticator or backup code"
+            value={code}
+            onChangeText={setCode}
+            autoCapitalize="none"
+          />
+          <NativeButton label="Verify" onPress={handleLogin} disabled={loading} />
+          <NativeButton
+            label="Back"
+            onPress={() => {
+              setChallenge('');
+              setCode('');
+              setError(null);
+            }}
+          />
+        </View>
+      </View>
+    );
   return (
     <View style={styles.container}>
       <View style={styles.card}>

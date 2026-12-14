@@ -7,6 +7,8 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { EnrollmentRoute, FactorManagement } from './guards/jwt-auth.guard';
+import { IsOptional, IsString } from 'class-validator';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
@@ -36,6 +38,10 @@ import { ImpersonationService } from './impersonation.service';
 import { InvitesService } from './invites.service';
 import { TwoFactorAuthService } from './two-factor-auth.service';
 import { TwoFactorService } from './two-factor.service';
+
+class SetupDto {
+  @IsOptional() @IsString() currentCode?: string;
+}
 
 @ApiTags('auth')
 @Controller('auth')
@@ -116,6 +122,7 @@ export class AuthController {
     });
   }
 
+  @EnrollmentRoute()
   @Post('logout')
   @ApiBearerAuth()
   @ApiOkResponse({ description: 'Revokes a refresh token.' })
@@ -124,6 +131,7 @@ export class AuthController {
     return { ok: true };
   }
 
+  @EnrollmentRoute()
   @Get('me')
   @ApiBearerAuth()
   @ApiOkResponse({
@@ -140,16 +148,17 @@ export class AuthController {
     ]);
     // Only meaningful for tenant sessions — platform (super-admin) sessions
     // have no tenantId and aren't subject to a tenant's 2FA policy.
-    const twoFactorSetupRequired =
-      tenant.sessionType === 'tenant' && user
-        ? await this.authService.requiresTwoFactorSetup(tenant.tenantId, user)
-        : false;
+    const twoFactorSetupRequired = tenant.enrollmentOnly === true;
     return {
       userId: tenant.userId,
       email: user?.email,
       fullName: user?.fullName,
       twoFactorEnabled: user?.twoFactorEnabled ?? false,
       twoFactorSetupRequired,
+      factorReplacedAt:
+        tenant.sessionType === 'impersonation'
+          ? undefined
+          : await this.twoFactorService.lastReplacement(tenant.userId),
       tenantId: tenant.tenantId,
       tenantSlug: tenant.tenantSlug,
       role: tenant.role,
@@ -258,17 +267,24 @@ export class AuthController {
     );
   }
 
+  @EnrollmentRoute()
+  @FactorManagement()
   @Post('2fa/setup')
   @ApiBearerAuth()
   @ApiOkResponse({
     description: 'Creates a two-factor secret and provisioning QR code.',
   })
-  async setupTwoFactor(@CurrentTenant() tenant: TenantContext) {
+  async setupTwoFactor(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: SetupDto,
+  ) {
     const user = await this.usersService.findById(tenant.userId);
     if (!user) throw new UnauthorizedException();
-    return this.twoFactorService.setup(user);
+    return this.twoFactorService.setup(user, dto?.currentCode);
   }
 
+  @EnrollmentRoute()
+  @FactorManagement()
   @Post('2fa/enable')
   @ApiBearerAuth()
   @ApiOkResponse({
@@ -283,6 +299,7 @@ export class AuthController {
     return this.twoFactorService.confirmEnable(user, dto.code);
   }
 
+  @FactorManagement()
   @Post('2fa/disable')
   @ApiBearerAuth()
   @ApiOkResponse({ description: 'Disables two-factor authentication.' })

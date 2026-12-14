@@ -4,11 +4,17 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, isNotNull, gt, sql } from 'drizzle-orm';
 import { appConfig, type AppConfig } from '../config';
 import { CORE_DB, type CoreDb } from '../database/database.providers';
-import { twoFactorBackupCodes } from '../database/schema/core-schema';
-import { UsersService, type UserRecord } from '../users/users.service';
+import { SeedCipher } from '../config/mfa-keys';
+import {
+  users,
+  enrollments,
+  factorChanges,
+  twoFactorBackupCodes,
+} from '../database/schema/core-schema';
+import type { UserRecord } from '../users/users.service';
 import {
   buildOtpauthUrl,
   generateBackupCodes,
@@ -23,17 +29,79 @@ import {
 export class TwoFactorService {
   constructor(
     @Inject(CORE_DB) private readonly db: CoreDb,
-    private readonly usersService: UsersService,
     @Inject(appConfig.KEY) private readonly app: AppConfig,
   ) {}
 
+  private readonly cipher = new SeedCipher();
+
+  // Run after the core migration and before serving requests. A missing old key
+  // fails startup rather than silently replacing an existing authenticator.
+  async onModuleInit() {
+    await this.db.transaction(async (tx) => {
+      const rows = await tx
+        .select({ id: users.id, value: users.twoFactorSecret })
+        .from(users)
+        .where(isNotNull(users.twoFactorSecret))
+        .orderBy(users.id)
+        .for('update');
+      for (const { id, value } of rows) {
+        if (!value) throw new Error('Invalid stored MFA seed');
+        const plain = /^[A-Z2-7]+=*$/.test(value)
+          ? value
+          : this.cipher.open(id, value);
+        if (!value.startsWith(this.cipher.prefix)) {
+          await tx
+            .update(users)
+            .set({ twoFactorSecret: this.cipher.seal(id, plain) })
+            .where(eq(users.id, id));
+        }
+      }
+      await tx
+        .delete(enrollments)
+        .where(sql`${enrollments.expiresAt} <= now()`);
+    });
+  }
+
   async setup(
     user: UserRecord,
+    currentCode?: string,
   ): Promise<{ secret: string; otpauthUrl: string; qrCodeDataUrl: string }> {
     const secret = generateTotpSecret();
-    // Stored with two_factor_enabled still false — "setup in progress"
-    // until confirmEnable() verifies a code.
-    await this.usersService.setTwoFactorSecret(user.id, secret);
+    if (
+      user.twoFactorEnabled &&
+      (!currentCode ||
+        !user.twoFactorSecret ||
+        !verifyTotpCode(
+          this.cipher.open(user.id, user.twoFactorSecret),
+          currentCode,
+        ))
+    ) {
+      throw new UnauthorizedException(
+        'Confirm your current authenticator before replacing it',
+      );
+    }
+    const ciphertext = this.cipher.seal(user.id, secret);
+    const expiresAt = sql`now() + interval '10 minutes'`;
+    await this.db.transaction(async (tx) => {
+      const [active] = await tx
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for('update');
+      if (
+        !active ||
+        active.twoFactorSecret !== user.twoFactorSecret ||
+        active.twoFactorEnabled !== user.twoFactorEnabled
+      )
+        throw new UnauthorizedException('Factor changed, restart enrollment');
+      await tx
+        .insert(enrollments)
+        .values({ userId: user.id, ciphertext, expiresAt })
+        .onConflictDoUpdate({
+          target: enrollments.userId,
+          set: { ciphertext, expiresAt },
+        });
+    });
     const otpauthUrl = buildOtpauthUrl(user.email, secret, this.app.name);
     const qrCodeDataUrl = await generateQrCodeDataUrl(otpauthUrl);
     return { secret, otpauthUrl, qrCodeDataUrl };
@@ -43,14 +111,18 @@ export class TwoFactorService {
     user: UserRecord,
     code: string,
   ): Promise<{ backupCodes: string[] }> {
-    if (!user.twoFactorSecret) {
-      throw new BadRequestException('Call /auth/2fa/setup first');
-    }
-    if (!verifyTotpCode(user.twoFactorSecret, code)) {
+    const [pending] = await this.db
+      .select()
+      .from(enrollments)
+      .where(
+        and(
+          eq(enrollments.userId, user.id),
+          gt(enrollments.expiresAt, sql`now()`),
+        ),
+      );
+    if (!pending) throw new BadRequestException('Start a new enrollment');
+    if (!verifyTotpCode(this.cipher.open(user.id, pending.ciphertext), code))
       throw new UnauthorizedException('Invalid code');
-    }
-
-    await this.usersService.enableTwoFactor(user.id);
 
     const plainCodes = generateBackupCodes();
     const rows = await Promise.all(
@@ -59,20 +131,81 @@ export class TwoFactorService {
         codeHash: await hashBackupCode(plainCode),
       })),
     );
-    await this.db.insert(twoFactorBackupCodes).values(rows);
+    await this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for('update');
+      const [claimed] = await tx
+        .delete(enrollments)
+        .where(
+          and(
+            eq(enrollments.userId, user.id),
+            eq(enrollments.ciphertext, pending.ciphertext),
+            gt(enrollments.expiresAt, sql`clock_timestamp()`),
+          ),
+        )
+        .returning();
+      if (!claimed)
+        throw new BadRequestException('Enrollment expired or changed');
+      await tx
+        .update(users)
+        .set({
+          twoFactorEnabled: true,
+          twoFactorSecret: claimed.ciphertext,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, user.id));
+      await tx
+        .delete(twoFactorBackupCodes)
+        .where(eq(twoFactorBackupCodes.userId, user.id));
+      await tx.insert(twoFactorBackupCodes).values(rows);
+      if (user.twoFactorEnabled) {
+        const changedAt = new Date();
+        await tx
+          .insert(factorChanges)
+          .values({ userId: user.id, changedAt })
+          .onConflictDoUpdate({
+            target: factorChanges.userId,
+            set: { changedAt },
+          });
+      }
+    });
 
     return { backupCodes: plainCodes };
   }
 
+  async lastReplacement(userId: string) {
+    const [notice] = await this.db
+      .select()
+      .from(factorChanges)
+      .where(eq(factorChanges.userId, userId));
+    return notice?.changedAt;
+  }
+
   async disable(user: UserRecord): Promise<void> {
-    await this.usersService.disableTwoFactor(user.id);
-    await this.db
-      .delete(twoFactorBackupCodes)
-      .where(eq(twoFactorBackupCodes.userId, user.id));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({
+          twoFactorEnabled: false,
+          twoFactorSecret: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, user.id));
+      await tx.delete(enrollments).where(eq(enrollments.userId, user.id));
+      await tx
+        .delete(twoFactorBackupCodes)
+        .where(eq(twoFactorBackupCodes.userId, user.id));
+    });
   }
 
   async verifyLoginCode(user: UserRecord, code: string): Promise<boolean> {
-    if (user.twoFactorSecret && verifyTotpCode(user.twoFactorSecret, code)) {
+    if (
+      user.twoFactorSecret &&
+      verifyTotpCode(this.cipher.open(user.id, user.twoFactorSecret), code)
+    ) {
       return true;
     }
     return this.tryConsumeBackupCode(user.id, code);
@@ -94,11 +227,17 @@ export class TwoFactorService {
 
     for (const candidate of candidates) {
       if (await verifyBackupCode(code, candidate.codeHash)) {
-        await this.db
+        const [used] = await this.db
           .update(twoFactorBackupCodes)
           .set({ usedAt: new Date() })
-          .where(eq(twoFactorBackupCodes.id, candidate.id));
-        return true;
+          .where(
+            and(
+              eq(twoFactorBackupCodes.id, candidate.id),
+              isNull(twoFactorBackupCodes.usedAt),
+            ),
+          )
+          .returning({ id: twoFactorBackupCodes.id });
+        return Boolean(used);
       }
     }
     return false;

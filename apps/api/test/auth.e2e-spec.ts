@@ -1,3 +1,4 @@
+import { TenantsService } from '../src/core/tenants/tenants.service';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -160,13 +161,10 @@ describe('Auth (e2e)', () => {
 
   describe('tenant-mandated 2FA', () => {
     afterEach(async () => {
-      // Reset so this describe block doesn't leak state into later tests.
-      const { accessToken } = await loginOwner();
-      await request(app.getHttpServer())
-        .patch('/api/v1/tenants/settings')
-        .set('Authorization', `Bearer ${accessToken}`)
-        .send({ settings: { security: { requireTwoFactor: false } } })
-        .expect(200);
+      // A limited session cannot turn off its own enrollment requirement.
+      await app.get(TenantsService).updateSettings(tenant.tenantId, {
+        settings: { security: { requireTwoFactor: false } },
+      });
     });
 
     it('flags twoFactorSetupRequired on login once the tenant turns the setting on', async () => {
@@ -184,6 +182,11 @@ describe('Auth (e2e)', () => {
         .expect(201);
 
       expect(login.body.twoFactorSetupRequired).toBe(true);
+      await request(app.getHttpServer())
+        .patch('/api/v1/tenants/settings')
+        .set('Authorization', `Bearer ${login.body.accessToken}`)
+        .send({ settings: { security: { requireTwoFactor: false } } })
+        .expect(403);
     });
 
     it('surfaces twoFactorSetupRequired on /auth/me for an existing session too', async () => {

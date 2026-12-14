@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTenant } from '@boilerplate/ui-common';
 import { getEnabledModules } from '../module-loader';
+import { EnrollmentScreen } from '../screens/EnrollmentScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 
 const Stack = createNativeStackNavigator();
@@ -12,6 +13,7 @@ function EmptyShellScreen() {
   return (
     <View style={styles.center}>
       <Text style={styles.heading}>Welcome, {user?.fullName || user?.email}</Text>
+      {user?.factorReplacedAt && <Text style={styles.note}>Authenticator replaced on {new Date(user.factorReplacedAt).toLocaleString()}. Contact your administrator if unexpected.</Text>}
       <Text style={styles.sub}>Active Tenant: {tenantSlug}</Text>
       <Text style={styles.note}>No mobile feature modules enabled for this tenant.</Text>
       <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
@@ -22,7 +24,7 @@ function EmptyShellScreen() {
 }
 
 export function AppNavigator() {
-  const { status, enabledFeatureKeys, logout } = useTenant();
+  const { status, enabledFeatureKeys, logout, user } = useTenant();
 
   const enabledModules = useMemo(() => getEnabledModules(enabledFeatureKeys), [enabledFeatureKeys]);
 
@@ -41,6 +43,8 @@ export function AppNavigator() {
       </Stack.Navigator>
     );
   }
+
+  if (user?.twoFactorSetupRequired) return <EnrollmentScreen />;
 
   return (
     <Stack.Navigator

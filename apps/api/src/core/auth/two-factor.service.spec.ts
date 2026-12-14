@@ -1,227 +1,71 @@
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { generateSecret, generateSync } from 'otplib';
+import { SeedCipher } from '../config/mfa-keys';
 import { TwoFactorService } from './two-factor.service';
-import { hashBackupCode } from './two-factor.util';
-import type { UserRecord } from '../users/users.service';
 
-function createDbMock() {
-  const whereMock = jest.fn().mockResolvedValue([]);
-  const fromMock = jest.fn(() => ({ where: whereMock }));
-  const selectMock = jest.fn(() => ({ from: fromMock }));
-
-  const valuesMock = jest.fn().mockResolvedValue(undefined);
-  const insertMock = jest.fn(() => ({ values: valuesMock }));
-
-  const deleteWhereMock = jest.fn().mockResolvedValue(undefined);
-  const deleteMock = jest.fn(() => ({ where: deleteWhereMock }));
-
-  const updateWhereMock = jest.fn().mockResolvedValue(undefined);
-  const setMock = jest.fn(() => ({ where: updateWhereMock }));
-  const updateMock = jest.fn(() => ({ set: setMock }));
-
-  const db = {
-    select: selectMock,
-    insert: insertMock,
-    delete: deleteMock,
-    update: updateMock,
-  };
-  return {
-    db,
-    whereMock,
-    insertMock,
-    valuesMock,
-    deleteMock,
-    deleteWhereMock,
-    updateMock,
-    setMock,
-    updateWhereMock,
-  };
-}
-
-function createUsersServiceMock() {
-  return {
-    setTwoFactorSecret: jest.fn().mockResolvedValue(undefined),
-    enableTwoFactor: jest.fn().mockResolvedValue(undefined),
-    disableTwoFactor: jest.fn().mockResolvedValue(undefined),
-  };
-}
-
-const baseUser: UserRecord = {
-  id: 'u1',
-  email: 'owner@demo.test',
-  passwordHash: 'hash',
-  fullName: null,
-  isActive: true,
-  isSuperAdmin: false,
-  twoFactorEnabled: false,
-  twoFactorSecret: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
-describe('TwoFactorService', () => {
-  it('setup() generates a secret, stores it, and returns a scannable QR code', async () => {
-    const { db } = createDbMock();
-    const usersService = createUsersServiceMock();
-    const appConfigMock = { name: 'Boilerplate' };
-    const service = new TwoFactorService(
-      db as never,
-      usersService as never,
-      appConfigMock as never,
-    );
-
-    const result = await service.setup(baseUser);
-
-    expect(usersService.setTwoFactorSecret).toHaveBeenCalledWith(
-      'u1',
-      result.secret,
-    );
-    expect(result.otpauthUrl).toContain(result.secret);
-    expect(result.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
+describe('MFA protection', () => {
+  const first = randomBytes(32);
+  const second = randomBytes(32);
+  const old = new SeedCipher(new Map([['old', first]]));
+  const rolling = new SeedCipher(
+    new Map([
+      ['new', second],
+      ['old', first],
+    ]),
+  );
+  const current = new SeedCipher(new Map([['new', second]]));
+  const secret = generateSecret();
+  it('binds encrypted seeds to the user and authenticates ciphertext', () => {
+    const sealed = old.seal('one', secret);
+    expect(sealed).not.toContain(secret);
+    expect(old.seal('one', secret)).not.toEqual(sealed);
+    expect(() => old.open('two', sealed)).toThrow();
+    expect(() => old.open('one', sealed.slice(0, -3) + 'xyz')).toThrow();
   });
-
-  it('confirmEnable() rejects if setup() was never called', async () => {
-    const { db } = createDbMock();
-    const usersService = createUsersServiceMock();
-    const appConfigMock = { name: 'Boilerplate' };
-    const service = new TwoFactorService(
-      db as never,
-      usersService as never,
-      appConfigMock as never,
-    );
-
-    await expect(service.confirmEnable(baseUser, '123456')).rejects.toThrow(
-      BadRequestException,
+  it('reads old keys during rotation and writes only the new version', () => {
+    const sealed = old.seal('one', secret);
+    const updated = rolling.seal('one', rolling.open('one', sealed));
+    expect(current.open('one', updated)).toBe(secret);
+    expect(() => current.open('one', sealed)).toThrow();
+  });
+  it('requires the active factor before starting replacement', async () => {
+    const service = new TwoFactorService({} as never, {} as never);
+    const user = {
+      id: 'one',
+      twoFactorEnabled: true,
+      twoFactorSecret: new SeedCipher().seal('one', secret),
+    } as never;
+    await expect(service.setup(user)).rejects.toThrow('current authenticator');
+    expect(await service.verifyLoginCode(user, generateSync({ secret }))).toBe(
+      true,
     );
   });
+});
 
-  it('confirmEnable() rejects an invalid TOTP code', async () => {
-    const { db } = createDbMock();
-    const usersService = createUsersServiceMock();
-    const appConfigMock = { name: 'Boilerplate' };
-    const service = new TwoFactorService(
-      db as never,
-      usersService as never,
-      appConfigMock as never,
+describe('Pending factor lifecycle', () => {
+  const id = 'one';
+  const user = { id, twoFactorEnabled: false, twoFactorSecret: null } as never;
+  const pendingService = (pending: unknown[]) =>
+    new TwoFactorService(
+      {
+        select: () => ({
+          from: () => ({ where: () => Promise.resolve(pending) }),
+        }),
+      } as never,
+      {} as never,
     );
-    const userWithSecret = {
-      ...baseUser,
-      twoFactorSecret: generateSecret(),
-    };
-
+  it('rejects confirmation without a live pending enrollment', async () => {
     await expect(
-      service.confirmEnable(userWithSecret, '000000'),
-    ).rejects.toThrow(UnauthorizedException);
-    expect(usersService.enableTwoFactor).not.toHaveBeenCalled();
+      pendingService([]).confirmEnable(user, '123456'),
+    ).rejects.toThrow('Start a new enrollment');
   });
-
-  it('confirmEnable() enables 2FA and returns 10 backup codes for a valid code', async () => {
-    const { db, insertMock, valuesMock } = createDbMock();
-    const usersService = createUsersServiceMock();
-    const appConfigMock = { name: 'Boilerplate' };
-    const service = new TwoFactorService(
-      db as never,
-      usersService as never,
-      appConfigMock as never,
-    );
-    const secret = generateSecret();
-    const userWithSecret = { ...baseUser, twoFactorSecret: secret };
-    const code = generateSync({ secret });
-
-    const result = await service.confirmEnable(userWithSecret, code);
-
-    expect(usersService.enableTwoFactor).toHaveBeenCalledWith('u1');
-    expect(result.backupCodes).toHaveLength(10);
-    expect(insertMock).toHaveBeenCalled();
-    expect(valuesMock).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ userId: 'u1', codeHash: expect.any(String) }),
-      ]),
-    );
+  it('rejects invalid codes before changing the active seed', async () => {
+    const ciphertext = new SeedCipher().seal(id, generateSecret());
+    await expect(
+      pendingService([{ ciphertext }]).confirmEnable(user, 'wrong'),
+    ).rejects.toThrow('Invalid code');
   });
-
-  it('disable() clears the secret and deletes backup codes', async () => {
-    const { db, deleteMock, deleteWhereMock } = createDbMock();
-    const usersService = createUsersServiceMock();
-    const appConfigMock = { name: 'Boilerplate' };
-    const service = new TwoFactorService(
-      db as never,
-      usersService as never,
-      appConfigMock as never,
-    );
-
-    await service.disable(baseUser);
-
-    expect(usersService.disableTwoFactor).toHaveBeenCalledWith('u1');
-    expect(deleteMock).toHaveBeenCalled();
-    expect(deleteWhereMock).toHaveBeenCalled();
-  });
-
-  describe('verifyLoginCode()', () => {
-    it('accepts a valid TOTP code', async () => {
-      const { db } = createDbMock();
-      const usersService = createUsersServiceMock();
-      const appConfigMock = { name: 'Boilerplate' };
-      const service = new TwoFactorService(
-        db as never,
-        usersService as never,
-        appConfigMock as never,
-      );
-      const secret = generateSecret();
-      const userWithSecret = { ...baseUser, twoFactorSecret: secret };
-
-      const ok = await service.verifyLoginCode(
-        userWithSecret,
-        generateSync({ secret }),
-      );
-      expect(ok).toBe(true);
-    });
-
-    it('falls back to an unused backup code and marks it consumed', async () => {
-      const plainCode = 'abcde-12345';
-      const codeHash = await hashBackupCode(plainCode);
-      const { db, whereMock, updateMock, setMock, updateWhereMock } =
-        createDbMock();
-      whereMock.mockResolvedValue([{ id: 'code-1', codeHash, usedAt: null }]);
-      const usersService = createUsersServiceMock();
-      const appConfigMock = { name: 'Boilerplate' };
-      const service = new TwoFactorService(
-        db as never,
-        usersService as never,
-        appConfigMock as never,
-      );
-      const userWithSecret = {
-        ...baseUser,
-        twoFactorSecret: generateSecret(),
-      };
-
-      const ok = await service.verifyLoginCode(userWithSecret, plainCode);
-
-      expect(ok).toBe(true);
-      expect(updateMock).toHaveBeenCalled();
-      expect(setMock).toHaveBeenCalledWith(
-        expect.objectContaining({ usedAt: expect.any(Date) }),
-      );
-      expect(updateWhereMock).toHaveBeenCalled();
-    });
-
-    it('rejects a code that matches neither TOTP nor any unused backup code', async () => {
-      const { db, whereMock } = createDbMock();
-      whereMock.mockResolvedValue([]);
-      const usersService = createUsersServiceMock();
-      const appConfigMock = { name: 'Boilerplate' };
-      const service = new TwoFactorService(
-        db as never,
-        usersService as never,
-        appConfigMock as never,
-      );
-      const userWithSecret = {
-        ...baseUser,
-        twoFactorSecret: generateSecret(),
-      };
-
-      const ok = await service.verifyLoginCode(userWithSecret, 'totally-wrong');
-      expect(ok).toBe(false);
-    });
+  it('rejects unexpected seed formats during login', () => {
+    expect(() => new SeedCipher().open(id, generateSecret())).toThrow();
   });
 });

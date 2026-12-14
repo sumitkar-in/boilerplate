@@ -8,6 +8,7 @@ import {
   type TenantContextValue,
   type TenantRole,
 } from "@boilerplate/ui-common";
+import { SecuritySettingsPage } from "./pages/SecuritySettingsPage";
 import { isAuthRejection } from "@boilerplate/ui-common";
 import * as api from "./api-client";
 
@@ -43,6 +44,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         email: me.email,
         fullName: me.fullName,
         twoFactorEnabled: me.twoFactorEnabled,
+        twoFactorSetupRequired: me.twoFactorSetupRequired,
+        factorReplacedAt: me.factorReplacedAt,
         isSuperAdmin: me.isSuperAdmin,
       });
       setTenantId(me.tenantId || null);
@@ -87,6 +90,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           email: me.email,
           fullName: me.fullName,
           twoFactorEnabled: me.twoFactorEnabled,
+          twoFactorSetupRequired: me.twoFactorSetupRequired,
+          factorReplacedAt: me.factorReplacedAt,
           isSuperAdmin: me.isSuperAdmin,
         });
         setTenantId(me.tenantId || null);
@@ -224,7 +229,19 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 
   return (
     <TenantReactContext.Provider value={value}>
-      {children}
+      {user?.twoFactorSetupRequired ? (
+        <main>
+          <p>
+            Your organization requires two-factor authentication to continue.
+          </p>
+          <SecuritySettingsPage />
+          <button type="button" onClick={() => void logout()}>
+            Sign out
+          </button>
+        </main>
+      ) : (
+        children
+      )}
     </TenantReactContext.Provider>
   );
 }

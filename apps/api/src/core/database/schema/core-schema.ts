@@ -70,8 +70,7 @@ export const users = pgTable('users', {
   // core/auth/auth-context.middleware.ts.
   isSuperAdmin: boolean('is_super_admin').notNull().default(false),
   twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
-  // base32 TOTP secret — only trusted once twoFactorEnabled is true; a
-  // non-null value with twoFactorEnabled=false means "setup in progress".
+  // Authenticated ciphertext of the confirmed factor.
   twoFactorSecret: text('two_factor_secret'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
@@ -79,6 +78,21 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
+});
+
+export const factorChanges = pgTable('factor_changes', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  changedAt: timestamp('changed_at', { withTimezone: true }).notNull(),
+});
+
+export const enrollments = pgTable('two_factor_enrollments', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  ciphertext: text('ciphertext').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
 
 export const tenantMemberships = pgTable(
@@ -249,6 +263,8 @@ export const menuPreferences = pgTable(
 );
 
 export const coreSchema = {
+  enrollments,
+  factorChanges,
   tenants,
   users,
   tenantMemberships,

@@ -162,12 +162,12 @@ export function apiAcceptInvite(
   });
 }
 
-export function apiSetupTwoFactor(): Promise<{
+export function apiSetupTwoFactor(currentCode?:string): Promise<{
   secret: string;
   otpauthUrl: string;
   qrCodeDataUrl: string;
 }> {
-  return apiFetch("/auth/2fa/setup", { method: "POST" });
+  return apiFetch("/auth/2fa/setup", { method: "POST", body:{currentCode} });
 }
 
 export function apiEnableTwoFactor(

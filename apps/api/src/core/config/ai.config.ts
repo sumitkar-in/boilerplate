@@ -1,12 +1,20 @@
 import { registerAs } from '@nestjs/config';
 
-export const aiConfig = registerAs('ai', () => ({
-  enabled: process.env.AI_ENABLED === 'true',
-  // Base URL of the Python knowledge-bot service (apps/ai) — see its README.
-  serviceUrl: (process.env.AI_SERVICE_URL ?? 'http://localhost:8000').replace(
-    /\/+$/,
-    '',
-  ),
-}));
+export const aiConfig = registerAs('ai', () => {
+  const enabled = process.env.AI_ENABLED === 'true';
+  const signingKey = process.env.AI_SIGNING_KEY || '';
+  const serviceUrl = (
+    process.env.AI_SERVICE_URL || 'http://localhost:8000'
+  ).replace(/\/+$/, '');
+  if (enabled && !/^[a-f0-9]{64}$/i.test(signingKey))
+    throw new Error('AI_SIGNING_KEY must be 32 random bytes in hex');
+  if (
+    enabled &&
+    !/^http:\/\/(ai|localhost|127\.0\.0\.1):8000$/.test(serviceUrl) &&
+    new URL(serviceUrl).protocol !== 'https:'
+  )
+    throw new Error('External AI connections require HTTPS');
+  return { enabled, serviceUrl, signingKey };
+});
 
 export type AiConfig = ReturnType<typeof aiConfig>;

@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SAFE_SCHEMA_NAME = /^[a-z0-9_]+$/;
+const SAFE_SCHEMA_NAME = /^(?:public|tenant_[a-z0-9_]{1,56})$/;
 const SAFE_MIGRATION_FILE = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.sql$/;
 const ALLOWED_MIGRATION_ROOTS = Array.from(
   new Set([

@@ -8,6 +8,8 @@ export type CurrentUser = {
   email: string;
   fullName: string | null;
   twoFactorEnabled: boolean;
+  twoFactorSetupRequired?: boolean;
+  factorReplacedAt?: string;
   // Platform-wide — true regardless of which tenant is currently active.
   // See apps/api/src/core/auth/auth-context.middleware.ts.
   isSuperAdmin: boolean;

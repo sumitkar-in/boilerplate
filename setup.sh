@@ -192,6 +192,13 @@ if grep -q '^JWT_SECRET=change_me$' "$ENV_FILE"; then
   log_ok "Generated a random JWT_SECRET (was the insecure placeholder)"
 fi
 
+if ! grep -Eq '^MFA_KEYS=.+' "$ENV_FILE"; then
+  set_env_var MFA_KEYS "key1:$(openssl rand -hex 32)"
+fi
+if ! grep -Eq '^AI_SIGNING_KEY=.+' "$ENV_FILE"; then
+  set_env_var AI_SIGNING_KEY "$(openssl rand -hex 32)"
+fi
+
 # Same idea for the Grafana/pgAdmin admin passwords: fine as fixed dev
 # defaults, but generate real values instead of shipping guessable ones.
 if grep -q '^INFRA_ADMIN_PASSWORD=admin123$' "$ENV_FILE"; then
@@ -226,12 +233,14 @@ ensure_profile_value() {
 }
 
 if [ "$AI_MODE" = "enabled" ]; then
+  if ! grep -Eq '^OLLAMA_BASE_URL=.+' "$ENV_FILE" || ! grep -Eq '^OLLAMA_ALLOWED_ORIGIN=.+' "$ENV_FILE"; then
+    echo "Set OLLAMA_BASE_URL and OLLAMA_ALLOWED_ORIGIN in .env before enabling AI. See apps/ai/README.md." >&2
+    exit 1
+  fi
   set_env_var AI_ENABLED true
   set_env_var AI_SERVICE_URL http://ai:8000
-  set_env_var OLLAMA_BASE_URL http://192.168.0.178:11434
-  set_env_var OLLAMA_MODEL qwen3:0.6b
   ensure_profile_value ai
-  log_ok "AI functionality enabled (Ollama model: qwen3:0.6b; override OLLAMA_MODEL in .env)"
+  log_ok "AI functionality enabled with the configured Ollama destination"
 elif [ "$AI_MODE" = "disabled" ]; then
   set_env_var AI_ENABLED false
   remove_profile_value ai

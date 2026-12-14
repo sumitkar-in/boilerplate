@@ -1,3 +1,4 @@
+import { createHmac, randomUUID } from 'node:crypto';
 import {
   Inject,
   Injectable,
@@ -66,10 +67,6 @@ export class KnowledgeBotService {
         })
         .returning(),
     );
-    await this.syncToAi('/v1/sources', {
-      tenant: this.toAiTenant(tenant),
-      source: row,
-    });
     return row;
   }
 
@@ -81,14 +78,6 @@ export class KnowledgeBotService {
         .returning({ id: knowledgeSource.id }),
     );
     assertFound(row, 'Knowledge source');
-    // Sources are also mirrored into the AI service's own retrieval index
-    // (see createSource's syncToAi call) — without this, a deleted source
-    // keeps showing up in search citations forever since Postgres and the
-    // AI service's store are separate.
-    await this.syncToAi('/v1/sources/remove', {
-      tenant: this.toAiTenant(tenant),
-      id,
-    });
     return { ok: true };
   }
 
@@ -111,10 +100,6 @@ export class KnowledgeBotService {
         })
         .returning(),
     );
-    await this.syncToAi('/v1/skills', {
-      tenant: this.toAiTenant(tenant),
-      skill: row,
-    });
     return row;
   }
 
@@ -126,10 +111,6 @@ export class KnowledgeBotService {
         .returning({ id: knowledgeSkill.id }),
     );
     assertFound(row, 'Knowledge skill');
-    await this.syncToAi('/v1/skills/remove', {
-      tenant: this.toAiTenant(tenant),
-      id,
-    });
     return { ok: true };
   }
 
@@ -163,7 +144,7 @@ export class KnowledgeBotService {
     this.logger.log(
       `chat: tenant=${tenant.tenantSlug} model=${dto.model ?? 'default'} aiEnabled=${this.ai.enabled}`,
     );
-    const history = await this.recordUserMessage(tenant, dto.message);
+    await this.recordUserMessage(tenant, dto.message);
 
     if (!this.ai.enabled) {
       this.logger.log(
@@ -175,7 +156,7 @@ export class KnowledgeBotService {
     const response = await this.postAi<AiChatResponse>('/v1/chat', {
       tenant: this.toAiTenant(tenant),
       message: dto.message,
-      history,
+      snapshot: await this.snapshot(tenant),
       model: dto.model,
     });
 
@@ -208,7 +189,7 @@ export class KnowledgeBotService {
     this.logger.log(
       `chatStream: tenant=${tenant.tenantSlug} model=${dto.model ?? 'default'} aiEnabled=${this.ai.enabled}`,
     );
-    const history = await this.recordUserMessage(tenant, dto.message);
+    await this.recordUserMessage(tenant, dto.message);
 
     this.openSse(res);
 
@@ -248,7 +229,7 @@ export class KnowledgeBotService {
       }
     };
     try {
-      const upstream = await this.fetchAiStream(tenant, dto, history);
+      const upstream = await this.fetchAiStream(tenant, dto);
       if (!upstream.ok || !upstream.body) {
         throw new ServiceUnavailableException(
           `AI service request failed (${upstream.status})`,
@@ -315,20 +296,11 @@ export class KnowledgeBotService {
 
   private async recordUserMessage(tenant: TenantContext, message: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const rows = await db
-        .select({
-          role: knowledgeChatMessage.role,
-          content: knowledgeChatMessage.content,
-        })
-        .from(knowledgeChatMessage)
-        .orderBy(desc(knowledgeChatMessage.createdAt))
-        .limit(12);
       await db.insert(knowledgeChatMessage).values({
         role: 'user',
         content: message,
         createdBy: tenant.userId,
       });
-      return rows.reverse();
     });
   }
 
@@ -355,9 +327,28 @@ export class KnowledgeBotService {
     return row;
   }
 
-  private async syncToAi(path: string, body: unknown): Promise<void> {
-    if (!this.ai.enabled) return;
-    await this.postAi(path, body);
+  // Postgres is the only index. Do not send chat history from other users.
+  private async snapshot(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => ({
+      sources: await db
+        .select({
+          id: knowledgeSource.id,
+          name: knowledgeSource.name,
+          kind: knowledgeSource.kind,
+          content: knowledgeSource.content,
+        })
+        .from(knowledgeSource)
+        .orderBy(desc(knowledgeSource.updatedAt)),
+      skills: await db
+        .select({
+          id: knowledgeSkill.id,
+          name: knowledgeSkill.name,
+          description: knowledgeSkill.description,
+          instruction: knowledgeSkill.instruction,
+        })
+        .from(knowledgeSkill)
+        .where(eq(knowledgeSkill.enabled, true)),
+    }));
   }
 
   private async chatWithLocalFallback(tenant: TenantContext) {
@@ -423,32 +414,42 @@ export class KnowledgeBotService {
     });
   }
 
-  private fetchAiStream(
-    tenant: TenantContext,
-    dto: KnowledgeChatDto,
-    history: unknown,
-  ): Promise<globalThis.Response> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), AI_STREAM_TIMEOUT_MS);
-    return fetch(`${this.ai.serviceUrl}/v1/chat/stream`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        tenant: this.toAiTenant(tenant),
-        message: dto.message,
-        history,
-        model: dto.model,
-      }),
-    }).finally(() => clearTimeout(timeout));
+  private async fetchAiStream(tenant: TenantContext, dto: KnowledgeChatDto) {
+    return this.requestAi('/v1/chat/stream', {
+      tenant: this.toAiTenant(tenant),
+      message: dto.message,
+      snapshot: await this.snapshot(tenant),
+      model: dto.model,
+    });
+  }
+
+  private requestAi(path: string, payload?: unknown) {
+    const method = payload === undefined ? 'GET' : 'POST';
+    const body = payload === undefined ? '' : JSON.stringify(payload);
+    const timestamp = String(Date.now());
+    const nonce = randomUUID();
+    const signature = createHmac(
+      'sha256',
+      Buffer.from(this.ai.signingKey, 'hex'),
+    )
+      .update(['knowledge-v1', method, path, timestamp, nonce, body].join('\n'))
+      .digest('hex');
+    return fetch(this.ai.serviceUrl + path, {
+      method,
+      redirect: 'error',
+      signal: AbortSignal.timeout(AI_STREAM_TIMEOUT_MS),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-AI-Time': timestamp,
+        'X-AI-Nonce': nonce,
+        'X-AI-Signature': signature,
+      },
+      body: body || undefined,
+    });
   }
 
   private async postAi<T>(path: string, body: unknown): Promise<T> {
-    const response = await fetch(`${this.ai.serviceUrl}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    const response = await this.requestAi(path, body);
     if (!response.ok) {
       throw new ServiceUnavailableException(
         `AI service request failed (${response.status})`,
@@ -458,7 +459,7 @@ export class KnowledgeBotService {
   }
 
   private async getAi<T>(path: string): Promise<T> {
-    const response = await fetch(`${this.ai.serviceUrl}${path}`);
+    const response = await this.requestAi(path);
     if (!response.ok) {
       throw new ServiceUnavailableException(
         `AI service request failed (${response.status})`,

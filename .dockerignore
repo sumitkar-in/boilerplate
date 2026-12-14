@@ -10,3 +10,6 @@ node_modules
 !.env.example
 *.log
 .DS_Store
+apps/ai/data
+apps/ai/.venv
+**/__pycache__

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -9,6 +10,7 @@ import {
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.providers';
 import {
+  assertSafeSchemaName,
   applyPendingMigrations,
   toSafeSchemaName,
 } from '../database/tenant-migration-runner';
@@ -21,12 +23,10 @@ import { TenantsService, type TenantRecord } from './tenants.service';
 // into dist so this resolves the same way in the dockerized API image,
 // which ships dist/ only, as it does under `pnpm dev:api`).
 const MODULES_DIR = join(__dirname, '../../modules');
-// drizzle/tenant/ lives at the repo root, outside apps/api entirely, so it
-// is NOT shipped inside the dockerized API image — applyPendingMigrations()
-// no-ops if this path doesn't exist rather than throwing. Empty today
-// (core/tenants has no tenant-schema migrations of its own yet), so that
-// no-op is behaviorally identical to the CLI (`pnpm tenant:create`) either way.
-const TENANT_MIGRATIONS_DIR = join(__dirname, '../../../../../drizzle/tenant');
+const TENANT_MIGRATIONS_DIR = [
+  join(__dirname, '../../../drizzle/tenant'),
+  join(__dirname, '../../../../../drizzle/tenant'),
+].find((dir) => existsSync(join(dir, '0001_baseline.sql')));
 const SAFE_FEATURE_KEY = /^[a-z0-9][a-z0-9-]*$/;
 
 export type AvailableModule = {
@@ -104,6 +104,10 @@ export class TenantProvisioningService {
     slug: string,
     requestedFeatures: string[],
   ): Promise<TenantRecord> {
+    if (!TENANT_MIGRATIONS_DIR)
+      throw new Error('Tenant baseline migrations are missing');
+    if (!/^(?=.*[a-z0-9])[a-z0-9-]{1,56}$/i.test(slug))
+      throw new BadRequestException('Invalid tenant slug');
     const features = this.withDefaultFeatures(requestedFeatures);
     this.assertKnownFeatures(features);
     const normalizedSlug = slug.toLowerCase();
@@ -112,7 +116,7 @@ export class TenantProvisioningService {
         `Tenant "${normalizedSlug}" already exists`,
       );
     }
-    const schemaName = toSafeSchemaName(normalizedSlug);
+    const schemaName = toSafeSchemaName(randomUUID());
 
     const tenant = await this.tenantsService.create({
       slug: normalizedSlug,
@@ -163,37 +167,65 @@ export class TenantProvisioningService {
   }
 
   async deleteTenant(tenantId: string): Promise<void> {
-    const tenant = await this.tenantsService.findById(tenantId);
-    if (!tenant) throw new NotFoundException('Tenant not found');
-
     const client = await this.pool.connect();
+    let discard = false;
+    let slug: string;
     try {
-      await client.query(
-        `DROP SCHEMA IF EXISTS "${tenant.schemaName}" CASCADE`,
+      await client.query('BEGIN');
+      const {
+        rows: [tenant],
+      } = await client.query<{ slug: string; schema_name: string }>(
+        'SELECT slug,schema_name FROM public.tenants WHERE id=$1 FOR UPDATE',
+        [tenantId],
       );
-      await client.query('DELETE FROM refresh_tokens WHERE tenant_id = $1', [
-        tenant.id,
+      if (!tenant) throw new NotFoundException('Tenant not found');
+      slug = tenant.slug;
+      assertSafeSchemaName(tenant.schema_name);
+      if (!tenant.schema_name.startsWith('tenant_'))
+        throw new Error('Invalid tenant schema');
+      await client.query(
+        "UPDATE public.tenants SET status='suspended' WHERE id=$1",
+        [tenantId],
+      );
+      await client.query(
+        'DELETE FROM public.refresh_tokens WHERE tenant_id=$1',
+        [tenantId],
+      );
+      await client.query('DELETE FROM public.invites WHERE tenant_id=$1', [
+        tenantId,
       ]);
-      await client.query('DELETE FROM invites WHERE tenant_id = $1', [
-        tenant.id,
-      ]);
-      // The audit trail is append-only; removing a whole tenant is the one allowed purge.
-      await client.query("SELECT set_config('app.audit_purge', 'on', false)");
-      await client.query('DELETE FROM audit_logs WHERE tenant_id = $1', [
-        tenant.id,
-      ]);
-      await client.query("SELECT set_config('app.audit_purge', 'off', false)");
-      await client.query('DELETE FROM feature_flags WHERE tenant_id = $1', [
-        tenant.id,
+      await client.query("SET LOCAL app.audit_purge = 'on'");
+      await client.query('DELETE FROM public.audit_logs WHERE tenant_id=$1', [
+        tenantId,
       ]);
       await client.query(
-        'DELETE FROM tenant_memberships WHERE tenant_id = $1',
-        [tenant.id],
+        'DELETE FROM public.feature_flags WHERE tenant_id=$1',
+        [tenantId],
       );
-      await client.query('DELETE FROM tenants WHERE id = $1', [tenant.id]);
+      await client.query(
+        'DELETE FROM public.tenant_memberships WHERE tenant_id=$1',
+        [tenantId],
+      );
+      await client.query(
+        `DROP SCHEMA IF EXISTS "${tenant.schema_name}" CASCADE`,
+      );
+      await client.query('DELETE FROM public.tenants WHERE id=$1', [tenantId]);
+      await client.query(
+        'INSERT INTO public.tenant_deletion_receipts (tenant_id) VALUES ($1)',
+        [tenantId],
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        discard = true;
+      }
+      throw error;
     } finally {
-      client.release();
+      client.release(discard);
     }
+    await this.tenantsService.invalidateTenant(tenantId, slug);
   }
 }
 

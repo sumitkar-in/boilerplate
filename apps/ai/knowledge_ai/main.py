@@ -4,18 +4,13 @@ import os
 from typing import Any, AsyncIterator
 
 import httpx
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from .graph import KnowledgeGraph
 from .mcp import ReadOnlyMcp
-from .models import (
-    ChatRequest,
-    IngestRequest,
-    RemoveSkillRequest,
-    RemoveSourceRequest,
-    SkillRequest,
-)
+from .models import ChatRequest, TenantIdentity, TenantSnapshot
+from .security import model_url, signing_key, verify_request
 from .storage import TenantStore
 
 logging.basicConfig(
@@ -24,41 +19,21 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-store = TenantStore()
-graph = KnowledgeGraph(store)
-mcp = ReadOnlyMcp(store)
+async def authenticate(request: Request):
+    if request.url.path != "/health" and not verify_request(
+        request.method, request.url.path, request.headers, await request.body()
+    ):
+        raise HTTPException(status_code=401, detail="Service authentication required")
 
-app = FastAPI(title="Boilerplate Knowledge AI", version="0.1.0")
+
+model_url()
+signing_key()
+app = FastAPI(title="Boilerplate Knowledge AI", version="0.2.0",
+              dependencies=[Depends(authenticate)], docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get("/health")
 def health() -> dict[str, bool]:
-    return {"ok": True}
-
-
-@app.post("/v1/sources")
-def upsert_source(payload: IngestRequest) -> dict[str, Any]:
-    source = store.upsert_source(payload.tenant, payload.source)
-    return {"source": source.model_dump()}
-
-
-@app.post("/v1/sources/remove")
-def remove_source(payload: RemoveSourceRequest) -> dict[str, bool]:
-    store.remove_source(payload.tenant, payload.id)
-    logger.info("remove_source: tenant=%s id=%s", payload.tenant.slug, payload.id)
-    return {"ok": True}
-
-
-@app.post("/v1/skills")
-def upsert_skill(payload: SkillRequest) -> dict[str, Any]:
-    skill = store.upsert_skill(payload.tenant, payload.skill)
-    return {"skill": skill.model_dump()}
-
-
-@app.post("/v1/skills/remove")
-def remove_skill(payload: RemoveSkillRequest) -> dict[str, bool]:
-    store.remove_skill(payload.tenant, payload.id)
-    logger.info("remove_skill: tenant=%s id=%s", payload.tenant.slug, payload.id)
     return {"ok": True}
 
 
@@ -68,9 +43,9 @@ async def list_models() -> dict[str, list[str]]:
     dropdown instead of a free-text model name field. Returns an empty
     list (not an error) when Ollama is unreachable — the chat model field
     just falls back to free text in that case."""
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://192.168.0.178:11434")
+    base_url = model_url()
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
             response = await client.get(f"{base_url}/api/tags")
             response.raise_for_status()
             payload = response.json()
@@ -84,11 +59,13 @@ async def list_models() -> dict[str, list[str]]:
 
 @app.post("/v1/chat")
 def chat(payload: ChatRequest) -> dict[str, Any]:
+    graph = KnowledgeGraph(TenantStore(payload.tenant, payload.snapshot))
     return graph.chat(payload.tenant, payload.message, payload.history, payload.model).model_dump()
 
 
 @app.post("/v1/chat/stream")
 async def chat_stream(payload: ChatRequest) -> StreamingResponse:
+    graph = KnowledgeGraph(TenantStore(payload.tenant, payload.snapshot))
     async def event_source() -> AsyncIterator[str]:
         async for chunk in graph.chat_stream(payload.tenant, payload.message, payload.history, payload.model):
             yield f"data: {json.dumps(chunk.model_dump())}\n\n"
@@ -103,4 +80,9 @@ async def chat_stream(payload: ChatRequest) -> StreamingResponse:
 
 @app.post("/mcp")
 def mcp_endpoint(payload: dict[str, Any]) -> dict[str, Any]:
-    return mcp.handle(payload)
+    try:
+        tenant = TenantIdentity.model_validate(payload.get("tenant"))
+        snapshot = TenantSnapshot.model_validate(payload.get("snapshot"))
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Tenant and snapshot required") from None
+    return ReadOnlyMcp(TenantStore(tenant, snapshot)).handle(payload)

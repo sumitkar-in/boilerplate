@@ -30,6 +30,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         email: me.email,
         fullName: me.fullName,
         twoFactorEnabled: me.twoFactorEnabled,
+        twoFactorSetupRequired: me.twoFactorSetupRequired,
+        factorReplacedAt: me.factorReplacedAt,
         isSuperAdmin: me.isSuperAdmin,
       });
       setTenantId(me.tenantId || null);
@@ -74,6 +76,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
             email: me.email,
             fullName: me.fullName,
             twoFactorEnabled: me.twoFactorEnabled,
+            twoFactorSetupRequired: me.twoFactorSetupRequired,
+        factorReplacedAt: me.factorReplacedAt,
             isSuperAdmin: me.isSuperAdmin,
           });
           setTenantId(me.tenantId || null);
@@ -107,7 +111,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       if (result.twoFactorRequired) {
         return { twoFactorRequired: true, partialToken: result.partialToken };
       }
-      api.setSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, tenantSlug: slug });
+      api.setSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        tenantSlug: slug,
+      });
       await hydrate();
       return { twoFactorRequired: false };
     },
@@ -131,7 +139,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     async (partialToken: string, code: string) => {
       const result = await api.apiVerifyTwoFactorLogin(partialToken, code);
       const slug = api.getTenantSlug() ?? '';
-      api.setSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, tenantSlug: slug || null });
+      api.setSession({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        tenantSlug: slug || null,
+      });
       await hydrate();
     },
     [hydrate],

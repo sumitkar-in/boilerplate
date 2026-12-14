@@ -8,7 +8,7 @@ import { TenantContext } from '../tenants/tenant-context';
 // there), but this is the last line of defense before string-interpolating
 // one into `SET search_path` — reject anything unexpected rather than trust
 // the caller.
-const SAFE_SCHEMA_NAME = /^[a-z0-9_]+$/;
+const SAFE_SCHEMA_NAME = /^tenant_[a-z0-9_]{1,56}$/;
 
 /**
  * Reusable tenant-scoped data access helper. Feature-module services
