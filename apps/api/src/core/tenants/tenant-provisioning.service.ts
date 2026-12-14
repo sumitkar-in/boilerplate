@@ -90,11 +90,22 @@ export class TenantProvisioningService {
     return [...new Set([...requested, ...defaults])];
   }
 
+  /** A feature key with no module behind it would be flagged on with no tables, so it is refused up front. */
+  private assertKnownFeatures(featureKeys: string[]): void {
+    const known = new Set(this.listAvailableModules().map((m) => m.key));
+    const unknown = featureKeys.filter((k) => !known.has(k));
+    if (unknown.length)
+      throw new BadRequestException(
+        `Unknown feature: ${unknown.map((k) => `"${k}"`).join(', ')}`,
+      );
+  }
+
   async provisionTenant(
     slug: string,
     requestedFeatures: string[],
   ): Promise<TenantRecord> {
     const features = this.withDefaultFeatures(requestedFeatures);
+    this.assertKnownFeatures(features);
     const normalizedSlug = slug.toLowerCase();
     if (await this.tenantsService.findBySlug(normalizedSlug)) {
       throw new BadRequestException(
@@ -137,6 +148,7 @@ export class TenantProvisioningService {
   ): Promise<void> {
     const tenant = await this.tenantsService.findById(tenantId);
     if (!tenant) return;
+    this.assertKnownFeatures([featureKey]);
     const client = await this.pool.connect();
     try {
       assertSafeFeatureKey(featureKey);

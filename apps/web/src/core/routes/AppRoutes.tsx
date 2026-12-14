@@ -1,6 +1,7 @@
 import { Navigate, useRoutes, type RouteObject } from "react-router-dom";
 import { useTenant } from "@boilerplate/ui-common";
 import { AppShell } from "../layout/AppShell";
+import { ServiceUnavailable } from "../components/ServiceUnavailable";
 import { AcceptInvitePage } from "../pages/AcceptInvitePage";
 import { AdminTenantPage } from "../pages/AdminTenantPage";
 import { AdminTenantsPage } from "../pages/AdminTenantsPage";
@@ -40,7 +41,9 @@ export function AppRoutes() {
 
   const routeTree: RouteObject[] = showSpinner
     ? [{ path: "*", element: <FullPageSpinner /> }]
-    : [
+    : status === "unavailable"
+      ? [{ path: "*", element: <ServiceUnavailable /> }]
+      : [
         { path: "/login", element: <LoginPage /> },
         {
           path: "/super-admin/login",
