@@ -13,7 +13,8 @@ export type CurrentUser = {
   isSuperAdmin: boolean;
 };
 
-export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+/** 'unavailable': the server could not be reached or failed, so the saved session was kept and is worth retrying. */
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'unavailable';
 
 export type LoginOutcome = { twoFactorRequired: true; partialToken: string } | { twoFactorRequired: false };
 

@@ -8,6 +8,7 @@ import {
   type TenantContextValue,
   type TenantRole,
 } from '@boilerplate/ui-common';
+import { isAuthRejection } from '@boilerplate/ui-common';
 import * as api from './api-client';
 
 export function TenantProvider({ children }: { children: ReactNode }) {
@@ -39,7 +40,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       setImpersonatedByEmail(me.impersonatedByEmail ?? null);
       setEnabledFeatureKeys(new Set(me.enabledFeatureKeys));
       setStatus('authenticated');
-    } catch {
+    } catch (err) {
+      if (!isAuthRejection(err)) {
+        setStatus('unavailable');
+        return;
+      }
       api.clearSession();
       setUser(null);
       setTenantId(null);
@@ -80,8 +85,12 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           setEnabledFeatureKeys(new Set(me.enabledFeatureKeys));
           setStatus('authenticated');
         },
-        () => {
+        (err) => {
           if (cancelled) return;
+          if (!isAuthRejection(err)) {
+            setStatus('unavailable');
+            return;
+          }
           api.clearSession();
           setStatus('unauthenticated');
         },

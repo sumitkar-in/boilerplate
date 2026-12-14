@@ -28,6 +28,14 @@ export type FetchOptions = {
   skipAuth?: boolean;
 };
 
+/** Statuses that mean the server refused the refresh token itself. */
+const REFRESH_REJECTED: ReadonlySet<number> = new Set([400, 401, 403]);
+
+/** True when an error means the credentials are no longer valid, as opposed to the server being unreachable or failing. */
+export function isAuthRejection(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 401 || err.status === 403);
+}
+
 export class ApiError extends Error {
   status: number;
 
@@ -93,7 +101,9 @@ export function createHttpClient(options: {
           body: { refreshToken },
         });
         if (!res.ok) {
-          tokenStore.clearSession();
+          // Only a refusal of the refresh token ends the session. A server error or rate limit says nothing about
+          // the token, so it stays and the caller can try again.
+          if (REFRESH_REJECTED.has(res.status)) tokenStore.clearSession();
           return false;
         }
         const data = (await res.json()) as {
@@ -107,7 +117,7 @@ export function createHttpClient(options: {
         });
         return true;
       } catch {
-        tokenStore.clearSession();
+        // Network failure: the session may still be good.
         return false;
       }
     })();

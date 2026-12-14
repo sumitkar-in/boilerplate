@@ -22,33 +22,10 @@ const { toSafeSchemaName, applyPendingMigrations } = require('./lib/migration-ru
 
 const TENANT_MIGRATIONS_DIR = path.join(REPO_ROOT, 'drizzle/tenant');
 const MODULES_DIR = path.join(REPO_ROOT, 'apps/api/src/modules');
-const DEFAULT_ROLES = [
-  ['owner', 'Owner', 'Full tenant administration access', ['*']],
-  ['admin', 'Admin', 'Manage tenant settings, users, and module data', [
-    'tenant:settings:read',
-    'tenant:settings:update',
-    'tenant:members:read',
-    'tenant:members:create',
-    'tenant:members:update',
-    'tenant:members:delete',
-    'tenant:roles:read',
-    'tenant:roles:create',
-    'tenant:roles:update',
-    'tenant:roles:delete',
-    'modules:*',
-  ]],
-  ['member', 'Member', 'Create and manage module data', [
-    'tenant:settings:read',
-    'modules:read',
-    'modules:create',
-    'modules:update',
-    'modules:delete',
-  ]],
-  ['viewer', 'Viewer', 'Read-only access to tenant module data', [
-    'tenant:settings:read',
-    'modules:read',
-  ]],
-];
+// The same default roles the HTTP provisioning path seeds, read from the built contracts package so the two can
+// never drift. Run `pnpm --filter @boilerplate/contracts build` first if the package has not been built.
+const { DEFAULT_TENANT_ROLES } = require(path.join(REPO_ROOT, 'packages/contracts/dist'));
+const DEFAULT_ROLES = DEFAULT_TENANT_ROLES.map((r) => [r.key, r.name, r.description, [...r.permissions]]);
 
 function generateTempPassword() {
   return crypto.randomBytes(12).toString('base64url');

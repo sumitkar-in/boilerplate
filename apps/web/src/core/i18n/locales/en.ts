@@ -1,5 +1,11 @@
 export const en = {
   translation: {
+    session: {
+      unavailableTitle: "Cannot reach the server",
+      unavailableBody:
+        "You are still signed in. Check your connection and try again.",
+      retry: "Try again",
+    },
     login: {
       title: "Sign in",
       superAdminTitle: "Super admin",
@@ -2239,7 +2245,7 @@ export const en = {
       securityTitle: "Tenant security policy",
       securityRequireTwoFactorLabel:
         "Require two-factor authentication for members",
-      securitySessionTimeoutLabel: "Session timeout minutes",
+      securitySessionTimeoutLabel: "Idle timeout minutes (web only, 0 turns it off)",
       securityAllowedDomainsLabel: "Allowed email domains",
       securityAllowedDomainsPlaceholder: "example.com, company.com",
       securityOpenSettingsLink: "Open personal security settings",
