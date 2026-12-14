@@ -6,3 +6,5 @@ export { accountingMeta } from './accounting.meta';
 export { PostingService } from './posting.service';
 export { InvoicesService } from './invoices.service';
 export { TaxService } from './tax.service';
+export { taxBreakupBlocks } from './prints/tax-breakup';
+export type { TaxBreakupLine } from './prints/tax-breakup';

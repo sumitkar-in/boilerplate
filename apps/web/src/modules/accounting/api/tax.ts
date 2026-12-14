@@ -131,3 +131,29 @@ export const putPartyTaxProfile = (
   });
 export const installTaxPreset = () =>
   apiFetch<PresetResult>("/accounting/tax/presets/install", { method: "POST" });
+
+export type TaxPreviewBody = {
+  taxCodeId: string;
+  date: string;
+  partyId?: string;
+  customerJurisdiction?: string;
+  currency?: string;
+  priceInclusive?: boolean;
+  branchId?: string;
+  lines: Array<{ amountMinor: string }>;
+};
+export type TaxPreview = {
+  supply: "within" | "between";
+  rates: Array<{ component: string; label: string }>;
+  lines: Array<{
+    baseMinor: string;
+    taxMinor: string;
+    components: Array<{
+      component: string;
+      rateBp: number;
+      amountMinor: string;
+    }>;
+  }>;
+};
+export const previewTax = (body: TaxPreviewBody) =>
+  apiFetch<TaxPreview>("/accounting/tax/preview", { method: "POST", body });

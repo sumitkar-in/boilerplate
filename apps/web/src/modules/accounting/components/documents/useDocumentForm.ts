@@ -72,8 +72,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     ),
     ...(hasTax && { priceInclusive }),
     ...(hasTax &&
-      kind === "expense" &&
-      paidMode === "now" &&
+      (kind === "sales" || (kind === "expense" && paidMode === "now")) &&
       counterpartyJurisdiction.trim() && {
         counterpartyJurisdiction: counterpartyJurisdiction.trim(),
       }),

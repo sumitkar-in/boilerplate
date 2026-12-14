@@ -537,18 +537,21 @@ export class TaxService implements OnModuleInit {
           'Set the company jurisdiction in the tax settings first',
         );
       }
+      // Place of supply: an explicit jurisdiction on the document wins, then the party's tax profile. A sale to a
+      // party with no profile is an unregistered (B2C) sale taken to be local, like a walk-in at the counter.
       let counterparty = a.counterpartyJurisdiction;
-      if (a.partyId) {
+      if (a.partyId && !counterparty) {
         const [profile] = await db
           .select()
           .from(acPartyTaxProfile)
           .where(eq(acPartyTaxProfile.partyId, a.partyId));
-        if (!profile) {
+        if (profile) counterparty = profile.jurisdictionCode;
+        else if (a.docKind === 'sales') counterparty = own;
+        else {
           throw new BadRequestException(
             'The party has no tax profile: set its jurisdiction first',
           );
         }
-        counterparty = profile.jurisdictionCode;
       }
       if (!counterparty && a.counterpartyIsLocal) counterparty = own;
       if (!counterparty) {
@@ -556,7 +559,7 @@ export class TaxService implements OnModuleInit {
           'Give a party with a tax profile or a counterpartyJurisdiction',
         );
       }
-      if (!a.partyId && !a.counterpartyIsLocal)
+      if (a.counterpartyJurisdiction || (!a.partyId && !a.counterpartyIsLocal))
         await this.assertRegion(db, counterparty);
       const supply = sameJurisdiction(own, counterparty) ? 'within' : 'between';
 
@@ -819,17 +822,13 @@ export class TaxService implements OnModuleInit {
         );
       }
       let customer = dto.customerJurisdiction;
-      if (dto.partyId) {
+      if (dto.partyId && !customer) {
         const [profile] = await db
           .select()
           .from(acPartyTaxProfile)
           .where(eq(acPartyTaxProfile.partyId, dto.partyId));
-        if (!profile) {
-          throw new BadRequestException(
-            'The party has no tax profile: set its jurisdiction first',
-          );
-        }
-        customer = profile.jurisdictionCode;
+        // No profile: an unregistered (B2C) customer, taken to be local.
+        customer = profile?.jurisdictionCode ?? supplier;
       }
       if (!customer) {
         throw new BadRequestException(

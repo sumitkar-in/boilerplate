@@ -58,6 +58,7 @@ export type BillDetail = Bill & {
     amountMinor: string;
   }>;
   payments: Array<{ modeId: string; name: string; amountMinor: string }>;
+  taxLines: BillTaxLine[];
 };
 
 export const previewBill = (body: BillPreviewBody) =>
@@ -100,6 +101,7 @@ export type PurchaseDetail = Purchase & {
     unitCostMinor: string;
     amountMinor: string;
   }>;
+  taxLines: BillTaxLine[];
 };
 export type PurchaseBody = {
   partyId: string;

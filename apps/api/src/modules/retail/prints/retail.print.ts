@@ -1,4 +1,5 @@
 import type { PdfDocument } from '../../../core/pdf';
+import { taxBreakupBlocks, type TaxBreakupLine } from '../../accounting';
 
 const label = (s: string) =>
   s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -18,6 +19,7 @@ export interface BillPrint {
     amountMinor: string;
   }>;
   payments: Array<{ name: string; amountMinor: string }>;
+  taxLines?: TaxBreakupLine[];
 }
 
 /** The counter receipt: narrow paper, items, tax and how it was paid. */
@@ -45,6 +47,7 @@ export function billPdf(b: BillPrint, locale: string): PdfDocument {
           amount: m(l.amountMinor),
         })),
       },
+      ...taxBreakupBlocks(b.taxLines ?? [], b.currency),
       {
         type: 'totals',
         rows: [
@@ -77,6 +80,7 @@ export interface PurchasePrint {
     unitCostMinor: string;
     amountMinor: string;
   }>;
+  taxLines?: TaxBreakupLine[];
 }
 
 export function purchasePdf(p: PurchasePrint, locale: string): PdfDocument {
@@ -113,6 +117,7 @@ export function purchasePdf(p: PurchasePrint, locale: string): PdfDocument {
           amount: m(l.amountMinor),
         })),
       },
+      ...taxBreakupBlocks(p.taxLines ?? [], p.currency),
       {
         type: 'totals',
         rows: [

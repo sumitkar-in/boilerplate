@@ -13,7 +13,11 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency, type RoundingMode } from '../../core/money';
 import { NumberingService } from '../../core/numbering';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { AccountingSettingsService, InvoicesService } from '../accounting';
+import {
+  AccountingSettingsService,
+  InvoicesService,
+  TaxService,
+} from '../accounting';
 import { InventoryPort, StockService } from '../inventory';
 import type { CreatePurchaseDto } from './dto/retail.dto';
 import { lineAmount, RetailRuleError } from './domain/retail';
@@ -57,6 +61,7 @@ export class PurchasesService {
     private readonly stock: StockService,
     private readonly inventoryPort: InventoryPort,
     private readonly numbering: NumberingService,
+    private readonly taxes: TaxService,
   ) {}
 
   async create(tenant: TenantContext, dto: CreatePurchaseDto) {
@@ -193,7 +198,15 @@ export class PurchasesService {
     });
   }
 
-  get(tenant: TenantContext, id: string) {
+  async get(tenant: TenantContext, id: string) {
+    const purchase = await this.getPurchase(tenant, id);
+    return {
+      ...purchase,
+      taxLines: await this.taxes.linesOf(tenant, purchase.voucherId),
+    };
+  }
+
+  private getPurchase(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [p] = await db
         .select()

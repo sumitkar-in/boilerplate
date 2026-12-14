@@ -1,30 +1,32 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Checkbox,
-  Input,
-  SearchableSelect,
-  Select,
-  useAsyncData,
-} from "@boilerplate/ui-common";
+import { Checkbox, Select, useAsyncData } from "@boilerplate/ui-common";
 import { listTaxCodes } from "../../api/tax";
 import type { DocKind } from "../../api/documents";
-import { useCompanyRegions } from "../tax/useRegions";
+import { PlaceOfSupply } from "./PlaceOfSupply";
+import { TaxPreview } from "./TaxPreview";
+import { useTaxPreview } from "./useTaxPreview";
 import type { useDocumentForm } from "./useDocumentForm";
 
-type Props = { kind: DocKind; form: ReturnType<typeof useDocumentForm> };
+type Props = {
+  kind: DocKind;
+  form: ReturnType<typeof useDocumentForm>;
+  currency: string;
+};
 
 const NO_TAX = "";
 
 /** Tax code per item, whether prices include tax, and the supplier's jurisdiction for an expense paid now. */
-export function DocumentTaxFields({ kind, form: f }: Props) {
+export function DocumentTaxFields({ kind, form: f, currency }: Props) {
   const { t } = useTranslation();
+  const preview = useTaxPreview(kind, f, currency);
   const load = useCallback(
     () => listTaxCodes({ limit: 500, offset: 0, sortBy: "code" }),
     [],
   );
   const { data } = useAsyncData(load, t("accounting.loadFailed"));
-  const regions = useCompanyRegions();
+  const showPlace =
+    kind === "sales" || (kind === "expense" && f.paidMode === "now");
   const codes = (data?.rows ?? []).filter((c) => c.isActive);
   if (codes.length === 0) return null;
   const options = [
@@ -51,6 +53,7 @@ export function DocumentTaxFields({ kind, form: f }: Props) {
           />
         ))}
       </div>
+      {f.hasTax && showPlace && <PlaceOfSupply kind={kind} form={f} />}
       {f.hasTax && (
         <div className="flex flex-wrap items-end gap-4">
           <Checkbox
@@ -58,27 +61,9 @@ export function DocumentTaxFields({ kind, form: f }: Props) {
             checked={f.priceInclusive}
             onChange={(e) => f.setPriceInclusive(e.target.checked)}
           />
-          {kind === "expense" &&
-            f.paidMode === "now" &&
-            (regions.options.length > 0 ? (
-              <SearchableSelect
-                label={t("accounting.documents.counterpartyJurisdiction")}
-                value={f.counterpartyJurisdiction}
-                options={regions.options}
-                placeholder={t("accounting.tax.selectState")}
-                searchPlaceholder={t("accounting.documents.search")}
-                onValueChange={f.setCounterpartyJurisdiction}
-              />
-            ) : (
-              <Input
-                label={t("accounting.documents.counterpartyJurisdiction")}
-                value={f.counterpartyJurisdiction}
-                maxLength={32}
-                onChange={(e) => f.setCounterpartyJurisdiction(e.target.value)}
-              />
-            ))}
         </div>
       )}
+      {f.hasTax && <TaxPreview preview={preview} currency={currency} />}
     </div>
   );
 }
