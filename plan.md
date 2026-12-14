@@ -1,6 +1,6 @@
 # Plan: Accounting first, then People and Payroll
 
-Updated 2026-12-12 (after multi-branch, Branches screen and per-user branch access). This replaces the long status tracker. Steps follow the life of a transaction in the books: set up, record, post, settle, tax, bank, report, close the year.
+Updated 2026-12-14 (after the review and security fixes, per-tenant SMTP and the payroll reimbursements). This replaces the long status tracker. Steps follow the life of a transaction in the books: set up, record, post, settle, tax, bank, report, close the year.
 
 - **Specs:** `docs/modules/{ACCOUNTING,TAX,PAYROLL,MARKETING}.md`, `docs/architecture/MONEY.md`.
 - **Phases and PR rules:** `docs/DELIVERY-PLAN.md`. **Gate on every PR:** `pnpm lint && pnpm build && pnpm --filter api test`.
@@ -26,14 +26,36 @@ Updated 2026-12-12 (after multi-branch, Branches screen and per-user branch acce
 | 11 | Fixed assets and loans | Built: assets finance core (ADR 0100) and loans module, two-way (ADR 0104). Open items listed in step 11 |
 | 12 | People | Phase 1 done: profiles, identifiers, histories, multiple stints, CSV, screens (ADR 0105). Phase 2 (holidays, leave, shifts, punches) needs your approval |
 | 13 | Payroll, posting one journal into Accounting | Built: components, structures, India rule pack, runs, TDS, PT, payslip PDF, bank file, loan recovery, correction runs, web screens (ADR 0106, proposed). Open items listed in step 13 |
-| 14 | Review and security fixes (CODE_REVIEW.md, SECURITY_AUDIT.md) | Planned, section 3. Step 0 (tax commit) in progress |
+| 14 | Review and security fixes (CODE_REVIEW.md, SECURITY_AUDIT.md) | Done except M02 (web refresh cookie) and the future-date bug; outcome table in section 3 (ADR 0107 and per-tenant SMTP were added alongside) |
+| 15 | Notifications: email adapter port with per-tenant SMTP (ADR 0107) | Built: `EmailAdapter` with tenant SMTP and platform adapters, sealed password, host guard, settings API. No web settings screen yet |
 | - | Clean-up: remove hard-coded values (R-1 to R-14) | All done except R-12 and R-13 (about 390 `no-magic-numbers` warnings) |
 
 CRM (leads, deals, accounts) is finished and already creates customer parties in Accounting.
 
 ## 2. Next moves, in this order
 
-0. **Review and security fixes** (section 3): loans and payroll integrity, tenant lifecycle, MFA, AI service. These come before new features because several can record wrong amounts or leave a tenant half-deleted.
+### Pending (everything still open, 2026-12-14)
+
+Needs your input:
+- [ ] Future date is saved as today's date (line in section 3, step 0): tell me the screen and the date entered.
+- [ ] Mail provider for payslip email (the per-tenant SMTP adapter exists; payslip email is not built).
+- [ ] People phase 2 (holidays, leave, shifts, punches, regularisation, self-service profile), which also unlocks full and final settlement and leave and attendance input in payroll. Needs your approval of the module list and schema.
+- [ ] SMTP settings screen in the web app: choose a `skills/page-view-*` layout or custom.
+- [ ] Set `SMTP_SECRET_KEYS` on the server before any tenant saves an SMTP password.
+
+Blocked on something outside the repository:
+- [ ] PF ECR, ESI, PT and 24Q files (official layouts), named-bank payment files (each bank's spec), more PT states (adviser's slab tables; presets stay `verified: false`).
+
+Skipped on purpose, ready when you say go:
+- [ ] M02: web refresh token in an HttpOnly cookie with CSRF protection (touches web, API and nginx).
+- [ ] R-12 picker sizes and R-13 inline numbers (about 400 `no-magic-numbers` warnings).
+- [ ] Backlog: web main chunk 1,172 kB, behavioral checks for web, mobile and the AI service in CI.
+
+Not verifiable from here (needs a device, a registry or a live system): MinIO bucket setup script, mobile secure storage on a device, CodeQL and Trivy runs on GitHub, deployed network policy, key rotation, backup restore, a history secret scan.
+
+Open questions (section 7): Q1, Q3, Q4, Q5, Q6, Q7, Q8, Q10.
+
+0. ~~Review and security fixes~~ (section 3), done apart from the open items in "Pending" below. Original note: loans and payroll integrity, tenant lifecycle, MFA, AI service. These come before new features because several can record wrong amounts or leave a tenant half-deleted.
 
 Built so far: steps 1 to 10, 12 (phase 1) and 13, the loans module, assets finance, retail in simplified form, and the inventory lot work. Nothing below is built until you confirm its spec.
 
