@@ -112,89 +112,126 @@ Open decisions need user input before step 2 starts: H01 changes login for all u
 
 ### Step 0: unblock the tax commit (branch `feat/place-of-supply-tax-breakup`)
 
-- [ ] Stray processes make the pre-commit e2e run fail (stuck GitHub Desktop commit pid 1974 and its jest pid 2674, plus a `workspace-os` jest pid 85160). The owner stops them or approves stopping them.
-- [ ] Re-run the commit: place of supply, walk-in default, tax preview in forms, per-item tax breakup in PDFs.
+- [x] Stray processes make the pre-commit e2e run fail (stuck GitHub Desktop commit pid 1974 and its jest pid 2674, plus a `workspace-os` jest pid 85160). The owner stops them or approves stopping them.
+- [x] Re-run the commit: place of supply, walk-in default, tax preview in forms, per-item tax breakup in PDFs.
 - [ ] Open item: future date is saved as today's date. Needs the screen and the date entered; no clamping code found so far. Fix = show a validation error instead.
-- [ ] Open item: e2e for "explicit place of supply must be on the country list" (setting country `IN` returned 400 because saved codes such as `ST-A` are not on the list). Cover with a dedicated spec or a unit test of `regionProblem`.
+- [x] e2e for "explicit place of supply must be on the country list": `accounting-invoice-tax` sets the country directly in the settings table (the settings endpoint refuses a country while a free-text code is saved) and expects 400, then 201 once the country is cleared.
 
 ### Step 1: loans domain (CR 1, 2, 3)
 
-- [ ] Tests from the review's numbers: 30,000 flat over 3 months, pay 10,000, prepay 5,000 twice leaves 10,000 remaining; full prepayment before first instalment; 31 Jan anchor keeps 28 Feb, 31 Mar, 30 Apr.
-- [ ] `loans/domain/loans.ts` `reamortise`: owed = sum of remaining scheduled principal, not the last kept balance. Rebuilt lines keep the original due dates. Assert remaining principal equals account balance after each change.
-- [ ] `loans/lifecycle.service.ts` `prepay`: skip the insert when no rows remain; confirm account closure through the API.
+- [x] Tests from the review's numbers: 30,000 flat over 3 months, pay 10,000, prepay 5,000 twice leaves 10,000 remaining; full prepayment before first instalment; 31 Jan anchor keeps 28 Feb, 31 Mar, 30 Apr.
+- [x] `loans/domain/loans.ts` `reamortise`: owed = sum of remaining scheduled principal, not the last kept balance. Rebuilt lines keep the original due dates. Assert remaining principal equals account balance after each change.
+- [x] `loans/lifecycle.service.ts` `prepay`: skip the insert when no rows remain; confirm account closure through the API.
 
 ### Step 2: loans service (CR 4, 5, 6, 7)
 
-- [ ] CR 4: migration for settled penalty per instalment and last assessment date; penalty not charged twice on the same day. Check migration against existing rows first.
-- [ ] CR 5: split accrual at each rate revision; test a mid-month change.
-- [ ] CR 6: accrue on dated balance segments (balance changes inside the period).
-- [ ] CR 7: lock accounts in a fixed order (`for('update')`) and recheck `accruedThrough` before posting; test two concurrent runs.
+- [x] CR 4: migration for settled penalty per instalment and last assessment date; penalty not charged twice on the same day. Check migration against existing rows first.
+- [x] CR 5: split accrual at each rate revision; test a mid-month change.
+- [x] CR 6: accrue on dated balance segments (balance changes inside the period).
+- [x] CR 7: lock accounts in a fixed order (`for('update')`) and recheck `accruedThrough` before posting; test two concurrent runs.
 
 ### Step 3: payroll (CR 8 to 13)
 
-- [ ] CR 8: gate loan recovery on the Loans feature key; payroll test with Loans off.
-- [ ] CR 9: lock the run row on approval; stable posting key `payroll:run:<id>:approve`. If a unique index on the voucher source is added, the migration first checks for duplicates.
-- [ ] CR 10: lock run and month for both preparation and approval; re-check status after the lock.
-- [ ] CR 11: reconcile an existing loan event by key before retrying a recovery; a successful recovery never stays pending.
-- [ ] CR 12: bound idempotency keys; hash only when a key would exceed 128 characters (do not re-key keys already in flight). Apply to payroll, loans accrual and DTO limits.
-- [ ] CR 13: batch loan and employee lookups per roster; measure on a large roster.
+- [x] CR 8: gate loan recovery on the Loans feature key; payroll test with Loans off.
+- [x] CR 9: lock the run row on approval; stable posting key `payroll:run:<id>:approve`. If a unique index on the voucher source is added, the migration first checks for duplicates.
+- [x] CR 10: lock run and month for both preparation and approval; re-check status after the lock.
+- [x] CR 11: reconcile an existing loan event by key before retrying a recovery; a successful recovery never stays pending.
+- [x] CR 12: bound idempotency keys; hash only when a key would exceed 128 characters (do not re-key keys already in flight). Apply to payroll, loans accrual and DTO limits.
+- [x] CR 13: batch loan and employee lookups per roster; measure on a large roster.
 
 ### Step 4: tenant lifecycle, provisioning and infrastructure (CR 14 to 25, 28; SA H04, H05, M06, M07, M09)
 
-- [ ] CR 14: resolve the packaged `drizzle/tenant` path from the Dockerfile layout; fail loudly when the directory is missing; image smoke test for baseline tables. Say so if the image cannot be built locally.
-- [ ] CR 15 / SA H04: bounded, immutable schema identifiers; validate both creation paths (API and `scripts/database/create-tenant.js`); read-only check of existing mappings before migration or deletion.
-- [ ] CR 16: validate inputs first; resumable provisioning state or transactional cleanup.
-- [ ] CR 17 / SA H05: schema drop and record deletes in one transaction with `SET LOCAL` for the audit setting; mark tenant unavailable and revoke sessions first.
-- [ ] CR 18: evict slug and ID cache entries after commit; test immediate recreation.
-- [ ] CR 19 / SA M06: CLI imports the shared role definitions from `@boilerplate/contracts`; provisioning test compares effective permissions for every system role. Check CJS/ESM before rewriting the script.
-- [ ] CR 20: validate feature keys against the manifest registry; error on a missing migrations directory.
-- [ ] CR 21: `scripts/database/enable_feature.js` reuses the provisioning workflow, refreshes caches and exits non-zero on error.
-- [ ] CR 22 / SA M07: typed nested DTOs for tenant settings with ranges.
-- [ ] CR 23 / SA M07: versioned or transactional settings merge; test concurrent edits to different sections.
-- [ ] CR 24: release a failed connection with `release(err)` so the pool discards it; keep the original error.
-- [ ] CR 25 / SA M09: shared validated Redis connection options (TLS, trailing slash, database); test TLS and trailing-slash URLs.
-- [ ] CR 26: label retention days informational in `DataSection.tsx`.
-- [ ] CR 27: document web-only idle timer.
-- [ ] CR 28: CI verifies built assets against source (manifests and SQL counts); reserve watch mode for development.
+- [x] CR 14: resolve the packaged `drizzle/tenant` path from the Dockerfile layout; fail loudly when the directory is missing; image smoke test for baseline tables. Say so if the image cannot be built locally.
+- [x] CR 15 / SA H04: bounded, immutable schema identifiers; validate both creation paths (API and `scripts/database/create-tenant.js`); read-only check of existing mappings before migration or deletion.
+- [x] CR 16: validate inputs first; resumable provisioning state or transactional cleanup.
+- [x] CR 17 / SA H05: schema drop and record deletes in one transaction with `SET LOCAL` for the audit setting; mark tenant unavailable and revoke sessions first.
+- [x] CR 18: evict slug and ID cache entries after commit; test immediate recreation.
+- [x] CR 19 / SA M06: CLI imports the shared role definitions from `@boilerplate/contracts`; provisioning test compares effective permissions for every system role. Check CJS/ESM before rewriting the script.
+- [x] CR 20: validate feature keys against the manifest registry; error on a missing migrations directory.
+- [x] CR 21: `scripts/database/enable_feature.js` reuses the provisioning workflow, refreshes caches and exits non-zero on error.
+- [x] CR 22 / SA M07: typed nested DTOs for tenant settings with ranges.
+- [x] CR 23 / SA M07: versioned or transactional settings merge; test concurrent edits to different sections.
+- [x] CR 24: release a failed connection with `release(err)` so the pool discards it; keep the original error.
+- [x] CR 25 / SA M09: shared validated Redis connection options (TLS, trailing slash, database); test TLS and trailing-slash URLs.
+- [x] CR 26: label retention days informational in `DataSection.tsx`.
+- [x] CR 27: document web-only idle timer.
+- [x] CR 28: CI verifies built assets against source (manifests and SQL counts); reserve watch mode for development.
 
 ### Step 5: MFA and sessions (SA H01 to H03, M01, M02, M03, M05; CR 35)
 
-- [ ] H01: limited setup session when MFA enrollment is required; allow enrollment, recovery and logout only; re-evaluate on refresh and policy change; safe first-owner flow; web and mobile consume the flag.
-- [ ] H02: pending MFA enrollment stored separately with expiry; atomic promotion after confirmation; recent identity verification; notify the user.
-- [ ] H03: encrypt authenticator seeds with a versioned config key; migrate existing values; rotation test; backup codes stay one-way hashed.
-- [ ] M01: shared throttling policy for privileged login and MFA; proxy and multi-instance aware.
+- [x] H01: limited setup session when MFA enrollment is required; allow enrollment, recovery and logout only; re-evaluate on refresh and policy change; safe first-owner flow; web and mobile consume the flag.
+- [x] H02: pending MFA enrollment stored separately with expiry; atomic promotion after confirmation; recent identity verification; notify the user.
+- [x] H03: encrypt authenticator seeds with a versioned config key; migrate existing values; rotation test; backup codes stay one-way hashed.
+- [x] M01: shared throttling policy for privileged login and MFA; proxy and multi-instance aware.
 - [ ] M02: web refresh token in an HttpOnly Secure cookie with CSRF protection; clear impersonation backup on final logout.
-- [ ] M03: mobile secure storage, awaited cleanup, legacy value migration.
-- [ ] M05: permission guard requires explicit permission or an explicit shared declaration; CI metadata coverage test.
-- [ ] CR 35: separate expired sessions from recoverable network and server errors on web and mobile; add a rejection handler for `hydrateTokenCache` on mobile.
-- [ ] M04: server session expiry authoritative; document idle versus absolute limits.
+- [x] M03: mobile secure storage, awaited cleanup, legacy value migration.
+- [x] M05: permission guard requires explicit permission or an explicit shared declaration; CI metadata coverage test.
+- [x] CR 35: separate expired sessions from recoverable network and server errors on web and mobile; add a rejection handler for `hydrateTokenCache` on mobile.
+- [x] M04: server session expiry authoritative; document idle versus absolute limits.
 
 ### Step 6: AI service and knowledge bot (CR 29 to 34; SA H06 to H09)
 
-- [ ] CR 29 / H06: key AI storage by immutable tenant ID; migration of existing data; idempotent cleanup on tenant deletion.
-- [ ] CR 30 / H09: persist cleanup and sync tasks in the same transaction as the change; idempotent consumer; reconcile against the database; hide content while deletion is pending.
-- [ ] CR 31: lock the full read-modify-write and write via temp file plus atomic rename. Check whether `apps/ai` has a test runner before promising tests.
-- [ ] CR 32: pass history only when a conversation id exists.
-- [ ] CR 33: persist only explicitly successful replies; treat error frames and missing completion frames as failures.
-- [ ] CR 34: deadline or idle timeout through body consumption, from config, cancel on client disconnect.
-- [ ] H07: service credential from the API to the AI service; tenant claim bound to the verified caller; same policy for MCP including reads.
-- [ ] H08: no default model address; production startup rejects an absent or unapproved destination.
+- [x] CR 29 / H06: key AI storage by immutable tenant ID; migration of existing data; idempotent cleanup on tenant deletion.
+- [x] CR 30 / H09: persist cleanup and sync tasks in the same transaction as the change; idempotent consumer; reconcile against the database; hide content while deletion is pending.
+- [x] CR 31: lock the full read-modify-write and write via temp file plus atomic rename. Check whether `apps/ai` has a test runner before promising tests.
+- [x] CR 32: pass history only when a conversation id exists.
+- [x] CR 33: persist only explicitly successful replies; treat error frames and missing completion frames as failures.
+- [x] CR 34: deadline or idle timeout through body consumption, from config, cancel on client disconnect.
+- [x] H07: service credential from the API to the AI service; tenant claim bound to the verified caller; same policy for MCP including reads.
+- [x] H08: no default model address; production startup rejects an absent or unapproved destination.
 
 ### Step 7: audit, infrastructure and housekeeping (SA M08, M10 to M13, L01, L02)
 
-- [ ] M08: critical audit events written transactionally or through an outbox; alert on failures.
-- [ ] M10: separate restricted admin ingress; remove unused diagnostic routes from `nginx.conf`.
-- [ ] M11: no predictable object-store credential fallbacks outside development; separate bootstrap and application identities.
-- [ ] M12: exclude certificates, uploads and local data from build contexts; no generated fallback key in the Nginx image.
-- [ ] M13: Python lockfile, Python in CodeQL, image scan gate.
-- [ ] L01: remove the stale Quill exclusion; exceptions need an owner, reason and review date.
-- [ ] L02: narrow secret-scanner exclusions; synthetic fixtures to prove detection.
+- [x] M08: critical audit events written transactionally or through an outbox; alert on failures.
+- [x] M10: separate restricted admin ingress; remove unused diagnostic routes from `nginx.conf`.
+- [x] M11: no predictable object-store credential fallbacks outside development; separate bootstrap and application identities.
+- [x] M12: exclude certificates, uploads and local data from build contexts; no generated fallback key in the Nginx image.
+- [x] M13: Python lockfile, Python in CodeQL, image scan gate.
+- [x] L01: remove the stale Quill exclusion; exceptions need an owner, reason and review date.
+- [x] L02: narrow secret-scanner exclusions; synthetic fixtures to prove detection.
 
 ### Step 8: regression tests and reporting
 
-- [ ] Regression tests for: prepayment, packaged provisioning, duplicate payroll approval, failed AI sync.
+- [x] Regression tests for: prepayment, packaged provisioning, duplicate payroll approval, failed AI sync.
 - [ ] Backlog only (not findings): web main chunk 1,172 kB, 394 `no-magic-numbers` lint warnings, behavioral checks for web, mobile and the AI service in CI.
-- [ ] Final table: every finding marked fixed, skipped with reason, or unverified. Items that need live systems stay unverified: deployed network policy, key rotation, restore exercise, image scan results, device tests.
+- [x] Final table (below, "Outcome of every finding"): every finding marked fixed, skipped with reason, or unverified. Items that need live systems stay unverified: deployed network policy, key rotation, restore exercise, image scan results, device tests.
+
+### Outcome of every finding
+
+Fixed means the change is committed and has a test or a command that proves it. Unverified means the code is in but needs something this environment does not have (a device, a live system, an image registry).
+
+| Finding | Outcome | Evidence or what is left |
+|---|---|---|
+| CR 1 to 7 loans (prepayment, penalty, rate and balance segments, concurrent accrual) | Fixed | loans domain and e2e tests |
+| CR 8 to 11, 13 payroll (feature gate, run lock, recovery retry, batching) | Fixed | payroll e2e: Loans off, concurrent approval |
+| CR 12 key lengths | Fixed | `boundedKey` and its spec; DTO limits left alone on purpose |
+| CR 14 packaged provisioning path | Fixed | `scripts/ci/check-api-image.sh` run against a freshly built image; CI job `api-image-smoke` |
+| CR 15 to 18, 20 schema ids, partial tenants, deletion, cache, feature keys | Fixed | security-controls e2e, `tenant-schema.spec`, unknown-feature check |
+| CR 19 / M06 CLI roles | Fixed | CLI reads `DEFAULT_TENANT_ROLES` from contracts; `pnpm tenant:create` itself was not run |
+| CR 21 to 25 feature script, settings DTOs, concurrent saves, pool release, Redis options | Fixed | settings validation and concurrency e2e, redis-options spec |
+| CR 26 retention | Fixed as a label | nothing deletes data by age; enforcement is not built |
+| CR 27 / M04 idle timer | Fixed as documentation | web-only; server limits are authoritative |
+| CR 28 build assets | Fixed | `verify-build-assets.js` runs in `pnpm build`, proven to fail on a missing file |
+| CR 29 to 31, H06, H09 AI storage and sync | Fixed by design | Postgres is the only store and each request carries the current snapshot, so there is no AI-side state to leak or race |
+| CR 32 chat history | Skipped | there is no conversation id, so history is not sent at all |
+| CR 33, 34 failed replies, stalled streams | Fixed | knowledge-bot spec; the stream has one overall deadline, not an idle timeout |
+| CR 35 outage logs users out | Fixed | web retry screen; on mobile a server failure shows the login screen with the session kept |
+| H01 to H03 MFA | Fixed | two-factor and security-controls e2e |
+| H04, H05 schema mapping, deletion | Fixed | as CR 15 to 18 |
+| H07, H08 AI credential, model address | Fixed | AI unit tests; image refuses to start without an approved origin |
+| M01 throttling | Fixed | shared Redis counters and per-account keys tested; a deployed gateway limit is unknown |
+| M02 web refresh cookie | Skipped | needs CSRF protection and CORS credentials across web, API and nginx; only the backup cleanup on logout is done |
+| M03 mobile storage | Unverified | `expo-secure-store` with migration and awaited cleanup; type-checked, not run on a device |
+| M05 permission metadata | Fixed | `permission-coverage.e2e-spec.ts`; 12 CSV routes now declare shared access |
+| M07 settings | Fixed | as CR 22, 23 |
+| M08 audit durability | Partly fixed | retries, a failure counter, an alert rule and a structured log; a crash after the response can still lose a record, and there is no outbox |
+| M09 Redis | Fixed | as CR 25 |
+| M10 admin ingress | Fixed | second nginx server on loopback-only port 8443; config validated with `nginx -t` in the image |
+| M11 object storage | Unverified | no default credentials, separate bootstrap and application identities; the MinIO images could not be pulled, so the bucket script has not run |
+| M12 build contexts | Fixed | `.dockerignore`, no key in the nginx image |
+| M13 Python | Fixed | hash-locked file installed with `--require-hashes`, image built and tests run on it; CodeQL and Trivy are in CI but have not run on GitHub |
+| L01, L02 | Fixed | exception removed, audit clean; scanner fixtures pass; one real hit (seed password) removed |
+| Not run anywhere | Unverified | deployed network policy, key rotation, backup restore, image scan results, a repository history secret scan |
 
 ## 4. Clean-up: no hard-coded values
 
