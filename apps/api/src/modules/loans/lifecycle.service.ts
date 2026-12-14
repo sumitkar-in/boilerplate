@@ -131,6 +131,31 @@ export class LifecycleService {
     return result.voucher.id;
   }
 
+  /**
+   * Whether a repayment made with this client key was already recorded. A caller whose own follow-up write failed
+   * after the repayment committed uses it to finish instead of repaying again, which a closed account or a
+   * cleared instalment would refuse.
+   */
+  async repaymentRecorded(
+    tenant: TenantContext,
+    accountId: string,
+    idempotencyKey: string,
+  ) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: lnEvent.id })
+        .from(lnEvent)
+        .where(
+          and(
+            eq(lnEvent.accountId, accountId),
+            eq(lnEvent.idempotencyKey, boundedKey(`repay:${idempotencyKey}`)),
+          ),
+        )
+        .limit(1),
+    );
+    return rows.length > 0;
+  }
+
   private async record(
     tx: NodePgDatabase,
     tenant: TenantContext,

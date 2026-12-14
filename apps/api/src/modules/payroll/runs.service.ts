@@ -4,7 +4,8 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { PAYROLL_EVENTS } from '@boilerplate/contracts';
+import { LOANS_FEATURE_KEY, PAYROLL_EVENTS } from '@boilerplate/contracts';
+import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -118,6 +119,7 @@ export class RunsService {
     private readonly employees: EmployeesService,
     private readonly loans: AccountsService,
     private readonly lifecycle: LifecycleService,
+    private readonly flags: FeatureFlagsService,
   ) {}
 
   async list(tenant: TenantContext, query: ListQueryDto) {
@@ -224,23 +226,30 @@ export class RunsService {
     const roster = (await this.roster.forMonth(tenant, dto.month)).filter(
       (r) => !wanted || wanted.has(r.employeeId),
     );
-    // Loan instalments are read before the transaction: they live in another module's tables.
-    const dues = new Map<
-      string,
-      Awaited<ReturnType<AccountsService['dueForEmployee']>>
-    >();
-    if (kind === 'regular')
-      for (const r of roster)
-        dues.set(
-          r.employeeId,
-          await this.loans.dueForEmployee(tenant, r.employeeId, lastDay),
-        );
-    const names = new Map<string, string>();
-    for (const r of roster)
-      names.set(
-        r.employeeId,
-        (await this.employees.findOne(tenant, r.employeeId)).name,
-      );
+    // Loan instalments are read before the transaction: they live in another module's tables. Loans is optional, so
+    // a tenant without it never touches those tables.
+    const loansOn =
+      kind === 'regular' &&
+      (await this.flags.isEnabled(tenant.tenantId, LOANS_FEATURE_KEY));
+    const dues = loansOn
+      ? await this.loans.dueForEmployees(
+          tenant,
+          roster.map((r) => r.employeeId),
+          lastDay,
+        )
+      : new Map<
+          string,
+          Awaited<ReturnType<AccountsService['dueForEmployees']>> extends Map<
+            string,
+            infer V
+          >
+            ? V
+            : never
+        >();
+    const names = await this.employees.namesOf(
+      tenant,
+      roster.map((r) => r.employeeId),
+    );
     const unpaid = new Map(
       (dto.unpaid ?? []).map((u) => [u.employeeId, u.days]),
     );
@@ -251,7 +260,8 @@ export class RunsService {
         const [regular] = await db
           .select()
           .from(prRun)
-          .where(and(eq(prRun.month, dto.month), eq(prRun.kind, 'regular')));
+          .where(and(eq(prRun.month, dto.month), eq(prRun.kind, 'regular')))
+          .for('update');
         if (
           kind === 'supplementary' &&
           (!regular || regular.status === 'draft')
@@ -275,7 +285,8 @@ export class RunsService {
                     eq(prRun.kind, 'supplementary'),
                     eq(prRun.status, 'draft'),
                   ),
-                );
+                )
+                .for('update');
         if (existing) {
           const old = await db
             .select({ id: prPayslip.id })
@@ -666,7 +677,13 @@ export class RunsService {
   private async postRun(tenant: TenantContext, id: string, dto: RunActionDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const [run] = await tx.select().from(prRun).where(eq(prRun.id, id));
+        // Lock the run: a second approval, or a re-preparation that replaces the payslips, waits here and then
+        // sees the new status instead of posting a journal for a different payslip set.
+        const [run] = await tx
+          .select()
+          .from(prRun)
+          .where(eq(prRun.id, id))
+          .for('update');
         assertFound(run, 'Run');
         if (run.status !== 'draft')
           throw new ConflictException(`The run is already ${run.status}`);
@@ -714,7 +731,7 @@ export class RunsService {
           currency: run.currency,
           narration: `Payroll ${run.month}${run.kind === 'supplementary' ? ' (correction)' : ''}`,
           source: { type: 'payroll.run', id },
-          idempotencyKey: boundedKey(`payroll:run:${id}:${dto.idempotencyKey}`),
+          idempotencyKey: boundedKey(`payroll:run:${id}:approve`),
           actorId: tenant.userId,
           lines: posted,
         });
@@ -764,11 +781,20 @@ export class RunsService {
     let applied = 0;
     for (const r of open) {
       try {
-        await this.lifecycle.repay(tenant, r.loanAccountId, {
-          date: lastDayOf(run.month),
-          amountMinor: r.amountMinor.toString(),
-          idempotencyKey: `payroll:${runId}:${r.loanAccountId}`,
-        });
+        const key = `payroll:${runId}:${r.loanAccountId}`;
+        // The repayment may have committed on an earlier attempt whose "applied" mark then failed.
+        if (
+          !(await this.lifecycle.repaymentRecorded(
+            tenant,
+            r.loanAccountId,
+            key,
+          ))
+        )
+          await this.lifecycle.repay(tenant, r.loanAccountId, {
+            date: lastDayOf(run.month),
+            amountMinor: r.amountMinor.toString(),
+            idempotencyKey: key,
+          });
         await this.tenantDb.withTenantDb(tenant, (db) =>
           db
             .update(prLoanRecovery)

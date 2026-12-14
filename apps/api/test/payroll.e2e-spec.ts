@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -446,5 +447,30 @@ describe('Payroll (e2e)', () => {
       calc: 'formula',
       formula: 'process(1)',
     }).expect(400);
+  });
+  it('prepares a month without touching Loans when the feature is off', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'loans', false);
+    const june = (await post('/payroll/runs', { month: '2026-06' }).expect(201))
+      .body;
+    expect(june.loanRecoveries ?? []).toHaveLength(0);
+    const slip = june.payslips.find(
+      (p: { employeeId: string }) => p.employeeId === full,
+    );
+    expect(
+      slip.lines.some(
+        (l: { componentCode: string }) => l.componentCode === 'LOAN_RECOVERY',
+      ),
+    ).toBe(false);
+    // Two people approving the same draft at once post one journal, not two.
+    const before = await balance(netPay);
+    const res = await Promise.all(
+      ['x1', 'x2'].map((k) =>
+        post(`/payroll/runs/${june.id}/approve`, { idempotencyKey: k }),
+      ),
+    );
+    expect(res.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(before - (await balance(netPay))).toBe(BigInt(june.totalNetMinor));
   });
 });
