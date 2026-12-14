@@ -33,7 +33,7 @@
     "dompurify": "^3.5.1",
     "framer-motion": "^15.0.2",
     "i18next": "^27.2.11",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.3.1",
