@@ -251,55 +251,67 @@ export class TenantsService {
       settings?: TenantSettingsPayload;
     },
   ) {
-    const current = await this.getSettings(tenantId);
-    const mergedSettings = mergeTenantSettings({
-      ...current?.settings,
-      ...input.settings,
-      general: { ...current?.settings.general, ...input.settings?.general },
-      dashboard: {
-        ...current?.settings.dashboard,
-        ...input.settings?.dashboard,
-      },
-      navigation: {
-        ...current?.settings.navigation,
-        ...input.settings?.navigation,
-      },
-      notifications: {
-        ...current?.settings.notifications,
-        ...input.settings?.notifications,
-      },
-      security: { ...current?.settings.security, ...input.settings?.security },
-      integrations: {
-        ...current?.settings.integrations,
-        ...input.settings?.integrations,
-      },
-      data: { ...current?.settings.data, ...input.settings?.data },
-    });
-    const [tenant] = await this.db
-      .update(tenants)
-      .set({
-        companyName:
-          input.companyName !== undefined
-            ? input.companyName.trim() || null
-            : current?.companyName,
-        brandColor: input.brandColor ?? current?.brandColor ?? '#35abc0',
-        logoUrl:
-          input.logoUrl !== undefined
-            ? input.logoUrl.trim() || null
-            : current?.logoUrl,
-        settings: mergedSettings,
-        updatedAt: new Date(),
-      })
-      .where(eq(tenants.id, tenantId))
-      .returning({
-        tenantId: tenants.id,
-        tenantSlug: tenants.slug,
-        companyName: tenants.companyName,
-        brandColor: tenants.brandColor,
-        logoUrl: tenants.logoUrl,
-        settings: tenants.settings,
+    // Read, merge and write in one transaction on a locked row, from the database and not the cache: two saves at
+    // once queue here, and the second one merges onto the first one's result instead of overwriting it.
+    const { tenant, slug } = await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({
+          tenantSlug: tenants.slug,
+          companyName: tenants.companyName,
+          brandColor: tenants.brandColor,
+          logoUrl: tenants.logoUrl,
+          settings: tenants.settings,
+        })
+        .from(tenants)
+        .where(eq(tenants.id, tenantId))
+        .for('update');
+      const previous = current
+        ? mergeTenantSettings(current.settings as TenantSettingsPayload)
+        : undefined;
+      const mergedSettings = mergeTenantSettings({
+        ...previous,
+        ...input.settings,
+        general: { ...previous?.general, ...input.settings?.general },
+        dashboard: { ...previous?.dashboard, ...input.settings?.dashboard },
+        navigation: { ...previous?.navigation, ...input.settings?.navigation },
+        notifications: {
+          ...previous?.notifications,
+          ...input.settings?.notifications,
+        },
+        security: { ...previous?.security, ...input.settings?.security },
+        integrations: {
+          ...previous?.integrations,
+          ...input.settings?.integrations,
+        },
+        data: { ...previous?.data, ...input.settings?.data },
       });
-    await this.invalidateTenant(tenantId, current?.tenantSlug);
+      const [updated] = await tx
+        .update(tenants)
+        .set({
+          companyName:
+            input.companyName !== undefined
+              ? input.companyName.trim() || null
+              : current?.companyName,
+          brandColor: input.brandColor ?? current?.brandColor ?? '#35abc0',
+          logoUrl:
+            input.logoUrl !== undefined
+              ? input.logoUrl.trim() || null
+              : current?.logoUrl,
+          settings: mergedSettings,
+          updatedAt: new Date(),
+        })
+        .where(eq(tenants.id, tenantId))
+        .returning({
+          tenantId: tenants.id,
+          tenantSlug: tenants.slug,
+          companyName: tenants.companyName,
+          brandColor: tenants.brandColor,
+          logoUrl: tenants.logoUrl,
+          settings: tenants.settings,
+        });
+      return { tenant: updated, slug: current?.tenantSlug };
+    });
+    await this.invalidateTenant(tenantId, slug);
     return tenant
       ? {
           ...tenant,
