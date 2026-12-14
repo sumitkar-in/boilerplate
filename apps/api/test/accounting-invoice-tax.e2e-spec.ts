@@ -260,6 +260,27 @@ describe('Tax on invoices and expenses (e2e)', () => {
     expect(net(v.lines, i.id)).toBe(-18000n);
   });
 
+  it('refuses an explicit place of supply that is not on the chosen country list', async () => {
+    // The settings endpoint will not accept a country while a free-text code is saved, so set it directly.
+    await raw(sql`UPDATE ac_tax_settings SET country = 'IN'`);
+    try {
+      const res = await post(
+        '/accounting/invoices/sales',
+        sale({ counterpartyJurisdiction: 'ST-B' }),
+      ).expect(400);
+      expect(JSON.stringify(res.body)).toMatch(
+        /not a state or union territory/,
+      );
+      // The same request is fine once no country is chosen, so the check, not the data, is what refused it.
+    } finally {
+      await raw(sql`UPDATE ac_tax_settings SET country = NULL`);
+    }
+    await post(
+      '/accounting/invoices/sales',
+      sale({ counterpartyJurisdiction: 'ST-B' }),
+    ).expect(201);
+  });
+
   it('extracts tax from inclusive prices and keeps the invoice total as entered', async () => {
     const v = (
       await post(

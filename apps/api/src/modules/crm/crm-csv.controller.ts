@@ -2,6 +2,7 @@ import { Body, Get, Param, Post, Res } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { CrmCsvService } from './crm-csv.service';
@@ -9,6 +10,9 @@ import { ExportCrmCsvDto, ImportCrmCsvDto } from './dto/crm-csv.dto';
 
 // Declared before the resource controllers' ':id' routes can match: the path is crm/csv, not crm/<resource>/:id.
 // Permission is enforced per resource inside CrmCsvService (crm:<resource>:read|create).
+@SharedAccess(
+  'Each resource permission is checked inside the service when a job is enqueued or downloaded; a job is visible only inside its own tenant.',
+)
 @TenantModuleController('crm', 'crm/csv')
 export class CrmCsvController {
   constructor(private readonly csv: CrmCsvService) {}

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { EnrollmentRoute, FactorManagement } from './guards/jwt-auth.guard';
 import { IsOptional, IsString } from 'class-validator';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { AuthThrottlerGuard } from './throttle/auth-throttler.guard';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -56,7 +56,7 @@ export class AuthController {
   ) {}
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(AuthThrottlerGuard)
   @Post('login')
   @ApiOkResponse({
     description:
@@ -75,6 +75,7 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(AuthThrottlerGuard)
   @Post('super-admin/login')
   @ApiOkResponse({
     description:
@@ -85,6 +86,7 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(AuthThrottlerGuard)
   @Post('2fa/verify-login')
   @ApiOkResponse({
     description: 'Completes a two-factor login and returns tokens.',
@@ -97,6 +99,7 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(AuthThrottlerGuard)
   @Post('refresh')
   @ApiOkResponse({ description: 'Refreshes an access token.' })
   refresh(@Body() dto: RefreshDto) {
@@ -251,6 +254,7 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(AuthThrottlerGuard)
   @Post('invites/accept')
   @ApiOkResponse({
     description: 'Accepts an invitation and creates the invited user.',

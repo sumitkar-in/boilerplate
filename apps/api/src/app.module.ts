@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
+import type Redis from 'ioredis';
+import { REDIS_CLIENT } from './core/redis/redis.providers';
+import { RedisThrottlerStorage } from './core/auth/throttle/redis-throttler.storage';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { DevtoolsModule } from '@nestjs/devtools-integration';
@@ -111,13 +114,17 @@ const nestLensEnabled =
     PdfModule,
     RedisModule,
     ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService<EnvSchema, true>) => [
-        {
-          ttl: 60000,
-          limit: config.get('THROTTLE_LIMIT_OVERRIDE', { infer: true }) ?? 10,
-        },
-      ],
+      inject: [ConfigService, REDIS_CLIENT],
+      useFactory: (config: ConfigService<EnvSchema, true>, redis: Redis) => ({
+        throttlers: [
+          {
+            ttl: 60000,
+            limit: config.get('THROTTLE_LIMIT_OVERRIDE', { infer: true }) ?? 10,
+          },
+        ],
+        // Shared counters, so the limit holds across API instances and restarts.
+        storage: new RedisThrottlerStorage(redis),
+      }),
     }),
     StorageModule,
     AuditTrailModule,

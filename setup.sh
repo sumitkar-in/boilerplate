@@ -199,6 +199,15 @@ if ! grep -Eq '^AI_SIGNING_KEY=.+' "$ENV_FILE"; then
   set_env_var AI_SIGNING_KEY "$(openssl rand -hex 32)"
 fi
 
+# Object storage: the application identity and the MinIO bootstrap identity are different, and neither ships with a
+# guessable value.
+for var in S3_ACCESS_KEY S3_SECRET_KEY MINIO_ROOT_USER MINIO_ROOT_PASSWORD; do
+  if grep -Eq "^${var}=(change_me|minioadmin)?$" "$ENV_FILE"; then
+    set_env_var "$var" "$(openssl rand -hex 16)"
+    log_ok "Generated a random ${var}"
+  fi
+done
+
 # Same idea for the Grafana/pgAdmin admin passwords: fine as fixed dev
 # defaults, but generate real values instead of shipping guessable ones.
 if grep -q '^INFRA_ADMIN_PASSWORD=admin123$' "$ENV_FILE"; then

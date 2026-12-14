@@ -71,8 +71,9 @@
     "generate:k6-scenario": "node scripts/generators/generate-k6-scenario.js",
     "generate:grafana-dashboard": "node scripts/generators/generate-grafana-dashboard.js",
     "security:secrets": "node scripts/security/check-secrets.js",
-    "security:audit": "pnpm audit --audit-level=high && pnpm security:secrets",
-    "prepare": "husky && pnpm --filter @boilerplate/contracts build"
+    "security:audit": "pnpm audit --audit-level=high && pnpm security:secrets:test && pnpm security:secrets",
+    "prepare": "husky && pnpm --filter @boilerplate/contracts build",
+    "security:secrets:test": "node --test scripts/security/check-secrets.test.js"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

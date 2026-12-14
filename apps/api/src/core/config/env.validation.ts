@@ -217,6 +217,16 @@ export class EnvSchema {
   @Min(1)
   @IsOptional()
   THROTTLE_LIMIT_OVERRIDE?: number;
+
+  /**
+   * How many reverse proxies sit in front of the API (nginx = 1). Request addresses, and so login throttling,
+   * are only correct when this matches the deployment: 0 trusts no forwarded header.
+   */
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  TRUST_PROXY_HOPS?: number;
 }
 
 export function validateEnv(env: Record<string, unknown>): EnvSchema {

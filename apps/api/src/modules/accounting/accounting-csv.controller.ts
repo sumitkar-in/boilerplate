@@ -2,6 +2,7 @@ import { Body, Get, Param, Post, Res } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AccountingCsvService } from './accounting-csv.service';
@@ -12,6 +13,9 @@ import {
 
 // The path is accounting/csv, so it cannot be taken for accounting/<resource>/:id.
 // Permission is enforced per resource inside AccountingCsvService (accounting:<resource>:read|create).
+@SharedAccess(
+  'Each resource permission is checked inside the service when a job is enqueued or downloaded; a job is visible only inside its own tenant.',
+)
 @TenantModuleController('accounting', 'accounting/csv')
 export class AccountingCsvController {
   constructor(private readonly csv: AccountingCsvService) {}

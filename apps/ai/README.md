@@ -75,6 +75,18 @@ Legacy JSON data is never mounted or read. Reconcile existing PostgreSQL data an
 
 Run `python -m unittest discover -s tests` from this directory after installing the dependencies. The tests use synthetic data and a mocked model.
 
+## Update the lock
+
+`requirements.lock` pins every dependency, with hashes, for the Python version the image uses. The image installs it with
+`--require-hashes`. After changing `pyproject.toml`, regenerate it with the same Python version:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work python:3.14-slim sh -c \
+  "pip install -q pip-tools && pip-compile --quiet --generate-hashes --strip-extras --allow-unsafe -o requirements.lock pyproject.toml"
+```
+
+Review the diff, run `python -m unittest discover -s tests`, and rebuild the image.
+
 ## Logging
 
 The service logs to stdout at `INFO` level by default (chat/chat_stream start and completion, model resolution, `/v1/models` lookups). Set `LOG_LEVEL=DEBUG` (or `WARNING`/`ERROR`) in `.env` to change verbosity; view logs with `docker logs docker-ai-1 -f`. The Nest API side logs the same lifecycle events via its own `Logger` (`docker logs docker-api-1 -f`), which is usually the more useful place to look first since it also logs the local-fallback path and per-tenant timing.

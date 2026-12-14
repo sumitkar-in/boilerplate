@@ -2,15 +2,20 @@
  * Script to seed dummy BPQL data (Tables, Rows, Charts, Saved Queries)
  * via the local API.
  * 
- * Run with: npm run seed:bpql
+ * Run with: SEED_ADMIN_PASSWORD=<owner password> npm run seed:bpql
  */
 import { randomInt } from 'crypto';
 
 // Standard demo tenant auth credentials
 const API_URL = process.env.API_URL || 'https://localhost/api';
-const TENANT_SLUG = 'demo';
-const ADMIN_EMAIL = 'admin@demo.com';
-const ADMIN_PASSWORD = 'password123'; // Default seed password
+const TENANT_SLUG = process.env.SEED_TENANT_SLUG || 'demo';
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@demo.com';
+// The password is never kept in the script. Pass the demo tenant owner's password in the environment.
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) {
+  console.error('Set SEED_ADMIN_PASSWORD to the demo tenant owner password before running this script.');
+  process.exit(1);
+}
 
 async function makeRequest(
   method: string,

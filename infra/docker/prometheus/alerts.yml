@@ -1,0 +1,11 @@
+groups:
+  - name: audit
+    rules:
+      - alert: AuditRecordLost
+        # An audit record could not be stored after every retry. It is in the structured error log as `audit.write_failed`.
+        expr: increase(audit_log_write_failures_total[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Audit records are not being stored
+          description: "{{ $value }} audit record(s) failed to store in the last 10 minutes. Replay them from the audit.write_failed log lines."

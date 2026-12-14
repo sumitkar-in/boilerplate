@@ -51,6 +51,8 @@ export function clearSession(): void {
   localStorage.removeItem(SESSION_STORAGE_KEYS.accessToken);
   localStorage.removeItem(SESSION_STORAGE_KEYS.refreshToken);
   localStorage.removeItem(SESSION_STORAGE_KEYS.tenantSlug);
+  // A final logout (or a refused refresh) also drops a saved platform session, so no token outlives the session.
+  sessionStorage.removeItem(SESSION_STORAGE_KEYS.platformSessionBackup);
 }
 
 export function savePlatformSessionBackup(): void {
