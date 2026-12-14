@@ -14,9 +14,7 @@ export type LoginResponse =
       twoFactorRequired: false;
       accessToken: string;
       refreshToken: string;
-      // Set when the tenant requires 2FA and this user hasn't enabled it
-      // yet. Login still succeeds — the frontend must force the setup flow
-      // (/auth/2fa/setup) before letting the user past this point.
+      // Server restricts these sessions to factor enrollment, identity and logout.
       twoFactorSetupRequired?: boolean;
     };
 
@@ -26,6 +24,7 @@ export type SessionUser = {
   fullName: string | null;
   twoFactorEnabled: boolean;
   twoFactorSetupRequired: boolean;
+  factorReplacedAt?: string;
   tenantId: string;
   tenantSlug: string;
   role: TenantRole;

@@ -26,12 +26,16 @@ The knowledge bot needs a running [Ollama](https://ollama.com) instance to actua
    ```
    Verify it's available: `curl http://localhost:11434/api/tags`.
 
-3. **Point the AI service at Ollama.** In `.env`:
+3. **Approve the model destination.** Use a dedicated random 32-byte hex `AI_SIGNING_KEY` shared only by the API and Python service. Setup generates it for local development. Approve the exact HTTPS origin via `OLLAMA_ALLOWED_ORIGIN` and set `OLLAMA_BASE_URL` to the same origin. URLs with credentials, paths or query strings are rejected. For development on a single workstation only, the following configuration permits local HTTP.
+
    ```bash
-   OLLAMA_BASE_URL=http://host.docker.internal:11434  # Ollama on the host, AI service in Docker (default dev setup)
+   AI_ENV=development
+   OLLAMA_BASE_URL=http://host.docker.internal:11434
+   OLLAMA_ALLOWED_ORIGIN=http://host.docker.internal:11434
    OLLAMA_MODEL=qwen3:0.6b
    ```
-   If you instead run `apps/ai` outside Docker (see "Run locally" below) with Ollama also on the host, use `OLLAMA_BASE_URL=http://localhost:11434` instead. If Ollama runs on a different machine on your network, use that machine's LAN IP — just make sure it's actually reachable from wherever the AI service runs (a stale/unreachable IP here is the most common cause of the chat silently hanging before erroring out).
+
+   When both services run directly on the host, use `http://localhost:11434` for both origins. Export the configuration to the Python process when running outside Compose. The default environment requires HTTPS.
 
 4. **Rebuild/restart the `ai` container** after changing `.env` (env vars are baked in at container start, not live-reloaded):
    ```bash
@@ -56,16 +60,20 @@ cd apps/ai
 python -m venv .venv
 . .venv/bin/activate
 pip install -e .
-uvicorn knowledge_ai.main:app --host 0.0.0.0 --port 8000
+uvicorn knowledge_ai.main:app --host 127.0.0.1 --port 8000
 ```
 
 Set `AI_ENABLED=true` and `AI_SERVICE_URL=http://localhost:8000` for the Nest API.
 
-## Tenant storage
+## Service authentication and tenant data
 
-Each tenant is stored under `apps/ai/data/tenants/<tenant-key>/`. The service only reads and writes within that tenant directory. MCP tools are read-only and return abstracted source/skill/search data instead of raw database access.
+Only the health check is public. The API signs the audience `knowledge-v1`, HTTP method, path, Unix millisecond timestamp, nonce UUID and exact body bytes joined with line feeds, using HMAC-SHA256. The API sends the hex signature and freshness fields in `X-AI-Signature`, `X-AI-Time` and `X-AI-Nonce`. Keep clocks synchronized. Nonces are retained for the acceptance window in a single process. Use shared replay protection before scaling beyond one worker. The Compose service has a dedicated network. Use HTTPS for external API-to-AI transport.
 
-Sources and skills are mirrored here from Postgres when created via the API (`POST /v1/sources`, `POST /v1/skills`) and removed here too on delete (`POST /v1/sources/remove`, `POST /v1/skills/remove`) — this file store is the AI service's own retrieval index, separate from the tenant's Postgres tables, so both sides need to stay in sync on every create/delete.
+PostgreSQL is authoritative. Each chat request includes the verified tenant identity and its current snapshot of sources and enabled skills. No history or source metadata is included. Python holds that snapshot for the request only. The old source and skill mutation endpoints are retired. Read-only MCP now expects the signed tenant and snapshot at the top level, and verifies the tool tenant against the signed identity. Only trusted backend callers should receive the signing key.
+
+Legacy JSON data is never mounted or read. Reconcile existing PostgreSQL data and any old AI volume by tenant ID before retiring the volume under the applicable retention policy. Do not reimport files by slug. In-flight requests, previously saved messages and external model logs have separate lifetimes.
+
+Run `python -m unittest discover -s tests` from this directory after installing the dependencies. The tests use synthetic data and a mocked model.
 
 ## Logging
 

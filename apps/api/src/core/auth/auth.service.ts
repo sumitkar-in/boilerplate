@@ -14,12 +14,7 @@ export type LoginResult =
   | { twoFactorRequired: true; partialToken: string }
   | ({
       twoFactorRequired: false;
-      // Set when the tenant's security.requireTwoFactor setting is on and
-      // this user hasn't enabled 2FA yet. Login still succeeds (blocking it
-      // outright would strand the first owner, who needs a session to reach
-      // /auth/2fa/setup) — the frontend is expected to force the setup flow
-      // before letting the user past this point. See tenants.service.ts's
-      // DEFAULT_TENANT_SETTINGS.security.requireTwoFactor.
+      // JwtAuthGuard restricts enrollment sessions on every protected request.
       twoFactorSetupRequired?: boolean;
     } & AuthTokens);
 

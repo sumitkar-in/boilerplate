@@ -38,6 +38,7 @@ function createDbMock() {
   const db = {
     select: jest.fn(() => makeChain()),
     insert: jest.fn(() => makeChain()),
+    delete: jest.fn(() => makeChain()),
   };
   return { db, queueResult };
 }
@@ -54,6 +55,7 @@ function makeService(
   const ai = {
     enabled: aiEnabled,
     serviceUrl: 'http://ai-service.test',
+    signingKey: '01'.repeat(32),
   };
   const service = new KnowledgeBotService(tenantDb as never, ai);
   return { service, tenantDb };
@@ -72,7 +74,7 @@ describe('KnowledgeBotService', () => {
   });
 
   describe('createSource()', () => {
-    it('inserts the source and syncs to the AI service when enabled', async () => {
+    it('keeps the authoritative source in PostgreSQL even when AI is enabled', async () => {
       const dbMock = createDbMock();
       const row = { id: 's1', name: 'FAQ', kind: 'text', content: 'hello' };
       dbMock.queueResult([row]);
@@ -88,10 +90,7 @@ describe('KnowledgeBotService', () => {
       } as never);
 
       expect(result).toEqual(row);
-      expect(fetchMock).toHaveBeenCalledWith(
-        'http://ai-service.test/v1/sources',
-        expect.objectContaining({ method: 'POST' }),
-      );
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('skips the AI sync when AI is disabled', async () => {
@@ -110,10 +109,27 @@ describe('KnowledgeBotService', () => {
     });
   });
 
+  it.each([true, false])(
+    'deletion needs no remote synchronization (enabled=%s)',
+    async (enabled) => {
+      const mock = createDbMock();
+      mock.queueResult([{ id: 's1' }]);
+      mock.queueResult([{ id: 'k1' }]);
+      const { service } = makeService(mock, enabled);
+      const fetchMock = jest.spyOn(global, 'fetch');
+      await expect(service.removeSource(tenant, 's1')).resolves.toEqual({
+        ok: true,
+      });
+      await expect(service.removeSkill(tenant, 'k1')).resolves.toEqual({
+        ok: true,
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
   describe('chat()', () => {
     it('uses a local fallback when AI is disabled', async () => {
       const dbMock = createDbMock();
-      dbMock.queueResult([]); // history select
       dbMock.queueResult(undefined); // user message insert
       const assistantRow = {
         id: 'm2',
@@ -135,7 +151,6 @@ describe('KnowledgeBotService', () => {
 
     it('records the user message, calls the AI service, and stores the reply', async () => {
       const dbMock = createDbMock();
-      dbMock.queueResult([]); // history select
       dbMock.queueResult(undefined); // user message insert
       const assistantRow = {
         id: 'm2',
@@ -144,6 +159,8 @@ describe('KnowledgeBotService', () => {
         model: 'qwen3',
         citations: [],
       };
+      dbMock.queueResult([]); // sources
+      dbMock.queueResult([]); // skills
       dbMock.queueResult([assistantRow]); // assistant message insert .returning()
       const { service } = makeService(dbMock, true);
       jest.spyOn(global, 'fetch').mockResolvedValue(
@@ -160,11 +177,21 @@ describe('KnowledgeBotService', () => {
       const result = await service.chat(tenant, { message: 'hi' });
 
       expect(result).toEqual({ ...assistantRow, answer: 'The answer' });
+      expect(global.fetch).toHaveBeenCalledWith(
+        'http://ai-service.test/v1/chat',
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            'X-AI-Signature': expect.stringMatching(/^[a-f0-9]{64}$/),
+          }),
+          body: expect.stringContaining(
+            '"snapshot":{"sources":[],"skills":[]}',
+          ),
+        }),
+      );
     });
 
     it('throws ServiceUnavailableException when the AI service responds with an error', async () => {
       const dbMock = createDbMock();
-      dbMock.queueResult([]);
       dbMock.queueResult(undefined);
       const { service } = makeService(dbMock, true);
       jest
@@ -213,7 +240,6 @@ describe('KnowledgeBotService', () => {
 
     it('streams a local fallback when AI is disabled', async () => {
       const dbMock = createDbMock();
-      dbMock.queueResult([]); // history select
       dbMock.queueResult(undefined); // user message insert
       dbMock.queueResult([{ id: 'm2', role: 'assistant' }]); // assistant insert
       const { service } = makeService(dbMock, false);
@@ -235,9 +261,10 @@ describe('KnowledgeBotService', () => {
 
     it('forwards SSE frames to the response and persists the completed answer', async () => {
       const dbMock = createDbMock();
-      dbMock.queueResult([]); // history select
       dbMock.queueResult(undefined); // user message insert
       const assistantRow = { id: 'm2', role: 'assistant', content: 'Hi there' };
+      dbMock.queueResult([]); // sources
+      dbMock.queueResult([]); // skills
       dbMock.queueResult([assistantRow]); // assistant message insert .returning()
       const { service } = makeService(dbMock, true);
       jest
@@ -266,7 +293,6 @@ describe('KnowledgeBotService', () => {
 
     it('notifies the client and closes the SSE response when the upstream stream fails mid-flight', async () => {
       const dbMock = createDbMock();
-      dbMock.queueResult([]); // history select
       dbMock.queueResult(undefined); // user message insert
       const { service } = makeService(dbMock, true);
       jest.spyOn(global, 'fetch').mockResolvedValue(failingSseResponse());
@@ -289,7 +315,6 @@ describe('KnowledgeBotService', () => {
 
     it('returns an SSE error frame when the upstream request fails', async () => {
       const dbMock = createDbMock();
-      dbMock.queueResult([]);
       dbMock.queueResult(undefined);
       const { service } = makeService(dbMock, true);
       jest

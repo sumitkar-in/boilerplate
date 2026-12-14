@@ -27,6 +27,7 @@ export function SecuritySettingsPage() {
   const { t } = useTranslation();
   const { user, refreshMe } = useTenant();
   const [setup, setSetup] = useState<SetupState>(null);
+  const [currentCode, setCurrentCode] = useState("");
   const [code, setCode] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [disablePassword, setDisablePassword] = useState("");
@@ -37,7 +38,8 @@ export function SecuritySettingsPage() {
     setError(null);
     setSubmitting(true);
     try {
-      setSetup(await apiSetupTwoFactor());
+      setSetup(await apiSetupTwoFactor(currentCode || undefined));
+      setCurrentCode("");
     } catch (err) {
       setError(
         err instanceof Error
@@ -116,6 +118,13 @@ export function SecuritySettingsPage() {
         </span>
       </header>
 
+      {user?.factorReplacedAt && (
+        <p role="status">
+          Your authenticator was replaced on{" "}
+          {new Date(user.factorReplacedAt).toLocaleString()}. Contact your
+          administrator if you did not make this change.
+        </p>
+      )}
       {error && <p className="security-error">{error}</p>}
 
       <div className="security-panel">
@@ -135,13 +144,36 @@ export function SecuritySettingsPage() {
             t={t}
           />
         ) : user?.twoFactorEnabled ? (
-          <DisableTwoFactorView
-            disablePassword={disablePassword}
-            setDisablePassword={setDisablePassword}
-            submitting={submitting}
-            onDisable={handleDisable}
-            t={t}
-          />
+          <>
+            <form
+              className="security-flow"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleStartSetup();
+              }}
+            >
+              <label className="security-field">
+                Current authenticator code
+                <input
+                  required
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  value={currentCode}
+                  onChange={(event) => setCurrentCode(event.target.value)}
+                />
+              </label>
+              <Button variant="primary" disabled={submitting}>
+                Replace authenticator
+              </Button>
+            </form>
+            <DisableTwoFactorView
+              disablePassword={disablePassword}
+              setDisablePassword={setDisablePassword}
+              submitting={submitting}
+              onDisable={handleDisable}
+              t={t}
+            />
+          </>
         ) : (
           <EnableTwoFactorView
             submitting={submitting}

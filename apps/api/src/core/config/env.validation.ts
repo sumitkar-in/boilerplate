@@ -196,8 +196,8 @@ export class EnvSchema {
   @IsOptional()
   AI_SERVICE_URL?: string;
 
+  @ValidateIf((env: EnvSchema) => Boolean(env.OLLAMA_BASE_URL))
   @IsUrl({ require_tld: false, require_protocol: true })
-  @IsOptional()
   OLLAMA_BASE_URL?: string;
 
   @IsString()

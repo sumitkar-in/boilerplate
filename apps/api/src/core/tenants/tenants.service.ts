@@ -102,14 +102,13 @@ export class TenantsService {
   }
 
   async findById(id: string): Promise<TenantRecord | undefined> {
-    return this.remember(`tenant:${id}:record`, CACHE_TTLS.long, async () => {
-      const [tenant] = await this.db
-        .select()
-        .from(tenants)
-        .where(eq(tenants.id, id))
-        .limit(1);
-      return tenant;
-    });
+    // Session authorization must observe suspension, deletion and MFA policy immediately.
+    const [tenant] = await this.db
+      .select()
+      .from(tenants)
+      .where(eq(tenants.id, id))
+      .limit(1);
+    return tenant;
   }
 
   // Platform-wide — see admin-tenants.controller.ts (SuperAdminGuard).
@@ -344,10 +343,7 @@ export class TenantsService {
     return await this.cache.remember(key, ttlSeconds, loader);
   }
 
-  private async invalidateTenant(
-    tenantId: string,
-    slug?: string,
-  ): Promise<void> {
+  async invalidateTenant(tenantId: string, slug?: string): Promise<void> {
     const keys = [
       `tenant:${tenantId}:record`,
       `tenant:${tenantId}:public-branding`,
@@ -358,5 +354,6 @@ export class TenantsService {
     }
     await this.cache?.del(...keys);
     await this.cache?.deleteByPattern(`tenant:${tenantId}:*`);
+    await this.cache?.deleteByPattern(`flag:${tenantId}:*`);
   }
 }

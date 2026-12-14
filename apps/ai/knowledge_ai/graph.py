@@ -8,6 +8,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .models import ChatMessage, ChatResponse, ChatStreamChunk, TenantIdentity
 from .storage import TenantStore
+from .security import model_url
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,8 @@ def _resolve_model(model: str | None) -> str:
 def _ollama(model: str) -> ChatOllama:
     return ChatOllama(
         model=model,
-        base_url=os.getenv("OLLAMA_BASE_URL", "http://192.168.0.178:11434"),
+        base_url=model_url(),
+        client_kwargs={"follow_redirects": False, "trust_env": False},
         temperature=float(os.getenv("AI_TEMPERATURE", "0.2")),
     )
 
@@ -145,7 +147,7 @@ class KnowledgeGraph:
                 tenant.slug, resolved_model, chunk_count, exc,
             )
             yield ChatStreamChunk(
-                delta=f"\n\nAI backend unreachable ({exc}). Check OLLAMA_BASE_URL and that Ollama is running.",
+                delta="The model service is unavailable.",
                 done=True,
                 model=resolved_model,
                 citations=citations,

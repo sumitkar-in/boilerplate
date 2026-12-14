@@ -39,7 +39,8 @@ async function main() {
   }
 
   const slug = String(args.slug).toLowerCase();
-  const schemaName = toSafeSchemaName(slug);
+  if (!/^(?=.*[a-z0-9])[a-z0-9-]{1,56}$/.test(slug)) throw new Error('Invalid tenant slug');
+  const schemaName = toSafeSchemaName(crypto.randomUUID());
   let features = [];
   if (typeof args.features === 'string') {
     if (args.features === 'all') {
@@ -70,7 +71,7 @@ async function main() {
     }
 
     console.log(`Provisioning tenant "${slug}" (schema "${schemaName}")...`);
-    await client.query('CREATE SCHEMA IF NOT EXISTS "' + schemaName + '"');
+    await client.query('CREATE SCHEMA "' + schemaName + '"');
 
     const { rows: tenantRows } = await client.query(
       'INSERT INTO tenants (slug, schema_name, status) VALUES ($1, $2, $3) RETURNING id',

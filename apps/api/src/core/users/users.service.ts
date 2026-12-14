@@ -128,23 +128,6 @@ export class UsersService {
     return bcrypt.compare(plainPassword, user.passwordHash);
   }
 
-  async setTwoFactorSecret(
-    userId: string,
-    secret: string | null,
-  ): Promise<void> {
-    await this.db
-      .update(users)
-      .set({ twoFactorSecret: secret, updatedAt: new Date() })
-      .where(eq(users.id, userId));
-  }
-
-  async enableTwoFactor(userId: string): Promise<void> {
-    await this.db
-      .update(users)
-      .set({ twoFactorEnabled: true, updatedAt: new Date() })
-      .where(eq(users.id, userId));
-  }
-
   async disableTwoFactor(userId: string): Promise<void> {
     await this.db
       .update(users)

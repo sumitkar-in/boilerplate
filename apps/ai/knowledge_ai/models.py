@@ -30,27 +30,13 @@ class ChatMessage(BaseModel):
     content: str
 
 
-class IngestRequest(BaseModel):
-    tenant: TenantIdentity
-    source: DataSource
-
-
-class SkillRequest(BaseModel):
-    tenant: TenantIdentity
-    skill: Skill
-
-
-class RemoveSourceRequest(BaseModel):
-    tenant: TenantIdentity
-    id: str
-
-
-class RemoveSkillRequest(BaseModel):
-    tenant: TenantIdentity
-    id: str
+class TenantSnapshot(BaseModel):
+    sources: list[DataSource]
+    skills: list[Skill]
 
 
 class ChatRequest(BaseModel):
+    snapshot: TenantSnapshot
     tenant: TenantIdentity
     message: str
     history: list[ChatMessage] = Field(default_factory=list)
@@ -75,8 +61,3 @@ class ChatStreamChunk(BaseModel):
     model: str | None = None
     citations: list[dict[str, str]] = Field(default_factory=list)
     error: bool = False
-
-
-class TenantSnapshot(BaseModel):
-    sources: list[DataSource]
-    skills: list[Skill]

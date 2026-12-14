@@ -128,6 +128,7 @@ export class AuthContextMiddleware implements NestMiddleware {
       );
     }
 
+    if (!/^tenant_[a-z0-9_]{1,56}$/.test(tenant.schemaName)) return undefined;
     const enabledFeatures =
       await this.featureFlagsService.getEnabledFeatureKeys(payload.tenantId);
 
@@ -143,6 +144,14 @@ export class AuthContextMiddleware implements NestMiddleware {
       isSuperAdmin: user.isSuperAdmin,
       sessionType: payload.sessionType ?? 'tenant',
       impersonatedBy: payload.impersonatedBy,
+      ...(payload.sessionType !== 'impersonation' &&
+      !user.twoFactorEnabled &&
+      (
+        tenant.settings as
+          { security?: { requireTwoFactor?: boolean } } | undefined
+      )?.security?.requireTwoFactor
+        ? { enrollmentOnly: true }
+        : {}),
     };
   }
 }
