@@ -1,6 +1,7 @@
 import './core/config/load-env';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
@@ -33,7 +34,7 @@ function securityHeaders(
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     snapshot: !staticEnv.isProduction,
     // Nest's own bootstrap logs are buffered until app.useLogger() swaps
     // in nestjs-pino below, so nothing is lost or double-logged.
@@ -41,6 +42,9 @@ async function bootstrap() {
   });
   const config = app.get<ReturnType<typeof appConfig>>(appConfig.KEY);
   app.useLogger(app.get(Logger));
+  const proxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+  if (proxyHops > 0)
+    app.getHttpAdapter().getInstance().set('trust proxy', proxyHops);
   app.use(securityHeaders(config.isProduction));
   app.setGlobalPrefix('api/v1', {
     exclude: [

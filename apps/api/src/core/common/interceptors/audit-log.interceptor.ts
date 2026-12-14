@@ -93,26 +93,22 @@ export class AuditLogInterceptor implements NestInterceptor {
     const route = req.route as { path?: string } | undefined;
     const action = `${req.method} ${route?.path || req.path}`;
 
-    // Background fire-and-forget
-    this.auditLogService
-      .log({
-        tenantId,
-        userId,
-        action,
-        entity: entityOf(route?.path || req.path),
-        entityId: entityIdOf(req.params),
-        outcome: status === 'success' ? 'success' : 'error',
-        metadata: {
-          status,
-          ip: req.ip,
-          userAgent: req.get('user-agent')?.slice(0, USER_AGENT_MAX),
-          requestId: req.id,
-          fields,
-        },
-      })
-      .catch((err) => {
-        // Fallback to console if DB insert fails so we don't crash the request
-        console.error('Failed to write audit log:', err);
-      });
+    // Background: the request has already finished, so a slow or failing store never delays or fails it.
+    // `logDurably` retries and reports a final failure itself.
+    void this.auditLogService.logDurably({
+      tenantId,
+      userId,
+      action,
+      entity: entityOf(route?.path || req.path),
+      entityId: entityIdOf(req.params),
+      outcome: status === 'success' ? 'success' : 'error',
+      metadata: {
+        status,
+        ip: req.ip,
+        userAgent: req.get('user-agent')?.slice(0, USER_AGENT_MAX),
+        requestId: req.id,
+        fields,
+      },
+    });
   }
 }

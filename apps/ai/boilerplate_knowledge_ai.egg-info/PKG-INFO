@@ -9,6 +9,7 @@ Requires-Dist: pydantic>=2.8.0
 Requires-Dist: langchain-core>=0.3.0
 Requires-Dist: langchain-ollama>=0.2.0
 Requires-Dist: langgraph>=0.2.0
+Requires-Dist: httpx>=0.27.0
 Provides-Extra: dev
 Requires-Dist: pytest>=8.0.0; extra == "dev"
 Requires-Dist: ruff>=0.6.0; extra == "dev"

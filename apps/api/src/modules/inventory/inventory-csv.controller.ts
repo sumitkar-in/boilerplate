@@ -2,6 +2,7 @@ import { Body, Get, Param, Post, Res } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
@@ -10,6 +11,9 @@ import {
 } from './dto/inventory-csv.dto';
 import { InventoryCsvService } from './inventory-csv.service';
 
+@SharedAccess(
+  'Each resource permission is checked inside the service when a job is enqueued or downloaded; a job is visible only inside its own tenant.',
+)
 @TenantModuleController('inventory', 'inventory/csv')
 export class InventoryCsvController {
   constructor(private readonly csv: InventoryCsvService) {}

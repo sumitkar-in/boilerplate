@@ -20,15 +20,9 @@ ENV VITE_API_URL=/api/v1
 RUN pnpm --filter web... build
 
 FROM nginx:1.31-alpine
-# Fallback certs baked into the image, used only if the host doesn't mount
-# infra/docker/nginx/certs (see setup.sh, which generates locally-trusted
-# mkcert certs there). Browsers won't trust this fallback pair.
-RUN apk add --no-cache openssl \
-  && mkdir -p /etc/nginx/certs \
-  && openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
-    -keyout /etc/nginx/certs/self-signed.key \
-    -out /etc/nginx/certs/self-signed.crt \
-    -subj "/C=US/ST=Local/L=Local/O=Boilerplate/CN=localhost" \
-    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+# No certificate or key is baked into the image. The host mounts them at /etc/nginx/certs at run time
+# (self-signed.crt and self-signed.key; setup.sh generates a locally-trusted pair for development). Without them
+# nginx refuses to start, which is deliberate: a built-in key would be shared by every copy of the image.
+RUN mkdir -p /etc/nginx/certs
 COPY infra/docker/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --from=web-build /repo/apps/web/dist /usr/share/nginx/html

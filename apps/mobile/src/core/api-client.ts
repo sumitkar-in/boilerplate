@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import {
   SESSION_STORAGE_KEYS,
   type ListResponse,
@@ -18,17 +19,57 @@ declare const process:
 
 const API_URL = normalizeApiUrl(process?.env?.EXPO_PUBLIC_API_URL, 'http://10.0.2.2:3000/api/v1');
 
-// In-memory cache to support synchronous getAccessToken/getRefreshToken calls like web
+// Tokens live in the operating system's protected store (Keychain on iOS, Keystore-backed storage on Android), not in
+// AsyncStorage. A synchronous in-memory copy serves getAccessToken() and friends; every write to the store is
+// queued, so `flushSession()` can wait until the store really holds (or has lost) the values.
 let cachedAccessToken: string | null = null;
 let cachedRefreshToken: string | null = null;
 let cachedTenantSlug: string | null = null;
 let cachedBackup: string | null = null;
 
+let pendingWrites: Promise<void> = Promise.resolve();
+
+function queueWrite(write: () => Promise<void>): void {
+  pendingWrites = pendingWrites.then(write).catch((error: unknown) => {
+    // A failed write must not poison later writes. The in-memory copy stays authoritative for this run.
+    console.warn('Could not update the protected session store', error);
+  });
+}
+
+const store = {
+  get: (key: string) => SecureStore.getItemAsync(key),
+  set: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  remove: (key: string) => SecureStore.deleteItemAsync(key),
+};
+
+const SESSION_KEYS = [
+  SESSION_STORAGE_KEYS.accessToken,
+  SESSION_STORAGE_KEYS.refreshToken,
+  SESSION_STORAGE_KEYS.tenantSlug,
+  SESSION_STORAGE_KEYS.platformSessionBackup,
+] as const;
+
+/** Resolves once every queued write to the protected store has finished. Await it before leaving a screen on logout. */
+export function flushSession(): Promise<void> {
+  return pendingWrites;
+}
+
+/**
+ * Loads the saved session into memory. Values left in AsyncStorage by older versions are moved into the protected
+ * store once and then deleted from AsyncStorage.
+ */
 export async function hydrateTokenCache(): Promise<void> {
-  cachedAccessToken = await AsyncStorage.getItem(SESSION_STORAGE_KEYS.accessToken);
-  cachedRefreshToken = await AsyncStorage.getItem(SESSION_STORAGE_KEYS.refreshToken);
-  cachedTenantSlug = await AsyncStorage.getItem(SESSION_STORAGE_KEYS.tenantSlug);
-  cachedBackup = await AsyncStorage.getItem(SESSION_STORAGE_KEYS.platformSessionBackup);
+  for (const key of SESSION_KEYS) {
+    const legacy = await AsyncStorage.getItem(key);
+    if (legacy !== null) {
+      if ((await store.get(key)) === null) await store.set(key, legacy);
+      await AsyncStorage.removeItem(key);
+    }
+  }
+  cachedAccessToken = await store.get(SESSION_STORAGE_KEYS.accessToken);
+  cachedRefreshToken = await store.get(SESSION_STORAGE_KEYS.refreshToken);
+  cachedTenantSlug = await store.get(SESSION_STORAGE_KEYS.tenantSlug);
+  cachedBackup = await store.get(SESSION_STORAGE_KEYS.platformSessionBackup);
 }
 
 export function getAccessToken(): string | null {
@@ -48,30 +89,31 @@ export function setSession(input: { accessToken: string; refreshToken: string; t
   cachedRefreshToken = input.refreshToken;
   cachedTenantSlug = input.tenantSlug ?? null;
 
-  void AsyncStorage.setItem(SESSION_STORAGE_KEYS.accessToken, input.accessToken);
-  void AsyncStorage.setItem(SESSION_STORAGE_KEYS.refreshToken, input.refreshToken);
+  queueWrite(() => store.set(SESSION_STORAGE_KEYS.accessToken, input.accessToken));
+  queueWrite(() => store.set(SESSION_STORAGE_KEYS.refreshToken, input.refreshToken));
   if (input.tenantSlug) {
-    void AsyncStorage.setItem(SESSION_STORAGE_KEYS.tenantSlug, input.tenantSlug);
+    const slug = input.tenantSlug;
+    queueWrite(() => store.set(SESSION_STORAGE_KEYS.tenantSlug, slug));
   } else {
-    void AsyncStorage.removeItem(SESSION_STORAGE_KEYS.tenantSlug);
+    queueWrite(() => store.remove(SESSION_STORAGE_KEYS.tenantSlug));
   }
 }
 
+/** Ends the session, including any saved impersonation backup, so nothing outlives a final logout. */
 export function clearSession(): void {
   cachedAccessToken = null;
   cachedRefreshToken = null;
   cachedTenantSlug = null;
+  cachedBackup = null;
 
-  void AsyncStorage.removeItem(SESSION_STORAGE_KEYS.accessToken);
-  void AsyncStorage.removeItem(SESSION_STORAGE_KEYS.refreshToken);
-  void AsyncStorage.removeItem(SESSION_STORAGE_KEYS.tenantSlug);
+  for (const key of SESSION_KEYS) queueWrite(() => store.remove(key));
 }
 
 export function savePlatformSessionBackup(): void {
   if (!cachedAccessToken || !cachedRefreshToken) return;
   const backupVal = JSON.stringify({ accessToken: cachedAccessToken, refreshToken: cachedRefreshToken });
   cachedBackup = backupVal;
-  void AsyncStorage.setItem(SESSION_STORAGE_KEYS.platformSessionBackup, backupVal);
+  queueWrite(() => store.set(SESSION_STORAGE_KEYS.platformSessionBackup, backupVal));
 }
 
 export function restorePlatformSessionBackup(): boolean {
@@ -79,13 +121,13 @@ export function restorePlatformSessionBackup(): boolean {
   try {
     const data = JSON.parse(cachedBackup) as { accessToken?: string; refreshToken?: string };
     if (!data.accessToken || !data.refreshToken) return false;
-    setSession({ accessToken: data.accessToken, refreshToken: data.refreshToken });
     cachedBackup = null;
-    void AsyncStorage.removeItem(SESSION_STORAGE_KEYS.platformSessionBackup);
+    setSession({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+    queueWrite(() => store.remove(SESSION_STORAGE_KEYS.platformSessionBackup));
     return true;
   } catch {
     cachedBackup = null;
-    void AsyncStorage.removeItem(SESSION_STORAGE_KEYS.platformSessionBackup);
+    queueWrite(() => store.remove(SESSION_STORAGE_KEYS.platformSessionBackup));
     return false;
   }
 }

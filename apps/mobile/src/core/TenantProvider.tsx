@@ -62,7 +62,9 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    api.hydrateTokenCache().then(() => {
+    api
+      .hydrateTokenCache()
+      .then(() => {
       if (cancelled) return;
       if (!api.getAccessToken()) {
         setStatus('unauthenticated');
@@ -99,7 +101,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           setStatus('unauthenticated');
         },
       );
-    });
+    })
+      .catch(() => {
+        // The protected store could not be read: start signed out rather than stay on the loading screen.
+        if (!cancelled) setStatus('unauthenticated');
+      });
     return () => {
       cancelled = true;
     };
@@ -159,6 +165,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       }
     }
     api.clearSession();
+    // Wait until the protected store has really dropped the tokens before the screen changes.
+    await api.flushSession();
     setUser(null);
     setTenantId(null);
     setTenantSlug(null);

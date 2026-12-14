@@ -13,3 +13,10 @@ node_modules
 apps/ai/data
 apps/ai/.venv
 **/__pycache__
+# Certificates, keys, uploads and local data never belong in an image layer.
+**/*.pem
+**/*.key
+**/*.crt
+**/*.p12
+infra/docker/nginx/certs
+**/uploads

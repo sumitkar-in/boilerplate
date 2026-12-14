@@ -10,4 +10,6 @@ knowledge_ai/graph.py
 knowledge_ai/main.py
 knowledge_ai/mcp.py
 knowledge_ai/models.py
+knowledge_ai/security.py
 knowledge_ai/storage.py
+tests/test_security.py

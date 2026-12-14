@@ -1,5 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
+import { Counter } from 'prom-client';
 import { and, desc, eq, gte, ilike, lt, or, sql, type SQL } from 'drizzle-orm';
+import { auditConfig } from '../config/audit.config';
 import { CORE_DB, type CoreDb } from '../database/database.providers';
 import { auditLogs, tenants, users } from '../database/schema/core-schema';
 
@@ -37,9 +40,59 @@ export type AuditLogRecord = {
   createdAt: Date;
 };
 
+const auditWriteFailures = new Counter({
+  name: 'audit_log_write_failures_total',
+  help: 'Audit records that could not be stored after every retry. Alert on any increase.',
+});
+
+type AuditInput = Parameters<AuditLogService['log']>[0];
+
 @Injectable()
 export class AuditLogService {
-  constructor(@Inject(CORE_DB) private readonly db: CoreDb) {}
+  private readonly logger = new Logger(AuditLogService.name);
+
+  constructor(
+    @Inject(CORE_DB) private readonly db: CoreDb,
+    @Inject(auditConfig.KEY)
+    private readonly config: ConfigType<typeof auditConfig>,
+  ) {}
+
+  /**
+   * Stores an audit record for a request that already finished, without failing that request. A failed insert is
+   * retried; if every attempt fails the record is counted (`audit_log_write_failures_total`, which should alert)
+   * and written, without request data, to the structured error log so it can be replayed from there.
+   */
+  async logDurably(input: AuditInput): Promise<void> {
+    const attempts = Math.max(1, this.config.writeRetries);
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      try {
+        await this.log(input);
+        return;
+      } catch (err) {
+        if (attempt === attempts) {
+          auditWriteFailures.inc();
+          this.logger.error({
+            msg: 'audit.write_failed',
+            attempts,
+            error: err instanceof Error ? err.message : String(err),
+            record: {
+              tenantId: input.tenantId ?? null,
+              userId: input.userId ?? null,
+              action: input.action,
+              entity: input.entity ?? null,
+              entityId: input.entityId ?? null,
+              outcome: input.outcome ?? 'success',
+              at: new Date().toISOString(),
+            },
+          });
+          return;
+        }
+        await new Promise((r) =>
+          setTimeout(r, this.config.writeRetryDelayMs * attempt),
+        );
+      }
+    }
+  }
 
   async log(input: {
     tenantId?: string | null;

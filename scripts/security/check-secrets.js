@@ -12,6 +12,9 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
 
+// Exclusions are kept narrow on purpose: generated or binary files, the example env file, and test code (which uses
+// synthetic values). Everything else, including docs, seed scripts and workflows, is scanned. A single line that is
+// a safe literal can opt out with `secret-scan:ignore`.
 const IGNORE_PATH_PATTERNS = [
   /^\.env\.example$/,
   /\.lock$/,
@@ -21,14 +24,9 @@ const IGNORE_PATH_PATTERNS = [
   /(^|\/)test\//,
   /(^|\/)tests\//,
   /(^|\/)__tests__\//,
-  /(^|\/)stories\//,
-  /\.stories\.(ts|tsx)$/,
-  /\.md$/,
   /\.png$|\.jpg$|\.jpeg$|\.gif$|\.svg$|\.ico$|\.woff2?$/,
-  /^scripts\/seed-/,
   /^scripts\/security\/check-secrets\.js$/,
   /^apps\/web\/src\/core\/i18n\//,
-  /\.github\/workflows\/ci\.yml$/,
 ];
 
 const RULES = [
@@ -64,6 +62,22 @@ const RULES = [
   },
 ];
 
+/** Scans one file's text and returns a finding per line and rule that matches. Exported so the rules can be tested. */
+function scanText(file, content) {
+  const findings = [];
+  const lines = content.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.includes('secret-scan:ignore')) continue;
+    for (const rule of RULES) {
+      if (rule.regex.test(line)) {
+        findings.push({ file, line: i + 1, rule: rule.name, snippet: line.trim().slice(0, 120) });
+      }
+    }
+  }
+  return findings;
+}
+
 function trackedFiles() {
   const out = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' });
   return out
@@ -80,23 +94,7 @@ function main() {
   for (const rel of files) {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs) || fs.statSync(abs).isDirectory()) continue;
-    const content = fs.readFileSync(abs, 'utf8');
-    const lines = content.split(/\r?\n/);
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (line.includes('secret-scan:ignore')) continue;
-      for (const rule of RULES) {
-        if (rule.regex.test(line)) {
-          findings.push({
-            file: rel,
-            line: i + 1,
-            rule: rule.name,
-            snippet: line.trim().slice(0, 120),
-          });
-        }
-      }
-    }
+    findings.push(...scanText(rel, fs.readFileSync(abs, 'utf8')));
   }
 
   if (findings.length > 0) {
@@ -110,4 +108,6 @@ function main() {
   console.log(`Secret scan passed: ${files.length} files checked, 0 hard-coded passwords or secrets found.`);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { scanText, IGNORE_PATH_PATTERNS, RULES };

@@ -266,6 +266,9 @@ importers:
       expo:
         specifier: ~59.0.0
         version: 59.0.0(@babel/core@7.29.17)(@expo/dom-webview@59.0.0)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+      expo-secure-store:
+        specifier: ~59.0.0
+        version: 59.0.0(expo@59.0.0)
       expo-status-bar:
         specifier: ~58.0.6
         version: 58.0.6(expo@59.0.0)(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -4945,6 +4948,11 @@ packages:
   expo-modules-macros@0.48.0:
     resolution: {integrity: sha512-QlaPKLwgsk9t7as1uXHJ5TNgy9jIuzfNemwxDljJLd3+SJH+zK67WPSc4KGZbQkW6BMZwKEQemyyNIjU4HhNYw==}
     hasBin: true
+
+  expo-secure-store@59.0.0:
+    resolution: {integrity: sha512-sL9fpJmFVNHstFGIDpwdU2FVYGS7V6NPAqeaE2XNEDgUPf4zmZtTn7I0/knGvLB9jmsb5NCONQS0OO0MNRMhQQ==}
+    peerDependencies:
+      expo: '*'
 
   expo-server@59.0.0:
     resolution: {integrity: sha512-ZI0/X1qSGLeSzGZoabBlDryoYWTNSnca5J703/alZS7l63wphh9VvxpGymHiCS/paGwJWklEH7YHyXNG2AmY9g==}
@@ -12477,6 +12485,10 @@ snapshots:
       '@expo/modules-macros-linux-x64': 0.48.0
       '@expo/modules-macros-win32-arm64': 0.48.0
       '@expo/modules-macros-win32-x64': 0.48.0
+
+  expo-secure-store@59.0.0(expo@59.0.0):
+    dependencies:
+      expo: 59.0.0(@babel/core@7.29.17)(@expo/dom-webview@59.0.0)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
 
   expo-server@59.0.0: {}
 

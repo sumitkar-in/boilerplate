@@ -15,8 +15,10 @@ services:
     image: minio/minio:RELEASE.2024-11-07T00-52-20Z
     profiles: ["minio", "s3"]
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+      # Bootstrap identity only; the API and worker use S3_ACCESS_KEY / S3_SECRET_KEY, created below with a
+      # policy limited to the one bucket. There is no default: MinIO and the bucket setup fail when they are empty.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
     command: server /data --console-address ":9001"
     volumes:
       - minio_data:/data
@@ -32,17 +34,34 @@ services:
     depends_on:
       minio:
         condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      /usr/bin/mc alias set myminio http://minio:9000 ${S3_ACCESS_KEY:-minioadmin} ${S3_SECRET_KEY:-minioadmin};
-      /usr/bin/mc mb myminio/${S3_BUCKET:-app-uploads} --ignore-existing;
-      if [ \"${S3_PUBLIC_READ_ENABLED:-false}\" = \"true\" ]; then
-        /usr/bin/mc anonymous set download myminio/${S3_BUCKET:-app-uploads};
-      else
-        /usr/bin/mc anonymous set none myminio/${S3_BUCKET:-app-uploads};
-      fi;
-      exit 0;
-      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_BUCKET: ${S3_BUCKET:-app-uploads}
+      S3_PUBLIC_READ_ENABLED: ${S3_PUBLIC_READ_ENABLED:-false}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ -z "$$MINIO_ROOT_USER" ] || [ -z "$$S3_ACCESS_KEY" ]; then
+          echo "Set MINIO_ROOT_USER, MINIO_ROOT_PASSWORD, S3_ACCESS_KEY and S3_SECRET_KEY (setup.sh generates them)"
+          exit 1
+        fi
+        mc alias set root http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb root/"$$S3_BUCKET" --ignore-existing
+        cat > /tmp/app-policy.json <<POLICY
+        {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:ListBucket","s3:GetBucketLocation"],"Resource":["arn:aws:s3:::$$S3_BUCKET","arn:aws:s3:::$$S3_BUCKET/*"]}]}
+        POLICY
+        mc admin policy remove root app-uploads >/dev/null 2>&1 || true
+        mc admin policy create root app-uploads /tmp/app-policy.json
+        mc admin user add root "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" || true
+        mc admin policy attach root app-uploads --user "$$S3_ACCESS_KEY" || true
+        if [ "$$S3_PUBLIC_READ_ENABLED" = "true" ]; then
+          mc anonymous set download root/"$$S3_BUCKET"
+        else
+          mc anonymous set none root/"$$S3_BUCKET"
+        fi
 
   # pgAdmin is available through Nginx at /pgadmin.
   pgadmin:
@@ -66,6 +85,8 @@ services:
       dockerfile: apps/api/Dockerfile
       network: host
     environment:
+      # nginx is the one proxy in front of the API; login throttling needs the real client address.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       NODE_ENV: production
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/app_db
       REDIS_URL: redis://redis:6379
@@ -85,8 +106,8 @@ services:
       # from inside a container.
       S3_ENDPOINT: ${S3_ENDPOINT_INTERNAL:-http://minio:9000}
       S3_BUCKET: ${S3_BUCKET:-app-uploads}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       S3_REGION: ${S3_REGION:-us-east-1}
     volumes:
       # Shared with the worker service so export files written by the
@@ -125,8 +146,8 @@ services:
       # from inside a container.
       S3_ENDPOINT: ${S3_ENDPOINT_INTERNAL:-http://minio:9000}
       S3_BUCKET: ${S3_BUCKET:-app-uploads}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       S3_REGION: ${S3_REGION:-us-east-1}
     volumes:
       # With the local storage driver the API must be able to read files
@@ -159,6 +180,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      # Administrative ingress (diagnostics, Grafana, pgAdmin): host loopback only.
+      - "127.0.0.1:8443:8443"
     volumes:
       # Certs generated on the host by setup.sh: locally-trusted (mkcert) when
       # available, otherwise a plain openssl self-signed pair. setup.sh always
@@ -179,6 +202,7 @@ services:
       - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-24h}
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
 
   loki:
