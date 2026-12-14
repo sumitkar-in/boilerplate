@@ -2253,6 +2253,8 @@ export const en = {
       integrationsAiModelHelper:
         "Could not load models from Ollama — enter a model name directly.",
       dataTitle: "Data and retention",
+      dataRetentionNote:
+        "Retention days are recorded for your own policy. Nothing deletes data automatically yet.",
       dataRetentionDaysLabel: "Retention days",
       dataDefaultExportFormatLabel: "Default export format",
       dataExportFormatCSV: "CSV",
