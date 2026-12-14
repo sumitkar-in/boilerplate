@@ -125,7 +125,8 @@ describe('Accounting tax codes, rates and preview (e2e)', () => {
     await put('/accounting/tax/settings', { jurisdictionCode: 'ST-A' }).expect(
       200,
     );
-    await preview().expect(400); // the party has no profile
+    // A party with no profile is an unregistered customer, taken to be in the company's own jurisdiction.
+    expect((await preview().expect(200)).body.supply).toBe('within');
     await put(`/accounting/parties/${customerIn.id}/tax-profile`, {
       jurisdictionCode: 'st-a',
     }).expect(200);

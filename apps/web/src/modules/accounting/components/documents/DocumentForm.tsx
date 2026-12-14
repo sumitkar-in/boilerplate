@@ -139,7 +139,9 @@ export function DocumentForm({
       onAddItem={() => f.setItems([...f.items, blankItem()])}
       onNarrationChange={f.setNarration}
       onSubmit={() => void onSubmit()}
-      extraContent={<DocumentTaxFields kind={kind} form={f} />}
+      extraContent={
+        <DocumentTaxFields kind={kind} form={f} currency={currency} />
+      }
     />
   );
 }

@@ -155,6 +155,25 @@ describe('calculatePayslip', () => {
     expect(p.netMinor).toBe(7_200_000n);
     expect(p.taxableMinor).toBe(7_500_000n);
   });
+  it('pays a reimbursement in net pay without taxing it or moving statutory wages', () => {
+    const without = calculatePayslip(base({}));
+    const p = calculatePayslip(
+      base({
+        adjustments: [
+          {
+            code: 'REIMBURSEMENT',
+            name: 'Travel',
+            kind: 'earning',
+            amountMinor: 250_000n,
+            taxable: false,
+          },
+        ],
+      }),
+    );
+    expect(line(p, 'PF_EE')).toBe(line(without, 'PF_EE'));
+    expect(p.netMinor).toBe(without.netMinor + 250_000n);
+    expect(p.taxableMinor).toBe(without.taxableMinor);
+  });
   it('computes income tax last from taxable pay', () => {
     const withTds = [
       ...components,

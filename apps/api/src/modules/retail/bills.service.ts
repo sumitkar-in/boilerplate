@@ -424,6 +424,14 @@ export class BillsService {
   }
 
   async get(tenant: TenantContext, id: string) {
+    const bill = await this.getBill(tenant, id);
+    return {
+      ...bill,
+      taxLines: await this.taxes.linesOf(tenant, bill.voucherId),
+    };
+  }
+
+  private async getBill(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [bill] = await db
         .select()

@@ -1,4 +1,5 @@
 import type { PdfDocument } from '../../../core/pdf';
+import { taxBreakupBlocks, type TaxBreakupLine } from './tax-breakup';
 
 export interface VoucherPrint {
   number: string;
@@ -8,6 +9,7 @@ export interface VoucherPrint {
   currency: string;
   totalMinor: string;
   isReversal: boolean;
+  taxLines?: TaxBreakupLine[];
   lines: Array<{
     ledgerCode: string;
     ledgerName: string;
@@ -68,6 +70,7 @@ export function voucherPdf(v: VoucherPrint, locale: string): PdfDocument {
           },
         ],
       },
+      ...taxBreakupBlocks(v.taxLines ?? [], v.currency),
     ],
   };
 }

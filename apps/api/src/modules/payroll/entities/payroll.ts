@@ -172,7 +172,7 @@ export const prRunLine = pgTable('pr_run_lines', {
 export const prAdjustment = pgTable('pr_adjustments', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
-  kind: varchar('kind', { length: 8 }).notNull(),
+  kind: varchar('kind', { length: 16 }).notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
   currency: char('currency', { length: 3 }).notNull(),
   reason: varchar('reason', { length: 500 }).notNull(),

@@ -26,11 +26,14 @@ Updated 2026-12-12 (after multi-branch, Branches screen and per-user branch acce
 | 11 | Fixed assets and loans | Built: assets finance core (ADR 0100) and loans module, two-way (ADR 0104). Open items listed in step 11 |
 | 12 | People | Phase 1 done: profiles, identifiers, histories, multiple stints, CSV, screens (ADR 0105). Phase 2 (holidays, leave, shifts, punches) needs your approval |
 | 13 | Payroll, posting one journal into Accounting | Built: components, structures, India rule pack, runs, TDS, PT, payslip PDF, bank file, loan recovery, correction runs, web screens (ADR 0106, proposed). Open items listed in step 13 |
+| 14 | Review and security fixes (CODE_REVIEW.md, SECURITY_AUDIT.md) | Planned, section 3. Step 0 (tax commit) in progress |
 | - | Clean-up: remove hard-coded values (R-1 to R-14) | All done except R-12 and R-13 (about 390 `no-magic-numbers` warnings) |
 
 CRM (leads, deals, accounts) is finished and already creates customer parties in Accounting.
 
 ## 2. Next moves, in this order
+
+0. **Review and security fixes** (section 3): loans and payroll integrity, tenant lifecycle, MFA, AI service. These come before new features because several can record wrong amounts or leave a tenant half-deleted.
 
 Built so far: steps 1 to 10, 12 (phase 1) and 13, the loans module, assets finance, retail in simplified form, and the inventory lot work. Nothing below is built until you confirm its spec.
 
@@ -73,9 +76,125 @@ Built so far: steps 1 to 10, 12 (phase 1) and 13, the loans module, assets finan
 - [x] T-220 Post one payroll journal into Accounting to component payable ledgers, by event (Y-3).
 - [x] Correction runs: a supplementary run carries only the difference from what the month already paid (negative amounts flip the journal sides; `voucherDate` can post in a later period). Loan recovery: instalments due on employee loans are withheld into a clearing ledger and repaid through the loans module after approval; a run cannot be locked until all are repaid.
 - [x] Structure component picker (checkboxes from the active components) and a run summary: totals by component with a tie-out (components, payslips and run net must agree), on the run page and at `GET payroll/runs/:id/summary`.
-- [ ] Open: statutory returns and challans (PF ECR, ESI, PT, 24Q: each needs the official file layout), full and final settlement (needs leave balances from People phase 2), reimbursements and off-cycle runs, payslip email, named-bank file layouts (needs the bank's spec), leave and attendance input (People phase 2). More PT states are added as dated rule data with `POST payroll/rules` (key `pt.<STATE>`); only West Bengal is seeded, and every preset stays unverified until an adviser signs off.
+- [x] Done: reimbursements (adjustment kind `reimbursement`: untaxed, outside PF wages) and off-cycle payments (a supplementary run carrying only adjustments).
+- [ ] Open, blocked: statutory returns and challans (PF ECR, ESI, PT, 24Q: need the official file layouts), named-bank file layouts (need each bank's spec), payslip email (needs a mail provider decision), full and final settlement and leave and attendance input (People phase 2, needs approval of its module list and schema). More PT states are added as dated rule data with `POST payroll/rules` (key `pt.<STATE>`); only West Bengal is seeded, and every preset stays unverified until an adviser signs off.
 
 **Done when:** a locked run cannot change, and the salary payable ledger equals the payslips.
+
+## 3. Fixes from the code review and the security audit
+
+Evidence and finding text stay in `CODE_REVIEW.md` (35 findings, IDs CR 1 to CR 35) and `SECURITY_AUDIT.md` (24 findings: H01 to H09, M01 to M13, L01 and L02). This section is the one place that tracks fixing them. Base commit `989d2c7`. Added 2026-12-14.
+
+Base: `989d2c7`. Source documents: `CODE_REVIEW.md` (35 findings) and `SECURITY_AUDIT.md` (24 findings: 9 high, 13 medium, 2 low).
+Status values per finding: **fixed** (code and test), **skipped** (reason given), **unverified** (cannot be checked from the repository).
+
+### Working rules
+
+- One branch off `main`: `fix/code-review-989d2c7`. One commit per step below, layer order contracts, migrations, API, web, worker.
+- Money findings follow `skills/handle-money` and `docs/architecture/MONEY.md`. Posted vouchers stay immutable. No new magic numbers: tunables come from config, tenant settings or rule data.
+- A boundary change (for example Payroll checking whether Loans is enabled) gets an ADR first (`skills/write-adr`).
+- Failing unit test first where the review gives numbers. Gate after each step: `pnpm lint && pnpm build && pnpm --filter api test`, then the e2e specs of the touched module.
+- Do not claim "all fixed" unless each item was tested. E2E needs a database; say when it could not run.
+
+### Decisions already taken (defaults, change if wrong)
+
+| Item | Default |
+|---|---|
+| CR 8 | Skip loan recovery when the Loans feature is off; do not auto-provision Loans |
+| CR 26 | Label retention days as informational; no retention job |
+| CR 27 / SA M04 | Document the idle timer as web-only; server session expiry is authoritative |
+| CR 32 | Pass chat history only when a conversation id exists; otherwise leave open |
+| SA H03 | Encryption key from config (env), versioned for rotation; external KMS later |
+| SA M02 | HttpOnly Secure refresh cookie on web, short-lived access token in memory |
+| SA M03 | OS secure storage on mobile, await cleanup, migrate legacy AsyncStorage values |
+
+Open decisions need user input before step 2 starts: H01 changes login for all users.
+
+### Step 0: unblock the tax commit (branch `feat/place-of-supply-tax-breakup`)
+
+- [ ] Stray processes make the pre-commit e2e run fail (stuck GitHub Desktop commit pid 1974 and its jest pid 2674, plus a `workspace-os` jest pid 85160). The owner stops them or approves stopping them.
+- [ ] Re-run the commit: place of supply, walk-in default, tax preview in forms, per-item tax breakup in PDFs.
+- [ ] Open item: future date is saved as today's date. Needs the screen and the date entered; no clamping code found so far. Fix = show a validation error instead.
+- [ ] Open item: e2e for "explicit place of supply must be on the country list" (setting country `IN` returned 400 because saved codes such as `ST-A` are not on the list). Cover with a dedicated spec or a unit test of `regionProblem`.
+
+### Step 1: loans domain (CR 1, 2, 3)
+
+- [ ] Tests from the review's numbers: 30,000 flat over 3 months, pay 10,000, prepay 5,000 twice leaves 10,000 remaining; full prepayment before first instalment; 31 Jan anchor keeps 28 Feb, 31 Mar, 30 Apr.
+- [ ] `loans/domain/loans.ts` `reamortise`: owed = sum of remaining scheduled principal, not the last kept balance. Rebuilt lines keep the original due dates. Assert remaining principal equals account balance after each change.
+- [ ] `loans/lifecycle.service.ts` `prepay`: skip the insert when no rows remain; confirm account closure through the API.
+
+### Step 2: loans service (CR 4, 5, 6, 7)
+
+- [ ] CR 4: migration for settled penalty per instalment and last assessment date; penalty not charged twice on the same day. Check migration against existing rows first.
+- [ ] CR 5: split accrual at each rate revision; test a mid-month change.
+- [ ] CR 6: accrue on dated balance segments (balance changes inside the period).
+- [ ] CR 7: lock accounts in a fixed order (`for('update')`) and recheck `accruedThrough` before posting; test two concurrent runs.
+
+### Step 3: payroll (CR 8 to 13)
+
+- [ ] CR 8: gate loan recovery on the Loans feature key; payroll test with Loans off.
+- [ ] CR 9: lock the run row on approval; stable posting key `payroll:run:<id>:approve`. If a unique index on the voucher source is added, the migration first checks for duplicates.
+- [ ] CR 10: lock run and month for both preparation and approval; re-check status after the lock.
+- [ ] CR 11: reconcile an existing loan event by key before retrying a recovery; a successful recovery never stays pending.
+- [ ] CR 12: bound idempotency keys; hash only when a key would exceed 128 characters (do not re-key keys already in flight). Apply to payroll, loans accrual and DTO limits.
+- [ ] CR 13: batch loan and employee lookups per roster; measure on a large roster.
+
+### Step 4: tenant lifecycle, provisioning and infrastructure (CR 14 to 25, 28; SA H04, H05, M06, M07, M09)
+
+- [ ] CR 14: resolve the packaged `drizzle/tenant` path from the Dockerfile layout; fail loudly when the directory is missing; image smoke test for baseline tables. Say so if the image cannot be built locally.
+- [ ] CR 15 / SA H04: bounded, immutable schema identifiers; validate both creation paths (API and `scripts/database/create-tenant.js`); read-only check of existing mappings before migration or deletion.
+- [ ] CR 16: validate inputs first; resumable provisioning state or transactional cleanup.
+- [ ] CR 17 / SA H05: schema drop and record deletes in one transaction with `SET LOCAL` for the audit setting; mark tenant unavailable and revoke sessions first.
+- [ ] CR 18: evict slug and ID cache entries after commit; test immediate recreation.
+- [ ] CR 19 / SA M06: CLI imports the shared role definitions from `@boilerplate/contracts`; provisioning test compares effective permissions for every system role. Check CJS/ESM before rewriting the script.
+- [ ] CR 20: validate feature keys against the manifest registry; error on a missing migrations directory.
+- [ ] CR 21: `scripts/database/enable_feature.js` reuses the provisioning workflow, refreshes caches and exits non-zero on error.
+- [ ] CR 22 / SA M07: typed nested DTOs for tenant settings with ranges.
+- [ ] CR 23 / SA M07: versioned or transactional settings merge; test concurrent edits to different sections.
+- [ ] CR 24: release a failed connection with `release(err)` so the pool discards it; keep the original error.
+- [ ] CR 25 / SA M09: shared validated Redis connection options (TLS, trailing slash, database); test TLS and trailing-slash URLs.
+- [ ] CR 26: label retention days informational in `DataSection.tsx`.
+- [ ] CR 27: document web-only idle timer.
+- [ ] CR 28: CI verifies built assets against source (manifests and SQL counts); reserve watch mode for development.
+
+### Step 5: MFA and sessions (SA H01 to H03, M01, M02, M03, M05; CR 35)
+
+- [ ] H01: limited setup session when MFA enrollment is required; allow enrollment, recovery and logout only; re-evaluate on refresh and policy change; safe first-owner flow; web and mobile consume the flag.
+- [ ] H02: pending MFA enrollment stored separately with expiry; atomic promotion after confirmation; recent identity verification; notify the user.
+- [ ] H03: encrypt authenticator seeds with a versioned config key; migrate existing values; rotation test; backup codes stay one-way hashed.
+- [ ] M01: shared throttling policy for privileged login and MFA; proxy and multi-instance aware.
+- [ ] M02: web refresh token in an HttpOnly Secure cookie with CSRF protection; clear impersonation backup on final logout.
+- [ ] M03: mobile secure storage, awaited cleanup, legacy value migration.
+- [ ] M05: permission guard requires explicit permission or an explicit shared declaration; CI metadata coverage test.
+- [ ] CR 35: separate expired sessions from recoverable network and server errors on web and mobile; add a rejection handler for `hydrateTokenCache` on mobile.
+- [ ] M04: server session expiry authoritative; document idle versus absolute limits.
+
+### Step 6: AI service and knowledge bot (CR 29 to 34; SA H06 to H09)
+
+- [ ] CR 29 / H06: key AI storage by immutable tenant ID; migration of existing data; idempotent cleanup on tenant deletion.
+- [ ] CR 30 / H09: persist cleanup and sync tasks in the same transaction as the change; idempotent consumer; reconcile against the database; hide content while deletion is pending.
+- [ ] CR 31: lock the full read-modify-write and write via temp file plus atomic rename. Check whether `apps/ai` has a test runner before promising tests.
+- [ ] CR 32: pass history only when a conversation id exists.
+- [ ] CR 33: persist only explicitly successful replies; treat error frames and missing completion frames as failures.
+- [ ] CR 34: deadline or idle timeout through body consumption, from config, cancel on client disconnect.
+- [ ] H07: service credential from the API to the AI service; tenant claim bound to the verified caller; same policy for MCP including reads.
+- [ ] H08: no default model address; production startup rejects an absent or unapproved destination.
+
+### Step 7: audit, infrastructure and housekeeping (SA M08, M10 to M13, L01, L02)
+
+- [ ] M08: critical audit events written transactionally or through an outbox; alert on failures.
+- [ ] M10: separate restricted admin ingress; remove unused diagnostic routes from `nginx.conf`.
+- [ ] M11: no predictable object-store credential fallbacks outside development; separate bootstrap and application identities.
+- [ ] M12: exclude certificates, uploads and local data from build contexts; no generated fallback key in the Nginx image.
+- [ ] M13: Python lockfile, Python in CodeQL, image scan gate.
+- [ ] L01: remove the stale Quill exclusion; exceptions need an owner, reason and review date.
+- [ ] L02: narrow secret-scanner exclusions; synthetic fixtures to prove detection.
+
+### Step 8: regression tests and reporting
+
+- [ ] Regression tests for: prepayment, packaged provisioning, duplicate payroll approval, failed AI sync.
+- [ ] Backlog only (not findings): web main chunk 1,172 kB, 394 `no-magic-numbers` lint warnings, behavioral checks for web, mobile and the AI service in CI.
+- [ ] Final table: every finding marked fixed, skipped with reason, or unverified. Items that need live systems stay unverified: deployed network policy, key rotation, restore exercise, image scan results, device tests.
 
 ## 4. Clean-up: no hard-coded values
 

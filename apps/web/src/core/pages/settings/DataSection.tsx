@@ -38,6 +38,9 @@ export function DataSection() {
           onChange={(event) => update({ exportFormat: event.target.value })}
         />
       </div>
+      <p className="text-xs text-[var(--text-muted)]">
+        {t("tenantSettings.dataRetentionNote")}
+      </p>
       <SettingsSaveBar
         saving={saving}
         loading={loading}

@@ -169,6 +169,100 @@ describe('Loans (e2e)', () => {
     expect(schedule[11].balanceMinor).toBe('0');
   });
 
+  it('keeps the schedule equal to the balance across repeated prepayments and closes on a full payoff', async () => {
+    const id = await newAccount();
+    await post(`/loans/accounts/${id}/disburse`, {
+      date: '2026-01-01',
+      idempotencyKey: 'rp0',
+    }).expect(201);
+    for (const k of ['rp1', 'rp2']) {
+      await post(`/loans/accounts/${id}/prepay`, {
+        date: '2026-01-15',
+        amountMinor: '200000',
+        idempotencyKey: k,
+      }).expect(201);
+    }
+    const schedule = (await get(`/loans/accounts/${id}/schedule`).expect(200))
+      .body as Array<{ principalMinor: string }>;
+    expect(schedule.reduce((s, l) => s + BigInt(l.principalMinor), 0n)).toBe(
+      800_000n,
+    );
+    await post(`/loans/accounts/${id}/prepay`, {
+      date: '2026-01-20',
+      amountMinor: '800000',
+      idempotencyKey: 'rp3',
+    }).expect(201);
+    const done = (await get(`/loans/accounts/${id}`).expect(200)).body as {
+      status: string;
+      outstandingMinor: string;
+    };
+    expect(done.outstandingMinor).toBe('0');
+  });
+
+  it('charges an overdue penalty once across payments on the same day', async () => {
+    const dueOn = '2026-03-01';
+    const open = async (key: string) => {
+      const id = await newAccount({ penaltyBp: 1200 });
+      await post(`/loans/accounts/${id}/disburse`, {
+        date: '2026-01-01',
+        idempotencyKey: key,
+      }).expect(201);
+      const first = (
+        (await get(`/loans/accounts/${id}/schedule`).expect(200))
+          .body as Array<{ principalMinor: string; interestMinor: string }>
+      )[0];
+      return {
+        id,
+        due: BigInt(first.principalMinor) + BigInt(first.interestMinor),
+      };
+    };
+    const control = await open('pen-c');
+    const whole = await post(`/loans/accounts/${control.id}/repay`, {
+      date: dueOn,
+      amountMinor: control.due.toString(),
+      idempotencyKey: 'pen-c1',
+    }).expect(201);
+    const split = await open('pen-s');
+    const one = await post(`/loans/accounts/${split.id}/repay`, {
+      date: dueOn,
+      amountMinor: '1',
+      idempotencyKey: 'pen-s1',
+    }).expect(201);
+    const two = await post(`/loans/accounts/${split.id}/repay`, {
+      date: dueOn,
+      amountMinor: split.due.toString(),
+      idempotencyKey: 'pen-s2',
+    }).expect(201);
+    expect(BigInt(one.body.penaltyMinor) + BigInt(two.body.penaltyMinor)).toBe(
+      BigInt(whole.body.penaltyMinor),
+    );
+  });
+
+  it('does not post the same interest twice when two accrual runs overlap', async () => {
+    const id = await newAccount();
+    await post(`/loans/accounts/${id}/disburse`, {
+      date: '2026-01-01',
+      idempotencyKey: 'cc0',
+    }).expect(201);
+    const [x, y] = await Promise.all([
+      post('/loans/accrue', {
+        periodEnd: '2026-01-31',
+        idempotencyKey: 'cc-a',
+      }),
+      post('/loans/accrue', {
+        periodEnd: '2026-01-31',
+        idempotencyKey: 'cc-b',
+      }),
+    ]);
+    const posted = [x, y].map((r) => (r.status === 201 ? r.body.accounts : 0));
+    expect(
+      posted.reduce((s: number, v: number) => s + v, 0),
+    ).toBeGreaterThanOrEqual(1);
+    const events = (await get(`/loans/accounts/${id}/events`).expect(200))
+      .body as Array<{ type: string }>;
+    expect(events.filter((e) => e.type === 'accrual')).toHaveLength(1);
+  });
+
   it('accrues once per key and balances the books', async () => {
     const id = await newAccount();
     await post(`/loans/accounts/${id}/disburse`, {

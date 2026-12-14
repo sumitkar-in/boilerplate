@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -50,6 +50,18 @@ export class EmployeesService {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(db, employee, query, listConfig, extra),
     );
+  }
+
+  /** Names of many employees in one query, keyed by id; an id that does not exist is simply absent. */
+  async namesOf(tenant: TenantContext, ids: readonly string[]) {
+    if (ids.length === 0) return new Map<string, string>();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: employee.id, name: employee.name })
+        .from(employee)
+        .where(inArray(employee.id, [...ids])),
+    );
+    return new Map(rows.map((r) => [r.id, r.name]));
   }
 
   async findOne(tenant: TenantContext, id: string) {

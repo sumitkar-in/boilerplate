@@ -152,7 +152,20 @@ describe('Tax on invoices and expenses (e2e)', () => {
     await put('/accounting/tax/settings', { jurisdictionCode: 'ST-A' }).expect(
       200,
     );
-    await post('/accounting/invoices/sales', sale()).expect(400); // the party has no profile
+    await post('/accounting/invoices/purchase', {
+      partyId: vendor.id,
+      billNo: `V-${randomUUID().slice(0, 6)}`,
+      date: '2026-06-02',
+      currency: 'INR',
+      idempotencyKey: key(),
+      items: [
+        {
+          ledgerId: expense,
+          amountMinor: '50000',
+          taxCodeId: codeId['TAX-18'],
+        },
+      ],
+    }).expect(400); // a supplier with no profile still needs one
     for (const [p, j] of [
       [customerIn.id, 'ST-A'],
       [customerOut.id, 'ST-B'],
@@ -213,6 +226,38 @@ describe('Tax on invoices and expenses (e2e)', () => {
     const i = await ledgerByCode('TAXOUT-INTEGRATED');
     expect(net(v.lines, i.id)).toBe(-18000n);
     expect(v.totalMinor).toBe('118000');
+  });
+
+  it('treats a sale to a party with no tax profile as a local walk-in', async () => {
+    const walkIn = (
+      await post('/accounting/parties', {
+        code: 'C-WALK',
+        name: 'Unregistered',
+        kind: 'customer',
+      }).expect(201)
+    ).body;
+    const v = (
+      await post(
+        '/accounting/invoices/sales',
+        sale({ partyId: walkIn.id }),
+      ).expect(201)
+    ).body;
+    const lines = (
+      await get(`/accounting/tax/lines?voucherId=${v.id}`).expect(200)
+    ).body as Array<{ supply: string }>;
+    expect(lines.map((l) => l.supply)).toEqual(['within', 'within']);
+    expect(v.totalMinor).toBe('118000');
+  });
+
+  it('lets an explicit place of supply override the party profile and the walk-in default', async () => {
+    const v = (
+      await post(
+        '/accounting/invoices/sales',
+        sale({ partyId: customerIn.id, counterpartyJurisdiction: 'ST-B' }),
+      ).expect(201)
+    ).body;
+    const i = await ledgerByCode('TAXOUT-INTEGRATED');
+    expect(net(v.lines, i.id)).toBe(-18000n);
   });
 
   it('extracts tax from inclusive prices and keeps the invoice total as entered', async () => {

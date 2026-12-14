@@ -166,6 +166,17 @@ export const en = {
         taxOfItem: "Tax code, item {{n}}",
         priceInclusive: "Amounts include tax",
         counterpartyJurisdiction: "Supplier jurisdiction",
+        placeOfSupply: "Place of supply",
+        placeNoRegionList:
+          "No country is set in the tax settings, so a typed code is not checked against a list. Set a country there to pick from the states.",
+        taxPreview: "Tax on this document",
+        supplyWithin: "Same state: CGST + SGST",
+        supplyBetween: "Other state: IGST",
+        previewItem: "Item {{n}}",
+        previewTotalTax: "Total tax",
+        placeWalkIn: "Walk-in: same state as company (CGST + SGST)",
+        placeOfSupplyHint:
+          "No GSTIN needed. Leave as walk-in for a local sale; pick another state for IGST on goods delivered there.",
         addItem: "Add item",
         removeItem: "Remove item",
         narration: "Narration",
@@ -1039,7 +1050,11 @@ export const en = {
         new: "New adjustment",
         employee: "Employee",
         kind: "Kind",
-        kinds: { arrear: "Arrear", recovery: "Recovery" },
+        kinds: {
+          arrear: "Arrear",
+          reimbursement: "Reimbursement (not taxed)",
+          recovery: "Recovery",
+        },
         amount: "Amount",
         reason: "Reason",
         expenseLedgerId: "Cost ledger",
@@ -2238,6 +2253,8 @@ export const en = {
       integrationsAiModelHelper:
         "Could not load models from Ollama — enter a model name directly.",
       dataTitle: "Data and retention",
+      dataRetentionNote:
+        "Retention days are recorded for your own policy. Nothing deletes data automatically yet.",
       dataRetentionDaysLabel: "Retention days",
       dataDefaultExportFormatLabel: "Default export format",
       dataExportFormatCSV: "CSV",

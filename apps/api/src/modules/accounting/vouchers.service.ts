@@ -8,6 +8,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { acLineCostCentre } from './entities/cost-centre';
 import { acLedger } from './entities/ledger';
 import { acVoucher, acVoucherLine } from './entities/voucher';
+import { acTaxLine } from './entities/tax';
 import { acVoucherType } from './entities/voucher-type';
 import { BranchAccessService } from '../../core/org';
 import { scopeCondition } from './branch-scope';
@@ -73,9 +74,8 @@ export class VouchersService {
   /** One voucher with its lines in order. */
   async detail(tenant: TenantContext, id: string) {
     const scope = await this.access.scope(tenant);
-    const { voucher, lines, shares } = await this.tenantDb.withTenantDb(
-      tenant,
-      async (db) => {
+    const { voucher, lines, shares, taxLines } =
+      await this.tenantDb.withTenantDb(tenant, async (db) => {
         const [row] = await db
           .select()
           .from(acVoucher)
@@ -95,11 +95,25 @@ export class VouchersService {
           .select()
           .from(acLineCostCentre)
           .where(eq(acLineCostCentre.voucherId, id));
-        return { voucher: found, lines: rows, shares };
-      },
-    );
+        const taxLines = await db
+          .select()
+          .from(acTaxLine)
+          .where(eq(acTaxLine.voucherId, id))
+          .orderBy(asc(acTaxLine.itemNo), asc(acTaxLine.component));
+        return { voucher: found, lines: rows, shares, taxLines };
+      });
     return {
       ...voucherToApi(voucher),
+      taxLines: taxLines.map((t) => ({
+        itemNo: t.itemNo,
+        component: t.component,
+        label: t.label,
+        rateBp: t.rateBp,
+        supply: t.supply,
+        direction: t.direction,
+        baseMinor: t.baseMinor.toString(),
+        amountMinor: t.amountMinor.toString(),
+      })),
       lines: lines.map((l) => ({
         ...lineToApi(l),
         costCentres: shares
@@ -139,6 +153,7 @@ export class VouchersService {
       currency: v.currency,
       totalMinor: v.totalMinor,
       isReversal: !!v.reversalOfId,
+      taxLines: v.taxLines,
       lines: v.lines.map((l) => ({
         ledgerCode: names.ledgers.get(l.ledgerId)?.code ?? '',
         ledgerName: names.ledgers.get(l.ledgerId)?.name ?? '',

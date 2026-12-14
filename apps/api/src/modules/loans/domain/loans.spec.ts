@@ -1,6 +1,7 @@
 import { money, type CurrencyCode } from '../../../core/money';
 import {
   accrueInterest,
+  accrueOverSegments,
   addMonths,
   buildSchedule,
   dayCountFraction,
@@ -120,9 +121,177 @@ describe('prepayment', () => {
     expect(sumP(out.slice(3))).toBe(s[2].balanceMinor - 100_000_00n);
     expect(money(out[3].principalMinor, INR).minor).toBeGreaterThan(0n);
   });
+  it('keeps the remaining principal equal to the balance across repeated prepayments', () => {
+    const t = terms({
+      method: 'flat',
+      principalMinor: 30_000n,
+      rateBp: 0,
+      termMonths: 3,
+    });
+    const s = buildSchedule(t, 'HALF_UP');
+    const once = reamortise(s, 1, 5_000n, t, 'HALF_UP');
+    expect(sumP(once.slice(1))).toBe(15_000n);
+    const twice = reamortise(once, 1, 5_000n, t, 'HALF_UP');
+    expect(sumP(twice.slice(1))).toBe(10_000n);
+    expect(twice.map((l) => l.principalMinor)).toEqual([
+      10_000n,
+      5_000n,
+      5_000n,
+    ]);
+    expect(twice[2].balanceMinor).toBe(0n);
+  });
+  it('returns an empty schedule when the loan is paid off before the first instalment', () => {
+    const t = terms({
+      method: 'flat',
+      principalMinor: 30_000n,
+      rateBp: 0,
+      termMonths: 3,
+    });
+    const s = buildSchedule(t, 'HALF_UP');
+    expect(reamortise(s, 0, 30_000n, t, 'HALF_UP')).toEqual([]);
+  });
+  it('keeps the contractual due dates after a prepayment', () => {
+    const t = terms({
+      method: 'flat',
+      principalMinor: 30_000n,
+      rateBp: 0,
+      termMonths: 3,
+    });
+    const s = buildSchedule(t, 'HALF_UP');
+    expect(s.map((l) => l.dueDate)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+    const out = reamortise(s, 1, 5_000n, t, 'HALF_UP');
+    expect(out.map((l) => l.dueDate)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+  });
   it('refuses more than the balance', () => {
     const t = terms();
     const s = buildSchedule(t, 'HALF_UP');
     expect(() => reamortise(s, 3, 999_999_999n, t, 'HALF_UP')).toThrow();
+  });
+});
+
+describe('interest across a rate change or a repayment', () => {
+  const base = {
+    baseRateBp: 1200,
+    rateSteps: [],
+    balanceSteps: [],
+    basis: 'act_365' as const,
+    currency: INR,
+    mode: 'HALF_UP' as const,
+  };
+  it('equals plain accrual when nothing changes inside the period', () => {
+    const plain = accrueInterest(
+      1_000_000n,
+      INR,
+      1200,
+      '2026-01-01',
+      '2026-01-31',
+      'act_365',
+      'HALF_UP',
+    );
+    expect(
+      accrueOverSegments({
+        ...base,
+        openingMinor: 1_000_000n,
+        from: '2026-01-01',
+        to: '2026-01-31',
+      }),
+    ).toBe(plain);
+  });
+  it('splits at a rate revision instead of applying one rate to the whole period', () => {
+    const got = accrueOverSegments({
+      ...base,
+      openingMinor: 1_000_000n,
+      from: '2026-01-01',
+      to: '2026-01-31',
+      rateSteps: [{ from: '2026-01-16', rateBp: 2400 }],
+    });
+    const first = accrueInterest(
+      1_000_000n,
+      INR,
+      1200,
+      '2026-01-01',
+      '2026-01-16',
+      'act_365',
+      'HALF_UP',
+    );
+    const second = accrueInterest(
+      1_000_000n,
+      INR,
+      2400,
+      '2026-01-16',
+      '2026-01-31',
+      'act_365',
+      'HALF_UP',
+    );
+    expect(got).toBeGreaterThanOrEqual(first + second - 1n);
+    expect(got).toBeLessThanOrEqual(first + second + 1n);
+    expect(got).toBeGreaterThan(
+      accrueInterest(
+        1_000_000n,
+        INR,
+        1200,
+        '2026-01-01',
+        '2026-01-31',
+        'act_365',
+        'HALF_UP',
+      ),
+    );
+  });
+  it('charges the days before a repayment on the larger balance', () => {
+    const got = accrueOverSegments({
+      ...base,
+      openingMinor: 1_000_000n,
+      from: '2026-01-01',
+      to: '2026-01-31',
+      balanceSteps: [{ date: '2026-01-29', deltaMinor: -900_000n }],
+    });
+    const endingBalanceOnly = accrueInterest(
+      100_000n,
+      INR,
+      1200,
+      '2026-01-01',
+      '2026-01-31',
+      'act_365',
+      'HALF_UP',
+    );
+    expect(got).toBeGreaterThan(endingBalanceOnly * 5n);
+    const before = accrueInterest(
+      1_000_000n,
+      INR,
+      1200,
+      '2026-01-01',
+      '2026-01-29',
+      'act_365',
+      'HALF_UP',
+    );
+    const after = accrueInterest(
+      100_000n,
+      INR,
+      1200,
+      '2026-01-29',
+      '2026-01-31',
+      'act_365',
+      'HALF_UP',
+    );
+    expect(got).toBeGreaterThanOrEqual(before + after - 1n);
+    expect(got).toBeLessThanOrEqual(before + after + 1n);
+  });
+  it('accrues nothing on a cleared balance', () => {
+    expect(
+      accrueOverSegments({
+        ...base,
+        openingMinor: 0n,
+        from: '2026-01-01',
+        to: '2026-01-31',
+      }),
+    ).toBe(0n);
   });
 });

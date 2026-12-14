@@ -149,26 +149,37 @@ export class AccountsService {
   }
 
   /**
-   * What an employee owes on active loans given to them, as of a date: the unpaid part of every instalment due by then.
-   * Payroll recovers this from salary. Penalties are not included; the repayment settles them first.
+   * What employees owe on active loans given to them, as of a date: the unpaid part of every instalment due by then.
+   * Payroll recovers this from salary. Penalties are not included; the repayment settles them first. One query for
+   * the accounts and one for their instalments, however many employees are asked about.
    */
-  async dueForEmployee(
+  async dueForEmployees(
     tenant: TenantContext,
-    employeeId: string,
+    employeeIds: readonly string[],
     onOrBefore: string,
   ) {
-    return this.tenantDb.withTenantDb(tenant, async (db) => {
+    const out = new Map<
+      string,
+      Array<{
+        accountId: string;
+        accountNo: string;
+        currency: string;
+        dueMinor: bigint;
+      }>
+    >();
+    if (employeeIds.length === 0) return out;
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
       const accounts = await db
         .select()
         .from(lnAccount)
         .where(
           and(
-            eq(lnAccount.employeeId, employeeId),
+            inArray(lnAccount.employeeId, [...employeeIds]),
             eq(lnAccount.status, 'active'),
           ),
         )
         .orderBy(asc(lnAccount.startDate));
-      if (!accounts.length) return [];
+      if (!accounts.length) return;
       const lines = await db
         .select()
         .from(lnScheduleLine)
@@ -182,23 +193,29 @@ export class AccountsService {
             lte(lnScheduleLine.dueDate, onOrBefore),
           ),
         );
-      return accounts
-        .map((a) => ({
-          accountId: a.id,
-          accountNo: a.accountNo,
-          currency: a.currency,
-          dueMinor: lines
-            .filter((l) => l.accountId === a.id)
-            .reduce(
-              (t, l) =>
-                t +
-                (l.principalMinor - l.paidPrincipalMinor) +
-                (l.interestMinor - l.paidInterestMinor),
-              0n,
-            ),
-        }))
-        .filter((a) => a.dueMinor > 0n);
+      for (const a of accounts) {
+        const dueMinor = lines
+          .filter((l) => l.accountId === a.id)
+          .reduce(
+            (t, l) =>
+              t +
+              (l.principalMinor - l.paidPrincipalMinor) +
+              (l.interestMinor - l.paidInterestMinor),
+            0n,
+          );
+        if (dueMinor <= 0n || !a.employeeId) continue;
+        out.set(a.employeeId, [
+          ...(out.get(a.employeeId) ?? []),
+          {
+            accountId: a.id,
+            accountNo: a.accountNo,
+            currency: a.currency,
+            dueMinor,
+          },
+        ]);
+      }
     });
+    return out;
   }
 
   async schedule(tenant: TenantContext, id: string) {

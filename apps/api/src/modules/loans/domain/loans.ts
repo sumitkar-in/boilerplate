@@ -167,6 +167,64 @@ export function accrueInterest(
   return round(mul(money(balanceMinor, currency), share), mode).minor;
 }
 
+/** A rate in force from a date (inclusive). */
+export interface RateStep {
+  from: string;
+  rateBp: number;
+}
+/** A change of principal that takes effect on a date: negative for a repayment, positive for a disbursal. */
+export interface BalanceStep {
+  date: string;
+  deltaMinor: bigint;
+}
+
+/**
+ * Interest for `from` to `to` over every stretch in which neither the rate nor the principal changes, summed
+ * exactly and rounded once. A rate revision or a repayment inside the period splits it; each stretch uses the rate
+ * and balance in force on its own first day, not the ones at the period's start or end.
+ */
+export function accrueOverSegments(a: {
+  openingMinor: bigint;
+  baseRateBp: number;
+  rateSteps: readonly RateStep[];
+  balanceSteps: readonly BalanceStep[];
+  from: string;
+  to: string;
+  basis: DayCount;
+  currency: CurrencyCode;
+  mode: RoundingMode;
+}): bigint {
+  const inside = (d: string) => d > a.from && d < a.to;
+  const edges = [
+    ...new Set([
+      a.from,
+      ...a.rateSteps.map((r) => r.from).filter(inside),
+      ...a.balanceSteps.map((b) => b.date).filter(inside),
+      a.to,
+    ]),
+  ].sort();
+  let total = new Rational(0n);
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const start = edges[i];
+    const balance =
+      a.openingMinor +
+      a.balanceSteps
+        .filter((b) => b.date <= start)
+        .reduce((s, b) => s + b.deltaMinor, 0n);
+    if (balance <= 0n) continue;
+    const rate = [...a.rateSteps]
+      .filter((r) => r.from <= start)
+      .sort((x, y) => (x.from < y.from ? -1 : 1))
+      .reduce((_, r) => r.rateBp, a.baseRateBp);
+    if (rate === 0) continue;
+    const share = dayCountFraction(start, edges[i + 1], a.basis).mul(
+      new Rational(BigInt(rate), BP_SCALE),
+    );
+    total = total.add(share.mul(balance));
+  }
+  return round({ value: total, currency: a.currency }, a.mode).minor;
+}
+
 /**
  * Prepay `amountMinor` of principal after instalment `afterSeq`: the remaining instalments are rebuilt on the
  * smaller balance over the same remaining months (the term stays, the instalment falls).
@@ -181,19 +239,15 @@ export function reamortise(
   const kept = schedule.filter((l) => l.seq <= afterSeq);
   const rest = schedule.filter((l) => l.seq > afterSeq);
   if (rest.length === 0) throw new LoanRuleError('Nothing is left to prepay');
-  const opening = kept.length ? kept[kept.length - 1].balanceMinor : 0n;
-  const owed =
-    (kept.length ? opening : 0n) ||
-    rest.reduce((s, l) => s + l.principalMinor, 0n);
+  // What is still owed is the principal still scheduled. The balance of the last kept instalment goes stale once
+  // an earlier prepayment has rebuilt the rest, so it is never used here.
+  const owed = rest.reduce((s, l) => s + l.principalMinor, 0n);
   if (amountMinor <= 0n || amountMinor > owed)
     throw new LoanRuleError(
       'The prepayment must be between nil and the balance',
     );
   const left = owed - amountMinor;
   if (left === 0n) return kept;
-  const anchor = kept.length
-    ? kept[kept.length - 1].dueDate
-    : addMonths(rest[0].dueDate, -1);
   const rebuilt = buildSchedule(
     {
       method: terms.method,
@@ -201,11 +255,19 @@ export function reamortise(
       currency: terms.currency,
       rateBp: terms.rateBp,
       termMonths: rest.length,
-      startDate: anchor,
+      startDate: addMonths(rest[0].dueDate, -1),
     },
     mode,
   );
-  return [...kept, ...rebuilt.map((l) => ({ ...l, seq: l.seq + afterSeq }))];
+  // The contractual due dates stay; only the amounts are rebuilt.
+  return [
+    ...kept,
+    ...rebuilt.map((l, i) => ({
+      ...l,
+      seq: l.seq + afterSeq,
+      dueDate: rest[i].dueDate,
+    })),
+  ];
 }
 
 /** Overdue penalty: the rate (basis points, yearly) on the overdue amount for the days late. */
