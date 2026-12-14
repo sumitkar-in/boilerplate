@@ -23,8 +23,8 @@
     "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./test/jest-e2e.json"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1188.0",
-    "@aws-sdk/s3-request-presigner": "^3.1188.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@boilerplate/contracts": "workspace:*",
     "@fontsource/noto-sans": "^5.3.1",
     "@nestjs/bullmq": "^12.0.2",
@@ -41,7 +41,7 @@
     "bullmq": "^6.7.13",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
-    "cron": "4.4.0",
+    "cron": "4.4.2",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^6.1.1",
@@ -49,7 +49,7 @@
     "nestlens": "^0.21.4",
     "nodemailer": "^10.6.6",
     "otplib": "^13.6.0",
-    "pdfkit": "^0.15.2",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
