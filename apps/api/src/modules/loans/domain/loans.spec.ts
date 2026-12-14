@@ -120,6 +120,55 @@ describe('prepayment', () => {
     expect(sumP(out.slice(3))).toBe(s[2].balanceMinor - 100_000_00n);
     expect(money(out[3].principalMinor, INR).minor).toBeGreaterThan(0n);
   });
+  it('keeps the remaining principal equal to the balance across repeated prepayments', () => {
+    const t = terms({
+      method: 'flat',
+      principalMinor: 30_000n,
+      rateBp: 0,
+      termMonths: 3,
+    });
+    const s = buildSchedule(t, 'HALF_UP');
+    const once = reamortise(s, 1, 5_000n, t, 'HALF_UP');
+    expect(sumP(once.slice(1))).toBe(15_000n);
+    const twice = reamortise(once, 1, 5_000n, t, 'HALF_UP');
+    expect(sumP(twice.slice(1))).toBe(10_000n);
+    expect(twice.map((l) => l.principalMinor)).toEqual([
+      10_000n,
+      5_000n,
+      5_000n,
+    ]);
+    expect(twice[2].balanceMinor).toBe(0n);
+  });
+  it('returns an empty schedule when the loan is paid off before the first instalment', () => {
+    const t = terms({
+      method: 'flat',
+      principalMinor: 30_000n,
+      rateBp: 0,
+      termMonths: 3,
+    });
+    const s = buildSchedule(t, 'HALF_UP');
+    expect(reamortise(s, 0, 30_000n, t, 'HALF_UP')).toEqual([]);
+  });
+  it('keeps the contractual due dates after a prepayment', () => {
+    const t = terms({
+      method: 'flat',
+      principalMinor: 30_000n,
+      rateBp: 0,
+      termMonths: 3,
+    });
+    const s = buildSchedule(t, 'HALF_UP');
+    expect(s.map((l) => l.dueDate)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+    const out = reamortise(s, 1, 5_000n, t, 'HALF_UP');
+    expect(out.map((l) => l.dueDate)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+  });
   it('refuses more than the balance', () => {
     const t = terms();
     const s = buildSchedule(t, 'HALF_UP');

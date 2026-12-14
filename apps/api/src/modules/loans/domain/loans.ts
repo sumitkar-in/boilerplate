@@ -181,19 +181,15 @@ export function reamortise(
   const kept = schedule.filter((l) => l.seq <= afterSeq);
   const rest = schedule.filter((l) => l.seq > afterSeq);
   if (rest.length === 0) throw new LoanRuleError('Nothing is left to prepay');
-  const opening = kept.length ? kept[kept.length - 1].balanceMinor : 0n;
-  const owed =
-    (kept.length ? opening : 0n) ||
-    rest.reduce((s, l) => s + l.principalMinor, 0n);
+  // What is still owed is the principal still scheduled. The balance of the last kept instalment goes stale once
+  // an earlier prepayment has rebuilt the rest, so it is never used here.
+  const owed = rest.reduce((s, l) => s + l.principalMinor, 0n);
   if (amountMinor <= 0n || amountMinor > owed)
     throw new LoanRuleError(
       'The prepayment must be between nil and the balance',
     );
   const left = owed - amountMinor;
   if (left === 0n) return kept;
-  const anchor = kept.length
-    ? kept[kept.length - 1].dueDate
-    : addMonths(rest[0].dueDate, -1);
   const rebuilt = buildSchedule(
     {
       method: terms.method,
@@ -201,11 +197,19 @@ export function reamortise(
       currency: terms.currency,
       rateBp: terms.rateBp,
       termMonths: rest.length,
-      startDate: anchor,
+      startDate: addMonths(rest[0].dueDate, -1),
     },
     mode,
   );
-  return [...kept, ...rebuilt.map((l) => ({ ...l, seq: l.seq + afterSeq }))];
+  // The contractual due dates stay; only the amounts are rebuilt.
+  return [
+    ...kept,
+    ...rebuilt.map((l, i) => ({
+      ...l,
+      seq: l.seq + afterSeq,
+      dueDate: rest[i].dueDate,
+    })),
+  ];
 }
 
 /** Overdue penalty: the rate (basis points, yearly) on the overdue amount for the days late. */

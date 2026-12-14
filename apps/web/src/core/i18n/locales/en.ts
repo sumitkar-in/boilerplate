@@ -1050,7 +1050,11 @@ export const en = {
         new: "New adjustment",
         employee: "Employee",
         kind: "Kind",
-        kinds: { arrear: "Arrear", recovery: "Recovery" },
+        kinds: {
+          arrear: "Arrear",
+          reimbursement: "Reimbursement (not taxed)",
+          recovery: "Recovery",
+        },
         amount: "Amount",
         reason: "Reason",
         expenseLedgerId: "Cost ledger",

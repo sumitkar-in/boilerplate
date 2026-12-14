@@ -9,6 +9,7 @@ import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { boundedKey } from '../../core/common/idempotency-key';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events';
 import { currency } from '../../core/money';
@@ -42,7 +43,16 @@ import { StructuresService } from './structures.service';
 
 const MONTHS_PER_YEAR = 12;
 /** Lines that come from adjustments, not components: a correction never nets them against the first run. */
-const EARNING_ADJUSTMENTS = new Set(['ARREAR']);
+const EARNING_ADJUSTMENTS = new Set(['ARREAR', 'REIMBURSEMENT']);
+/** How each adjustment kind shows on a payslip. */
+const ADJUSTMENT_LINE: Record<
+  string,
+  { code: string; kind: 'earning' | 'deduction' }
+> = {
+  arrear: { code: 'ARREAR', kind: 'earning' },
+  reimbursement: { code: 'REIMBURSEMENT', kind: 'earning' },
+  recovery: { code: 'RECOVERY', kind: 'deduction' },
+};
 const DEDUCTION_ADJUSTMENTS = new Set(['RECOVERY', 'LOAN_RECOVERY']);
 const LOAN_RECOVERY_CODE = 'LOAN_RECOVERY';
 
@@ -414,9 +424,9 @@ export class RunsService {
           for (const sn of snapshot) snapshotKeys.set(sn.key, sn);
           const mine = pending.filter((a) => a.employeeId === r.employeeId);
           const adj: Adjustment[] = mine.map((a) => ({
-            code: a.kind === 'arrear' ? 'ARREAR' : 'RECOVERY',
+            code: ADJUSTMENT_LINE[a.kind].code,
             name: a.reason,
-            kind: a.kind === 'arrear' ? 'earning' : 'deduction',
+            kind: ADJUSTMENT_LINE[a.kind].kind,
             amountMinor: a.amountMinor,
             taxable: a.taxable,
           }));
@@ -566,9 +576,7 @@ export class RunsService {
             })
             .returning({ id: prPayslip.id });
           const adjByCode = (code: string) =>
-            mine.find(
-              (a) => (a.kind === 'arrear' ? 'ARREAR' : 'RECOVERY') === code,
-            );
+            mine.find((a) => ADJUSTMENT_LINE[a.kind].code === code);
           const ledgerOf = (code: string) => {
             if (code === LOAN_RECOVERY_CODE)
               return { expense: null, payable: s.loanRecoveryLedgerId };
@@ -706,7 +714,7 @@ export class RunsService {
           currency: run.currency,
           narration: `Payroll ${run.month}${run.kind === 'supplementary' ? ' (correction)' : ''}`,
           source: { type: 'payroll.run', id },
-          idempotencyKey: `payroll:run:${id}:${dto.idempotencyKey}`,
+          idempotencyKey: boundedKey(`payroll:run:${id}:${dto.idempotencyKey}`),
           actorId: tenant.userId,
           lines: posted,
         });

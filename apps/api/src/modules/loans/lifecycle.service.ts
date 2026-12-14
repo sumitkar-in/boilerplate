@@ -7,6 +7,7 @@ import { ACCOUNTING_FEATURE_KEY, LOAN_EVENTS } from '@boilerplate/contracts';
 import { and, asc, desc, eq, isNull, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
+import { boundedKey } from '../../core/common/idempotency-key';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events';
 import { currency } from '../../core/money';
@@ -122,7 +123,7 @@ export class LifecycleService {
       narration,
       branchId: a.branchId ?? undefined,
       source: { type: 'loans.event', id: a.id },
-      idempotencyKey: `loans:${key}`,
+      idempotencyKey: boundedKey(`loans:${key}`),
       actorId: tenant.userId,
       lines,
     });
@@ -181,7 +182,7 @@ export class LifecycleService {
           product,
           dto.date,
           `Disbursal of ${account.accountNo}`,
-          `disburse:${dto.idempotencyKey}`,
+          boundedKey(`disburse:${dto.idempotencyKey}`),
           disbursalLines(product.kind, ledgers, account.principalMinor),
         );
         await tx.insert(lnScheduleLine).values(
@@ -199,7 +200,7 @@ export class LifecycleService {
           eventDate: dto.date,
           principalMinor: account.principalMinor,
           voucherId,
-          idempotencyKey: `disburse:${dto.idempotencyKey}`,
+          idempotencyKey: boundedKey(`disburse:${dto.idempotencyKey}`),
         });
         await tx
           .update(lnAccount)
@@ -310,7 +311,7 @@ export class LifecycleService {
           product,
           dto.date,
           `Repayment of ${account.accountNo}`,
-          `repay:${dto.idempotencyKey}`,
+          boundedKey(`repay:${dto.idempotencyKey}`),
           lines,
         );
         await this.record(tx, tenant, account, {
@@ -320,7 +321,7 @@ export class LifecycleService {
           interestMinor: interest,
           penaltyMinor: penalty,
           voucherId,
-          idempotencyKey: `repay:${dto.idempotencyKey}`,
+          idempotencyKey: boundedKey(`repay:${dto.idempotencyKey}`),
         });
         const outstanding = account.outstandingMinor - principal;
         await this.settle(tx, tenant, account, {
@@ -435,7 +436,7 @@ export class LifecycleService {
           product,
           dto.date,
           `Prepayment of ${account.accountNo}`,
-          `prepay:${dto.idempotencyKey}`,
+          boundedKey(`prepay:${dto.idempotencyKey}`),
           repaymentLines(product.kind, ledgers, {
             principal: amount,
             interest: 0n,
@@ -454,7 +455,7 @@ export class LifecycleService {
           );
         const fresh = rebuilt.filter((l) => l.seq > afterSeq);
         const keptRows = live.filter((l) => l.seq <= afterSeq);
-        await tx.insert(lnScheduleLine).values([
+        const scheduleRows = [
           ...keptRows.map((l) => ({
             accountId: id,
             seq: l.seq,
@@ -473,13 +474,16 @@ export class LifecycleService {
             interestMinor: l.interestMinor,
             balanceMinor: l.balanceMinor,
           })),
-        ]);
+        ];
+        // A full payoff before the first instalment leaves no rows; the driver rejects an empty insert.
+        if (scheduleRows.length > 0)
+          await tx.insert(lnScheduleLine).values(scheduleRows);
         await this.record(tx, tenant, account, {
           type: 'prepayment',
           eventDate: dto.date,
           principalMinor: amount,
           voucherId,
-          idempotencyKey: `prepay:${dto.idempotencyKey}`,
+          idempotencyKey: boundedKey(`prepay:${dto.idempotencyKey}`),
         });
         const outstanding = account.outstandingMinor - amount;
         await this.settle(tx, tenant, account, {
@@ -541,7 +545,7 @@ export class LifecycleService {
               product,
               dto.periodEnd,
               `Interest on ${a.accountNo} through ${dto.periodEnd}`,
-              `accrue:${dto.idempotencyKey}:${a.id}`,
+              boundedKey(`accrue:${dto.idempotencyKey}:${a.id}`),
               accrualLines(product.kind, this.ledgers(product), amount),
             );
             await this.record(tx, tenant, a, {
@@ -549,7 +553,9 @@ export class LifecycleService {
               eventDate: dto.periodEnd,
               interestMinor: amount,
               voucherId,
-              idempotencyKey: `accrue:${dto.idempotencyKey}:${a.id}`,
+              idempotencyKey: boundedKey(
+                `accrue:${dto.idempotencyKey}:${a.id}`,
+              ),
             });
             total += amount;
             count++;
