@@ -1,7 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
-import * as nodemailer from 'nodemailer';
+import { EmailAdapterFactory } from '../adapters/email-adapter.factory';
 import {
   NOTIFICATIONS_QUEUE,
   NotificationJobPayload,
@@ -12,20 +12,13 @@ import { eq } from 'drizzle-orm';
 
 @Processor(NOTIFICATIONS_QUEUE, { concurrency: 5 })
 export class NotificationsProcessor extends WorkerHost {
-  private transporter: nodemailer.Transporter;
-
   constructor(
     private readonly logger: PinoLogger,
     private readonly tenantDb: TenantDbService,
+    private readonly emailAdapters: EmailAdapterFactory,
   ) {
     super();
     this.logger.setContext(NotificationsProcessor.name);
-    // Development fallback
-    this.transporter = nodemailer.createTransport({
-      streamTransport: true,
-      newline: 'unix',
-      buffer: true,
-    });
   }
 
   async process(job: Job<NotificationJobPayload>) {
@@ -77,20 +70,15 @@ export class NotificationsProcessor extends WorkerHost {
   private async handleEmail(
     data: import('./notifications.types').SendEmailJobData,
   ) {
-    const info = (await this.transporter.sendMail({
-      from: '"System" <no-reply@example.com>',
+    const adapter = await this.emailAdapters.forTenant(data.tenant);
+    const result = await adapter.send({
       to: data.recipient,
       subject: data.subject,
       text: data.body,
-    })) as Record<string, unknown>;
-    const messageInfo = info.message;
-    const preview =
-      typeof messageInfo === 'object' && messageInfo !== null
-        ? (messageInfo as Buffer).toString()
-        : typeof messageInfo === 'string'
-          ? messageInfo
-          : JSON.stringify(messageInfo || '');
-    this.logger.info(`Email sent to ${data.recipient}. Preview: ${preview}`);
+    });
+    this.logger.info(
+      `Email ${data.logId} sent via ${result.via} (message ${result.messageId ?? 'unknown'})`,
+    );
   }
 
   private async handleWebhook(

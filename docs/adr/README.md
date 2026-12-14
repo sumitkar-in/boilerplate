@@ -116,3 +116,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0104 | LN-01 Loans, mortgages and deposits module | Loans | Proposed |
 | 0105 | PE-01 People core profile, identifiers and histories | People | Proposed |
 | 0106 | PR-01 Payroll | Payroll | Proposed |
+| 0107 | NT-01 Email adapters and per-tenant SMTP | Notifications | Proposed |
