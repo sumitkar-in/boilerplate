@@ -167,6 +167,64 @@ export function accrueInterest(
   return round(mul(money(balanceMinor, currency), share), mode).minor;
 }
 
+/** A rate in force from a date (inclusive). */
+export interface RateStep {
+  from: string;
+  rateBp: number;
+}
+/** A change of principal that takes effect on a date: negative for a repayment, positive for a disbursal. */
+export interface BalanceStep {
+  date: string;
+  deltaMinor: bigint;
+}
+
+/**
+ * Interest for `from` to `to` over every stretch in which neither the rate nor the principal changes, summed
+ * exactly and rounded once. A rate revision or a repayment inside the period splits it; each stretch uses the rate
+ * and balance in force on its own first day, not the ones at the period's start or end.
+ */
+export function accrueOverSegments(a: {
+  openingMinor: bigint;
+  baseRateBp: number;
+  rateSteps: readonly RateStep[];
+  balanceSteps: readonly BalanceStep[];
+  from: string;
+  to: string;
+  basis: DayCount;
+  currency: CurrencyCode;
+  mode: RoundingMode;
+}): bigint {
+  const inside = (d: string) => d > a.from && d < a.to;
+  const edges = [
+    ...new Set([
+      a.from,
+      ...a.rateSteps.map((r) => r.from).filter(inside),
+      ...a.balanceSteps.map((b) => b.date).filter(inside),
+      a.to,
+    ]),
+  ].sort();
+  let total = new Rational(0n);
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const start = edges[i];
+    const balance =
+      a.openingMinor +
+      a.balanceSteps
+        .filter((b) => b.date <= start)
+        .reduce((s, b) => s + b.deltaMinor, 0n);
+    if (balance <= 0n) continue;
+    const rate = [...a.rateSteps]
+      .filter((r) => r.from <= start)
+      .sort((x, y) => (x.from < y.from ? -1 : 1))
+      .reduce((_, r) => r.rateBp, a.baseRateBp);
+    if (rate === 0) continue;
+    const share = dayCountFraction(start, edges[i + 1], a.basis).mul(
+      new Rational(BigInt(rate), BP_SCALE),
+    );
+    total = total.add(share.mul(balance));
+  }
+  return round({ value: total, currency: a.currency }, a.mode).minor;
+}
+
 /**
  * Prepay `amountMinor` of principal after instalment `afterSeq`: the remaining instalments are rebuilt on the
  * smaller balance over the same remaining months (the term stays, the instalment falls).

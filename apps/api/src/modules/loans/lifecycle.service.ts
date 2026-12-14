@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ACCOUNTING_FEATURE_KEY, LOAN_EVENTS } from '@boilerplate/contracts';
-import { and, asc, desc, eq, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { boundedKey } from '../../core/common/idempotency-key';
@@ -16,7 +16,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AccountingSettingsService, PostingService } from '../accounting';
 import {
   LoanRuleError,
-  accrueInterest,
+  accrueOverSegments,
   buildSchedule,
   penaltyFor,
   reamortise,
@@ -255,25 +255,56 @@ export class LifecycleService {
             l.paidInterestMinor < l.interestMinor,
         );
         const cur = currency(account.currency);
-        const penaltyDue = open.reduce(
-          (s, l) =>
-            s +
-            penaltyFor(
-              l.principalMinor -
-                l.paidPrincipalMinor +
-                (l.interestMinor - l.paidInterestMinor),
-              cur,
-              penaltyBp,
-              l.dueDate,
-              dto.date,
-              product.dayCount as DayCount,
-              roundingMode,
-            ),
-          0n,
-        );
+        // Penalty is charged per instalment on what is still overdue, from the day it was last charged through, and
+        // kept on the instalment: a later payment on the same day finds it already assessed and charges nothing new.
+        const penaltyRows = due.map((l) => {
+          const overdue =
+            l.principalMinor -
+            l.paidPrincipalMinor +
+            (l.interestMinor - l.paidInterestMinor);
+          const since =
+            l.penaltyThrough && l.penaltyThrough > l.dueDate
+              ? l.penaltyThrough
+              : l.dueDate;
+          const fresh =
+            overdue > 0n
+              ? penaltyFor(
+                  overdue,
+                  cur,
+                  penaltyBp,
+                  since,
+                  dto.date,
+                  product.dayCount as DayCount,
+                  roundingMode,
+                )
+              : 0n;
+          const assessed = l.penaltyAssessedMinor + fresh;
+          return {
+            l,
+            fresh,
+            assessed,
+            owed: assessed - l.penaltyPaidMinor,
+            through: dto.date > since && overdue > 0n ? dto.date : since,
+          };
+        });
+        const penaltyDue = penaltyRows.reduce((sum, r) => sum + r.owed, 0n);
         let left = amount;
         const penalty = penaltyDue < left ? penaltyDue : left;
         left -= penalty;
+        let penaltyLeft = penalty;
+        for (const r of penaltyRows) {
+          const pay = r.owed < penaltyLeft ? r.owed : penaltyLeft;
+          penaltyLeft -= pay;
+          if (r.fresh === 0n && pay === 0n) continue;
+          await tx
+            .update(lnScheduleLine)
+            .set({
+              penaltyAssessedMinor: r.assessed,
+              penaltyPaidMinor: r.l.penaltyPaidMinor + pay,
+              penaltyThrough: r.through,
+            })
+            .where(eq(lnScheduleLine.id, r.l.id));
+        }
         let interest = 0n;
         let principal = 0n;
         for (const l of open) {
@@ -465,6 +496,9 @@ export class LifecycleService {
             balanceMinor: l.balanceMinor,
             paidPrincipalMinor: l.paidPrincipalMinor,
             paidInterestMinor: l.paidInterestMinor,
+            penaltyAssessedMinor: l.penaltyAssessedMinor,
+            penaltyPaidMinor: l.penaltyPaidMinor,
+            penaltyThrough: l.penaltyThrough,
           })),
           ...fresh.map((l) => ({
             accountId: id,
@@ -502,11 +536,14 @@ export class LifecycleService {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const { roundingMode } = await this.settings.read(tx);
+        // Lock every active account in a fixed order, so two runs cannot read the same interval and post it twice.
+        // A run that waited sees the other's `accruedThrough` when its lock is granted.
         const accounts = await tx
           .select()
           .from(lnAccount)
           .where(eq(lnAccount.status, 'active'))
-          .orderBy(desc(lnAccount.createdAt));
+          .orderBy(asc(lnAccount.id))
+          .for('update');
         let total = 0n;
         let count = 0;
         for (const a of accounts) {
@@ -516,26 +553,49 @@ export class LifecycleService {
             .select()
             .from(lnProduct)
             .where(eq(lnProduct.id, a.productId));
-          const [rev] = await tx
+          const revisions = await tx
             .select()
             .from(lnRateRevision)
             .where(
               and(
                 eq(lnRateRevision.accountId, a.id),
-                lte(lnRateRevision.effectiveFrom, from),
+                lte(lnRateRevision.effectiveFrom, dto.periodEnd),
               ),
-            )
-            .orderBy(desc(lnRateRevision.effectiveFrom))
-            .limit(1);
-          const amount = accrueInterest(
-            a.outstandingMinor,
-            currency(a.currency),
-            rev?.rateBp ?? a.rateBp,
+            );
+          // Principal changes after the period's start: the balance on its first day is today's balance with
+          // those changes undone, and each one splits the period.
+          const moved = await tx
+            .select()
+            .from(lnEvent)
+            .where(
+              and(
+                eq(lnEvent.accountId, a.id),
+                gt(lnEvent.eventDate, from),
+                inArray(lnEvent.type, ['repayment', 'prepayment', 'disbursal']),
+              ),
+            );
+          const balanceSteps = moved.map((e) => ({
+            date: e.eventDate,
+            deltaMinor:
+              e.type === 'disbursal' ? e.principalMinor : -e.principalMinor,
+          }));
+          const opening =
+            a.outstandingMinor -
+            balanceSteps.reduce((sum, b) => sum + b.deltaMinor, 0n);
+          const amount = accrueOverSegments({
+            openingMinor: opening,
+            baseRateBp: a.rateBp,
+            rateSteps: revisions.map((r) => ({
+              from: r.effectiveFrom,
+              rateBp: r.rateBp,
+            })),
+            balanceSteps,
             from,
-            dto.periodEnd,
-            product.dayCount as DayCount,
-            roundingMode,
-          );
+            to: dto.periodEnd,
+            basis: product.dayCount as DayCount,
+            currency: currency(a.currency),
+            mode: roundingMode,
+          });
           if (amount > 0n) {
             await this.access.assertCanPost(tenant, a.branchId);
             const voucherId = await this.post(
