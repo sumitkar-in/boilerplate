@@ -65,7 +65,7 @@ export class UpdateCompanyProfileDto {
   city?: string | null;
 
   @ApiPropertyOptional({ example: '29' })
-  @apply(ValidateIf((_, v) => nullable(v)), Matches(/^\d{2}$/))
+  @apply(ValidateIf((_, v) => nullable(v) && v !== ''), Matches(/^\d{2}$/))
   gstStateCode?: string | null;
 
   @ApiPropertyOptional()
