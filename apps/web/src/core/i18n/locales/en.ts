@@ -822,6 +822,7 @@ export const en = {
         code: "Code",
         nature: "Nature",
         system: "System",
+        viewTransactions: "Transactions",
         install: "Install default chart",
         installed: "Default chart installed",
         emptyTitle: "No chart of accounts yet",

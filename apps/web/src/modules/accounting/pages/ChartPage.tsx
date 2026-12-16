@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ChartOfAccountsToolbar,
@@ -10,6 +11,7 @@ import { getChartTree, seedDefaultChart, type ChartNode } from "../api";
 import { useCanConfigure } from "../hooks";
 import { toTreeNodes } from "../components/chartRows";
 import { ChartEmpty } from "../components/chart/ChartEmpty";
+import { ledgerLink } from "../components/statements/ledgerLink";
 import {
   ChartFormHost,
   type ChartForm,
@@ -18,6 +20,7 @@ import {
 /** Chart of accounts: groups with their child groups and ledgers; installs the default chart on an empty tenant. */
 export function ChartPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const canConfigure = useCanConfigure();
   const [tree, setTree] = useState<ChartNode[] | null>(null);
@@ -113,6 +116,7 @@ export function ChartPage() {
         canConfigure={canConfigure}
         onAddChild={(p) => setForm({ kind: "ledger", groupId: p.id })}
         onEditAccount={(r) => setForm({ kind: r.kind, id: r.id })}
+        onViewTransactions={(r) => navigate(ledgerLink(r.id, {}))}
         natureFilter={nature}
         defaultExpanded={defaultExpanded || Boolean(search.trim() || nature)}
         labels={{
@@ -120,6 +124,7 @@ export function ChartPage() {
           code: t("accounting.chart.code"),
           nature: t("accounting.chart.nature"),
           system: t("accounting.chart.system"),
+          viewTransactions: t("accounting.chart.viewTransactions"),
           natures,
         }}
       />

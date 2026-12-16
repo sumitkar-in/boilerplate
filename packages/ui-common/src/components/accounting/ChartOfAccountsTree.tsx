@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BookOpen, Edit2, FolderTree, Plus } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Edit2, FolderTree, Plus } from 'lucide-react';
 import { Button } from '../Button';
 import { EmptyState } from '../LoadingEmptyStates';
 import { MoneyDisplay } from '../Money';
@@ -27,12 +27,14 @@ export interface ChartOfAccountsTreeProps {
   onSelectAccount?: (row: ChartAccountRow) => void;
   onAddChild?: (parent: ChartAccountRow) => void;
   onEditAccount?: (row: ChartAccountRow) => void;
+  onViewTransactions?: (row: ChartAccountRow) => void;
   labels?: {
     name?: string;
     code?: string;
     nature?: string;
     balance?: string;
     system?: string;
+    viewTransactions?: string;
     emptyTitle?: string;
     natures?: Record<AccountNature, string>;
   };
@@ -79,6 +81,7 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
   onSelectAccount,
   onAddChild,
   onEditAccount,
+  onViewTransactions,
   labels = {},
 }) => {
   const filteredNodes = useMemo(
@@ -111,9 +114,22 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
           ) : (
             <BookOpen size={14} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
           )}
-          <span className={r.kind === 'group' ? 'font-semibold text-[var(--text-h)]' : 'text-[var(--text)]'}>
-            {r.name}
-          </span>
+          {r.kind === 'ledger' && onViewTransactions ? (
+            <button
+              type="button"
+              className="text-start text-[var(--text)] hover:text-[var(--accent)] hover:underline cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewTransactions(r);
+              }}
+            >
+              {r.name}
+            </button>
+          ) : (
+            <span className={r.kind === 'group' ? 'font-semibold text-[var(--text-h)]' : 'text-[var(--text)]'}>
+              {r.name}
+            </span>
+          )}
         </span>
       ),
     },
@@ -158,6 +174,21 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
         <div className="inline-flex items-center justify-end gap-1">
           {r.isSystem && (
             <StatusPill label={labels.system ?? 'System'} tone="neutral" dot={false} />
+          )}
+          {r.kind === 'ledger' && onViewTransactions && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<ArrowUpRight size={13} aria-hidden="true" />}
+              aria-label={`${labels.viewTransactions ?? 'Transactions'} — ${r.name}`}
+              title={labels.viewTransactions ?? 'View transactions'}
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewTransactions(r);
+              }}
+            >
+              {labels.viewTransactions ?? 'Transactions'}
+            </Button>
           )}
           {canConfigure && r.kind === 'group' && onAddChild && (
             <Button
