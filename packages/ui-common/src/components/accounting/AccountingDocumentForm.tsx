@@ -67,6 +67,8 @@ export interface AccountingDocumentFormProps {
   onAddItem: () => void;
   onNarrationChange: (value: string) => void;
   onSubmit: () => void;
+  /** Rendered in the header field grid right after the date (e.g. branch picker). */
+  headerExtra?: React.ReactNode;
   /** Rendered between the item lines and the narration, for module-specific fields such as tax. */
   extraContent?: React.ReactNode;
 }
@@ -103,6 +105,7 @@ export const AccountingDocumentForm: React.FC<AccountingDocumentFormProps> = ({
   onAddItem,
   onNarrationChange,
   onSubmit,
+  headerExtra,
   extraContent,
 }) => {
   const search = labels.search ?? "Search…";
@@ -115,6 +118,7 @@ export const AccountingDocumentForm: React.FC<AccountingDocumentFormProps> = ({
           value={date}
           onChange={(e) => onDateChange(e.target.value)}
         />
+        {headerExtra}
         {(kind !== "expense" || onCredit) && (
           <Input
             type="date"
