@@ -61,6 +61,10 @@ export function DocumentForm({
     .map((l) => ({ value: l.id, label: `${l.code} ${l.name}` }));
 
   async function onSubmit() {
+    if (f.isFutureDate()) {
+      showToast(t("accounting.documents.futureDate"), "error");
+      return;
+    }
     if (!f.amountsOk()) {
       showToast(t("accounting.documents.amountRequired"), "error");
       return;

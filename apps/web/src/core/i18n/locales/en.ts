@@ -195,6 +195,7 @@ export const en = {
         failed: "Could not post the document",
         amountRequired:
           "Choose a ledger and enter an amount above zero for every item.",
+        futureDate: "Date cannot be in the future.",
         readOnly:
           "Your role can read documents but not enter them. Ask an admin.",
         dismiss: "Dismiss",
