@@ -1,5 +1,9 @@
 FROM python:3.14-slim
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Dependencies come from the hash-locked file, so two builds of the same commit install the same packages.
