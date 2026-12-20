@@ -4,12 +4,15 @@ import {
   useAccess,
   useToast,
 } from "@boilerplate/ui-common";
+import { getCompany } from "../../../../core/pages/settings/company/companyApi";
 import type {
   DocKind,
   LedgerOption,
   PartyOption,
   PostedDoc,
 } from "../../api/documents";
+import { useLoad } from "../../hooks";
+import { BranchSelect } from "../branches/BranchSelect";
 import { DocumentTaxFields } from "./DocumentTaxFields";
 import { blankItem, useDocumentForm } from "./useDocumentForm";
 
@@ -39,6 +42,8 @@ export function DocumentForm({
   const { showToast } = useToast();
   const f = useDocumentForm(kind, currency);
   const { canWrite } = useAccess();
+  const company = useLoad(getCompany);
+  const branchAccounting = company.data?.branchAccounting ?? false;
 
   const partyLedgers = new Set(
     parties.flatMap((p) => [p.receivableLedgerId, p.payableLedgerId]),
@@ -56,6 +61,10 @@ export function DocumentForm({
     .map((l) => ({ value: l.id, label: `${l.code} ${l.name}` }));
 
   async function onSubmit() {
+    if (f.isFutureDate()) {
+      showToast(t("accounting.documents.futureDate"), "error");
+      return;
+    }
     if (!f.amountsOk()) {
       showToast(t("accounting.documents.amountRequired"), "error");
       return;
@@ -139,6 +148,11 @@ export function DocumentForm({
       onAddItem={() => f.setItems([...f.items, blankItem()])}
       onNarrationChange={f.setNarration}
       onSubmit={() => void onSubmit()}
+      headerExtra={
+        branchAccounting ? (
+          <BranchSelect value={f.branchId} onChange={f.setBranchId} />
+        ) : null
+      }
       extraContent={
         <DocumentTaxFields kind={kind} form={f} currency={currency} />
       }

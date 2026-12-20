@@ -5,7 +5,13 @@ import { postDocument, type PostedDoc } from "../../api/documents";
 export type FormItem = DocItem & { key: number };
 export type PaidMode = "now" | "credit";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
 let nextKey = 1;
 export const blankItem = (): FormItem => ({
   key: nextKey++,
@@ -46,6 +52,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
    * commits on blur, so a button that waited for it would stay disabled under the user's click. */
   const amountsOk = () =>
     items.every((i) => i.ledgerId && BigInt(i.amountMinor || "0") > 0n);
+  const isFutureDate = () => date > today();
   const ready =
     items.length > 0 &&
     items.every((i) => i.ledgerId) &&
@@ -132,6 +139,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     total,
     ready,
     amountsOk,
+    isFutureDate,
     saving,
     onCredit,
     needsParty,
