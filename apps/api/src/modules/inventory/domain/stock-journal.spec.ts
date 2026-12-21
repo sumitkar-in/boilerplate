@@ -30,6 +30,20 @@ describe('stock journal', () => {
     });
   });
 
+  it('debits inventory and credits cost of goods sold for a sales return', () => {
+    expect(stockJournal('sales_return', 1200n)).toEqual([
+      { role: 'inventory', side: 'debit', minor: 1200n },
+      { role: 'cost_of_goods_sold', side: 'credit', minor: 1200n },
+    ]);
+  });
+
+  it('credits inventory and debits stock received not billed for a purchase return', () => {
+    expect(stockJournal('purchase_return', -900n)).toEqual([
+      { role: 'inventory', side: 'credit', minor: 900n },
+      { role: 'stock_received_not_billed', side: 'debit', minor: 900n },
+    ]);
+  });
+
   it('mirrors itself for a reversal and posts nothing for zero value', () => {
     const original = stockJournal('issue', -700n);
     const reversal = stockJournal('issue', 700n);

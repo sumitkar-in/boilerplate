@@ -26,7 +26,9 @@ export function DocumentTaxFields({ kind, form: f, currency }: Props) {
   );
   const { data } = useAsyncData(load, t("accounting.loadFailed"));
   const showPlace =
-    kind === "sales" || (kind === "expense" && f.paidMode === "now");
+    kind === "sales" ||
+    kind === "sales_return" ||
+    (kind === "expense" && f.paidMode === "now");
   const codes = (data?.rows ?? []).filter((c) => c.isActive);
   if (codes.length === 0) return null;
   const options = [

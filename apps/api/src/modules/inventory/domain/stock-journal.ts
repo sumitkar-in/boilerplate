@@ -1,7 +1,13 @@
 import type { SystemLedgerRole } from '@boilerplate/contracts';
 
 export type JournalDocType =
-  'opening' | 'receipt' | 'issue' | 'consumption' | 'adjustment';
+  | 'opening'
+  | 'receipt'
+  | 'issue'
+  | 'consumption'
+  | 'adjustment'
+  | 'sales_return'
+  | 'purchase_return';
 
 export interface JournalLine {
   role: SystemLedgerRole;
@@ -16,6 +22,8 @@ export const COUNTER_ROLE: Record<JournalDocType, SystemLedgerRole> = {
   issue: 'cost_of_goods_sold',
   consumption: 'stock_consumption',
   adjustment: 'stock_adjustment',
+  sales_return: 'cost_of_goods_sold',
+  purchase_return: 'stock_received_not_billed',
 };
 
 /**

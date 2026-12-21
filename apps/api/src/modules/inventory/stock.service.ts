@@ -48,7 +48,13 @@ import { branchOfWarehouses, stockItems, type StockItem } from './stock-access';
 import { lockLevels, levelKey } from './stock-levels';
 
 export type DocumentType =
-  'opening' | 'receipt' | 'issue' | 'consumption' | 'adjustment';
+  | 'opening'
+  | 'receipt'
+  | 'issue'
+  | 'consumption'
+  | 'adjustment'
+  | 'sales_return'
+  | 'purchase_return';
 /** Every kind of stock document the ledger holds; transfers write theirs through `write`. */
 export type LedgerDocType =
   DocumentType | 'transfer_dispatch' | 'transfer_receipt';
@@ -86,6 +92,7 @@ function moveOf(
   const incoming =
     type === 'opening' ||
     type === 'receipt' ||
+    type === 'sales_return' ||
     (type === 'adjustment' && qty > 0n);
   const cost = line.unitCostMinor;
   let value: bigint;
@@ -94,8 +101,11 @@ function moveOf(
       throw new BadRequestException(`${item.name}: cost cannot be negative`);
     value = lineValue(qty, BigInt(cost), item.scale, rounding);
   } else if (incoming) {
-    // A gain found on count is valued at the average; with nothing on hand there is none.
-    if (type !== 'adjustment' || level.qty <= 0n)
+    // A gain found on count or a sales return without explicit cost is valued at the average; with nothing on hand there is none.
+    if (
+      (type !== 'adjustment' && type !== 'sales_return') ||
+      level.qty <= 0n
+    )
       throw new BadRequestException(`${item.name}: give the unit cost`);
     value = outValue({ qty: level.qty, value: level.value }, qty, rounding);
   } else {
@@ -218,6 +228,7 @@ export class StockService {
     tx: NodePgDatabase,
     type: DocumentType,
     dto: StockDocumentDto,
+    source?: { type: string; id: string },
   ) {
     const hash = hashOf({ type, ...dto, idempotencyKey: undefined });
     const replay = await this.replayOf(tx, dto.idempotencyKey, hash);
@@ -239,6 +250,7 @@ export class StockService {
       (l) =>
         type === 'opening' ||
         type === 'receipt' ||
+        type === 'sales_return' ||
         (type === 'adjustment' && !l.quantity.startsWith('-')),
     );
     const lotLevels = await lockLotLevels(
@@ -303,6 +315,7 @@ export class StockService {
       idempotencyKey: dto.idempotencyKey,
       hash,
       moves,
+      source,
     });
   }
 

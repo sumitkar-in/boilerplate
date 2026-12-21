@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { DocInput, DocItem, DocKind } from "../../api/documents";
 import { postDocument, type PostedDoc } from "../../api/documents";
+import type { FormStockItem } from "./StockReturnEditor";
 
 export type FormItem = DocItem & { key: number };
 export type PaidMode = "now" | "credit";
@@ -41,17 +42,28 @@ export function useDocumentForm(kind: DocKind, currency: string) {
   const [counterpartyJurisdiction, setCounterpartyJurisdiction] = useState("");
   const [branchId, setBranchId] = useState("");
   const [items, setItems] = useState<FormItem[]>(() => [blankItem()]);
+  const [stockItems, setStockItems] = useState<FormStockItem[]>([]);
   const [saving, setSaving] = useState(false);
   const attempt = useRef<{ body: string; key: string } | null>(null);
 
   const onCredit =
     kind === "purchase" || (kind === "expense" && paidMode === "credit");
-  const needsParty = kind === "sales" || onCredit;
+  const isReturn = kind === "sales_return" || kind === "purchase_return";
+  const needsParty = kind === "sales" || isReturn || onCredit;
   const total = totalMinor(items);
   /** Every item has a ledger and a positive amount. Checked on Post, not on the button: an amount field only
    * commits on blur, so a button that waited for it would stay disabled under the user's click. */
   const amountsOk = () =>
     items.every((i) => i.ledgerId && BigInt(i.amountMinor || "0") > 0n);
+  const stockItemsOk = () =>
+    !isReturn ||
+    stockItems.every(
+      (s) =>
+        s.itemId !== "" &&
+        s.warehouseId !== "" &&
+        /^\d{1,12}(\.\d{1,4})?$/.test(s.quantity.trim()) &&
+        Number(s.quantity.trim()) > 0,
+    );
   const isFutureDate = () => date > today();
   const ready =
     items.length > 0 &&
@@ -77,13 +89,27 @@ export function useDocumentForm(kind: DocKind, currency: string) {
         ...(costCentreId && { costCentreId }),
       }),
     ),
+    ...(isReturn &&
+      stockItems.length > 0 && {
+        stockItems: stockItems.map(
+          ({ itemId, warehouseId, quantity, unitCostMinor }) => ({
+            itemId,
+            warehouseId,
+            quantity: quantity.trim(),
+            ...(kind === "sales_return" && unitCostMinor && { unitCostMinor }),
+          }),
+        ),
+      }),
     ...(hasTax && { priceInclusive }),
     ...(hasTax &&
-      (kind === "sales" || (kind === "expense" && paidMode === "now")) &&
+      (kind === "sales" ||
+        kind === "sales_return" ||
+        (kind === "expense" && paidMode === "now")) &&
       counterpartyJurisdiction.trim() && {
         counterpartyJurisdiction: counterpartyJurisdiction.trim(),
       }),
-    ...(dueDate && (kind !== "expense" || onCredit) && { dueDate }),
+    ...(dueDate &&
+      (kind === "sales" || kind === "purchase" || onCredit) && { dueDate }),
     ...(needsParty && { partyId }),
     ...(onCredit && { billNo: billNo.trim() }),
     ...(kind === "expense" && paidMode === "now" && { paidFromLedgerId }),
@@ -110,6 +136,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     setPriceInclusive(false);
     setCounterpartyJurisdiction("");
     setItems([blankItem()]);
+    setStockItems([]);
   }
 
   return {
@@ -136,9 +163,12 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     hasTax,
     items,
     setItems,
+    stockItems,
+    setStockItems,
     total,
     ready,
     amountsOk,
+    stockItemsOk,
     isFutureDate,
     saving,
     onCredit,

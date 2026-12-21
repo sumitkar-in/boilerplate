@@ -1,9 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleInit } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { NumberingModule } from '../../core/numbering';
 import { StorageModule } from '../../core/storage/storage.module';
-import { AccountingModule } from '../accounting';
+import { AccountingModule, InvoicesService } from '../accounting';
 import { StockVerifyService } from './cron/stock-verify.service';
 import { StockJournalService } from './stock-journal.service';
 import { CategoriesController } from './categories.controller';
@@ -76,4 +76,44 @@ import { WarehousesService } from './warehouses.service';
     StockVerifyService,
   ],
 })
-export class InventoryModule {}
+export class InventoryModule implements OnModuleInit {
+  constructor(
+    private readonly invoices: InvoicesService,
+    private readonly stock: StockService,
+  ) {}
+
+  onModuleInit() {
+    this.invoices.registerStockReturnHandler((tenant, tx, req) =>
+      this.stock.postWithin(
+        tenant,
+        tx,
+        'sales_return',
+        {
+          documentDate: req.documentDate,
+          currency: req.currency,
+          narration:
+            req.narration ?? `Stock return for credit note ${req.noteNumber}`,
+          idempotencyKey: req.idempotencyKey,
+          lines: req.lines,
+        },
+        { type: 'accounting.credit_note', id: req.noteVoucherId },
+      ),
+    );
+    this.invoices.registerPurchaseReturnHandler((tenant, tx, req) =>
+      this.stock.postWithin(
+        tenant,
+        tx,
+        'purchase_return',
+        {
+          documentDate: req.documentDate,
+          currency: req.currency,
+          narration:
+            req.narration ?? `Stock return for debit note ${req.noteNumber}`,
+          idempotencyKey: req.idempotencyKey,
+          lines: req.lines,
+        },
+        { type: 'accounting.debit_note', id: req.noteVoucherId },
+      ),
+    );
+  }
+}

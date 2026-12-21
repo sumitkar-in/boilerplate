@@ -15,7 +15,7 @@ export interface SelectOption {
 }
 
 export interface AccountingDocumentFormProps {
-  kind: "sales" | "purchase" | "expense";
+  kind: "sales" | "sales_return" | "purchase" | "purchase_return" | "expense";
   currency: string;
   date: string;
   dueDate: string;
@@ -119,7 +119,9 @@ export const AccountingDocumentForm: React.FC<AccountingDocumentFormProps> = ({
           onChange={(e) => onDateChange(e.target.value)}
         />
         {headerExtra}
-        {(kind !== "expense" || onCredit) && (
+        {(kind === "sales" ||
+          kind === "purchase" ||
+          (kind === "expense" && onCredit)) && (
           <Input
             type="date"
             label={labels.dueDate ?? "Due date"}

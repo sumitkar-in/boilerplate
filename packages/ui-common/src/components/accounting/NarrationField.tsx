@@ -49,6 +49,13 @@ export const DEFAULT_NARRATION_PRESETS: Record<string, string[]> = {
     'Training & onboarding package',
     'Support & maintenance retainer',
   ],
+  sales_return: [
+    'Customer return — damaged goods',
+    'Customer return — wrong item delivered',
+    'Customer return — excess quantity',
+    'Sales return & credit note',
+    'Defective item returned to stock',
+  ],
   purchase: [
     'Cloud infrastructure & hosting',
     'Software licenses & subscriptions',
@@ -56,6 +63,13 @@ export const DEFAULT_NARRATION_PRESETS: Record<string, string[]> = {
     'IT hardware & equipment purchase',
     'Professional & legal advisory fees',
     'Marketing & agency services',
+  ],
+  purchase_return: [
+    'Returned to vendor — damaged goods',
+    'Returned to vendor — wrong item received',
+    'Returned to vendor — excess quantity',
+    'Purchase return & debit note',
+    'Defective batch returned to supplier',
   ],
   expense: [
     'Office supplies & stationery',

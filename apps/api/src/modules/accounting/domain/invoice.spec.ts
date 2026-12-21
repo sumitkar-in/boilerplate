@@ -5,7 +5,9 @@ import {
   MAX_ITEMS,
   paidExpenseLines,
   purchaseInvoiceLines,
+  purchaseReturnLines,
   salesInvoiceLines,
+  salesReturnLines,
   sumItems,
 } from './invoice';
 import { requestHash, validateVoucher, type DraftLine } from './voucher';
@@ -89,10 +91,66 @@ describe('invoice domain', () => {
     expect(() => sumItems([item('a', 5n), item('b', -1n)])).toThrow(/Item 2/);
   });
 
+  it('sales return: items and tax debit, receivable credits with no bill, balanced', () => {
+    const lines = salesReturnLines({
+      partyLedgerId: 'p',
+      items: [item('i1', 100n), item('i2', 200n, 'Damaged box')],
+      tax: [item('gst', 54n)],
+    });
+    expect(lines.slice(0, 3).map((l) => [l.ledgerId, l.side, l.minor])).toEqual([
+      ['i1', 'debit', 100n],
+      ['i2', 'debit', 200n],
+      ['gst', 'debit', 54n],
+    ]);
+    expect(lines[1].narration).toBe('Damaged box');
+    expect(lines[3]).toEqual({
+      ledgerId: 'p',
+      side: 'credit',
+      minor: 354n,
+    });
+    expect(lines.some((l) => l.bill)).toBe(false);
+    expect(sums(lines)).toEqual({ debit: 354n, credit: 354n });
+    expect(validateVoucher(lines).total).toBe(354n);
+  });
+
+  it('purchase return: payable debits with no bill, items and tax credit, balanced', () => {
+    const lines = purchaseReturnLines({
+      partyLedgerId: 'v',
+      items: [item('e1', 40n), item('e2', 60n, 'Defective batch')],
+      tax: [item('gst', 18n)],
+    });
+    expect(lines[0]).toEqual({
+      ledgerId: 'v',
+      side: 'debit',
+      minor: 118n,
+    });
+    expect(lines.slice(1).map((l) => [l.ledgerId, l.side, l.minor])).toEqual([
+      ['e1', 'credit', 40n],
+      ['e2', 'credit', 60n],
+      ['gst', 'credit', 18n],
+    ]);
+    expect(lines[2].narration).toBe('Defective batch');
+    expect(lines.some((l) => l.bill)).toBe(false);
+    expect(sums(lines)).toEqual({ debit: 118n, credit: 118n });
+    expect(validateVoucher(lines).total).toBe(118n);
+  });
+
   it('checks ledger natures per document', () => {
     expect(() =>
       assertNature('Item', 'income', ITEM_NATURES.sales),
     ).not.toThrow();
+    expect(() =>
+      assertNature('Item', 'income', ITEM_NATURES.sales_return),
+    ).not.toThrow();
+    expect(() =>
+      assertNature('Item', 'expense', ITEM_NATURES.sales_return),
+    ).toThrow(/income/);
+    expect(() =>
+      assertNature('Item', 'asset', ITEM_NATURES.purchase_return),
+    ).not.toThrow();
+    expect(() =>
+      assertNature('Item', 'income', ITEM_NATURES.purchase_return),
+    ).toThrow(/expense or asset/);
     expect(() => assertNature('Item', 'expense', ITEM_NATURES.sales)).toThrow(
       /income/,
     );

@@ -16,13 +16,20 @@ export interface ItemInput {
   costCentreId?: string;
 }
 
-export type DocumentKind = 'sales' | 'purchase' | 'expense';
+export type DocumentKind =
+  | 'sales'
+  | 'sales_return'
+  | 'purchase'
+  | 'purchase_return'
+  | 'expense';
 
 /** Natures an item ledger may have, per document: what an invoice or expense can credit or debit. */
 export const ITEM_NATURES: Record<DocumentKind, readonly AccountNature[]> = {
   sales: ['income'],
+  sales_return: ['income'],
   // A purchase can be an expense, or stock and equipment (an asset).
   purchase: ['expense', 'asset'],
+  purchase_return: ['expense', 'asset'],
   expense: ['expense'],
 };
 
@@ -107,6 +114,28 @@ export function salesInvoiceLines(a: {
 }
 
 /**
+ * Sales return (credit note): each item debits an income ledger and output tax is debited; the party's
+ * receivable ledger is credited with the total as an unallocated settlement (no bill is created).
+ */
+export function salesReturnLines(a: {
+  partyLedgerId: string;
+  items: readonly ItemInput[];
+  /** Output tax, one entry per ledger: debited, and included in the party's credit total. */
+  tax?: readonly ItemInput[];
+}): DraftLine[] {
+  const total = sumItems(a.items) + sumTax(a.tax);
+  return [
+    ...a.items.map((it) => lineOf(it, 'debit')),
+    ...(a.tax ?? []).map((it) => lineOf(it, 'debit')),
+    {
+      ledgerId: a.partyLedgerId,
+      side: 'credit',
+      minor: total,
+    },
+  ];
+}
+
+/**
  * Purchase invoice (or an expense on credit): each item debits an expense or asset ledger; the vendor's
  * payable ledger is credited with the total and carries the bill, numbered with the vendor's own invoice number.
  */
@@ -128,6 +157,28 @@ export function purchaseInvoiceLines(a: {
       minor: total,
       bill: { billNo: a.billNo, ...(a.dueDate ? { dueDate: a.dueDate } : {}) },
     },
+  ];
+}
+
+/**
+ * Purchase return (debit note): the vendor's payable ledger is debited with the total as an unallocated
+ * settlement (no bill is created); each item credits an expense or asset ledger and input tax is credited.
+ */
+export function purchaseReturnLines(a: {
+  partyLedgerId: string;
+  items: readonly ItemInput[];
+  /** Input tax, one entry per ledger: credited, and included in the vendor's debit total. */
+  tax?: readonly ItemInput[];
+}): DraftLine[] {
+  const total = sumItems(a.items) + sumTax(a.tax);
+  return [
+    {
+      ledgerId: a.partyLedgerId,
+      side: 'debit',
+      minor: total,
+    },
+    ...a.items.map((it) => lineOf(it, 'credit')),
+    ...(a.tax ?? []).map((it) => lineOf(it, 'credit')),
   ];
 }
 

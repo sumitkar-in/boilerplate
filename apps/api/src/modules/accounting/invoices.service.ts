@@ -15,7 +15,9 @@ import {
   PAID_FROM_NATURES,
   paidExpenseLines,
   purchaseInvoiceLines,
+  purchaseReturnLines,
   salesInvoiceLines,
+  salesReturnLines,
   type DocumentKind,
   type ItemInput,
 } from './domain/invoice';
@@ -24,7 +26,10 @@ import type {
   ExpenseDto,
   ItemDto,
   PurchaseInvoiceDto,
+  PurchaseReturnDto,
   SalesInvoiceDto,
+  SalesReturnDto,
+  StockReturnLineDto,
 } from './dto/invoice.dto';
 import { acLedger } from './entities/ledger';
 import { acParty } from './entities/party';
@@ -35,7 +40,35 @@ import { dueDateFromCreditDays } from './domain/credit';
 import { PartyCreditService, warningToApi } from './party-credit.service';
 import { postResultToApi } from './vouchers.service';
 
-type VoucherKind = 'sales' | 'purchase' | 'payment';
+type VoucherKind =
+  | 'sales'
+  | 'purchase'
+  | 'payment'
+  | 'credit_note'
+  | 'debit_note';
+
+export interface StockReturnRequest {
+  noteVoucherId: string;
+  noteNumber: string;
+  documentDate: string;
+  currency: string;
+  narration?: string;
+  idempotencyKey: string;
+  lines: StockReturnLineDto[];
+}
+
+export interface StockReturnSummary {
+  id: string;
+  number: string;
+  replayed: boolean;
+  voucherId: string | null;
+}
+
+export type StockReturnHandler = (
+  tenant: TenantContext,
+  tx: NodePgDatabase,
+  req: StockReturnRequest,
+) => Promise<StockReturnSummary>;
 
 /**
  * Invoice and expense entry. A thin layer: it checks the document (party kind, ledger natures), builds the
@@ -45,12 +78,25 @@ type VoucherKind = 'sales' | 'purchase' | 'payment';
  */
 @Injectable()
 export class InvoicesService {
+  private stockReturnHandler: StockReturnHandler | null = null;
+  private purchaseReturnHandler: StockReturnHandler | null = null;
+
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly posting: PostingService,
     private readonly taxes: TaxService,
     private readonly credit: PartyCreditService,
   ) {}
+
+  /** Registered by InventoryModule on init so accounting stays free of an inventory dependency. */
+  registerStockReturnHandler(handler: StockReturnHandler): void {
+    this.stockReturnHandler = handler;
+  }
+
+  /** Registered by InventoryModule on init so accounting stays free of an inventory dependency. */
+  registerPurchaseReturnHandler(handler: StockReturnHandler): void {
+    this.purchaseReturnHandler = handler;
+  }
 
   async sales(tenant: TenantContext, dto: SalesInvoiceDto) {
     const items = this.items(dto.items);
@@ -92,6 +138,138 @@ export class InvoicesService {
         ).map(warningToApi),
       ),
     };
+  }
+
+  /**
+   * Sales return (credit note): debits income and output tax, credits the customer's receivable as an
+   * unallocated settlement (no bill). When `stockItems` are given, returns them to stock inside the same
+   * database transaction via the handler registered by InventoryModule.
+   */
+  async salesReturn(tenant: TenantContext, dto: SalesReturnDto) {
+    const hasStock = Boolean(dto.stockItems?.length);
+    if (hasStock && !this.stockReturnHandler) {
+      throw new BadRequestException(
+        'Inventory module is required to return stock items',
+      );
+    }
+    const items = this.items(dto.items);
+    const ctx = await this.prepare(tenant, {
+      voucherKind: 'credit_note',
+      docKind: 'sales_return',
+      partyId: dto.partyId,
+      itemLedgerIds: items.map((i) => i.ledgerId),
+    });
+    const tax = await this.taxFor(tenant, 'sales_return', dto, items);
+    let lines: DraftLine[];
+    try {
+      lines = salesReturnLines({
+        partyLedgerId: ctx.partyLedgerId!,
+        items: tax ? tax.items : items,
+        tax: tax?.ledgerLines,
+      });
+    } catch (e) {
+      if (e instanceof InvoiceRuleError)
+        throw new BadRequestException(e.message);
+      throw e;
+    }
+
+    const { posted, stockDocument } = await this.tenantDb.withTenantDb(
+      tenant,
+      (db) =>
+        db.transaction(async (tx) => {
+          const result = await this.posting.postWithin(tx, {
+            voucherTypeId: ctx.typeId,
+            voucherDate: dto.date,
+            currency: dto.currency,
+            narration: dto.narration,
+            branchId: dto.branchId,
+            taxLines: tax?.taxLines,
+            idempotencyKey: dto.idempotencyKey,
+            lines,
+            actorId: tenant.userId,
+          });
+          const stockDoc = hasStock
+            ? await this.stockReturnHandler!(tenant, tx, {
+                noteVoucherId: result.voucher.id,
+                noteNumber: result.voucher.number,
+                documentDate: dto.date,
+                currency: dto.currency,
+                narration: dto.narration,
+                idempotencyKey: `${dto.idempotencyKey}:stock`,
+                lines: dto.stockItems!,
+              })
+            : null;
+          return { posted: postResultToApi(result), stockDocument: stockDoc };
+        }),
+    );
+
+    return stockDocument ? { ...posted, stockDocument } : posted;
+  }
+
+  /**
+   * Purchase return (debit note): debits the vendor's payable as an unallocated settlement (no bill),
+   * credits expense/asset and input tax ledgers. When `stockItems` are given, issues them out of stock
+   * inside the same database transaction via the handler registered by InventoryModule.
+   */
+  async purchaseReturn(tenant: TenantContext, dto: PurchaseReturnDto) {
+    const hasStock = Boolean(dto.stockItems?.length);
+    if (hasStock && !this.purchaseReturnHandler) {
+      throw new BadRequestException(
+        'Inventory module is required to return stock items',
+      );
+    }
+    const items = this.items(dto.items);
+    const ctx = await this.prepare(tenant, {
+      voucherKind: 'debit_note',
+      docKind: 'purchase_return',
+      partyId: dto.partyId,
+      itemLedgerIds: items.map((i) => i.ledgerId),
+    });
+    const tax = await this.taxFor(tenant, 'purchase_return', dto, items);
+    let lines: DraftLine[];
+    try {
+      lines = purchaseReturnLines({
+        partyLedgerId: ctx.partyLedgerId!,
+        items: tax ? tax.items : items,
+        tax: tax?.ledgerLines,
+      });
+    } catch (e) {
+      if (e instanceof InvoiceRuleError)
+        throw new BadRequestException(e.message);
+      throw e;
+    }
+
+    const { posted, stockDocument } = await this.tenantDb.withTenantDb(
+      tenant,
+      (db) =>
+        db.transaction(async (tx) => {
+          const result = await this.posting.postWithin(tx, {
+            voucherTypeId: ctx.typeId,
+            voucherDate: dto.date,
+            currency: dto.currency,
+            narration: dto.narration,
+            branchId: dto.branchId,
+            taxLines: tax?.taxLines,
+            idempotencyKey: dto.idempotencyKey,
+            lines,
+            actorId: tenant.userId,
+          });
+          const stockDoc = hasStock
+            ? await this.purchaseReturnHandler!(tenant, tx, {
+                noteVoucherId: result.voucher.id,
+                noteNumber: result.voucher.number,
+                documentDate: dto.date,
+                currency: dto.currency,
+                narration: dto.narration,
+                idempotencyKey: `${dto.idempotencyKey}:stock`,
+                lines: dto.stockItems!,
+              })
+            : null;
+          return { posted: postResultToApi(result), stockDocument: stockDoc };
+        }),
+    );
+
+    return stockDocument ? { ...posted, stockDocument } : posted;
   }
 
   /** With `tx` the voucher is posted inside the caller's transaction (retail purchase entry); without it, alone. */
@@ -196,7 +374,12 @@ export class InvoicesService {
   /** Tax for the document, or null when no item has a tax code; `items` are the amounts to post to each item's ledger. */
   private async taxFor(
     tenant: TenantContext,
-    docKind: 'sales' | 'purchase' | 'expense',
+    docKind:
+      | 'sales'
+      | 'sales_return'
+      | 'purchase'
+      | 'purchase_return'
+      | 'expense',
     dto: {
       date: string;
       currency: string;
@@ -326,13 +509,19 @@ export class InvoicesService {
           .from(acParty)
           .where(eq(acParty.id, a.partyId));
         if (!party) throw new NotFoundException('Party not found');
-        const sells = a.docKind === 'sales';
+        const sells = a.docKind === 'sales' || a.docKind === 'sales_return';
         const allowed = sells ? ['customer', 'both'] : ['vendor', 'both'];
         if (!allowed.includes(party.kind)) {
           throw new BadRequestException(
-            `A ${sells ? 'sales invoice' : 'purchase or expense on credit'} needs a ${
-              sells ? 'customer' : 'vendor'
-            } party, not a ${party.kind}`,
+            `A ${
+              a.docKind === 'sales'
+                ? 'sales invoice'
+                : a.docKind === 'sales_return'
+                  ? 'sales return'
+                  : a.docKind === 'purchase_return'
+                    ? 'purchase return'
+                    : 'purchase or expense on credit'
+            } needs a ${sells ? 'customer' : 'vendor'} party, not a ${party.kind}`,
           );
         }
         if (!party.isActive) {
