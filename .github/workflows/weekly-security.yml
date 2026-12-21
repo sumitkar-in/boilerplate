@@ -68,7 +68,7 @@ jobs:
 
       - name: SonarQube Cloud scan
         if: steps.sonar-config.outputs.enabled == 'true' && env.SONAR_ORGANIZATION != ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         with:
           args: >
             -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
@@ -76,7 +76,7 @@ jobs:
 
       - name: SonarQube Server scan
         if: steps.sonar-config.outputs.enabled == 'true' && env.SONAR_ORGANIZATION == ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         with:
           args: >
             -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
