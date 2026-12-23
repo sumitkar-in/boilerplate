@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Barcode, Search } from "lucide-react";
+import { Barcode, Plus, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -115,15 +115,23 @@ export function PosCatalog({
                 key={item.id}
                 type="button"
                 onClick={() => onPick(item)}
-                className="flex flex-col justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface-soft)] active:scale-[0.99]"
+                className="group flex flex-col justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface-soft)] active:scale-[0.99]"
               >
-                <div>
-                  <div className="line-clamp-2 text-sm font-medium text-[var(--text-h)]">
-                    {item.name}
+                <div className="flex w-full items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="line-clamp-2 text-sm font-medium text-[var(--text-h)]">
+                      {item.name}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                      {item.sku}
+                    </div>
                   </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                    {item.sku}
-                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--text-muted)] transition group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-white"
+                  >
+                    <Plus size={14} strokeWidth={2.5} />
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
                   <span className="text-sm font-semibold text-[var(--text-h)]">
