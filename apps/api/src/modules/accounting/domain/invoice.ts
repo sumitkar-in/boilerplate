@@ -17,11 +17,7 @@ export interface ItemInput {
 }
 
 export type DocumentKind =
-  | 'sales'
-  | 'sales_return'
-  | 'purchase'
-  | 'purchase_return'
-  | 'expense';
+  'sales' | 'sales_return' | 'purchase' | 'purchase_return' | 'expense';
 
 /** Natures an item ledger may have, per document: what an invoice or expense can credit or debit. */
 export const ITEM_NATURES: Record<DocumentKind, readonly AccountNature[]> = {

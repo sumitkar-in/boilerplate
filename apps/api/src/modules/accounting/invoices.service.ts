@@ -41,11 +41,7 @@ import { PartyCreditService, warningToApi } from './party-credit.service';
 import { postResultToApi } from './vouchers.service';
 
 type VoucherKind =
-  | 'sales'
-  | 'purchase'
-  | 'payment'
-  | 'credit_note'
-  | 'debit_note';
+  'sales' | 'purchase' | 'payment' | 'credit_note' | 'debit_note';
 
 export interface StockReturnRequest {
   noteVoucherId: string;
@@ -375,11 +371,7 @@ export class InvoicesService {
   private async taxFor(
     tenant: TenantContext,
     docKind:
-      | 'sales'
-      | 'sales_return'
-      | 'purchase'
-      | 'purchase_return'
-      | 'expense',
+      'sales' | 'sales_return' | 'purchase' | 'purchase_return' | 'expense',
     dto: {
       date: string;
       currency: string;

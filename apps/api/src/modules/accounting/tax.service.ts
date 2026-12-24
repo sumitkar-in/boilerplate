@@ -507,11 +507,7 @@ export class TaxService implements OnModuleInit {
     tenant: TenantContext,
     a: {
       docKind:
-        | 'sales'
-        | 'sales_return'
-        | 'purchase'
-        | 'purchase_return'
-        | 'expense';
+        'sales' | 'sales_return' | 'purchase' | 'purchase_return' | 'expense';
       date: string;
       currency: string;
       items: ReadonlyArray<{ amount: bigint; taxCodeId?: string }>;

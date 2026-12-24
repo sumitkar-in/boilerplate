@@ -97,11 +97,13 @@ describe('invoice domain', () => {
       items: [item('i1', 100n), item('i2', 200n, 'Damaged box')],
       tax: [item('gst', 54n)],
     });
-    expect(lines.slice(0, 3).map((l) => [l.ledgerId, l.side, l.minor])).toEqual([
-      ['i1', 'debit', 100n],
-      ['i2', 'debit', 200n],
-      ['gst', 'debit', 54n],
-    ]);
+    expect(lines.slice(0, 3).map((l) => [l.ledgerId, l.side, l.minor])).toEqual(
+      [
+        ['i1', 'debit', 100n],
+        ['i2', 'debit', 200n],
+        ['gst', 'debit', 54n],
+      ],
+    );
     expect(lines[1].narration).toBe('Damaged box');
     expect(lines[3]).toEqual({
       ledgerId: 'p',

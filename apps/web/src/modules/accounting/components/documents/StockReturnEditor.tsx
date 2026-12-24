@@ -16,7 +16,7 @@ import {
 export type FormStockItem = StockReturnItem & { key: number };
 
 let nextStockKey = 1;
-export const blankStockItem = (): FormStockItem => ({
+const blankStockItem = (): FormStockItem => ({
   key: nextStockKey++,
   itemId: "",
   warehouseId: "",
