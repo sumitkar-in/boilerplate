@@ -7,7 +7,8 @@ export class UpdateAssetDto extends PartialType(
   OmitType(CreateAssetDto, ['assetNo'] as const),
 ) {
   @ApiPropertyOptional({
-    description: 'Optional note recorded in custody history if custodian or zone changes.',
+    description:
+      'Optional note recorded in custody history if custodian or zone changes.',
   })
   @IsOptional()
   @IsString()

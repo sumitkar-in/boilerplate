@@ -23,7 +23,9 @@ export const assetsAsset = pgTable('assets_assets', {
   branchId: uuid('branch_id'),
   zoneId: uuid('zone_id'),
   uomCode: varchar('uom_code', { length: 16 }).notNull().default('nos'),
-  condition: varchar('condition', { length: 16 }).notNull().default('excellent'),
+  condition: varchar('condition', { length: 16 })
+    .notNull()
+    .default('excellent'),
   ownershipType: varchar('ownership_type', { length: 16 })
     .notNull()
     .default('owned'),

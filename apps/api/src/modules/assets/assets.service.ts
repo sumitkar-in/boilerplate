@@ -39,6 +39,8 @@ const listConfig: ListQueryConfig = {
     custodianEmployeeId: assetsAsset.custodianEmployeeId,
     vendorPartyId: assetsAsset.vendorPartyId,
     serialNumber: assetsAsset.serialNumber,
+    brand: assetsAsset.brand,
+    model: assetsAsset.model,
     purchaseDate: assetsAsset.purchaseDate,
     warrantyExpiryDate: assetsAsset.warrantyExpiryDate,
     createdAt: assetsAsset.createdAt,
@@ -399,12 +401,13 @@ export class AssetsService {
           dto.salvageMinor ??
           (dto.categoryId || dto.costMinor ? undefined : current.salvageMinor),
         depreciatedMinor: dto.depreciatedMinor ?? current.depreciatedMinor,
-        method:
-          dto.method ?? (current.method as 'slm' | 'wdv'),
+        method: dto.method ?? (current.method as 'slm' | 'wdv'),
         lifeMonths:
-          dto.lifeMonths !== undefined ? dto.lifeMonths : current.lifeMonths ?? undefined,
+          dto.lifeMonths !== undefined
+            ? dto.lifeMonths
+            : (current.lifeMonths ?? undefined),
         rateBp:
-          dto.rateBp !== undefined ? dto.rateBp : current.rateBp ?? undefined,
+          dto.rateBp !== undefined ? dto.rateBp : (current.rateBp ?? undefined),
       },
       cat,
     );
@@ -453,8 +456,7 @@ export class AssetsService {
           dto.custodianEmployeeId !== undefined
             ? dto.custodianEmployeeId
             : current.custodianEmployeeId;
-        const nextZone =
-          dto.zoneId !== undefined ? dto.zoneId : current.zoneId;
+        const nextZone = dto.zoneId !== undefined ? dto.zoneId : current.zoneId;
 
         const updated = await tx
           .update(assetsAsset)

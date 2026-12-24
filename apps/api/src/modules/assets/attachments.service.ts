@@ -62,9 +62,7 @@ export class AttachmentsService {
 
     if (kind === 'image') {
       if (!ALLOWED_IMAGE_MIME.has(file.mimetype)) {
-        throw new BadRequestException(
-          'Asset image must be JPEG, PNG, or WebP',
-        );
+        throw new BadRequestException('Asset image must be JPEG, PNG, or WebP');
       }
       if (file.size > MAX_IMAGE_BYTES) {
         throw new BadRequestException('Asset image must be 2 MB or smaller');

@@ -418,7 +418,6 @@ function LocationFormModal({
     <Modal
       isOpen
       title={row ? "Edit location" : "New location"}
-      size="lg"
       onClose={onClose}
     >
       <form

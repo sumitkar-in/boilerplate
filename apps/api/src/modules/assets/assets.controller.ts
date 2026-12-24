@@ -27,7 +27,10 @@ import { AccountingSettingsService } from '../accounting';
 import { AssetsReportsService } from './assets-reports.service';
 import { AssetsSettingsService } from './assets-settings.service';
 import { AssetsService } from './assets.service';
-import { AttachmentsService, type UploadedFileLike } from './attachments.service';
+import {
+  AttachmentsService,
+  type UploadedFileLike,
+} from './attachments.service';
 import { DepreciationService } from './depreciation.service';
 import { DisposalsService } from './disposals.service';
 import {

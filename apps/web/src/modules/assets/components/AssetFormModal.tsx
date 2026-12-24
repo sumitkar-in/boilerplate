@@ -312,7 +312,7 @@ export function AssetFormModal({
       isOpen
       title={t("assets.register.new")}
       onClose={onClose}
-      size="xl"
+      maxWidth="1100px"
     >
       <form
         onSubmit={(e) => void submit(e)}
