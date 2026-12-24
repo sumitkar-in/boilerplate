@@ -1220,6 +1220,7 @@ export const en = {
       tabs: {
         register: "Register",
         categories: "Categories",
+        locations: "Locations",
         depreciation: "Depreciation",
       },
       loadFailed: "Could not load assets",
