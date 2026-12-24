@@ -1,0 +1,98 @@
+import { Button, ConfirmDialog, Input, Textarea } from "@boilerplate/ui-common";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  deleteProject,
+  saveProject,
+  setProjectArchived,
+  type TaskProject,
+} from "../../api";
+import { useAction } from "../../hooks/useAction";
+
+export function ProjectForm({
+  project,
+  onSaved,
+  onDeleted,
+}: {
+  project: TaskProject | null;
+  onSaved: (id?: string) => void;
+  onDeleted: () => void;
+}) {
+  const { t } = useTranslation();
+  const run = useAction();
+  const [confirming, setConfirming] = useState(false);
+  const [draft, setDraft] = useState({
+    name: project?.name ?? "",
+    code: project?.code ?? "",
+    description: project?.description ?? "",
+  });
+  const change = (patch: Partial<typeof draft>) =>
+    setDraft((d) => ({ ...d, ...patch }));
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Input
+        label={t("tasks.project.name")}
+        value={draft.name}
+        onChange={(e) => change({ name: e.target.value })}
+      />
+      <Input
+        label={t("tasks.project.code")}
+        value={draft.code}
+        onChange={(e) => change({ code: e.target.value.toUpperCase() })}
+      />
+      <Textarea
+        label={t("tasks.fields.description")}
+        value={draft.description}
+        rows={2}
+        onChange={(e) => change({ description: e.target.value })}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="primary"
+          disabled={!draft.name.trim() || !draft.code.trim()}
+          onClick={() =>
+            void run(async () => {
+              const saved = await saveProject(project?.id ?? null, draft);
+              onSaved(saved.id);
+            }, t("tasks.saved"))
+          }
+        >
+          {t("tasks.save")}
+        </Button>
+        {project && (
+          <>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void run(() =>
+                  setProjectArchived(project.id, !project.archivedAt),
+                ).then(() => onSaved())
+              }
+            >
+              {t(project.archivedAt ? "tasks.project.restore" : "tasks.project.archive")}
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirming(true)}>
+              {t("tasks.delete")}
+            </Button>
+          </>
+        )}
+      </div>
+      <ConfirmDialog
+        isOpen={confirming}
+        title={t("tasks.project.deleteTitle")}
+        message={t("tasks.project.deleteMessage", { name: project?.name })}
+        confirmLabel={t("tasks.delete")}
+        cancelLabel={t("tasks.cancel")}
+        danger
+        onCancel={() => setConfirming(false)}
+        onConfirm={() =>
+          void run(() => deleteProject(project!.id)).then((ok) => {
+            setConfirming(false);
+            if (ok) onDeleted();
+          })
+        }
+      />
+    </div>
+  );
+}

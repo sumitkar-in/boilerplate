@@ -5,6 +5,7 @@ import {
   uuid,
   varchar,
   text,
+  integer,
 } from 'drizzle-orm/pg-core';
 
 export const taskProject = pgTable(
@@ -14,6 +15,8 @@ export const taskProject = pgTable(
     name: varchar('name', { length: 160 }).notNull(),
     code: varchar('code', { length: 12 }).notNull().unique(),
     description: text('description').notNull().default(''),
+    lastSequence: integer('last_sequence').notNull().default(0),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

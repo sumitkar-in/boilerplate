@@ -2,6 +2,7 @@ import {
   Body,
   Get,
   Headers,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -16,6 +17,7 @@ import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { CreateGrnDto, CreatePurchaseDto } from './dto/retail.dto';
+import { PurchasePreviewDto } from './dto/returns.dto';
 import { GrnsService } from './grns.service';
 import { purchasePdf } from './prints/retail.print';
 import { PurchasesService } from './purchases.service';
@@ -39,6 +41,13 @@ export class PurchasesController {
   @Permissions('retail:purchases:create')
   create(@CurrentTenant() t: TenantContext, @Body() dto: CreatePurchaseDto) {
     return this.purchases.create(t, dto);
+  }
+
+  @Post('preview')
+  @HttpCode(200)
+  @Permissions('retail:purchases:read')
+  preview(@CurrentTenant() t: TenantContext, @Body() dto: PurchasePreviewDto) {
+    return this.purchases.preview(t, dto);
   }
 
   @Get(':id/pdf')

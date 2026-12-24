@@ -1,0 +1,134 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { taskActivity } from './entities/task-activity';
+import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
+import { taskComment } from './entities/task-comment';
+import { taskCustomField } from './entities/task-custom-field';
+import { task } from './entities/task';
+import { TaskPeopleService } from './task-people.service';
+
+/** Assembles everything the task page shows. */
+@Injectable()
+export class TaskDetailService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly people: TaskPeopleService,
+  ) {}
+
+  findById(tenant: TenantContext, id: string) {
+    return this.find(tenant, eq(task.id, id));
+  }
+
+  findByKey(tenant: TenantContext, taskKey: string) {
+    return this.find(tenant, eq(task.taskKey, taskKey.toUpperCase()));
+  }
+
+  private find(tenant: TenantContext, where: SQL) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [found] = await db.select().from(task).where(where).limit(1);
+      if (!found) throw new NotFoundException('Task not found');
+      // One client per tenant scope, so the queries run one after another.
+      const comments = await db
+        .select()
+        .from(taskComment)
+        .where(eq(taskComment.taskId, found.id))
+        .orderBy(asc(taskComment.createdAt));
+      const activity = await db
+        .select()
+        .from(taskActivity)
+        .where(eq(taskActivity.taskId, found.id))
+        .orderBy(asc(taskActivity.createdAt));
+      const timeLogs = await db
+        .select()
+        .from(taskTimeLog)
+        .where(eq(taskTimeLog.taskId, found.id))
+        .orderBy(desc(taskTimeLog.spentOn));
+      const names = await this.people.userNames([
+        ...comments.map((c) => c.authorUserId),
+        ...activity.map((a) => a.actorUserId),
+        ...timeLogs.map((t) => t.userId),
+      ]);
+      const nameOf = (id: string | null) => (id && names.get(id)) || null;
+      const attachments = await db
+        .select({
+          id: taskAttachment.id,
+          fileName: taskAttachment.fileName,
+          contentType: taskAttachment.contentType,
+          sizeBytes: taskAttachment.sizeBytes,
+          createdAt: taskAttachment.createdAt,
+        })
+        .from(taskAttachment)
+        .where(eq(taskAttachment.taskId, found.id))
+        .orderBy(asc(taskAttachment.createdAt));
+      return {
+        ...found,
+        currentUserId: tenant.userId,
+        comments: comments.map((c) => ({
+          ...c,
+          authorName: nameOf(c.authorUserId),
+        })),
+        activity: activity.map((a) => ({
+          ...a,
+          actorName: nameOf(a.actorUserId),
+        })),
+        timeLogs: timeLogs.map((t) => ({ ...t, userName: nameOf(t.userId) })),
+        attachments,
+        links: await this.links(db, found.id),
+        subtasks: await db
+          .select(summaryColumns)
+          .from(task)
+          .where(eq(task.parentId, found.id))
+          .orderBy(asc(task.createdAt)),
+        customFieldDefinitions: await db
+          .select()
+          .from(taskCustomField)
+          .where(eq(taskCustomField.projectId, found.projectId))
+          .orderBy(asc(taskCustomField.createdAt)),
+      };
+    });
+  }
+
+  private async links(db: NodePgDatabase, taskId: string) {
+    const links = await db
+      .select()
+      .from(taskLink)
+      .where(
+        or(
+          eq(taskLink.sourceTaskId, taskId),
+          eq(taskLink.targetTaskId, taskId),
+        ),
+      );
+    if (!links.length) return [];
+    const others = await db
+      .select(summaryColumns)
+      .from(task)
+      .where(
+        inArray(
+          task.id,
+          links.map((l) =>
+            l.sourceTaskId === taskId ? l.targetTaskId : l.sourceTaskId,
+          ),
+        ),
+      );
+    const byId = new Map(others.map((row) => [row.id, row]));
+    return links.map((link) => {
+      const outgoing = link.sourceTaskId === taskId;
+      return {
+        id: link.id,
+        type: link.type,
+        direction: outgoing ? ('out' as const) : ('in' as const),
+        task: byId.get(outgoing ? link.targetTaskId : link.sourceTaskId)!,
+      };
+    });
+  }
+}
+
+const summaryColumns = {
+  id: task.id,
+  taskKey: task.taskKey,
+  title: task.title,
+  status: task.status,
+};

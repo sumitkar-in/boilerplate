@@ -89,6 +89,16 @@ export function RetailSettingsForm() {
           value={form.grnPrefix}
           onChange={(e) => set({ grnPrefix: e.target.value })}
         />
+        <Input
+          label={t("retail.settings.salesReturnPrefix")}
+          value={form.salesReturnPrefix}
+          onChange={(e) => set({ salesReturnPrefix: e.target.value })}
+        />
+        <Input
+          label={t("retail.settings.purchaseReturnPrefix")}
+          value={form.purchaseReturnPrefix}
+          onChange={(e) => set({ purchaseReturnPrefix: e.target.value })}
+        />
       </div>
       <div className="mt-3">
         <Switch

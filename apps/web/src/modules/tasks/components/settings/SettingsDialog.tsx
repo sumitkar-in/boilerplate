@@ -1,0 +1,74 @@
+import { Modal, Select } from "@boilerplate/ui-common";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { Workspace } from "../../hooks/useWorkspace";
+import { listFields, type TaskCustomField } from "../../api";
+import { FieldsEditor } from "./FieldsEditor";
+import { ProjectForm } from "./ProjectForm";
+
+export function SettingsDialog({
+  workspace,
+  initialId,
+  onClose,
+}: {
+  workspace: Workspace;
+  initialId: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [id, setId] = useState(initialId);
+  const [fields, setFields] = useState<TaskCustomField[] | null>(null);
+  const project = workspace.projects.find((p) => p.id === id) ?? null;
+  const all =
+    fields ?? (project?.id === workspace.project?.id ? workspace.fields : null);
+
+  const refreshFields = () => {
+    void listFields().then(setFields);
+    void workspace.reload();
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} title={t("tasks.project.settings")} maxWidth="640px">
+      <Select
+        label={t("tasks.project.name")}
+        value={id}
+        options={[
+          { value: "", label: t("tasks.project.new") },
+          ...workspace.projects.map((p) => ({
+            value: p.id,
+            label: p.archivedAt ? `${p.name} (${t("tasks.project.archived")})` : p.name,
+          })),
+        ]}
+        onChange={(event) => {
+          setId(event.target.value);
+          setFields(null);
+          if (event.target.value) void listFields().then(setFields);
+        }}
+      />
+      <ProjectForm
+        key={project?.id ?? "new"}
+        project={project}
+        onSaved={(savedId) => {
+          void workspace.reload().then(() => {
+            if (savedId) {
+              setId(savedId);
+              workspace.selectProject(savedId);
+            }
+          });
+        }}
+        onDeleted={() => {
+          setId("");
+          void workspace.reload();
+        }}
+      />
+      {project && (
+        <FieldsEditor
+          key={`fields-${project.id}`}
+          projectId={project.id}
+          fields={(all ?? []).filter((f) => f.projectId === project.id)}
+          onChanged={refreshFields}
+        />
+      )}
+    </Modal>
+  );
+}

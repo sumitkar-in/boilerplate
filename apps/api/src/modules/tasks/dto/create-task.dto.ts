@@ -1,22 +1,29 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsArray,
-  IsDateString,
-  IsIn,
-  IsObject,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-} from 'class-validator';
-import {
+  TASK_LIMITS,
   TASK_PRIORITIES,
   TASK_STATUSES,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,
   type TaskType,
-} from '../entities/task';
+} from '@boilerplate/contracts';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { Trim } from './trim';
 
 export class CreateTaskDto {
   @ApiProperty()
@@ -28,14 +35,22 @@ export class CreateTaskDto {
   @IsUUID()
   sprintId?: string | null;
 
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
+
   @ApiProperty({ example: 'Design onboarding flow' })
+  @Trim()
   @IsString()
-  @MaxLength(255)
+  @IsNotEmpty()
+  @MaxLength(TASK_LIMITS.titleLength)
   title!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(TASK_LIMITS.descriptionLength)
   description?: string;
 
   @ApiPropertyOptional({ enum: TASK_TYPES, default: 'task' })
@@ -61,20 +76,23 @@ export class CreateTaskDto {
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(TASK_LIMITS.peoplePerTask)
   @IsUUID(undefined, { each: true })
   assigneeIds?: string[];
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(TASK_LIMITS.peoplePerTask)
   @IsUUID(undefined, { each: true })
   watcherIds?: string[];
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(TASK_LIMITS.labelsPerTask)
   @IsString({ each: true })
-  @MaxLength(64, { each: true })
+  @MaxLength(TASK_LIMITS.labelLength, { each: true })
   labels?: string[];
 
   @ApiPropertyOptional()
@@ -86,4 +104,18 @@ export class CreateTaskDto {
   @IsOptional()
   @IsDateString()
   dueDate?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(TASK_LIMITS.storyPoints)
+  storyPoints?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(TASK_LIMITS.minutes)
+  estimateMinutes?: number | null;
 }

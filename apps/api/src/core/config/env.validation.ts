@@ -47,6 +47,16 @@ export class EnvSchema {
   @IsOptional()
   INVENTORY_VERIFY_CRON = '0 3 * * *';
 
+  /** Daily task due reminders, and how far ahead of the due date they are sent. */
+  @IsString()
+  @IsOptional()
+  TASKS_REMINDER_CRON = '0 7 * * *';
+
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  TASKS_REMINDER_LEAD_HOURS = 24;
+
   /** Event relay: attempts before an event is dead-lettered. */
   @Transform(({ value }) => Number(value))
   @IsInt()

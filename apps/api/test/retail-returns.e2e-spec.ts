@@ -1,0 +1,377 @@
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+describe('Retail: line discounts and item-by-item returns (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  let item: string;
+  let warehouse: string;
+  let vendor: string;
+  let cashMode: string;
+  const api = () => request(app.getHttpServer());
+  const auth = (r: request.Test) => r.set('Authorization', `Bearer ${token}`);
+  const get = (url: string) => auth(api().get(`/api/v1${url}`));
+  const post = (url: string, body: object = {}) =>
+    auth(api().post(`/api/v1${url}`)).send(body);
+  const put = (url: string, body: object) =>
+    auth(api().put(`/api/v1${url}`)).send(body);
+  /** A ledger under a group of the default chart, made on the spot (the chart installs groups, not ledgers). */
+  const makeLedger = async (code: string, nature: string, group: string) => {
+    const groups = (
+      await get(
+        `/accounting/groups?search=${encodeURIComponent(group)}`,
+      ).expect(200)
+    ).body.rows as Array<{ id: string; name: string }>;
+    return (
+      await post('/accounting/ledgers', {
+        name: code,
+        code,
+        nature,
+        groupId: groups.find((g) => g.name === group)!.id,
+      }).expect(201)
+    ).body.id as string;
+  };
+  const stockOnHand = async () =>
+    Number(
+      (await get('/inventory/reports/stock-on-hand').expect(200)).body.rows[0]
+        ?.quantity ?? 0,
+    );
+  const recon = async () =>
+    (await get('/inventory/reports/stock-reconciliation').expect(200)).body;
+  let purchaseId: string;
+  let lineId: string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({
+      features: ['accounting', 'inventory', 'retail'],
+    });
+    token = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
+        .expect(201)
+    ).body.accessToken;
+    await post('/accounting/chart/seed-default').expect(201);
+    await post('/accounting/voucher-types/seed-default').expect(201);
+    await put('/accounting/settings/base-currency', { currency: 'INR' }).expect(
+      200,
+    );
+    const uom = (
+      await post('/inventory/uoms', {
+        code: 'KG',
+        name: 'Kilogram',
+        qtyScale: 3,
+      }).expect(201)
+    ).body;
+    item = (
+      await post('/inventory/items', {
+        name: 'Flour',
+        kind: 'goods',
+        isStocked: true,
+        baseUomId: uom.id,
+      }).expect(201)
+    ).body.id;
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    warehouse = (
+      await post('/inventory/warehouses', {
+        code: 'W1',
+        name: 'Shop floor',
+        branchId: branch.id,
+        isDefault: true,
+      }).expect(201)
+    ).body.id;
+    vendor = (
+      await post('/accounting/parties', {
+        code: 'V001',
+        name: 'Mill',
+        kind: 'vendor',
+      }).expect(201)
+    ).body.id;
+    await put('/retail/settings', {
+      salesLedgerId: await makeLedger('SALES', 'income', 'Sales'),
+      defaultWarehouseId: warehouse,
+    }).expect(200);
+    cashMode = (
+      await post('/retail/payment-modes', {
+        code: 'CASH',
+        name: 'Cash',
+        ledgerId: await makeLedger('CASH', 'asset', 'Cash'),
+      }).expect(201)
+    ).body.id;
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  const balanced = async () => {
+    const rows = (await get('/accounting/reports/trial-balance').expect(200))
+      .body.rows as Array<{ debitMinor: string; creditMinor: string }>;
+    const sum = (k: 'debitMinor' | 'creditMinor') =>
+      rows.reduce((s, r) => s + BigInt(r[k]), 0n);
+    expect(sum('debitMinor')).toBe(sum('creditMinor'));
+  };
+  let code: string;
+
+  it('takes a discount off a purchase line, before tax, and previews what it posts', async () => {
+    await post('/accounting/tax/presets/install').expect(201);
+    await put('/accounting/tax/settings', { jurisdictionCode: 'ST-A' }).expect(
+      200,
+    );
+    const codes = (await get('/accounting/tax-codes?limit=50').expect(200)).body
+      .rows as Array<{ id: string; code: string; rateClass: string }>;
+    code = codes.find((c) => c.rateClass === 'standard')!.id;
+    await put(`/accounting/parties/${vendor}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+    }).expect(200);
+    const lines = [
+      {
+        itemId: item,
+        quantity: '10',
+        unitCostMinor: '1000',
+        discountMinor: '1000',
+        taxCodeId: code,
+      },
+    ];
+    const preview = await post('/retail/purchases/preview', {
+      partyId: vendor,
+      purchaseDate: '2026-12-09',
+      lines,
+    });
+    expect(preview.body).toMatchObject({ subtotalMinor: '9000' });
+    const purchase = (
+      await post('/retail/purchases', {
+        partyId: vendor,
+        supplierBillNo: 'MILL/9',
+        purchaseDate: '2026-12-09',
+        idempotencyKey: randomUUID(),
+        lines,
+      }).expect(201)
+    ).body;
+    expect(purchase).toMatchObject({
+      subtotalMinor: '9000',
+      totalMinor: preview.body.totalMinor,
+    });
+    purchaseId = purchase.id;
+    lineId = (await get(`/retail/purchases/${purchaseId}`).expect(200)).body
+      .lines[0].id;
+    await post(`/retail/purchases/${purchaseId}/receive`, {
+      warehouseId: warehouse,
+      receiptDate: '2026-12-09',
+      idempotencyKey: randomUUID(),
+      lines: [{ purchaseLineId: lineId, quantity: '10' }],
+    }).expect(201);
+    expect(await recon()).toMatchObject({
+      stockValueMinor: '9000',
+      inSync: true,
+    });
+  });
+
+  it('returns a discounted, taxed bill item by item, adding up to exactly the sale', async () => {
+    const lines = [
+      {
+        itemId: item,
+        quantity: '3',
+        unitPriceMinor: '1001',
+        discountMinor: '100',
+        taxCodeId: code,
+      },
+    ];
+    const preview = (
+      await post('/retail/bills/preview', {
+        billDate: '2026-12-10',
+        lines,
+      }).expect(200)
+    ).body;
+    expect(preview.subtotalMinor).toBe('2903');
+    const sold = (
+      await post('/retail/bills', {
+        billDate: '2026-12-10',
+        idempotencyKey: randomUUID(),
+        lines,
+        payments: [{ modeId: cashMode, amountMinor: preview.totalMinor }],
+      }).expect(201)
+    ).body;
+    const url = `/retail/sales-returns/source/${sold.id}`;
+    const one = [{ lineNo: 1, quantity: '1' }];
+    const worth = (await post(`${url}/preview`, { lines: one }).expect(200))
+      .body.totalMinor as string;
+    const body = {
+      returnDate: '2026-12-11',
+      reason: 'damaged',
+      idempotencyKey: randomUUID(),
+      lines: one,
+      refunds: [{ modeId: cashMode, amountMinor: worth }],
+    };
+    // A walk-in bill must be refunded in full.
+    await post(url, { ...body, refunds: [] }).expect(400);
+    const first = (await post(url, body).expect(201)).body;
+    expect((await post(url, body).expect(201)).body).toMatchObject({
+      id: first.id,
+      replayed: true,
+    });
+    expect(await stockOnHand()).toBe(8);
+    // More than is left, and taking the whole bill back, are both refused.
+    await post(`${url}/preview`, {
+      lines: [{ lineNo: 1, quantity: '3' }],
+    }).expect(400);
+    await post(`/retail/bills/${sold.id}/return`, {
+      returnDate: '2026-12-11',
+      reason: 'all of it',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+    const two = [{ lineNo: 1, quantity: '2' }];
+    const rest = (await post(`${url}/preview`, { lines: two }).expect(200)).body
+      .totalMinor as string;
+    expect(BigInt(worth) + BigInt(rest)).toBe(BigInt(preview.totalMinor));
+    await post(url, {
+      ...body,
+      idempotencyKey: randomUUID(),
+      lines: two,
+      refunds: [{ modeId: cashMode, amountMinor: rest }],
+    }).expect(201);
+    expect(await stockOnHand()).toBe(10);
+    expect(await recon()).toMatchObject({
+      stockValueMinor: '9000',
+      inSync: true,
+    });
+    const source = (await get(url).expect(200)).body;
+    expect(source.lines[0].returnableQuantity).toBe('0');
+    expect(source.refundableMinor).toBe('0');
+    expect((await get('/retail/sales-returns').expect(200)).body.total).toBe(2);
+    await get(`/retail/sales-returns/${first.id}`).expect(200);
+    const day = (await get('/retail/reports/day?date=2026-12-11').expect(200))
+      .body;
+    expect(day).toMatchObject({
+      returns: 2,
+      returnedMinor: preview.totalMinor,
+    });
+    await balanced();
+  });
+
+  it('sends received goods back to the supplier, no more than were received', async () => {
+    const url = `/retail/purchase-returns/source/${purchaseId}`;
+    const body = {
+      returnDate: '2026-12-12',
+      reason: 'damaged',
+      warehouseId: warehouse,
+      idempotencyKey: randomUUID(),
+      lines: [{ lineNo: 1, quantity: '4' }],
+    };
+    const first = (await post(url, body).expect(201)).body;
+    expect(first.subtotalMinor).toBe('3600');
+    expect((await post(url, body).expect(201)).body.replayed).toBe(true);
+    expect(await stockOnHand()).toBe(6);
+    await post(url, {
+      ...body,
+      idempotencyKey: randomUUID(),
+      lines: [{ lineNo: 1, quantity: '7' }],
+    }).expect(400);
+    const rest = (
+      await post(url, {
+        ...body,
+        idempotencyKey: randomUUID(),
+        lines: [{ lineNo: 1, quantity: '6' }],
+      }).expect(201)
+    ).body;
+    const bought = (await get(`/retail/purchases/${purchaseId}`).expect(200))
+      .body.totalMinor as string;
+    expect(BigInt(first.totalMinor) + BigInt(rest.totalMinor)).toBe(
+      BigInt(bought),
+    );
+    expect(await stockOnHand()).toBe(0);
+    expect(await recon()).toMatchObject({ inSync: true });
+    expect((await get('/retail/purchase-returns').expect(200)).body.total).toBe(
+      2,
+    );
+    await balanced();
+  });
+
+  it('handles a lot-tracked item on a credit sale: sales return to the account, purchase return from the lot', async () => {
+    const uom = (await get('/inventory/uoms').expect(200)).body.rows[0].id;
+    const med = (
+      await post('/inventory/items', {
+        name: 'Syrup',
+        kind: 'goods',
+        isStocked: true,
+        baseUomId: uom,
+        tracking: 'batch',
+      }).expect(201)
+    ).body.id;
+    const customer = (
+      await post('/accounting/parties', {
+        code: 'C001',
+        name: 'Regular',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id;
+    const purchase = (
+      await post('/retail/purchases', {
+        partyId: vendor,
+        supplierBillNo: 'PH/2',
+        purchaseDate: '2026-12-10',
+        idempotencyKey: randomUUID(),
+        lines: [{ itemId: med, quantity: '10', unitCostMinor: '100' }],
+      }).expect(201)
+    ).body.id;
+    const line = (await get(`/retail/purchases/${purchase}`).expect(200)).body
+      .lines[0].id;
+    await post(`/retail/purchases/${purchase}/receive`, {
+      warehouseId: warehouse,
+      receiptDate: '2026-12-10',
+      idempotencyKey: randomUUID(),
+      lines: [
+        {
+          purchaseLineId: line,
+          quantity: '10',
+          lots: [{ quantity: '10', lotNo: 'B1' }],
+        },
+      ],
+    }).expect(201);
+    const lotId = (
+      await get(
+        `/inventory/lots/available?itemId=${med}&warehouseId=${warehouse}`,
+      ).expect(200)
+    ).body[0].lotId as string;
+    const sold = (
+      await post('/retail/bills', {
+        billDate: '2026-12-11',
+        partyId: customer,
+        idempotencyKey: randomUUID(),
+        lines: [{ itemId: med, quantity: '4', unitPriceMinor: '300', lotId }],
+      }).expect(201)
+    ).body;
+    await post(`/retail/sales-returns/source/${sold.id}`, {
+      returnDate: '2026-12-12',
+      reason: 'damaged',
+      idempotencyKey: randomUUID(),
+      lines: [{ lineNo: 1, quantity: '1' }],
+    }).expect(201);
+    expect(await recon()).toMatchObject({ inSync: true });
+    await post(`/retail/purchase-returns/source/${purchase}`, {
+      returnDate: '2026-12-12',
+      reason: 'short dated',
+      warehouseId: warehouse,
+      idempotencyKey: randomUUID(),
+      lines: [{ lineNo: 1, quantity: '2', lotId }],
+    }).expect(201);
+    expect(await recon()).toMatchObject({ inSync: true });
+    const lot = (
+      await get(`/inventory/lots?itemId=${med}`).expect(200)
+    ).body.rows.find((r: { lotNo: string }) => r.lotNo === 'B1');
+    expect(lot.quantity).toMatch(/^5(\.0+)?$/);
+    await balanced();
+  });
+});

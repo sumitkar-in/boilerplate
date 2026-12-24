@@ -10,11 +10,18 @@ import {
 } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../core/hooks/useIdempotentKey";
 import { vendorRefs } from "../api/refs";
-import { createPurchase } from "../api/retail";
+import { createPurchase, previewPurchase } from "../api/retail";
 import { PurchaseLines } from "./PurchaseLines";
-import { blankRow, type PurchaseRow } from "./purchaseRow";
+import {
+  rowsReady,
+  toPurchaseLines,
+  type PurchaseRow,
+} from "./purchaseRow";
+import { TotalsSummary } from "./TotalsSummary";
+import { useServerTotals } from "./useServerTotals";
 
 const today = () => new Date().toISOString().slice(0, 10);
+const price = (key: string) => previewPurchase(JSON.parse(key));
 
 /** The supplier's bill: what was bought and at what cost. Goods arrive later, through a GRN. */
 export function PurchaseModal({
@@ -32,7 +39,7 @@ export function PurchaseModal({
   const [partyId, setPartyId] = useState("");
   const [billNo, setBillNo] = useState("");
   const [date, setDate] = useState(today());
-  const [rows, setRows] = useState<PurchaseRow[]>([blankRow()]);
+  const [rows, setRows] = useState<PurchaseRow[]>([]);
   const [saving, setSaving] = useState(false);
   const pick = (
     label: string,
@@ -41,10 +48,18 @@ export function PurchaseModal({
     { value: "", label },
     ...(list ?? []).map((x) => ({ value: x.id, label: x.name })),
   ];
-  const ready =
-    !!partyId &&
-    !!billNo.trim() &&
-    rows.every((r) => r.itemId && Number(r.quantity) > 0);
+  const priced = !!partyId && rowsReady(rows);
+  const totals = useServerTotals(
+    priced
+      ? JSON.stringify({
+          partyId,
+          purchaseDate: date,
+          lines: toPurchaseLines(rows),
+        })
+      : null,
+    price,
+  );
+  const ready = priced && !!billNo.trim();
 
   async function submit() {
     setSaving(true);
@@ -53,12 +68,7 @@ export function PurchaseModal({
         partyId,
         supplierBillNo: billNo.trim(),
         purchaseDate: date,
-        lines: rows.map((r) => ({
-          itemId: r.itemId,
-          quantity: r.quantity,
-          unitCostMinor: r.unitCostMinor,
-          taxCodeId: r.taxCodeId || undefined,
-        })),
+        lines: toPurchaseLines(rows),
       };
       await createPurchase({ ...body, idempotencyKey: keyFor(body) });
       showToast(t("retail.purchases.created"), "success");
@@ -111,6 +121,7 @@ export function PurchaseModal({
         />
       </div>
       <PurchaseLines rows={rows} onChange={setRows} />
+      <TotalsSummary totals={totals} />
     </Modal>
   );
 }

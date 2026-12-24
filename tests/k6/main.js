@@ -6,7 +6,7 @@ import { htmlSummary, textSummary } from './utils/summary.js';
 import { superAdminLogin } from './utils/auth.js';
 import { createTenant, createTenantOwner, listTenants, tenantLogin, updateTenantStatus, deleteTenant } from './scenarios/tenant.js';
 import { createDepartment, listDepartments, updateDepartment } from './scenarios/department.js';
-import { createTaskProject, listTaskProjects, createTask, listTasks, updateTask } from './scenarios/task.js';
+import { createTaskProject, listTaskProjects, createTask, listTasks, updateTask, taskCollaboration } from './scenarios/task.js';
 import { createNote, listNotes, updateNote } from './scenarios/note.js';
 import { createSpace, listSpaces, createPage, listPages, updatePage } from './scenarios/document.js';
 import { listNotifications } from './scenarios/notification.js';
@@ -135,6 +135,7 @@ export default function (data) {
     }
     listTasks(tenantToken, tenantId);
     updateTask(tenantToken, tenantId, taskRes.id);
+    taskCollaboration(tenantToken, tenantId, projRes.id, taskRes.id);
 
     // 6. Notes
     const noteRes = createNote(tenantToken, tenantId, 1);

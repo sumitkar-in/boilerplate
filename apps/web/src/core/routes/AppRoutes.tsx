@@ -1,4 +1,4 @@
-import { Navigate, useRoutes, type RouteObject } from "react-router-dom";
+import { Navigate, useParams, useRoutes, type RouteObject } from "react-router-dom";
 import { useTenant } from "@boilerplate/ui-common";
 import { AppShell } from "../layout/AppShell";
 import { ServiceUnavailable } from "../components/ServiceUnavailable";
@@ -10,7 +10,6 @@ import { LoginPage } from "../pages/LoginPage";
 import { MembersSettingsPage } from "../pages/MembersSettingsPage";
 import { MenuOrderPage } from "../pages/MenuOrderPage";
 import { RolesSettingsPage } from "../pages/RolesSettingsPage";
-import { TaskDetailPage } from "../../modules/tasks/pages/TaskDetailPage";
 import { SecuritySettingsPage } from "../pages/SecuritySettingsPage";
 import { AccessPolicySection } from "../pages/settings/AccessPolicySection";
 import { BrandingSection } from "../pages/settings/BrandingSection";
@@ -28,6 +27,12 @@ import { ProtectedRoute } from "./ProtectedRoute";
 import { RequireRole } from "./RequireRole";
 import { RequireSuperAdmin } from "./RequireSuperAdmin";
 import { useModuleRoutes } from "./useModuleRoutes";
+
+/** Old task links keep working; the module route applies the feature gate. */
+function LegacyTaskRedirect() {
+  const { taskKey } = useParams();
+  return <Navigate to={`/tasks/${taskKey}`} replace />;
+}
 
 export function AppRoutes() {
   const { status, enabledFeatureKeys } = useTenant();
@@ -146,7 +151,7 @@ export function AppRoutes() {
                     </RequireRole>
                   ),
                 },
-                { path: "task/:taskKey", element: <TaskDetailPage /> },
+                { path: "task/:taskKey", element: <LegacyTaskRedirect /> },
                 ...routeObjects,
                 { path: "*", element: <DashboardPage /> },
               ],

@@ -10,6 +10,7 @@ export type BillLineInput = {
   itemId: string;
   quantity: string;
   unitPriceMinor: string;
+  discountMinor?: string;
   taxCodeId?: string;
   lotId?: string;
 };
@@ -47,6 +48,8 @@ export type Bill = {
   totalMinor: string;
   returnedOn: string | null;
   returnReason: string | null;
+  /** Returned item by item so far (list rows only). */
+  returnedMinor?: string;
 };
 export type BillDetail = Bill & {
   lines: Array<{
@@ -75,11 +78,6 @@ export const listBills = (q: ServerTableQuery) =>
   apiFetch<Page<Bill>>(`/retail/bills${buildQueryString(q)}`);
 export const getBill = (id: string) =>
   apiFetch<BillDetail>(`/retail/bills/${id}`);
-export const returnBill = (
-  id: string,
-  body: { returnDate: string; reason: string; idempotencyKey: string },
-) => apiFetch<Bill>(`/retail/bills/${id}/return`, { method: "POST", body });
-
 export type Purchase = {
   id: string;
   number: string;
@@ -90,6 +88,7 @@ export type Purchase = {
   subtotalMinor: string;
   taxMinor: string;
   totalMinor: string;
+  returnedMinor?: string;
 };
 export type PurchaseDetail = Purchase & {
   lines: Array<{
@@ -112,8 +111,15 @@ export type PurchaseBody = {
     itemId: string;
     quantity: string;
     unitCostMinor: string;
+    discountMinor?: string;
     taxCodeId?: string;
   }>;
+};
+export type Totals = {
+  currency: string;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
 };
 export type GrnLotInput = {
   lotNo: string;
@@ -146,6 +152,10 @@ export const getPurchase = (id: string) =>
   apiFetch<PurchaseDetail>(`/retail/purchases/${id}`);
 export const createPurchase = (body: PurchaseBody) =>
   apiFetch<Purchase>("/retail/purchases", { method: "POST", body });
+export const previewPurchase = (
+  body: Pick<PurchaseBody, "partyId" | "purchaseDate" | "lines">,
+) =>
+  apiFetch<Totals>("/retail/purchases/preview", { method: "POST", body });
 export const receivePurchase = (id: string, body: GrnBody) =>
   apiFetch<Grn>(`/retail/purchases/${id}/receive`, { method: "POST", body });
 export const listGrns = (q: ServerTableQuery) =>
@@ -154,6 +164,8 @@ export const listGrns = (q: ServerTableQuery) =>
 export type RetailSettings = {
   allowWithoutStock: boolean;
   salesLedgerId: string | null;
+  salesReturnPrefix: string;
+  purchaseReturnPrefix: string;
   defaultWarehouseId: string | null;
   roundingMode: string;
   billPrefix: string;

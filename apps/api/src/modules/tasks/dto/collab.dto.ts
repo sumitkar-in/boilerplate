@@ -1,0 +1,61 @@
+import {
+  TASK_LIMITS,
+  TASK_LINK_TYPES,
+  type TaskLinkType,
+} from '@boilerplate/contracts';
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { Trim } from './trim';
+
+export class TaskCommentDto {
+  @ApiProperty({ example: 'I can pick this up after QA.' })
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(TASK_LIMITS.commentLength)
+  body!: string;
+
+  /** Employees mentioned in the comment. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(TASK_LIMITS.peoplePerTask)
+  @IsUUID(undefined, { each: true })
+  mentionIds?: string[];
+}
+
+export class TaskLinkDto {
+  @IsUUID()
+  targetTaskId!: string;
+
+  @IsIn(TASK_LINK_TYPES)
+  type!: TaskLinkType;
+}
+
+export class TaskTimeLogDto {
+  @IsInt()
+  @Min(1)
+  @Max(TASK_LIMITS.minutes)
+  minutes!: number;
+
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+
+  @IsDateString()
+  spentOn!: string;
+}

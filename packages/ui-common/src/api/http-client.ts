@@ -71,7 +71,9 @@ export function createHttpClient(options: {
   const { baseUrl, tokenStore } = options;
 
   async function rawFetch(path: string, opts: FetchOptions = {}): Promise<Response> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    // FormData sets its own multipart boundary, so it is sent untouched and without a content type.
+    const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
+    const headers: Record<string, string> = isForm ? {} : { 'Content-Type': 'application/json' };
     const tenantSlug = opts.tenantSlug ?? tokenStore.getTenantSlug();
     if (tenantSlug) headers['x-tenant-id'] = tenantSlug;
     if (!opts.skipAuth) {
@@ -81,7 +83,11 @@ export function createHttpClient(options: {
     return fetch(`${baseUrl}${path}`, {
       method: opts.method ?? 'GET',
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: isForm
+        ? (opts.body as FormData)
+        : opts.body !== undefined
+          ? JSON.stringify(opts.body)
+          : undefined,
     });
   }
 

@@ -1,0 +1,84 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRoute, type RouteProp } from '@react-navigation/native';
+import { TASK_STATUSES } from '@boilerplate/contracts';
+import {
+  NativeButton,
+  NativeErrorText,
+  NativeLoadingView,
+  NativeTextField,
+  nativeColors,
+  nativeSpacing,
+} from '@boilerplate/ui-common/native';
+import { addComment, getTask, updateStatus, type TaskDetail } from '../api';
+import type { TasksStackParamList } from './types';
+
+export function TaskDetailScreen() {
+  const { taskKey } = useRoute<RouteProp<TasksStackParamList, 'TaskDetail'>>().params;
+  const [task, setTask] = useState<TaskDetail | null>(null);
+  const [comment, setComment] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const run = useCallback(
+    async (action?: () => Promise<unknown>) => {
+      setError(null);
+      try {
+        await action?.();
+        setTask(await getTask(taskKey));
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Request failed');
+      }
+    },
+    [taskKey],
+  );
+
+  useEffect(() => {
+    void run();
+  }, [run]);
+
+  if (!task) return error ? <NativeErrorText message={error} /> : <NativeLoadingView />;
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <NativeErrorText message={error} />
+      <Text style={styles.title}>
+        {task.taskKey} {task.title}
+      </Text>
+      <Text style={styles.body}>{task.description}</Text>
+      <View style={styles.row}>
+        {TASK_STATUSES.map((status) => (
+          <NativeButton
+            key={status}
+            size="sm"
+            label={status === task.status ? `• ${status}` : status}
+            onPress={() => void run(() => updateStatus(task.id, status))}
+          />
+        ))}
+      </View>
+      {task.comments.map((item) => (
+        <Text key={item.id} style={styles.body}>
+          {item.authorName ?? 'System'}: {item.body}
+        </Text>
+      ))}
+      <NativeTextField label="Comment" value={comment} onChangeText={setComment} multiline />
+      <NativeButton
+        label="Add comment"
+        onPress={() => {
+          if (!comment.trim()) return;
+          void run(async () => {
+            await addComment(task.id, comment);
+            setComment('');
+          });
+        }}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: nativeColors.bgLight },
+  content: { padding: nativeSpacing.lg, gap: nativeSpacing.md },
+  title: { fontSize: 18, fontWeight: '600', color: nativeColors.textLight },
+  body: { fontSize: 14, color: nativeColors.textSubtle },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: nativeSpacing.sm },
+});

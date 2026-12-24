@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -15,6 +15,8 @@ import {
   retailBill,
   retailBillPayment,
   retailPaymentMode,
+  retailReturn,
+  retailReturnPayment,
   retailSettings,
 } from './entities/retail';
 
@@ -157,12 +159,34 @@ export class RetailSettingsService {
         })
         .from(retailBill)
         .where(eq(retailBill.billDate, date));
+      // Whole-bill returns are on the bill; item returns are their own documents.
       const [returned] = await db
         .select({
           total: sql<string>`coalesce(sum(${retailBill.totalMinor}), 0)::text`,
         })
         .from(retailBill)
         .where(eq(retailBill.returnedOn, date));
+      const [items] = await db
+        .select({
+          count: sql<number>`count(*)::int`,
+          total: sql<string>`coalesce(sum(${retailReturn.totalMinor}), 0)::text`,
+        })
+        .from(retailReturn)
+        .where(
+          and(eq(retailReturn.kind, 'sale'), eq(retailReturn.returnDate, date)),
+        );
+      const refunds = await db
+        .select({
+          modeId: retailReturnPayment.modeId,
+          amount: sql<string>`sum(${retailReturnPayment.amountMinor})::text`,
+        })
+        .from(retailReturnPayment)
+        .innerJoin(
+          retailReturn,
+          eq(retailReturn.id, retailReturnPayment.returnId),
+        )
+        .where(eq(retailReturn.returnDate, date))
+        .groupBy(retailReturnPayment.modeId);
       const modes = await db
         .select({
           modeId: retailPaymentMode.id,
@@ -185,21 +209,31 @@ export class RetailSettingsService {
           retailPaymentMode.name,
         )
         .orderBy(asc(retailPaymentMode.name));
+      const back = new Map(refunds.map((r) => [r.modeId, BigInt(r.amount)]));
+      const allModes = await db.select().from(retailPaymentMode);
+      const taken = new Map(modes.map((m) => [m.modeId, BigInt(m.amount)]));
       return {
         date,
         currency: baseCurrency,
         bills: sales.bills,
-        returns: sales.returns,
+        returns: sales.returns + items.count,
         subtotalMinor: sales.subtotal,
         taxMinor: sales.tax,
         totalMinor: sales.total,
-        returnedMinor: returned.total,
-        byMode: modes.map((m) => ({
-          modeId: m.modeId,
-          code: m.code,
-          name: m.name,
-          amountMinor: m.amount,
-        })),
+        returnedMinor: (
+          BigInt(returned.total) + BigInt(items.total)
+        ).toString(),
+        // Money in less money handed back on the day, per mode.
+        byMode: allModes
+          .filter((m) => taken.has(m.id) || back.has(m.id))
+          .map((m) => ({
+            modeId: m.id,
+            code: m.code,
+            name: m.name,
+            amountMinor: (
+              (taken.get(m.id) ?? 0n) - (back.get(m.id) ?? 0n)
+            ).toString(),
+          })),
       };
     });
   }

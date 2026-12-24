@@ -10,6 +10,7 @@ export type CartLine = {
   lotId?: string;
   quantity: string;
   unitPriceMinor: string;
+  discountMinor?: string;
   taxCodeId: string;
 };
 
@@ -32,6 +33,7 @@ export function addToCart(cart: CartLine[], item: ItemRef): CartLine[] {
       lotId: "",
       quantity: "1",
       unitPriceMinor: item.salePriceMinor ?? "0",
+      discountMinor: "0",
       taxCodeId: item.taxCodeId ?? "",
     },
   ];
@@ -60,4 +62,7 @@ export const toBillLines = (cart: CartLine[]): BillLineInput[] =>
     unitPriceMinor: l.unitPriceMinor,
     taxCodeId: l.taxCodeId || undefined,
     ...(l.lotId ? { lotId: l.lotId } : {}),
+    ...(BigInt(l.discountMinor || "0") > 0n
+      ? { discountMinor: l.discountMinor }
+      : {}),
   }));

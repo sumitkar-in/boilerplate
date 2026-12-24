@@ -29,6 +29,7 @@ import type {
 import {
   assertPaid,
   billTotal,
+  discounted,
   lineAmount,
   onHandQty,
   RetailRuleError,
@@ -41,6 +42,7 @@ import {
   retailBillPayment,
   retailPaymentMode,
 } from './entities/retail';
+import { returnedMinor } from './returned';
 import { RetailSettingsService } from './settings.service';
 
 const hashOf = (v: unknown) =>
@@ -324,6 +326,7 @@ export class BillsService {
         unissuedQuantity: showQty(unissued[i]),
         lotId: l.lotId,
         unitPriceMinor: BigInt(l.unitPriceMinor),
+        discountMinor: BigInt(l.discountMinor ?? '0'),
         taxCodeId: l.taxCodeId,
         amountMinor: calc.amounts[i],
       })),
@@ -388,6 +391,10 @@ export class BillsService {
             return { ...toApi(bill), replayed: true };
           throw new ConflictException('This bill was already returned');
         }
+        if ((await returnedMinor(tx, [id])).has(id))
+          throw new ConflictException(
+            'Items of this bill were already returned: return the rest item by item',
+          );
         const reversal = await this.posting.reverseWithin(tx, bill.voucherId, {
           voucherDate: dto.returnDate,
           narration: `Return of ${bill.number}: ${dto.reason}`,
@@ -419,7 +426,17 @@ export class BillsService {
   list(tenant: TenantContext, q: ListQueryDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const page = await listAndCount(db, retailBill, q, LIST);
-      return { ...page, rows: page.rows.map(toApi) };
+      const back = await returnedMinor(
+        db,
+        page.rows.map((r) => r.id),
+      );
+      return {
+        ...page,
+        rows: page.rows.map((r) => ({
+          ...toApi(r),
+          returnedMinor: (back.get(r.id) ?? 0n).toString(),
+        })),
+      };
     });
   }
 
@@ -468,6 +485,7 @@ export class BillsService {
           item: facts.get(l.itemId)?.name ?? '',
           quantity: l.quantity,
           unitPriceMinor: l.unitPriceMinor.toString(),
+          discountMinor: l.discountMinor.toString(),
           taxCodeId: l.taxCodeId,
           amountMinor: l.amountMinor.toString(),
         })),
@@ -495,11 +513,14 @@ export class BillsService {
     let amounts: bigint[];
     try {
       amounts = dto.lines.map((l: BillLineDto) =>
-        lineAmount(
-          l.quantity,
-          BigInt(l.unitPriceMinor),
-          currency(baseCurrency),
-          cfg.roundingMode as RoundingMode,
+        discounted(
+          lineAmount(
+            l.quantity,
+            BigInt(l.unitPriceMinor),
+            currency(baseCurrency),
+            cfg.roundingMode as RoundingMode,
+          ),
+          BigInt(l.discountMinor ?? '0'),
         ),
       );
     } catch (e) {

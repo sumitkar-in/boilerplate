@@ -8,8 +8,12 @@ import {
 } from 'drizzle-orm/pg-core';
 import { taskProject } from './task-project';
 
-export const TASK_SPRINT_STATUSES = ['planned', 'active', 'closed'] as const;
-export type TaskSprintStatus = (typeof TASK_SPRINT_STATUSES)[number];
+import {
+  TASK_SPRINT_STATUSES,
+  type TaskSprintStatus,
+} from '@boilerplate/contracts';
+
+export { TASK_SPRINT_STATUSES, type TaskSprintStatus };
 
 export const taskSprint = pgTable(
   'task_sprints',

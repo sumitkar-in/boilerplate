@@ -1,10 +1,38 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { TaskNotificationsHandler } from './events/task-notifications.handler';
+import { TASK_CSV_QUEUE } from './jobs/task-csv.types';
+import { TaskCollabService } from './task-collab.service';
+import { TaskCsvService } from './task-csv.service';
+import { TaskDetailService } from './task-detail.service';
+import { TaskFieldsService } from './task-fields.service';
+import { TaskPeopleService } from './task-people.service';
+import { TaskProjectsService } from './task-projects.service';
+import { TaskSettingsController } from './task-settings.controller';
+import { TaskSprintsService } from './task-sprints.service';
 import { TasksController } from './tasks.controller';
 import { TasksService } from './tasks.service';
 
+// The CSV and reminder consumers are registered by WorkerModule and run in the worker process.
 @Module({
-  controllers: [TasksController],
-  providers: [TasksService],
+  imports: [
+    NotificationsModule,
+    BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
+  ],
+  // Settings routes come first so `/tasks/:id` does not capture `/tasks/projects`.
+  controllers: [TaskSettingsController, TasksController],
+  providers: [
+    TasksService,
+    TaskDetailService,
+    TaskProjectsService,
+    TaskSprintsService,
+    TaskFieldsService,
+    TaskCollabService,
+    TaskCsvService,
+    TaskPeopleService,
+    TaskNotificationsHandler,
+  ],
   exports: [TasksService],
 })
 export class TasksModule {}

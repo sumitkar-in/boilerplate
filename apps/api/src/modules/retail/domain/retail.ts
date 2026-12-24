@@ -138,3 +138,11 @@ export function splitByStock(
   const issue = want < have ? want : have;
   return { issue, short: want - issue };
 }
+
+/** A line's amount after its discount; the discount is money off the whole line, never more than the line. */
+export function discounted(gross: bigint, discount: bigint): bigint {
+  if (discount < 0n) throw new RetailRuleError('A discount cannot be negative');
+  if (discount > gross)
+    throw new RetailRuleError('A discount cannot be more than the line');
+  return gross - discount;
+}

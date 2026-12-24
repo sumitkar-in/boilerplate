@@ -1,0 +1,84 @@
+import {
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  TASK_TYPES,
+} from '@boilerplate/contracts';
+
+export const TASK_CSV_HEADER = [
+  'Key',
+  'Title',
+  'Description',
+  'Type',
+  'Status',
+  'Priority',
+  'Assignee Email',
+  'Labels',
+  'Due Date',
+  'Story Points',
+];
+
+export interface ParsedTaskRow {
+  title: string;
+  description?: string;
+  type?: (typeof TASK_TYPES)[number];
+  status?: (typeof TASK_STATUSES)[number];
+  priority?: (typeof TASK_PRIORITIES)[number];
+  assigneeEmail?: string;
+  labels?: string[];
+  dueDate?: string;
+  storyPoints?: number;
+}
+
+/** Maps a header row to column positions; throws when Title is missing. */
+export function columnIndex(header: string[]): Map<string, number> {
+  const index = new Map(
+    header.map((cell, i) => [cell.trim().toLowerCase(), i]),
+  );
+  if (!index.has('title'))
+    throw new Error('CSV header must include a "Title" column');
+  return index;
+}
+
+function oneOf<T extends string>(
+  allowed: readonly T[],
+  value: string,
+  name: string,
+): T | undefined {
+  if (!value) return undefined;
+  const normalized = value.toLowerCase().replace(/[\s-]+/g, '_') as T;
+  if (!allowed.includes(normalized))
+    throw new Error(`Unknown ${name} "${value}"`);
+  return normalized;
+}
+
+export function parseTaskRow(
+  cells: string[],
+  index: Map<string, number>,
+): ParsedTaskRow {
+  const get = (name: string) => (cells[index.get(name) ?? -1] ?? '').trim();
+  const title = get('title');
+  if (!title) throw new Error('Title is required');
+  if (title.length > 255) throw new Error('Title is too long');
+  const dueDate = get('due date');
+  if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
+    throw new Error('Due Date must be YYYY-MM-DD');
+  const points = get('story points');
+  if (points && !/^\d{1,3}$/.test(points))
+    throw new Error('Story Points must be a whole number');
+  return {
+    title,
+    description: get('description') || undefined,
+    type: oneOf(TASK_TYPES, get('type'), 'type'),
+    status: oneOf(TASK_STATUSES, get('status'), 'status'),
+    priority: oneOf(TASK_PRIORITIES, get('priority'), 'priority'),
+    assigneeEmail: get('assignee email').toLowerCase() || undefined,
+    labels: get('labels')
+      ? get('labels')
+          .split(';')
+          .map((label) => label.trim())
+          .filter(Boolean)
+      : undefined,
+    dueDate: dueDate || undefined,
+    storyPoints: points ? Number(points) : undefined,
+  };
+}

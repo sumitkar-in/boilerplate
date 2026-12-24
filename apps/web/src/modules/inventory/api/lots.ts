@@ -20,14 +20,6 @@ export type LotRow = {
   attributes: Record<string, string>;
 };
 
-export type AvailableLot = {
-  id: string;
-  lotNo: string;
-  expiryDate: string | null;
-  qtyOnHand: string;
-  salePriceMinor: string | null;
-};
-
 export type LotField = {
   id: string;
   code: string;
@@ -68,11 +60,6 @@ export const listLots = (q: {
 }) =>
   apiFetch<{ rows: LotRow[]; total: number }>(
     `/inventory/lots${buildQueryString(q)}`,
-  );
-
-export const availableLots = (itemId: string, warehouseId: string) =>
-  apiFetch<AvailableLot[]>(
-    `/inventory/lots/available${buildQueryString({ itemId, warehouseId })}`,
   );
 
 export const updateLot = (

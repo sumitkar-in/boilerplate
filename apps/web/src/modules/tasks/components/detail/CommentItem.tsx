@@ -1,0 +1,63 @@
+import { Button, Textarea } from "@boilerplate/ui-common";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TaskComment } from "../../api";
+import { formatDateTime } from "../format";
+
+export function CommentItem({
+  comment,
+  own,
+  onSave,
+  onDelete,
+}: {
+  comment: TaskComment;
+  own: boolean;
+  onSave: (body: string) => Promise<boolean>;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <article className="rounded-md border border-[var(--border)] p-2">
+      <small>
+        <strong>{comment.authorName ?? t("tasks.detail.system")}</strong>{" "}
+        {formatDateTime(comment.createdAt)}
+      </small>
+      {draft === null ? (
+        <p className="whitespace-pre-wrap">{comment.body}</p>
+      ) : (
+        <Textarea
+          rows={3}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+      )}
+      {own && draft === null && (
+        <>
+          <Button variant="ghost" size="sm" onClick={() => setDraft(comment.body)}>
+            {t("tasks.edit")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onDelete}>
+            {t("tasks.delete")}
+          </Button>
+        </>
+      )}
+      {draft !== null && (
+        <>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!draft.trim()}
+            onClick={() => void onSave(draft).then((ok) => ok && setDraft(null))}
+          >
+            {t("tasks.save")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
+            {t("tasks.cancel")}
+          </Button>
+        </>
+      )}
+    </article>
+  );
+}

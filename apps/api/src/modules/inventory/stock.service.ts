@@ -219,6 +219,48 @@ export class StockService {
     return new Map(rows.map((r) => [r.id, r]));
   }
 
+  /**
+   * What a stock issue of another module's document took out, per item and lot: the quantity and the cost of
+   * one unit, so a return can bring the goods back at the value they left at.
+   */
+  async issuedOf(tx: NodePgDatabase, documentId: string) {
+    const rows = await tx
+      .select({
+        itemId: ivStockMove.itemId,
+        lotId: ivStockMove.lotId,
+        qty: ivStockMove.qtyDelta,
+        value: ivStockMove.valueDeltaMinor,
+        scale: ivUom.qtyScale,
+      })
+      .from(ivStockMove)
+      .innerJoin(ivItem, eq(ivItem.id, ivStockMove.itemId))
+      .innerJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
+      .where(eq(ivStockMove.documentId, documentId));
+    const out = new Map<
+      string,
+      { qty: bigint; value: bigint; scale: number }
+    >();
+    for (const r of rows) {
+      const key = `${r.itemId}:${r.lotId ?? ''}`;
+      const have = out.get(key) ?? { qty: 0n, value: 0n, scale: r.scale };
+      have.qty -= r.qty;
+      have.value -= r.value;
+      out.set(key, have);
+    }
+    return new Map(
+      [...out].map(([key, v]) => [
+        key,
+        {
+          quantity: formatQuantity(v.qty, v.scale),
+          unitCostMinor: (
+            (v.value * 10n ** BigInt(v.scale) * 2n + v.qty) /
+            (v.qty * 2n)
+          ).toString(),
+        },
+      ]),
+    );
+  }
+
   /** For callers that must commit stock together with their own rows (a count sheet). */
   async postWithin(
     tenant: TenantContext,

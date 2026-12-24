@@ -1,4 +1,15 @@
 import {
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  TASK_TYPES,
+  type TaskPriority,
+  type TaskStatus,
+  type TaskType,
+} from '@boilerplate/contracts';
+import {
+  type AnyPgColumn,
+  doublePrecision,
+  integer,
   index,
   jsonb,
   pgTable,
@@ -10,26 +21,14 @@ import {
 import { taskProject } from './task-project';
 import { taskSprint } from './task-sprint';
 
-export const TASK_STATUSES = [
-  'backlog',
-  'todo',
-  'in_progress',
-  'review',
-  'done',
-] as const;
-export type TaskStatus = (typeof TASK_STATUSES)[number];
-
-export const TASK_PRIORITIES = [
-  'lowest',
-  'low',
-  'medium',
-  'high',
-  'urgent',
-] as const;
-export type TaskPriority = (typeof TASK_PRIORITIES)[number];
-
-export const TASK_TYPES = ['task', 'bug', 'story', 'epic', 'subtask'] as const;
-export type TaskType = (typeof TASK_TYPES)[number];
+export {
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  TASK_TYPES,
+  type TaskPriority,
+  type TaskStatus,
+  type TaskType,
+};
 
 export const task = pgTable(
   'tasks',
@@ -65,6 +64,14 @@ export const task = pgTable(
       .default({})
       .$type<Record<string, string>>(),
     dueDate: timestamp('due_date', { withTimezone: true }),
+    parentId: uuid('parent_id').references((): AnyPgColumn => task.id, {
+      onDelete: 'set null',
+    }),
+    storyPoints: integer('story_points'),
+    estimateMinutes: integer('estimate_minutes'),
+    position: doublePrecision('position').notNull().default(0),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    remindedAt: timestamp('reminded_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

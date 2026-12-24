@@ -16,6 +16,7 @@ export interface BillPrint {
     item: string;
     quantity: string;
     unitPriceMinor: string;
+    discountMinor: string;
     amountMinor: string;
   }>;
   payments: Array<{ name: string; amountMinor: string }>;
@@ -25,6 +26,7 @@ export interface BillPrint {
 /** The counter receipt: narrow paper, items, tax and how it was paid. */
 export function billPdf(b: BillPrint, locale: string): PdfDocument {
   const m = (minor: string) => ({ money: { minor, currency: b.currency } });
+  const discount = b.lines.reduce((s, l) => s + BigInt(l.discountMinor), 0n);
   return {
     title: `Bill ${b.number}`,
     subtitle: b.billDate,
@@ -51,6 +53,9 @@ export function billPdf(b: BillPrint, locale: string): PdfDocument {
       {
         type: 'totals',
         rows: [
+          ...(discount > 0n
+            ? [{ label: 'Discount given', value: m(discount.toString()) }]
+            : []),
           { label: 'Subtotal', value: m(b.subtotalMinor) },
           { label: 'Tax', value: m(b.taxMinor) },
           { label: 'Total', value: m(b.totalMinor), strong: true },
@@ -78,6 +83,7 @@ export interface PurchasePrint {
     quantity: string;
     receivedQuantity: string;
     unitCostMinor: string;
+    discountMinor: string;
     amountMinor: string;
   }>;
   taxLines?: TaxBreakupLine[];
@@ -85,6 +91,7 @@ export interface PurchasePrint {
 
 export function purchasePdf(p: PurchasePrint, locale: string): PdfDocument {
   const m = (minor: string) => ({ money: { minor, currency: p.currency } });
+  const discount = p.lines.reduce((s, l) => s + BigInt(l.discountMinor), 0n);
   return {
     title: `Purchase ${p.number}`,
     locale,
@@ -121,6 +128,9 @@ export function purchasePdf(p: PurchasePrint, locale: string): PdfDocument {
       {
         type: 'totals',
         rows: [
+          ...(discount > 0n
+            ? [{ label: 'Discount received', value: m(discount.toString()) }]
+            : []),
           { label: 'Subtotal', value: m(p.subtotalMinor) },
           { label: 'Tax', value: m(p.taxMinor) },
           { label: 'Total', value: m(p.totalMinor), strong: true },

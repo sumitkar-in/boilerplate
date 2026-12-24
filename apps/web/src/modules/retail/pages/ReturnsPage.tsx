@@ -1,0 +1,56 @@
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { ServerListPage } from "@boilerplate/ui-common";
+import {
+  listReturns,
+  type ReturnDocument,
+  type ReturnKind,
+} from "../api/returns";
+import { moneyColumn, textColumn } from "../components/billColumns";
+
+const LOADERS = {
+  sales: listReturns("sales"),
+  purchase: listReturns("purchase"),
+};
+
+/** Posted returns. A new one starts from its bill or purchase. */
+function ReturnsPage({ kind }: { kind: ReturnKind }) {
+  const { t } = useTranslation();
+  const columns = useMemo(
+    () => [
+      textColumn<ReturnDocument>("number", t("retail.number"), (r) => r.number),
+      textColumn<ReturnDocument>(
+        "source",
+        t(`retail.returns.source.${kind}`),
+        (r) => r.sourceNumber,
+      ),
+      textColumn<ReturnDocument>("date", t("retail.date"), (r) => r.returnDate),
+      textColumn<ReturnDocument>(
+        "reason",
+        t("retail.returns.reason"),
+        (r) => r.reason,
+      ),
+      moneyColumn<ReturnDocument>(
+        "total",
+        t("retail.total"),
+        (r) => r.totalMinor,
+        (r) => r.currency,
+      ),
+    ],
+    [t, kind],
+  );
+  return (
+    <ServerListPage<ReturnDocument>
+      title={t(`retail.returns.list.${kind}`)}
+      emptyMessage={t(`retail.returns.empty.${kind}`)}
+      searchPlaceholder={t("retail.search")}
+      loadFailed={t("retail.failed")}
+      load={LOADERS[kind]}
+      columns={columns}
+      rowKey={(r) => r.id}
+    />
+  );
+}
+
+export const SalesReturnsPage = () => <ReturnsPage kind="sales" />;
+export const PurchaseReturnsPage = () => <ReturnsPage kind="purchase" />;

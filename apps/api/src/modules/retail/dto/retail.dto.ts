@@ -47,6 +47,13 @@ export class BillLineDto {
   @IsMoneyMinor()
   unitPriceMinor!: string;
 
+  @ApiPropertyOptional({
+    description: 'Money off the whole line, minor units.',
+  })
+  @IsOptional()
+  @IsMoneyMinor()
+  discountMinor?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
@@ -145,6 +152,13 @@ export class PurchaseLineDto {
   @ApiProperty({ description: 'Cost of one unit in minor units, without tax.' })
   @IsMoneyMinor()
   unitCostMinor!: string;
+
+  @ApiPropertyOptional({
+    description: 'Money off the whole line, minor units.',
+  })
+  @IsOptional()
+  @IsMoneyMinor()
+  discountMinor?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -284,6 +298,16 @@ export class UpdateRetailSettingsDto {
   @IsOptional()
   @Matches(/^[A-Za-z0-9/_-]{0,12}$/)
   grnPrefix?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9/_-]{0,12}$/)
+  salesReturnPrefix?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9/_-]{0,12}$/)
+  purchaseReturnPrefix?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

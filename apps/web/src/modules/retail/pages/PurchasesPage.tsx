@@ -11,10 +11,15 @@ import {
 } from "../components/billColumns";
 import { PurchaseModal } from "../components/PurchaseModal";
 import { ReceiveModal } from "../components/ReceiveModal";
+import { ReturnModal } from "../components/returns/ReturnModal";
 
 export function PurchasesPage() {
   const { t } = useTranslation();
-  const { canWrite } = useAccess();
+  const { canWrite, canConfigure } = useAccess();
+  const [returning, setReturning] = useState<{
+    id: string;
+    reload: () => unknown;
+  } | null>(null);
   const [adding, setAdding] = useState<(() => unknown) | null>(null);
   const [receiving, setReceiving] = useState<{
     id: string;
@@ -33,6 +38,12 @@ export function PurchasesPage() {
         "total",
         t("retail.total"),
         (r) => r.totalMinor,
+        (r) => r.currency,
+      ),
+      moneyColumn<Purchase>(
+        "returned",
+        t("retail.returns.returned"),
+        (r) => r.returnedMinor ?? "0",
         (r) => r.currency,
       ),
       statusColumn<Purchase>(t),
@@ -73,6 +84,17 @@ export function PurchasesPage() {
                 {t("retail.purchases.receive")}
               </Button>
             )}
+            {canConfigure &&
+              r.status !== "open" &&
+              BigInt(r.returnedMinor ?? "0") < BigInt(r.totalMinor) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setReturning({ id: r.id, reload })}
+                >
+                  {t("retail.bills.return")}
+                </Button>
+              )}
           </div>
         )}
       />
@@ -80,6 +102,14 @@ export function PurchasesPage() {
         <PurchaseModal
           onClose={() => setAdding(null)}
           onDone={() => void adding()}
+        />
+      )}
+      {returning && (
+        <ReturnModal
+          kind="purchase"
+          id={returning.id}
+          onClose={() => setReturning(null)}
+          onDone={() => void returning.reload()}
         />
       )}
       {receiving && (

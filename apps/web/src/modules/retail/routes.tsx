@@ -6,6 +6,7 @@ import { DayReportPage } from "./pages/DayReportPage";
 import { GrnsPage } from "./pages/GrnsPage";
 import { PosPage } from "./pages/PosPage";
 import { PurchasesPage } from "./pages/PurchasesPage";
+import { PurchaseReturnsPage, SalesReturnsPage } from "./pages/ReturnsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 // Lazy-loaded by core/module-loader.ts, only once the tenant has "retail" enabled.
@@ -19,6 +20,8 @@ const routes: RouteObject[] = [
       { path: "bills", element: <BillsPage /> },
       { path: "purchases", element: <PurchasesPage /> },
       { path: "grns", element: <GrnsPage /> },
+      { path: "sales-returns", element: <SalesReturnsPage /> },
+      { path: "purchase-returns", element: <PurchaseReturnsPage /> },
       { path: "reports", element: <DayReportPage /> },
       { path: "settings", element: <SettingsPage /> },
     ],

@@ -1,5 +1,7 @@
+import { tasksEn } from "./tasks.en";
 export const en = {
   translation: {
+    tasks: tasksEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:
@@ -1337,12 +1339,38 @@ export const en = {
       subtotal: "Subtotal",
       tax: "Tax",
       total: "Total",
+      discount: "Discount",
+      groups: { sales: "Sales", purchases: "Purchases" },
+      returns: {
+        title: {
+          sales: "Sales return for {{number}}",
+          purchase: "Purchase return for {{number}}",
+        },
+        list: { sales: "Sales returns", purchase: "Purchase returns" },
+        empty: {
+          sales: "No sales returns yet. Start one from a bill.",
+          purchase: "No purchase returns yet. Start one from a purchase.",
+        },
+        source: { sales: "Bill", purchase: "Purchase" },
+        date: "Return date",
+        reason: "Reason",
+        returned: "Returned",
+        left: "{{left}} of {{of}} can be returned",
+        all: "Return everything",
+        post: "Post return",
+        posted: "Return {{number}} posted",
+        refundBy: "Refund by",
+        refund: "Money to hand back",
+        onAccount: "Credit to customer account",
+      },
       tabs: {
         counter: "Counter",
         pos: "POS",
         bills: "Bills",
+        "sales-returns": "Sales returns",
         purchases: "Purchases",
         grns: "Goods received",
+        "purchase-returns": "Purchase returns",
         reports: "Day report",
         settings: "Settings",
       },
@@ -1389,12 +1417,6 @@ export const en = {
         title: "Bills",
         empty: "No bills yet",
         return: "Return",
-        returnTitle: "Return bill {{number}}",
-        returnHelp:
-          "The whole bill is taken back: the sale is reversed in the books and the goods return to stock at the cost they left at.",
-        returnDate: "Return date",
-        reason: "Reason",
-        returned: "Bill {{number}} returned",
       },
       purchases: {
         title: "Purchases",
@@ -1435,6 +1457,8 @@ export const en = {
         billPrefix: "Bill prefix",
         purchasePrefix: "Purchase prefix",
         grnPrefix: "GRN prefix",
+        salesReturnPrefix: "Sales return prefix",
+        purchaseReturnPrefix: "Purchase return prefix",
         modes: "Payment modes",
         modeCode: "Code",
         modeName: "Name",

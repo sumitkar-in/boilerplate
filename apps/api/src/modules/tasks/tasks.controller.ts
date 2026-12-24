@@ -1,141 +1,131 @@
-import { Body, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import {
+  Body,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { TASK_LIMITS } from '@boilerplate/contracts';
+import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { CreateTaskCommentDto } from './dto/create-task-comment.dto';
-import { CreateTaskCustomFieldDto } from './dto/create-task-custom-field.dto';
-import { CreateTaskProjectDto } from './dto/create-task-project.dto';
-import { CreateTaskSprintDto } from './dto/create-task-sprint.dto';
+import { TaskCommentDto, TaskLinkDto, TaskTimeLogDto } from './dto/collab.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { QueryTasksDto } from './dto/query-tasks.dto';
-import { UpdateTaskCustomFieldDto } from './dto/update-task-custom-field.dto';
-import { UpdateTaskProjectDto } from './dto/update-task-project.dto';
-import { UpdateTaskSprintDto } from './dto/update-task-sprint.dto';
-import { UpdateTaskDto } from './dto/update-task.dto';
+import {
+  BulkTaskIdsDto,
+  BulkUpdateTasksDto,
+  ImportTasksDto,
+  MoveTaskDto,
+  UpdateTaskDto,
+} from './dto/task-actions.dto';
+import {
+  TaskCollabService,
+  type UploadedTaskFile,
+} from './task-collab.service';
+import { TaskCsvService } from './task-csv.service';
+import { TaskDetailService } from './task-detail.service';
 import { TasksService } from './tasks.service';
 
+function attach(res: Response, fileName: string, type: string, body: Buffer) {
+  res.set({
+    'Content-Type': type,
+    'Content-Disposition': `attachment; filename="${fileName}"`,
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.send(body);
+}
+
+/** Registered after the project, sprint and field controllers, so `:id` does not shadow their paths. */
 @TenantModuleController('tasks')
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(
+    private readonly tasks: TasksService,
+    private readonly details: TaskDetailService,
+    private readonly collab: TaskCollabService,
+    private readonly csv: TaskCsvService,
+  ) {}
 
   @Get()
   @Permissions('modules:read')
-  @ApiOkResponse({
-    description: 'Lists tasks with search, filters, sorting, and pagination.',
-  })
   findAll(
     @CurrentTenant() tenant: TenantContext,
     @Query() query: QueryTasksDto,
   ) {
-    return this.tasksService.findAll(tenant, query);
+    return this.tasks.findAll(tenant, query);
   }
 
   @Post()
   @Permissions('modules:create')
-  @ApiCreatedResponse({ description: 'Creates a task.' })
   create(@CurrentTenant() tenant: TenantContext, @Body() dto: CreateTaskDto) {
-    return this.tasksService.create(tenant, dto);
+    return this.tasks.create(tenant, dto);
   }
 
-  @Get('projects')
+  @Patch('bulk')
+  @Permissions('modules:update')
+  bulkUpdate(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: BulkUpdateTasksDto,
+  ) {
+    return this.tasks.bulkUpdate(tenant, dto);
+  }
+
+  @Post('bulk-delete')
+  @Permissions('modules:delete')
+  bulkRemove(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: BulkTaskIdsDto,
+  ) {
+    return this.tasks.bulkRemove(tenant, dto.ids);
+  }
+
+  @Post('export')
   @Permissions('modules:read')
-  listProjects(@CurrentTenant() tenant: TenantContext) {
-    return this.tasksService.listProjects(tenant);
-  }
-
-  @Post('projects')
-  @Permissions('modules:update')
-  createProject(
+  exportCsv(
     @CurrentTenant() tenant: TenantContext,
-    @Body() dto: CreateTaskProjectDto,
+    @Query('projectId', new ParseUUIDPipe({ optional: true }))
+    projectId?: string,
   ) {
-    return this.tasksService.createProject(tenant, dto);
+    return this.csv.enqueueExport(tenant, projectId);
   }
 
-  @Patch('projects/:id')
-  @Permissions('modules:update')
-  updateProject(
+  @Post('import')
+  @Permissions('modules:create')
+  importCsv(
     @CurrentTenant() tenant: TenantContext,
-    @Param('id') id: string,
-    @Body() dto: UpdateTaskProjectDto,
+    @Body() dto: ImportTasksDto,
   ) {
-    return this.tasksService.updateProject(tenant, id, dto);
+    return this.csv.enqueueImport(tenant, dto.projectId, dto.csv);
   }
 
-  @Get('sprints')
+  @Get('csv-jobs/:jobId')
   @Permissions('modules:read')
-  listSprints(
+  csvStatus(
     @CurrentTenant() tenant: TenantContext,
-    @Query('projectId') projectId?: string,
+    @Param('jobId') jobId: string,
   ) {
-    return this.tasksService.listSprints(tenant, projectId);
+    return this.csv.getStatus(tenant, jobId);
   }
 
-  @Post('sprints')
-  @Permissions('modules:update')
-  createSprint(
-    @CurrentTenant() tenant: TenantContext,
-    @Body() dto: CreateTaskSprintDto,
-  ) {
-    return this.tasksService.createSprint(tenant, dto);
-  }
-
-  @Patch('sprints/:id')
-  @Permissions('modules:update')
-  updateSprint(
-    @CurrentTenant() tenant: TenantContext,
-    @Param('id') id: string,
-    @Body() dto: UpdateTaskSprintDto,
-  ) {
-    return this.tasksService.updateSprint(tenant, id, dto);
-  }
-
-  @Delete('sprints/:id')
-  @Permissions('modules:update')
-  removeSprint(
-    @CurrentTenant() tenant: TenantContext,
-    @Param('id') id: string,
-  ) {
-    return this.tasksService.removeSprint(tenant, id);
-  }
-
-  @Get('custom-fields')
+  @Get('csv-jobs/:jobId/download')
   @Permissions('modules:read')
-  listCustomFields(
+  async csvDownload(
     @CurrentTenant() tenant: TenantContext,
-    @Query('projectId') projectId?: string,
+    @Param('jobId') jobId: string,
+    @Res() res: Response,
   ) {
-    return this.tasksService.listCustomFields(tenant, projectId);
-  }
-
-  @Post('custom-fields')
-  @Permissions('modules:update')
-  createCustomField(
-    @CurrentTenant() tenant: TenantContext,
-    @Body() dto: CreateTaskCustomFieldDto,
-  ) {
-    return this.tasksService.createCustomField(tenant, dto);
-  }
-
-  @Patch('custom-fields/:id')
-  @Permissions('modules:update')
-  updateCustomField(
-    @CurrentTenant() tenant: TenantContext,
-    @Param('id') id: string,
-    @Body() dto: UpdateTaskCustomFieldDto,
-  ) {
-    return this.tasksService.updateCustomField(tenant, id, dto);
-  }
-
-  @Delete('custom-fields/:id')
-  @Permissions('modules:update')
-  removeCustomField(
-    @CurrentTenant() tenant: TenantContext,
-    @Param('id') id: string,
-  ) {
-    return this.tasksService.removeCustomField(tenant, id);
+    const file = await this.csv.getDownload(tenant, jobId);
+    attach(res, file.fileName, 'text/csv; charset=utf-8', file.buffer);
   }
 
   @Get('by-key/:taskKey')
@@ -144,13 +134,13 @@ export class TasksController {
     @CurrentTenant() tenant: TenantContext,
     @Param('taskKey') taskKey: string,
   ) {
-    return this.tasksService.findByKey(tenant, taskKey);
+    return this.details.findByKey(tenant, taskKey);
   }
 
   @Get(':id')
   @Permissions('modules:read')
   findOne(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
-    return this.tasksService.findOne(tenant, id);
+    return this.details.findById(tenant, id);
   }
 
   @Patch(':id')
@@ -160,13 +150,23 @@ export class TasksController {
     @Param('id') id: string,
     @Body() dto: UpdateTaskDto,
   ) {
-    return this.tasksService.update(tenant, id, dto);
+    return this.tasks.update(tenant, id, dto);
+  }
+
+  @Put(':id/position')
+  @Permissions('modules:update')
+  move(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Body() dto: MoveTaskDto,
+  ) {
+    return this.tasks.move(tenant, id, dto);
   }
 
   @Delete(':id')
   @Permissions('modules:delete')
   remove(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
-    return this.tasksService.remove(tenant, id);
+    return this.tasks.remove(tenant, id);
   }
 
   @Post(':id/comments')
@@ -174,8 +174,106 @@ export class TasksController {
   addComment(
     @CurrentTenant() tenant: TenantContext,
     @Param('id') id: string,
-    @Body() dto: CreateTaskCommentDto,
+    @Body() dto: TaskCommentDto,
   ) {
-    return this.tasksService.addComment(tenant, id, dto);
+    return this.collab.addComment(tenant, id, dto);
+  }
+
+  @Patch(':id/comments/:commentId')
+  @Permissions('modules:update')
+  updateComment(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Param('commentId') commentId: string,
+    @Body() dto: TaskCommentDto,
+  ) {
+    return this.collab.updateComment(tenant, id, commentId, dto);
+  }
+
+  @Delete(':id/comments/:commentId')
+  @Permissions('modules:update')
+  removeComment(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Param('commentId') commentId: string,
+  ) {
+    return this.collab.removeComment(tenant, id, commentId);
+  }
+
+  @Post(':id/links')
+  @Permissions('modules:update')
+  addLink(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Body() dto: TaskLinkDto,
+  ) {
+    return this.collab.addLink(tenant, id, dto);
+  }
+
+  @Delete(':id/links/:linkId')
+  @Permissions('modules:update')
+  removeLink(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Param('linkId') linkId: string,
+  ) {
+    return this.collab.removeLink(tenant, id, linkId);
+  }
+
+  @Post(':id/time-logs')
+  @Permissions('modules:update')
+  addTimeLog(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Body() dto: TaskTimeLogDto,
+  ) {
+    return this.collab.addTimeLog(tenant, id, dto);
+  }
+
+  @Delete(':id/time-logs/:logId')
+  @Permissions('modules:update')
+  removeTimeLog(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Param('logId') logId: string,
+  ) {
+    return this.collab.removeTimeLog(tenant, id, logId);
+  }
+
+  @Post(':id/attachments')
+  @Permissions('modules:update')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: TASK_LIMITS.attachmentBytes },
+    }),
+  )
+  addAttachment(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @UploadedFile() file?: UploadedTaskFile,
+  ) {
+    return this.collab.addAttachment(tenant, id, file);
+  }
+
+  @Get(':id/attachments/:attachmentId')
+  @Permissions('modules:read')
+  async download(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Param('attachmentId') attachmentId: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.collab.download(tenant, id, attachmentId);
+    attach(res, file.fileName, file.contentType, file.buffer);
+  }
+
+  @Delete(':id/attachments/:attachmentId')
+  @Permissions('modules:update')
+  removeAttachment(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Param('attachmentId') attachmentId: string,
+  ) {
+    return this.collab.removeAttachment(tenant, id, attachmentId);
   }
 }

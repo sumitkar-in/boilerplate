@@ -9,13 +9,12 @@ import {
 } from 'drizzle-orm/pg-core';
 import { taskProject } from './task-project';
 
-export const TASK_CUSTOM_FIELD_TYPES = [
-  'text',
-  'number',
-  'date',
-  'select',
-] as const;
-export type TaskCustomFieldType = (typeof TASK_CUSTOM_FIELD_TYPES)[number];
+import {
+  TASK_CUSTOM_FIELD_TYPES,
+  type TaskCustomFieldType,
+} from '@boilerplate/contracts';
+
+export { TASK_CUSTOM_FIELD_TYPES, type TaskCustomFieldType };
 
 export const taskCustomField = pgTable(
   'task_custom_fields',

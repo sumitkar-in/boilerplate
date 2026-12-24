@@ -1,0 +1,143 @@
+import type {
+  TaskCustomFieldType,
+  TaskLinkType,
+  TaskPriority,
+  TaskSprintStatus,
+  TaskStatus,
+  TaskType,
+} from "@boilerplate/contracts";
+
+export type TaskProject = {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  archivedAt: string | null;
+  starred: boolean;
+};
+
+export type Task = {
+  id: string;
+  taskKey: string;
+  projectId: string;
+  sprintId: string | null;
+  parentId: string | null;
+  title: string;
+  description: string;
+  type: TaskType;
+  status: TaskStatus;
+  priority: TaskPriority;
+  primaryAssigneeId: string | null;
+  assigneeIds: string[];
+  watcherIds: string[];
+  labels: string[];
+  customFields: Record<string, string>;
+  dueDate: string | null;
+  storyPoints: number | null;
+  estimateMinutes: number | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TaskInput = Partial<
+  Omit<Task, "id" | "taskKey" | "completedAt" | "createdAt" | "updatedAt">
+>;
+
+export type TaskSummary = Pick<Task, "id" | "taskKey" | "title" | "status">;
+
+export type TaskCustomField = {
+  id: string;
+  projectId: string;
+  fieldKey: string;
+  label: string;
+  type: TaskCustomFieldType;
+  options: string[];
+};
+
+export type TaskSprint = {
+  id: string;
+  projectId: string;
+  name: string;
+  goal: string;
+  status: TaskSprintStatus;
+  startDate: string | null;
+  endDate: string | null;
+};
+
+export type TaskComment = {
+  id: string;
+  authorUserId: string | null;
+  authorName: string | null;
+  body: string;
+  mentionIds: string[];
+  createdAt: string;
+};
+
+export type TaskActivity = {
+  id: string;
+  actorName: string | null;
+  message: string;
+  createdAt: string;
+};
+
+export type TaskLink = {
+  id: string;
+  type: TaskLinkType;
+  direction: "in" | "out";
+  task: TaskSummary;
+};
+
+export type TaskTimeLog = {
+  id: string;
+  userId: string;
+  userName: string | null;
+  minutes: number;
+  note: string;
+  spentOn: string;
+};
+
+export type TaskAttachment = {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+};
+
+export type TaskDetail = Task & {
+  currentUserId: string;
+  comments: TaskComment[];
+  activity: TaskActivity[];
+  timeLogs: TaskTimeLog[];
+  attachments: TaskAttachment[];
+  links: TaskLink[];
+  subtasks: TaskSummary[];
+  customFieldDefinitions: TaskCustomField[];
+};
+
+export type TaskListParams = {
+  search?: string;
+  projectId?: string;
+  sprintId?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  type?: TaskType;
+  assigneeIds?: string;
+  mine?: boolean;
+  overdue?: boolean;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+};
+
+export type BurndownPoint = { date: string; remaining: number; ideal: number };
+
+export type CsvJob = {
+  state: string;
+  error: string | null;
+  result: {
+    created?: number;
+    skipped?: number;
+    errors?: Array<{ line: number; message: string }>;
+  } | null;
+};

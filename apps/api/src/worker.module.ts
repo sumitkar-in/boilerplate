@@ -46,6 +46,12 @@ import { NOTES_SWEEP_QUEUE } from './modules/notes/jobs/notes-sweep.types';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { NotificationsProcessor } from './modules/notifications/jobs/notifications.processor';
 import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.types';
+import { TaskReminderCron } from './modules/tasks/cron/task-reminder.cron';
+import { TaskReminderProcessor } from './modules/tasks/cron/task-reminder.processor';
+import { TASK_REMINDER_QUEUE } from './modules/tasks/cron/task-reminder.types';
+import { TaskCsvProcessor } from './modules/tasks/jobs/task-csv.processor';
+import { TASK_CSV_QUEUE } from './modules/tasks/jobs/task-csv.types';
+import { TasksModule } from './modules/tasks/tasks.module';
 
 /**
  * Root module of the background worker process (worker.main.ts / the
@@ -82,6 +88,9 @@ import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.
     PeopleModule,
     PayrollModule,
     NotificationsModule,
+    TasksModule,
+    BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
+    BullModule.registerQueue({ name: TASK_REMINDER_QUEUE }),
     BullModule.registerQueue({ name: EMPLOYEE_CSV_QUEUE }),
     BullModule.registerQueue({ name: CRM_CSV_QUEUE }),
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
@@ -110,6 +119,9 @@ import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.
     PayrollCsvProcessor,
     StockVerifyCron,
     StockVerifyCronProcessor,
+    TaskCsvProcessor,
+    TaskReminderCron,
+    TaskReminderProcessor,
   ],
 })
 export class WorkerModule {}

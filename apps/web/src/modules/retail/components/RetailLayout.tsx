@@ -15,16 +15,16 @@ export function RetailLayout() {
   const groups = [
     {
       id: "sales",
-      label: "Sales",
-      items: (["counter", "pos", "bills"] as const).map((tab) => ({
+      label: t("retail.groups.sales"),
+      items: (["counter", "pos", "bills", "sales-returns"] as const).map((tab) => ({
         id: tab,
         label: t(`retail.tabs.${tab}`),
       })),
     },
     {
       id: "stock",
-      label: "Stock",
-      items: (["purchases", "grns"] as const).map((tab) => ({
+      label: t("retail.groups.purchases"),
+      items: (["purchases", "grns", "purchase-returns"] as const).map((tab) => ({
         id: tab,
         label: t(`retail.tabs.${tab}`),
       })),

@@ -18,8 +18,15 @@ Small shops need a counter that bills, books supplier purchases and receives goo
 - Every write takes an idempotency key and a request hash: the same request replays, a different one with the same key is refused. Documents are numbered through `NumberingService` (gapless).
 - Printing uses the backend PDF engine (ADR 0102): bill (narrow receipt), purchase and GRN.
 
+## Amendment: line discounts and item-by-item returns
+
+- A bill or purchase line may carry a discount (money off the whole line), taken after the line amount is rounded and before tax.
+- A sales or purchase return is its own immutable document (`retail_returns`) linked to the bill or purchase; the original is not edited. Value and tax go back as a cumulative share of what the original voucher recorded, so partial returns add up exactly and keep the rate then in force.
+- A sales return posts a credit note (money handed back from a payment mode, up to what was paid, else credited to the customer account) and restocks at the cost the goods left at. A purchase return posts a debit note (supplier payable against stock received not billed and input tax) and issues the stock at its current cost; any difference to the purchase cost stays in that ledger.
+- Only received goods can be sent back to a supplier. A bill with item returns can no longer be taken back whole.
+
 ## Consequences
 
 - Posting needs the accounting and inventory features and their setup (default chart, voucher types, base currency, sales ledger, payment modes); each missing piece returns 409 with a message.
-- Partial returns, discounts, loyalty, and a default walk-in customer are not built.
+- Loyalty, bill-level discounts and a default walk-in customer are not built.
 - Tenants that existed before retail run `pnpm migrate:module retail`; roles come from core migration `0017`, the flag from `0018`.

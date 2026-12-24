@@ -10,7 +10,13 @@ const SEARCH_DELAY_MS = 250;
  * Search by name, code or barcode. Pressing Enter adds the first match, so a barcode scanner (which types the
  * code and presses Enter) fills the cart without touching the mouse.
  */
-export function ItemPicker({ onPick }: { onPick: (item: ItemRef) => void }) {
+export function ItemPicker({
+  onPick,
+  stockedOnly = false,
+}: {
+  onPick: (item: ItemRef) => void;
+  stockedOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const [found, setFound] = useState<ItemRef[]>([]);
@@ -21,13 +27,15 @@ export function ItemPicker({ onPick }: { onPick: (item: ItemRef) => void }) {
       () => {
         if (!query) return setFound([]);
         searchItems(query)
-          .then(setFound)
+          .then((rows) =>
+            setFound(stockedOnly ? rows.filter((i) => i.isStocked) : rows),
+          )
           .catch(() => setFound([]));
       },
       query ? SEARCH_DELAY_MS : 0,
     );
     return () => clearTimeout(timer);
-  }, [text]);
+  }, [text, stockedOnly]);
 
   const pick = (item: ItemRef) => {
     onPick(item);

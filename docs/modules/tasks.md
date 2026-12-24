@@ -1,17 +1,28 @@
 # Tasks Module
 
-The **Tasks** module handles issue tracking, project management, and workflow pipelines.
+Project task tracking: board, list, sprints and a task page. Feature key `tasks`. API under `/api/v1/tasks`.
 
-## Overview
-It provides a robust backend for managing tasks, assigning them to users (or Employees), tracking status, and managing sprint or kanban boards.
+## Features
+- **Projects:** archive/restore, delete when empty, per-user stars, custom fields (text, number, date, select).
+- **Tasks:** types, priorities, labels, assignees, watchers, due date, story points, estimate, parent/subtask, `blocks`/`relates`/`duplicates` links, comments with mentions, time logs, attachments, history.
+- **Board:** server-paged columns, drag or arrow keys to reorder.
+- **List:** server paging and sorting, bulk update and delete.
+- **Sprints:** one active sprint per project, close with carry-over, burndown, drag between sprints and backlog.
+- **CSV:** import and export run in the worker.
+- **Events:** `tasks.task.created`, `tasks.task.updated`, `tasks.comment.added`, `tasks.task.due` (outbox).
+- **Notifications:** email to assignees, watchers and mentioned employees; needs the `notifications` feature.
+- **Reminders:** worker job, `TASKS_REMINDER_CRON` and `TASKS_REMINDER_LEAD_HOURS`.
 
-## Key Features
-- **Status & Workflow Tracking:** Track tasks across different statuses (e.g., Todo, In Progress, Done).
-- **Assignments:** Link tasks to specific tenant users or employees.
-- **Kanban UI Integration:** The frontend utilizes the `page-view-kanban` pattern to render Jira-style boards with drag-and-drop functionality, compact filters, and activity streams.
+## Rules
+- Task keys come from a per-project counter and are never reused. Keys do not change when a task moves.
+- Assignees and watchers are **employees**. They are matched to the signed-in user by email ("My tasks", skipping self-notification).
+- The primary assignee is always in the assignee list.
+- Permissions are the generic `modules:*` keys. Deletes need `modules:delete`.
 
-## Extending Tasks
-To add custom workflows or approval steps:
-1. Do not break the core CRUD operations.
-2. Add dedicated controller endpoints for state transitions (e.g., `POST /tasks/:id/approve`).
-3. If tasks require heavy notification logic, offload the email/notification sending to BullMQ jobs in the `jobs/` directory and handle them in the worker process.
+## Code
+`apps/api/src/modules/tasks/` (services per area, pure rules in `domain/`), `apps/web/src/modules/tasks/`, `apps/mobile/src/modules/tasks/`, shared constants in `packages/contracts/src/tasks.ts`.
+
+## Limits
+- Mobile covers my/all tasks, task page with status and comments, and task creation.
+- Burndown counts only tasks still in the sprint; carried-over tasks leave it.
+- The sprint drag view shows the 500 most recently updated tasks of a project.

@@ -520,6 +520,11 @@ export class PostingService {
     };
   }
 
+  /** The lines of a posted voucher, for a module that posts a document against it (a retail return). */
+  linesWithin(tx: NodePgDatabase, voucherId: string) {
+    return this.linesOf(tx, voucherId);
+  }
+
   private billsOf(tx: NodePgDatabase, voucherId: string) {
     return tx
       .select()

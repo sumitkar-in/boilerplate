@@ -173,7 +173,7 @@ export function PosPage() {
           currency={currency}
           warehouseId={activeWarehouseId}
           taxCodes={taxCodes ?? []}
-          taxLines={counter.preview?.taxLines}
+          preview={counter.preview}
           onChange={counter.setCart}
         />
 

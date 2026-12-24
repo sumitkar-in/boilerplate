@@ -28,6 +28,12 @@ export const retailSettings = pgTable('retail_settings', {
   grnPrefix: varchar('grn_prefix', { length: 12 }).notNull().default('GRN-'),
   /** Let a bill sell more than is on hand; the shortfall is billed without moving stock. */
   allowWithoutStock: boolean('allow_without_stock').notNull().default(false),
+  salesReturnPrefix: varchar('sales_return_prefix', { length: 12 })
+    .notNull()
+    .default('SR-'),
+  purchaseReturnPrefix: varchar('purchase_return_prefix', { length: 12 })
+    .notNull()
+    .default('PR-'),
   codePadding: integer('code_padding').notNull().default(6),
   updatedAt: stamp('updated_at'),
 });
@@ -79,6 +85,7 @@ export const retailBillLine = pgTable('retail_bill_lines', {
   /** The lot a tracked item was sold from. */
   lotId: uuid('lot_id'),
   unitPriceMinor: big('unit_price_minor').notNull(),
+  discountMinor: big('discount_minor').notNull().default(0n),
   taxCodeId: uuid('tax_code_id'),
   amountMinor: big('amount_minor').notNull(),
 });
@@ -117,6 +124,7 @@ export const retailPurchaseLine = pgTable('retail_purchase_lines', {
   itemId: uuid('item_id').notNull(),
   quantity: varchar('quantity', { length: 32 }).notNull(),
   unitCostMinor: big('unit_cost_minor').notNull(),
+  discountMinor: big('discount_minor').notNull().default(0n),
   taxCodeId: uuid('tax_code_id'),
   amountMinor: big('amount_minor').notNull(),
   receivedQuantity: varchar('received_quantity', { length: 32 })
@@ -143,4 +151,44 @@ export const retailGrnLine = pgTable('retail_grn_lines', {
   purchaseLineId: uuid('purchase_line_id').notNull(),
   itemId: uuid('item_id').notNull(),
   quantity: varchar('quantity', { length: 32 }).notNull(),
+});
+
+export const retailReturn = pgTable('retail_returns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: varchar('kind', { length: 8 }).$type<'sale' | 'purchase'>().notNull(),
+  number: varchar('number', { length: 64 }).notNull(),
+  sourceId: uuid('source_id').notNull(),
+  sourceNumber: varchar('source_number', { length: 64 }).notNull(),
+  returnDate: date('return_date', { mode: 'string' }).notNull(),
+  partyId: uuid('party_id'),
+  currency: char('currency', { length: 3 }).notNull(),
+  subtotalMinor: big('subtotal_minor').notNull(),
+  taxMinor: big('tax_minor').notNull().default(0n),
+  totalMinor: big('total_minor').notNull(),
+  reason: varchar('reason', { length: 500 }).notNull(),
+  voucherId: uuid('voucher_id').notNull(),
+  stockDocumentId: uuid('stock_document_id'),
+  idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
+  requestHash: char('request_hash', { length: 64 }).notNull(),
+  createdBy: uuid('created_by'),
+  createdAt: stamp('created_at'),
+});
+
+export const retailReturnLine = pgTable('retail_return_lines', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  returnId: uuid('return_id').notNull(),
+  lineNo: integer('line_no').notNull(),
+  sourceLineNo: integer('source_line_no').notNull(),
+  itemId: uuid('item_id').notNull(),
+  lotId: uuid('lot_id'),
+  quantity: varchar('quantity', { length: 32 }).notNull(),
+  netMinor: big('net_minor').notNull(),
+  taxMinor: big('tax_minor').notNull(),
+});
+
+export const retailReturnPayment = pgTable('retail_return_payments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  returnId: uuid('return_id').notNull(),
+  modeId: uuid('mode_id').notNull(),
+  amountMinor: big('amount_minor').notNull(),
 });

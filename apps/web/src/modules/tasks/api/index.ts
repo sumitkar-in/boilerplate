@@ -1,267 +1,127 @@
+import type { TaskLinkType, TaskStatus } from "@boilerplate/contracts";
 import { buildQueryString } from "@boilerplate/ui-common";
-import { apiFetch } from "../../../core/api-client";
+import { apiDownload, apiFetch } from "../../../core/api-client";
+import type {
+  BurndownPoint,
+  CsvJob,
+  Task,
+  TaskCustomField,
+  TaskDetail,
+  TaskInput,
+  TaskListParams,
+  TaskProject,
+  TaskSprint,
+} from "./types";
 
-export type TaskStatus = "backlog" | "todo" | "in_progress" | "review" | "done";
-export type TaskPriority = "lowest" | "low" | "medium" | "high" | "urgent";
-export type TaskType = "task" | "bug" | "story" | "epic" | "subtask";
-export type TaskCustomFieldType = "text" | "number" | "date" | "select";
-export type TaskSprintStatus = "planned" | "active" | "closed";
+export * from "./types";
 
-export type TaskProject = {
-  id: string;
-  name: string;
-  code: string;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
-};
+const post = <T>(path: string, body?: unknown) =>
+  apiFetch<T>(path, { method: "POST", body });
+const patch = <T>(path: string, body: unknown) =>
+  apiFetch<T>(path, { method: "PATCH", body });
+const put = <T>(path: string, body?: unknown) =>
+  apiFetch<T>(path, { method: "PUT", body });
+const remove = (path: string) => apiFetch<unknown>(path, { method: "DELETE" });
 
-export type Task = {
-  id: string;
-  taskKey: string;
-  projectId: string;
-  sprintId: string | null;
-  title: string;
-  description: string;
-  type: TaskType;
-  status: TaskStatus;
-  priority: TaskPriority;
-  primaryAssigneeId: string | null;
-  assigneeIds: string[];
-  watcherIds: string[];
-  labels: string[];
-  customFields: Record<string, string>;
-  dueDate: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type TaskComment = {
-  id: string;
-  taskId: string;
-  authorUserId: string | null;
-  body: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type TaskActivity = {
-  id: string;
-  taskId: string;
-  actorUserId: string | null;
-  action: string;
-  message: string;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-};
-
-export type TaskCustomField = {
-  id: string;
-  projectId: string;
-  fieldKey: string;
-  label: string;
-  type: TaskCustomFieldType;
-  options: string[];
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type TaskSprint = {
-  id: string;
-  projectId: string;
-  name: string;
-  goal: string;
-  status: TaskSprintStatus;
-  startDate: string | null;
-  endDate: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type TaskDetail = Task & {
-  comments: TaskComment[];
-  activity: TaskActivity[];
-  customFieldDefinitions: TaskCustomField[];
-};
-
-export type TaskInput = {
-  projectId: string;
-  sprintId?: string | null;
-  title: string;
-  description?: string;
-  type?: TaskType;
-  status?: TaskStatus;
-  priority?: TaskPriority;
-  primaryAssigneeId?: string | null;
-  assigneeIds?: string[];
-  watcherIds?: string[];
-  labels?: string[];
-  customFields?: Record<string, string>;
-  dueDate?: string | null;
-};
-
-export type TaskListParams = {
-  search?: string;
-  projectId?: string;
-  sprintId?: string;
-  status?: TaskStatus;
-  type?: TaskType;
-  assigneeId?: string;
-  watcherId?: string;
-  label?: string;
-  // JSON-encoded ListFilter[] — see toListFilters()/encodeListFilters() in @boilerplate/ui-common.
-  filters?: string;
-  sortBy?: string;
-  sortDir?: "asc" | "desc";
-  limit?: number;
-  offset?: number;
-};
-
-export type TaskListResult = {
-  rows: Task[];
-  total: number;
-  limit: number;
-  offset: number;
-};
-
-export function listTasks(
-  params: TaskListParams = {},
-): Promise<TaskListResult> {
-  return apiFetch<TaskListResult>(`/tasks${buildQueryString(params)}`);
-}
-
-export function listTaskProjects(): Promise<TaskProject[]> {
-  return apiFetch<TaskProject[]>("/tasks/projects");
-}
-
-export function createTaskProject(input: {
-  name: string;
-  code: string;
-  description?: string;
-}): Promise<TaskProject> {
-  return apiFetch<TaskProject>("/tasks/projects", {
-    method: "POST",
-    body: input,
-  });
-}
-
-export function updateTaskProject(
-  id: string,
-  input: Partial<{ name: string; code: string; description: string }>,
-): Promise<TaskProject> {
-  return apiFetch<TaskProject>(`/tasks/projects/${id}`, {
-    method: "PATCH",
-    body: input,
-  });
-}
-
-export function listTaskSprints(projectId?: string): Promise<TaskSprint[]> {
-  return apiFetch<TaskSprint[]>(
-    `/tasks/sprints${buildQueryString({ projectId })}`,
+export const listTasks = (params: TaskListParams) =>
+  apiFetch<{ rows: Task[]; total: number }>(
+    `/tasks${buildQueryString(params)}`,
   );
-}
-
-export function createTaskSprint(input: {
-  projectId: string;
-  name: string;
-  goal?: string;
-  status?: TaskSprintStatus;
-  startDate?: string | null;
-  endDate?: string | null;
-}): Promise<TaskSprint> {
-  return apiFetch<TaskSprint>("/tasks/sprints", {
-    method: "POST",
-    body: input,
-  });
-}
-
-export function updateTaskSprint(
+export const getTaskByKey = (key: string) =>
+  apiFetch<TaskDetail>(`/tasks/by-key/${encodeURIComponent(key)}`);
+export const createTask = (input: TaskInput) => post<Task>("/tasks", input);
+export const updateTask = (id: string, input: TaskInput) =>
+  patch<Task>(`/tasks/${id}`, input);
+export const deleteTask = (id: string) => remove(`/tasks/${id}`);
+export const moveTask = (
   id: string,
-  input: Partial<{
-    projectId: string;
-    name: string;
-    goal: string;
-    status: TaskSprintStatus;
-    startDate: string | null;
-    endDate: string | null;
-  }>,
-): Promise<TaskSprint> {
-  return apiFetch<TaskSprint>(`/tasks/sprints/${id}`, {
-    method: "PATCH",
-    body: input,
-  });
-}
+  input: { status: TaskStatus; afterId?: string; beforeId?: string },
+) => put<Task>(`/tasks/${id}/position`, input);
+export const bulkUpdateTasks = (ids: string[], input: TaskInput) =>
+  patch<unknown>("/tasks/bulk", { ids, ...input });
+export const bulkDeleteTasks = (ids: string[]) =>
+  post<unknown>("/tasks/bulk-delete", { ids });
 
-export function deleteTaskSprint(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/tasks/sprints/${id}`, { method: "DELETE" });
-}
+export const listProjects = () => apiFetch<TaskProject[]>("/tasks/projects");
+export const saveProject = (
+  id: string | null,
+  input: { name: string; code: string; description: string },
+) =>
+  id
+    ? patch<TaskProject>(`/tasks/projects/${id}`, input)
+    : post<TaskProject>("/tasks/projects", input);
+export const setProjectArchived = (id: string, archived: boolean) =>
+  archived
+    ? put(`/tasks/projects/${id}/archive`)
+    : remove(`/tasks/projects/${id}/archive`);
+export const setProjectStarred = (id: string, starred: boolean) =>
+  starred
+    ? put(`/tasks/projects/${id}/star`)
+    : remove(`/tasks/projects/${id}/star`);
+export const deleteProject = (id: string) => remove(`/tasks/projects/${id}`);
 
-export function getTask(id: string): Promise<TaskDetail> {
-  return apiFetch<TaskDetail>(`/tasks/${id}`);
-}
+export const listSprints = () => apiFetch<TaskSprint[]>("/tasks/sprints");
+export const saveSprint = (
+  id: string | null,
+  input: Omit<TaskSprint, "id" | "projectId"> & { projectId?: string },
+) =>
+  id
+    ? patch<TaskSprint>(`/tasks/sprints/${id}`, input)
+    : post<TaskSprint>("/tasks/sprints", input);
+export const closeSprint = (id: string, carryOverSprintId: string | null) =>
+  post<unknown>(`/tasks/sprints/${id}/close`, { carryOverSprintId });
+export const deleteSprint = (id: string) => remove(`/tasks/sprints/${id}`);
+export const getBurndown = (id: string) =>
+  apiFetch<BurndownPoint[]>(`/tasks/sprints/${id}/burndown`);
 
-export function getTaskByKey(taskKey: string): Promise<TaskDetail> {
-  return apiFetch<TaskDetail>(`/tasks/by-key/${encodeURIComponent(taskKey)}`);
-}
+export const listFields = () =>
+  apiFetch<TaskCustomField[]>("/tasks/custom-fields");
+export const saveField = (
+  id: string | null,
+  projectId: string,
+  input: { label: string; type: TaskCustomField["type"]; options: string[] },
+) =>
+  id
+    ? patch<TaskCustomField>(`/tasks/custom-fields/${id}`, input)
+    : post<TaskCustomField>("/tasks/custom-fields", { ...input, projectId });
+export const deleteField = (id: string) => remove(`/tasks/custom-fields/${id}`);
 
-export function createTask(input: TaskInput): Promise<Task> {
-  return apiFetch<Task>("/tasks", { method: "POST", body: input });
-}
-
-export function updateTask(
+export const addComment = (id: string, body: string, mentionIds: string[]) =>
+  post(`/tasks/${id}/comments`, { body, mentionIds });
+export const updateComment = (id: string, commentId: string, body: string) =>
+  patch(`/tasks/${id}/comments/${commentId}`, { body });
+export const deleteComment = (id: string, commentId: string) =>
+  remove(`/tasks/${id}/comments/${commentId}`);
+export const addLink = (
   id: string,
-  input: Partial<TaskInput>,
-): Promise<Task> {
-  return apiFetch<Task>(`/tasks/${id}`, { method: "PATCH", body: input });
-}
+  targetTaskId: string,
+  type: TaskLinkType,
+) => post(`/tasks/${id}/links`, { targetTaskId, type });
+export const deleteLink = (id: string, linkId: string) =>
+  remove(`/tasks/${id}/links/${linkId}`);
+export const addTimeLog = (
+  id: string,
+  input: { minutes: number; note: string; spentOn: string },
+) => post(`/tasks/${id}/time-logs`, input);
+export const deleteTimeLog = (id: string, logId: string) =>
+  remove(`/tasks/${id}/time-logs/${logId}`);
+export const addAttachment = (id: string, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return post(`/tasks/${id}/attachments`, form);
+};
+export const downloadAttachment = (id: string, attachmentId: string) =>
+  apiDownload(`/tasks/${id}/attachments/${attachmentId}`);
+export const deleteAttachment = (id: string, attachmentId: string) =>
+  remove(`/tasks/${id}/attachments/${attachmentId}`);
 
-export function deleteTask(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/tasks/${id}`, { method: "DELETE" });
-}
-
-export function addTaskComment(id: string, body: string): Promise<TaskComment> {
-  return apiFetch<TaskComment>(`/tasks/${id}/comments`, {
-    method: "POST",
-    body: { body },
-  });
-}
-
-export function listTaskCustomFields(
-  projectId?: string,
-): Promise<TaskCustomField[]> {
-  return apiFetch<TaskCustomField[]>(
-    `/tasks/custom-fields${buildQueryString({ projectId })}`,
+export const startExport = (projectId: string) =>
+  post<{ jobId: string }>(
+    `/tasks/export${buildQueryString({ projectId })}`,
   );
-}
-
-export function createTaskCustomField(input: {
-  projectId: string;
-  label: string;
-  type?: TaskCustomFieldType;
-  options?: string[];
-}): Promise<TaskCustomField> {
-  return apiFetch<TaskCustomField>("/tasks/custom-fields", {
-    method: "POST",
-    body: input,
-  });
-}
-
-export function updateTaskCustomField(
-  id: string,
-  input: Partial<{
-    label: string;
-    type: TaskCustomFieldType;
-    options: string[];
-  }>,
-): Promise<TaskCustomField> {
-  return apiFetch<TaskCustomField>(`/tasks/custom-fields/${id}`, {
-    method: "PATCH",
-    body: input,
-  });
-}
-
-export function deleteTaskCustomField(id: string): Promise<{ ok: true }> {
-  return apiFetch<{ ok: true }>(`/tasks/custom-fields/${id}`, {
-    method: "DELETE",
-  });
-}
+export const startImport = (projectId: string, csv: string) =>
+  post<{ jobId: string }>("/tasks/import", { projectId, csv });
+export const getCsvJob = (jobId: string) =>
+  apiFetch<CsvJob>(`/tasks/csv-jobs/${jobId}`);
+export const downloadExport = (jobId: string) =>
+  apiDownload(`/tasks/csv-jobs/${jobId}/download`);
