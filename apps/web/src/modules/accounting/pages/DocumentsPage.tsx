@@ -18,7 +18,13 @@ import {
 import { getPeriods } from "../api";
 import { DocumentForm } from "../components/documents/DocumentForm";
 
-const KINDS: DocKind[] = ["sales", "purchase", "expense"];
+const KINDS: DocKind[] = [
+  "sales",
+  "sales_return",
+  "purchase",
+  "purchase_return",
+  "expense",
+];
 
 /** Enter a sales invoice, a purchase invoice or an expense. Each one posts a voucher; there is no editing. */
 export function DocumentsPage() {
@@ -74,6 +80,15 @@ export function DocumentsPage() {
                   ·{" "}
                   {t("accounting.documents.billCreated", {
                     billNo: last.bills[0].billNo,
+                  })}
+                </>
+              )}
+              {last.stockDocument && (
+                <>
+                  {" "}
+                  ·{" "}
+                  {t("accounting.documents.stockReturned", {
+                    number: last.stockDocument.number,
                   })}
                 </>
               )}

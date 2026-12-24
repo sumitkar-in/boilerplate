@@ -1,1 +1,6 @@
-export const ASSET_TABS = ["register", "categories", "depreciation"] as const;
+export const ASSET_TABS = [
+  "register",
+  "categories",
+  "locations",
+  "depreciation",
+] as const;

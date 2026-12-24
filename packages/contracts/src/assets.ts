@@ -34,3 +34,36 @@ export type AssetStatus = (typeof ASSET_STATUSES)[number];
 
 export const DISPOSAL_METHODS = ["sale", "scrap", "donation", "write_off"] as const;
 export type DisposalMethod = (typeof DISPOSAL_METHODS)[number];
+
+export const ASSET_TYPES = [
+  "tangible_fixed",
+  "intangible",
+  "low_value",
+  "leased",
+  "cwip",
+] as const;
+export type AssetType = (typeof ASSET_TYPES)[number];
+
+export const ASSET_CONDITIONS = [
+  "excellent",
+  "good",
+  "fair",
+  "poor",
+  "damaged",
+  "scrap",
+] as const;
+export type AssetCondition = (typeof ASSET_CONDITIONS)[number];
+
+export const ASSET_OWNERSHIP_TYPES = [
+  "owned",
+  "leased",
+  "rented",
+  "client_owned",
+] as const;
+export type AssetOwnershipType = (typeof ASSET_OWNERSHIP_TYPES)[number];
+
+export const ASSET_ZONE_TYPES = ["building", "floor", "room", "area"] as const;
+export type AssetZoneType = (typeof ASSET_ZONE_TYPES)[number];
+
+export const ASSET_ATTACHMENT_KINDS = ["image", "document"] as const;
+export type AssetAttachmentKind = (typeof ASSET_ATTACHMENT_KINDS)[number];

@@ -3,6 +3,11 @@ import {
   type ServerTableQuery,
 } from "@boilerplate/ui-common";
 import type {
+  AssetAttachmentKind,
+  AssetCondition,
+  AssetOwnershipType,
+  AssetType,
+  AssetZoneType,
   DepreciationMethod,
   DisposalMethod,
 } from "@boilerplate/contracts";
@@ -28,16 +33,66 @@ export type Asset = {
   id: string;
   assetNo: string;
   name: string;
+  assetType: AssetType;
   categoryId: string;
+  subCategoryId: string | null;
   branchId: string | null;
+  zoneId: string | null;
+  uomCode: string;
+  condition: AssetCondition;
+  ownershipType: AssetOwnershipType;
+  brand: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  warrantyExpiryDate: string | null;
+  custodianEmployeeId: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  description: string | null;
   purchaseDate: string;
+  purchasePriceMinor: string;
   startDate: string | null;
   costMinor: string;
   salvageMinor: string;
+  vendorPartyId: string | null;
+  purchaseOrderNo: string | null;
+  invoiceNo: string | null;
+  invoiceDate: string | null;
   depreciatedMinor: string;
   bookValueMinor: string;
+  method: DepreciationMethod;
+  lifeMonths: number | null;
+  rateBp: number | null;
   currency: string;
   status: "draft" | "active" | "disposed";
+};
+
+export type AssetSubCategory = {
+  id: string;
+  categoryId: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+};
+
+export type AssetZone = {
+  id: string;
+  branchId: string;
+  parentId: string | null;
+  zoneType: AssetZoneType;
+  code: string;
+  name: string;
+  isActive: boolean;
+};
+
+export type AssetAttachment = {
+  id: string;
+  assetId: string;
+  kind: AssetAttachmentKind;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
 };
 
 export type DepreciationRun = {
@@ -65,6 +120,9 @@ export type CategorySummary = {
 export type AssetsSettings = {
   gainLossLedgerId: string | null;
   roundingMode: string;
+  autoGenerateId: boolean;
+  idPrefix: string;
+  idPadding: number;
 };
 
 const page = (q: ServerTableQuery) => buildQueryString(q);
@@ -137,3 +195,77 @@ export const getBaseCurrency = () =>
   apiFetch<{ baseCurrency: string | null }>("/accounting/settings").then(
     (r) => r.baseCurrency,
   );
+
+export type RefOption = { id: string; name: string; code?: string };
+
+export const allSubCategories = (categoryId?: string) =>
+  apiFetch<AssetSubCategory[]>(
+    `/assets/sub-categories${categoryId ? `?categoryId=${encodeURIComponent(categoryId)}` : ""}`,
+  );
+export const allZones = (branchId?: string) =>
+  apiFetch<AssetZone[]>(
+    `/assets/zones${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ""}`,
+  );
+export const saveZone = (id: string | null, body: object) =>
+  id
+    ? apiFetch<AssetZone>(`/assets/zones/${id}`, { method: "PATCH", body })
+    : apiFetch<AssetZone>("/assets/zones", { method: "POST", body });
+export const deleteZone = (id: string) =>
+  apiFetch<{ ok: true }>(`/assets/zones/${id}`, { method: "DELETE" });
+export type BranchLocation = {
+  id: string;
+  code: string;
+  name: string;
+  branchType?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pinCode?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  managerName?: string | null;
+  isActive?: boolean;
+};
+
+export const allBranches = () =>
+  apiFetch<ListResult<BranchLocation>>(
+    `/org/branches${buildQueryString({ limit: PICKER_PAGE })}`,
+  )
+    .then((r) => r.rows)
+    .catch(() => [] as BranchLocation[]);
+
+export const saveBranch = (id: string | null, body: object) =>
+  id
+    ? apiFetch<BranchLocation>(`/org/branches/${id}`, {
+        method: "PATCH",
+        body,
+      })
+    : apiFetch<BranchLocation>("/org/branches", { method: "POST", body });
+export const allVendors = () =>
+  apiFetch<ListResult<RefOption>>(
+    `/accounting/parties${buildQueryString({ limit: PICKER_PAGE })}`,
+  )
+    .then((r) => r.rows)
+    .catch(() => [] as RefOption[]);
+export const allEmployees = () =>
+  apiFetch<ListResult<RefOption>>(
+    `/employees${buildQueryString({ limit: PICKER_PAGE })}`,
+  )
+    .then((r) => r.rows)
+    .catch(() => [] as RefOption[]);
+
+export async function uploadAssetAttachment(
+  assetId: string,
+  kind: AssetAttachmentKind,
+  file: File,
+): Promise<AssetAttachment> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch<AssetAttachment>(
+    `/assets/${assetId}/attachments?kind=${kind}`,
+    {
+      method: "POST",
+      body: form,
+    },
+  );
+}

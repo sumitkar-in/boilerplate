@@ -1,13 +1,17 @@
 import { DISPOSAL_METHODS, type DisposalMethod } from '@boilerplate/contracts';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { IsMoneyMinor } from '../../../core/money';
 
@@ -80,4 +84,25 @@ export class UpdateAssetsSettingsDto {
   @IsOptional()
   @IsIn(['HALF_UP', 'HALF_EVEN', 'HALF_DOWN', 'UP', 'DOWN'])
   roundingMode?: 'HALF_UP' | 'HALF_EVEN' | 'HALF_DOWN' | 'UP' | 'DOWN';
+
+  @ApiPropertyOptional({
+    description: 'Auto-generate Asset IDs using NumberingService.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  autoGenerateId?: boolean;
+
+  @ApiPropertyOptional({ example: 'ASCH' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(16)
+  idPrefix?: string;
+
+  @ApiPropertyOptional({ example: 6 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  idPadding?: number;
 }

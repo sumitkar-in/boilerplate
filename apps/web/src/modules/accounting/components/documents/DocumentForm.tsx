@@ -14,6 +14,7 @@ import type {
 import { useLoad } from "../../hooks";
 import { BranchSelect } from "../branches/BranchSelect";
 import { DocumentTaxFields } from "./DocumentTaxFields";
+import { StockReturnEditor } from "./StockReturnEditor";
 import { blankItem, useDocumentForm } from "./useDocumentForm";
 
 type Props = {
@@ -26,7 +27,9 @@ type Props = {
 
 const ITEM_NATURES: Record<DocKind, LedgerOption["nature"][]> = {
   sales: ["income"],
+  sales_return: ["income"],
   purchase: ["expense", "asset"],
+  purchase_return: ["expense", "asset"],
   expense: ["expense"],
 };
 
@@ -49,7 +52,10 @@ export function DocumentForm({
     parties.flatMap((p) => [p.receivableLedgerId, p.payableLedgerId]),
   );
   const usable = ledgers.filter((l) => !l.isSystem && !partyLedgers.has(l.id));
-  const wantKind = f.onCredit || kind === "purchase" ? "vendor" : "customer";
+  const wantKind =
+    f.onCredit || kind === "purchase" || kind === "purchase_return"
+      ? "vendor"
+      : "customer";
   const partyOptions = parties
     .filter((p) => p.isActive && (p.kind === wantKind || p.kind === "both"))
     .map((p) => ({ value: p.id, label: `${p.code} ${p.name}` }));
@@ -67,6 +73,10 @@ export function DocumentForm({
     }
     if (!f.amountsOk()) {
       showToast(t("accounting.documents.amountRequired"), "error");
+      return;
+    }
+    if (!f.stockItemsOk()) {
+      showToast(t("accounting.documents.stockRowIncomplete"), "error");
       return;
     }
     try {
@@ -154,7 +164,17 @@ export function DocumentForm({
         ) : null
       }
       extraContent={
-        <DocumentTaxFields kind={kind} form={f} currency={currency} />
+        <div className="flex flex-col gap-3">
+          <DocumentTaxFields kind={kind} form={f} currency={currency} />
+          {(kind === "sales_return" || kind === "purchase_return") && (
+            <StockReturnEditor
+              direction={kind === "sales_return" ? "in" : "out"}
+              items={f.stockItems}
+              currency={currency}
+              onChange={f.setStockItems}
+            />
+          )}
+        </div>
       }
     />
   );

@@ -10,7 +10,11 @@ import {
   Query,
   Headers,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { AssetAttachmentKind } from '@boilerplate/contracts';
 import type { Response } from 'express';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import { assetRegisterPdf, depreciationRunPdf } from './prints/assets.print';
@@ -23,6 +27,7 @@ import { AccountingSettingsService } from '../accounting';
 import { AssetsReportsService } from './assets-reports.service';
 import { AssetsSettingsService } from './assets-settings.service';
 import { AssetsService } from './assets.service';
+import { AttachmentsService, type UploadedFileLike } from './attachments.service';
 import { DepreciationService } from './depreciation.service';
 import { DisposalsService } from './disposals.service';
 import {
@@ -42,6 +47,7 @@ export class AssetsController {
     private readonly disposals: DisposalsService,
     private readonly reports: AssetsReportsService,
     private readonly settings: AssetsSettingsService,
+    private readonly attachments: AttachmentsService,
     private readonly pdf: PdfService,
     private readonly accountingSettings: AccountingSettingsService,
   ) {}
@@ -193,5 +199,64 @@ export class AssetsController {
     @Body() dto: DisposeDto,
   ) {
     return this.disposals.dispose(tenant, id, dto);
+  }
+
+  @Get(':id/custody-history')
+  @Permissions('assets:assets:read')
+  custodyHistory(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.assets.custodyHistory(tenant, id);
+  }
+
+  @Get(':id/attachments')
+  @Permissions('assets:assets:read')
+  listAttachments(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.attachments.list(tenant, id);
+  }
+
+  @Post(':id/attachments')
+  @Permissions('assets:assets:update')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
+  uploadAttachment(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('kind') kind: AssetAttachmentKind = 'document',
+    @UploadedFile() file: UploadedFileLike | undefined,
+  ) {
+    return this.attachments.upload(tenant, id, kind, file);
+  }
+
+  @Get(':id/attachments/:attachmentId/download')
+  @Permissions('assets:assets:read')
+  async downloadAttachment(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.attachments.download(tenant, id, attachmentId);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${safeFileName(file.fileName, 'attachment')}"`,
+    );
+    res.send(file.buffer);
+  }
+
+  @Delete(':id/attachments/:attachmentId')
+  @Permissions('assets:assets:update')
+  deleteAttachment(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+  ) {
+    return this.attachments.remove(tenant, id, attachmentId);
   }
 }

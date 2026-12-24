@@ -1,21 +1,35 @@
 import { Module } from '@nestjs/common';
 import { OrgModule } from '../../core/org';
 import { AccountingModule } from '../accounting';
+import { EmployeesModule } from '../employees';
 import { AssetsReportsService } from './assets-reports.service';
 import { AssetsSettingsService } from './assets-settings.service';
 import { AssetsController } from './assets.controller';
 import { AssetsService } from './assets.service';
+import { AttachmentsService } from './attachments.service';
 import { CategoriesController } from './categories.controller';
 import { CategoriesService } from './categories.service';
 import { DepreciationService } from './depreciation.service';
 import { DisposalsService } from './disposals.service';
+import { SubCategoriesController } from './sub-categories.controller';
+import { SubCategoriesService } from './sub-categories.service';
+import { ZonesController } from './zones.controller';
+import { ZonesService } from './zones.service';
 
 @Module({
-  imports: [AccountingModule, OrgModule],
-  controllers: [CategoriesController, AssetsController],
+  imports: [AccountingModule, OrgModule, EmployeesModule],
+  controllers: [
+    CategoriesController,
+    SubCategoriesController,
+    ZonesController,
+    AssetsController,
+  ],
   providers: [
     CategoriesService,
+    SubCategoriesService,
+    ZonesService,
     AssetsService,
+    AttachmentsService,
     AssetsSettingsService,
     AssetsReportsService,
     DepreciationService,

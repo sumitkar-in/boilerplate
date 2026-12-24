@@ -153,7 +153,9 @@ export const en = {
         },
         kinds: {
           sales: "Sales invoice",
+          sales_return: "Sales return",
           purchase: "Purchase invoice",
+          purchase_return: "Purchase return",
           expense: "Expense",
         },
         date: "Date",
@@ -192,6 +194,22 @@ export const en = {
         posted: "Posted {{number}}",
         replayed: "Already posted as {{number}}",
         billCreated: "bill {{billNo}} created",
+        stockReturned: "stock return {{number}} posted",
+        stockReturnTitle: "Return items to stock (optional)",
+        stockReturnHint:
+          "Add stocked items returned by the customer to receive them back into a warehouse atomically with this credit note. Leave empty for a financial-only credit note.",
+        purchaseStockReturnTitle: "Return items from stock (optional)",
+        purchaseStockReturnHint:
+          "Add stocked items returned to the vendor to issue them out of a warehouse at average cost atomically with this debit note. Leave empty for a financial-only debit note.",
+        stockItem: "Item",
+        stockWarehouse: "Warehouse",
+        stockQuantity: "Quantity",
+        stockUnitCost: "Unit cost (optional)",
+        addStockItem: "Add returned item",
+        selectItem: "Select an item",
+        selectWarehouse: "Select a warehouse",
+        stockRowIncomplete:
+          "Select an item, warehouse, and positive quantity for every returned stock row.",
         failed: "Could not post the document",
         amountRequired:
           "Choose a ledger and enter an amount above zero for every item.",
@@ -1202,6 +1220,7 @@ export const en = {
       tabs: {
         register: "Register",
         categories: "Categories",
+        locations: "Locations",
         depreciation: "Depreciation",
       },
       loadFailed: "Could not load assets",

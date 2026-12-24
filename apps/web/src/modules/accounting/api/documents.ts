@@ -1,6 +1,11 @@
 import { apiFetch } from "../../../core/api-client";
 
-export type DocKind = "sales" | "purchase" | "expense";
+export type DocKind =
+  | "sales"
+  | "sales_return"
+  | "purchase"
+  | "purchase_return"
+  | "expense";
 export type LedgerOption = {
   id: string;
   code: string;
@@ -24,6 +29,12 @@ export type DocItem = {
   taxCodeId?: string;
   costCentreId?: string;
 };
+export type StockReturnItem = {
+  itemId: string;
+  warehouseId: string;
+  quantity: string;
+  unitCostMinor?: string;
+};
 export type DocInput = {
   kind: DocKind;
   date: string;
@@ -31,6 +42,7 @@ export type DocInput = {
   currency: string;
   narration?: string;
   items: DocItem[];
+  stockItems?: StockReturnItem[];
   idempotencyKey: string;
   partyId?: string;
   billNo?: string;
@@ -47,6 +59,12 @@ export type PostedDoc = {
   voucherDate: string;
   replayed: boolean;
   bills: Array<{ id: string; billNo: string }>;
+  stockDocument?: {
+    id: string;
+    number: string;
+    replayed: boolean;
+    voucherId: string | null;
+  };
   /** Things to look at that did not stop the posting, e.g. a party over its credit limit. */
   warnings?: Array<{
     code: string;
@@ -54,6 +72,21 @@ export type PostedDoc = {
     exposureMinor: string;
     currency: string;
   }>;
+};
+
+export type InventoryItemOption = {
+  id: string;
+  sku: string;
+  name: string;
+  isStocked: boolean;
+  isActive?: boolean;
+};
+export type WarehouseOption = {
+  id: string;
+  code?: string;
+  name: string;
+  isTransit?: boolean;
+  isActive?: boolean;
 };
 
 export const listLedgers = () =>
@@ -64,10 +97,20 @@ export const listParties = () =>
   apiFetch<{ rows: PartyOption[] }>(
     "/accounting/parties?limit=500&sortBy=code",
   );
+export const listStockItems = () =>
+  apiFetch<{ rows: InventoryItemOption[] }>("/inventory/items?limit=500").then(
+    (p) => p.rows.filter((i) => i.isStocked && i.isActive !== false),
+  );
+export const listWarehouses = () =>
+  apiFetch<{ rows: WarehouseOption[] }>("/inventory/warehouses?limit=500").then(
+    (p) => p.rows.filter((w) => !w.isTransit && w.isActive !== false),
+  );
 
 const PATHS: Record<DocKind, string> = {
   sales: "/accounting/invoices/sales",
+  sales_return: "/accounting/invoices/sales-return",
   purchase: "/accounting/invoices/purchase",
+  purchase_return: "/accounting/invoices/purchase-return",
   expense: "/accounting/expenses",
 };
 

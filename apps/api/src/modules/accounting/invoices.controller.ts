@@ -7,7 +7,9 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   ExpenseDto,
   PurchaseInvoiceDto,
+  PurchaseReturnDto,
   SalesInvoiceDto,
+  SalesReturnDto,
 } from './dto/invoice.dto';
 import { InvoicesService } from './invoices.service';
 
@@ -29,6 +31,19 @@ export class InvoicesController {
     return this.invoices.sales(tenant, dto);
   }
 
+  @Post('invoices/sales-return')
+  @Permissions('accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description:
+      "Posts a sales return (credit note): debits income and output tax ledgers, credits the customer's receivable as an unallocated settlement, and optionally returns stock items to a warehouse.",
+  })
+  salesReturn(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: SalesReturnDto,
+  ) {
+    return this.invoices.salesReturn(tenant, dto);
+  }
+
   @Post('invoices/purchase')
   @Permissions('accounting:vouchers:create')
   @ApiCreatedResponse({
@@ -40,6 +55,19 @@ export class InvoicesController {
     @Body() dto: PurchaseInvoiceDto,
   ) {
     return this.invoices.purchase(tenant, dto);
+  }
+
+  @Post('invoices/purchase-return')
+  @Permissions('accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description:
+      "Posts a purchase return (debit note): debits the vendor's payable as an unallocated settlement, credits expense/asset and input tax ledgers, and optionally issues returned stock items out of a warehouse.",
+  })
+  purchaseReturn(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: PurchaseReturnDto,
+  ) {
+    return this.invoices.purchaseReturn(tenant, dto);
   }
 
   @Post('expenses')

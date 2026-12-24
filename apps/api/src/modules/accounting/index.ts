@@ -2,6 +2,7 @@
 export { AccountingModule } from './accounting.module';
 export { AccountingService } from './accounting.service';
 export { AccountingSettingsService } from './settings.service';
+export { PartiesService } from './parties.service';
 export { accountingMeta } from './accounting.meta';
 export { PostingService } from './posting.service';
 export { InvoicesService } from './invoices.service';

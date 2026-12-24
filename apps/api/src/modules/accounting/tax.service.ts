@@ -506,7 +506,8 @@ export class TaxService implements OnModuleInit {
   async planDocument(
     tenant: TenantContext,
     a: {
-      docKind: 'sales' | 'purchase' | 'expense';
+      docKind:
+        'sales' | 'sales_return' | 'purchase' | 'purchase_return' | 'expense';
       date: string;
       currency: string;
       items: ReadonlyArray<{ amount: bigint; taxCodeId?: string }>;
@@ -526,7 +527,8 @@ export class TaxService implements OnModuleInit {
     ledgerLines: ItemInput[];
   }> {
     if (!a.items.some((i) => i.taxCodeId)) return null;
-    const direction = a.docKind === 'sales' ? 'output' : 'input';
+    const isSales = a.docKind === 'sales' || a.docKind === 'sales_return';
+    const direction = isSales ? 'output' : 'input';
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [settings] = await db.select().from(acTaxSettings);
       const own =
@@ -546,7 +548,7 @@ export class TaxService implements OnModuleInit {
           .from(acPartyTaxProfile)
           .where(eq(acPartyTaxProfile.partyId, a.partyId));
         if (profile) counterparty = profile.jurisdictionCode;
-        else if (a.docKind === 'sales') counterparty = own;
+        else if (isSales) counterparty = own;
         else {
           throw new BadRequestException(
             'The party has no tax profile: set its jurisdiction first',

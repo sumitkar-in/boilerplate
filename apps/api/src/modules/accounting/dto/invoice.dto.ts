@@ -135,6 +135,109 @@ export class SalesInvoiceDto extends DocumentBaseDto {
   dueDate?: string;
 }
 
+const POSITIVE_QUANTITY = /^\d{1,12}(\.\d{1,4})?$/;
+
+export class StockReturnLotDto {
+  @ApiProperty({ description: 'Batch number, serial number or IMEI.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  lotNo!: string;
+
+  @ApiPropertyOptional({ example: '2027-06-30' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(DATE)
+  expiryDate?: string;
+
+  @ApiPropertyOptional({ example: '2026-06-30' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(DATE)
+  mfgDate?: string;
+}
+
+export class StockReturnLineDto {
+  @ApiProperty({ description: 'Inventory item being returned to stock.' })
+  @IsUUID()
+  itemId!: string;
+
+  @ApiProperty({ description: 'Warehouse receiving the returned stock.' })
+  @IsUUID()
+  warehouseId!: string;
+
+  @ApiProperty({
+    example: '2.000',
+    description: 'Positive decimal quantity in the base unit.',
+  })
+  @IsString()
+  @Matches(POSITIVE_QUANTITY)
+  quantity!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Optional unit cost in minor units. Defaults to the current average cost when stock is on hand.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(MINOR_UNITS)
+  unitCostMinor?: string;
+
+  @ApiPropertyOptional({
+    description: 'Existing lot ID when returning into a known tracked lot.',
+  })
+  @IsOptional()
+  @IsUUID()
+  lotId?: string;
+
+  @ApiPropertyOptional({
+    type: StockReturnLotDto,
+    description: 'New or existing lot details for a tracked item.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StockReturnLotDto)
+  lot?: StockReturnLotDto;
+}
+
+export class SalesReturnDto extends DocumentBaseDto {
+  @ApiProperty({ description: 'A customer (or both) party.' })
+  @IsUUID()
+  partyId!: string;
+
+  @ApiPropertyOptional({
+    type: [StockReturnLineDto],
+    description:
+      'Optional inventory items returned to stock. Posted atomically with the credit note.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => StockReturnLineDto)
+  stockItems?: StockReturnLineDto[];
+}
+
+export class PurchaseReturnDto extends DocumentBaseDto {
+  @ApiProperty({ description: 'A vendor (or both) party.' })
+  @IsUUID()
+  partyId!: string;
+
+  @ApiPropertyOptional({
+    type: [StockReturnLineDto],
+    description:
+      'Optional inventory items returned to the vendor (issued out of stock). Posted atomically with the debit note.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => StockReturnLineDto)
+  stockItems?: StockReturnLineDto[];
+}
+
 export class PurchaseInvoiceDto extends DocumentBaseDto {
   @ApiProperty({ description: 'A vendor (or both) party.' })
   @IsUUID()
