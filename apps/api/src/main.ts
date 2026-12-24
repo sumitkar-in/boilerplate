@@ -1,6 +1,8 @@
 import './core/config/load-env';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { TASK_LIMITS } from '@boilerplate/contracts';
+import { json } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
@@ -46,6 +48,16 @@ async function bootstrap() {
   if (proxyHops > 0)
     app.getHttpAdapter().getInstance().set('trust proxy', proxyHops);
   app.use(securityHeaders(config.isProduction));
+  // Task CSV imports arrive in a JSON body, larger than the default 100 KB.
+  // Registered first, so the global parser skips the request. Twice the CSV
+  // limit leaves room for JSON escaping.
+  // Keep the wrapper: Nest skips its global parser if it finds a `jsonParser`.
+  const taskImport = json({ limit: TASK_LIMITS.csvBytes * 2 });
+  app.use(
+    '/api/v1/tasks/import',
+    (req: Request, res: Response, next: NextFunction) =>
+      taskImport(req, res, next),
+  );
   app.setGlobalPrefix('api/v1', {
     exclude: [
       'docs',

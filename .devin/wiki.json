@@ -1,7 +1,7 @@
 {
   "repo_notes": [
     {
-      "content": ""
+      "content": "Multi-tenant modular SaaS boilerplate (pnpm monorepo). Working rules are in CLAUDE.md; architecture in docs/multi-tenant-modular-boilerplate-architecture.md, docs/architecture/ and docs/adr/; folder map in docs/FOLDER-STRUCTURE.md. Backend modules: apps/api/src/modules/<key>/. Web: apps/web/src/modules/<key>/. Shared keys and types: packages/contracts. Document what the code does; where a doc under docs/ disagrees with the code, follow the code."
     }
   ],
   "pages": [
@@ -16,7 +16,7 @@
     },
     {
       "title": "Getting Started & Local Setup",
-      "purpose": "Step-by-step guide for scaffolding a new project from the template via `npx github:sumitkar-in/boilerplate <project-name>` (with `--display-name`, `--branch`, `--skip-git` flags), renaming an existing checkout in-place with `pnpm rename:project` / `node scripts/rename-project.js`, configuring environment variables, starting Docker infrastructure, running migrations (`pnpm db:fresh`), and launching development servers (`dev:api`, `dev:worker`, `dev:web`, `dev:mobile`). Covers the `setup.sh`, `create-boilerplate.js`, and `rename-project.js` scripts, and the default super-admin/tenant login URLs.",
+      "purpose": "Step-by-step guide for scaffolding a new project from the template via `npx github:sumitkar-in/boilerplate <project-name>` (with `--display-name`, `--branch`, `--skip-git` flags), renaming an existing checkout in-place with `pnpm rename:project` / `node scripts/rename-project.js`, configuring environment variables, starting Docker infrastructure, running migrations (`pnpm db:fresh`), and launching development servers (`dev:api`, `dev:worker`, `dev:web`, `dev:mobile`). Covers the `setup.sh`, `create-boilerplate.js`, and `rename-project.js` scripts, and the default super-admin/tenant login URLs. `pnpm docker:up` runs the full stack behind nginx at https://localhost and publishes no Postgres or Redis host ports; `pnpm infra:up` publishes them (5433, 6380) for running the API, worker or e2e tests on the host.",
       "parent": "Overview",
       "page_notes": [
         {
@@ -124,7 +124,7 @@
     },
     {
       "title": "Core Infrastructure Modules",
-      "purpose": "Covers the shared backend infrastructure: `DatabaseModule`, `RedisModule`, `StorageModule` (S3/MinIO), `LoggingModule` (Loki), `MetricsModule` (Prometheus), `SchedulingModule` (TenantSweepService), `AuditLogService`, and the `NotificationsModule` (BullMQ). Explains the worker process (`worker.module.ts`) for background jobs.",
+      "purpose": "Covers the shared backend infrastructure: `DatabaseModule`, `RedisModule`, `StorageModule` (S3/MinIO), `LoggingModule` (Loki), `MetricsModule` (Prometheus), `SchedulingModule` (TenantSweepService), `AuditLogService`, and the `NotificationsModule` (BullMQ). Explains the worker process (`worker.module.ts`) for background jobs. Request size limits: nginx `client_max_body_size` and the larger JSON parser for the task CSV import route in `main.ts`.",
       "parent": "Backend API (NestJS)",
       "page_notes": [
         {
@@ -154,7 +154,7 @@
     },
     {
       "title": "Domain Feature Modules",
-      "purpose": "Overview of all pluggable domain modules registered in `AppModule`: Employees, Departments, Tasks, Documents, Notes, Calendar, BPQL, Knowledge Bot, and Notifications. Explains the shared module shape (controller, service, entities, migrations, feature.json) and cross-module communication rules.",
+      "purpose": "Overview of the pluggable domain modules under `apps/api/src/modules/`: Accounting, Assets, BPQL, Calendar, CRM, Departments, Documents, Employees, Inventory, Knowledge Bot, Loans, Notes, Notifications, Payroll, People, Retail, Tasks and Visitors. Explains the shared module shape (controller, service, dto, entities, migrations, jobs, cron, feature.json; `domain/`, `rules/`, `events/` in business modules) and cross-module communication rules (exported services or outbox domain events only).",
       "parent": "Backend API (NestJS)",
       "page_notes": [
         {
@@ -222,7 +222,7 @@
     },
     {
       "title": "Tasks Module",
-      "purpose": "Full coverage of the task management module: `task_projects`, `tasks`, `task_sprints`, `task_custom_fields`, `task_comments`, `task_activity` entities and migrations; `TasksService` and `TasksController`; the web UI (`TasksPage`, `TaskDetailPage`, `TaskModal`, `ProjectSettingsModal`); Kanban/List/Sprint view modes; and K6 load tests.",
+      "purpose": "Full coverage of task management. Data: projects, tasks, sprints, custom fields, comments, activity, links, time logs, attachments and project stars, with per-project key counters. API: services split by area (`tasks`, `task-detail`, `task-projects`, `task-sprints`, `task-fields`, `task-collab`, `task-csv`, `task-people`), pure rules in `domain/`. Worker: CSV import/export and due-date reminders (`TASKS_REMINDER_CRON`, `TASKS_REMINDER_LEAD_HOURS`). Events `tasks.*` and email notifications. Web: board, list with bulk actions, sprints with burndown, task page. Mobile screens. Constants in `packages/contracts/src/tasks.ts`. Unit, e2e and k6 tests.",
       "parent": "Feature Modules In Depth",
       "page_notes": [
         {
@@ -292,7 +292,7 @@
     },
     {
       "title": "Mobile Application (React Native / Expo)",
-      "purpose": "Overview of the `apps/mobile` Expo application: `App.tsx` entry point, `AppNavigator`, `TenantProvider`, `api-client` (AsyncStorage token management), and the mobile module system. Covers the Notes and Employees mobile screens and the mobile module-loader pattern.",
+      "purpose": "Overview of the `apps/mobile` Expo application: `App.tsx` entry point, `AppNavigator`, `TenantProvider`, `api-client` (AsyncStorage token management) and the mobile module system. Covers the Employees, Notes, Tasks and Visitors mobile modules and the mobile module-loader pattern.",
       "page_notes": [
         {
           "content": ""
@@ -313,6 +313,116 @@
       "title": "Mobile API Client & Session Management",
       "purpose": "Explains the mobile `api-client.ts`: AsyncStorage-backed token persistence, in-memory cache for synchronous access, the 401 refresh-and-retry interceptor, and the `platformSessionBackup` for impersonation. Contrasts with the web client's localStorage approach.",
       "parent": "Mobile Application (React Native / Expo)",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Business Module Conventions",
+      "purpose": "Rules shared by CRM, Accounting, People and Payroll: `domain/` pure code, dated statutory rules in `rules/`, outbox events, money as integer minor units, immutable posted records, the single posting service and configuration-driven tunables. Sources: CLAUDE.md, `docs/architecture/MONEY.md`, `docs/architecture/DECISIONS.md`, `docs/adr/`.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Accounting Module",
+      "purpose": "Chart of accounts, ledgers, vouchers and posting, invoices and bills, parties, tax codes, allocations and ageing, bank reconciliation, cost centres, period locks and year close, financial reports, CSV jobs and prints. Web pages under `apps/web/src/modules/accounting/`.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Inventory Module",
+      "purpose": "Items, categories, units and conversions, warehouses, stock documents, moves and levels, lots and expiry, stock counts, transfers, reports, CSV jobs and prints. Web pages under `apps/web/src/modules/inventory/`.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Retail Module",
+      "purpose": "Counter and POS itemised billing with line discounts and payment modes, sales returns, purchases, goods receipt notes, purchase returns, day report and settings; how bills post to Accounting and move Inventory stock. Source: `apps/api/src/modules/retail/` and ADR 0101.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "CRM Module",
+      "purpose": "Leads, accounts, contacts, deals, pipelines and stages, activities, notes and CSV jobs. Web pages under `apps/web/src/modules/crm/`.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "People Module",
+      "purpose": "HR profiles, identifiers, employment history, stints, payroll status, dated HR rules and CSV jobs. Extends Employees and Departments without duplicating them. Web code under `apps/web/src/modules/people/` and `hrms/`.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Payroll Module",
+      "purpose": "Pay components, structures and assignments, rule packs, payroll runs, payslips, adjustments, loan recoveries, prints and CSV jobs; posting to Accounting by domain event.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Loans Module",
+      "purpose": "Loan products, accounts, repayment schedules, rate revisions and lifecycle events.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Assets Module",
+      "purpose": "Asset register, categories and sub-categories, zones, custody history, attachments, depreciation runs, disposals and reports.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Visitors Module",
+      "purpose": "Visitor records: API, jobs, web page and mobile screen.",
+      "parent": "Feature Modules In Depth",
+      "page_notes": [
+        {
+          "content": ""
+        }
+      ]
+    },
+    {
+      "title": "Notifications Module",
+      "purpose": "Email delivery through a BullMQ job, platform and per-tenant SMTP adapters, SMTP host guard, delivery logs and settings API.",
+      "parent": "Feature Modules In Depth",
       "page_notes": [
         {
           "content": ""

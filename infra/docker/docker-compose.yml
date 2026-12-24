@@ -139,6 +139,8 @@ services:
       AI_ENABLED: ${AI_ENABLED:-false}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai:8000}
       LOKI_URL: http://loki:3100
+      TASKS_REMINDER_CRON: ${TASKS_REMINDER_CRON:-0 7 * * *}
+      TASKS_REMINDER_LEAD_HOURS: ${TASKS_REMINDER_LEAD_HOURS:-24}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       MINIO_ENABLED: ${MINIO_ENABLED:-false}
       # In-network endpoint. Deliberately NOT ${S3_ENDPOINT} — .env points that

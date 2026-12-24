@@ -56,12 +56,14 @@ export function CsvActions({
   };
 
   return (
-    <CsvActionButtons
-      busy={busy}
-      importLabel={t("tasks.importCsv")}
-      exportLabel={t("tasks.exportCsv")}
-      onImportFile={(file) => guard(() => importCsv(file))}
-      onExport={() => guard(exportCsv)}
-    />
+    <div className="flex justify-end gap-2">
+      <CsvActionButtons
+        busy={busy}
+        importLabel={t("tasks.importCsv")}
+        exportLabel={t("tasks.exportCsv")}
+        onImportFile={(file) => guard(() => importCsv(file))}
+        onExport={() => guard(exportCsv)}
+      />
+    </div>
   );
 }

@@ -1,4 +1,5 @@
-import { plainToInstance, Transform } from 'class-transformer';
+import 'reflect-metadata';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -52,6 +53,7 @@ export class EnvSchema {
   @IsOptional()
   TASKS_REMINDER_CRON = '0 7 * * *';
 
+  @Type(() => Number)
   @IsInt()
   @Min(0)
   @IsOptional()
