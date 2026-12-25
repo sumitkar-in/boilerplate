@@ -6,6 +6,9 @@ import { DigestService } from '../../notifications';
 import { task } from '../entities/task';
 import { visibleTasks } from '../task-visibility';
 
+/** Where timesheet notices lead; not a task, so it has its own check. */
+export const TIMESHEETS_LINK = '/tasks/timesheets';
+
 /**
  * Whether a person may be told about a task: the same rule that decides whether they could open it, applied to
  * them as they are now. There is deliberately no second copy of that rule here.
@@ -20,6 +23,9 @@ export class TaskAudience implements OnModuleInit {
   /** A digest is sent long after the event, so it asks again, about the task as it is then. */
   onModuleInit() {
     this.digests.registerCheck('tasks', async (db, tenantId, userId, link) => {
+      // About the reader's own week, or one they were asked to approve: theirs while they are a member.
+      if (link === TIMESHEETS_LINK)
+        return !!(await this.access.resolve(tenantId, userId));
       const [row] = await db
         .select({ id: task.id })
         .from(task)

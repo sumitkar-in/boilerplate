@@ -344,9 +344,6 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [ ] Intake and platform (11.1 to 11.4, 12.5, 13.1 to 13.6)
 - [ ] AI (14.1 to 14.5)
 
-### Known issues
-- `Worker boot (e2e)` sometimes exceeds its 60s limit in a full run (seen 4 times, passes on rerun; a run alone takes about 0.2s). Cause not found: ruled out are a queue backlog from earlier runs and the leftover test tenants; no hang has occurred with diagnostics attached.
-
 ### Blocked
 - 12.2 single sign-on: needs an identity provider account.
 - 12.6 tenant billing: paid service, needs a payment provider account.

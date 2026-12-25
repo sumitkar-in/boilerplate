@@ -55,6 +55,14 @@ describe('Task timers and timesheets (e2e)', () => {
     await drainEvents(app, tenant);
   };
 
+  const notices = async (who: Who) =>
+    (
+      (await http(who, 'get', '/notifications/inbox').expect(200)).body
+        .rows as Array<{ type: string; link: string }>
+    )
+      .filter((n) => n.link === '/tasks/timesheets')
+      .map((n) => n.type);
+
   beforeAll(async () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({
@@ -170,12 +178,14 @@ describe('Task timers and timesheets (e2e)', () => {
       (await http('dev', 'get', '/tasks/timesheets/to-approve').expect(200))
         .body,
     ).toEqual([]);
+    expect(await notices('boss')).toContain('tasks.approval.requested');
     const id = waiting[0].approvalRequestId;
     await http('dev', 'post', `/approvals/requests/${id}/approve`)
       .send({})
       .expect(403);
     await decide('reject', id);
     expect((await week('2026-03-02')).sheet!.state).toBe('rejected');
+    expect(await notices('dev')).toContain('tasks.approval.decided');
     await log(open, '2026-03-03').expect(201);
   });
 

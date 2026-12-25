@@ -19,7 +19,9 @@ import { addDays, lastDayOfWeek, weekStartOf } from './domain/week';
 import { task } from './entities/task';
 import { taskTimeLog } from './entities/task-collab';
 import { taskTimesheet } from './entities/task-time';
-import { TaskAudience } from './events/task-audience';
+import { TaskAudience, TIMESHEETS_LINK } from './events/task-audience';
+import { InboxService, type Recipient } from '../notifications';
+import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import { TaskPeopleService } from './task-people.service';
 import { lockTimeOf } from './time-lock';
 
@@ -33,6 +35,8 @@ export class TaskTimesheetsService {
     private readonly approvals: ApprovalsService,
     private readonly people: TaskPeopleService,
     private readonly audience: TaskAudience,
+    private readonly inbox: InboxService,
+    private readonly features: FeatureFlagsService,
     @Inject(CORE_DB) private readonly coreDb: CoreDb,
   ) {}
 
@@ -131,6 +135,12 @@ export class TaskTimesheetsService {
           .update(taskTimesheet)
           .set({ approvalRequestId: request.id })
           .where(eq(taskTimesheet.id, sheet.id));
+        await this.tell(tx, tenant, {
+          eventId: request.id,
+          userIds: await this.approvals.assignees(tx, request.id),
+          type: 'tasks.approval.requested',
+          title: `A timesheet for the week of ${weekStart} is waiting for your approval`,
+        });
         return { id: sheet.id, state: sheet.state };
       }),
     );
@@ -156,6 +166,38 @@ export class TaskTimesheetsService {
         )
           mine.push(await this.view(db, tenant, row));
       return mine;
+    });
+  }
+
+  /** Says so in the inbox, and by email where the person wants that. */
+  async tell(
+    db: NodePgDatabase,
+    tenant: { tenantId: string; schemaName: string },
+    note: {
+      eventId: string;
+      userIds: string[];
+      type: 'tasks.approval.requested' | 'tasks.approval.decided';
+      title: string;
+    },
+  ) {
+    if (!(await this.features.isEnabled(tenant.tenantId, 'notifications')))
+      return;
+    const recipients: Recipient[] = [];
+    for (const userId of note.userIds) {
+      const email = await this.people.userEmail(userId);
+      if (email)
+        recipients.push({
+          userId,
+          email,
+          type: note.type,
+          title: note.title,
+          body: note.title,
+        });
+    }
+    await this.inbox.notify(db, tenant as TenantContext, {
+      eventId: note.eventId,
+      link: TIMESHEETS_LINK,
+      recipients,
     });
   }
 
