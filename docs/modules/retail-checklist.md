@@ -90,14 +90,14 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 5. Vendor & Supplier Management
 
 - [x] **5.1** Supplier database (accounting, -) - A/parties (vendor kind)
-- [ ] **5.2** Supplier GSTIN management (accounting, 3) - Partial: Stored on party; validation not found
+- [x] **5.2** Supplier GSTIN management (accounting, 3) - A wrong check digit is refused on create and change
 - [x] **5.3** Purchase bills and invoices (retail, -) - R/purchases.controller.ts
-- [ ] **5.4** Supplier payment tracking (accounting, 1b) - Partial: A/allocations; no retail screen
-- [ ] **5.5** Supplier outstanding reports (accounting, 1b) - Partial: A/reports ageing
+- [x] **5.4** Supplier payment tracking (accounting, 1b) - Retail > Suppliers: payments and credits per supplier. Payments are entered in Accounting
+- [x] **5.5** Supplier outstanding reports (accounting, 1b) - Retail > Suppliers: balance per supplier and all unpaid bills, soonest due first; ageing stays in Accounting reports
 - [x] **5.6** Vendor ledger (accounting, -) - A/reports ledger
 - [x] **5.7** Purchase returns (retail, -) - R/purchase-returns (same as section 3)
 - [x] **5.8** Debit and credit adjustments (accounting, -) - A/invoices returns, A/vouchers
-- [ ] **5.9** Supplier payment reminders (notifications, 5) - Missing
+- [x] **5.9** Supplier payment reminders (notifications, 5) - Daily email to the shop's own staff (`SUPPLIER_REMINDER_CRON`) for bills due soon, each once; off by default. Nothing is sent to suppliers
 
 ## 6. Payment Management
 

@@ -1,3 +1,6 @@
+import { SupplierRemindersService } from './supplier-reminders.service';
+import { SuppliersController } from './suppliers.controller';
+import { SuppliersService } from './suppliers.service';
 import { LoyaltyService } from './loyalty.service';
 import { PricesController } from './prices.controller';
 import { PricesService } from './prices.service';
@@ -43,6 +46,7 @@ import { RetailSettingsService } from './settings.service';
     PurchaseReturnsController,
     RetailController,
     CustomersController,
+    SuppliersController,
     PricesController,
   ],
   providers: [
@@ -50,6 +54,8 @@ import { RetailSettingsService } from './settings.service';
     BillsService,
     CustomersService,
     PricesService,
+    SuppliersService,
+    SupplierRemindersService,
     LoyaltyService,
     BillingService,
     AdvancesService,
@@ -60,6 +66,11 @@ import { RetailSettingsService } from './settings.service';
     SalesReturnsService,
     PurchaseReturnsService,
   ],
-  exports: [RetailSettingsService, BillsService, PurchasesService],
+  exports: [
+    RetailSettingsService,
+    BillsService,
+    PurchasesService,
+    SupplierRemindersService,
+  ],
 })
 export class RetailModule {}

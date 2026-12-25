@@ -8,3 +8,4 @@ export {
   MAX_RETAIL_LINES,
 } from './dto/retail.dto';
 export { RetailSettingsService } from './settings.service';
+export { SupplierRemindersService } from './supplier-reminders.service';

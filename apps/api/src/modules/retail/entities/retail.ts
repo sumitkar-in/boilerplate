@@ -5,6 +5,7 @@ import {
   date,
   integer,
   pgTable,
+  text,
   jsonb,
   timestamp,
   uuid,
@@ -51,6 +52,11 @@ export const retailSettings = pgTable('retail_settings', {
     .default(100n),
   loyaltyMinRedeem: integer('loyalty_min_redeem').notNull().default(1),
   loyaltyExpiryDays: integer('loyalty_expiry_days'),
+  supplierReminders: boolean('supplier_reminders').notNull().default(false),
+  supplierReminderRecipients: text('supplier_reminder_recipients')
+    .notNull()
+    .default(''),
+  supplierReminderDays: integer('supplier_reminder_days').notNull().default(3),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),
@@ -227,4 +233,9 @@ export const retailReturnPayment = pgTable('retail_return_payments', {
   returnId: uuid('return_id').notNull(),
   modeId: uuid('mode_id').notNull(),
   amountMinor: big('amount_minor').notNull(),
+});
+
+export const retailSupplierReminder = pgTable('retail_supplier_reminders', {
+  billId: uuid('bill_id').primaryKey(),
+  createdAt: stamp('created_at'),
 });

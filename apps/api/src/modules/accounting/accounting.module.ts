@@ -159,6 +159,7 @@ import { BankAccountsService } from './bank-accounts.service';
     PartiesService,
     PartyCreditService,
     PartyExtrasService,
+    BillsService,
     CostCentresService,
     HsnCodesService,
     UqcService,

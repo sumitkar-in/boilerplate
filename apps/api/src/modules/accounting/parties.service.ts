@@ -57,6 +57,19 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
 
   /** Parties that can be sold to. */
   customers(tenant: TenantContext, query: ListQueryDto) {
+    return this.ofKind(tenant, query, 'customer');
+  }
+
+  /** Parties that can be bought from. */
+  suppliers(tenant: TenantContext, query: ListQueryDto) {
+    return this.ofKind(tenant, query, 'vendor');
+  }
+
+  private ofKind(
+    tenant: TenantContext,
+    query: ListQueryDto,
+    kind: 'customer' | 'vendor',
+  ) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(
         db,
@@ -73,7 +86,7 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
           searchFields: ['name', 'code', 'email', 'phone'],
           defaultSort: { field: 'name', direction: 'asc' },
         },
-        [inArray(acParty.kind, ['customer', 'both'])],
+        [inArray(acParty.kind, [kind, 'both'])],
       ),
     );
   }

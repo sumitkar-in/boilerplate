@@ -11,6 +11,7 @@ import {
 } from './utils/test-db';
 
 const DATE = new Date().toISOString().slice(0, 10);
+import { SupplierRemindersService } from '../src/modules/retail/supplier-reminders.service';
 import { LowStockService } from '../src/modules/inventory/low-stock.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import type { TenantContext } from '../src/core/tenants/tenant-context';
@@ -1073,5 +1074,50 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     }).expect(200);
     expect(await points()).toBe(0);
     await put('/retail/settings', { loyaltyEnabled: false }).expect(200);
+  });
+
+  it('shows what is owed to a supplier and reminds staff once', async () => {
+    await post('/accounting/parties', {
+      code: 'SUP-BAD',
+      name: 'Typo supplier',
+      kind: 'vendor',
+      taxId: '29ABCDE1234F1Z0',
+    }).expect(400);
+    const standing = (
+      await get(`/retail/suppliers/${vendor}/standing`).expect(200)
+    ).body;
+    expect(BigInt(standing.outstandingMinor)).toBeGreaterThan(0n);
+    const bills = (await get(`/retail/suppliers/${vendor}/bills`).expect(200))
+      .body;
+    expect(bills.total).toBeGreaterThan(0);
+    await get(`/retail/suppliers/${vendor}/payments`).expect(200);
+    await get('/retail/suppliers/dues').expect(200);
+    const listed = (await get('/retail/suppliers?search=Mill').expect(200))
+      .body;
+    expect(listed.total).toBe(1);
+
+    await put('/retail/suppliers/reminders', {
+      enabled: true,
+      recipients: ['accounts@e2e.test'],
+      daysBefore: 90,
+    }).expect(200);
+    const sent: string[] = [];
+    const mail = jest
+      .spyOn(app.get(NotificationsService), 'sendEmail')
+      .mockImplementation((_t, to, _s, body) => {
+        sent.push(`${to} ${body}`);
+        return Promise.resolve() as never;
+      });
+    const reminders = app.get(SupplierRemindersService);
+    const ctx = {
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+    } as TenantContext;
+    // Far enough ahead that every dated bill is due.
+    expect(await reminders.run(ctx, '2030-01-01')).toBeGreaterThan(0);
+    expect(sent[0]).toContain('Mill');
+    expect(await reminders.run(ctx, '2030-01-01')).toBe(0);
+    mail.mockRestore();
   });
 });
