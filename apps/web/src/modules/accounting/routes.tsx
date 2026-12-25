@@ -4,6 +4,7 @@ import { AccountingLayout } from "./components/AccountingNav";
 import { ChartPage } from "./pages/ChartPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { VoucherEntryPage } from "./pages/VoucherEntryPage";
+import { VoucherDraftsPage } from "./pages/VoucherDraftsPage";
 import { AgeingPage } from "./pages/AgeingPage";
 import { BillsPage } from "./pages/BillsPage";
 import { PartiesPage } from "./pages/PartiesPage";
@@ -37,6 +38,7 @@ const routes: RouteObject[] = [
       { path: "chart", element: <ChartPage /> },
       { path: "documents", element: <DocumentsPage /> },
       { path: "vouchers", element: <VoucherEntryPage /> },
+      { path: "drafts", element: <VoucherDraftsPage /> },
       { path: "parties", element: <PartiesPage /> },
       { path: "bills", element: <BillsPage /> },
       { path: "settlements", element: <SettlementsPage /> },

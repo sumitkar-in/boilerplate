@@ -5,11 +5,11 @@ import { CsvActionButtons, useToast } from "@boilerplate/ui-common";
 import {
   downloadPartiesCsv,
   startPartiesExport,
-  startPartiesImport,
   waitForPartyJob,
   type PartyCsvQuery,
   type PartyCsvSummary,
 } from "../../api/partiesCsv";
+import { startImport } from "../../api/exports";
 
 type Props = {
   query: PartyCsvQuery;
@@ -59,7 +59,7 @@ export function PartyToolbarActions({
 
   const importCsv = (file: File) =>
     run(async () => {
-      const { jobId } = await startPartiesImport(await file.text());
+      const { jobId } = await startImport("parties", file);
       const summary = (await waitForPartyJob(jobId)).result as PartyCsvSummary;
       const first = summary.errors[0];
       showToast(
@@ -93,6 +93,7 @@ export function PartyToolbarActions({
         ))}
       </select>
       <CsvActionButtons
+      accept=".csv,text/csv,.xlsx"
         canImport={canImport}
         busy={busy}
         importLabel={t("accounting.parties.csv.import")}

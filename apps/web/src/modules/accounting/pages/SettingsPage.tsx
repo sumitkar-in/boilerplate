@@ -8,6 +8,7 @@ import { getSettings, getSettingsMaps } from "../api/settings";
 import { flattenGroups } from "../components/chart/groupOptions";
 import { BranchAccessCard } from "../components/settings/BranchAccessCard";
 import { AgeingEdgesCard } from "../components/settings/AgeingEdgesCard";
+import { DraftApprovalCard } from "../components/settings/DraftApprovalCard";
 import { PartyControlCard } from "../components/settings/PartyControlCard";
 import { SystemLedgersCard } from "../components/settings/SystemLedgersCard";
 import { useCanConfigure } from "../hooks";
@@ -73,6 +74,7 @@ export function SettingsPage() {
           {canConfigure && data.branches.length > 0 && (
             <BranchAccessCard branches={data.branches} />
           )}
+          <DraftApprovalCard canConfigure={canConfigure} />
           <AgeingEdgesCard
             key={JSON.stringify(data.settings.ageingEdges)}
             settings={data.settings}

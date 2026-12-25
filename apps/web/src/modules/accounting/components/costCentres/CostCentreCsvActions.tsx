@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 import { CsvActionButtons, useToast } from "@boilerplate/ui-common";
 import {
   startCostCentresExport,
-  startCostCentresImport,
 } from "../../api/costCentres";
 import {
   downloadPartiesCsv as downloadCsv,
   waitForPartyJob as waitForJob,
   type PartyCsvSummary as CsvSummary,
 } from "../../api/partiesCsv";
+import { startImport } from "../../api/exports";
 
 type Props = { canImport: boolean; onImported: () => void };
 
@@ -47,7 +47,7 @@ export function CostCentreCsvActions({ canImport, onImported }: Props) {
 
   const importCsv = (file: File) =>
     run(async () => {
-      const { jobId } = await startCostCentresImport(await file.text());
+      const { jobId } = await startImport("cost-centres", file);
       const summary = (await waitForJob(jobId)).result as CsvSummary;
       const first = summary.errors[0];
       showToast(
@@ -66,6 +66,7 @@ export function CostCentreCsvActions({ canImport, onImported }: Props) {
 
   return (
     <CsvActionButtons
+      accept=".csv,text/csv,.xlsx"
       canImport={canImport}
       busy={busy}
       importLabel={t("accounting.parties.csv.import")}

@@ -7,6 +7,8 @@ export interface CsvActionButtonsProps {
   busy?: boolean;
   importLabel?: string;
   exportLabel?: string;
+  /** File types the import picker offers. */
+  accept?: string;
   onImportFile: (file: File) => void;
   onExport: () => void;
 }
@@ -16,6 +18,7 @@ export const CsvActionButtons: React.FC<CsvActionButtonsProps> = ({
   busy = false,
   importLabel = 'Import CSV',
   exportLabel = 'Export CSV',
+  accept = '.csv,text/csv',
   onImportFile,
   onExport,
 }) => {
@@ -28,7 +31,7 @@ export const CsvActionButtons: React.FC<CsvActionButtonsProps> = ({
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept={accept}
             hidden
             onChange={(e) => {
               const file = e.target.files?.[0];

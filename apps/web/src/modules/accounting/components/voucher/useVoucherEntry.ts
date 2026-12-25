@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import type { DraftInput } from "../../api/drafts";
 import {
   postVoucher,
   type EntryKind,
@@ -7,6 +8,7 @@ import {
 import {
   buildLines,
   problemWith,
+  stateFrom,
   totalOf,
   type EntryRow,
   type EntryState,
@@ -37,11 +39,15 @@ export function useVoucherEntry(
   kind: EntryKind,
   voucherTypeId: string,
   currency: string,
+  initial?: DraftInput,
 ) {
-  const [date, setDate] = useState(today);
-  const [narration, setNarration] = useState("");
-  const [branchId, setBranchId] = useState("");
-  const [state, setState] = useState<EntryState>(fresh);
+  const [date, setDate] = useState(() => initial?.voucherDate ?? today());
+  const [narration, setNarration] = useState(initial?.narration ?? "");
+  const [branchId, setBranchId] = useState(initial?.branchId ?? "");
+  const [state, setState] = useState<EntryState>(
+    () =>
+      (initial && stateFrom(kind, initial.lines, () => nextKey++)) || fresh(),
+  );
   const [saving, setSaving] = useState(false);
   const attempt = useRef<{ body: string; key: string } | null>(null);
   const patch = (p: Partial<EntryState>) => setState((s) => ({ ...s, ...p }));
@@ -74,7 +80,14 @@ export function useVoucherEntry(
     setState(fresh());
   }
 
+  /** What a draft stores: the same voucher without a key, which posting derives from the draft. */
+  const draft = (): DraftInput => {
+    const { idempotencyKey: _key, ...rest } = body("");
+    return rest;
+  };
+
   return {
+    draft,
     date,
     setDate,
     narration,

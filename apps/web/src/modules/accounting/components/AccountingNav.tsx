@@ -6,7 +6,14 @@ import { ModuleMenuBar, PageShell } from "@boilerplate/ui-common";
 const GROUPS = [
   {
     id: "accounting",
-    tabs: ["chart", "ledger", "vouchers", "day-book", "trial-balance"],
+    tabs: [
+      "chart",
+      "ledger",
+      "vouchers",
+      "drafts",
+      "day-book",
+      "trial-balance",
+    ],
   },
   { id: "salesPurchases", tabs: ["documents", "einvoices"] },
   {
