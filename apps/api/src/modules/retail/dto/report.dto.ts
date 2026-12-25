@@ -2,8 +2,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsDateString,
+  IsDefined,
   IsIn,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -95,6 +97,8 @@ export class SaveReportDto {
   name!: string;
 
   @ApiProperty({ type: ReportDefinitionDto })
+  @IsDefined()
+  @IsObject()
   @ValidateNested()
   @Type(() => ReportDefinitionDto)
   definition!: ReportDefinitionDto;

@@ -15,6 +15,34 @@ import {
 } from './entities/retail';
 import { scaledOrNil } from './domain/returns';
 
+// Only what a report reads: the invoice snapshot of a bill is large and would repeat on every line.
+const billColumns = {
+  id: retailBill.id,
+  billDate: retailBill.billDate,
+  returnedOn: retailBill.returnedOn,
+  partyId: retailBill.partyId,
+  branchId: retailBill.branchId,
+  voucherId: retailBill.voucherId,
+  stockDocumentId: retailBill.stockDocumentId,
+};
+const billLineColumns = {
+  lineNo: retailBillLine.lineNo,
+  itemId: retailBillLine.itemId,
+  quantity: retailBillLine.quantity,
+  amountMinor: retailBillLine.amountMinor,
+};
+const returnColumns = {
+  returnDate: retailReturn.returnDate,
+  partyId: retailReturn.partyId,
+  stockDocumentId: retailReturn.stockDocumentId,
+};
+const returnLineColumns = {
+  itemId: retailReturnLine.itemId,
+  quantity: retailReturnLine.quantity,
+  netMinor: retailReturnLine.netMinor,
+  taxMinor: retailReturnLine.taxMinor,
+};
+
 /** A line of a sale or purchase with everything a report may group by. */
 export type Line = {
   date: string;
@@ -44,7 +72,7 @@ export class ReportFactsService {
   ): Promise<Line[]> {
     const mine = inBranches(retailBill.branchId, scope);
     const sold = await db
-      .select({ bill: retailBill, line: retailBillLine })
+      .select({ bill: billColumns, line: billLineColumns })
       .from(retailBillLine)
       .innerJoin(retailBill, eq(retailBill.id, retailBillLine.billId))
       .where(
@@ -56,7 +84,7 @@ export class ReportFactsService {
       )
       .orderBy(retailBillLine.billId, retailBillLine.lineNo);
     const whole = await db
-      .select({ bill: retailBill, line: retailBillLine })
+      .select({ bill: billColumns, line: billLineColumns })
       .from(retailBillLine)
       .innerJoin(retailBill, eq(retailBill.id, retailBillLine.billId))
       .where(
@@ -115,7 +143,11 @@ export class ReportFactsService {
     ];
 
     const returns = await db
-      .select({ doc: retailReturn, line: retailReturnLine, bill: retailBill })
+      .select({
+        doc: returnColumns,
+        line: returnLineColumns,
+        bill: { partyId: retailBill.partyId, branchId: retailBill.branchId },
+      })
       .from(retailReturnLine)
       .innerJoin(retailReturn, eq(retailReturn.id, retailReturnLine.returnId))
       .innerJoin(retailBill, eq(retailBill.id, retailReturn.sourceId))
@@ -161,7 +193,21 @@ export class ReportFactsService {
   ): Promise<Line[]> {
     const mine = inBranches(retailPurchase.branchId, scope);
     const bought = await db
-      .select({ doc: retailPurchase, line: retailPurchaseLine })
+      .select({
+        doc: {
+          id: retailPurchase.id,
+          purchaseDate: retailPurchase.purchaseDate,
+          partyId: retailPurchase.partyId,
+          branchId: retailPurchase.branchId,
+          voucherId: retailPurchase.voucherId,
+        },
+        line: {
+          lineNo: retailPurchaseLine.lineNo,
+          itemId: retailPurchaseLine.itemId,
+          quantity: retailPurchaseLine.quantity,
+          amountMinor: retailPurchaseLine.amountMinor,
+        },
+      })
       .from(retailPurchaseLine)
       .innerJoin(
         retailPurchase,
@@ -189,15 +235,14 @@ export class ReportFactsService {
         itemId: r.line.itemId,
         quantity: scaledOrNil(r.line.quantity),
         net: taxed?.net ?? r.line.amountMinor,
-        // Under reverse charge the header carries no tax: none is owed to the supplier.
-        tax: r.doc.taxMinor === 0n ? 0n : (taxed?.tax ?? 0n),
+        tax: taxed?.tax ?? 0n,
         cost: 0n,
       };
     });
     const returns = await db
       .select({
-        doc: retailReturn,
-        line: retailReturnLine,
+        doc: returnColumns,
+        line: returnLineColumns,
         branchId: retailPurchase.branchId,
       })
       .from(retailReturnLine)

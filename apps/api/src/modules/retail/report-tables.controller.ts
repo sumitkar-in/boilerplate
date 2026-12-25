@@ -44,13 +44,13 @@ export class ReportTablesController {
   }
 
   @Post('saved')
-  @Permissions('retail:reports:read')
+  @Permissions('retail:reports:create')
   save(@CurrentTenant() t: TenantContext, @Body() dto: SaveReportDto) {
     return this.saved.save(t, dto);
   }
 
   @Delete('saved/:id')
-  @Permissions('retail:reports:read')
+  @Permissions('retail:reports:create')
   remove(
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,

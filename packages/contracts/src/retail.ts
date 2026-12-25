@@ -25,6 +25,7 @@ export const RETAIL_ROLE_PERMISSIONS = {
     retailPermission("bills", "create"),
     retailPermission("purchases", "create"),
     retailPermission("grns", "create"),
+    retailPermission("reports", "create"),
   ],
   viewer: RETAIL_RESOURCES.map((r) => retailPermission(r, "read")),
 } as const;

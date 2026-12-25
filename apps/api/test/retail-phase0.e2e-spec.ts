@@ -1774,8 +1774,15 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect((await report('kind=sales&match=no-such-name')).rows).toEqual([]);
 
     const mine = await report('kind=sales', member);
-    expect(Object.keys(mine.rows[0] ?? {})).not.toContain('cost');
-    expect(Object.keys(mine.rows[0] ?? {})).not.toContain('margin');
+    expect(mine.rows.length).toBeGreaterThan(0);
+    for (const keys of [
+      Object.keys(mine.rows[0]),
+      mine.columns.map((c) => c.key),
+    ]) {
+      expect(keys).not.toContain('cost');
+      expect(keys).not.toContain('margin');
+    }
+    await post('/retail/reports/saved', { name: 'No definition' }).expect(400);
 
     await report('kind=purchases&groupBy=supplier');
     expect((await report('kind=payments')).rows.length).toBeGreaterThan(0);
@@ -1805,22 +1812,98 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       undefined,
     ).expect(200);
 
-    // Payment modes agree with the day report, which counts no advances.
+    // Payment modes agree with the day report, which counts the advances taken that day too.
     const modes = (await get(`/retail/reports/day?date=${DATE}`).expect(200))
       .body.byMode as Array<{ name: string; amountMinor: string }>;
-    const advances = (await get('/retail/advances?limit=500').expect(200)).body
-      .rows as Array<{ advanceDate: string }>;
-    if (!advances.some((a) => a.advanceDate === DATE))
-      for (const row of (await report('kind=payments')).rows)
-        expect([row.mode, row.net]).toEqual([
-          row.mode,
-          modes.find((m) => m.name === row.mode)?.amountMinor,
-        ]);
+    for (const row of (await report('kind=payments')).rows)
+      expect([row.mode, row.net]).toEqual([
+        row.mode,
+        modes.find((m) => m.name === row.mode)?.amountMinor,
+      ]);
     for (const format of ['csv', 'xlsx', 'pdf']) {
       const file = await get(
         `/retail/reports/table/export?from=${DATE}&to=${DATE}&kind=sales&groupBy=product&format=${format}`,
       ).expect(200);
       expect(file.headers['content-disposition']).toContain(`.${format}`);
     }
+  });
+
+  it('reports cost, margin, purchases and zero-rated sales through their returns', async () => {
+    type Report = { rows: Array<Record<string, string>> };
+    const rows = async (query: string) =>
+      (
+        (
+          await get(
+            `/retail/reports/table?from=${DATE}&to=${DATE}&${query}`,
+          ).expect(200)
+        ).body as Report
+      ).rows;
+    const uomId = (await get('/inventory/uoms?limit=1').expect(200)).body
+      .rows[0].id as string;
+    const fresh = (
+      await post('/inventory/items', {
+        name: 'Margin probe',
+        kind: 'goods',
+        isStocked: true,
+        baseUomId: uomId,
+      }).expect(201)
+    ).body.id as string;
+    const bought = await purchase([
+      { itemId: fresh, quantity: '2', unitCostMinor: '700', taxCodeId: null },
+    ]).expect(201);
+    await receive(bought.body.id);
+    const probe = async (kind: string) =>
+      (await rows(`kind=${kind}&groupBy=product&match=margin probe`))[0];
+    expect(await probe('purchases')).toMatchObject({
+      net: '1400',
+      total: '1400',
+    });
+    await post(`/retail/purchase-returns/source/${bought.body.id}`, {
+      ...returning(1),
+      warehouseId: warehouse,
+    }).expect(201);
+    expect(await probe('purchases')).toMatchObject({ total: '700' });
+
+    const sold = await bill([line(fresh, '1000', { taxCodeId: null })]);
+    expect(sold.status).toBe(201);
+    expect(await probe('sales')).toMatchObject({
+      net: '1000',
+      cost: '700',
+      margin: '300',
+    });
+    await post(`/retail/sales-returns/source/${sold.body.id}`, {
+      ...returning(1),
+      refunds: [{ modeId: cash, amountMinor: '1000' }],
+    }).expect(201);
+    expect(await probe('sales')).toMatchObject({
+      net: '0',
+      cost: '0',
+      margin: '0',
+    });
+
+    const zero = (
+      (await get('/accounting/tax-codes?limit=50').expect(200)).body
+        .rows as Array<{ id: string; rateClass: string }>
+    ).find((c) => c.rateClass === 'zero');
+    if (!zero) throw new Error('the preset has no zero-rated code');
+    const zeroBase = async () =>
+      (await rows('kind=tax'))
+        .filter(
+          (r) =>
+            r.rate === '0%' &&
+            r.direction === 'Collected on sales' &&
+            // Each component carries the whole taxable value, so one of them is enough.
+            r.component === 'PART-A',
+        )
+        .reduce((sum, r) => sum + BigInt(r.net), 0n);
+    const before = await zeroBase();
+    const free = await bill([line(sample, '500', { taxCodeId: zero.id })]);
+    expect(free.status).toBe(201);
+    expect((await zeroBase()) - before).toBe(500n);
+    await post(`/retail/sales-returns/source/${free.body.id}`, {
+      ...returning(1),
+      refunds: [{ modeId: cash, amountMinor: '500' }],
+    }).expect(201);
+    expect((await zeroBase()) - before).toBe(0n);
   });
 });

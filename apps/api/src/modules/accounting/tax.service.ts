@@ -1,3 +1,4 @@
+import { acVoucherType } from './entities/voucher-type';
 import { inChunks } from '../../core/common/query/chunks';
 import type { BranchScope } from '../../core/org';
 import { scopeCondition } from './branch-scope';
@@ -69,7 +70,7 @@ import {
   type PlanItem,
   type TaxTreatment,
 } from './domain/tax-plan';
-import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
+import { acSettings, acVoucher } from './entities/voucher';
 import {
   TAX_PRESETS,
   TAX_PRESET_KEY,
@@ -910,8 +911,8 @@ export class TaxService implements OnModuleInit {
   }
 
   /**
-   * Tax by component and rate over posted vouchers. The side the tax ledger was posted on gives the sign,
-   * so returns and reversals take tax back; a reversal carries the tax lines of the voucher it reverses.
+   * Tax by component and rate over posted vouchers. Credit and debit notes take tax back, and so does a
+   * reversal, which carries the tax lines of the voucher it reverses. Zero-rated lines follow the same sign.
    */
   async collected(
     db: NodePgDatabase,
@@ -919,11 +920,11 @@ export class TaxService implements OnModuleInit {
     to: string,
     scope: BranchScope,
   ) {
-    const credited = sql`EXISTS (SELECT 1 FROM ${acVoucherLine} WHERE ${acVoucherLine.voucherId} = ${acVoucher.id} AND ${acVoucherLine.ledgerId} = ${acTaxLine.ledgerId} AND ${acVoucherLine.creditMinor} > 0)`;
+    const takesBack = sql`(${acVoucherType.kind} IN ('credit_note', 'debit_note')) <> (${acVoucher.reversalOfId} IS NOT NULL)`;
     const signed = (
       column: typeof acTaxLine.baseMinor | typeof acTaxLine.amountMinor,
     ) =>
-      sql<string>`coalesce(sum(CASE WHEN ${credited} = (${acTaxLine.direction} = 'output') THEN ${column} ELSE -${column} END), 0)::text`;
+      sql<string>`coalesce(sum(CASE WHEN ${takesBack} THEN -${column} ELSE ${column} END), 0)::text`;
     return db
       .select({
         direction: acTaxLine.direction,
@@ -933,6 +934,7 @@ export class TaxService implements OnModuleInit {
         amount: signed(acTaxLine.amountMinor),
       })
       .from(acVoucher)
+      .innerJoin(acVoucherType, eq(acVoucherType.id, acVoucher.voucherTypeId))
       .innerJoin(
         acTaxLine,
         sql`${acTaxLine.voucherId} = coalesce(${acVoucher.reversalOfId}, ${acVoucher.id})`,
