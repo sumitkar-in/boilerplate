@@ -9,6 +9,8 @@ import {
   prComponent,
   prPayslip,
   prStructureLine,
+  prAssignment,
+  prAssignmentValue,
 } from './entities/payroll';
 import type { PayrollSettingsService } from './payroll-settings.service';
 import { currency } from '../../core/money';
@@ -25,6 +27,9 @@ import {
 import { PayrollRuleError } from './domain/formula';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
+import { serviceYears } from './domain/exit';
+import type { PayLine, Rules } from './domain/engine';
+import type { RoundingMode } from '../../core/money';
 import { exitGratuity } from './gratuity-exit';
 
 /** How each adjustment kind shows on a payslip. */
@@ -235,9 +240,15 @@ export class SlipService {
     }> = [];
     let shortfall = false;
     if (kind !== 'supplementary') {
-      let room = slip.netMinor > 0n ? slip.netMinor : 0n;
+      // A settlement can only take from what this run still pays, not from what the month already paid.
+      const paid =
+        kind === 'settlement' ? (b?.gross ?? 0n) - (b?.deductions ?? 0n) : 0n;
+      let room = slip.netMinor > paid ? slip.netMinor - paid : 0n;
       for (const d of dues.get(r.employeeId) ?? []) {
-        if (room <= 0n) break;
+        if (room <= 0n) {
+          shortfall ||= kind === 'settlement';
+          continue;
+        }
         if (d.currency !== assignment.currency) continue;
         const take = d.dueMinor < room ? d.dueMinor : room;
         recoveries.push({
@@ -323,42 +334,34 @@ export class SlipService {
         taxable: slip.taxableMinor - (b?.taxable ?? 0n),
         tds: tdsNow - (b?.tds ?? 0n),
       };
-      if (lines.every((l) => l.amountMinor === 0n)) {
-        return { skip: 'NO_CHANGE' as const };
-      }
     }
     if (ctx.exit) {
-      const accrual = comp.find((c) => c.statutory === 'gratuity');
-      if (accrual) {
-        const extra = await exitGratuity(db, {
-          employeeId: r.employeeId,
-          ...ctx.exit,
-          wageMinor: comp
-            .filter((c) => c.kind === 'earning' && c.tags.includes(WAGE_TAG))
-            .reduce(
-              (t, c) =>
-                t +
-                (values.find((v) => v.componentId === c.id)?.amountMinor ?? 0n),
-              0n,
-            ),
-          currency: currency(assignment.currency),
-          mode: s.roundingMode,
-          rules,
-          accrual,
-          lines,
-        });
-        const total = (of: 'earning' | 'employer') =>
-          extra
-            .filter((l) => l.kind === of)
-            .reduce((t, l) => t + l.amountMinor, 0n);
-        lines = [...lines, ...extra];
-        sums = {
-          ...sums,
-          gross: sums.gross + total('earning'),
-          employer: sums.employer + total('employer'),
-        };
-      }
+      const extra = await this.gratuity(db, {
+        employeeId: r.employeeId,
+        exit: ctx.exit,
+        daysInMonth: r.daysInMonth,
+        month: ctx.month,
+        assignment,
+        components: comp,
+        values,
+        rules,
+        mode: s.roundingMode,
+        warnings: slip.warnings,
+        lines,
+      });
+      const total = (of: 'earning' | 'employer') =>
+        extra
+          .filter((l) => l.kind === of)
+          .reduce((t, l) => t + l.amountMinor, 0n);
+      lines = [...lines, ...extra];
+      sums = {
+        ...sums,
+        gross: sums.gross + total('earning'),
+        employer: sums.employer + total('employer'),
+      };
     }
+    if (kind !== 'regular' && lines.every((l) => l.amountMinor === 0n))
+      return { skip: 'NO_CHANGE' as const };
     return {
       assignment,
       slip,
@@ -378,5 +381,81 @@ export class SlipService {
       owed,
       snapshot,
     };
+  }
+
+  /** The gratuity lines of a settlement, worked on the full month's wage as payroll itself would work it out. */
+  private async gratuity(
+    db: NodePgDatabase,
+    input: {
+      employeeId: string;
+      exit: { joinedOn: string; leftOn: string };
+      month: string;
+      daysInMonth: number;
+      assignment: typeof prAssignment.$inferSelect;
+      components: (typeof prComponent.$inferSelect)[];
+      values: (typeof prAssignmentValue.$inferSelect)[];
+      rules: Rules;
+      mode: RoundingMode;
+      warnings: { code: string; message: string }[];
+      lines: PayLine[];
+    },
+  ): Promise<PayLine[]> {
+    const { rules, exit, assignment, components } = input;
+    const accrual = components.find((c) => c.statutory === 'gratuity');
+    const served = serviceYears(exit.joinedOn, exit.leftOn, 0).completed;
+    const eligible = !!rules.gratuity && served >= rules.gratuity.minYears;
+    if (!accrual) {
+      if (eligible)
+        input.warnings.push({
+          code: 'GRATUITY_NOT_SET_UP',
+          message:
+            'They have the service for gratuity but their structure has no gratuity component',
+        });
+      return [];
+    }
+    if (eligible && assignment.payBasis !== 'monthly')
+      throw new ConflictException(
+        'Gratuity for daily or hourly pay is not worked out yet: enter it as an arrear',
+      );
+    const byId = new Map(components.map((c) => [c.id, c]));
+    const full = calculatePayslip({
+      currency: currency(assignment.currency),
+      mode: input.mode,
+      // Only what the wage itself is made of; statutory components are worked on it, not part of it.
+      components: components.filter((c) => c.calc !== 'statutory').map(toDef),
+      fixedAmounts: new Map(
+        input.values
+          .filter((v) => byId.has(v.componentId))
+          .map((v) => [byId.get(v.componentId)!.code, v.amountMinor]),
+      ),
+      month: input.month,
+      daysInMonth: input.daysInMonth,
+      activeDays: input.daysInMonth,
+      unpaidDays: 0,
+      rules,
+      tds: {
+        regime: 'new',
+        ytdTaxableMinor: 0n,
+        ytdWithheldMinor: 0n,
+        monthsRemaining: 1,
+      },
+    });
+    const wage = new Set(
+      components
+        .filter((c) => c.kind === 'earning' && c.tags.includes(WAGE_TAG))
+        .map((c) => c.code),
+    );
+    return exitGratuity(db, {
+      employeeId: input.employeeId,
+      ...exit,
+      wageMinor: full.lines
+        .filter((l) => wage.has(l.code))
+        .reduce((t, l) => t + l.amountMinor, 0n),
+      currency: currency(assignment.currency),
+      mode: input.mode,
+      rules,
+      accrual,
+      lines: input.lines,
+    });
   }
 }

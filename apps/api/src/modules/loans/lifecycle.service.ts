@@ -18,7 +18,7 @@ import {
   LoanRuleError,
   accrueOverSegments,
   buildSchedule,
-  penaltyFor,
+  assessPenalty,
   reamortise,
   type AmortisationMethod,
   type DayCount,
@@ -286,35 +286,12 @@ export class LifecycleService {
         const cur = currency(account.currency);
         // Penalty is charged per instalment on what is still overdue, from the day it was last charged through, and
         // kept on the instalment: a later payment on the same day finds it already assessed and charges nothing new.
-        const penaltyRows = due.map((l) => {
-          const overdue =
-            l.principalMinor -
-            l.paidPrincipalMinor +
-            (l.interestMinor - l.paidInterestMinor);
-          const since =
-            l.penaltyThrough && l.penaltyThrough > l.dueDate
-              ? l.penaltyThrough
-              : l.dueDate;
-          const fresh =
-            overdue > 0n
-              ? penaltyFor(
-                  overdue,
-                  cur,
-                  penaltyBp,
-                  since,
-                  dto.date,
-                  product.dayCount as DayCount,
-                  roundingMode,
-                )
-              : 0n;
-          const assessed = l.penaltyAssessedMinor + fresh;
-          return {
-            l,
-            fresh,
-            assessed,
-            owed: assessed - l.penaltyPaidMinor,
-            through: dto.date > since && overdue > 0n ? dto.date : since,
-          };
+        const penaltyRows = assessPenalty(due, {
+          currency: cur,
+          penaltyBp,
+          on: dto.date,
+          basis: product.dayCount as DayCount,
+          mode: roundingMode,
         });
         const penaltyDue = penaltyRows.reduce((sum, r) => sum + r.owed, 0n);
         let left = amount;

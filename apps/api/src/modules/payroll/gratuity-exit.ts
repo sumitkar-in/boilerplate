@@ -41,7 +41,7 @@ export async function exitGratuity(
   if (!rules.gratuity || !rules.gratuityExit)
     throw new ConflictException('Install the payroll rules first: gratuity');
   const paid = await db
-    .select({ line: prRunLine })
+    .select({ line: prRunLine, run: prRun })
     .from(prRunLine)
     .innerJoin(prPayslip, eq(prPayslip.id, prRunLine.payslipId))
     .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
@@ -67,7 +67,17 @@ export async function exitGratuity(
     input.leftOn,
     rules.gratuityExit.roundUpAfterMonths,
   );
-  const due =
+  // A settlement approved for this employment before the leaving date moved already paid some.
+  const already = paid.reduce(
+    (t, { line, run }) =>
+      line.componentCode === GRATUITY_LINE &&
+      run.kind === 'settlement' &&
+      (run.leavingDate ?? '') >= input.joinedOn
+        ? t + line.amountMinor
+        : t,
+    0n,
+  );
+  const entitled =
     service.completed < rules.gratuity.minYears
       ? 0n
       : gratuityDue(
@@ -77,6 +87,7 @@ export async function exitGratuity(
           input.currency,
           input.mode,
         );
+  const due = entitled > already ? entitled - already : 0n;
   const line = {
     source: 'one_off' as const,
     taxable: false,

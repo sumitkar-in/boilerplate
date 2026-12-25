@@ -33,6 +33,7 @@ export type PayStructure = {
   componentIds: string[];
 };
 export type PayRun = {
+  employeeName?: string | null;
   id: string;
   month: string;
   kind: string;
@@ -275,3 +276,5 @@ export type Breakdown = {
 };
 export const listBranches = () =>
   apiFetch<ListResult<{ id: string; name: string }>>("/org/branches?limit=200");
+export const discardRun = (runId: string) =>
+  post(`/payroll/runs/${runId}/discard`, {});

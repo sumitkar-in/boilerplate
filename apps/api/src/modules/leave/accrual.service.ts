@@ -37,7 +37,8 @@ type Entry = Pick<
 
 const CLOSE = 'close';
 const CARRY_EXPIRY = 'carry-expiry';
-const EXIT = 'exit:';
+// Short: a period key holds 16 characters, and this one carries a date and a number.
+const EXIT = 'x:';
 
 const inForce = (policies: Policy[], on: string) =>
   policies.find((p) => p.effectiveFrom <= on);
@@ -339,7 +340,8 @@ export class LeaveAccrualService {
     const year = leaveYearOf(leftOn, startMonth);
     for (const [leaveTypeId, policies] of byType) {
       // A type that can be encashed at all is paid out in full on leaving.
-      if (!inForce(policies, leftOn)?.encashMaxUnits) continue;
+      const policy = inForce(policies, leftOn);
+      if (!policy?.encashMaxUnits) continue;
       const account = {
         employeeId,
         leaveTypeId,
@@ -347,12 +349,22 @@ export class LeaveAccrualService {
         stints,
         startMonth,
       };
+      const months = monthsOfYear(year, startMonth);
+      const earned = prorate(
+        policy.annualUnits,
+        stints,
+        { key: String(year), first: months[0].first, last: months[11].last },
+        policy.roundingUnits,
+      );
       await this.tenantDb.withTenantDb(tenant, (db) =>
         db.transaction(async (tx) => {
           await lockEmployeeLeave(tx, employeeId);
-          const [{ balance }] = await tx
+          // What the year end carried out or let lapse was still theirs on the day they left.
+          const [{ balance, granted, made }] = await tx
             .select({
-              balance: sql<number>`coalesce(sum(${leaveEntry.units}), 0)::int`,
+              balance: sql<number>`coalesce(sum(${leaveEntry.units}) filter (where not (${leaveEntry.periodKey} is not distinct from ${CLOSE} and ${leaveEntry.units} < 0)), 0)::int`,
+              granted: sql<number>`coalesce(sum(${leaveEntry.units}) filter (where ${leaveEntry.kind} = 'accrual'), 0)::int`,
+              made: sql<number>`count(*) filter (where ${leaveEntry.kind} = 'encashment' and ${leaveEntry.periodKey} like ${`${EXIT}%`})::int`,
             })
             .from(leaveEntry)
             .where(this.entries(account, year));
@@ -367,12 +379,17 @@ export class LeaveAccrualService {
                 eq(leaveRequest.status, 'pending'),
               ),
             );
-          if (balance - waiting > 0)
+          // A grant for the whole year, made before the leaving date was known, was not all earned.
+          const unearned =
+            policy.accrual === 'yearly' ? Math.max(granted - earned, 0) : 0;
+          const units = balance - waiting - unearned;
+          if (units > 0)
             await this.post(tx, account, [
               {
                 kind: 'encashment',
-                units: -(balance - waiting),
-                periodKey: `${EXIT}${leftOn}`,
+                units: -units,
+                // Numbered, so preparing again after giving the days back records them again.
+                periodKey: `${EXIT}${leftOn}:${made + 1}`,
                 leaveYear: year,
               },
             ]);
@@ -460,7 +477,7 @@ export class LeaveAccrualService {
         employeeId: r.employeeId,
         units: -r.units,
         exitDate: r.periodKey?.startsWith(EXIT)
-          ? r.periodKey.slice(EXIT.length)
+          ? r.periodKey.slice(EXIT.length).split(':')[0]
           : null,
       }));
   }

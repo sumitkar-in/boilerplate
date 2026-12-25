@@ -19,6 +19,9 @@ import { EmployeesService } from '../employees';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { LoanRuleError, validateTerms } from './domain/loans';
 import type { CreateAccountDto, RateRevisionDto } from './dto/loans.dto';
+import { LoansSettingsService } from './loans-settings.service';
+import { assessPenalty } from './domain/loans';
+import type { DayCount } from './domain/loans';
 import { lnAccount } from './entities/account';
 import { lnEvent } from './entities/event';
 import { lnProduct } from './entities/product';
@@ -51,6 +54,7 @@ export class AccountsService {
     private readonly tenantDb: TenantDbService,
     private readonly branches: BranchesService,
     private readonly employees: EmployeesService,
+    private readonly settings: LoansSettingsService,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto) {
@@ -247,11 +251,15 @@ export class AccountsService {
           ),
         ),
     );
+    const penalties = await this.penaltiesOn(tenant, employeeId, onOrBefore);
     return open.map((a) => ({
       accountId: String(a.id),
       accountNo: String(a.accountNo),
       currency: String(a.currency),
-      dueMinor: due.find((d) => d.accountId === a.id)?.dueMinor ?? BigInt(0),
+      // A repayment settles penalty first, so it has to be part of what is due.
+      dueMinor:
+        (due.find((d) => d.accountId === a.id)?.dueMinor ?? BigInt(0)) +
+        (penalties.get(String(a.id)) ?? BigInt(0)),
       notDueMinor: later
         .filter((l) => l.accountId === a.id)
         .reduce(
@@ -259,6 +267,48 @@ export class AccountsService {
           BigInt(0),
         ),
     }));
+  }
+
+  private async penaltiesOn(
+    tenant: TenantContext,
+    employeeId: string,
+    on: string,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const { roundingMode, defaultPenaltyBp } = await this.settings.read(db);
+      const rows = await db
+        .select({
+          line: lnScheduleLine,
+          account: lnAccount,
+          dayCount: lnProduct.dayCount,
+        })
+        .from(lnScheduleLine)
+        .innerJoin(lnAccount, eq(lnAccount.id, lnScheduleLine.accountId))
+        .innerJoin(lnProduct, eq(lnProduct.id, lnAccount.productId))
+        .where(
+          and(
+            eq(lnAccount.employeeId, employeeId),
+            eq(lnAccount.status, 'active'),
+            isNull(lnScheduleLine.supersededAt),
+            lte(lnScheduleLine.dueDate, on),
+          ),
+        );
+      const totals = new Map<string, bigint>();
+      for (const { line, account, dayCount } of rows) {
+        const [assessed] = assessPenalty([line], {
+          currency: currency(account.currency),
+          penaltyBp: account.penaltyBp ?? defaultPenaltyBp,
+          on,
+          basis: dayCount as DayCount,
+          mode: roundingMode,
+        });
+        totals.set(
+          account.id,
+          (totals.get(account.id) ?? BigInt(0)) + assessed.owed,
+        );
+      }
+      return totals;
+    });
   }
 
   async schedule(tenant: TenantContext, id: string) {

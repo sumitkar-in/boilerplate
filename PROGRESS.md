@@ -84,6 +84,8 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 
 Done: settlement run (one per stint, double-pay guards, all open adjustments, loan payoff capped at net with shortfall kept on the loan); gratuity (not taken for loans; no waiver for death or disablement; anything ex gratia is entered as an arrear); exit leave encashment (all of each type that can be encashed, paid only by the settlement, taken back if the leaving date moves; taxed in full, the exemption is not applied).
 
+Settlement rules chosen: it takes the person out of other drafts; a moved leaving date never repays gratuity; unpaid exit leave is taken back and recorded again on every prepare; a yearly leave grant counts only as far as earned; every earlier payroll month must be paid first.
+
 Left: the per-person attendance lock (with Attendance on, a settlement still needs the month locked for everyone), the settlement deadline, and notice-period calculation.
 
 - Run kind `settlement`: one person, one per employment stint; an ordinary payslip, so holds and bank files work. No approved regular run needed; nets what was already paid for the month.

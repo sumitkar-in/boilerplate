@@ -150,6 +150,16 @@ export class PayrollController {
     return this.runs.settle(t, dto.employeeId);
   }
 
+  @Post('runs/:id/discard')
+  @HttpCode(200)
+  @Permissions('payroll:runs:run')
+  discard(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.runs.discard(t, id);
+  }
+
   /** A draft correction for the oldest approved month a back-dated change reaches. */
   @Post('recalculate')
   @Permissions('payroll:runs:run')

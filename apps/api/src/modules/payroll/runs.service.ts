@@ -206,7 +206,15 @@ export class RunsService {
     const page = await this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(db, prRun, query, listConfig),
     );
-    return { ...page, rows: page.rows.map((r) => out(r)) };
+    const ids = page.rows.filter((r) => r.employeeId).map((r) => r.employeeId!);
+    const names = await this.employees.namesOf(tenant, ids);
+    return {
+      ...page,
+      rows: page.rows.map((r) => ({
+        ...out(r),
+        employeeName: r.employeeId ? (names.get(r.employeeId) ?? '') : null,
+      })),
+    };
   }
 
   /**
@@ -349,6 +357,7 @@ export class RunsService {
       dto,
     );
     const recorded = await this.encashable(tenant, lastDay, exit);
+    const employment = await this.roster.employment(tenant);
     const departments = new Map(
       [
         ...(await this.employees.placementsOf(
@@ -361,6 +370,13 @@ export class RunsService {
       tenant,
       roster.map((r) => r.employeeId),
     );
+    const earlierMonths = exit
+      ? await this.roster.payrollMonthsBefore(
+          tenant,
+          exit.employeeId,
+          dto.month,
+        )
+      : [];
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {
@@ -377,7 +393,8 @@ export class RunsService {
           throw new ConflictException(
             `Approve the ${dto.month} run before correcting it`,
           );
-        if (exit) await this.assertSettleable(db, dto.month, exit);
+        if (exit)
+          await this.assertSettleable(db, dto.month, exit, earlierMonths);
         if (kind === 'regular' && regular && regular.status !== 'draft')
           throw new ConflictException(
             `The ${dto.month} run is already ${regular.status}`,
@@ -419,6 +436,8 @@ export class RunsService {
             .set({ appliedRunId: null })
             .where(eq(prAdjustment.appliedRunId, existing.id));
         }
+        if (exit)
+          await this.releaseFromDrafts(db, exit.employeeId, existing?.id);
         const comps = await db
           .select()
           .from(prComponent)
@@ -448,12 +467,13 @@ export class RunsService {
         const pending = exit
           ? await this.adjustments.pendingFor(db, exit.employeeId)
           : await this.adjustments.pending(db, dto.month);
-        // Someone settled for this month is paid by their settlement, not again by the month's run.
+        // Someone settled for this month is paid by their settlement, not again by the month's run. A draft left
+        // over from an exit that was cancelled or moved does not count.
         const settled = new Set(
           kind === 'regular'
             ? (
                 await db
-                  .select({ employeeId: prRun.employeeId })
+                  .select()
                   .from(prRun)
                   .where(
                     and(
@@ -461,7 +481,14 @@ export class RunsService {
                       eq(prRun.kind, 'settlement'),
                     ),
                   )
-              ).map((x) => x.employeeId)
+              )
+                .filter(
+                  (x) =>
+                    x.status !== 'draft' ||
+                    employment.get(x.employeeId!)?.at(-1)?.leftOn ===
+                      x.leavingDate,
+                )
+                .map((x) => x.employeeId)
             : [],
         );
         const baseline = new Map<string, Baseline>();
@@ -753,13 +780,17 @@ export class RunsService {
   ) {
     if (!tenant.enabledFeatures.has('leave')) return [];
     if (exit) {
+      const own = async () =>
+        (await this.accrual.encashments(tenant, '9999-01-01')).filter(
+          (e) => e.employeeId === exit.employeeId,
+        );
+      // Anything unpaid from an earlier attempt goes back first, so the balance is counted afresh.
+      await this.undoUnpaid(
+        tenant,
+        (await own()).filter((e) => e.exitDate),
+      );
       await this.accrual.encashOnExit(tenant, exit.employeeId, exit.leftOn);
-      // Whatever date it was recorded on, all of theirs that is unpaid belongs in the settlement.
-      const all = await this.accrual.encashments(tenant, '9999-01-01');
-      const own = all.filter((e) => e.employeeId === exit.employeeId);
-      const moved = own.filter((e) => e.exitDate && e.exitDate !== exit.leftOn);
-      await this.undoUnpaid(tenant, moved);
-      return own.filter((e) => !moved.includes(e));
+      return own();
     }
     const all = await this.accrual.encashments(tenant, lastDay);
     const exits = all.filter((e) => e.exitDate);
@@ -800,10 +831,122 @@ export class RunsService {
     );
   }
 
+  /** Takes one person out of other draft runs, giving up what those drafts had claimed for them. */
+  private async releaseFromDrafts(
+    db: NodePgDatabase,
+    employeeId: string,
+    keep?: string,
+  ) {
+    const rows = await db
+      .select({ run: prRun, slip: prPayslip })
+      .from(prPayslip)
+      .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+      .where(
+        and(eq(prPayslip.employeeId, employeeId), eq(prRun.status, 'draft')),
+      )
+      .for('update');
+    for (const { run, slip } of rows) {
+      if (run.id === keep) continue;
+      await db.delete(prRunLine).where(eq(prRunLine.payslipId, slip.id));
+      await db
+        .delete(prLoanRecovery)
+        .where(eq(prLoanRecovery.payslipId, slip.id));
+      await db.delete(prPayslip).where(eq(prPayslip.id, slip.id));
+      await db
+        .delete(prEncashmentPayment)
+        .where(
+          and(
+            eq(prEncashmentPayment.runId, run.id),
+            eq(prEncashmentPayment.employeeId, employeeId),
+          ),
+        );
+      await db
+        .update(prAdjustment)
+        .set({ appliedRunId: null })
+        .where(
+          and(
+            eq(prAdjustment.appliedRunId, run.id),
+            eq(prAdjustment.employeeId, employeeId),
+          ),
+        );
+      // Recorded on the draft, so it cannot be approved without them if the settlement is dropped.
+      const snapshot = run.ruleSnapshot as {
+        skipped?: { employeeId: string; reason: string }[];
+      };
+      await db
+        .update(prRun)
+        .set({
+          ruleSnapshot: {
+            ...snapshot,
+            skipped: [
+              ...(snapshot.skipped ?? []),
+              { employeeId, reason: 'SETTLED' },
+            ],
+          },
+          totalGrossMinor: run.totalGrossMinor - slip.grossMinor,
+          totalNetMinor: run.totalNetMinor - slip.netMinor,
+          totalEmployerMinor: run.totalEmployerMinor - slip.employerMinor,
+        })
+        .where(eq(prRun.id, run.id));
+    }
+  }
+
+  /** A draft that left someone to their settlement cannot be approved once that settlement is gone. */
+  private async assertSettlementsStand(
+    tx: NodePgDatabase,
+    run: typeof prRun.$inferSelect,
+  ) {
+    const left = (
+      (
+        run.ruleSnapshot as {
+          skipped?: { employeeId: string; reason: string }[];
+        }
+      ).skipped ?? []
+    ).filter((x) => x.reason === 'SETTLED');
+    if (!left.length) return;
+    const settlements = await tx
+      .select({ employeeId: prRun.employeeId })
+      .from(prRun)
+      .where(and(eq(prRun.month, run.month), eq(prRun.kind, 'settlement')));
+    const have = new Set(settlements.map((x) => x.employeeId));
+    if (left.some((x) => !have.has(x.employeeId)))
+      throw new ConflictException(
+        'A settlement this run left someone to was dropped: prepare it again',
+      );
+  }
+
+  /** Drops a draft settlement, for an exit that was cancelled or prepared by mistake. */
+  async discard(tenant: TenantContext, id: string) {
+    const run = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [found] = await tx
+          .select()
+          .from(prRun)
+          .where(eq(prRun.id, id))
+          .for('update');
+        assertFound(found, 'Run');
+        if (found.kind !== 'settlement' || found.status !== 'draft')
+          throw new ConflictException('Only a draft settlement can be dropped');
+        await this.releaseFromDrafts(tx, found.employeeId!);
+        await tx.delete(prRun).where(eq(prRun.id, id));
+        return found;
+      }),
+    );
+    if (tenant.enabledFeatures.has('leave')) {
+      const all = await this.accrual.encashments(tenant, '9999-01-01');
+      await this.undoUnpaid(
+        tenant,
+        all.filter((e) => e.employeeId === run.employeeId && e.exitDate),
+      );
+    }
+    return { discarded: true };
+  }
+
   private async assertSettleable(
     db: NodePgDatabase,
     month: string,
     exit: { employeeId: string; leftOn: string },
+    unpaidMonths: string[],
   ) {
     const [done] = await db
       .select({ id: prRun.id })
@@ -830,6 +973,22 @@ export class RunsService {
       );
     if (waiting)
       throw new ConflictException(`Approve the ${waiting.month} run first`);
+    if (!unpaidMonths.length) return;
+    const paid = await db
+      .select({ month: prRun.month })
+      .from(prPayslip)
+      .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+      .where(
+        and(
+          eq(prPayslip.employeeId, exit.employeeId),
+          inArray(prRun.status, ['approved', 'locked']),
+          inArray(prRun.month, unpaidMonths),
+        ),
+      );
+    const have = new Set(paid.map((x) => x.month));
+    const missed = unpaidMonths.find((m) => !have.has(m));
+    if (missed)
+      throw new ConflictException(`They have not been paid for ${missed} yet`);
   }
 
   /** Two runs of one month must not both pay someone: the second to be approved is worked out again. */
@@ -867,6 +1026,21 @@ export class RunsService {
     );
     if (run?.kind !== 'settlement' || run.status !== 'draft') return;
     const stint = await this.roster.lastStint(tenant, run.employeeId!);
+    if (tenant.enabledFeatures.has('leave')) {
+      const live = new Set(
+        (await this.accrual.encashments(tenant, '9999-01-01')).map((e) => e.id),
+      );
+      const claimed = await this.tenantDb.withTenantDb(tenant, (db) =>
+        db
+          .select()
+          .from(prEncashmentPayment)
+          .where(eq(prEncashmentPayment.runId, id)),
+      );
+      if (claimed.some((c) => !live.has(c.leaveEntryId)))
+        throw new ConflictException(
+          'The leave in this settlement changed: prepare it again',
+        );
+    }
     if (stint?.leftOn !== run.leavingDate)
       throw new ConflictException(
         'The leaving date changed: prepare the settlement again',
@@ -926,6 +1100,7 @@ export class RunsService {
           .where(eq(prPayslip.runId, id));
         if (!slips.length)
           throw new ConflictException('The run has no payslips');
+        await this.assertSettlementsStand(tx, run);
         await this.assertNotPaidSince(
           tx,
           run,

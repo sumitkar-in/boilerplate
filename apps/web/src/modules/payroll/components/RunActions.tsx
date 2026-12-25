@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button, useToast } from "@boilerplate/ui-common";
 import {
   applyRecoveries,
+  discardRun,
   approveRun,
   lockRun,
   paymentFile,
@@ -73,6 +74,16 @@ export function RunActions({
           }
         >
           {t("payroll.runs.approve")}
+        </Button>
+      )}
+      {run.status === "draft" && run.kind === "settlement" && (
+        <Button
+          disabled={busy}
+          onClick={() =>
+            void go(() => discardRun(run.id), "payroll.runs.discarded")
+          }
+        >
+          {t("payroll.runs.discard")}
         </Button>
       )}
       {run.status === "approved" && (

@@ -87,18 +87,18 @@ Build these first. Pages below depend on them.
 | F-5 | XLSX import and export | Shared writer and reader in the worker. New dependency: run `pnpm audit`. |
 | F-6 | List standards | Server search, filter, sort, page and column manager via `AdvancedDataTable`. Saved views and bulk actions are gaps: put them in `ui-common` once. |
 
-`F-1` command (then hand-edit for jsonb before the migration is applied to any tenant):
+`F-1` command (before the migration is applied to any tenant, hand-edit: `voucherDate` to `date`, `totalMinor` to `bigint`, `currency` to `char(3)`, `payload` to `jsonb`):
 
 ```bash
-pnpm generate:model --module=accounting --model=voucher-draft --fields=kind:string,status:string,voucherId:uuid?,approvalRequestId:uuid? --migration=0036_voucher_drafts.sql
+pnpm generate:model --module=accounting --prefix=ac --model=voucher-draft --fields=kind:string,status:string,voucherDate:date,totalMinor:number,currency:string,branchId:uuid?,payload:text,createdBy:uuid,voucherId:uuid?,approvalRequestId:uuid?,failureReason:text? --migration=0036_voucher_drafts.sql
 ```
 
 Other new tables (assign `00NN` when the PR starts):
 
 ```bash
-pnpm generate:model --module=accounting --model=attachment --fields=subjectType:string,subjectId:uuid,storageKey:string,fileName:string,sizeBytes:number --migration=00NN_attachments.sql
-pnpm generate:model --module=accounting --model=recurring-template --fields=kind:string,frequency:string,startDate:date,endDate:date,nextRunDate:date,autoPost:boolean,status:string --migration=00NN_recurring.sql
-pnpm generate:model --module=accounting --model=recurring-run --fields=templateId:uuid,dueDate:date,status:string,voucherId:uuid?,error:text --migration=00NN_recurring_runs.sql
+pnpm generate:entity --module=accounting --name=attachment   # entity only: the generated CRUD would accept a client-supplied storage key
+pnpm generate:model --module=accounting --prefix=ac --model=recurring-template --fields=kind:string,frequency:string,startDate:date,endDate:date,nextRunDate:date,autoPost:boolean,status:string --migration=00NN_recurring.sql
+pnpm generate:model --module=accounting --prefix=ac --model=recurring-run --fields=templateId:uuid,dueDate:date,status:string,voucherId:uuid?,error:text --migration=00NN_recurring_runs.sql
 ```
 
 A template's payload is jsonb, added by hand before the migration is applied, as for drafts.
@@ -210,7 +210,7 @@ Each page lists **Built**, **Build** (remaining spec items) and **Done when** (a
 **19. Petty Cash** (new)
 - Route `petty-cash`; endpoints CRUD `petty-cash`, `POST :id/replenish`, `POST :id/count`; resource `petty-cash`; `page-view-table-list`.
 - Build PC-1: `ac_petty_cash` (ledger, custodian user, float limit), allocation and replenishment as contra, expenses through EXP-1 drafts with receipts, approval, settlement, register and count reconciliation.
-- `pnpm generate:model --module=accounting --model=petty-cash --fields=name:string,custodianUserId:uuid,ledgerId:uuid,isActive:boolean --migration=00NN_petty_cash.sql`
+- `pnpm generate:model --module=accounting --prefix=ac --model=petty-cash --fields=name:string,custodianUserId:uuid,ledgerId:uuid,isActive:boolean --migration=00NN_petty_cash.sql`
 - Done when: float minus expenses equals the ledger balance and the counted cash, or the difference is posted.
 
 ### G. Expenses and income
@@ -276,8 +276,8 @@ Each page lists **Built**, **Build** (remaining spec items) and **Done when** (a
 - Route `budgets`; endpoints CRUD `budgets` and lines, `POST :id/submit`, `:id/revise`, `GET reports/budget-variance`; resource `budgets`.
 - Build BUD-1: `ac_budgets` (fiscal year, version, status) and `ac_budget_lines` (ledger, cost centre?, branch?, period, amount); annual, quarterly, monthly; income, expense and capital; approval; revisions as new versions.
 - Build BUD-2: actual vs budget, variance, utilisation, overspend alerts (threshold setting), reports. Alerts warn and do not block.
-- `pnpm generate:model --module=accounting --model=budget --fields=name:string,fiscalYearStart:date,version:number,status:string --migration=00NN_budgets.sql`
-- `pnpm generate:model --module=accounting --model=budget-line --fields=budgetId:uuid,ledgerId:uuid,costCentreId:uuid?,branchId:uuid?,periodStart:date,amountMinor:number,currency:string --migration=00NN_budget_lines.sql` (then change `amountMinor` to `bigint`, `currency` to `char(3)`)
+- `pnpm generate:model --module=accounting --prefix=ac --model=budget --fields=name:string,fiscalYearStart:date,version:number,status:string --migration=00NN_budgets.sql`
+- `pnpm generate:model --module=accounting --prefix=ac --model=budget-line --fields=budgetId:uuid,ledgerId:uuid,costCentreId:uuid?,branchId:uuid?,periodStart:date,amountMinor:number,currency:string --migration=00NN_budget_lines.sql` (then change `amountMinor` to `bigint`, `currency` to `char(3)`)
 - Done when: actual equals the ledger movement for the same filters.
 
 **31. Loans and Advances**

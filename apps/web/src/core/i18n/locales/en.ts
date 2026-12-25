@@ -1243,6 +1243,7 @@ export const en = {
         BONUS_NOT_ELIGIBLE: "Not eligible for bonus",
         NEGATIVE_NET: "Deductions exceed gross pay",
         LOAN_SHORTFALL: "Loan balance not fully recovered",
+        GRATUITY_NOT_SET_UP: "Gratuity is due but not in their structure",
       },
       runs: {
         title: "Payroll runs",
@@ -1269,6 +1270,9 @@ export const en = {
         paymentFile: "Bank payment file",
         batch: "Bank file of {{date}}, {{count}} paid",
         downloadAgain: "Download again",
+        settlement: "Final settlement",
+        discard: "Drop this settlement",
+        discarded: "Settlement dropped",
         register: "Salary register",
         byDepartment: "By department",
         byBranch: "By branch",

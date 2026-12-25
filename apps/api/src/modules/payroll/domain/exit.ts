@@ -4,14 +4,14 @@ export function serviceYears(
   leftOn: string,
   roundUpAfterMonths: number,
 ) {
-  const from = new Date(`${joinedOn}T00:00:00Z`);
   // The last day of work is served in full.
-  const to = new Date(Date.parse(`${leftOn}T00:00:00Z`) + 86_400_000);
-  let months =
-    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
-    (to.getUTCMonth() - from.getUTCMonth());
-  if (to.getUTCDate() < from.getUTCDate()) months -= 1;
-  const completed = Math.floor(months / 12);
-  const counted = completed + (months % 12 > roundUpAfterMonths ? 1 : 0);
+  const end = Date.parse(`${leftOn}T00:00:00Z`) + 86_400_000;
+  const [y, m, d] = joinedOn.split('-').map(Number);
+  const after = (months: number) => Date.UTC(y, m - 1 + months, d);
+  let completed = 0;
+  while (after((completed + 1) * 12) <= end) completed += 1;
+  // "In excess of" the months set: a day past them is enough.
+  const counted =
+    completed + (end > after(completed * 12 + roundUpAfterMonths) ? 1 : 0);
   return { completed, counted };
 }
