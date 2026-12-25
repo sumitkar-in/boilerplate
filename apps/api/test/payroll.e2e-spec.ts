@@ -1,6 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { sql } from 'drizzle-orm';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
 import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
 import { createTestApp } from './utils/test-app';
 import {
@@ -68,7 +70,14 @@ describe('Payroll (e2e)', () => {
   beforeAll(async () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({
-      features: ['payroll', 'people', 'employees', 'accounting', 'loans'],
+      features: [
+        'payroll',
+        'people',
+        'employees',
+        'accounting',
+        'loans',
+        'leave',
+      ],
     });
     token = (
       await api()
@@ -472,5 +481,39 @@ describe('Payroll (e2e)', () => {
     );
     expect(res.map((r) => r.status).sort()).toEqual([201, 409]);
     expect(before - (await balance(netPay))).toBe(BigInt(june.totalNetMinor));
+  });
+
+  it('takes approved unpaid leave off the pay, half days included', async () => {
+    const type = (
+      await post('/leave/types', {
+        name: 'Loss of pay',
+        isPaid: false,
+        allowNegative: true,
+      }).expect(201)
+    ).body.id;
+    // 30 and 31 August, then 1 September 2026: only the August working day counts in August.
+    await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute(
+          sql`insert into hr_leave_requests (employee_id, leave_type_id, from_date, to_date, units, leave_year, status)
+            values (${full}, ${type}, '2026-08-31', '2026-09-01', 2000, 2026, 'approved')`,
+        ),
+      );
+    const august = (
+      await post('/payroll/runs', { month: '2026-08' }).expect(201)
+    ).body;
+    const slip = (run: { payslips: Array<Record<string, unknown>> }) =>
+      run.payslips.find((p) => p.employeeId === full)!;
+    expect(slip(august).unpaidDays).toBe(1);
+    expect(slip(august).payableDays).toBe(30);
+    // Days entered on the run replace what Leave says.
+    const overridden = (
+      await post('/payroll/runs', {
+        month: '2026-08',
+        unpaid: [{ employeeId: full, days: 0.5 }],
+      }).expect(201)
+    ).body;
+    expect(slip(overridden).payableDays).toBe(30.5);
   });
 });

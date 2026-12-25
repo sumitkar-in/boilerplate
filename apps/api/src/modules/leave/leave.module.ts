@@ -16,6 +16,8 @@ import { CompOffService } from './comp-off.service';
 import { LeaveOverviewController } from './overview.controller';
 import { LeaveOverviewService } from './overview.service';
 
+import { UnpaidLeaveService } from './unpaid.service';
+
 @Module({
   imports: [EmployeesModule, PeopleModule, TenantsModule],
   controllers: [
@@ -34,8 +36,9 @@ import { LeaveOverviewService } from './overview.service';
     LeaveAccrualService,
     LeaveOverviewService,
     CompOffService,
+    UnpaidLeaveService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
-  exports: [LeaveAccrualService],
+  exports: [LeaveAccrualService, UnpaidLeaveService],
 })
 export class LeaveModule {}

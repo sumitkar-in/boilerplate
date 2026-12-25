@@ -4,6 +4,7 @@ import {
   char,
   date,
   integer,
+  numeric,
   jsonb,
   pgTable,
   text,
@@ -139,9 +140,17 @@ export const prPayslip = pgTable('pr_payslips', {
   employeeCode: varchar('employee_code', { length: 32 }).notNull().default(''),
   employeeName: varchar('employee_name', { length: 255 }).notNull().default(''),
   currency: char('currency', { length: 3 }).notNull(),
-  unpaidDays: integer('unpaid_days').notNull().default(0),
+  unpaidDays: numeric('unpaid_days', { precision: 6, scale: 3, mode: 'number' })
+    .notNull()
+    .default(0),
   activeDays: integer('active_days').notNull().default(0),
-  payableDays: integer('payable_days').notNull().default(0),
+  payableDays: numeric('payable_days', {
+    precision: 6,
+    scale: 3,
+    mode: 'number',
+  })
+    .notNull()
+    .default(0),
   grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull().default(0n),
   deductionsMinor: bigint('deductions_minor', { mode: 'bigint' })
     .notNull()

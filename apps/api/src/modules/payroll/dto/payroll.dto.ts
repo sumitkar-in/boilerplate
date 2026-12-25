@@ -15,6 +15,7 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -120,7 +121,11 @@ export class RuleDto {
 
 export class UnpaidDaysDto {
   @ApiProperty() @IsUUID() employeeId!: string;
-  @ApiProperty() @IsInt() @Min(0) @Max(MAX_DAYS) days!: number;
+  @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  @Max(MAX_DAYS)
+  days!: number;
 }
 
 export class PrepareRunDto {

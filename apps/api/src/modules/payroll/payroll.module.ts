@@ -4,6 +4,7 @@ import { AccountingModule } from '../accounting';
 import { EmployeesModule } from '../employees';
 import { LoansCoreModule } from '../loans';
 import { PeopleModule } from '../people';
+import { LeaveModule } from '../leave';
 import { PAYROLL_CSV_QUEUE } from './jobs/payroll-csv.types';
 import { PayrollCsvService } from './payroll-csv.service';
 import { AdjustmentsService } from './adjustments.service';
@@ -20,6 +21,7 @@ import { StructuresService } from './structures.service';
     EmployeesModule,
     LoansCoreModule,
     PeopleModule,
+    LeaveModule,
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
   ],
   controllers: [PayrollController],
