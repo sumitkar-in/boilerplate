@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Button, StatCard, useAsyncData } from "@boilerplate/ui-common";
 import { applyLeave, listTypes, myBalances } from "../api/leave";
+import { CompOffButton } from "../components/CompOffButton";
 import { FormModal } from "../components/FormModal";
 import { RequestTable } from "../components/RequestTable";
 
@@ -38,10 +39,17 @@ export function MyLeavePage() {
         types={types.data ?? []}
         onChanged={() => void balances.reload()}
         toolbar={
-          <Button variant="primary" size="sm" onClick={() => setApplying(true)}>
-            <Plus size={14} aria-hidden="true" />
-            {t("leave.apply")}
-          </Button>
+          <>
+            <CompOffButton onDone={() => void balances.reload()} />
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setApplying(true)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              {t("leave.apply")}
+            </Button>
+          </>
         }
       />
       {applying && (
@@ -74,9 +82,12 @@ export function MyLeavePage() {
               placeholder: "YYYY-MM-DD",
             },
             { key: "halfDay", label: t("leave.halfDay"), type: "checkbox" },
+            { key: "hours", label: t("leave.hours"), type: "number" },
             { key: "reason", label: t("leave.reason"), type: "textarea" },
           ]}
-          onSubmit={applyLeave}
+          onSubmit={({ hours, ...rest }) =>
+            applyLeave({ ...rest, hours: hours || undefined })
+          }
           onClose={() => setApplying(false)}
           onDone={() => {
             setVersion((v) => v + 1);

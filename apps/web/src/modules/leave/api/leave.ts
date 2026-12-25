@@ -64,12 +64,57 @@ export const allEmployees = () =>
   apiFetch<{ rows: { id: string; name: string }[] }>(
     "/employees?limit=500&sortBy=name",
   ).then((r) => r.rows);
-export const listPending = (q: ServerTableQuery) =>
+export const listPending = (subject: string, q: ServerTableQuery) =>
   apiFetch<{ rows: PendingApproval[]; total: number }>(
-    `/approvals/inbox${buildQueryString({ ...q, subject: "leave.request" })}`,
+    `/approvals/inbox${buildQueryString({ ...q, subject })}`,
   );
 export const decidePending = (id: string, decision: "approve" | "reject") =>
   apiFetch<unknown>(`/approvals/requests/${id}/${decision}`, {
     method: "POST",
     body: {},
   });
+export const addPolicy = ({
+  leaveTypeId,
+  ...body
+}: Record<string, unknown>) =>
+  apiFetch<unknown>(`/leave/types/${String(leaveTypeId)}/policies`, {
+    method: "POST",
+    body,
+  });
+export const encash = (body: object) =>
+  apiFetch<unknown>("/leave/encashments", { method: "POST", body });
+export const claimCompOff = (body: object) =>
+  apiFetch<unknown>("/leave/me/comp-offs", { method: "POST", body });
+export const seedTypes = () =>
+  apiFetch<{ added: number }>("/leave/types/seed-default", {
+    method: "POST",
+    body: {},
+  });
+
+export type AwayEntry = {
+  id: string;
+  employeeName: string;
+  fromDate: string;
+  toDate: string;
+  status: LeaveRequestStatus;
+};
+export const teamCalendar = (from: string, to: string) =>
+  apiFetch<{ leave: AwayEntry[]; holidays: Holiday[] }>(
+    `/leave/team/calendar?from=${from}&to=${to}`,
+  );
+
+export type BalanceRow = {
+  employeeId: string;
+  employeeName: string;
+  leaveType: string;
+  granted: number;
+  carried: number;
+  taken: number;
+  encashed: number;
+  lapsed: number;
+  balance: number;
+};
+export const balanceReport = (year: number, q: ServerTableQuery) =>
+  apiFetch<{ rows: BalanceRow[]; total: number }>(
+    `/leave/reports/balances${buildQueryString({ ...q, year })}`,
+  );

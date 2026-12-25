@@ -131,7 +131,11 @@ export function calculatePayslip(input: EngineInput): Payslip {
   const monthNumber = Number(input.month.slice(5, 7));
   const worked = Math.min(input.activeDays, input.daysInMonth);
   const payableDays = Math.max(0, worked - input.unpaidDays);
-  const share = new Rational(BigInt(payableDays), BigInt(input.daysInMonth));
+  // Days can be fractions (unpaid half days or hours), so the share is taken in thousandths.
+  const share = new Rational(
+    BigInt(Math.round(payableDays * 1000)),
+    BigInt(input.daysInMonth * 1000),
+  );
   const warnings: Payslip['warnings'] = [];
   const amounts = new Map<string, bigint>();
   const byCode = new Map(input.components.map((c) => [c.code, c]));

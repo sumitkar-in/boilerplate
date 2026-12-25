@@ -7,8 +7,11 @@ import type {
   EventEnvelope,
   EventHandlerContext,
 } from '../../core/events/events.types';
-import { leaveRequest } from './entities/leave';
-import { LEAVE_SUBJECT, postEntry } from './ledger';
+import { leaveYearOf } from './domain/leave-days';
+import { hrCompOff } from './entities/comp-off';
+import { leaveEntry, leaveRequest } from './entities/leave';
+import { LeaveSetupService } from './setup.service';
+import { COMP_OFF_SUBJECT, LEAVE_SUBJECT, postEntry } from './ledger';
 
 type Outcome = {
   requestId: string;
@@ -23,6 +26,7 @@ export class LeaveApprovalOutcome implements OnModuleInit {
   constructor(
     private readonly events: EventRegistry,
     private readonly approvals: ApprovalsService,
+    private readonly setup: LeaveSetupService,
   ) {}
 
   onModuleInit() {
@@ -36,7 +40,10 @@ export class LeaveApprovalOutcome implements OnModuleInit {
 
   private async apply(event: EventEnvelope, { tx }: EventHandlerContext) {
     const { subject, subjectId, outcome } = event.payload as Outcome;
-    if (subject !== LEAVE_SUBJECT || !event.actorId) return;
+    if (!event.actorId) return;
+    if (subject === COMP_OFF_SUBJECT)
+      return this.applyCompOff(tx, subjectId, outcome, event.actorId);
+    if (subject !== LEAVE_SUBJECT) return;
     const { requestId } = event.payload as Outcome;
     const { note } = await this.approvals.summary(tx, requestId);
     // A request withdrawn in the meantime is no longer pending and is left alone.
@@ -54,5 +61,29 @@ export class LeaveApprovalOutcome implements OnModuleInit {
       .returning();
     if (row && outcome === 'approved')
       await postEntry(tx, row, 'taken', -row.units, event.actorId);
+  }
+
+  private async applyCompOff(
+    tx: EventHandlerContext['tx'],
+    id: string,
+    outcome: Outcome['outcome'],
+    decider: string,
+  ) {
+    const [claim] = await tx
+      .update(hrCompOff)
+      .set({ status: outcome })
+      .where(and(eq(hrCompOff.id, id), eq(hrCompOff.status, 'pending')))
+      .returning();
+    if (!claim || outcome !== 'approved') return;
+    const { yearStartMonth } = await this.setup.readSettings(tx);
+    await tx.insert(leaveEntry).values({
+      employeeId: claim.employeeId,
+      leaveTypeId: claim.leaveTypeId,
+      leaveYear: leaveYearOf(claim.workedOn, yearStartMonth),
+      units: claim.units,
+      kind: 'accrual',
+      periodKey: `co:${claim.workedOn}`,
+      createdBy: decider,
+    });
   }
 }

@@ -14,6 +14,7 @@ export type FeatureModule = {
 const featureModules: FeatureModule[] = [
   // new modules are appended below this line — see scripts/generators/generate-frontend-module.js
   { key: 'inventory', load: () => import('../modules/inventory/navigation') },
+  { key: 'leave', load: () => import('../modules/leave/navigation') },
   { key: 'tasks', load: () => import('../modules/tasks/navigation') },
   { key: 'visitors', load: () => import('../modules/visitors/navigation') },
   { key: 'employees', load: () => import('../modules/employees/navigation') },

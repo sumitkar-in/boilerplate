@@ -104,9 +104,13 @@ const asRule = <T>(fn: () => T): T => {
 };
 
 /** A month's payroll: prepared as a draft, approved by someone else (which posts one journal), then locked. */
+import { UnpaidLeaveService } from '../leave';
+import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
+
 @Injectable()
 export class RunsService {
   constructor(
+    private readonly leave: UnpaidLeaveService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: PayrollSettingsService,
     private readonly rules: PayrollRulesService,
@@ -121,6 +125,16 @@ export class RunsService {
     private readonly lifecycle: LifecycleService,
     private readonly flags: FeatureFlagsService,
   ) {}
+
+  /** Approved unpaid leave from Leave when it is on; days entered on the run replace it for that person. */
+  private async unpaidDays(tenant: TenantContext, dto: PrepareRunDto) {
+    const days = new Map<string, number>();
+    if (tenant.enabledFeatures.has('leave'))
+      for (const [id, units] of await this.leave.forMonth(tenant, dto.month))
+        days.set(id, units / LEAVE_UNITS_PER_DAY);
+    for (const u of dto.unpaid ?? []) days.set(u.employeeId, u.days);
+    return days;
+  }
 
   async list(tenant: TenantContext, query: ListQueryDto) {
     const page = await this.tenantDb.withTenantDb(tenant, (db) =>
@@ -250,9 +264,7 @@ export class RunsService {
       tenant,
       roster.map((r) => r.employeeId),
     );
-    const unpaid = new Map(
-      (dto.unpaid ?? []).map((u) => [u.employeeId, u.days]),
-    );
+    const unpaid = await this.unpaidDays(tenant, dto);
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {

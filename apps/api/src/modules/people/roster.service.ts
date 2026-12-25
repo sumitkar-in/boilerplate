@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PiiService } from './pii.service';
 import { and, asc, inArray } from 'drizzle-orm';
+import { groupBy } from '../../core/common/group-by';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { activeDays, statusFor } from './domain/hr';
@@ -28,6 +29,14 @@ export class RosterService {
     private readonly tenantDb: TenantDbService,
     private readonly pii: PiiService,
   ) {}
+
+  /** Every stint of everyone with an HR profile, oldest first, by employee. */
+  async employment(tenant: Pick<TenantContext, 'schemaName'>) {
+    const stints = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(hrStint).orderBy(asc(hrStint.joinedOn)),
+    );
+    return groupBy(stints, (s) => s.employeeId);
+  }
 
   /** `month` is `YYYY-MM`. Employees on the payroll that month with at least one active day. */
   async forMonth(tenant: TenantContext, month: string): Promise<RosterEntry[]> {

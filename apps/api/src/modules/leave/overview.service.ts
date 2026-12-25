@@ -1,0 +1,137 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { permits } from '../../core/approvals';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { EmployeesService } from '../employees';
+import { UserLinksService } from '../people';
+import type { BalanceReportDto, CalendarQueryDto } from './dto/leave.dto';
+import {
+  leaveEntry,
+  leaveHoliday,
+  leaveRequest,
+  leaveType,
+} from './entities/leave';
+
+// The most one calendar request may span: two months.
+const MAX_CALENDAR_DAYS = 62;
+const DAY_MS = 86_400_000;
+
+/** Read-only views across people: who is away, and where balances stand. */
+@Injectable()
+export class LeaveOverviewService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly employees: EmployeesService,
+    private readonly links: UserLinksService,
+  ) {}
+
+  /** Leave asked for or granted in a period: everyone's for administrators, the reporting line's otherwise. */
+  async calendar(tenant: TenantContext, { from, to }: CalendarQueryDto) {
+    const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;
+    if (days < 0 || days > MAX_CALENDAR_DAYS)
+      throw new BadRequestException('Ask for at most two months at a time');
+    const everyone = permits(tenant, 'leave:requests:read');
+    const team = everyone
+      ? undefined
+      : await this.employees.reportIds(
+          tenant,
+          (await this.links.self(tenant)).id,
+        );
+    const { leave, holidays } = await this.tenantDb.withTenantDb(
+      tenant,
+      async (db) => ({
+        leave:
+          team && !team.length
+            ? []
+            : await db
+                .select({
+                  id: leaveRequest.id,
+                  employeeId: leaveRequest.employeeId,
+                  fromDate: leaveRequest.fromDate,
+                  toDate: leaveRequest.toDate,
+                  status: leaveRequest.status,
+                })
+                .from(leaveRequest)
+                .where(
+                  and(
+                    inArray(leaveRequest.status, ['pending', 'approved']),
+                    lte(leaveRequest.fromDate, to),
+                    gte(leaveRequest.toDate, from),
+                    team ? inArray(leaveRequest.employeeId, team) : undefined,
+                  ),
+                )
+                .orderBy(asc(leaveRequest.fromDate)),
+        holidays: await db
+          .select()
+          .from(leaveHoliday)
+          .where(
+            and(
+              gte(leaveHoliday.holidayDate, from),
+              lte(leaveHoliday.holidayDate, to),
+            ),
+          )
+          .orderBy(asc(leaveHoliday.holidayDate)),
+      }),
+    );
+    const names = await this.employees.namesOf(tenant, [
+      ...new Set(leave.map((l) => l.employeeId)),
+    ]);
+    return {
+      leave: leave.map((l) => ({
+        ...l,
+        employeeName: names.get(l.employeeId) ?? '',
+      })),
+      holidays,
+    };
+  }
+
+  /** One row per employee and type for a leave year, with the ledger split by what moved it. */
+  async balanceReport(tenant: TenantContext, q: BalanceReportDto) {
+    const of = (...kinds: string[]) =>
+      sql<number>`coalesce(sum(${leaveEntry.units}) filter (where ${inArray(leaveEntry.kind, kinds as never)}), 0)::int`;
+    const { rows, total } = await this.tenantDb.withTenantDb(
+      tenant,
+      async (db) => {
+        const where = eq(leaveEntry.leaveYear, q.year);
+        const rows = await db
+          .select({
+            employeeId: leaveEntry.employeeId,
+            leaveType: leaveType.name,
+            granted: of('allocation', 'accrual'),
+            carried: of('carry_forward'),
+            taken: of('taken', 'reversal'),
+            encashed: of('encashment'),
+            lapsed: of('expiry'),
+            balance: sql<number>`sum(${leaveEntry.units})::int`,
+          })
+          .from(leaveEntry)
+          .innerJoin(leaveType, eq(leaveType.id, leaveEntry.leaveTypeId))
+          .where(where)
+          .groupBy(leaveEntry.employeeId, leaveType.name)
+          .orderBy(asc(leaveEntry.employeeId), asc(leaveType.name))
+          .limit(q.limit ?? 50)
+          .offset(q.offset ?? 0);
+        const [{ total }] = await db
+          .select({
+            total: sql<number>`count(distinct (${leaveEntry.employeeId}, ${leaveEntry.leaveTypeId}))::int`,
+          })
+          .from(leaveEntry)
+          .where(where);
+        return { rows, total };
+      },
+    );
+    const names = await this.employees.namesOf(tenant, [
+      ...new Set(rows.map((r) => r.employeeId)),
+    ]);
+    return {
+      rows: rows.map((r) => ({
+        ...r,
+        employeeName: names.get(r.employeeId) ?? '',
+      })),
+      total,
+      limit: q.limit ?? 50,
+      offset: q.offset ?? 0,
+    };
+  }
+}
