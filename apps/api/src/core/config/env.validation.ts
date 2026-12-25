@@ -55,6 +55,15 @@ export class EnvSchema {
   @IsString()
   LEAVE_ACCRUAL_CRON = '0 1 * * *';
 
+  /** When the worker rebuilds recent attendance days, and how far back. */
+  @IsOptional()
+  @IsString()
+  ATTENDANCE_DAYS_CRON = '30 1 * * *';
+
+  @IsOptional()
+  @IsString()
+  ATTENDANCE_RECALC_DAYS = '3';
+
   /** When the inventory stock verifier runs (cron, server time). */
   @IsString()
   @IsOptional()

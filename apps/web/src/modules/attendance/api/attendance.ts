@@ -51,3 +51,41 @@ export async function assignmentTargets() {
   );
   return { employee, department, branch };
 }
+
+export type Day = {
+  employeeId: string;
+  employeeName?: string;
+  workDate: string;
+  status: string;
+  firstIn: string | null;
+  lastOut: string | null;
+  workedMinutes: number;
+  lateMinutes: number;
+  earlyMinutes: number;
+  overtimeMinutes: number;
+};
+export type Punch = { id: string; punchedAt: string; source: string };
+
+export const punchNow = () =>
+  apiFetch<Punch>("/attendance/me/punches", { method: "POST", body: {} });
+export const myPunches = () => apiFetch<Punch[]>("/attendance/me/punches");
+export const listDays = (
+  scope: "me" | "team" | "all",
+  from: string,
+  to: string,
+) => {
+  const path = scope === "all" ? "days" : `${scope}/days`;
+  return apiFetch<Day[]>(`/attendance/${path}?from=${from}&to=${to}`);
+};
+export const recalculate = (from: string, to: string) =>
+  apiFetch<{ days: number }>("/attendance/days/recalculate", {
+    method: "POST",
+    body: { from, to },
+  });
+export const startTracking = (trackingFrom: string) =>
+  apiFetch<unknown>("/attendance/settings", {
+    method: "PATCH",
+    body: { trackingFrom },
+  });
+export const addPunch = (body: object) =>
+  apiFetch<unknown>("/attendance/punches", { method: "POST", body });

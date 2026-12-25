@@ -1,13 +1,17 @@
 import { Navigate, type RouteObject } from "react-router-dom";
 import { AttendanceLayout } from "./components/AttendanceLayout";
+import { MyAttendancePage } from "./pages/MyAttendancePage";
 import { ShiftsPage } from "./pages/ShiftsPage";
+import { TeamAttendancePage } from "./pages/TeamAttendancePage";
 
 // Lazy-loaded by core/module-loader.ts, only once the tenant has "attendance" enabled.
 const routes: RouteObject[] = [
   {
     element: <AttendanceLayout />,
     children: [
-      { index: true, element: <Navigate to="shifts" replace /> },
+      { index: true, element: <Navigate to="mine" replace /> },
+      { path: "mine", element: <MyAttendancePage /> },
+      { path: "team", element: <TeamAttendancePage /> },
       { path: "shifts", element: <ShiftsPage /> },
     ],
   },

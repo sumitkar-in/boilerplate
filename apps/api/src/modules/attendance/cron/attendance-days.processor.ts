@@ -1,0 +1,50 @@
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
+import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
+import { TenantClock } from '../../../core/tenants/tenant-clock';
+import { EmployeesService } from '../../employees';
+import { AttendanceDaysService } from '../days.service';
+import { ATTENDANCE_DAYS_QUEUE } from './attendance-days.cron';
+
+/** Worker-only consumer: rebuilds the last few days, so absences and late leave show without anyone asking. */
+@Processor(ATTENDANCE_DAYS_QUEUE)
+export class AttendanceDaysProcessor extends WorkerHost {
+  private readonly logger = new Logger(AttendanceDaysProcessor.name);
+
+  constructor(
+    private readonly sweep: TenantSweepService,
+    private readonly flags: FeatureFlagsService,
+    private readonly clock: TenantClock,
+    private readonly employees: EmployeesService,
+    private readonly days: AttendanceDaysService,
+    private readonly config: ConfigService,
+  ) {
+    super();
+  }
+
+  async process() {
+    const back = Number(this.config.getOrThrow('ATTENDANCE_RECALC_DAYS'));
+    const failed: string[] = [];
+    for (const tenant of await this.sweep.getActiveTenants()) {
+      try {
+        if (!(await this.flags.isEnabled(tenant.id, 'attendance'))) continue;
+        const context = { tenantId: tenant.id, schemaName: tenant.schemaName };
+        const today = await this.clock.today(context);
+        const from = new Date(Date.parse(today) - back * 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        const ids = await this.employees.allIds(context);
+        await this.days.recalculate(context, ids, from, today);
+      } catch (e) {
+        this.logger.error(
+          `Attendance recalculation failed for tenant ${tenant.id}: ${e instanceof Error ? e.message : 'unknown error'}`,
+        );
+        failed.push(tenant.id);
+      }
+    }
+    if (failed.length)
+      throw new Error(`Attendance failed for ${failed.length} tenants`);
+  }
+}

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModuleMenuBar, PageShell } from "@boilerplate/ui-common";
 
-const TABS = ["shifts"] as const;
+const TABS = ["mine", "team", "shifts"] as const;
 
 export function AttendanceLayout() {
   const { t } = useTranslation();

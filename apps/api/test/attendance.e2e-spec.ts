@@ -17,7 +17,7 @@ describe('Attendance (e2e)', () => {
   let employeeId: string;
 
   const send = (
-    method: 'get' | 'post' | 'patch' | 'delete',
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
     path: string,
     body?: object,
   ) =>
@@ -149,5 +149,74 @@ describe('Attendance (e2e)', () => {
         .get(TenantDbService, { strict: false })
         .withTenantDb(tenant, (db) => db.execute(sql`delete from hr_punches`)),
     ).rejects.toThrow();
+  });
+
+  it('lets a member punch for themselves only, and shows a manager their line', async () => {
+    const login = async (email: string, password: string) =>
+      (
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .set('x-tenant-id', tenant.slug)
+          .send({ email, password })
+          .expect(201)
+      ).body.accessToken as string;
+    const person = async (name: string, managerId?: string) => {
+      const email = `${name}-${tenant.slug}@e2e.test`;
+      const password = 'MemberPass123!';
+      await send('post', '/auth/users', {
+        email,
+        password,
+        role: 'member',
+      }).expect(201);
+      const id = (
+        await send('post', '/employees', {
+          name,
+          phone: '+15550009100',
+          email,
+          managerId,
+        }).expect(201)
+      ).body.id as string;
+      const memberToken = await login(email, password);
+      const userId = (
+        await request(app.getHttpServer())
+          .get('/api/v1/auth/me')
+          .set('Authorization', `Bearer ${memberToken}`)
+          .expect(200)
+      ).body.userId as string;
+      await send('post', '/people/profiles', {
+        employeeId: id,
+        joiningDate: '2024-01-01',
+      }).expect(201);
+      await send('put', `/people/profiles/${id}/user-link`, {
+        userId,
+      }).expect(200);
+      return { id, token: memberToken };
+    };
+    const boss = await person('boss');
+    const worker = await person('worker', boss.id);
+    const other = await person('other');
+    const as = (who: { token: string }, method: 'get' | 'post', path: string) =>
+      request(app.getHttpServer())
+        [method](`/api/v1/attendance${path}`)
+        .set('Authorization', `Bearer ${who.token}`);
+    // The time is the server's: a caller cannot send one.
+    await as(worker, 'post', '/me/punches')
+      .send({ punchedAt: '2020-01-01T00:00:00Z' })
+      .expect(400);
+    const punched = await as(worker, 'post', '/me/punches')
+      .send({})
+      .expect(201);
+    const today = punched.body.punchedAt.slice(0, 10) as string;
+    const range = `from=${today}&to=${today}`;
+    const ids = async (who: { token: string }) =>
+      (await as(who, 'get', `/team/days?${range}`).expect(200)).body.map(
+        (d: { employeeId: string }) => d.employeeId,
+      );
+    expect(await ids(boss)).toContain(worker.id);
+    expect(await ids(other)).toEqual([]);
+    await as(worker, 'get', `/days?${range}`).expect(403);
+    await as(worker, 'post', '/punches')
+      .send({ employeeId: other.id, punchedAt: '2024-01-01T09:00:00Z' })
+      .expect(403);
   });
 });
