@@ -259,6 +259,7 @@ export class InventoryCsvProcessor extends WorkerHost {
           }
           await this.stock.post(tenant, 'opening', {
             documentDate: date,
+            currency: col(r, 'currency').toUpperCase() || undefined,
             narration: `CSV opening stock ${sku}`,
             idempotencyKey: `csv-opening:${job.id}:${rowNo}`,
             lines: [
