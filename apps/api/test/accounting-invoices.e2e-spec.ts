@@ -534,4 +534,32 @@ describe('Accounting invoices and expenses (e2e)', () => {
       expect(closing).toBe(outstanding); // no receipts or payments recorded for these ledgers except the settled one
     }
   });
+
+  it('suggests nothing for a description never booked, with AI off', async () => {
+    const ask = (text: string) =>
+      auth(api().get(`/api/v1/accounting/expense-suggestion?text=${text}`));
+    expect((await ask('quarterly+zebra+audit').expect(200)).body).toEqual({
+      ledgerId: null,
+      source: null,
+    });
+    await ask('a').expect(400);
+    // What was booked before is offered again.
+    await auth(api().post('/api/v1/accounting/expenses'))
+      .send(
+        exp({
+          items: [
+            {
+              ledgerId: expense,
+              amountMinor: '900',
+              narration: 'Courier parcel',
+            },
+          ],
+        }),
+      )
+      .expect(201);
+    expect((await ask('courier+charges').expect(200)).body).toEqual({
+      ledgerId: expense,
+      source: 'history',
+    });
+  });
 });

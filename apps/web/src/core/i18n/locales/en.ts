@@ -298,6 +298,8 @@ export const en = {
         billNo: "Vendor invoice number",
         ledger: "Ledger",
         amount: "Amount",
+        suggestAccount: "Suggest account for “{{line}}”",
+        noSuggestion: "No account to suggest for this description",
         itemNarration: "Description",
         noTax: "No tax",
         taxOfItem: "Tax code, item {{n}}",

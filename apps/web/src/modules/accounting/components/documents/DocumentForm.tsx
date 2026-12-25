@@ -16,6 +16,7 @@ import { BranchSelect } from "../branches/BranchSelect";
 import { DocumentTaxFields } from "./DocumentTaxFields";
 import { WithholdingField } from "./WithholdingField";
 import { StockReturnEditor } from "./StockReturnEditor";
+import { SuggestAccount } from "./SuggestAccount";
 import { blankItem, useDocumentForm } from "./useDocumentForm";
 
 type Props = {
@@ -166,6 +167,9 @@ export function DocumentForm({
       }
       extraContent={
         <div className="flex flex-col gap-3">
+          {kind === "expense" && (
+            <SuggestAccount items={f.items} onChange={f.setItems} />
+          )}
           <DocumentTaxFields kind={kind} form={f} currency={currency} />
           {f.needsParty &&
             kind !== "sales_return" &&

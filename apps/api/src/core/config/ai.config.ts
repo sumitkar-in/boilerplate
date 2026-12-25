@@ -27,3 +27,9 @@ export const aiLimits = () => ({
   scanChars: Number(process.env.AI_SCAN_MAX_CHARS) || 6000,
   scanLines: Number(process.env.AI_SCAN_MAX_LINES) || 100,
 });
+
+/** How much is looked at to suggest an expense account. */
+export const expenseSuggestLimits = () => ({
+  history: Number(process.env.EXPENSE_SUGGEST_HISTORY) || 2000,
+  ledgers: Number(process.env.EXPENSE_SUGGEST_LEDGERS) || 100,
+});
