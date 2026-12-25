@@ -78,8 +78,9 @@ import { RulesService } from './rules.service';
   ],
   // Payroll and other modules read HR data through these services, never the entities.
   exports: [
-    ProfilesService,
     DocumentsService,
+    PersonalService,
+    ProfilesService,
     IdentifiersService,
     RosterService,
     UserLinksService,
