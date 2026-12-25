@@ -20,3 +20,4 @@ export * from './retail';
 export * from './sales';
 export * from './tasks';
 export * from './visitors';
+export * from './leave';

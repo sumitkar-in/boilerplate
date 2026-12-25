@@ -2,6 +2,7 @@ import { col } from "../components/col";
 import { HistoryTables } from "../components/HistoryTables";
 import { StintsTable } from "../components/StintsTable";
 import { PersonalSection } from "../components/PersonalSection";
+import { DocumentsSection } from "../components/DocumentsSection";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -123,6 +124,7 @@ export function ProfileDetailPage() {
           </>
         )}
         <PersonalSection employeeId={employeeId} />
+        <DocumentsSection employeeId={employeeId} />
         <StintsTable stints={stints} />
         <HistoryTables history={history} payroll={payroll} />
       </div>

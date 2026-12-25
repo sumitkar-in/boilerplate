@@ -17,6 +17,8 @@ export const hrSettings = pgTable('hr_settings', {
   codePadding: integer('code_padding').notNull().default(4),
   // 0 turns probation off for new profiles.
   probationMonths: integer('probation_months').notNull().default(6),
+  // Largest single employee document; uploads are never accepted above the 10 MB transport limit.
+  documentMaxMb: integer('document_max_mb').notNull().default(5),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

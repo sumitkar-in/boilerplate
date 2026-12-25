@@ -1,0 +1,65 @@
+import {
+  buildQueryString,
+  type ServerTableQuery,
+} from "@boilerplate/ui-common";
+import type { LeaveRequestStatus } from "@boilerplate/contracts";
+import { apiFetch } from "../../../core/api-client";
+
+export type LeaveRequest = {
+  id: string;
+  employeeName: string;
+  leaveTypeId: string;
+  fromDate: string;
+  toDate: string;
+  halfDays: number;
+  status: LeaveRequestStatus;
+  reason: string | null;
+};
+export type LeaveType = { id: string; name: string; isPaid: boolean };
+export type LeaveBalance = {
+  leaveTypeId: string;
+  name: string;
+  pending: number;
+  available: number;
+};
+export type Holiday = {
+  id: string;
+  holidayDate: string;
+  name: string;
+  isOptional: boolean;
+};
+export type RequestScope = "me" | "team" | "all";
+export type Decision = "approve" | "reject" | "cancel";
+
+const REQUEST_PATHS: Record<RequestScope, string> = {
+  me: "/leave/me/requests",
+  team: "/leave/team/requests",
+  all: "/leave/requests",
+};
+
+export const listRequests = (scope: RequestScope, q: ServerTableQuery) =>
+  apiFetch<{ rows: LeaveRequest[]; total: number }>(
+    `${REQUEST_PATHS[scope]}${buildQueryString(q)}`,
+  );
+export const applyLeave = (body: object) =>
+  apiFetch<LeaveRequest>("/leave/me/requests", { method: "POST", body });
+export const decide = (id: string, decision: Decision) =>
+  apiFetch<LeaveRequest>(`/leave/requests/${id}/${decision}`, {
+    method: "POST",
+    body: {},
+  });
+export const myBalances = () => apiFetch<LeaveBalance[]>("/leave/me/balances");
+export const listTypes = () => apiFetch<LeaveType[]>("/leave/types");
+export const listHolidays = () => apiFetch<Holiday[]>("/leave/holidays");
+export const addType = (body: object) =>
+  apiFetch<LeaveType>("/leave/types", { method: "POST", body });
+export const addHoliday = (body: object) =>
+  apiFetch<Holiday>("/leave/holidays", { method: "POST", body });
+export const removeHoliday = (id: string) =>
+  apiFetch<{ ok: true }>(`/leave/holidays/${id}`, { method: "DELETE" });
+export const allocate = (body: object) =>
+  apiFetch<unknown>("/leave/allocations", { method: "POST", body });
+export const allEmployees = () =>
+  apiFetch<{ rows: { id: string; name: string }[] }>(
+    "/employees?limit=500&sortBy=name",
+  ).then((r) => r.rows);

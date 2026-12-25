@@ -207,6 +207,17 @@ export class EmployeesService {
     return row;
   }
 
+  /** Ids of the employees who report directly to this one. */
+  async reportIds(tenant: TenantContext, managerId: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: employee.id })
+        .from(employee)
+        .where(eq(employee.managerId, managerId)),
+    );
+    return rows.map((r) => r.id);
+  }
+
   private async assertDepartmentExists(
     tenant: TenantContext,
     departmentId: string | null | undefined,

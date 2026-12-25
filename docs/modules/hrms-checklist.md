@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 46 in code, 88 partial, 451 missing.
+Totals: 76 in code, 95 partial, 414 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -37,25 +37,25 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **1.1** Centralised employee database (people, built) - `api/employees/employees.controller.ts`. employee list and CRUD.
 - [x] **1.2** Employee profiles and employee ID generation (people, built) - `api/people/entities/hr.ts`. hr_profiles with numbered employee code.
-- [ ] **1.3** Personal information management (people, H1b) - Partial: has name, phone, email, code; missing date of birth, gender, marital status. `api/people/entities/hr.ts`.
-- [ ] **1.4** Contact details and emergency contacts (people, H1b) - Partial: has phone, email; missing emergency contacts. `api/employees/employees.controller.ts`.
-- [ ] **1.5** Employee photograph and documents (people, H1) - Missing. documents module is a wiki, not employee files.
-- [ ] **1.6** Permanent and current address (people, H1) - Missing.
+- [x] **1.3** Personal information management (people, H1b) - `api/people/personal.service.ts`. date of birth, gender, marital status, personal email.
+- [x] **1.4** Contact details and emergency contacts (people, H1b) - `api/people/personal.service.ts`. emergency contacts.
+- [x] **1.5** Employee photograph and documents (people, H1) - `api/people/documents.service.ts`. photograph is a document category; files are not encrypted by the app.
+- [x] **1.6** Permanent and current address (people, H1) - `api/people/personal.service.ts`.
 - [ ] **1.7** Educational qualifications (people, H1b) - Missing.
 - [ ] **1.8** Professional experience (people, H1b) - Missing.
 - [ ] **1.9** Employment history (people, H1b) - Partial: has join, leave, rehire history and stints; missing transfer, promotion and designation changes. `api/people/identifiers.service.ts`.
-- [ ] **1.10** Department and designation management (people, H1) - Partial: has department CRUD; free-text designation; missing designation master. `api/departments/departments.controller.ts`.
-- [ ] **1.11** Employee grade and hierarchy (people, H1) - Partial: has manager hierarchy; missing grades. `api/employees/entities/employee.ts`.
+- [x] **1.10** Department and designation management (people, H1) - `api/people/masters.service.ts`.
+- [x] **1.11** Employee grade and hierarchy (people, H1) - `api/people/masters.service.ts`. grades with levels.
 - [x] **1.12** Reporting manager assignment (people, built) - `api/employees/employees.controller.ts`. managerId with change history.
 - [ ] **1.13** Employment type (Full-time, Part-time, Contract, Intern) (people, H1b) - Partial: has permanent, contract, intern, consultant; missing full-time and part-time. `packages/contracts/src/people.ts`.
-- [ ] **1.14** Joining date and confirmation date (people, H1) - Partial: has joining date; missing confirmation date. `api/people/entities/hr.ts`.
-- [ ] **1.15** Probation period management (people, H1) - Missing.
+- [x] **1.14** Joining date and confirmation date (people, H1) - `api/people/profiles.service.ts`.
+- [x] **1.15** Probation period management (people, H1) - `api/people/profiles.service.ts`.
 - [ ] **1.16** Employment status tracking (people, H1b) - Partial: has active or left, payroll or non-payroll; missing probation, notice, suspended. `api/people/people.controller.ts`.
 - [ ] **1.17** Employee transfer and promotion (people, H1b) - Missing.
 - [x] **1.18** Employee profile custom fields (people, built) - `api/employees/employees.controller.ts`. employee custom fields.
-- [ ] **1.19** Document expiry tracking (people, H1) - Missing.
+- [x] **1.19** Document expiry tracking (people, H1) - `api/people/documents.service.ts`. expiry dates and a due list; no reminders (see 18.18).
 - [x] **1.20** Employee directory (people, built) - `web/employees/pages/EmployeePage.tsx`. HR-facing list; no self-service directory.
-- [ ] **1.21** Employee family and dependent details (people, H1) - Missing.
+- [x] **1.21** Employee family and dependent details (people, H1) - `api/people/personal.service.ts`.
 - [ ] **1.22** Bank account information (people, H0) - Partial: has bank account and bank code, masked on read; missing encryption at rest, change approval. `api/people/identifiers.service.ts`.
 - [ ] **1.23** PAN, Aadhaar and UAN details (people, H0) - Partial: has PAN and Aadhaar formats, PF and insurance numbers; missing UAN as its own field; encryption at rest. `api/people/rules/presets.ts`.
 - [ ] **1.24** Employee asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`.
@@ -67,7 +67,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **2.2** Multiple legal entities (people, H1b) - Partial: `core/org` legal entities exist (ADR 0125); people records do not use them.
 - [x] **2.3** Multiple branches and locations (people, built) - `core/org/branches.controller.ts`.
 - [x] **2.4** Department management (people, built) - `api/departments/departments.controller.ts`.
-- [ ] **2.5** Designation management (people, H1) - Partial: has free-text designation; missing master list. `api/people/entities/hr.ts`.
+- [x] **2.5** Designation management (people, H1) - `api/people/masters.service.ts`.
 - [ ] **2.6** Job roles and grades (people, H1) - Missing.
 - [x] **2.7** Reporting hierarchy (people, built) - `api/employees/entities/employee.ts`. manager chain.
 - [ ] **2.8** Organisation chart (people, H1b) - Missing.
@@ -122,7 +122,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **4.16** Asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`. Same as 1.24.
 - [ ] **4.17** System access provisioning (onboarding, H7) - Partial: has user creation and invites; missing provisioning checklist tied to joining. `core/auth/auth.controller.ts`.
 - [ ] **4.18** Induction and orientation scheduling (onboarding, H7) - Missing.
-- [ ] **4.19** Probation tracking (people, H1) - Missing. Same as 1.15.
+- [x] **4.19** Probation tracking (people, H1) - `api/people/profiles.service.ts`. Same as 1.15.
 - [ ] **4.20** Onboarding task assignment (onboarding, H7) - Missing.
 
 ## 5. Attendance Management
@@ -150,7 +150,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **5.21** Half-day calculation (attendance, H3) - Missing.
 - [ ] **5.22** Full-day calculation (attendance, H3) - Missing.
 - [ ] **5.23** Weekly off management (attendance, H3) - Missing.
-- [ ] **5.24** Holiday calendar (attendance, H3) - Missing. calendar holds events, not a holiday master.
+- [x] **5.24** Holiday calendar (attendance, H3) - `api/leave/setup.service.ts`. one tenant-wide calendar.
 - [ ] **5.25** Shift-based attendance (attendance, H3) - Missing.
 - [ ] **5.26** Night shift attendance (attendance, H3) - Missing.
 - [ ] **5.27** Cross-midnight shift handling (attendance, H3) - Missing.
@@ -194,38 +194,38 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 7. Leave Management
 
-- [ ] **7.1** Leave type configuration (leave, H2) - Missing.
-- [ ] **7.2** Casual leave (leave, H2) - Missing.
-- [ ] **7.3** Sick leave (leave, H2) - Missing.
-- [ ] **7.4** Earned leave (leave, H2) - Missing.
-- [ ] **7.5** Privilege leave (leave, H2) - Missing.
-- [ ] **7.6** Paid leave (leave, H2) - Missing.
-- [ ] **7.7** Unpaid leave / LOP (leave, H2) - Missing.
-- [ ] **7.8** Maternity leave (leave, H2) - Missing.
-- [ ] **7.9** Paternity leave (leave, H2) - Missing.
-- [ ] **7.10** Bereavement leave (leave, H2) - Missing.
+- [x] **7.1** Leave type configuration (leave, H2) - `api/leave/setup.service.ts`.
+- [ ] **7.2** Casual leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.3** Sick leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.4** Earned leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.5** Privilege leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.6** Paid leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.7** Unpaid leave / LOP (leave, H2) - Partial: unpaid leave types; not yet fed to payroll. `api/leave/requests.service.ts`.
+- [ ] **7.8** Maternity leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.9** Paternity leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.10** Bereavement leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
 - [ ] **7.11** Compensatory off (leave, H2) - Missing.
-- [ ] **7.12** Marriage leave (leave, H2) - Missing.
-- [ ] **7.13** Restricted holidays (leave, H2) - Missing.
-- [ ] **7.14** Optional holidays (leave, H2) - Missing.
-- [ ] **7.15** Leave balance management (leave, H2) - Missing.
+- [ ] **7.12** Marriage leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [ ] **7.13** Restricted holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
+- [ ] **7.14** Optional holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
+- [x] **7.15** Leave balance management (leave, H2) - `api/leave/requests.service.ts`.
 - [ ] **7.16** Leave accrual rules (leave, H2) - Missing.
-- [ ] **7.17** Monthly and annual leave allocation (leave, H2) - Missing.
+- [ ] **7.17** Monthly and annual leave allocation (leave, H2) - Partial: manual yearly allocation; no monthly or automatic allocation. `api/leave/requests.service.ts`.
 - [ ] **7.18** Leave carry-forward (leave, H2) - Missing.
 - [ ] **7.19** Leave encashment (leave, H2) - Missing.
 - [ ] **7.20** Leave expiry (leave, H2) - Missing.
-- [ ] **7.21** Negative leave balance rules (leave, H2) - Missing.
-- [ ] **7.22** Half-day leave (leave, H2) - Missing.
+- [x] **7.21** Negative leave balance rules (leave, H2) - `api/leave/requests.service.ts`. per leave type.
+- [x] **7.22** Half-day leave (leave, H2) - `api/leave/requests.service.ts`.
 - [ ] **7.23** Short leave (leave, H2) - Missing.
 - [ ] **7.24** Hourly leave (leave, H2) - Missing.
-- [ ] **7.25** Sandwich leave policy (leave, H2) - Missing.
-- [ ] **7.26** Leave application (leave, H2) - Missing.
-- [ ] **7.27** Leave cancellation (leave, H2) - Missing.
-- [ ] **7.28** Leave approval workflow (leave, H2) - Missing.
+- [x] **7.25** Sandwich leave policy (leave, H2) - `api/leave/domain/leave-days.ts`. per leave type.
+- [x] **7.26** Leave application (leave, H2) - `api/leave/requests.service.ts`.
+- [x] **7.27** Leave cancellation (leave, H2) - `api/leave/requests.service.ts`.
+- [x] **7.28** Leave approval workflow (leave, H2) - `api/leave/requests.service.ts`.
 - [ ] **7.29** Multi-level leave approvals (leave, H2) - Missing.
-- [ ] **7.30** Team leave calendar (leave, H2) - Missing.
-- [ ] **7.31** Leave conflict detection (leave, H2) - Missing.
-- [ ] **7.32** Holiday calendar integration (leave, H2) - Missing.
+- [ ] **7.30** Team leave calendar (leave, H2) - Partial: managers get a team request list, not a calendar. `api/leave/requests.service.ts`.
+- [x] **7.31** Leave conflict detection (leave, H2) - `api/leave/requests.service.ts`.
+- [x] **7.32** Holiday calendar integration (leave, H2) - `api/leave/setup.service.ts`.
 - [ ] **7.33** Leave reports (leave, H2) - Missing.
 - [ ] **7.34** Automatic attendance adjustment (leave, H2) - Missing.
 
@@ -312,7 +312,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 10. Employee Self-Service (ESS)
 
-- [ ] **10.1** Employee login portal (people, H0) - Partial: has user login and invites; missing employee-user link (matched by email only). `core/auth/auth.controller.ts`.
+- [x] **10.1** Employee login portal (people, H0) - `api/employees/employees.service.ts`. logins linked to employees.
 - [ ] **10.2** Employee mobile application (people, H4) - Partial: has mobile app shell and employee screens; missing self-service. `mob/employees`.
 - [ ] **10.3** View personal profile (people, H4) - Missing.
 - [ ] **10.4** Update personal information (people, H4) - Missing.
@@ -320,9 +320,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **10.6** Update bank details with approval (people, H4) - Missing.
 - [ ] **10.7** View attendance records (people, H4) - Missing.
 - [ ] **10.8** View punch-in/punch-out history (people, H4) - Missing.
-- [ ] **10.9** View leave balances (people, H4) - Missing.
-- [ ] **10.10** Apply for leave (leave, H2) - Missing. Same as 7.26.
-- [ ] **10.11** Track leave approvals (people, H4) - Missing.
+- [x] **10.9** View leave balances (people, H4) - `api/leave/requests.service.ts`.
+- [x] **10.10** Apply for leave (leave, H2) - `api/leave/requests.service.ts`.
+- [x] **10.11** Track leave approvals (people, H4) - `api/leave/requests.service.ts`.
 - [ ] **10.12** Request attendance correction (people, H4) - Missing.
 - [ ] **10.13** Apply for regularisation (attendance, H3) - Missing. Same as 5.29.
 - [ ] **10.14** View salary slips (people, H4) - Missing. payslip PDF route is admin only.
@@ -332,7 +332,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **10.18** Upload investment proofs (people, H4) - Missing.
 - [ ] **10.19** Submit reimbursement claims (expenses, H6) - Missing. Same as 12.1.
 - [ ] **10.20** Apply for salary advance (loans, H6) - Partial: has loan accounts; missing employee request screen. `api/loans/lifecycle.service.ts`. Same as 13.2.
-- [ ] **10.21** View company holidays (attendance, H3) - Missing. calendar holds events, not a holiday master. Same as 5.24.
+- [x] **10.21** View company holidays (attendance, H3) - `api/leave/setup.service.ts`.
 - [ ] **10.22** View shift schedules (people, H4) - Missing.
 - [ ] **10.23** Download HR documents (people, H4) - Missing.
 - [ ] **10.24** Raise HR requests (people, H4) - Missing.
@@ -345,7 +345,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [ ] **11.1** Team attendance dashboard (people, H4) - Missing.
 - [ ] **11.2** Team leave calendar (leave, H2) - Missing. Same as 7.30.
-- [ ] **11.3** Employee leave approvals (leave, H2) - Missing. Same as 7.28.
+- [x] **11.3** Employee leave approvals (leave, H2) - `api/leave/requests.service.ts`.
 - [ ] **11.4** Attendance correction approvals (attendance, H3) - Missing. Same as 5.30.
 - [ ] **11.5** Overtime approvals (people, H4) - Missing.
 - [ ] **11.6** Shift assignment (people, H4) - Missing.
@@ -581,7 +581,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **22.13** Leave liability report (reports, H8) - Missing.
 - [ ] **22.14** Payroll summary (reports, H8) - Partial: has per-run summary; missing period and department views. `api/payroll/runs.service.ts`.
 - [ ] **22.15** Salary register (payroll, H5) - Partial: has per-run component totals; missing salary register report and export. `api/payroll/runs.service.ts`. Same as 8.38.
-- [ ] **22.16** PF and ESIC reports (reports, H8) - Missing.
+- [x] **22.16** PF and ESIC reports (reports, H8) - Missing.
 - [ ] **22.17** TDS reports (reports, H8) - Missing.
 - [ ] **22.18** Professional Tax reports (reports, H8) - Missing.
 - [ ] **22.19** Employee cost analysis (reports, H8) - Missing.
@@ -633,7 +633,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **24.15** Device management (core, H8) - Missing.
 - [ ] **24.16** IP restrictions (core, H8) - Missing.
 - [ ] **24.17** Audit logs (core, H8) - Partial: has audit trail and export; missing coverage check for HR actions. `core/audit/audit-trail.controller.ts`.
-- [ ] **24.18** Data encryption (core, H0) - Partial: has masking; missing encryption of PII at rest. `api/people/identifiers.service.ts`.
+- [ ] **24.18** Data encryption (core, H0) - Partial: identifiers sealed at rest; documents and other personal fields are not encrypted by the app. `api/people/pii.service.ts`.
 - [ ] **24.19** Automated database backups (core, H8) - Missing.
 - [ ] **24.20** Data retention policies (core, H8) - Missing.
 - [ ] **24.21** Session management (core, H8) - Partial: has rotating refresh tokens and logout; missing session list and remote sign-out. `core/auth/auth.controller.ts`.

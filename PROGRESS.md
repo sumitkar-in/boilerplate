@@ -22,7 +22,21 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - [x] H1.1 Designation and grade masters, assignable on HR profiles (1.10, 1.11, 2.5; 2.6 has grades only, no job roles)
 - [x] H1.2 Probation and confirmation (1.14, 1.15, 4.19): setting, extension, confirm, `probationDueBy` filter
 - [x] H1.3 Personal fields, current and permanent address, emergency and family contacts (1.3, 1.4, 1.6, 1.21); admin-only `people:personal` permission
-- [ ] H1.4 Employee documents with expiry (1.5, 1.19, 18.18)
+- [x] H1.4 Employee documents with expiry dates (1.5, 1.19). Expiry reminders (18.18) not built
+
+### H1b People extras (not started: education, experience, org chart, cost centres, business units, teams, transfers, legal entities)
+
+### H2 Holidays and leave
+
+- [x] H2.1 Holiday calendar, weekly offs, leave year (5.24, 10.21, 7.32)
+- [x] H2.2 Leave types, balance ledger, apply, cancel, approve (7.1, 7.15, 7.21, 7.22, 7.25-7.28, 7.31, 10.9-10.11, 11.3)
+- [ ] H2.3 Accrual, carry-forward, expiry, encashment (7.16-7.20)
+- [ ] H2.4 Multi-level approval, short and hourly leave, comp-off, team calendar, leave reports (7.11, 7.23, 7.24, 7.29, 7.30, 7.33)
+- [ ] H2.5 Feed unpaid leave into payroll (7.7, 7.34, 8.22); mobile leave (26.8)
+
+### H3 to H9
+
+Not started.
 
 ## Decisions
 
@@ -34,3 +48,6 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - e2e runs use throwaway local containers `bp-e2e-pg` (5432) and `bp-e2e-redis` (6390).
 - H0.2: writing identifiers now needs `HR_PII_KEYS` and `HR_PII_INDEX_KEY`; without them the API answers 503. Existing tenants should run `POST /people/identifiers/seal` once after the keys are set.
 - H0.1: existing employees are not auto-linked to logins by email; link them with `PUT /employees/:id/user-link`.
+- H1.3/H1.4: personal data and documents use their own permissions (`people:personal:*`, `people:documents:*`), admin-only by default. Document files are stored unencrypted by the app; use storage-level encryption.
+- H2: a new `leave` module (as the checklist assigns), no ADR written yet for the boundary. Leave is counted in whole half-days. Half days are one date only; a request may not cross a leave year. Approval is by the reporting manager or a `leave:*` administrator, never one's own. No presets are seeded.
+- Web screens have type-check, lint and build checks only; none was exercised in a browser.

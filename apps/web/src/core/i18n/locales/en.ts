@@ -1,9 +1,11 @@
 import { tasksEn } from "./tasks.en";
 import { visitorsEn } from "./visitors.en";
+import { leaveEn } from "./leave.en";
 export const en = {
   translation: {
     tasks: tasksEn,
     visitors: visitorsEn,
+    leave: leaveEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:
@@ -1055,6 +1057,26 @@ export const en = {
           parent: "Parent",
           sibling: "Sibling",
           friend: "Friend",
+          other: "Other",
+        },
+      },
+      documents: {
+        title: "Documents",
+        category: "Category",
+        name: "Title",
+        expiresOn: "Expires on",
+        choose: "Choose a file",
+        upload: "Upload",
+        download: "Download document",
+        remove: "Delete document",
+        categories: {
+          photo: "Photograph",
+          identity: "Identity",
+          education: "Education",
+          experience: "Experience",
+          contract: "Contract",
+          letter: "Letter",
+          certificate: "Certificate",
           other: "Other",
         },
       },

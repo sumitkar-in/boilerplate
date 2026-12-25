@@ -1,0 +1,143 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+describe('Leave (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  let employeeId: string;
+  let typeId: string;
+  const send = (method: 'get' | 'post' | 'put', path: string, body?: object) =>
+    request(app.getHttpServer())
+      [method](`/api/v1${path}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+  const balance = async () =>
+    (await send('get', `/leave/balances/${employeeId}?year=2030`).expect(200))
+      .body[0];
+  // Mon 2030-06-03 to Wed 2030-06-05.
+  const range = { fromDate: '2030-06-03', toDate: '2030-06-05' };
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({ features: ['employees', 'leave'] });
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('x-tenant-id', tenant.slug)
+      .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
+      .expect(201);
+    token = res.body.accessToken;
+    const employee = await send('post', '/employees', {
+      name: 'Owner',
+      phone: '+15550001000',
+      email: tenant.ownerEmail,
+    }).expect(201);
+    employeeId = employee.body.id;
+    const type = await send('post', '/leave/types', { name: 'Casual' }).expect(
+      201,
+    );
+    typeId = type.body.id;
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  const apply = (extra: object = {}) =>
+    send('post', '/leave/me/requests', {
+      leaveTypeId: typeId,
+      ...range,
+      ...extra,
+    });
+
+  it('needs a balance, counts working days and refuses overlaps', async () => {
+    await apply().expect(409);
+    await send('post', '/leave/allocations', {
+      employeeId,
+      leaveTypeId: typeId,
+      leaveYear: 2030,
+      halfDays: 8,
+    }).expect(201);
+    await send('post', '/leave/holidays', {
+      holidayDate: '2030-06-04',
+      name: 'Founders day',
+    }).expect(201);
+
+    const created = await apply().expect(201);
+    expect(created.body).toMatchObject({ halfDays: 4, status: 'pending' });
+    await apply({ toDate: '2030-06-03', halfDay: true }).expect(409);
+
+    // Nobody decides their own leave, not even the owner.
+    await send('post', `/leave/requests/${created.body.id}/approve`, {}).expect(
+      403,
+    );
+    await send('post', `/leave/requests/${created.body.id}/cancel`).expect(200);
+    await send('post', `/leave/requests/${created.body.id}/cancel`).expect(409);
+  });
+
+  it('lets only one of two simultaneous applications spend the balance', async () => {
+    const [a, b] = await Promise.all([
+      apply({ fromDate: '2030-07-01', toDate: '2030-07-03' }),
+      apply({ fromDate: '2030-08-05', toDate: '2030-08-07' }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    const list = await send('get', '/leave/me/requests?status=pending').expect(
+      200,
+    );
+    expect(list.body.total).toBe(1);
+  });
+
+  it('lets the reporting manager approve, and credits a cancellation back', async () => {
+    const boss = await send('post', '/employees', {
+      name: 'Report',
+      phone: '+15550002000',
+      email: `report-${tenant.slug}@e2e.test`,
+    }).expect(201);
+    await send('post', '/leave/allocations', {
+      employeeId: boss.body.id,
+      leaveTypeId: typeId,
+      leaveYear: 2030,
+      halfDays: 4,
+    }).expect(201);
+    // The owner applies for nobody else: move the owner's login to the report, then back.
+    const me = await send('get', '/employees/me').expect(200);
+    const link = (id: string, userId: string | null) =>
+      send('put', `/employees/${id}/user-link`, { userId }).expect(200);
+    await link(me.body.id, null);
+    await link(boss.body.id, null);
+    await link(boss.body.id, me.body.userId);
+    const asked = await apply({ toDate: '2030-06-03' }).expect(201);
+    await link(boss.body.id, null);
+    await link(me.body.id, me.body.userId);
+
+    const approved = await send(
+      'post',
+      `/leave/requests/${asked.body.id}/approve`,
+      {},
+    ).expect(200);
+    expect(approved.body.status).toBe('approved');
+    const left = async () =>
+      (
+        await send('get', `/leave/balances/${boss.body.id}?year=2030`).expect(
+          200,
+        )
+      ).body[0].balance;
+    expect(await left()).toBe(2);
+    await send('post', `/leave/requests/${asked.body.id}/cancel`).expect(200);
+    expect(await left()).toBe(4);
+  });
+
+  it('keeps the balance year of the request', async () => {
+    const res = await send('get', '/leave/me/balances?year=2030').expect(200);
+    expect(res.body[0].name).toBe('Casual');
+    expect((await balance()).leaveTypeId).toBe(typeId);
+  });
+});
