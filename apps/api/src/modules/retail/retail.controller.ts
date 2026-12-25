@@ -21,6 +21,8 @@ import {
   UpdateRetailSettingsDto,
 } from './dto/retail.dto';
 import { RetailSettingsService } from './settings.service';
+import { BillFieldsService } from './bill-fields.service';
+import { CreateBillFieldDto, UpdateBillFieldDto } from './dto/bill-field.dto';
 
 /** Retail settings, the payment modes and the day report. */
 @TenantModuleController('retail', 'retail')
@@ -28,7 +30,33 @@ export class RetailController {
   constructor(
     private readonly settings: RetailSettingsService,
     private readonly cashiers: CashiersService,
+    private readonly billFields: BillFieldsService,
   ) {}
+
+  @Get('bill-fields')
+  @Permissions('retail:settings:read')
+  fields(@CurrentTenant() t: TenantContext) {
+    return this.billFields.list(t);
+  }
+
+  @Post('bill-fields')
+  @Permissions('retail:settings:create')
+  createField(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: CreateBillFieldDto,
+  ) {
+    return this.billFields.create(t, dto);
+  }
+
+  @Patch('bill-fields/:id')
+  @Permissions('retail:settings:update')
+  updateField(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateBillFieldDto,
+  ) {
+    return this.billFields.setActive(t, id, dto.isActive);
+  }
 
   @Get('settings')
   @Permissions('retail:settings:read')

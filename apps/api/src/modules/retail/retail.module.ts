@@ -1,3 +1,4 @@
+import { BillFieldsService } from './bill-fields.service';
 import { EmployeesModule } from '../employees';
 import { DashboardService } from './dashboard.service';
 import { SavedReportsService } from './saved-reports.service';
@@ -80,6 +81,7 @@ import { RetailSettingsService } from './settings.service';
   ],
   providers: [
     RetailSettingsService,
+    BillFieldsService,
     BillsService,
     CustomersService,
     PricesService,

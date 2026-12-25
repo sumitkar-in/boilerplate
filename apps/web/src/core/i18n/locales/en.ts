@@ -1928,6 +1928,14 @@ export const en = {
       total: "Total",
       discount: "Discount",
       groups: { sales: "Sales", purchases: "Purchases" },
+      billFields: {
+        title: "Extra bill fields",
+        label: "Field name",
+        type: "Kind",
+        choices: "Choices, separated by commas",
+        add: "Add field",
+        types: { text: "Text", number: "Number", date: "Date", select: "List" },
+      },
       billing: {
         billDiscount: "Bill discount",
         coupon: "Coupon code",

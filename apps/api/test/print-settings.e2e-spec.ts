@@ -147,4 +147,35 @@ describe('Print settings (e2e)', () => {
     };
     await get(`/sales/documents/${quote.id}/pdf`).expect(200);
   });
+
+  it("keeps answers to the tenant's own bill fields on the bill, and refuses ones that do not fit", async () => {
+    const field = async (body: object) =>
+      (await post('/retail/bill-fields', body).expect(201)).body.id as string;
+    await post('/retail/bill-fields', {
+      label: 'Empty',
+      type: 'select',
+    }).expect(400);
+    const vehicle = await field({ label: 'Vehicle', type: 'text' });
+    const km = await field({ label: 'Kilometres', type: 'number' });
+    const sell = (customFields: object) =>
+      post('/retail/bills', {
+        billDate: DATE,
+        lines: lines(),
+        payments: [{ modeId: cash, amountMinor: '1000' }],
+        idempotencyKey: randomUUID(),
+        customFields,
+      });
+    await sell({ [km]: 'far' }).expect(400);
+    const bill = (await sell({ [vehicle]: 'KA01', unknown: 'x' }).expect(201))
+      .body as { id: string };
+    await as(api().patch(`/api/v1/retail/bill-fields/${vehicle}`))
+      .send({ isActive: false })
+      .expect(200);
+    const kept = (await get(`/retail/bills/${bill.id}`).expect(200)).body as {
+      invoiceSnapshot: { fields: unknown };
+    };
+    expect(kept.invoiceSnapshot.fields).toEqual([
+      { label: 'Vehicle', value: 'KA01' },
+    ]);
+  });
 });

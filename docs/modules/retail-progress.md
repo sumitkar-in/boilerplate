@@ -18,7 +18,7 @@ Open rows are the unticked ones below.
 - [x] 14.7 Terms and conditions
 - [ ] 14.8 Digital signature - picture done; cryptographic signing blocked: certificate
 - [x] 14.9 Company logo and branding
-- [ ] 14.6 Custom fields
+- [x] 14.6 Custom fields
 - [ ] 14.10 Data import and export
 
 ## Phase C - Notifications (email first, then SMS and WhatsApp)

@@ -1,6 +1,7 @@
 import { GatewaySettings } from "../components/GatewaySettings";
 import { CouponSettings } from "../components/CouponSettings";
 import { InvoiceSettings } from "../components/InvoiceSettings";
+import { BillFields } from "../components/BillFields";
 import { SeriesSettings } from "../components/SeriesSettings";
 import { PaymentModes } from "../components/PaymentModes";
 import { RetailSettingsForm } from "../components/RetailSettingsForm";
@@ -13,6 +14,7 @@ export function SettingsPage() {
       <GatewaySettings />
       <InvoiceSettings />
       <SeriesSettings />
+      <BillFields />
       <CouponSettings />
     </div>
   );

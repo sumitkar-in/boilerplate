@@ -9,6 +9,7 @@ import {
 } from "@boilerplate/ui-common";
 import type { Ref } from "../../api/refs";
 import type { BillPreview, PaymentMode } from "../../api/retail";
+import { BillFieldInputs } from "./BillFieldInputs";
 import { ModeExtras } from "./ModeExtras";
 
 type Props = {
@@ -33,6 +34,8 @@ type Props = {
   onInclusive: (v: boolean) => void;
   onPaid: (paid: Record<string, string>) => void;
   onPost: () => void;
+  fields: Record<string, string>;
+  onFields: (values: Record<string, string>) => void;
 };
 
 /** Totals from the server, the payment per mode and the Pay button; the bill is paid in full at the counter. */
@@ -175,6 +178,7 @@ export function PaymentPanel(p: Props) {
             />
           </div>
         ))}
+      <BillFieldInputs values={p.fields} onChange={p.onFields} />
       {row(t("retail.counter.balance"), p.balance.toString())}
       {p.balance > 0n && !p.partyId && (
         <p className="text-xs text-[var(--text-muted)]">

@@ -1,3 +1,4 @@
+import { BillFieldsService } from './bill-fields.service';
 import { permits } from '../../core/approvals';
 import { needsApproval } from './approval';
 import { UsersService } from '../../core/users/users.service';
@@ -115,6 +116,7 @@ export class BillsService {
     private readonly snapshots: InvoiceSnapshotService,
     private readonly credit: PartyCreditService,
     private readonly loyalty: LoyaltyService,
+    private readonly billFields: BillFieldsService,
   ) {}
 
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
@@ -220,6 +222,7 @@ export class BillsService {
       dto.shipToId,
       dto.branchId,
     );
+    snapshot.fields = await this.billFields.answers(tenant, dto.customFields);
     return { calc, total, snapshot };
   }
 

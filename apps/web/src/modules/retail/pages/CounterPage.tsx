@@ -85,6 +85,10 @@ export function CounterPage() {
           onInclusive={counter.setInclusive}
           onPaid={counter.setPaid}
           onPost={() => void counter.post()}
+          fields={counter.extras.customFields}
+          onFields={(customFields) =>
+            counter.setExtras((e) => ({ ...e, customFields }))
+          }
         />
       </div>
       <CustomerModal

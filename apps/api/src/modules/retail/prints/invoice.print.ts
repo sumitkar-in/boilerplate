@@ -116,6 +116,7 @@ export function invoicePdf(
             : []),
         ]
       : [{ label: 'Billed to', value: 'Walk-in customer' }]),
+    ...(snap?.fields ?? []),
     // A counter sale is never under reverse charge, and the invoice has to say so.
     ...(taxed || endorsement ? [{ label: 'Reverse charge', value: 'No' }] : []),
   ];
