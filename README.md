@@ -163,6 +163,21 @@ Then run `pnpm docker:up`. Grafana is available at `https://localhost/grafana`.
 
 ---
 
+## Backup and restore
+
+`docker compose -f infra/docker/docker-compose.yml --env-file .env --profile backup up -d backup` takes a backup of the
+database and the local uploads every `BACKUP_INTERVAL_SECONDS` into `backups/`, and keeps `BACKUP_KEEP_DAYS` days.
+
+Restore always goes into a new database, never over the running one:
+
+```sh
+docker compose -f infra/docker/docker-compose.yml --env-file .env run --rm --no-deps --entrypoint sh backup \
+  /scripts/restore.sh /backups/<time> app_db_restored
+```
+
+Check it, then point `DATABASE_URL` at it. Backups stay on this machine and are not encrypted: copy them somewhere
+safe and protected yourself. Files kept in S3 or MinIO are not included.
+
 ## Security
 
 - Routes sit behind the auth guard, RBAC, and the module feature key. A test fails the build if a tenant route declares no permission, role, or explicit shared access.

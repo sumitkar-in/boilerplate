@@ -19,3 +19,6 @@ scripts/debug/*.png
 
 # Local file storage written by the app and its tests
 apps/api/uploads/
+
+# Database backups (personal data)
+backups/

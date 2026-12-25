@@ -234,8 +234,8 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **14.8** Digital signature (core, 3) - Signature picture and signatory name print on the invoice. Cryptographic PDF signing not built: blocked, needs a signing certificate
 - [x] **14.9** Company logo and branding (core, 3) - Logo and colour on every PDF; logo on the till receipt PDF can be switched off (thermal ESC/POS prints text only)
 - [x] **14.10** Data import and export (core, 1b) - Special prices import and export as CSV (worker); items and stock in Inventory, parties and journals in Accounting; every report exports
-- [ ] **14.11** Automated backups (ops, ops) - Missing. Operations task, not a retail feature
-- [ ] **14.12** Data restore (ops, ops) - Missing. Operations task
+- [x] **14.11** Automated backups (ops, ops) - `scripts/database/backup.sh`, run daily by the optional `backup` compose service: database and local uploads, checksummed, old ones pruned. On the same machine, unencrypted; S3 files not included
+- [x] **14.12** Data restore (ops, ops) - `scripts/database/restore.sh` restores into a new database only (README). Tried once on the development database. Whole database, not one company
 - [ ] **14.13** Multi-currency support (accounting, 7) - Missing. Needs ADR, see decision 5
 
 ## 15. Advanced Features
