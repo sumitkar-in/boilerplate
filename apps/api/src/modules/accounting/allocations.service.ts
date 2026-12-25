@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BranchAccessService, inScope, type BranchScope } from '../../core/org';
+import {
+  BranchAccessService,
+  inScope,
+  type BranchScope,
+  LegalEntitiesService,
+} from '../../core/org';
 import { branchCondition } from './branch-scope';
 import { createHash } from 'node:crypto';
 import {
@@ -64,6 +69,7 @@ export class AllocationsService {
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
     private readonly access: BranchAccessService,
+    private readonly companies: LegalEntitiesService,
   ) {}
 
   /** How much of each settlement line (an advance, say) has been matched against bills. */
@@ -253,7 +259,12 @@ export class AllocationsService {
             continue;
           const outstanding =
             bill.amountMinor - (await this.netToBill(tx, bill.id));
-          if (outstanding > 0n) open.push({ bill, outstanding });
+          // Money of one company never settles another's bill.
+          if (
+            outstanding > 0n &&
+            (await this.sameBooks(tx, [bill.voucherId, line.voucherId]))
+          )
+            open.push({ bill, outstanding });
         }
         open.sort(
           (a, b) =>
@@ -633,6 +644,17 @@ export class AllocationsService {
     return BigInt((r.rows[0] as { v: string }).v);
   }
 
+  private async sameBooks(tx: NodePgDatabase, voucherIds: string[]) {
+    const rows = await tx
+      .select({ id: acVoucher.id, branchId: acVoucher.branchId })
+      .from(acVoucher)
+      .where(inArray(acVoucher.id, voucherIds));
+    return this.companies.sameCompany(
+      tx,
+      rows.map((r) => r.branchId),
+    );
+  }
+
   private async insert(
     tx: NodePgDatabase,
     tenant: TenantContext,
@@ -646,6 +668,11 @@ export class AllocationsService {
       amount: bigint;
     }>,
   ) {
+    for (const i of items)
+      if (!(await this.sameBooks(tx, [i.bill.voucherId, i.voucherId])))
+        throw new ConflictException(
+          'The bill and the payment belong to different companies',
+        );
     const rows = await tx
       .insert(acBillAllocation)
       .values(

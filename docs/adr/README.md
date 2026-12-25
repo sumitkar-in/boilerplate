@@ -122,7 +122,7 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0110 | RT-04 Issued invoices are corrected by new documents | Retail, Accounting | Accepted |
 | 0111 | RT-05 Online payments go through PaymentPort | Retail, Core | Proposed |
 | 0112 | RT-06 Offline billing is deferred | Retail, Mobile | Superseded |
-| 0113 | RT-07 Multiple businesses: branches inside one tenant | Core, Accounting | Proposed |
+| 0113 | RT-07 Multiple businesses: branches inside one tenant | Core, Accounting | Superseded by 0125 |
 | 0114 | HR-02 Employees are linked to logins explicitly | People, Core | Proposed |
 | 0115 | HR-03 Leave and attendance are separate modules | People, Payroll | Proposed |
 | 0116 | HR-04 One shared approval engine | Core, People | Proposed |
@@ -134,3 +134,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0122 | RT-03 Payment providers by polling; cash register sessions | Retail | Accepted |
 | 0123 | RT-06 Offline billing through a sales outbox | Retail | Proposed |
 | 0124 | RT-08 Retail report builder inside retail | Retail | Proposed |
+| 0125 | RT-09 Further companies inside a tenant, made of branches | Core, Accounting, Retail | Accepted |

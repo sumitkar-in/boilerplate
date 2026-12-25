@@ -11,7 +11,11 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency, type RoundingMode } from '../../core/money';
-import { BranchAccessService, BranchesService } from '../../core/org';
+import {
+  BranchAccessService,
+  BranchesService,
+  LegalEntitiesService,
+} from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { CreateTransferDto, ReceiveTransferDto } from './dto/transfer.dto';
 import {
@@ -69,6 +73,7 @@ export class TransfersService {
     private readonly stock: StockService,
     private readonly access: BranchAccessService,
     private readonly branches: BranchesService,
+    private readonly companies: LegalEntitiesService,
     private readonly audit: AuditLogService,
   ) {}
 
@@ -481,6 +486,10 @@ export class TransfersService {
     toBranch: string,
   ) {
     if (fromBranch === toBranch) return;
+    if (!(await this.companies.sameCompany(tx, [fromBranch, toBranch])))
+      throw new ConflictException(
+        'These warehouses belong to different companies: record it as a sale and a purchase',
+      );
     const [a, b] = await Promise.all([
       this.branches.registrationRefOf(tx, fromBranch),
       this.branches.registrationRefOf(tx, toBranch),
@@ -520,6 +529,8 @@ export class TransfersService {
     );
     const name = (wid: string) => names.find((n) => n.id === wid)?.name ?? '';
     return {
+      // Both ends are of one company (ADR 0125), so the source names it.
+      branchId: t.fromBranchId,
       ...t,
       fromWarehouse: name(t.fromWarehouseId),
       toWarehouse: name(t.toWarehouseId),

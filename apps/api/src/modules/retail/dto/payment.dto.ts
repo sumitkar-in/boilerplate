@@ -22,6 +22,11 @@ export class UpiIntentDto {
   @ApiProperty()
   @IsMoneyMinor()
   amountMinor!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }
 
 export class GatewayAccountDto {

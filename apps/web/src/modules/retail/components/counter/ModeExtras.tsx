@@ -6,6 +6,7 @@ import type { PaymentMode } from "../../api/retail";
 import { UpiQrModal } from "../UpiQrModal";
 
 type Props = {
+  branchId?: string;
   mode: PaymentMode;
   amountMinor: string;
   /** What the cashier has put against this mode. */
@@ -39,6 +40,7 @@ export function ModeExtras(p: Props) {
       {open && (
         <UpiQrModal
           modeId={p.mode.id}
+          branchId={p.branchId}
           amountMinor={p.amountMinor}
           onClose={() => setOpen(false)}
           onReceived={(reference) => {

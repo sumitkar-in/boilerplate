@@ -146,6 +146,7 @@ export class VouchersService {
       };
     });
     return {
+      branchId: v.branchId,
       number: v.number,
       voucherDate: v.voucherDate,
       typeName: names.typeName,

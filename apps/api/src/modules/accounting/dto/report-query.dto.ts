@@ -67,7 +67,12 @@ export class PageDto extends DateRangeDto {
 }
 
 /** The by-branch reports show every branch as a column, so they take a date range and no branch filter. */
-export class ByBranchQueryDto extends DateRangeDto {}
+export class ByBranchQueryDto extends DateRangeDto {
+  @ApiPropertyOptional({ enum: ['branch', 'company'] })
+  @IsOptional()
+  @IsIn(['branch', 'company'])
+  by?: 'branch' | 'company';
+}
 
 export class DayBookQueryDto extends PageDto {
   @BranchFilter()

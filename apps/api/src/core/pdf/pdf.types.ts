@@ -59,6 +59,10 @@ export interface PdfDocument {
   footerNote?: string;
   /** Large faint text across each page, such as RETURNED or DRAFT. */
   watermark?: string;
+  /** The branch whose company prints this; none is the main company. */
+  branchId?: string | null;
+  /** The company name as it was when the document was made. */
+  issuerName?: string;
   /** The file name offered on download, without the extension. */
   fileName?: string;
 }

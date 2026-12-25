@@ -221,7 +221,7 @@ export class ReportsController {
     );
     sendPdf(
       res,
-      await this.pdf.render(tenant, doc),
+      await this.pdf.render(tenant, { ...doc, branchId: q.branchId }),
       safeFileName(doc.fileName, 'report'),
     );
   }
@@ -245,7 +245,7 @@ export class ReportsController {
     );
     sendPdf(
       res,
-      await this.pdf.render(tenant, doc),
+      await this.pdf.render(tenant, { ...doc, branchId: q.branchId }),
       safeFileName(doc.fileName, 'report'),
     );
   }
@@ -269,7 +269,7 @@ export class ReportsController {
     );
     sendPdf(
       res,
-      await this.pdf.render(tenant, doc),
+      await this.pdf.render(tenant, { ...doc, branchId: q.branchId }),
       safeFileName(doc.fileName, 'report'),
     );
   }

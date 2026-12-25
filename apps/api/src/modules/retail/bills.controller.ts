@@ -1,3 +1,4 @@
+import { issuerOf } from './invoice-snapshot';
 import { BillListQueryDto } from './dto/list.dto';
 import {
   Body,
@@ -81,7 +82,7 @@ export class BillsController {
     @Query() q: ReceiptQueryDto,
   ) {
     const bill = await this.bills.get(t, id);
-    const rows = receiptRows(bill, await this.pdf.brandOf(t));
+    const rows = receiptRows(bill, await this.pdf.brandOf(t, issuerOf(bill)));
     const kick = q.drawer === 'true' && (await this.bills.tookCash(t, id));
     return {
       data: receipt(rows, q.columns ?? DEFAULT_WIDTH, kick).toString('base64'),
@@ -96,10 +97,11 @@ export class BillsController {
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
-    const doc = billPdf(await this.bills.get(t, id), this.pdf.localeFor(lang));
+    const bill = await this.bills.get(t, id);
+    const doc = billPdf(bill, this.pdf.localeFor(lang));
     sendPdf(
       res,
-      await this.pdf.render(t, doc),
+      await this.pdf.render(t, { ...doc, ...issuerOf(bill) }),
       safeFileName(doc.fileName, 'bill'),
     );
   }
@@ -113,14 +115,15 @@ export class BillsController {
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
+    const bill = await this.bills.get(t, id);
     const doc = invoicePdf(
-      await this.bills.get(t, id),
+      bill,
       await this.settings.get(t),
       this.pdf.localeFor(lang),
     );
     sendPdf(
       res,
-      await this.pdf.render(t, doc),
+      await this.pdf.render(t, { ...doc, ...issuerOf(bill) }),
       safeFileName(doc.fileName, 'invoice'),
     );
   }
@@ -149,7 +152,7 @@ export class BillsController {
       [
         {
           filename: `${doc.fileName}.pdf`,
-          content: await this.pdf.render(t, doc),
+          content: await this.pdf.render(t, { ...doc, ...issuerOf(bill) }),
         },
       ],
     );

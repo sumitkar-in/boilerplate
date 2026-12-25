@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { currency, exponentOf } from '../money';
 import { CompanyProfileService } from '../org/company-profile.service';
+import { LegalEntitiesService } from '../org/legal-entities.service';
 import { pdfConfig, type PdfConfig } from '../config/pdf.config';
 import type { TenantContext } from '../tenants/tenant-context';
 import { TenantsService } from '../tenants/tenants.service';
@@ -27,14 +28,36 @@ export class PdfService {
     @Inject(pdfConfig.KEY) private readonly cfg: PdfConfig,
     private readonly tenants: TenantsService,
     private readonly company: CompanyProfileService,
+    private readonly companies: LegalEntitiesService,
   ) {}
 
   /** The tenant's name, colour, logo and company details, as printed at the top of every page. */
-  async brandOf(tenant: TenantContext): Promise<PdfBrand> {
-    const [settings, profile] = await Promise.all([
+  async brandOf(
+    tenant: TenantContext,
+    issuer: { branchId?: string | null; issuerName?: string } = {},
+  ): Promise<PdfBrand> {
+    const [settings, profile, entity] = await Promise.all([
       this.tenants.getSettings(tenant.tenantId),
       this.company.get(tenant),
+      this.companies.forBranch(tenant, issuer.branchId),
     ]);
+    if (entity)
+      return {
+        name: issuer.issuerName ?? entity.name,
+        color: safeColor(settings?.brandColor, DEFAULT_BRAND_COLOR),
+        // The logo is the main company's: another company is named in words.
+        logo: undefined,
+        lines: brandLines({
+          address: entity.address,
+          city: entity.city,
+          pinCode: entity.pinCode,
+          phone: entity.phone,
+          email: entity.email,
+          gstNumber: entity.gstin,
+          panNumber: entity.panNumber,
+          cin: null,
+        }),
+      };
     return {
       name: settings?.companyName?.trim() || tenant.tenantSlug,
       color: safeColor(settings?.brandColor, DEFAULT_BRAND_COLOR),
@@ -71,7 +94,7 @@ export class PdfService {
   }
 
   async render(tenant: TenantContext, doc: PdfDocument): Promise<Buffer> {
-    return this.draw(doc, await this.brandOf(tenant));
+    return this.draw(doc, await this.brandOf(tenant, doc));
   }
 
   /** For callers that already hold the brand (a batch of documents for one tenant). */

@@ -1,10 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../common/crud/crud.helpers';
 import { TenantCrudService } from '../common/crud/tenant-crud.service';
 import { TenantDbService } from '../database/tenant-db.service';
-import { branches } from '../database/schema/tenant-schema';
+import { branches, legalEntities } from '../database/schema/tenant-schema';
+import { gstinFitsPan } from './legal-entities.service';
 import type { TenantContext } from '../tenants/tenant-context';
 
 export type Branch = typeof branches.$inferSelect;
@@ -20,6 +21,12 @@ export type BranchRegistrationCheck = (
   registration: BranchRegistration,
 ) => Promise<void>;
 
+/** Throws 409 when a branch has something that keeps it in its company. */
+export type BranchCompanyCheck = (
+  db: NodePgDatabase,
+  branchId: string,
+) => Promise<void>;
+
 /**
  * Branches (ADR 0089). Other modules hold a branch id with no foreign key, so they call `assertUsable`
  * inside their own transaction before saving one.
@@ -27,6 +34,45 @@ export type BranchRegistrationCheck = (
 @Injectable()
 export class BranchesService extends TenantCrudService<typeof branches> {
   private readonly registrationChecks: BranchRegistrationCheck[] = [];
+
+  private readonly companyChecks: BranchCompanyCheck[] = [];
+
+  addCompanyCheck(check: BranchCompanyCheck): void {
+    this.companyChecks.push(check);
+  }
+
+  /** A branch's company is a real one, its GSTIN its own, and its history does not move with it. */
+  private async checkCompany(
+    tenant: TenantContext,
+    id: string | undefined,
+    dto: { entityId?: string | null; taxRegistrationRef?: string | null },
+  ): Promise<void> {
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [current] = id
+        ? await db.select().from(branches).where(eq(branches.id, id))
+        : [];
+      const before = current?.entityId ?? null;
+      const entityId = dto.entityId === undefined ? before : dto.entityId;
+      if (id && entityId !== before)
+        for (const check of this.companyChecks) await check(db, id);
+      if (!entityId) return;
+      const [entity] = await db
+        .select()
+        .from(legalEntities)
+        .where(eq(legalEntities.id, entityId));
+      assertFound(entity, 'Company');
+      if (entityId !== before && !entity.isActive)
+        throw new BadRequestException('Company is inactive');
+      const gstin =
+        dto.taxRegistrationRef === undefined
+          ? current?.taxRegistrationRef
+          : dto.taxRegistrationRef;
+      if (!gstinFitsPan(gstin, entity.panNumber))
+        throw new BadRequestException(
+          "The branch's GSTIN does not belong to its company's PAN",
+        );
+    });
+  }
 
   constructor(tenantDb: TenantDbService) {
     super(tenantDb, branches, 'Branch', {
@@ -75,38 +121,66 @@ export class BranchesService extends TenantCrudService<typeof branches> {
 
   override async createFromDto(tenant: TenantContext, dto: object) {
     await this.checkRegistration(tenant, undefined, dto);
+    await this.checkCompany(tenant, undefined, dto);
     return super.createFromDto(tenant, dto);
   }
 
   override async updateFromDto(tenant: TenantContext, id: string, dto: object) {
     await this.checkRegistration(tenant, id, dto);
+    await this.checkCompany(tenant, id, dto);
     return super.updateFromDto(tenant, id, dto);
   }
 
-  /** The tax jurisdiction of a branch; with no branch given, of the tenant's only active one. */
-  /** A branch's own state and registration number, when it has them. */
+  /**
+   * The state and tax number a branch trades under: its own, else its company's. `entityId` is null for the
+   * main company, whose own details are the fallback then.
+   */
   async registrationOf(db: NodePgDatabase, id: string) {
     const [row] = await db
       .select({
-        jurisdictionCode: branches.jurisdictionCode,
-        taxRegistrationRef: branches.taxRegistrationRef,
+        jurisdictionCode: sql<
+          string | null
+        >`coalesce(${branches.jurisdictionCode}, ${legalEntities.jurisdictionCode})`,
+        taxRegistrationRef: sql<
+          string | null
+        >`coalesce(${branches.taxRegistrationRef}, ${legalEntities.gstin})`,
+        entityId: branches.entityId,
       })
       .from(branches)
+      .leftJoin(legalEntities, eq(legalEntities.id, branches.entityId))
       .where(eq(branches.id, id));
     return row;
   }
 
+  /**
+   * The state a branch trades from and whether it is a further company's. Such a company never borrows the main
+   * company's state or letter of undertaking.
+   */
+  async homeOf(
+    db: NodePgDatabase,
+    id: string | undefined,
+    mainState: string | null | undefined,
+  ) {
+    const branchId = id ?? (await this.soleActiveId(db));
+    const row = branchId ? await this.registrationOf(db, branchId) : undefined;
+    const further = Boolean(row?.entityId);
+    return {
+      further,
+      state:
+        row?.jurisdictionCode ??
+        (further ? undefined : (mainState ?? undefined)),
+    };
+  }
+
+  /** The tax jurisdiction of a branch; with no branch given, of the tenant's only active one. */
   async jurisdictionOf(
     db: NodePgDatabase,
     id?: string,
   ): Promise<string | undefined> {
     const branchId = id ?? (await this.soleActiveId(db));
     if (!branchId) return undefined;
-    const [row] = await db
-      .select({ code: branches.jurisdictionCode })
-      .from(branches)
-      .where(eq(branches.id, branchId));
-    return row?.code ?? undefined;
+    const row = await this.registrationOf(db, branchId);
+    return row?.jurisdictionCode ?? undefined;
   }
 
   /** The tax registration reference of a branch, or null when it has none. */
@@ -114,11 +188,7 @@ export class BranchesService extends TenantCrudService<typeof branches> {
     db: NodePgDatabase,
     id: string,
   ): Promise<string | null> {
-    const [row] = await db
-      .select({ ref: branches.taxRegistrationRef })
-      .from(branches)
-      .where(eq(branches.id, id));
-    return row?.ref ?? null;
+    return (await this.registrationOf(db, id))?.taxRegistrationRef ?? null;
   }
 
   /** The branch to use when none is chosen: the tenant's only active one, if it has exactly one. */

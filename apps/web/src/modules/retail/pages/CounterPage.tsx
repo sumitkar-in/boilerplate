@@ -64,6 +64,7 @@ export function CounterPage() {
         <CustomerChoices counter={counter} currency={currency} />
         <DiscountGate counter={counter} />
         <PaymentPanel
+          branchId={branchId}
           currency={currency}
           preview={counter.preview}
           modes={modes ?? []}

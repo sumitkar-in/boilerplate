@@ -47,7 +47,7 @@ export class DocumentsController {
     const doc = stockDocumentPdf(data, this.pdf.localeFor(lang));
     sendPdf(
       res,
-      await this.pdf.render(tenant, doc),
+      await this.pdf.render(tenant, { ...doc, branchId: data.branchId }),
       safeFileName(doc.fileName, 'stock'),
     );
   }

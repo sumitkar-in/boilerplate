@@ -1,3 +1,5 @@
+import { LegalEntitiesController } from './legal-entities.controller';
+import { LegalEntitiesService } from './legal-entities.service';
 import { Global, Module } from '@nestjs/common';
 import { AuditLogService } from '../common/audit-log.service';
 import { BranchAccessController } from './branch-access.controller';
@@ -17,13 +19,20 @@ import { CompanyProfileService } from './company-profile.service';
     BranchesController,
     BranchAccessController,
     CompanyProfileController,
+    LegalEntitiesController,
   ],
   providers: [
     BranchesService,
     BranchAccessService,
     CompanyProfileService,
+    LegalEntitiesService,
     AuditLogService,
   ],
-  exports: [BranchesService, BranchAccessService, CompanyProfileService],
+  exports: [
+    BranchesService,
+    BranchAccessService,
+    CompanyProfileService,
+    LegalEntitiesService,
+  ],
 })
 export class OrgModule {}

@@ -91,13 +91,11 @@ export class SalesReturnsController {
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
-    const doc = returnPdf(
-      await this.returns.get(t, 'sale', id),
-      this.pdf.localeFor(lang),
-    );
+    const found = await this.returns.get(t, 'sale', id);
+    const doc = returnPdf(found, this.pdf.localeFor(lang));
     sendPdf(
       res,
-      await this.pdf.render(t, doc),
+      await this.pdf.render(t, { ...doc, branchId: found.branchId }),
       safeFileName(doc.fileName, 'sales-return'),
     );
   }

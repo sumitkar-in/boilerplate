@@ -34,7 +34,11 @@ import type {
   TaxSettingsDto,
 } from './dto/tax.dto';
 import { acTaxCode } from './entities/tax-code';
-import { BranchesService, type BranchRegistration } from '../../core/org';
+import {
+  BranchesService,
+  type BranchRegistration,
+  LegalEntitiesService,
+} from '../../core/org';
 import { regionProblem, taxIdProblem } from './domain/jurisdiction';
 import { isUntaxed, supplyCategory, type SupplyType } from './domain/supply';
 import {
@@ -124,6 +128,7 @@ export class TaxService implements OnModuleInit {
     private readonly tenantDb: TenantDbService,
     private readonly audit: AuditLogService,
     private readonly branches: BranchesService,
+    private readonly companies: LegalEntitiesService,
   ) {}
 
   /** HSN or SAC codes by their id, for printed documents. */
@@ -138,9 +143,27 @@ export class TaxService implements OnModuleInit {
   }
 
   onModuleInit() {
+    this.companies.addRegistrationCheck((db, r) =>
+      this.assertRegistration(db, r),
+    );
     this.branches.addRegistrationCheck((db, r) =>
       this.assertRegistration(db, r),
     );
+    this.branches.addCompanyCheck(async (db, branchId) => {
+      const found = await db.execute(
+        sql`SELECT to_regclass('ac_vouchers') IS NOT NULL AS found`,
+      );
+      if (!found.rows[0]?.found) return;
+      const [posted] = await db
+        .select({ id: acVoucher.id })
+        .from(acVoucher)
+        .where(eq(acVoucher.branchId, branchId))
+        .limit(1);
+      if (posted)
+        throw new ConflictException(
+          'This branch has posted vouchers: it stays in its company. Open a new branch for the other one',
+        );
+    });
   }
 
   /** A branch's registration must fit the country in the tax settings. No accounting tables or country = no check. */
@@ -571,9 +594,12 @@ export class TaxService implements OnModuleInit {
     const direction = isSales ? 'output' : 'input';
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [settings] = await db.select().from(acTaxSettings);
-      const own =
-        (await this.branches.jurisdictionOf(db, a.branchId)) ??
-        settings?.jurisdictionCode;
+      const home = await this.branches.homeOf(
+        db,
+        a.branchId,
+        settings?.jurisdictionCode,
+      );
+      const own = home.state;
       if (!settings || !own) {
         throw new BadRequestException(
           'Set the company jurisdiction in the tax settings first',
@@ -593,7 +619,7 @@ export class TaxService implements OnModuleInit {
         isSales,
         a.date,
         {
-          number: settings.lutNumber,
+          number: home.further ? null : settings.lutNumber,
           validFrom: settings.lutValidFrom,
           validTo: settings.lutValidTo,
         },
@@ -977,9 +1003,12 @@ export class TaxService implements OnModuleInit {
       if (!code.isActive) throw new BadRequestException('Tax code is inactive');
       const [settings] = await db.select().from(acTaxSettings);
       const [books] = await db.select().from(acSettings);
-      const supplier =
-        (await this.branches.jurisdictionOf(db, dto.branchId)) ??
-        settings?.jurisdictionCode;
+      const home = await this.branches.homeOf(
+        db,
+        dto.branchId,
+        settings?.jurisdictionCode,
+      );
+      const supplier = home.state;
       if (!settings || !supplier) {
         throw new BadRequestException(
           'Set the company jurisdiction in the tax settings first',

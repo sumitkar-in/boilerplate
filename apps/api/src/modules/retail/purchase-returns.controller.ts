@@ -74,13 +74,11 @@ export class PurchaseReturnsController {
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
-    const doc = returnPdf(
-      await this.returns.get(t, 'purchase', id),
-      this.pdf.localeFor(lang),
-    );
+    const found = await this.returns.get(t, 'purchase', id);
+    const doc = returnPdf(found, this.pdf.localeFor(lang));
     sendPdf(
       res,
-      await this.pdf.render(t, doc),
+      await this.pdf.render(t, { ...doc, branchId: found.branchId }),
       safeFileName(doc.fileName, 'purchase-return'),
     );
   }

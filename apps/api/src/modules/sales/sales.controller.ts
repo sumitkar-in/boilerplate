@@ -157,9 +157,8 @@ export class SalesController {
     const party = found.partyId
       ? await this.parties.contact(t, found.partyId)
       : null;
-    return {
-      doc: salesPdf(found, party?.name ?? null, this.pdf.localeFor(lang)),
-    };
+    const doc = salesPdf(found, party?.name ?? null, this.pdf.localeFor(lang));
+    return { doc: { ...doc, branchId: found.branchId } };
   }
 
   @Get('recurring')

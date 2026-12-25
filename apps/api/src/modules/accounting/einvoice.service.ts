@@ -19,6 +19,7 @@ import {
   BranchAccessService,
   CompanyProfileService,
   inScope,
+  LegalEntitiesService,
 } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TenantsService } from '../../core/tenants/tenants.service';
@@ -54,6 +55,7 @@ export class EinvoiceService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly company: CompanyProfileService,
+    private readonly companies: LegalEntitiesService,
     private readonly access: BranchAccessService,
     private readonly tenants: TenantsService,
     @Inject(GSP_PROVIDER) private readonly gsp: GspProvider,
@@ -242,6 +244,7 @@ export class EinvoiceService {
         'Document',
       );
       const { doc } = found;
+      const entity = await this.companies.ofBranch(db, found.branchId);
       const [party] = doc.partyId
         ? await db
             .select({ name: acParty.name, details: acPartyDetails })
@@ -279,10 +282,12 @@ export class EinvoiceService {
         currency: doc.currency,
         seller: {
           gstin: doc.sellerGstin,
-          name: settings?.companyName?.trim() || tenant.tenantSlug,
-          address: company.address,
-          city: company.city,
-          pin: company.pinCode,
+          name:
+            entity?.name ??
+            (settings?.companyName?.trim() || tenant.tenantSlug),
+          address: entity ? entity.address : company.address,
+          city: entity ? entity.city : company.city,
+          pin: entity ? entity.pinCode : company.pinCode,
         },
         buyer: {
           gstin: doc.buyerGstin,

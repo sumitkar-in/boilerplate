@@ -8,6 +8,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
 } from 'class-validator';
 
@@ -89,4 +90,12 @@ export class UpdateBranchDto {
   @IsString()
   @MaxLength(32)
   jurisdictionCode?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Company of the branch; null is the main one.',
+  })
+  @IsOptional()
+  @IsUUID()
+  entityId?: string | null;
 }

@@ -1,3 +1,4 @@
+import { LegalEntitiesService } from '../../core/org';
 import {
   BadRequestException,
   ConflictException,
@@ -20,6 +21,7 @@ export class UpiService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly accounting: AccountingSettingsService,
+    private readonly companies: LegalEntitiesService,
   ) {}
 
   async intent(tenant: TenantContext, dto: UpiIntentDto) {
@@ -37,6 +39,9 @@ export class UpiService {
     });
     if (!mode.isActive || !mode.upiVpa || !mode.upiPayeeName)
       throw new ConflictException('Set a UPI ID on this payment mode first');
+    // The UPI ID is the main company's: another company's sale must not be paid into it.
+    if (await this.companies.forBranch(tenant, dto.branchId))
+      throw new ConflictException('UPI is set up for the main company only');
     const reference = `UPI${randomBytes(8).toString('hex').toUpperCase()}`;
     const uri = upiUri({
       vpa: mode.upiVpa,

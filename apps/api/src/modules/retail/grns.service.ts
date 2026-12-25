@@ -133,6 +133,11 @@ export class GrnsService {
           padding: cfg.codePadding,
         });
         const grnId = randomUUID();
+        await this.stock.assertSameCompany(
+          tx,
+          dto.warehouseId,
+          purchase.branchId,
+        );
         const doc = await this.stock.postWithin(tenant, tx, 'receipt', {
           documentDate: dto.receiptDate,
           currency: purchase.currency,
@@ -265,6 +270,7 @@ export class GrnsService {
       );
       return {
         ...grn,
+        branchId: purchase?.branchId ?? null,
         purchaseNumber: purchase?.number ?? '',
         supplierBillNo: purchase?.supplierBillNo ?? '',
         lines: lines.map((l) => ({

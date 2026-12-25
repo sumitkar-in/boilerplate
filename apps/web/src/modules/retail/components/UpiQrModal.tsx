@@ -10,6 +10,7 @@ import {
 import { upiIntent } from "../api/payments";
 
 type Props = {
+  branchId?: string;
   modeId: string;
   amountMinor: string;
   onClose: () => void;
@@ -20,8 +21,8 @@ type Props = {
 export function UpiQrModal(p: Props) {
   const { t } = useTranslation();
   const load = useCallback(
-    () => upiIntent(p.modeId, p.amountMinor),
-    [p.modeId, p.amountMinor],
+    () => upiIntent(p.modeId, p.amountMinor, p.branchId),
+    [p.modeId, p.amountMinor, p.branchId],
   );
   const { data, error } = useAsyncData(load, t("retail.failed"));
   const [utr, setUtr] = useState("");

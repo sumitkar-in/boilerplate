@@ -52,7 +52,7 @@ export class TransfersController {
     const doc = transferPdf(data, this.pdf.localeFor(lang));
     sendPdf(
       res,
-      await this.pdf.render(t, doc),
+      await this.pdf.render(t, { ...doc, branchId: data.branchId }),
       safeFileName(doc.fileName, 'transfer'),
     );
   }
