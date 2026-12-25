@@ -53,3 +53,8 @@ export const setChecklistItem = (taskId: string, id: string, done: boolean) =>
 
 export const decideApproval = (requestId: string, decision: 'approve' | 'reject') =>
   apiFetch(`/approvals/requests/${requestId}/${decision}`, { method: 'POST', body: {} });
+
+export const getTimer = () =>
+  apiFetch<{ timer: { taskId: string; taskKey: string; startedAt: string } | null }>('/tasks/timer');
+export const startTimer = (taskId: string) => apiFetch(`/tasks/${taskId}/timer`, { method: 'POST', body: {} });
+export const stopTimer = (spentOn: string) => apiFetch('/tasks/timer/stop', { method: 'POST', body: { spentOn } });

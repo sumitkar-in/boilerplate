@@ -1,3 +1,4 @@
+import { assertDayOpen } from './time-lock';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TASK_EVENTS, TASK_LIMITS } from '@boilerplate/contracts';
 import {
@@ -173,35 +174,44 @@ export class TaskCollabService {
   addTimeLog(tenant: TenantContext, taskId: string, dto: TaskTimeLogDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireTask(db, tenant, taskId, 'edit');
-      const [row] = await db
-        .insert(taskTimeLog)
-        .values({
-          taskId,
-          userId: tenant.userId,
-          minutes: dto.minutes,
-          note: dto.note ?? '',
-          spentOn: dto.spentOn.slice(0, 10),
-        })
-        .returning();
-      return row;
+      const spentOn = dto.spentOn.slice(0, 10);
+      return db.transaction(async (tx) => {
+        await assertDayOpen(tx, tenant.userId, spentOn);
+        const [row] = await tx
+          .insert(taskTimeLog)
+          .values({
+            taskId,
+            userId: tenant.userId,
+            minutes: dto.minutes,
+            note: dto.note ?? '',
+            billable: dto.billable ?? false,
+            spentOn,
+          })
+          .returning();
+        return row;
+      });
     });
   }
 
   removeTimeLog(tenant: TenantContext, taskId: string, logId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireTask(db, tenant, taskId, 'edit');
-      const [row] = await db
-        .delete(taskTimeLog)
-        .where(
-          and(
-            eq(taskTimeLog.id, logId),
-            eq(taskTimeLog.taskId, taskId),
-            eq(taskTimeLog.userId, tenant.userId),
-          ),
-        )
-        .returning({ id: taskTimeLog.id });
-      if (!row) throw new NotFoundException('Time log not found');
-      return { ok: true as const };
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .delete(taskTimeLog)
+          .where(
+            and(
+              eq(taskTimeLog.id, logId),
+              eq(taskTimeLog.taskId, taskId),
+              eq(taskTimeLog.userId, tenant.userId),
+            ),
+          )
+          .returning({ spentOn: taskTimeLog.spentOn });
+        if (!row) throw new NotFoundException('Time log not found');
+        // Thrown after the delete, which the rollback undoes.
+        await assertDayOpen(tx, tenant.userId, row.spentOn);
+        return { ok: true as const };
+      });
     });
   }
 

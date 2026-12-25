@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 37 in code, 21 partial, 21 missing, of 79.
+Totals: 40 in code, 20 partial, 19 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Totals: 37 in code, 21 partial, 21 missing, of 79.
 | Agile and planning | 4 | 1 | 2 |
 | Collaboration | 2 | 2 | 2 |
 | Notifications | 3 | 1 | 0 |
-| Time tracking | 1 | 1 | 2 |
+| Time tracking | 4 | 0 | 0 |
 | Search and filters | 1 | 3 | 0 |
 | Reporting | 0 | 3 | 3 |
 | Intake and service requests | 0 | 0 | 4 |
@@ -90,10 +90,10 @@ Totals: 37 in code, 21 partial, 21 missing, of 79.
 
 ## 8. Time tracking
 
-- [~] **8.1** Timers and manual time logs - Has manual logs. Missing timers.
+- [x] **8.1** Timers and manual time logs - One running timer each, on web and mobile, beside manual logs.
 - [x] **8.2** Estimated versus actual effort - Time spent is shown against the estimate.
-- [ ] **8.3** Timesheets and approvals
-- [ ] **8.4** Billable and non-billable hours
+- [x] **8.3** Timesheets and approvals - A week's time goes to the reporting line (or the owner); sent and approved weeks are locked, a rejected one reopens.
+- [x] **8.4** Billable and non-billable hours - Each log is marked, and a timesheet totals both. No rates or invoicing.
 
 ## 9. Search and filters
 

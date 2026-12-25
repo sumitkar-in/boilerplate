@@ -226,3 +226,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Question:** whose access does a rule use? **Advice:** its owner's, looked up at run time. **Chosen:** as advised, see the task rules ADR.
 - **Question:** what stops loops and repeats? **Chosen:** the chain of rules travels in the event; a rule skips its own chain and chains stop at `TASKS_RULE_MAX_DEPTH`. A unique run per rule, task and event (or waiting period) makes replays harmless.
 - **Question:** how far back does a new time rule reach? **Chosen:** it applies to every open task that already qualifies, once each. Overdue backlogs are what a manager writes it for.
+
+## Tasks: timesheets
+
+- **Question:** what does a sheet lock? **Advice:** every add, edit and delete of time in a sent or approved week; a rejection reopens it. **Chosen:** as advised, by date range, so a changed week start cannot open an old week. One person's time changes are serialised.
+- **Question:** what stays if a task is deleted? **Chosen:** the sheet keeps its own copy of the entries, without titles; titles are looked up for readers who may open the task.
+- **Question:** who approves? **Advice:** the reporting line. **Chosen:** as advised; where it reaches nobody who can sign in (no People module, no linked login), the owner.

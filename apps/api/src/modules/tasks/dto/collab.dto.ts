@@ -18,6 +18,7 @@ import {
   MaxLength,
   Min,
   IsISO8601,
+  IsBoolean,
 } from 'class-validator';
 import { Trim } from './trim';
 
@@ -59,6 +60,10 @@ export class TaskTimeLogDto {
 
   @IsDateString()
   spentOn!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  billable?: boolean;
 }
 
 export class TaskReminderDto {

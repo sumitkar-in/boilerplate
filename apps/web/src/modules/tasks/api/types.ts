@@ -119,6 +119,7 @@ export type TaskTimeLog = {
   minutes: number;
   note: string;
   spentOn: string;
+  billable: boolean;
 };
 
 export type TaskAttachment = {

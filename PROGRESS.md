@@ -337,7 +337,7 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Notifications: digests (7.3)
 - [x] Workflow: approvals (4.3)
 - [x] Workflow: automation rules and escalation (4.5, 4.6)
-- [ ] Timesheets (8.3)
+- [x] Timers, billable time and timesheets (8.1, 8.3, 8.4)
 - [ ] Search and planning (9.1, 9.2, 9.4, 5.1, 5.6, 5.7, 2.5)
 - [ ] Collaboration and time (1.4, 6.1, 6.2, 6.4, 6.5, 8.1, 8.4)
 - [ ] Reports (10.1 to 10.6)

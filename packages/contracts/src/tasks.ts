@@ -177,3 +177,32 @@ export interface TaskRuleAction {
   employeeId?: string;
   to?: TaskNotifyTarget;
 }
+
+export const TASK_TIMESHEET_SUBJECT = 'tasks.timesheet';
+
+export interface TaskTimesheetEntry {
+  logId: string;
+  taskId: string;
+  taskKey: string;
+  /** Only for a reader who may open the task. */
+  title?: string;
+  spentOn: string;
+  minutes: number;
+  billable: boolean;
+  note: string;
+}
+export interface TaskTimesheet {
+  id: string;
+  userId: string;
+  employeeName: string | null;
+  weekStart: string;
+  state: 'submitted' | 'approved' | 'rejected';
+  approvalRequestId: string | null;
+  entries: TaskTimesheetEntry[];
+}
+export interface TaskTimesheetWeek {
+  weekStart: string;
+  sheet: TaskTimesheet | null;
+  /** What the sheet holds, or what it would hold if sent now. */
+  entries: TaskTimesheetEntry[];
+}

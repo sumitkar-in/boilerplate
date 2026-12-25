@@ -1,4 +1,8 @@
 import type {
+  TaskTimesheet,
+  TaskTimesheetWeek,
+} from "@boilerplate/contracts";
+import type {
   TaskRuleAction,
   TaskRuleConditions,
   TaskRuleTrigger,
@@ -126,7 +130,12 @@ export const deleteLink = (id: string, linkId: string) =>
   remove(`/tasks/${id}/links/${linkId}`);
 export const addTimeLog = (
   id: string,
-  input: { minutes: number; note: string; spentOn: string },
+  input: {
+    minutes: number;
+    note: string;
+    spentOn: string;
+    billable: boolean;
+  },
 ) => post(`/tasks/${id}/time-logs`, input);
 export const deleteTimeLog = (id: string, logId: string) =>
   remove(`/tasks/${id}/time-logs/${logId}`);
@@ -322,3 +331,26 @@ export const removeRule = (id: string) =>
   apiFetch<unknown>(`/tasks/rules/${id}`, { method: "DELETE" });
 export const listRuleRuns = (id: string) =>
   apiFetch<TaskRuleRun[]>(`/tasks/rules/${id}/runs`);
+
+export interface TaskTimer {
+  taskId: string;
+  taskKey: string;
+  startedAt: string;
+}
+export const getTimer = () =>
+  apiFetch<{ timer: TaskTimer | null }>("/tasks/timer");
+export const startTimer = (taskId: string) =>
+  post<unknown>(`/tasks/${taskId}/timer`, {});
+export const stopTimer = (input: {
+  spentOn: string;
+  note: string;
+  billable: boolean;
+}) => post<unknown>("/tasks/timer/stop", input);
+export const discardTimer = () =>
+  apiFetch<unknown>("/tasks/timer", { method: "DELETE" });
+export const getTimesheetWeek = (week: string) =>
+  apiFetch<TaskTimesheetWeek>(`/tasks/timesheets?week=${week}`);
+export const submitTimesheet = (week: string) =>
+  post<unknown>("/tasks/timesheets", { week });
+export const listTimesheetsToApprove = () =>
+  apiFetch<TaskTimesheet[]>("/tasks/timesheets/to-approve");

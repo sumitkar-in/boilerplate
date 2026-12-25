@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import { addTimeLog, deleteTimeLog, type TaskDetail } from "../../api";
 import { useAction } from "../../hooks/useAction";
 import { formatDate } from "../format";
-
-const today = () => new Date().toLocaleDateString("en-CA");
+import { today } from "../format-day";
+import { Timer } from "./Timer";
 
 export function TimeLogs({
   task,
@@ -20,6 +20,7 @@ export function TimeLogs({
   const [minutes, setMinutes] = useState("");
   const [note, setNote] = useState("");
   const [spentOn, setSpentOn] = useState(today);
+  const [billable, setBillable] = useState(false);
   const spent = task.timeLogs.reduce((sum, log) => sum + log.minutes, 0);
 
   return (
@@ -31,6 +32,7 @@ export function TimeLogs({
       {task.timeLogs.map((log) => (
         <p key={log.id} className="text-sm">
           {formatDate(log.spentOn)} · {log.minutes} · {log.userName} · {log.note}{" "}
+          {log.billable && `· ${t("tasks.timer.billable")} `}
           {log.userId === task.currentUserId && (
             <button
               type="button"
@@ -46,11 +48,24 @@ export function TimeLogs({
         <Input label={t("tasks.detail.minutes")} type="number" min={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         <Input label={t("tasks.detail.date")} type="date" value={spentOn} onChange={(e) => setSpentOn(e.target.value)} />
         <Input label={t("tasks.detail.note")} value={note} onChange={(e) => setNote(e.target.value)} />
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={billable}
+            onChange={(e) => setBillable(e.target.checked)}
+          />
+          {t("tasks.timer.billable")}
+        </label>
         <Button
           variant="outline"
           disabled={!(Number(minutes) > 0) || !spentOn}
           onClick={() =>
-            void run(() => addTimeLog(task.id, { minutes: Number(minutes), note, spentOn })).then(
+            void run(() => addTimeLog(task.id, {
+              minutes: Number(minutes),
+              note,
+              spentOn,
+              billable,
+            })).then(
               (ok) => {
                 if (!ok) return;
                 setMinutes("");
@@ -63,6 +78,12 @@ export function TimeLogs({
           {t("tasks.detail.logTime")}
         </Button>
       </div>
+      <Timer
+        taskId={task.id}
+        note={note}
+        billable={billable}
+        onLogged={reload}
+      />
     </section>
   );
 }

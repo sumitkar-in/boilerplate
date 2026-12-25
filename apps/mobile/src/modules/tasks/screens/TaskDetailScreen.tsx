@@ -9,6 +9,7 @@ import {
   nativeColors,
   nativeSpacing,
 } from '@boilerplate/ui-common/native';
+import { TaskTimer } from '../components/TaskTimer';
 import {
   addComment,
   getTask,
@@ -66,6 +67,7 @@ export function TaskDetailScreen() {
       </Text>
       <Text style={styles.body}>{task.description}</Text>
       {!canEdit && <Text style={styles.body}>{task.statusName}</Text>}
+      {canEdit && <TaskTimer taskId={task.id} run={run} />}
       {task.pendingApproval && (
         <>
           <Text style={styles.body}>

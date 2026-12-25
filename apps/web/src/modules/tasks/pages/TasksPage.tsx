@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { GuestTasks } from "../components/GuestTasks";
 import type { TaskStatus } from "@boilerplate/contracts";
 import {
@@ -6,7 +7,7 @@ import {
   PageHeader,
   ProjectSidebarList,
   Tabs, useTenant } from "@boilerplate/ui-common";
-import { Plus, Settings2 } from "lucide-react";
+import { Plus, Settings2, Clock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setProjectStarred } from "../api";
@@ -55,6 +56,10 @@ function Workbench() {
           subtitle={project?.code}
           actions={
             <div className="flex gap-2">
+              <Link to="/tasks/timesheets" className="flex items-center gap-1 text-sm">
+                <Clock size={14} aria-hidden="true" />
+                {t("tasks.timesheets.title")}
+              </Link>
               <Button variant="outline" size="sm" onClick={() => setSettingsFor(project?.id ?? "")}>
                 <Settings2 size={14} aria-hidden="true" />
                 {t("tasks.settings")}
