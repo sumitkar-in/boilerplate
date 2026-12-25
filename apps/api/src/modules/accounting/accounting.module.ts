@@ -69,6 +69,8 @@ import { CostCentresController } from './cost-centres.controller';
 import { CostCentresService } from './cost-centres.service';
 import { BankAccountsController } from './bank-accounts.controller';
 import { BankAccountsService } from './bank-accounts.service';
+import { DraftApprovalService } from './draft-approval.service';
+import { DraftApprovalHandler } from './events/draft-approval.handler';
 import { VoucherDraftsController } from './voucher-drafts.controller';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
@@ -109,6 +111,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     UqcController,
   ],
   providers: [
+    DraftApprovalService,
+    DraftApprovalHandler,
     VoucherDraftsService,
     BankAccountsService,
     CostCentresService,

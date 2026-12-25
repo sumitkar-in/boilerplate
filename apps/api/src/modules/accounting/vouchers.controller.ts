@@ -19,6 +19,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import { voucherPdf } from './prints/voucher.print';
 import { PostVoucherDto, ReverseVoucherDto } from './dto/post-voucher.dto';
+import { DraftApprovalService } from './draft-approval.service';
 import { PostingService } from './posting.service';
 import { toPostInput } from './voucher-input';
 import { postResultToApi, VouchersService } from './vouchers.service';
@@ -32,6 +33,7 @@ export class VouchersController {
     private readonly vouchers: VouchersService,
     private readonly posting: PostingService,
     private readonly pdf: PdfService,
+    private readonly approval: DraftApprovalService,
   ) {}
 
   @Get()
@@ -56,6 +58,7 @@ export class VouchersController {
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: PostVoucherDto,
   ) {
+    await this.approval.assertDirectPost(tenant, dto.voucherTypeId);
     return toApi(
       await this.posting.post(tenant, toPostInput(dto, dto.idempotencyKey)),
     );

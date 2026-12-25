@@ -71,6 +71,17 @@ export class VoucherDraftsController {
     return this.drafts.post(tenant, id);
   }
 
+  @Post(':id/submit')
+  @HttpCode(200)
+  @Permissions('accounting:voucher-drafts:update')
+  @ApiOkResponse({ description: 'Sends the draft for approval. Creator only.' })
+  submit(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.drafts.submit(tenant, id);
+  }
+
   @Post(':id/cancel')
   @HttpCode(200)
   @Permissions('accounting:voucher-drafts:delete')

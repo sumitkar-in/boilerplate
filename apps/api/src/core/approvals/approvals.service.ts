@@ -269,6 +269,20 @@ export class ApprovalsService {
     return new Map<string, string>(rows.map((r) => [r.id, r.status]));
   }
 
+  /** The decisions taken on a request, oldest first, read in the caller's transaction. */
+  history(tx: NodePgDatabase, requestId: string) {
+    return tx
+      .select({
+        action: approvalAction.action,
+        note: approvalAction.note,
+        actorId: approvalAction.actorId,
+        createdAt: approvalAction.createdAt,
+      })
+      .from(approvalAction)
+      .where(eq(approvalAction.requestId, requestId))
+      .orderBy(asc(approvalAction.createdAt));
+  }
+
   /** What an event handler needs to know about a request, read in its own transaction. */
   async summary(tx: NodePgDatabase, id: string) {
     const [request] = await tx

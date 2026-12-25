@@ -11,6 +11,7 @@ import {
   SalesInvoiceDto,
   SalesReturnDto,
 } from './dto/invoice.dto';
+import { DraftApprovalService } from './draft-approval.service';
 import { InvoicesService } from './invoices.service';
 
 /**
@@ -19,7 +20,10 @@ import { InvoicesService } from './invoices.service';
  */
 @TenantModuleController('accounting', 'accounting')
 export class InvoicesController {
-  constructor(private readonly invoices: InvoicesService) {}
+  constructor(
+    private readonly invoices: InvoicesService,
+    private readonly approval: DraftApprovalService,
+  ) {}
 
   @Post('invoices/sales')
   @Permissions('accounting:vouchers:create')
@@ -76,7 +80,11 @@ export class InvoicesController {
     description:
       'Books an expense, paid now from cash or bank (no bill) or on credit to a vendor (a payable bill).',
   })
-  expense(@CurrentTenant() tenant: TenantContext, @Body() dto: ExpenseDto) {
+  async expense(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: ExpenseDto,
+  ) {
+    if (dto.paidFromLedgerId) await this.approval.assertPaidExpense(tenant);
     return this.invoices.expense(tenant, dto);
   }
 }

@@ -10,6 +10,7 @@ import {
   teardownTestTenant,
   type TestTenant,
 } from './utils/test-db';
+import { drainEvents } from './utils/drain-events';
 
 describe('Accounting voucher drafts (e2e)', () => {
   let app: INestApplication<App>;
@@ -170,6 +171,223 @@ describe('Accounting voucher drafts (e2e)', () => {
     await as(token)
       .post('/accounting/voucher-drafts', body({ voucherTypeId: randomUUID() }))
       .expect(404);
+  });
+
+  describe('with approval on', () => {
+    let checker: string;
+    let member: string;
+    const addUser = async (role: string) => {
+      const email = `${role}-${tenant.slug}@e2e.test`;
+      const password = 'E2eUserPassw0rd!';
+      await as(token)
+        .post('/auth/users', { email, role, password })
+        .expect(201);
+      return (
+        await api()
+          .post('/api/v1/auth/login')
+          .set('x-tenant-id', tenant.slug)
+          .send({ email, password })
+          .expect(201)
+      ).body.accessToken as string;
+    };
+    const read = async (id: string, t = token) =>
+      (await as(t).get(`/accounting/voucher-drafts/${id}`).expect(200)).body;
+    const submit = async (over: Record<string, unknown> = {}) => {
+      const draft = await create(over);
+      const res = await as(token)
+        .post(`/accounting/voucher-drafts/${draft.id}/submit`)
+        .expect(200);
+      return {
+        id: draft.id,
+        request: res.body.approvalRequestId as string,
+      };
+    };
+    const decide = (
+      requestId: string,
+      decision: 'approve' | 'reject',
+      t = checker,
+    ) =>
+      as(t).post(`/approvals/requests/${requestId}/${decision}`, {
+        note: 'checked',
+      });
+
+    beforeAll(async () => {
+      checker = await addUser('admin');
+      member = await addUser('member');
+      await as(token)
+        .put('/accounting/settings/draft-approval', { kinds: ['journal'] })
+        .expect(200);
+    });
+
+    it('cannot be bypassed by posting directly', async () => {
+      const draft = await create();
+      await as(token)
+        .post(`/accounting/voucher-drafts/${draft.id}/post`)
+        .expect(409);
+      await as(token)
+        .post('/accounting/vouchers', {
+          ...body(),
+          idempotencyKey: randomUUID(),
+        })
+        .expect(409);
+      await as(token)
+        .post('/accounting/vouchers', {
+          ...body({ voucherTypeId: salesTypeId }),
+          idempotencyKey: randomUUID(),
+        })
+        .expect(409);
+    });
+
+    it('posts once, after a second person approves', async () => {
+      const before = await voucherCount();
+      const { id, request: requestId } = await submit();
+      await as(token)
+        .put(`/accounting/voucher-drafts/${id}`, body())
+        .expect(409);
+      await decide(requestId, 'approve', token).expect(403);
+      await decide(requestId, 'approve', member).expect(403);
+      expect((await read(id, checker)).canDecide).toBe(true);
+      expect((await read(id)).canDecide).toBe(false);
+      await decide(requestId, 'approve').expect(200);
+      await drainEvents(app, tenant);
+      await drainEvents(app, tenant);
+      const done = await read(id);
+      expect(done.status).toBe('posted');
+      expect(done.history.map((h: { action: string }) => h.action)).toEqual([
+        'approve',
+      ]);
+      expect(await voucherCount()).toBe(before + 1);
+    });
+
+    it('returns a rejected draft with the note, to be edited and resubmitted', async () => {
+      const { id, request: first } = await submit();
+      await decide(first, 'reject').expect(200);
+      await drainEvents(app, tenant);
+      expect(await read(id)).toMatchObject({
+        status: 'rejected',
+        failureReason: 'checked',
+      });
+      // Only the creator may change it, or someone could approve their own change.
+      await as(checker)
+        .put(`/accounting/voucher-drafts/${id}`, body())
+        .expect(403);
+      await as(token)
+        .put(`/accounting/voucher-drafts/${id}`, body({}, '700'))
+        .expect(200);
+      await as(token)
+        .post(`/accounting/voucher-drafts/${id}/submit`)
+        .expect(200);
+      expect((await read(id)).status).toBe('submitted');
+    });
+
+    it('ignores a decision whose draft was cancelled before the worker ran', async () => {
+      const before = await voucherCount();
+      const { id, request: requestId } = await submit();
+      await decide(requestId, 'approve').expect(200);
+      await as(token)
+        .post(`/accounting/voucher-drafts/${id}/cancel`)
+        .expect(200);
+      await drainEvents(app, tenant);
+      expect((await read(id)).status).toBe('cancelled');
+      expect(await voucherCount()).toBe(before);
+    });
+
+    it('marks an approval the books refuse as failed, and lets it be fixed', async () => {
+      const before = await voucherCount();
+      const { id, request: requestId } = await submit({
+        voucherDate: '2025-01-15',
+      });
+      await as(token)
+        .put('/accounting/periods/lock', { lockedThrough: '2025-01-31' })
+        .expect(200);
+      await decide(requestId, 'approve').expect(200);
+      await drainEvents(app, tenant);
+      const failed = await read(id);
+      expect(failed.status).toBe('failed');
+      expect(failed.failureReason).toContain('locked');
+      expect(await voucherCount()).toBe(before);
+      await as(token)
+        .put(`/accounting/voucher-drafts/${id}`, body())
+        .expect(200);
+      expect((await read(id)).status).toBe('draft');
+    });
+
+    it('books a paid expense only on credit while payments need approval', async () => {
+      await as(token)
+        .put('/accounting/settings/draft-approval', {
+          kinds: ['journal', 'payment'],
+        })
+        .expect(200);
+      await as(token)
+        .post('/accounting/expenses', {
+          date: '2026-06-01',
+          currency: 'INR',
+          paidFromLedgerId: debit,
+          items: [{ ledgerId: credit, amountMinor: '100' }],
+          idempotencyKey: randomUUID(),
+        })
+        .expect(409);
+    });
+
+    it('needs a second person to switch approval off', async () => {
+      const asked = await as(token)
+        .put('/accounting/settings/draft-approval', { kinds: [] })
+        .expect(200);
+      expect(asked.body.kinds).toEqual(['journal', 'payment']);
+      const requestId = asked.body.pending.requestId as string;
+      await decide(requestId, 'approve', token).expect(403);
+      await decide(requestId, 'approve').expect(200);
+      await drainEvents(app, tenant);
+      const after = await as(token)
+        .get('/accounting/settings/draft-approval')
+        .expect(200);
+      expect(after.body).toEqual({ kinds: [], pending: null });
+    });
+  });
+
+  it('hides drafts of branches a user is not assigned to', async () => {
+    const owner = as(token);
+    const branch = async (code: string) =>
+      (await owner.post('/org/branches', { code, name: code }).expect(201)).body
+        .id as string;
+    const mine = await branch('A');
+    const theirs = await branch('B');
+    const email = `limited-${tenant.slug}@e2e.test`;
+    const password = 'E2eUserPassw0rd!';
+    await owner
+      .post('/auth/users', { email, role: 'member', password })
+      .expect(201);
+    const limited = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body as { accessToken: string };
+    const claims = JSON.parse(
+      Buffer.from(limited.accessToken.split('.')[1], 'base64url').toString(),
+    ) as { sub?: string; userId?: string };
+    const userId = claims.sub ?? claims.userId;
+    await owner
+      .put(`/org/users/${userId}/branches`, { branchIds: [mine] })
+      .expect(200);
+
+    const hidden = await create({ branchId: theirs });
+    const member = as(limited.accessToken);
+    await member.get(`/accounting/voucher-drafts/${hidden.id}`).expect(404);
+    await member
+      .post(`/accounting/voucher-drafts/${hidden.id}/cancel`)
+      .expect(404);
+    const listed = (await member.get('/accounting/voucher-drafts').expect(200))
+      .body.rows as Array<{ id: string }>;
+    expect(listed.map((r) => r.id)).not.toContain(hidden.id);
+    await member
+      .post('/accounting/voucher-drafts', body({ branchId: theirs }))
+      .expect(403);
+    await member.post('/accounting/voucher-drafts', body()).expect(403);
+    await member
+      .post('/accounting/voucher-drafts', body({ branchId: mine }))
+      .expect(201);
   });
 
   it('keeps one tenant out of another', async () => {

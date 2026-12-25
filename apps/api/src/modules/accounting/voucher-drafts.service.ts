@@ -9,15 +9,17 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
-import { permits } from '../../core/approvals';
+import { ApprovalsService, permits } from '../../core/approvals';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   VOUCHER_DRAFT_KINDS,
+  VOUCHER_DRAFT_SUBJECT,
   type VoucherDraftKind,
 } from '@boilerplate/contracts';
 import { scopeCondition } from './branch-scope';
+import { DraftApprovalService } from './draft-approval.service';
 import { VoucherRuleError, validateVoucher } from './domain/voucher';
 import type { VoucherDraftDto } from './dto/voucher-draft.dto';
 import {
@@ -68,6 +70,8 @@ export class VoucherDraftsService {
     private readonly tenantDb: TenantDbService,
     private readonly access: BranchAccessService,
     private readonly posting: PostingService,
+    private readonly approvals: ApprovalsService,
+    private readonly required: DraftApprovalService,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto = {}) {
@@ -84,25 +88,75 @@ export class VoucherDraftsService {
         limited ? [limited] : [],
       ),
     );
-    return { ...page, rows: page.rows.map(draftToApi) };
+    const mine = await this.decidable(tenant);
+    return { ...page, rows: page.rows.map((r) => this.view(tenant, r, mine)) };
   }
 
   /** A draft outside the caller's branches reads as not found. */
   async findOne(tenant: TenantContext, id: string) {
     const scope = await this.access.scope(tenant);
-    const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
-      const [found] = await db
-        .select()
-        .from(acVoucherDraft)
-        .where(
-          and(
-            eq(acVoucherDraft.id, id),
-            scopeCondition(acVoucherDraft.branchId, scope),
-          ),
+    const { row, history } = await this.tenantDb.withTenantDb(
+      tenant,
+      async (db) => {
+        const [found] = await db
+          .select()
+          .from(acVoucherDraft)
+          .where(
+            and(
+              eq(acVoucherDraft.id, id),
+              scopeCondition(acVoucherDraft.branchId, scope),
+            ),
+          );
+        const history = found?.approvalRequestId
+          ? await this.approvals.history(db, found.approvalRequestId)
+          : [];
+        return { row: found, history };
+      },
+    );
+    const draft = assertFound(row, 'Voucher draft');
+    return {
+      ...this.view(tenant, draft, await this.decidable(tenant)),
+      history,
+    };
+  }
+
+  /**
+   * Sends a balanced draft for approval. The creator is the subject of the request, so they can never decide
+   * it. The title carries no narration: it is shown in inboxes and reminders.
+   */
+  submit(tenant: TenantContext, id: string) {
+    return this.inLockedDraft(tenant, id, async (tx, draft) => {
+      this.assertCreator(tenant, draft);
+      this.assertEditable(draft);
+      await this.access.assertCanPost(tenant, draft.branchId);
+      if (!(await this.required.kinds(tx)).includes(draft.kind))
+        throw new ConflictException(
+          `A ${draft.kind} voucher needs no approval: post it`,
         );
-      return found;
+      this.assertBalanced(draft);
+      const request = await this.approvals.submit(tx, tenant, {
+        subject: VOUCHER_DRAFT_SUBJECT,
+        subjectId: draft.id,
+        title: `${draft.kind} voucher dated ${draft.voucherDate}`,
+        subjectUserId: draft.createdBy,
+        context: {
+          kind: draft.kind,
+          branchId: draft.branchId,
+          totalMinor: draft.totalMinor.toString(),
+        },
+        overridePermission: 'accounting:vouchers:approve',
+      });
+      const [row] = await tx
+        .update(acVoucherDraft)
+        .set({
+          status: 'submitted',
+          approvalRequestId: request.id,
+          failureReason: null,
+        })
+        .where(eq(acVoucherDraft.id, id))
+        .returning();
+      return draftToApi(row);
     });
-    return draftToApi(assertFound(row, 'Voucher draft'));
   }
 
   async create(tenant: TenantContext, dto: VoucherDraftDto) {
@@ -148,6 +202,8 @@ export class VoucherDraftsService {
         throw new ConflictException(
           'A posted voucher cannot be cancelled: reverse it instead',
         );
+      if (draft.status === 'submitted')
+        await this.approvals.withdraw(tx, tenant, VOUCHER_DRAFT_SUBJECT, id);
       const [row] = await tx
         .update(acVoucherDraft)
         .set({ status: 'cancelled' })
@@ -164,11 +220,38 @@ export class VoucherDraftsService {
       if (draft.status === 'posted') return draftToApi(draft);
       this.assertEditable(draft);
       await this.access.assertCanPost(tenant, draft.branchId);
+      if ((await this.required.kinds(tx)).includes(draft.kind))
+        throw new ConflictException(
+          `A ${draft.kind} voucher needs approval: submit it`,
+        );
+      this.assertBalanced(draft);
       posted = await this.postDraft(tx, draft);
       return draftToApi(await this.markPosted(tx, id, posted.voucher.id));
     });
     if (posted) await this.posting.auditPosted(tenant, posted);
     return result;
+  }
+
+  private view(
+    tenant: TenantContext,
+    draft: VoucherDraftRow,
+    decidable: Set<string>,
+  ) {
+    return {
+      ...draftToApi(draft),
+      isMine: draft.createdBy === tenant.userId,
+      canDecide:
+        draft.status === 'submitted' &&
+        decidable.has(draft.approvalRequestId ?? ''),
+    };
+  }
+
+  /** The draft requests waiting for the caller. */
+  private async decidable(tenant: TenantContext) {
+    const inbox = await this.approvals.inbox(tenant, {
+      subject: VOUCHER_DRAFT_SUBJECT,
+    });
+    return new Set(inbox.rows.map((r) => r.id));
   }
 
   /** The voucher is recorded as created by whoever drafted it. */
