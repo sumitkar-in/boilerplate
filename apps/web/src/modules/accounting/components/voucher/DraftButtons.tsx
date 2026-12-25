@@ -23,9 +23,11 @@ export function DraftButtons({ f, draftId, needsApproval, disabled }: Props) {
     const problem = f.problem();
     if (problem) return showToast(t(problem), "error");
     setBusy(true);
-    let id = draftId;
+    // Set only once the save has worked, so a failed save keeps the form and what was typed.
+    let saved: string | undefined;
     try {
-      id = (await saveDraft(id ?? null, f.draft())).id;
+      const id = (await saveDraft(draftId ?? null, f.draft())).id;
+      saved = id;
       if (submit) await draftAction(id, "submit");
       showToast(
         t(`accounting.drafts.done.${submit ? "submit" : "save"}`),
@@ -40,7 +42,7 @@ export function DraftButtons({ f, draftId, needsApproval, disabled }: Props) {
       setBusy(false);
     }
     // Once saved, carry on from the draft, so a second click cannot make another one.
-    if (id) navigate(`../drafts?id=${id}`);
+    if (saved) navigate(`../drafts?id=${saved}`);
   }
 
   return (

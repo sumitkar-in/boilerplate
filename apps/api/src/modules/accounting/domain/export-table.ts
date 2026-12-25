@@ -6,6 +6,8 @@ export type ExportCell =
 
 export interface ExportTable {
   title: string;
+  /** The dates the figures cover. */
+  subtitle?: string;
   columns: Array<{ key: string; header: string; money?: boolean }>;
   rows: Array<Record<string, ExportCell>>;
 }
