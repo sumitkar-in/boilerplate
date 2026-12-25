@@ -48,3 +48,10 @@ export type NoticeJobData = {
   runId: string;
   month: string;
 };
+
+/** One quarter's salary tax figures. */
+export type TdsJobData = {
+  tenant: CsvJobTenant;
+  year: number;
+  quarter: number;
+};

@@ -232,3 +232,9 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - Deduction rules are dated rows, unverified: the Income-tax Act 2025 section labels and the 2026 metro city list come from secondary sources. Existing tenants must install the payroll rules. Migration 0015 tags installed HRA components.
 - The new screens have not been tried in a browser.
 - Fixed: an earning can no longer be saved outside gross pay, which left the journal unbalanced. Payslips keep the regime used and the deductions by section; payslip emails are one worker job per run; a tax proof is removed only from its declaration.
+
+## Quarterly salary tax figures (9.24), 2026-12-25
+
+- [x] Deposits, month allocation, employer TAN and PAN, export from the worker, screen
+- Decisions: a month's regular run counts in its month; a correction or settlement counts when approved, so a filed quarter does not change. Export refuses unless deposits equal tax withheld month by month. CSV of figures, not the portal format.
+- Form 138 / section 392 and due dates come from secondary sources (dated rule `tds_return`).

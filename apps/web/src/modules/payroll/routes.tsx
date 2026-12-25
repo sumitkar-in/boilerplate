@@ -2,6 +2,7 @@ import { type RouteObject } from "react-router-dom";
 import { PayrollHome } from "./components/PayrollHome";
 import { DeclarationsPage } from "./pages/DeclarationsPage";
 import { MyPayPage } from "./pages/MyPayPage";
+import { ReturnsPage } from "./pages/ReturnsPage";
 import { MyTaxPage } from "./pages/MyTaxPage";
 import { PayrollLayout } from "./components/PayrollLayout";
 import { AdjustmentsPage } from "./pages/AdjustmentsPage";
@@ -21,6 +22,7 @@ const routes: RouteObject[] = [
       { path: "my-pay", element: <MyPayPage /> },
       { path: "my-tax", element: <MyTaxPage /> },
       { path: "declarations", element: <DeclarationsPage /> },
+      { path: "returns", element: <ReturnsPage /> },
       { path: "runs", element: <RunsPage /> },
       { path: "runs/:id", element: <RunDetailPage /> },
       { path: "pay", element: <PayPage /> },

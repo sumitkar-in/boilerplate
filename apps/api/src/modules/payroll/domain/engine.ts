@@ -17,6 +17,7 @@ import {
   type EsiPeriodRule,
   type PfRoundingRule,
   type TaxReliefRule,
+  type TdsReturnRule,
   type SettlementDeadlineRule,
   type LwfRule,
   type StatutoryCounts,
@@ -80,6 +81,7 @@ export interface Rules {
   esiPeriod?: EsiPeriodRule;
   pfRounding?: PfRoundingRule;
   taxReliefs?: TaxReliefRule;
+  tdsReturn?: TdsReturnRule;
   /** The ceilings in force earlier in a month in which they changed. */
   pfEarlier?: { on: string; rule: PfRule };
   epsEarlier?: { on: string; rule: EpsRule };

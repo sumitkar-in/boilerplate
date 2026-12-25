@@ -1,3 +1,5 @@
+import { TdsReturnController } from './tds-return.controller';
+import { TdsReturnService } from './tds-return.service';
 import { PayslipNoticeService } from './payslip-notice.service';
 import { ProofsService } from './proofs.service';
 import { NotificationsModule } from '../notifications';
@@ -44,10 +46,11 @@ import { StructuresService } from './structures.service';
     NotificationsModule,
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
   ],
-  controllers: [PayrollController, DeclarationsController],
+  controllers: [PayrollController, DeclarationsController, TdsReturnController],
   providers: [
     PayslipPages,
     DeclarationsService,
+    TdsReturnService,
     ProofsService,
     PayslipNoticeHandler,
     PayslipNoticeService,
@@ -67,6 +70,7 @@ import { StructuresService } from './structures.service';
   ],
   // Other modules read payroll through these services, never by importing entities/.
   exports: [
+    TdsReturnService,
     PayslipNoticeService,
     EcrService,
     RunsService,

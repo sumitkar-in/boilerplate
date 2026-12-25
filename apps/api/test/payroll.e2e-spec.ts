@@ -10,6 +10,7 @@ import type { App } from 'supertest/types';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
 import { drainEvents } from './utils/drain-events';
+import { TdsReturnService } from '../src/modules/payroll/tds-return.service';
 import { PayslipNoticeService } from '../src/modules/payroll/payslip-notice.service';
 import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
 import { createTestApp } from './utils/test-app';
@@ -1063,6 +1064,7 @@ describe('Payroll (e2e)', () => {
       app.get(PdfService, { strict: false }),
       app.get(EcrService, { strict: false }),
       app.get(PayslipNoticeService, { strict: false }),
+      app.get(TdsReturnService, { strict: false }),
     );
     for (const name of ['salary-register', 'payslips']) {
       const made = await worker.process({
@@ -2451,6 +2453,35 @@ describe('Payroll (e2e)', () => {
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
       ok(200),
     );
+  });
+
+  it('gives a quarter of salary tax only when deposits match and every PAN is known', async () => {
+    const quarter = () =>
+      post('/payroll/tds-return', { year: 2023, quarter: 2 });
+    // August of the earlier case was only prepared, so the quarter holds July and its correction.
+    await quarter().expect(ok(409));
+    await put('/payroll/settings', {
+      employerTan: 'CALA12345B',
+      employerPan: 'ABCDE1234F',
+    }).expect(ok(200));
+    const short = await quarter().expect(409);
+    const months = [
+      ...(short.body.message as string).matchAll(
+        /(\d{4}-\d{2}) withheld ([\d.]+)/g,
+      ),
+    ];
+    expect(months.length).toBeGreaterThan(0);
+    for (const [i, [, month, tax]] of months.entries())
+      await post('/payroll/challans', {
+        bsrCode: '0001234',
+        serial: String(i + 1),
+        depositedOn: '2023-08-07',
+        amountMinor: tax.replace('.', ''),
+        currency: 'INR',
+        allocations: [{ month, amountMinor: tax.replace('.', '') }],
+      }).expect(ok(201));
+    const noPan = await quarter().expect(409);
+    expect(noPan.body.message).toMatch(/Record the PAN of/);
   });
 
   it('adds the default earnings that are missing, once', async () => {

@@ -108,6 +108,8 @@ export type PayrollSettings = {
   tdsRegime: string;
   fyStartMonth: number;
   proofCutoffMonth: number | null;
+  employerTan: string | null;
+  employerPan: string | null;
   ptState: string;
   separateApprover: boolean;
   netPayableLedgerId: string | null;
@@ -311,5 +313,13 @@ export async function allPayslips(runId: string): Promise<Blob[]> {
 /** The month's provident fund return, as the portal takes it. */
 export const ecrFile = async (month: string) => {
   const { jobId } = await post<{ jobId: string }>("/payroll/ecr", { month });
+  return fileOf(jobId);
+};
+
+export const tdsReturnFile = async (year: number, quarter: number) => {
+  const { jobId } = await post<{ jobId: string }>("/payroll/tds-return", {
+    year,
+    quarter,
+  });
   return fileOf(jobId);
 };

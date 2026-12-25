@@ -1,3 +1,5 @@
+import { TdsReturnService } from '../tds-return.service';
+import type { TdsJobData } from './payroll-csv.types';
 import { PayslipNoticeService } from '../payslip-notice.service';
 import { NOTICE_JOB, type NoticeJobData } from './payroll-csv.types';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
@@ -43,6 +45,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     private readonly pdf: PdfService,
     private readonly returns: EcrService,
     private readonly notices: PayslipNoticeService,
+    private readonly taxReturns: TdsReturnService,
   ) {
     super();
   }
@@ -52,6 +55,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     if (job.name === 'salary-register') return this.register(job);
     if (job.name === 'payslips') return this.payslips(job);
     if (job.name === 'ecr') return this.ecr(job);
+    if (job.name === 'tds-return') return this.tdsReturn(job);
     if (job.name !== 'payment-file')
       throw new Error(`Unknown job "${job.name}" on ${PAYROLL_CSV_QUEUE}`);
     // Never log the rows: they hold bank account numbers.
@@ -145,6 +149,18 @@ export class PayrollCsvProcessor extends WorkerHost {
       contentType: 'text/plain',
     });
     return { key: uploaded.key, fileName, rowCount: file.rows };
+  }
+
+  private async tdsReturn(job: Job<PaymentFileJobData>) {
+    const tenant = job.data.tenant as unknown as TenantContext;
+    const { year, quarter } = job.data as unknown as TdsJobData;
+    const file = await this.taxReturns.file(tenant, year, quarter);
+    return this.upload(
+      job,
+      `salary-tax-${year}-q${quarter}.csv`,
+      file.rows,
+      file.employees,
+    );
   }
 
   private async upload(
