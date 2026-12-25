@@ -14,7 +14,6 @@ import {
   ACCOUNTING_CSV_RESOURCES,
   ACCOUNTING_EXPORT_FORMATS,
   ACCOUNTING_REPORT_RESOURCES,
-  type AccountingCsvResource,
   type AccountingExportFormat,
   type AccountingExportResource,
 } from '../jobs/accounting-csv.types';

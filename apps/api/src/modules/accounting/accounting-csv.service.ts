@@ -17,7 +17,6 @@ import {
   ACCOUNTING_CSV_QUEUE,
   type AccountingCsvExportResult,
   type AccountingCsvJobData,
-  type AccountingCsvResource,
   type AccountingExportFormat,
   type AccountingExportResource,
   type BankStatementJobData,

@@ -12,11 +12,13 @@ import {
   getLedgerReport,
   listBookLedgers,
   listLedgerOptions,
+  type LedgerFilters,
   type LedgerLine,
   type LedgerReport,
   type Range,
 } from "../api";
-import { BalanceCell } from "../components/BalanceCell";
+import { LedgerFilterBar } from "../components/LedgerFilterBar";
+import { LedgerTotals } from "../components/LedgerTotals";
 import { ledgerColumns } from "../components/ledgerColumns";
 import { RangeBar } from "../components/RangeBar";
 import { ExportButtons } from "../components/ExportButtons";
@@ -49,6 +51,7 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
   const [report, setReport] = useState<LedgerReport | null>(null);
   const [error, setError] = useState("");
   const { page, pageSize, setPage } = table;
+  const [filters, setFilters] = useState<LedgerFilters>({});
 
   const load = useCallback(async () => {
     if (!ledgerId) return;
@@ -58,6 +61,7 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
         await getLedgerReport({
           ...range,
           ...(costCentreId && { costCentreId }),
+          ...filters,
           ledgerId,
           limit: pageSize,
           offset: page * pageSize,
@@ -66,7 +70,7 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
     }
-  }, [ledgerId, range, costCentreId, page, pageSize, t]);
+  }, [ledgerId, range, costCentreId, filters, page, pageSize, t]);
   useEffect(() => {
     const timer = setTimeout(() => void load(), 0);
     return () => clearTimeout(timer);
@@ -112,9 +116,18 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
           <div className="px-4 py-2">
             <ExportButtons
               resource="ledger"
-              query={{ ...range, costCentreId, ledgerId }}
+              query={{ ...range, ...filters, costCentreId, ledgerId }}
             />
           </div>
+        )}
+        {ledgerId && (
+          <LedgerFilterBar
+            value={filters}
+            onChange={(next) => {
+              setPage(0);
+              setFilters(next);
+            }}
+          />
         )}
         {error && <ErrorState title={error} onRetry={() => void load()} />}
         {!ledgerId && !error && (
@@ -122,20 +135,7 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
         )}
         {report && (
           <>
-            <div className="flex flex-wrap items-center gap-6 border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2.5 text-sm">
-              <div>
-                <span className="text-[var(--text-muted)]">
-                  {t("accounting.reports.opening")}:{" "}
-                </span>
-                <BalanceCell bal={report.opening} currency={currency} />
-              </div>
-              <div>
-                <span className="text-[var(--text-muted)]">
-                  {t("accounting.reports.closing")}:{" "}
-                </span>
-                <BalanceCell bal={report.closing} currency={currency} />
-              </div>
-            </div>
+            <LedgerTotals report={report} currency={currency} />
             <AdvancedDataTable<LedgerLine>
               data={report.rows}
               columns={columns}

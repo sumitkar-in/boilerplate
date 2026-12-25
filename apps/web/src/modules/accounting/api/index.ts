@@ -230,9 +230,19 @@ export type LedgerLine = {
   number: string;
   voucherDate: string;
   narration: string;
+  reference: string | null;
+  /** The other ledgers on the voucher. */
+  counter: string | null;
+  reversed: boolean;
   debitMinor: string;
   creditMinor: string;
   balance: Bal;
+};
+export type LedgerFilters = {
+  kind?: string;
+  find?: string;
+  side?: "debit" | "credit";
+  reversed?: "hide";
 };
 export type LedgerReport = {
   currency: string | null;
@@ -241,6 +251,9 @@ export type LedgerReport = {
   closing: Bal;
   periodDebitMinor: string;
   periodCreditMinor: string;
+  matchedDebitMinor: string;
+  matchedCreditMinor: string;
+  previous: { debitMinor: string; creditMinor: string } | null;
   rows: LedgerLine[];
   total: number;
   limit: number;
@@ -276,7 +289,8 @@ export type Range = { from?: string; to?: string; branchId?: string };
 export const getDayBook = (p: Range & { limit?: number; offset?: number }) =>
   apiFetch<DayBook>(`/accounting/reports/day-book${qs(p)}`);
 export const getLedgerReport = (
-  p: Range & {
+  p: Range &
+    LedgerFilters & {
     ledgerId: string;
     costCentreId?: string;
     limit?: number;

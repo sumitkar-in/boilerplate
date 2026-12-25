@@ -1088,6 +1088,14 @@ export const en = {
           cancelled: "Cancelled",
         },
       },
+      ledgerFilters: {
+        find: "Number or reference",
+        all: "All",
+        hideReversed: "Hide reversed",
+        counter: "Other accounts",
+        listed: "Listed",
+        previous: "Previous period",
+      },
       chart: {
         description: "Description",
         active: "Active",
