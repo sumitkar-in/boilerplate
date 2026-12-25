@@ -8,6 +8,8 @@ import {
 } from "@boilerplate/ui-common";
 import type { LedgerOption } from "../../api/documents";
 import type { EntryKind, PostedVoucher } from "../../api/vouchers";
+import type { VoucherDraft } from "../../api/drafts";
+import { DraftButtons } from "./DraftButtons";
 import { EntryFields } from "./EntryFields";
 import { useVoucherEntry } from "./useVoucherEntry";
 
@@ -17,6 +19,9 @@ type Props = {
   currency: string;
   ledgers: LedgerOption[];
   onPosted: (voucher: PostedVoucher) => void;
+  /** Set while editing a saved draft. */
+  draft?: VoucherDraft;
+  needsApproval: boolean;
 };
 
 /** Journal, payment, receipt or contra. The server checks the balance, the period lock and the numbering. */
@@ -26,11 +31,13 @@ export function VoucherEntryForm({
   currency,
   ledgers,
   onPosted,
+  draft,
+  needsApproval,
 }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const { canWrite } = useAccess();
-  const f = useVoucherEntry(kind, voucherTypeId, currency);
+  const f = useVoucherEntry(kind, voucherTypeId, currency, draft?.payload);
   const usable = ledgers.filter((l) => !l.isSystem);
 
   async function onSubmit() {
@@ -68,18 +75,28 @@ export function VoucherEntryForm({
           onChange={f.setNarration}
         />
         <div>
-          <Button
-            variant="primary"
-            isLoading={f.saving}
-            disabled={!canWrite}
-            onClick={() => void onSubmit()}
-          >
-            {t(
-              f.saving
-                ? "accounting.documents.posting"
-                : "accounting.documents.post",
+          <div className="flex flex-wrap gap-2">
+            {!draft && !needsApproval && (
+              <Button
+                variant="primary"
+                isLoading={f.saving}
+                disabled={!canWrite}
+                onClick={() => void onSubmit()}
+              >
+                {t(
+                  f.saving
+                    ? "accounting.documents.posting"
+                    : "accounting.documents.post",
+                )}
+              </Button>
             )}
-          </Button>
+            <DraftButtons
+              f={f}
+              draftId={draft?.id}
+              needsApproval={needsApproval}
+              disabled={!canWrite}
+            />
+          </div>
           {!canWrite && (
             <p className="text-sm">{t("accounting.documents.readOnly")}</p>
           )}

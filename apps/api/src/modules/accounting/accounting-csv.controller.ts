@@ -1,5 +1,20 @@
-import { Body, Get, Param, Post, Res } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Get,
+  Param,
+  Post,
+  Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiConsumes,
+  ApiCreatedResponse,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
@@ -9,7 +24,12 @@ import { AccountingCsvService } from './accounting-csv.service';
 import {
   ExportAccountingCsvDto,
   ImportAccountingCsvDto,
+  ImportAccountingFileDto,
 } from './dto/accounting-csv.dto';
+import {
+  ACCOUNTING_EXPORT_TYPES,
+  type AccountingExportFormat,
+} from './jobs/accounting-csv.types';
 
 // The path is accounting/csv, so it cannot be taken for accounting/<resource>/:id.
 // Permission is enforced per resource inside AccountingCsvService (accounting:<resource>:read|create).
@@ -22,13 +42,14 @@ export class AccountingCsvController {
 
   @Post('export')
   @ApiCreatedResponse({
-    description: 'Enqueues a CSV export; returns a job id.',
+    description:
+      'Enqueues an export of a list or report as CSV, Excel or PDF; returns a job id.',
   })
   exportCsv(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: ExportAccountingCsvDto,
   ) {
-    return this.csv.enqueueExport(tenant, dto.resource, dto.query);
+    return this.csv.enqueueExport(tenant, dto.resource, dto.query, dto.format);
   }
 
   @Post('import')
@@ -40,7 +61,25 @@ export class AccountingCsvController {
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: ImportAccountingCsvDto,
   ) {
-    return this.csv.enqueueImport(tenant, dto.resource, dto.csv);
+    return this.csv.enqueueImport(tenant, dto.resource, { csv: dto.csv });
+  }
+
+  @Post('import-file')
+  @ApiConsumes('multipart/form-data')
+  @ApiCreatedResponse({
+    description:
+      'Enqueues an .xlsx import of the first sheet, with the same columns as the CSV import.',
+  })
+  @UseInterceptors(FileInterceptor('file'))
+  importFile(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: ImportAccountingFileDto,
+    @UploadedFile() file: { buffer: Buffer; size: number } | undefined,
+  ) {
+    if (!file?.size) throw new BadRequestException('Choose a file');
+    return this.csv.enqueueImport(tenant, query.resource, {
+      xlsx: file.buffer.toString('base64'),
+    });
   }
 
   @Get('jobs/:jobId')
@@ -59,11 +98,12 @@ export class AccountingCsvController {
     @Res() res: Response,
   ) {
     const { buffer, fileName } = await this.csv.download(tenant, jobId);
+    const format = fileName.split('.').pop() as AccountingExportFormat;
     res.setHeader(
       'Content-Type',
       fileName.endsWith('.xml')
         ? 'application/xml; charset=utf-8'
-        : 'text/csv; charset=utf-8',
+        : ACCOUNTING_EXPORT_TYPES[format],
     );
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.send(buffer);

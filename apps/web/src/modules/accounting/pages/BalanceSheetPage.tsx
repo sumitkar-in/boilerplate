@@ -20,6 +20,7 @@ import {
   saveView,
   type BalanceSheetView,
 } from "../components/statements/balanceSheet/views";
+import { ExportButtons } from "../components/ExportButtons";
 import { useReport } from "../components/statements/useReport";
 
 /** Assets against liabilities and equity as of a date, with the profit to date inside equity. */
@@ -95,7 +96,12 @@ export function BalanceSheetPage() {
           </Button>
         </div>
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <ExportButtons
+          resource="balance-sheet"
+          query={{ asOf: filters.asOf, branchId: filters.branchId }}
+          formats={["csv", "xlsx"]}
+        />
         <PdfButton
           path={`/accounting/reports/balance-sheet/pdf${buildQueryString({
             asOf: filters.asOf,

@@ -70,6 +70,15 @@ import { CostCentresController } from './cost-centres.controller';
 import { CostCentresService } from './cost-centres.service';
 import { BankAccountsController } from './bank-accounts.controller';
 import { BankAccountsService } from './bank-accounts.service';
+import { ReportExportService } from './report-export.service';
+import { MulterModule } from '@nestjs/platform-express';
+import { attachmentsConfig, type AttachmentsConfig } from '../../core/config';
+import { AccountingAttachmentsController } from './attachments.controller';
+import { AccountingAttachmentsService } from './attachments.service';
+import { DraftApprovalService } from './draft-approval.service';
+import { DraftApprovalHandler } from './events/draft-approval.handler';
+import { VoucherDraftsController } from './voucher-drafts.controller';
+import { VoucherDraftsService } from './voucher-drafts.service';
 
 @Module({
   // Accounting reaches CRM only through its public surface (CrmService) to link a converted lead's account.
@@ -79,8 +88,16 @@ import { BankAccountsService } from './bank-accounts.service';
     TenantsModule,
     CrmModule,
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
+    MulterModule.registerAsync({
+      inject: [attachmentsConfig.KEY],
+      useFactory: (config: AttachmentsConfig) => ({
+        limits: { fileSize: config.maxBytes, files: 1 },
+      }),
+    }),
   ],
   controllers: [
+    AccountingAttachmentsController,
+    VoucherDraftsController,
     BankAccountsController,
     ReconciliationsController,
     CostCentresController,
@@ -107,6 +124,11 @@ import { BankAccountsService } from './bank-accounts.service';
     UqcController,
   ],
   providers: [
+    ReportExportService,
+    AccountingAttachmentsService,
+    DraftApprovalService,
+    DraftApprovalHandler,
+    VoucherDraftsService,
     BankAccountsService,
     CostCentresService,
     CrmLeadConvertedHandler,
@@ -156,6 +178,7 @@ import { BankAccountsService } from './bank-accounts.service';
   // Other modules access this module's data through AccountingService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
+    ReportExportService,
     TallyExportService,
     AccountingService,
     AccountingSettingsService,

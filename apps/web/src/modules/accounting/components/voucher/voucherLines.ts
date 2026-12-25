@@ -108,3 +108,39 @@ export function problemWith(kind: EntryKind, s: EntryState): string | null {
 }
 
 export const totalOf = sum;
+
+/**
+ * The form state of saved lines, for editing a draft. Null when this form cannot show them as they are, so that
+ * saving never silently drops or merges a line.
+ */
+export function stateFrom(
+  kind: EntryKind,
+  lines: VoucherLineInput[],
+  nextKey: () => number,
+): EntryState | null {
+  const row = (l: VoucherLineInput): EntryRow => ({
+    key: nextKey(),
+    ledgerId: l.ledgerId,
+    amountMinor: l.minor,
+    narration: l.narration,
+    costCentres: l.costCentres,
+  });
+  const debits = lines.filter((l) => l.side === "debit");
+  const credits = lines.filter((l) => l.side === "credit");
+  const plain = (l?: VoucherLineInput) =>
+    !!l && !l.narration && !l.costCentres?.length;
+  const empty = { items: [], creditItems: [], account: "", toAccount: "", amount: "0" };
+  if (kind === "journal")
+    return { ...empty, items: debits.map(row), creditItems: credits.map(row) };
+  if (kind === "contra") {
+    const [to] = debits;
+    const [from] = credits;
+    if (debits.length !== 1 || credits.length !== 1 || !plain(to) || !plain(from))
+      return null;
+    return { ...empty, account: from.ledgerId, toAccount: to.ledgerId, amount: to.minor };
+  }
+  const [items, balancing] =
+    kind === "payment" ? [debits, credits] : [credits, debits];
+  if (balancing.length !== 1 || !plain(balancing[0])) return null;
+  return { ...empty, items: items.map(row), account: balancing[0].ledgerId };
+}

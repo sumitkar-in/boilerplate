@@ -4,6 +4,8 @@ import { CurrentTenant } from '../../core/common/decorators/current-tenant.decor
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { DraftApprovalDto } from './dto/draft-approval.dto';
+import { DraftApprovalService } from './draft-approval.service';
 import { SetBaseCurrencyDto } from './dto/post-voucher.dto';
 import {
   AgeingEdgesDto,
@@ -15,7 +17,30 @@ import { AccountingSettingsService } from './settings.service';
 // Governed by the periods permissions: admins configure the books, everyone can read them.
 @TenantModuleController('accounting', 'accounting/settings')
 export class SettingsController {
-  constructor(private readonly settings: AccountingSettingsService) {}
+  constructor(
+    private readonly settings: AccountingSettingsService,
+    private readonly approval: DraftApprovalService,
+  ) {}
+
+  @Get('draft-approval')
+  @Permissions('accounting:periods:read')
+  @ApiOkResponse({ description: 'Which voucher kinds need approval.' })
+  getDraftApproval(@CurrentTenant() tenant: TenantContext) {
+    return this.approval.get(tenant);
+  }
+
+  @Put('draft-approval')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({
+    description:
+      'Sets the kinds that need approval. Removing one waits for a second person.',
+  })
+  putDraftApproval(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: DraftApprovalDto,
+  ) {
+    return this.approval.put(tenant, dto.kinds);
+  }
 
   @Get()
   @Permissions('accounting:periods:read')

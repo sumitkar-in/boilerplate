@@ -248,6 +248,31 @@
       ]
     },
     {
+      "id": 8,
+      "title": "Drafts, documents and exports",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route, status_code) (rate(http_requests_total{route=~\".*/accounting/(voucher-drafts|attachments|csv).*\", tenant_slug=~\"$tenant\"}[5m]))",
+          "legendFormat": "{{route}} [{{status_code}}]"
+        }
+      ]
+    },
+    {
       "id": 7,
       "title": "Recent logs",
       "type": "logs",
@@ -259,7 +284,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 28
       },
       "targets": [
         {

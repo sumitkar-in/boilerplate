@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AsyncBoundary,
@@ -10,6 +11,7 @@ import {
 } from "@boilerplate/ui-common";
 import { getPeriods, listVoucherTypes } from "../api";
 import { listLedgers } from "../api/documents";
+import { getDraft, getDraftApproval } from "../api/drafts";
 import type { EntryKind, PostedVoucher } from "../api/vouchers";
 import { VoucherEntryForm } from "../components/voucher/VoucherEntryForm";
 
@@ -20,22 +22,32 @@ export function VoucherEntryPage() {
   const { t } = useTranslation();
   const [kind, setKind] = useState<EntryKind>("payment");
   const [last, setLast] = useState<PostedVoucher | null>(null);
+  const [query] = useSearchParams();
+  const draftId = query.get("draft");
   const load = useCallback(
     async () => ({
+      draft: draftId ? await getDraft(draftId) : undefined,
+      approval: await getDraftApproval(),
       periods: await getPeriods(),
       types: (
         await listVoucherTypes({ limit: 200, sortBy: "code", sortDir: "asc" })
       ).rows,
       ledgers: (await listLedgers()).rows,
     }),
-    [],
+    [draftId],
   );
   const { data, loading, error, reload } = useAsyncData(
     load,
     t("accounting.loadFailed"),
   );
   const currency = data?.periods.baseCurrency ?? null;
-  const type = data?.types.find((x) => x.kind === kind && x.isActive);
+  const draft = data?.draft;
+  const shown = (draft?.kind as EntryKind | undefined) ?? kind;
+  const type = data?.types.find((x) =>
+    draft
+      ? x.id === draft.payload.voucherTypeId
+      : x.kind === shown && x.isActive,
+  );
 
   return (
     <AsyncBoundary
@@ -47,11 +59,11 @@ export function VoucherEntryPage() {
     >
       <div className="flex flex-col gap-4">
         <Tabs
-          items={KINDS.map((k) => ({
+          items={(draft ? [shown] : KINDS).map((k) => ({
             id: k,
             label: t(`accounting.voucherTypes.kinds.${k}`),
           }))}
-          activeId={kind}
+          activeId={shown}
           onChange={(id) => {
             setKind(id as EntryKind);
             setLast(null);
@@ -88,8 +100,10 @@ export function VoucherEntryPage() {
         )}
         {data && currency && type && (
           <VoucherEntryForm
-            key={kind}
-            kind={kind}
+            key={draft?.id ?? shown}
+            kind={shown}
+            draft={draft}
+            needsApproval={data.approval.kinds.includes(shown)}
             voucherTypeId={type.id}
             currency={currency}
             ledgers={data.ledgers}
