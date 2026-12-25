@@ -197,15 +197,15 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 ## 12. Notifications & Automation
 
-- [ ] **12.1** Payment reminders (notifications, 5) - Missing
-- [ ] **12.2** Outstanding invoice reminders (notifications, 5) - Missing
+- [x] **12.1** Payment reminders (retail, -) - Daily email to customers with overdue bills, again every set number of days (Retail settings; off by default; customers with an email). Email only
+- [x] **12.2** Outstanding invoice reminders (retail, -) - Same email as 12.1: lists every overdue bill and what is still owed
 - [x] **12.3** Automatic recurring billing (retail, 5) - Same feature as 1.6: Sales, Recurring, raised by the worker
 - [x] **12.4** Low-stock notifications (notifications, 5) - Same feature as 3.11: daily mail of newly low items; Inventory settings
-- [ ] **12.5** Invoice due-date alerts (notifications, 5) - Missing
+- [x] **12.5** Invoice due-date alerts (retail, -) - One email per bill a set number of days before it falls due; off by default
 - [ ] **12.6** WhatsApp notifications (notifications, 5) - Missing. Needs provider account
 - [ ] **12.7** SMS notifications (notifications, 5) - Missing. Needs provider account
-- [x] **12.8** Email notifications (notifications, -) - Platform and tenant SMTP adapters; retail sends none yet
-- [ ] **12.9** Automated payment receipts (notifications, 5) - Missing
+- [x] **12.8** Email notifications (notifications, -) - Platform and tenant SMTP adapters; retail sends customer dues, receipts and supplier reminders (12.1, 12.9, 5.9)
+- [x] **12.9** Automated payment receipts (retail, -) - Email for each receipt or advance recorded from the day it is switched on; money taken on the bill at the counter gets the invoice, not a second receipt
 - [ ] **12.10** Scheduled reports (notifications, 5) - Missing
 
 ## 13. Integrations

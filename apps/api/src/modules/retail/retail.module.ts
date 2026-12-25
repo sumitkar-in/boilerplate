@@ -1,3 +1,4 @@
+import { CustomerMessagesService } from './customer-messages.service';
 import { BullModule } from '@nestjs/bullmq';
 import { PriceCsvController } from './price-csv.controller';
 import { PriceCsvService } from './price-csv.service';
@@ -89,6 +90,7 @@ import { RetailSettingsService } from './settings.service';
     RetailSettingsService,
     BillFieldsService,
     PriceCsvService,
+    CustomerMessagesService,
     BillsService,
     CustomersService,
     PricesService,
@@ -117,6 +119,7 @@ import { RetailSettingsService } from './settings.service';
     PurchaseReturnsService,
   ],
   exports: [
+    CustomerMessagesService,
     PricesService,
     RetailSettingsService,
     BillsService,

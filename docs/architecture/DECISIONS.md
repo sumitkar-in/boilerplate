@@ -105,3 +105,4 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | RT-13 | Sign-in history keeps no unknown emails; a tenant sees only its own members; rows go with the user or tenant, no expiry yet | No stranger's address is stored or shown |
 | RT-14 | One approval limit per tenant, off by default; admins and owners bill without it; recurring invoices at or above it are refused and record why; purchase orders are not covered | The counter cannot be used to get round approval |
 | RT-15 | Print layout is one per tenant; company name, address and tax numbers still follow the branch's legal entity | Per-company layouts can be added if asked |
+| RT-16 | Customer emails are per tenant and off by default; one overdue mail per customer per interval, one alert per bill, one mail per receipt; receipts only from the day they are switched on | Nothing reaches a customer unless the shop asks for it, and switching on sends no backlog |

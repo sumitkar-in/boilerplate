@@ -66,6 +66,9 @@ export const retailSettings = pgTable('retail_settings', {
   discountApprovalMinutes: integer('discount_approval_minutes')
     .notNull()
     .default(30),
+  customerDueAlertDays: integer('customer_due_alert_days'),
+  customerOverdueEveryDays: integer('customer_overdue_every_days'),
+  customerReceiptsSince: date('customer_receipts_since', { mode: 'string' }),
   receiptShowLogo: boolean('receipt_show_logo').notNull().default(true),
   receiptTerms: varchar('receipt_terms', { length: 500 }),
   signatoryName: varchar('signatory_name', { length: 80 }),

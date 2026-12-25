@@ -1,3 +1,4 @@
+import { acVoucherType } from './entities/voucher-type';
 import {
   BadRequestException,
   ConflictException,
@@ -444,6 +445,7 @@ export class AllocationsService {
             voucherId: acVoucherLine.voucherId,
             lineNo: acVoucherLine.lineNo,
             number: acVoucher.number,
+            voucherKind: acVoucherType.kind,
             voucherDate: acVoucher.voucherDate,
             partyId: acParty.id,
             partyCode: acParty.code,
@@ -456,7 +458,11 @@ export class AllocationsService {
           })
           .from(acVoucherLine)
           .innerJoin(acVoucher, eq(acVoucher.id, acVoucherLine.voucherId))
-          .innerJoin(acParty, or(asReceivable, asPayable));
+          .innerJoin(acParty, or(asReceivable, asPayable))
+          .innerJoin(
+            acVoucherType,
+            eq(acVoucherType.id, acVoucher.voucherTypeId),
+          );
       const rows = await base()
         .where(cond)
         .orderBy(

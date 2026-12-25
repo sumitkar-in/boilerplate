@@ -23,10 +23,10 @@ Open rows are the unticked ones below.
 
 ## Phase C - Notifications (email first, then SMS and WhatsApp)
 
-- [ ] 12.1 Payment reminders
-- [ ] 12.2 Outstanding invoice reminders
-- [ ] 12.5 Invoice due-date alerts
-- [ ] 12.9 Automated payment receipts
+- [x] 12.1 Payment reminders
+- [x] 12.2 Outstanding invoice reminders
+- [x] 12.5 Invoice due-date alerts
+- [x] 12.9 Automated payment receipts
 - [x] 12.3 Automatic recurring billing (already built: 1.6)
 - [x] 12.4 Low-stock notifications (already built: 3.11)
 - [ ] 12.10 Scheduled reports

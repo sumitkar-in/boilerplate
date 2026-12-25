@@ -83,6 +83,10 @@ export class EnvSchema {
   @IsOptional()
   SUPPLIER_REMINDER_CRON = '30 7 * * *';
 
+  /** When the worker sends customers their due, overdue and receipt emails. */
+  @IsString()
+  CUSTOMER_MESSAGE_CRON = '0 9 * * *';
+
   /** When the worker asks providers about unpaid payment links. */
   @IsString()
   @IsOptional()

@@ -94,3 +94,13 @@ export const startPriceImport = (csv: string) =>
   });
 export const priceCsvStatus = (jobId: string) =>
   apiFetch<PriceCsvStatus>(`/retail/price-csv/${jobId}`);
+
+export type Messaging = {
+  dueAlertDays: number | null;
+  overdueEveryDays: number | null;
+  receipts: boolean;
+};
+export const getMessaging = () =>
+  apiFetch<Messaging>("/retail/customers/messaging");
+export const saveMessaging = (body: Messaging) =>
+  apiFetch<Messaging>("/retail/customers/messaging", { method: "PUT", body });

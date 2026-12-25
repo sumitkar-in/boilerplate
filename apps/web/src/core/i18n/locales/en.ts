@@ -1931,6 +1931,13 @@ export const en = {
       total: "Total",
       discount: "Discount",
       groups: { sales: "Sales", purchases: "Purchases" },
+      messaging: {
+        title: "Emails to customers",
+        hint: "Sent once a day to customers who have an email address. Needs Notifications. Leave a number empty to turn that email off.",
+        dueAlertDays: "Alert this many days before a bill is due",
+        overdueEveryDays: "Remind of overdue bills every this many days",
+        receipts: "Email a receipt when money is received",
+      },
       billFields: {
         title: "Extra bill fields",
         label: "Field name",
