@@ -13,6 +13,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+export const RUN_DETAIL_LENGTH = 300;
+
 export const taskRule = pgTable('task_rules', {
   id: uuid('id').primaryKey().defaultRandom(),
   projectId: uuid('project_id').notNull(),
@@ -44,7 +46,7 @@ export const taskRuleRun = pgTable('task_rule_runs', {
     .notNull()
     .default('done')
     .$type<'done' | 'refused' | 'skipped'>(),
-  detail: varchar('detail', { length: 300 }),
+  detail: varchar('detail', { length: RUN_DETAIL_LENGTH }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

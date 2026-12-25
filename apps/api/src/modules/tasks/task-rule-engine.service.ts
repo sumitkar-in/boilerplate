@@ -11,7 +11,7 @@ import { InboxService, type Recipient } from '../notifications';
 import { isGuest } from './domain/access';
 import { mayRun, meets, triggeredBy } from './domain/rules';
 import { TaskAudience } from './events/task-audience';
-import { taskRule, taskRuleRun } from './entities/task-rule';
+import { RUN_DETAIL_LENGTH, taskRule, taskRuleRun } from './entities/task-rule';
 import { taskStatusHistory } from './entities/task-status';
 import { task } from './entities/task';
 import { projectPeople } from './project-roles';
@@ -155,7 +155,7 @@ export class TaskRuleEngine {
     const note = (outcome: 'refused' | 'skipped', detail: string) =>
       tx
         .update(taskRuleRun)
-        .set({ outcome, detail: detail.slice(0, 300) })
+        .set({ outcome, detail: detail.slice(0, RUN_DETAIL_LENGTH) })
         .where(eq(taskRuleRun.id, claim.id));
     const owner = await this.owner(tenant, rule);
     if (!owner)

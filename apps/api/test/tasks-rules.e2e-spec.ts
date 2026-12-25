@@ -241,18 +241,14 @@ describe('Task rules (e2e)', () => {
       schemaName: tenant.schemaName,
     } as TenantContext;
     const sweep = () =>
-      app
-        .get(TenantDbService, { strict: false })
-        .withTenantDb(context, (db) =>
-          db.transaction((tx) =>
-            app
-              .get(TaskRuleEngine, { strict: false })
-              .sweep(tx, {
-                id: tenant.tenantId,
-                schemaName: tenant.schemaName,
-              }),
-          ),
-        );
+      app.get(TenantDbService, { strict: false }).withTenantDb(context, (db) =>
+        db.transaction((tx) =>
+          app.get(TaskRuleEngine, { strict: false }).sweep(tx, {
+            id: tenant.tenantId,
+            schemaName: tenant.schemaName,
+          }),
+        ),
+      );
     await sweep();
     await sweep();
     expect((await read(late)).priority).toBe('urgent');
