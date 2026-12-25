@@ -464,6 +464,30 @@ describe('Accounting voucher drafts (e2e)', () => {
     });
   });
 
+  it('acts on several drafts and reports each one', async () => {
+    const first = await create();
+    const second = await create();
+    const missing = '00000000-0000-4000-8000-000000000009';
+    const res = await as(token)
+      .post('/accounting/voucher-drafts/bulk')
+      .send({ action: 'post', ids: [first.id, missing, second.id] })
+      .expect(200);
+    expect(res.body.results.map((r: { ok: boolean }) => r.ok)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    await as(otherToken)
+      .post('/accounting/voucher-drafts/bulk')
+      .send({ action: 'cancel', ids: [first.id] })
+      .expect(200)
+      .expect((r) => expect(r.body.results[0].ok).toBe(false));
+    await as(token)
+      .post('/accounting/voucher-drafts/bulk')
+      .send({ action: 'post', ids: [] })
+      .expect(400);
+  });
+
   it('keeps one tenant out of another', async () => {
     const draft = await create();
     await as(otherToken)

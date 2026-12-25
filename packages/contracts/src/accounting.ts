@@ -169,3 +169,9 @@ export const ATTACHMENT_SUBJECTS = ['voucher', 'voucher-draft'] as const;
 export type AttachmentSubject = (typeof ATTACHMENT_SUBJECTS)[number];
 export const ATTACHMENT_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'] as const;
 export type AttachmentMimeType = (typeof ATTACHMENT_MIME_TYPES)[number];
+
+/** Actions on many drafts at once; each draft is handled on its own and reports its own outcome. */
+export const VOUCHER_DRAFT_BULK_ACTIONS = ['submit', 'post', 'cancel'] as const;
+export type VoucherDraftBulkAction = (typeof VOUCHER_DRAFT_BULK_ACTIONS)[number];
+/** The most records one bulk action takes. */
+export const BULK_MAX_ITEMS = 100;

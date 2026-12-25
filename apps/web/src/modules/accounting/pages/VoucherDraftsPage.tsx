@@ -13,7 +13,9 @@ import {
   StatusPill,
   type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
+import { SavedViews } from "../../../core/components/SavedViews";
 import { listDrafts, type VoucherDraft } from "../api/drafts";
+import { DraftBulkBar } from "../components/drafts/DraftBulkBar";
 import { DraftDetail } from "../components/drafts/DraftDetail";
 import { DRAFT_TONE } from "../components/drafts/draftStatus";
 import { usePagedList } from "../components/receivables/usePagedList";
@@ -23,6 +25,7 @@ export function VoucherDraftsPage() {
   const { t } = useTranslation();
   const [query, setQuery] = useSearchParams();
   const [status, setStatus] = useState("");
+  const [ticked, setTicked] = useState<string[]>([]);
   const filters = useMemo(
     () => ({
       filters: encodeListFilters(
@@ -37,6 +40,8 @@ export function VoucherDraftsPage() {
     t("accounting.loadFailed"),
   );
   const open = query.get("id");
+  // Only rows on screen count as ticked, so a change of page or filter drops the rest.
+  const selected = ticked.filter((id) => data?.rows.some((r) => r.id === id));
   const plain = { sortable: false, filterable: false } as const;
   const columns: AdvancedTableColumn<VoucherDraft>[] = [
     { key: "voucherDate", title: t("accounting.reports.date"), ...plain, getValue: (r) => r.voucherDate },
@@ -65,7 +70,16 @@ export function VoucherDraftsPage() {
     <section className="boilerplate-view-container" aria-label={t("accounting.drafts.title")}>
       <div className="ui-page-body">
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
-        <div className="flex justify-end px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <SavedViews
+            viewKey="accounting.drafts"
+            current={{ status, pageSize: table.pageSize }}
+            onApply={(view) => {
+              const v = view as { status?: string; pageSize?: number };
+              setStatus(v.status ?? "");
+              table.applyView({ pageSize: v.pageSize });
+            }}
+          />
           <Select
               aria-label={t("accounting.drafts.status")}
               value={status}
@@ -79,6 +93,11 @@ export function VoucherDraftsPage() {
               }}
             />
         </div>
+        <DraftBulkBar
+          selected={selected}
+          onClear={() => setTicked([])}
+          onDone={() => void reload()}
+        />
         <AdvancedDataTable<VoucherDraft>
           data={data?.rows ?? []}
           columns={columns}
@@ -86,6 +105,14 @@ export function VoucherDraftsPage() {
           isLoading={loading}
           emptyMessage={t("accounting.drafts.empty")}
           enableToolbar={false}
+          selection={{
+            selected,
+            onChange: setTicked,
+            isSelectable: (r) =>
+              r.status !== "posted" && r.status !== "cancelled",
+            selectAllLabel: t("common.selectAll"),
+            selectRowLabel: t("common.selectRow"),
+          }}
           pagination={{
             page: table.page,
             pageSize: table.pageSize,

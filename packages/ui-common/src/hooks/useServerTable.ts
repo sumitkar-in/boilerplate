@@ -6,6 +6,14 @@ import type {
   AdvancedTableSort,
 } from '../components/AdvancedDataTable';
 
+export type ServerTableView = {
+  search: string;
+  columnFilters: Record<string, AdvancedTableFilter>;
+  dynamicFilters: AdvancedTableDynamicFilter[];
+  sort: AdvancedTableSort | null;
+  pageSize: number;
+};
+
 export type ServerTableQuery = {
   search?: string;
   filters?: string;
@@ -28,6 +36,9 @@ export interface UseServerTableResult {
   setPage: (page: number) => void;
   pageSize: number;
   setPageSize: (pageSize: number) => void;
+  /** What a saved view keeps: search, filters, sort and page size. */
+  view: ServerTableView;
+  applyView: (view: Partial<ServerTableView>) => void;
   /** Query params to feed straight into the module's list API call. */
   query: ServerTableQuery;
 }
@@ -73,6 +84,15 @@ export function useServerTable(initialPageSize = 50): UseServerTableResult {
     setPageValue(0);
   }
 
+  function applyView(next: Partial<ServerTableView>) {
+    setSearchValue(next.search ?? '');
+    setColumnFilters(next.columnFilters ?? {});
+    setDynamicFilters(next.dynamicFilters ?? []);
+    setSort(next.sort ?? null);
+    if (next.pageSize) setPageSizeValue(next.pageSize);
+    setPageValue(0);
+  }
+
   const listFilters = useMemo(
     () => toListFilters(columnFilters, dynamicFilters),
     [columnFilters, dynamicFilters],
@@ -103,6 +123,8 @@ export function useServerTable(initialPageSize = 50): UseServerTableResult {
     setPage: setPageValue,
     pageSize,
     setPageSize,
+    view: { search, columnFilters, dynamicFilters, sort, pageSize },
+    applyView,
     query,
   };
 }

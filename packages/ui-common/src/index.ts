@@ -29,4 +29,4 @@ export type { Access } from './hooks/useAccess';
 export { useAsyncData } from './hooks/useAsyncData';
 export type { AsyncData } from './hooks/useAsyncData';
 export { useServerTable } from './hooks/useServerTable';
-export type { ServerTableQuery, UseServerTableResult } from './hooks/useServerTable';
+export type { ServerTableQuery, ServerTableView, UseServerTableResult } from './hooks/useServerTable';

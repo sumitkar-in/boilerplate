@@ -632,6 +632,7 @@ export const en = {
         reject: "Reject",
         note: "Note (required to reject)",
         failed: "The action failed",
+      bulkResult: "{{done}} done, {{failed}} refused.",
       cannotEdit:
         "This draft has lines this form cannot show, so it cannot be edited here. You can still post, submit or cancel it from the drafts list.",
         history: { submit: "Submitted", approve: "Approved", reject: "Rejected", withdraw: "Withdrawn" },
@@ -1676,6 +1677,17 @@ export const en = {
       },
     },
     common: {
+      savedViews: {
+        pick: "Saved views",
+        name: "View name",
+        save: "Save this view",
+        remove: "Delete this view",
+        failed: "The saved views action failed",
+      },
+      selected: "{{count}} selected",
+      clearSelection: "Clear",
+      selectAll: "Select all on this page",
+      selectRow: "Select row",
       failed: "Something went wrong",
       print: "Print",
       pdfFailed: "Could not open the PDF",
