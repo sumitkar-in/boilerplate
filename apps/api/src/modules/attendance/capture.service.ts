@@ -1,3 +1,5 @@
+import { toDataURL } from 'qrcode';
+import { ConfigService } from '@nestjs/config';
 import {
   BadRequestException,
   ForbiddenException,
@@ -33,6 +35,7 @@ const DAY_MS = 86_400_000;
 @Injectable()
 export class CaptureService {
   constructor(
+    private readonly config: ConfigService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: AttendanceSettingsService,
   ) {}
@@ -85,9 +88,18 @@ export class CaptureService {
   async currentCode(tenant: TenantContext) {
     const { codeSeconds } = await this.settings.get(tenant);
     const step = Math.floor(Date.now() / (codeSeconds * 1000));
+    const code = punchCode(await this.secret(tenant), step);
+    // Scanned with a phone camera it opens the punch page. The code rides in the fragment, which no server logs.
+    const web = this.config.get<string>('WEB_URL');
     return {
-      code: punchCode(await this.secret(tenant), step),
+      code,
       validForSeconds: codeSeconds,
+      qr: web
+        ? await toDataURL(
+            `${web.replace(/\/$/, '')}/attendance/mine#punch=${code}`,
+            { margin: 1, width: 280 },
+          )
+        : null,
     };
   }
 

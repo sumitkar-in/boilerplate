@@ -188,7 +188,9 @@ export const updateSettings = (body: object) =>
 export const addGeofence = (body: object) =>
   apiFetch<unknown>("/attendance/geofences", { method: "POST", body });
 export const punchCode = () =>
-  apiFetch<{ code: string; validForSeconds: number }>("/attendance/punch-code");
+  apiFetch<{ code: string; validForSeconds: number; qr: string | null }>(
+    "/attendance/punch-code",
+  );
 export const myConsent = () =>
   apiFetch<{ consented: boolean }>("/attendance/me/location-consent");
 export const setConsent = (agree: boolean) =>

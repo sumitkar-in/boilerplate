@@ -9,7 +9,13 @@ import { currentPosition } from "../location";
 export function PunchBar({ onPunched }: { onPunched: () => void }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const [code, setCode] = useState("");
+  // A scanned QR link carries the code; it is read once and taken out of the address.
+  const [code, setCode] = useState(() => {
+    const scanned = new URLSearchParams(location.hash.slice(1)).get("punch");
+    if (scanned)
+      history.replaceState(null, "", location.pathname + location.search);
+    return scanned ?? "";
+  });
   const failed = t("attendance.failed");
   const consent = useAsyncData(myConsent, failed);
   const sharing = !!consent.data?.consented;

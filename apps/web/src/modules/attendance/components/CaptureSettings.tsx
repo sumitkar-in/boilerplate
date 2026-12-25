@@ -1,12 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, useToast } from "@boilerplate/ui-common";
-import {
-  addGeofence,
-  captureRules,
-  punchCode,
-  updateSettings,
-} from "../api/attendance";
+import { addGeofence, captureRules, updateSettings } from "../api/attendance";
+import { DoorCode } from "./DoorCode";
 import { FormModal } from "./FormModal";
 
 /** Where punches may come from: networks, work locations and the code shown at the door. */
@@ -15,7 +11,6 @@ export function CaptureSettings() {
   const { showToast } = useToast();
   const [form, setForm] = useState<"rules" | "fence" | null>(null);
   const [current, setCurrent] = useState<Record<string, string>>({});
-  const [code, setCode] = useState("");
   const label = (key: string) => t(`attendance.fields.${key}`);
   const text = (key: string, type?: "number" | "checkbox") => ({
     key,
@@ -42,17 +37,6 @@ export function CaptureSettings() {
     }
   }
 
-  async function showCode() {
-    try {
-      setCode((await punchCode()).code);
-    } catch (e) {
-      showToast(
-        e instanceof Error ? e.message : t("attendance.failed"),
-        "error",
-      );
-    }
-  }
-
   return (
     <div className="mb-3 flex items-center gap-2">
       <Button size="sm" onClick={() => void openRules()}>
@@ -61,10 +45,7 @@ export function CaptureSettings() {
       <Button size="sm" onClick={() => setForm("fence")}>
         {t("attendance.addLocation")}
       </Button>
-      <Button size="sm" variant="ghost" onClick={() => void showCode()}>
-        {t("attendance.showCode")}
-      </Button>
-      {code && <strong>{code}</strong>}
+      <DoorCode />
       {form === "rules" && (
         <FormModal
           title={t("attendance.captureRules")}

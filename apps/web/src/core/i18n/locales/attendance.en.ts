@@ -54,6 +54,7 @@ export const attendanceEn = {
     emails: "Email these addresses, separated by commas",
     days: "Days ahead, today included",
   },
+  scanToPunch: "Scan with your phone camera to punch",
   searchPeople: "Search by name",
   previous: "Previous",
   next: "Next",

@@ -24,6 +24,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsDefined,
 } from 'class-validator';
 import { IsMoneyMinor } from '../../../core/money';
 
@@ -156,7 +157,7 @@ export class HoldDto {
 
 export class RuleDto {
   @ApiProperty({ example: 'pt.WB' }) @IsString() @MaxLength(32) key!: string;
-  @ApiProperty() value!: unknown;
+  @ApiProperty() @IsDefined() value!: unknown;
   @ApiProperty() @IsDateString({ strict: true }) effectiveFrom!: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() verified?: boolean;
   @ApiPropertyOptional()

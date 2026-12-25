@@ -285,3 +285,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] 6.23: shortage emails go out from the nightly attendance sweep (attendance migration 0012); no addresses means no alerts.
 - [x] 7.13, 7.14: one claim flow for optional and restricted holidays (leave migration 0005, quota 2 by default). A claim can be withdrawn until the day.
 - [x] 7.31, 7.33: conflict warning lists names and dates only; leave balances export through the worker.
+- [x] 5.8: QR is a link scanned with the phone camera; signing in on the way keeps the link. A code that expires while signing in must be scanned again. 5.3, 5.4 and 5.11 stay partial until device models are known.

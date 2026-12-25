@@ -134,7 +134,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.5** Mobile app attendance (attendance, H3) - punch from the mobile app
 - [x] **5.6** GPS-based attendance (attendance, H3) - location kept with consent, off by default
 - [x] **5.7** Geofencing-based attendance (attendance, H3) - geofences, optionally required
-- [ ] **5.8** QR code attendance (attendance, H3) - Partial: rotating code typed at punch; no QR image or camera scan
+- [x] **5.8** QR code attendance (attendance, H3) - the door screen shows a rotating QR (needs WEB_URL) that opens the punch page with the code filled in; typing the code still works. `web/attendance/components/DoorCode.tsx`.
 - [x] **5.9** Web-based attendance (attendance, H3) - punch from the web
 - [x] **5.10** IP-based attendance restrictions (attendance, H3) - allow-list of addresses and ranges
 - [ ] **5.11** RFID attendance (attendance, H3) - Partial: same intake; no card-reader connector

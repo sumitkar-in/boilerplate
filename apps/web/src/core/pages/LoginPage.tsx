@@ -1,7 +1,7 @@
 import { PasswordInput } from "../components/PasswordInput";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTenant } from "@boilerplate/ui-common";
 import { apiGetTenantBranding } from "../api-client";
@@ -15,6 +15,7 @@ export function LoginPage({ mode = "tenant" }: { mode?: LoginMode }) {
   const { t } = useTranslation();
   const { login, loginSuperAdmin } = useTenant();
   const navigate = useNavigate();
+  const location = useLocation();
   const [tenantSlug, setTenantSlug] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,6 +50,10 @@ export function LoginPage({ mode = "tenant" }: { mode?: LoginMode }) {
     setError(null);
     setSubmitting(true);
     try {
+      const home =
+        mode === "super-admin"
+          ? "/admin/tenants"
+          : ((location.state as { from?: string } | null)?.from ?? "/");
       const result =
         mode === "super-admin"
           ? await loginSuperAdmin(email.trim(), password)
@@ -57,15 +62,13 @@ export function LoginPage({ mode = "tenant" }: { mode?: LoginMode }) {
         navigate("/login/2fa", {
           state: {
             partialToken: result.partialToken,
-            returnTo: mode === "super-admin" ? "/admin/tenants" : "/",
+            returnTo: home,
             fallbackLoginPath:
               mode === "super-admin" ? "/super-admin/login" : "/login",
           },
         });
       } else {
-        navigate(mode === "super-admin" ? "/admin/tenants" : "/", {
-          replace: true,
-        });
+        navigate(home, { replace: true });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("login.loginFailed"));
