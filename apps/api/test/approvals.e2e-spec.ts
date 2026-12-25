@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { ApprovalRemindersService } from '../src/core/approvals/reminders.service';
 import { drainEvents } from './utils/drain-events';
 import { createTestApp } from './utils/test-app';
 import {
@@ -177,6 +178,44 @@ describe('Approvals (e2e)', () => {
     expect(
       history.body.actions.map((a: { action: string }) => a.action),
     ).toEqual(['approve', 'reject']);
+  });
+
+  it('escalates a neglected request once', async () => {
+    await send(owner, 'post', '/approvals/chains', {
+      subject: 'leave.request',
+      name: 'Two levels',
+      steps: [
+        {
+          approver: { type: 'reporting_manager', level: 1 },
+          remindAfterHours: 1,
+          escalateAfterHours: 2,
+          escalateTo: { type: 'user', userId: stranger.userId },
+        },
+      ],
+    }).expect(201);
+    const leaveId = await askLeave();
+    const reminders = app.get(ApprovalRemindersService, { strict: false });
+    const context = {
+      tenantId: tenant.tenantId,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      enabledFeatures: new Set(['people']),
+    };
+    const later = (hours: number) => new Date(Date.now() + hours * 3_600_000);
+    expect(await open(stranger, leaveId)).toBeUndefined();
+    expect(await reminders.sweep(context, later(1.5))).toBeGreaterThan(0);
+    await reminders.sweep(context, later(3));
+    expect(await reminders.sweep(context, later(4))).toBe(0);
+    const pending = await open(stranger, leaveId);
+    expect(pending).toBeDefined();
+    await send(
+      stranger.token,
+      'post',
+      `/approvals/requests/${pending!.id}/approve`,
+      {},
+    ).expect(200);
+    await drainEvents(app, tenant);
+    expect(await statusOf(leaveId)).toBe('approved');
   });
 
   it('drops the request when the leave is withdrawn', async () => {

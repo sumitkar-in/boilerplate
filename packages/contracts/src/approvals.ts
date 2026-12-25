@@ -18,3 +18,6 @@ export const APPROVALS_ROLE_PERMISSIONS = {
   member: [],
   viewer: [],
 } as const;
+
+/** Published when approvers are due a reminder or a request is escalated to more of them. */
+export const APPROVAL_REMINDER_EVENT = "approvals.request.reminder";

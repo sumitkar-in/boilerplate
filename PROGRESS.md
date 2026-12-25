@@ -62,7 +62,7 @@ Each line lists the checklist items still open in that area; an item is ticked i
 ### Approval engine first (ADR 0116)
 
 - [x] A1 `core/approvals`: versioned chains, approver rules, conditions, append-only actions, no self-approval (21.1-21.6, 21.17)
-- [ ] A2 Move leave onto it; reminders and escalation (21.7, 21.13-21.15, 7.29)
+- [x] A2 Move leave onto it; reminders and escalation (21.7, 21.13-21.15, 7.29)
 
 ### H2
 
