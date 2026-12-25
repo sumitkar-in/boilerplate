@@ -260,7 +260,7 @@ export class StoreOrdersService {
       ...(store.branchId ? { branchId: store.branchId } : {}),
       ...(store.warehouseId ? { warehouseId: store.warehouseId } : {}),
       lines,
-    } as BillPreviewDto;
+    };
   }
 
   private async find(tenant: TenantContext, id: string) {

@@ -22,7 +22,6 @@ describe('Retail: orders from online shops (e2e)', () => {
   let shopify: string;
   let woo: string;
   let mode: string;
-  let item: string;
   let bank: string;
   let path: string;
 
@@ -146,16 +145,14 @@ describe('Retail: orders from online shops (e2e)', () => {
         qtyScale: 0,
       }).expect(201)
     ).body.id;
-    item = (
-      await post('/inventory/items', {
-        name: 'Pen',
-        sku: 'PEN',
-        kind: 'goods',
-        isStocked: false,
-        baseUomId: uom,
-        taxCodeId,
-      }).expect(201)
-    ).body.id;
+    await post('/inventory/items', {
+      name: 'Pen',
+      sku: 'PEN',
+      kind: 'goods',
+      isStocked: false,
+      baseUomId: uom,
+      taxCodeId,
+    }).expect(201);
     bank = await ledger('SHOPBANK', 'asset', 'Cash');
     await put('/retail/settings', {
       salesLedgerId: await ledger('SALES', 'income', 'Sales'),
