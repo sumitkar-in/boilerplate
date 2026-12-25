@@ -1,7 +1,7 @@
 import { Pause, Play, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, useAsyncData, useToast } from "@boilerplate/ui-common";
-import { addDraft, listDrafts, removeDraft, type Draft } from "../../api/billing";
+import { addDraft, listDrafts, removeDraft, saveDraft, type Draft } from "../../api/billing";
 import { itemRefs } from "../../api/refs";
 import { restoreCart } from "./restore";
 import type { useCounter } from "./useCounter";
@@ -33,13 +33,14 @@ export function HeldBills({
 
   async function hold() {
     try {
-      // Holding a bill already held replaces its earlier copy.
-      if (counter.extras.draftId) await removeDraft(counter.extras.draftId);
-      await addDraft({
+      const body = {
         label: new Date().toLocaleTimeString(),
         replacesBillId: counter.extras.replacesBillId || undefined,
         bill: counter.draftBody(),
-      });
+      };
+      // A bill already held is saved over its earlier copy, so a failed save keeps that copy.
+      const { draftId } = counter.extras;
+      await (draftId ? saveDraft(draftId, body) : addDraft(body));
       clear();
       showToast(t("retail.pos.billHeld"), "info");
       void reload();

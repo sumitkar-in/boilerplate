@@ -27,7 +27,7 @@ export function BillOptions({ counter, currency }: Props) {
   const { data: series } = useAsyncData(listSeries, t("retail.failed"));
   const [params, setParams] = useSearchParams();
   const reissue = params.get("reissue");
-  const { extras, setExtras, setCart, setPartyId } = counter;
+  const { extras, setExtras, setCart, setPartyId, setInclusive } = counter;
 
   useEffect(() => {
     if (!reissue) return;
@@ -44,11 +44,26 @@ export function BillOptions({ counter, currency }: Props) {
           ),
         );
         setPartyId(bill.partyId ?? "");
-        setExtras((e) => ({ ...e, replacesBillId: bill.id }));
+        setInclusive(bill.priceInclusive);
+        // A coupon on the old bill comes back as a plain discount: its use is already counted.
+        setExtras((e) => ({
+          ...e,
+          billDiscountMinor: bill.billDiscountMinor,
+          replacesBillId: bill.id,
+        }));
         setParams({}, { replace: true });
       })
       .catch(() => showToast(t("retail.failed"), "error"));
-  }, [reissue, setCart, setPartyId, setExtras, setParams, showToast, t]);
+  }, [
+    reissue,
+    setCart,
+    setPartyId,
+    setInclusive,
+    setExtras,
+    setParams,
+    showToast,
+    t,
+  ]);
 
   const set = (patch: Partial<typeof extras>) =>
     setExtras({ ...extras, ...patch });

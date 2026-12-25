@@ -362,6 +362,7 @@ export class BillsService {
         requestHash: hash,
         createdBy: tenant.userId,
         billDiscountMinor: calc.billDiscount,
+        priceInclusive: calc.priceInclusive,
         couponCode: dto.couponCode,
         seriesId: dto.seriesId,
         replacesBillId: dto.replacesBillId,

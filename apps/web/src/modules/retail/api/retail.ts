@@ -55,6 +55,8 @@ export type Bill = {
   fullyReturned?: boolean;
 };
 export type BillDetail = Bill & {
+  priceInclusive: boolean;
+  billDiscountMinor: string;
   partyId: string | null;
   invoiceSnapshot: {
     buyer: { phone: string | null; email: string | null } | null;

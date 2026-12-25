@@ -65,6 +65,10 @@ export const addDraft = (body: {
   replacesBillId?: string;
   bill: BillPreviewBody & { branchId?: string };
 }) => apiFetch<Draft>("/retail/drafts", { method: "POST", body });
+export const saveDraft = (
+  id: string,
+  body: Parameters<typeof addDraft>[0],
+) => apiFetch<Draft>(`/retail/drafts/${id}`, { method: "PUT", body });
 export const removeDraft = (id: string) =>
   apiFetch(`/retail/drafts/${id}`, { method: "DELETE" });
 
