@@ -43,14 +43,16 @@ export class MyProfileService {
         .leftJoin(hrGrade, eq(hrGrade.id, hrProfile.gradeId))
         .where(eq(hrProfile.employeeId, me.id)),
     );
-    const manager = me.managerId
-      ? await this.employees.findOne(tenant, me.managerId)
-      : null;
+    // A manager since removed leaves the name blank; it must not take the page down.
+    const names = await this.employees.namesOf(
+      tenant,
+      me.managerId ? [me.managerId] : [],
+    );
     return {
       name: me.name,
       email: me.email,
       phone: me.phone,
-      managerName: manager?.name ?? null,
+      managerName: names.get(me.managerId ?? '') ?? null,
       job: job ?? null,
     };
   }
