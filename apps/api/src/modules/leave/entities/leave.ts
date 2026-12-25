@@ -28,6 +28,8 @@ export const leaveHoliday = pgTable('hr_holidays', {
   id: uuid('id').primaryKey().defaultRandom(),
   holidayDate: date('holiday_date', { mode: 'string' }).notNull(),
   name: varchar('name', { length: 128 }).notNull(),
+  // No branch means every branch.
+  branchId: uuid('branch_id'),
   // An optional (restricted) holiday is still a working day unless taken as leave.
   isOptional: boolean('is_optional').notNull().default(false),
   createdAt: createdAt(),
@@ -73,6 +75,6 @@ export const leaveEntry = pgTable('hr_leave_entries', {
   periodKey: varchar('period_key', { length: 16 }),
   requestId: uuid('request_id'),
   note: varchar('note', { length: 500 }),
-  createdBy: uuid('created_by').notNull(),
+  createdBy: uuid('created_by'),
   createdAt: createdAt(),
 });
