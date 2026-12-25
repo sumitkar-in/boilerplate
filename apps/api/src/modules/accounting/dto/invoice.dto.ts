@@ -236,6 +236,14 @@ export class SalesReturnDto extends DocumentBaseDto {
 }
 
 export class PurchaseReturnDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'The buyer pays the tax itself: the supplier is owed the items only.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  reverseCharge?: boolean;
+
   @ApiProperty({ description: 'A vendor (or both) party.' })
   @IsUUID()
   partyId!: string;
@@ -255,6 +263,14 @@ export class PurchaseReturnDto extends DocumentBaseDto {
 }
 
 export class PurchaseInvoiceDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'The buyer pays the tax itself: the supplier is owed the items only.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  reverseCharge?: boolean;
+
   @ApiProperty({ description: 'A vendor (or both) party.' })
   @IsUUID()
   partyId!: string;
@@ -280,6 +296,14 @@ export class PurchaseInvoiceDto extends DocumentBaseDto {
  * (the vendor's invoice number); it becomes a payable bill. Exactly one of the two.
  */
 export class ExpenseDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'The buyer pays the tax itself: the supplier is owed the items only.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  reverseCharge?: boolean;
+
   @ApiPropertyOptional({
     description: 'Cash or bank ledger the expense was paid from.',
   })

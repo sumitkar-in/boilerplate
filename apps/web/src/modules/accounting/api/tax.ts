@@ -37,8 +37,14 @@ export type TaxSettings = {
   priceInclusiveDefault: boolean | null;
   roundingMode: RoundingMode | null;
   effectiveRoundingMode: RoundingMode;
+  lutNumber: string | null;
+  lutValidFrom: string | null;
+  lutValidTo: string | null;
 };
 export type TaxSettingsInput = {
+  lutNumber?: string;
+  lutValidFrom?: string;
+  lutValidTo?: string;
   country?: string;
   jurisdictionCode?: string;
   scheme?: "regular" | "simplified" | "group";
@@ -115,15 +121,17 @@ export const putLedgerMap = (entries: LedgerMapEntry[]) =>
     method: "PUT",
     body: { entries },
   });
+export type SupplyType = "regular" | "sez" | "overseas";
 export type PartyTaxProfile = {
   jurisdictionCode: string | null;
   isConsumer: boolean;
+  supplyType: SupplyType;
 };
 export const getPartyTaxProfile = (partyId: string) =>
   apiFetch<PartyTaxProfile>(`/accounting/parties/${partyId}/tax-profile`);
 export const putPartyTaxProfile = (
   partyId: string,
-  b: { jurisdictionCode: string },
+  b: { jurisdictionCode: string; supplyType?: SupplyType },
 ) =>
   apiFetch<PartyTaxProfile>(`/accounting/parties/${partyId}/tax-profile`, {
     method: "PUT",

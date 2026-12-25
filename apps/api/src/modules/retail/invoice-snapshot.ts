@@ -19,6 +19,8 @@ export interface InvoiceSnapshot {
   } | null;
   /** The GST state code of the place of supply: the buyer's when registered, else the seller's. */
   placeOfSupply: string | null;
+  /** How the supply is reported: ordinary, or to a SEZ or abroad. */
+  supplyCategory?: string;
 }
 
 const join = (...parts: Array<string | null | undefined>) =>

@@ -48,6 +48,7 @@ export type DocInput = {
   billNo?: string;
   paidFromLedgerId?: string;
   priceInclusive?: boolean;
+  reverseCharge?: boolean;
   counterpartyJurisdiction?: string;
   branchId?: string;
 };

@@ -1,3 +1,4 @@
+import { gstNumberProblem } from './domain/gst-number';
 import {
   BadRequestException,
   ConflictException,
@@ -248,6 +249,28 @@ export class BillsService {
       series?.code ?? '',
       { prefix: series?.prefix ?? cfg.billPrefix, padding: cfg.codePadding },
     );
+    const taxDocument = await this.documents.describe(tenant, {
+      kind: 'sales',
+      date: dto.billDate,
+      partyId: dto.partyId,
+      branchId: dto.branchId,
+      taxLines: calc.taxLines,
+      items: dto.lines.map((l, i) => {
+        const f = facts.get(l.itemId)!;
+        return {
+          taxCodeId: calc.taxCodeIds[i],
+          hsnCode: hsn.get(f.hsnCodeId ?? ''),
+          unitCode: f.unitCode,
+          quantity: l.quantity,
+          taxableMinor: calc.net[i],
+        };
+      }),
+    });
+    // GST limits what an invoice number may look like, for a registered seller.
+    if (taxDocument.sellerGstin) {
+      const problem = gstNumberProblem(formatted);
+      if (problem) throw new BadRequestException(problem);
+    }
     const typeId = await this.accounting.voucherTypeIdOfKind(tx, 'sales');
     const voucher = await this.posting.postWithin(tx, {
       voucherTypeId: typeId,
@@ -258,23 +281,7 @@ export class BillsService {
       idempotencyKey: `${dto.idempotencyKey}:voucher`,
       source: { type: 'retail_bill', id: billId },
       taxLines: calc.taxLines,
-      taxDocument: await this.documents.describe(tenant, {
-        kind: 'sales',
-        date: dto.billDate,
-        partyId: dto.partyId,
-        branchId: dto.branchId,
-        taxLines: calc.taxLines,
-        items: dto.lines.map((l, i) => {
-          const f = facts.get(l.itemId)!;
-          return {
-            taxCodeId: calc.taxCodeIds[i],
-            hsnCode: hsn.get(f.hsnCodeId ?? ''),
-            unitCode: f.unitCode,
-            quantity: l.quantity,
-            taxableMinor: calc.net[i],
-          };
-        }),
-      }),
+      taxDocument,
       actorId: tenant.userId,
       lines: [
         ...payments.map((p) => ({
@@ -385,7 +392,10 @@ export class BillsService {
         couponCode: dto.couponCode,
         seriesId: dto.seriesId,
         replacesBillId: dto.replacesBillId,
-        invoiceSnapshot: snapshot,
+        invoiceSnapshot: {
+          ...snapshot,
+          supplyCategory: taxDocument.supplyCategory,
+        },
       })
       .returning();
     await tx.insert(retailBillLine).values(

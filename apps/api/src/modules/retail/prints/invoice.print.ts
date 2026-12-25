@@ -1,4 +1,5 @@
 import type { PdfColumn, PdfDocument } from '../../../core/pdf';
+import { supplyEndorsement } from '../domain/gst-number';
 import { taxBreakupBlocks, type TaxBreakupLine } from '../../accounting';
 import type { InvoiceSnapshot } from '../invoice-snapshot';
 
@@ -71,8 +72,16 @@ export function invoicePdf(
           },
         ]
       : []),
+    ...(taxed
+      ? [{ key: 'gst', header: 'GST %', weight: 1, align: 'right' as const }]
+      : []),
     { key: 'amount', header: 'Amount', weight: 2, align: 'right' },
   ];
+  const endorsement = supplyEndorsement(snap?.supplyCategory);
+  const rate = (lineNo: number) =>
+    (bill.taxLines ?? [])
+      .filter((t) => t.itemNo === lineNo)
+      .reduce((sum, t) => sum + t.rateBp, 0) / 100;
   const rows = [
     { label: 'Invoice no.', value: bill.number },
     { label: 'Date', value: bill.billDate },
@@ -93,6 +102,8 @@ export function invoicePdf(
             : []),
         ]
       : [{ label: 'Billed to', value: 'Walk-in customer' }]),
+    // A counter sale is never under reverse charge, and the invoice has to say so.
+    ...(taxed ? [{ label: 'Reverse charge', value: 'No' }] : []),
   ];
   return {
     title,
@@ -106,7 +117,8 @@ export function invoicePdf(
       {
         type: 'table',
         columns,
-        rows: bill.lines.map((l) => ({
+        rows: bill.lines.map((l, i) => ({
+          gst: `${rate(i + 1)}%`,
           item: l.item,
           hsn: l.hsnCode ?? '',
           qty: `${l.quantity} ${l.unitCode ?? ''}`.trim(),
@@ -124,6 +136,7 @@ export function invoicePdf(
           { label: 'Total', value: m(bill.totalMinor), strong: true },
         ],
       },
+      ...(endorsement ? [{ type: 'text' as const, text: endorsement }] : []),
       ...(layout.invoiceTerms
         ? [{ type: 'text' as const, text: layout.invoiceTerms, muted: true }]
         : []),

@@ -6,7 +6,7 @@ import type { DocKind } from "../../api/documents";
 import { PlaceOfSupply } from "./PlaceOfSupply";
 import { TaxPreview } from "./TaxPreview";
 import { useTaxPreview } from "./useTaxPreview";
-import type { useDocumentForm } from "./useDocumentForm";
+import { isBuying, type useDocumentForm } from "./useDocumentForm";
 
 type Props = {
   kind: DocKind;
@@ -63,6 +63,13 @@ export function DocumentTaxFields({ kind, form: f, currency }: Props) {
             checked={f.priceInclusive}
             onChange={(e) => f.setPriceInclusive(e.target.checked)}
           />
+          {isBuying(kind) && (
+            <Checkbox
+              label={t("accounting.documents.reverseCharge")}
+              checked={f.reverseCharge}
+              onChange={(e) => f.setReverseCharge(e.target.checked)}
+            />
+          )}
         </div>
       )}
       {f.hasTax && <TaxPreview preview={preview} currency={currency} />}

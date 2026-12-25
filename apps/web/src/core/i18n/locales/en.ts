@@ -101,6 +101,10 @@ export const en = {
         verified: "Verified",
         yes: "Yes",
         unverified: "Planning default",
+        lutTitle: "Letter of undertaking (LUT)",
+        lutNumber: "LUT number",
+        lutFrom: "Valid from",
+        lutTo: "Valid until",
         settingsTitle: "Tax settings",
         setupTitle: "Tax setup",
         setupMissing: "Enter your state or region before posting tax.",
@@ -175,6 +179,7 @@ export const en = {
         noTax: "No tax",
         taxOfItem: "Tax code, item {{n}}",
         priceInclusive: "Amounts include tax",
+        reverseCharge: "Reverse charge (we pay the tax)",
         counterpartyJurisdiction: "Supplier jurisdiction",
         placeOfSupply: "Place of supply",
         placeNoRegionList:
@@ -299,6 +304,12 @@ export const en = {
         delete: "Delete",
       },
       parties: {
+        supplyType: "Supply type",
+        supplyTypes: {
+          regular: "Regular",
+          sez: "SEZ unit or developer",
+          overseas: "Outside India",
+        },
         jurisdiction: "Tax jurisdiction",
         opening: {
           action: "Opening balance",

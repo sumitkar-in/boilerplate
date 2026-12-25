@@ -7,7 +7,11 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { supplyCategory, type SupplyType } from './domain/supply';
 import type { TaxLineDraft } from './domain/voucher';
 import { acParty } from './entities/party';
-import { acPartyTaxProfile, acTaxSettings } from './entities/tax';
+import {
+  acPartyTaxProfile,
+  acTaxDocument,
+  acTaxSettings,
+} from './entities/tax';
 
 export type TaxDocumentKind =
   'sales' | 'sales_return' | 'purchase' | 'purchase_return' | 'expense';
@@ -50,6 +54,23 @@ export class TaxDocumentsService {
     private readonly branches: BranchesService,
     private readonly company: CompanyProfileService,
   ) {}
+
+  /** The recorded facts of a posted voucher and of the one it corrects. */
+  async of(tenant: TenantContext, voucherId: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const read = (id: string) =>
+        db
+          .select()
+          .from(acTaxDocument)
+          .where(eq(acTaxDocument.voucherId, id))
+          .then((rows) => rows[0]);
+      const document = await read(voucherId);
+      const original = document?.originalVoucherId
+        ? await read(document.originalVoucherId)
+        : undefined;
+      return { document, original };
+    });
+  }
 
   async describe(
     tenant: TenantContext,

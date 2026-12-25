@@ -2,23 +2,31 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SchemaFormModal, type SchemaFieldSpec } from "@boilerplate/ui-common";
 import type { Party, PartyInput, PartyKind } from "../../api/receivables";
+import type { SupplyType } from "../../api/tax";
 import { useCompanyRegions } from "../tax/useRegions";
 
 type Props = {
   party: Party | null;
   /** The party's tax jurisdiction, shown only to roles that may change it. */
   jurisdiction: string;
+  supplyType: string;
   canSetJurisdiction: boolean;
   onClose: () => void;
-  onSave: (input: PartyInput, jurisdiction: string) => Promise<boolean>;
+  onSave: (
+    input: PartyInput,
+    jurisdiction: string,
+    supplyType: SupplyType,
+  ) => Promise<boolean>;
 };
 
 const KINDS: PartyKind[] = ["customer", "vendor", "both"];
+const SUPPLY_TYPES: SupplyType[] = ["regular", "sez", "overseas"];
 
 /** Create or edit a party. The code and kind are fixed once created (its ledgers are built from them). */
 export function PartyFormModal({
   party,
   jurisdiction,
+  supplyType,
   canSetJurisdiction,
   onClose,
   onSave,
@@ -79,6 +87,19 @@ export function PartyFormModal({
               },
         ]
       : []),
+    ...(canSetJurisdiction
+      ? [
+          {
+            key: "supplyType",
+            label: t("accounting.parties.supplyType"),
+            type: "select" as const,
+            options: SUPPLY_TYPES.map((s) => ({
+              value: s,
+              label: t(`accounting.parties.supplyTypes.${s}`),
+            })),
+          },
+        ]
+      : []),
     ...(editing
       ? [
           {
@@ -107,6 +128,7 @@ export function PartyFormModal({
             ...contact,
           },
       String(values.jurisdiction ?? "").trim(),
+      (values.supplyType as SupplyType) ?? "regular",
     );
     setSaving(false);
     if (ok) onClose();
@@ -129,9 +151,10 @@ export function PartyFormModal({
               phone: party.phone ?? "",
               taxId: party.taxId ?? "",
               jurisdiction,
+              supplyType,
               isActive: String(party.isActive),
             }
-          : { kind: "customer", jurisdiction }
+          : { kind: "customer", jurisdiction, supplyType }
       }
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}

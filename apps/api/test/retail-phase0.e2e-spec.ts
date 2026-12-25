@@ -448,6 +448,37 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(free.body).toMatchObject({ taxMinor: '0' });
   });
 
+  it('owes the supplier the value only when we pay the tax ourselves', async () => {
+    const expense = await ledger('RCM-EXP', 'expense', 'Operating Expenses');
+    const code = (await get('/accounting/tax-codes?limit=50').expect(200)).body
+      .rows as Array<{ id: string; rateClass: string }>;
+    const body = (reverseCharge: boolean) => ({
+      date: new Date().toISOString().slice(0, 10),
+      currency: 'INR',
+      partyId: vendor,
+      billNo: reverseCharge ? 'RC-1' : 'RC-0',
+      reverseCharge,
+      idempotencyKey: randomUUID(),
+      items: [
+        {
+          ledgerId: expense,
+          amountMinor: '1000',
+          taxCodeId: code.find((c) => c.rateClass === 'standard')!.id,
+        },
+      ],
+    });
+    const charged = await post('/accounting/invoices/purchase', body(false));
+    const reverse = await post('/accounting/invoices/purchase', body(true));
+    expect(charged.body.totalMinor).not.toBeUndefined();
+    expect(reverse.status).toBe(201);
+    // Same debits either way; only who is owed the tax differs.
+    expect(reverse.body.totalMinor).toBe(charged.body.totalMinor);
+    const owed = (
+      await get(`/accounting/vouchers/${reverse.body.id}`).expect(200)
+    ).body.lines as Array<{ creditMinor: string }>;
+    expect(owed.map((l) => l.creditMinor)).toContain('1000');
+  });
+
   it('keeps a user limited to branch A away from branch B', async () => {
     const theirs = (await bill([line(item, '500')], { branchId: b })).body;
     const mine = (await bill([line(item, '500')], { branchId: a }, member))

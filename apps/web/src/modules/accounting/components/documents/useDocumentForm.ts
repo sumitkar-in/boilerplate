@@ -30,6 +30,10 @@ export const totalMinor = (items: readonly DocItem[]): bigint =>
  * Form state and submit for a sales invoice, purchase invoice or expense. A retry of the same content reuses
  * its idempotency key (so a double click or a lost response never posts twice); changed content gets a new one.
  */
+/** Reverse charge is something a buyer does. */
+export const isBuying = (kind: DocKind) =>
+  kind === "purchase" || kind === "purchase_return" || kind === "expense";
+
 export function useDocumentForm(kind: DocKind, currency: string) {
   const [date, setDate] = useState(today);
   const [dueDate, setDueDate] = useState("");
@@ -39,6 +43,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
   const [paidFromLedgerId, setPaidFrom] = useState("");
   const [narration, setNarration] = useState("");
   const [priceInclusive, setPriceInclusive] = useState(false);
+  const [reverseCharge, setReverseCharge] = useState(false);
   const [counterpartyJurisdiction, setCounterpartyJurisdiction] = useState("");
   const [branchId, setBranchId] = useState("");
   const [items, setItems] = useState<FormItem[]>(() => [blankItem()]);
@@ -101,6 +106,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
         ),
       }),
     ...(hasTax && { priceInclusive }),
+    ...(hasTax && reverseCharge && isBuying(kind) && { reverseCharge }),
     ...(hasTax &&
       (kind === "sales" ||
         kind === "sales_return" ||
@@ -158,6 +164,8 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     setNarration,
     priceInclusive,
     setPriceInclusive,
+    reverseCharge,
+    setReverseCharge,
     counterpartyJurisdiction,
     setCounterpartyJurisdiction,
     hasTax,

@@ -141,12 +141,15 @@ export function purchaseInvoiceLines(a: {
   items: readonly ItemInput[];
   /** Input tax, one entry per ledger: debited, and included in the vendor's total. */
   tax?: readonly ItemInput[];
+  /** Reverse charge: the tax we owe ourselves. Credited here, and then the vendor is not owed the tax. */
+  selfAssessed?: readonly ItemInput[];
   dueDate?: string;
 }): DraftLine[] {
-  const total = sumItems(a.items) + sumTax(a.tax);
+  const total = sumItems(a.items) + sumTax(a.tax) - sumTax(a.selfAssessed);
   return [
     ...a.items.map((it) => lineOf(it, 'debit')),
     ...(a.tax ?? []).map((it) => lineOf(it, 'debit')),
+    ...(a.selfAssessed ?? []).map((it) => lineOf(it, 'credit')),
     {
       ledgerId: a.partyLedgerId,
       side: 'credit',
@@ -165,8 +168,10 @@ export function purchaseReturnLines(a: {
   items: readonly ItemInput[];
   /** Input tax, one entry per ledger: credited, and included in the vendor's debit total. */
   tax?: readonly ItemInput[];
+  /** Reverse charge: what we owed ourselves on the returned goods, now debited back. */
+  selfAssessed?: readonly ItemInput[];
 }): DraftLine[] {
-  const total = sumItems(a.items) + sumTax(a.tax);
+  const total = sumItems(a.items) + sumTax(a.tax) - sumTax(a.selfAssessed);
   return [
     {
       ledgerId: a.partyLedgerId,
@@ -175,6 +180,7 @@ export function purchaseReturnLines(a: {
     },
     ...a.items.map((it) => lineOf(it, 'credit')),
     ...(a.tax ?? []).map((it) => lineOf(it, 'credit')),
+    ...(a.selfAssessed ?? []).map((it) => lineOf(it, 'debit')),
   ];
 }
 
@@ -183,11 +189,13 @@ export function paidExpenseLines(a: {
   paidFromLedgerId: string;
   items: readonly ItemInput[];
   tax?: readonly ItemInput[];
+  selfAssessed?: readonly ItemInput[];
 }): DraftLine[] {
-  const total = sumItems(a.items) + sumTax(a.tax);
+  const total = sumItems(a.items) + sumTax(a.tax) - sumTax(a.selfAssessed);
   return [
     ...a.items.map((it) => lineOf(it, 'debit')),
     ...(a.tax ?? []).map((it) => lineOf(it, 'debit')),
+    ...(a.selfAssessed ?? []).map((it) => lineOf(it, 'credit')),
     { ledgerId: a.paidFromLedgerId, side: 'credit', minor: total },
   ];
 }

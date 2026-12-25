@@ -236,6 +236,7 @@ export class InvoicesService {
         partyLedgerId: ctx.partyLedgerId!,
         items: tax.items,
         tax: tax.ledgerLines,
+        selfAssessed: tax.selfAssessed,
       });
     } catch (e) {
       if (e instanceof InvoiceRuleError)
@@ -313,6 +314,7 @@ export class InvoicesService {
             (i) => !stockClearingLedgerId || i.minor > 0n,
           ),
           tax: tax.ledgerLines,
+          selfAssessed: tax.selfAssessed,
           dueDate,
         }),
       tax.taxLines,
@@ -358,12 +360,14 @@ export class InvoicesService {
               billNo: dto.billNo!,
               items: tax.items,
               tax: tax.ledgerLines,
+              selfAssessed: tax.selfAssessed,
               dueDate: dto.dueDate,
             })
           : paidExpenseLines({
               paidFromLedgerId: dto.paidFromLedgerId!,
               items: tax.items,
               tax: tax.ledgerLines,
+              selfAssessed: tax.selfAssessed,
             }),
       tax.taxLines,
     );
@@ -393,6 +397,7 @@ export class InvoicesService {
       counterpartyJurisdiction?: string;
       priceInclusive?: boolean;
       branchId?: string;
+      reverseCharge?: boolean;
     },
     items: ItemInput[],
   ) {
@@ -409,13 +414,19 @@ export class InvoicesService {
       priceInclusive: dto.priceInclusive,
       branchId: dto.branchId,
       itemLedgerIds: items.map((it) => it.ledgerId),
+      reverseCharge: dto.reverseCharge,
     });
+    if (dto.reverseCharge && !plan)
+      throw new BadRequestException(
+        'Reverse charge needs a tax code on at least one item',
+      );
     const document = await this.documents.describe(tenant, {
       kind: docKind,
       date: dto.date,
       partyId: dto.partyId,
       branchId: dto.branchId,
       counterpartyJurisdiction: dto.counterpartyJurisdiction,
+      reverseCharge: dto.reverseCharge,
       taxLines: plan?.taxLines,
       items: items.map((it, i) => ({
         taxCodeId: dto.items[i].taxCodeId,
@@ -426,11 +437,18 @@ export class InvoicesService {
       })),
     });
     if (!plan)
-      return { items, ledgerLines: undefined, taxLines: undefined, document };
+      return {
+        items,
+        ledgerLines: undefined,
+        selfAssessed: undefined,
+        taxLines: undefined,
+        document,
+      };
     return {
       document,
       items: items.map((it, i) => ({ ...it, minor: plan.itemAmounts[i] })),
       ledgerLines: plan.ledgerLines,
+      selfAssessed: plan.selfAssessed,
       taxLines: plan.taxLines,
     };
   }

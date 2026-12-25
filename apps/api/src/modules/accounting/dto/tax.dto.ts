@@ -246,9 +246,12 @@ export class TaxCreditRulesDto {
 }
 
 export class TaxLedgerMapEntryDto {
-  @ApiProperty({ enum: ['output', 'input'] })
-  @IsIn(['output', 'input'])
-  direction!: 'output' | 'input';
+  @ApiProperty({
+    enum: ['output', 'input', 'reverse'],
+    description: "'reverse' maps the liability of a reverse-charge purchase.",
+  })
+  @IsIn(['output', 'input', 'reverse'])
+  direction!: 'output' | 'input' | 'reverse';
 
   @ApiProperty({ example: 'part-a' })
   @IsString()

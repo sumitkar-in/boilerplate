@@ -546,6 +546,8 @@ export class TaxService implements OnModuleInit {
       /** A walk-in sale at the counter: with no party, the buyer is taken to be in the seller's own jurisdiction. */
       counterpartyIsLocal?: boolean;
       priceInclusive?: boolean;
+      /** The buyer pays the tax itself: the liability lines come back in `selfAssessed`. */
+      reverseCharge?: boolean;
       /** The branch the document is booked on: its jurisdiction is the company's side of the supply. */
       branchId?: string;
       /** The item ledgers of the document, so a tax ledger that is also an item ledger is refused. */
@@ -555,6 +557,7 @@ export class TaxService implements OnModuleInit {
     itemAmounts: bigint[];
     taxLines: TaxLineDraft[];
     ledgerLines: ItemInput[];
+    selfAssessed?: ItemInput[];
   }> {
     if (!a.items.some((i) => i.taxCodeId)) return null;
     const isSales = a.docKind === 'sales' || a.docKind === 'sales_return';
@@ -681,7 +684,10 @@ export class TaxService implements OnModuleInit {
           items,
           supply,
           direction,
-          priceInclusive: a.priceInclusive ?? settings.priceInclusiveDefault,
+          // A supplier under reverse charge bills no tax, so there is none inside its prices.
+          priceInclusive:
+            !a.reverseCharge &&
+            (a.priceInclusive ?? settings.priceInclusiveDefault),
           mode: roundingModeOf(settings.roundingMode),
         });
       } catch (e) {
@@ -707,7 +713,20 @@ export class TaxService implements OnModuleInit {
           throw new BadRequestException(e.message);
         throw e;
       }
+      // Its own ledger when one is mapped for reverse charge, else where output tax is owed.
+      const owed = (component: string): string =>
+        ledgerMap.get(`reverse\u0000${component}\u0000payable`) ??
+        this.mapped(ledgerMap, 'output', component, 'payable');
       return {
+        ...(a.reverseCharge && {
+          selfAssessed: totals
+            .filter((t) => t.amountMinor > 0n)
+            .map((t) => ({
+              ledgerId: owed(t.component),
+              minor: t.amountMinor,
+              narration: `${t.label} tax (reverse charge)`,
+            })),
+        }),
         itemAmounts: plan.itemAmounts,
         taxLines: plan.taxLines.map((l) => ({
           ...l,
@@ -738,6 +757,20 @@ export class TaxService implements OnModuleInit {
   }
 
   // ---- tax policy: credit rules and the component to ledger map ---------------------------------------
+
+  private mapped(
+    map: Map<string, string>,
+    direction: 'output' | 'input',
+    component: string,
+    treatment: TaxTreatment,
+  ): string {
+    try {
+      return ledgerFor(map, direction, component, treatment);
+    } catch (e) {
+      if (e instanceof TaxPolicyError) throw new ConflictException(e.message);
+      throw e;
+    }
+  }
 
   async getCreditRules(tenant: TenantContext) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
