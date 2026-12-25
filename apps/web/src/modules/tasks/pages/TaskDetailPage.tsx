@@ -1,11 +1,13 @@
 import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
-import { ChevronRight, Trash2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { DeleteTaskDialog } from "../components/DeleteTaskDialog";
 import { Attachments } from "../components/detail/Attachments";
+import { Checklist } from "../components/detail/Checklist";
+import { TaskActions } from "../components/detail/TaskActions";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
 import { Reminders } from "../components/detail/Reminders";
@@ -60,10 +62,12 @@ export function TaskDetailPage() {
                 else if (title !== task.title) void update({ title });
               }}
             />
-            <Button variant="ghost" aria-label={t("tasks.delete")} onClick={() => setDeleting(true)}>
-              <Trash2 size={16} aria-hidden="true" />
-            </Button>
           </div>
+          <TaskActions
+            task={task}
+            reload={reload}
+            onDelete={() => setDeleting(true)}
+          />
           <Textarea
             label={t("tasks.fields.description")}
             rows={6}
@@ -73,6 +77,7 @@ export function TaskDetailPage() {
               if (description !== task.description) void update({ description });
             }}
           />
+          <Checklist task={task} reload={reload} />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
           <Reminders taskId={task.id} />

@@ -46,6 +46,7 @@ export const TASK_TYPES = [
   'bug',
   'story',
   'epic',
+  'goal',
   'subtask',
   'request',
 ] as const;
@@ -77,6 +78,7 @@ export const TASK_LIMITS = {
   peoplePerTask: 50,
   bulkSize: 200,
   remindersPerTask: 10,
+  checklistItems: 100,
   attachmentBytes: 5 * 1024 * 1024,
   csvBytes: 2 * 1024 * 1024,
   boardPageSize: 50,

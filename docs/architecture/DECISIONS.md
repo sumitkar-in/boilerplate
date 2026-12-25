@@ -142,3 +142,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - Personal reminders are private to the person who set them and are swept every minute (`TASKS_PERSONAL_REMINDER_CRON`).
 - Mail about a private project goes only to its members, owners and admins, checked when it is sent.
 - In an open project anyone who may edit modules can make it private; they become its manager.
+
+## Tasks: hierarchy and archiving
+
+- A parent is never of a lower level than its child (goal, epic, then story/task/bug/request, then subtask); a task may still sit under a task, so existing data stays valid.
+- Archived tasks stay readable by link, but leave lists, boards, work-in-progress counts and due reminders. CSV export still includes them.
+- A clone starts at the workflow's beginning with its checklist unticked, and outside any sprint.

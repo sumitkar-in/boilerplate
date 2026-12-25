@@ -164,3 +164,13 @@ export const addReminder = (taskId: string, remindAt: string) =>
   post<TaskReminder>(`/tasks/${taskId}/reminders`, { remindAt });
 export const removeReminder = (taskId: string, id: string) =>
   remove(`/tasks/${taskId}/reminders/${id}`);
+
+export const cloneTask = (id: string) => post<Task>(`/tasks/${id}/clone`, {});
+export const setTaskArchived = (id: string, archived: boolean) =>
+  post<Task>(`/tasks/${id}/${archived ? "archive" : "restore"}`, {});
+export const addChecklistItem = (taskId: string, title: string) =>
+  post(`/tasks/${taskId}/checklist`, { title });
+export const setChecklistItem = (taskId: string, id: string, done: boolean) =>
+  patch(`/tasks/${taskId}/checklist/${id}`, { done });
+export const removeChecklistItem = (taskId: string, id: string) =>
+  remove(`/tasks/${taskId}/checklist/${id}`);

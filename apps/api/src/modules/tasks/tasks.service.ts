@@ -1,4 +1,8 @@
-import { TASK_EVENTS } from '@boilerplate/contracts';
+import {
+  TASK_EVENTS,
+  TASK_LIMITS,
+  type TaskType,
+} from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -14,6 +18,8 @@ import {
   max,
   ne,
   notInArray,
+  asc,
+  isNotNull,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -51,6 +57,8 @@ import { taskProject } from './entities/task-project';
 import { taskSprint } from './entities/task-sprint';
 import { task } from './entities/task';
 import type { Caller } from './domain/access';
+import { mayHold } from './domain/hierarchy';
+import { taskChecklistItem } from './entities/task-checklist-item';
 import { hiddenProjectIds, requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
 import { statusesOf, type TaskStatusRow } from './task-statuses.service';
@@ -115,6 +123,10 @@ export class TasksService {
     const extra: SQL[] = [];
     const hidden = await hiddenProjectIds(db, tenant);
     if (hidden.length) extra.push(notInArray(task.projectId, hidden));
+    // Archived work stays out of every list unless it is asked for.
+    extra.push(
+      query.archived ? isNotNull(task.archivedAt) : isNull(task.archivedAt),
+    );
     if (query.projectId) extra.push(eq(task.projectId, query.projectId));
     if (query.sprintId) extra.push(eq(task.sprintId, query.sprintId));
     if (query.parentId) extra.push(eq(task.parentId, query.parentId));
@@ -148,7 +160,13 @@ export class TasksService {
     const project = await requireProject(tx, caller, dto.projectId, 'edit');
     if (project.archivedAt) throw new ConflictException('Project is archived');
     await this.assertSprint(tx, project.id, dto.sprintId ?? null);
-    await this.assertParent(tx, null, project.id, dto.parentId ?? null);
+    await this.assertParent(
+      tx,
+      null,
+      project.id,
+      dto.parentId ?? null,
+      dto.type ?? 'task',
+    );
     // Incrementing the counter locks the project row, so concurrent creates cannot get the same number.
     const [{ sequence }] = await tx
       .update(taskProject)
@@ -290,6 +308,78 @@ export class TasksService {
     return { deleted: rows.length };
   }
 
+  /** A new task with the same content and an unticked checklist, at the start of the workflow. */
+  clone(tenant: TenantContext, id: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const source = await requireTask(tx, tenant, id, 'edit');
+        const copy = await this.insert(tx, tenant, {
+          projectId: source.projectId,
+          title: `${source.title} (copy)`.slice(0, TASK_LIMITS.titleLength),
+          description: source.description,
+          type: source.type,
+          priority: source.priority,
+          parentId: source.parentId,
+          labels: source.labels,
+          storyPoints: source.storyPoints,
+          estimateMinutes: source.estimateMinutes,
+          primaryAssigneeId: source.primaryAssigneeId,
+          assigneeIds: source.assigneeIds,
+          watcherIds: source.watcherIds,
+          startDate: source.startDate?.toISOString(),
+          dueDate: source.dueDate?.toISOString(),
+          customFields: source.customFields,
+        });
+        const items = await tx
+          .select({ title: taskChecklistItem.title })
+          .from(taskChecklistItem)
+          .where(eq(taskChecklistItem.taskId, id))
+          .orderBy(asc(taskChecklistItem.createdAt));
+        // One at a time, so that their order survives.
+        for (const item of items)
+          await tx
+            .insert(taskChecklistItem)
+            .values({ taskId: copy.id, title: item.title });
+        return copy;
+      }),
+    );
+  }
+
+  setArchived(tenant: TenantContext, id: string, archived: boolean) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const before = await requireTask(tx, tenant, id, 'edit');
+        if (!!before.archivedAt === archived) return before;
+        // Coming back takes a place in its column again.
+        if (!archived) {
+          const statuses = await statusesOf(tx, before.projectId);
+          await this.assertEntry(
+            tx,
+            this.statusNamed(statuses, before.status),
+            before.projectId,
+            id,
+            before,
+          );
+        }
+        const [row] = await tx
+          .update(task)
+          .set({
+            archivedAt: archived ? sql`now()` : null,
+            updatedAt: sql`now()`,
+          })
+          .where(eq(task.id, id))
+          .returning();
+        await tx.insert(taskActivity).values({
+          taskId: id,
+          actorUserId: tenant.userId,
+          action: archived ? 'archived' : 'restored',
+          message: archived ? 'Archived' : 'Restored',
+        });
+        return row;
+      }),
+    );
+  }
+
   private async apply(
     tx: NodePgDatabase,
     caller: Caller,
@@ -307,7 +397,11 @@ export class TasksService {
     const parentId =
       dto.parentId !== undefined ? dto.parentId : moved ? null : undefined;
     if (sprintId) await this.assertSprint(tx, projectId, sprintId);
-    if (parentId) await this.assertParent(tx, id, projectId, parentId);
+    const type = dto.type ?? before.type;
+    const keptParent = parentId === undefined ? before.parentId : parentId;
+    if (parentId || (dto.type && keptParent))
+      await this.assertParent(tx, id, projectId, keptParent, type);
+    if (dto.type) await this.assertChildren(tx, id, type);
 
     const values: TaskValues = {
       ...this.plainValues(dto),
@@ -466,6 +560,7 @@ export class TasksService {
         and(
           eq(task.projectId, projectId),
           eq(task.status, status.key),
+          isNull(task.archivedAt),
           taskId ? ne(task.id, taskId) : undefined,
         ),
       );
@@ -574,21 +669,36 @@ export class TasksService {
     taskId: string | null,
     projectId: string,
     parentId: string | null,
+    type: TaskType,
   ) {
     if (!parentId) return;
     const rows = await tx
-      .select({ id: task.id, parentId: task.parentId })
+      .select({ id: task.id, parentId: task.parentId, type: task.type })
       .from(task)
       .where(eq(task.projectId, projectId));
     const parents = new Map(rows.map((row) => [row.id, row.parentId]));
     if (!parents.has(parentId))
       throw new ConflictException('Parent must be a task of the same project');
+    const parentType = rows.find((row) => row.id === parentId)!.type;
+    if (!mayHold(parentType, type))
+      throw new ConflictException(`A ${parentType} cannot hold a ${type}`);
     const up = (id: string) => {
       const next = parents.get(id);
       return next ? [next] : [];
     };
     if (taskId && reaches(parentId, taskId, up))
       throw new ConflictException('A task cannot be its own ancestor');
+  }
+
+  /** A change of type must not leave children under something that cannot hold them. */
+  private async assertChildren(tx: NodePgDatabase, id: string, type: TaskType) {
+    const children = await tx
+      .select({ type: task.type })
+      .from(task)
+      .where(eq(task.parentId, id));
+    const misfit = children.find((child) => !mayHold(type, child.type));
+    if (misfit)
+      throw new ConflictException(`A ${type} cannot hold a ${misfit.type}`);
   }
 }
 

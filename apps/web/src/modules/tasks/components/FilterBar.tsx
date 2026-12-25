@@ -45,7 +45,7 @@ export function FilterBar({
         selected={filters.assigneeIds}
         onChange={(assigneeIds) => change({ assigneeIds })}
       />
-      {(["mine", "overdue"] as const).map((key) => (
+      {(["mine", "overdue", "archived"] as const).map((key) => (
         <label key={key} className="flex items-center gap-1 text-sm">
           <input
             type="checkbox"

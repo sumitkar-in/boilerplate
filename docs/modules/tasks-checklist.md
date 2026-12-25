@@ -4,11 +4,11 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 15 in code, 28 partial, 36 missing, of 79.
+Totals: 17 in code, 26 partial, 36 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
-| Task and work item management | 6 | 3 | 2 |
+| Task and work item management | 8 | 1 | 2 |
 | Projects and organisation | 1 | 1 | 4 |
 | Views | 0 | 3 | 1 |
 | Workflow | 3 | 0 | 3 |
@@ -25,8 +25,8 @@ Totals: 15 in code, 28 partial, 36 missing, of 79.
 
 ## 1. Task and work item management
 
-- [~] **1.1** Create, edit, clone, move, archive and delete tasks - Has create, edit, delete. Moving to another project works in the API only, not on screen. Missing clone and task archive (projects can be archived).
-- [~] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - Has parent and subtask links with a cycle check, and epic, story, task, subtask types. Missing checklists, a goal level, and rules on which type may sit under which.
+- [x] **1.1** Create, edit, clone, move, archive and delete tasks - All on the task page. Archived tasks leave lists and limits until restored. Clone and archive are web only.
+- [x] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - A parent is never below its child. Checklists on web; mobile ticks them.
 - [x] **1.3** Task types such as task, bug, story, epic and request - All five, plus subtask.
 - [~] **1.4** Title, rich-text description, priority, status, labels and tags - Has all of these, but the description is plain text.
 - [x] **1.5** Single or multiple assignees, reporters, watchers and followers - Primary and more assignees, a reporter (the creator by default) and watchers, all employees. Watching is following.

@@ -51,6 +51,7 @@ export class TaskReminderProcessor extends WorkerHost {
                 and(
                   lte(task.dueDate, horizon),
                   isNull(task.completedAt),
+                  isNull(task.archivedAt),
                   isNull(task.remindedAt),
                 ),
               )

@@ -18,6 +18,7 @@ import { taskComment } from './entities/task-comment';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
 import { hiddenProjectIds, requireTask } from './task-lookups';
+import { taskChecklistItem } from './entities/task-checklist-item';
 import { TaskPeopleService } from './task-people.service';
 
 /** Assembles everything the task page shows. */
@@ -78,8 +79,14 @@ export class TaskDetailService {
         .from(taskAttachment)
         .where(eq(taskAttachment.taskId, found.id))
         .orderBy(asc(taskAttachment.createdAt));
+      const checklist = await db
+        .select()
+        .from(taskChecklistItem)
+        .where(eq(taskChecklistItem.taskId, found.id))
+        .orderBy(asc(taskChecklistItem.createdAt));
       return {
         ...found,
+        checklist,
         currentUserId: tenant.userId,
         comments: comments.map((c) => ({
           ...c,

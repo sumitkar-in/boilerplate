@@ -64,6 +64,7 @@ export const task = pgTable(
     startDate: timestamp('start_date', { withTimezone: true }),
     dueDate: timestamp('due_date', { withTimezone: true }),
     reporterId: uuid('reporter_id'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     parentId: uuid('parent_id').references((): AnyPgColumn => task.id, {
       onDelete: 'set null',
     }),

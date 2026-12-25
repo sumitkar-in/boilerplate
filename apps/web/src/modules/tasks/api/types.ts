@@ -45,6 +45,7 @@ export type Task = {
   labels: string[];
   customFields: Record<string, string>;
   startDate: string | null;
+  archivedAt: string | null;
   reporterId: string | null;
   dueDate: string | null;
   storyPoints: number | null;
@@ -117,6 +118,8 @@ export type TaskAttachment = {
   sizeBytes: number;
 };
 
+export type TaskChecklistItem = { id: string; title: string; done: boolean };
+
 export type TaskDetail = Task & {
   currentUserId: string;
   comments: TaskComment[];
@@ -125,6 +128,7 @@ export type TaskDetail = Task & {
   attachments: TaskAttachment[];
   links: TaskLink[];
   subtasks: TaskSummary[];
+  checklist: TaskChecklistItem[];
   customFieldDefinitions: TaskCustomField[];
 };
 
@@ -138,6 +142,7 @@ export type TaskListParams = {
   assigneeIds?: string;
   mine?: boolean;
   overdue?: boolean;
+  archived?: boolean;
   sortBy?: string;
   sortDir?: "asc" | "desc";
   limit?: number;

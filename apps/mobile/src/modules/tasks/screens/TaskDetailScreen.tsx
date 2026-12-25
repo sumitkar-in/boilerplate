@@ -13,6 +13,7 @@ import {
   addComment,
   getTask,
   listStatuses,
+  setChecklistItem,
   updateStatus,
   type TaskDetail,
   type TaskStatusRow,
@@ -73,6 +74,14 @@ export function TaskDetailScreen() {
           />
         ))}
       </View>
+      {task.checklist.map((item) => (
+        <NativeButton
+          key={item.id}
+          size="sm"
+          label={`${item.done ? '[x]' : '[ ]'} ${item.title}`}
+          onPress={() => void run(() => setChecklistItem(task.id, item.id, !item.done))}
+        />
+      ))}
       {task.comments.map((item) => (
         <Text key={item.id} style={styles.body}>
           {item.authorName ?? 'System'}: {item.body}

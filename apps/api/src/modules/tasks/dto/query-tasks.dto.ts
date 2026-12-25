@@ -94,4 +94,12 @@ export class QueryTasksDto extends ListQueryDto {
   @Transform(toBoolean)
   @IsBoolean()
   overdue?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Archived tasks instead of current ones',
+  })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  archived?: boolean;
 }
