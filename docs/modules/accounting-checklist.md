@@ -1,46 +1,104 @@
-# Accounting: what is done and what is pending
+# Accounting: checklist of done and pending
 
-Status on 2026-12-25, branch `feat/accounting-phase0` (pushed, no pull request). The plan is [accounting-pages-plan.md](accounting-pages-plan.md).
+Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). Branch `feat/accounting-phase0`.
+
+`[x]` done · `[~]` partly done · `[ ]` not started. "Pending" lists what the plan still asks for. Pending items of Phases 1 to 6 come from the plan's code survey and have not been rechecked since `main` moved on.
 
 ## Phase 0: foundations
 
-| ID | Item | API and worker | Web screens |
-|---|---|---|---|
-| F-0 | Menu regrouped into the spec's sections | n/a | done |
-| F-1 | Voucher drafts (ADR 0128) | done | done, checked in a browser |
-| F-2 | Voucher approval | done | done, checked in a browser |
-| F-3 | Attachments on drafts and vouchers | done | done, checked in a browser |
-| F-4 | CSV and PDF export of reports | done | done, checked in a browser |
-| F-5 | Excel export and import | done | done, checked in a browser |
-| F-6 | Saved views and bulk actions | moved to after Phase 1 | |
+- [x] **F-0** Menu grouped into the spec's sections
+- [x] **F-1** Voucher drafts (ADR 0128)
+- [x] **F-2** Voucher approval, for journal, payment, receipt and contra
+- [~] **F-3** Attachments on drafts and vouchers done. Pending: comments, activity timeline
+- [~] **F-4** CSV and PDF export of day book, ledger, trial balance, P&L, balance sheet, cash flow, ageing and bills. Pending: exports of the other lists
+- [x] **F-5** Excel export and import
+- [ ] **F-6** Saved views and bulk actions (moved to after Phase 1)
 
-### Checks
+## Phase 1: ledger core (P0)
 
-- [x] `main` merged (core migrations renumbered to 0032 and 0033, ADR to 0128)
-- [x] `pnpm lint` (warnings only) and `pnpm build`
-- [x] API unit tests (946) and end-to-end tests (616)
-- [x] Worker starts
-- [x] k6 draft flow, Grafana panel and module notes written
-- [x] New screens walked through in a browser with two users: draft, attach, edit, submit, approve, post, export, Excel import
-- [x] k6 draft flow run once (9 of 9 checks)
-- [ ] Look at the Grafana panel with Prometheus running
-- [ ] Member and viewer roles in the browser (covered by API tests only)
+- [ ] **COA-1** Active flag, description, applicability flags, balance columns, duplicate, chart CSV (page 2)
+- [ ] **COA-2** Opening balance per ledger, merge as transfer and deactivate (page 2)
+- [ ] **COA-3** Account groups tab, ordering, statement mapping (page 3)
+- [~] **GL-1** General ledger (page 4). Done: CSV, Excel, PDF. Pending: more filters, counter ledger, source drill-down, reversed toggle, period comparison
+- [~] **JV-1** Journal entries (page 5). Done: draft, submit, approve, post, history, attachments. Pending: reference number, duplicate, reverse button, bulk import into drafts, backdating window
+- [~] **VM-1** Voucher list (page 6). Done: drafts list with edit and cancel. Pending: one list of all vouchers, reverse, bulk export, audit history, adjustment and opening types, print template settings
+- [~] **TB-1** Trial balance (page 7). Done: CSV, Excel. Pending: group subtotals, previous year, cost centre filter, zero-balance toggle
+- [ ] **D-1** Dashboard figures, API (page 1)
+- [ ] **D-2** Dashboard screen (page 1)
+- [~] **APR-1** Approval centre (page 36). Done: approve and reject a draft, approve a settings change. Pending: one view of all pending accounting items with comments and history
 
-## Later phases
+## Phase 2: sales, purchase, receivables, payables (P0)
 
-Not started as planned work. Many of these pages already exist in some form; the plan lists what each one still needs. Each phase needs your confirmation before it starts.
+- [ ] **REG-1** Sales and purchase register pages (pages 8, 9)
+- [ ] **PUR-1** Supplier invoice and goods-receipt match (page 9)
+- [ ] **CN-1** Credit and debit note register, link to the original invoice, approval (pages 10, 11)
+- [ ] **AR-1** Customer summary, receipt from the row, statements (page 12)
+- [ ] **AR-2** Write-off, bad debt provision, reminders (page 12)
+- [ ] **AP-1** Supplier summary, payment batch with bank file (page 13)
+- [ ] **AG-1** Invoice-wise ageing, drill-down, date comparison (page 14; export is done)
 
-- [ ] Phase 1, ledger core: COA-1 to 3, GL-1, JV-1, VM-1, TB-1, D-1, D-2, APR-1
-- [ ] Phase 2, sales, purchase, receivables, payables: REG-1, PUR-1, CN-1, AR-1, AR-2, AP-1, AG-1
-- [ ] Phase 3, banking: BNK-1, BK-1, REC-1
-- [ ] Phase 4, tax: GST-1 to 3, WHT-1 to 3, TXR-1 (needs adviser sign-off)
-- [ ] Phase 5, statements and operations: FS-1 to 3, EXP-1, INC-1, RCR-1, FA-1, DEP-1, RPT-1
-- [ ] Phase 6, management and administration: CC-1, BUD-1, BUD-2, PC-1, LA-1, RPT-2, FY-1, SET-1, AUD-1, INT-1, INT-2
-- [ ] Later: multi-currency, consolidation, direct filing, bank feeds, Tally, public API
+## Phase 3: banking (P0)
 
-## Known limits of what is built
+- [ ] **BNK-1** Cash beside bank balances, contra shortcuts, default accounts (page 15)
+- [ ] **BK-1** Daily closing, cheque details, statement comparison (pages 16, 17)
+- [ ] **REC-1** Auto-match suggestions, voucher from a statement line, unmatched report (page 18)
+
+## Phase 4: tax (P1, needs an adviser's sign-off)
+
+- [ ] **GST-1** GST dashboard and sub-pages (page 23)
+- [ ] **GST-2** GSTR-2B match, ITC reversal (page 23)
+- [ ] **GST-3** GST payment and set-off, return status (page 23)
+- [ ] **WHT-1** PAN, payee types, deduction at payment, certificates (pages 24, 25)
+- [ ] **WHT-2** Challans, interest and late fee (pages 24, 25)
+- [ ] **WHT-3** Return data and certificate tracking (pages 24, 25)
+- [ ] **TXR-1** Tax report hub (page 26)
+
+## Phase 5: statements and operations (P1)
+
+- [~] **FS-1** Profit and loss (page 32). Done: CSV, Excel. Pending: sectioned layout, period columns, comparison
+- [~] **FS-2** Balance sheet (page 33). Done: CSV, Excel. Pending: schedule presentation, previous year, company view
+- [~] **FS-3** Cash flow (page 34). Done: CSV, Excel, PDF. Pending: direct method, period columns, comparison
+- [ ] **EXP-1** Expense list, approval, attachments (page 20)
+- [ ] **INC-1** Income entry and register (page 21)
+- [ ] **RCR-1** Recurring transactions (page 22)
+- [ ] **FA-1** Fixed asset additions, in `assets` (page 27)
+- [ ] **DEP-1** Depreciation preview and approval, in `assets` (page 28)
+- [ ] **RPT-1** Report directory and missing registers (page 35)
+
+## Phase 6: management and administration (P2)
+
+- [ ] **CC-1** Cost allocation rules (page 29)
+- [ ] **BUD-1** Budgets (page 30)
+- [ ] **BUD-2** Actual against budget (page 30)
+- [ ] **PC-1** Petty cash (page 19)
+- [ ] **LA-1** Loans and advances view (page 31)
+- [ ] **RPT-2** Saved report views and scheduled email (page 35)
+- [ ] **FY-1** Financial year screen (page 38)
+- [ ] **SET-1** Default accounts and rules (page 39)
+- [ ] **AUD-1** Accounting audit view (page 37)
+- [ ] **INT-1** Integration status page (page 40)
+- [ ] **INT-2** Failed event retry and unposted documents (page 40)
+
+## Later
+
+- [ ] Multi-currency
+- [ ] Consolidation
+- [ ] Direct tax filing
+- [ ] Bank feeds
+- [x] Tally export (built on `main`, not by this work)
+- [x] Public API keys and outbound webhooks (built on `main`, not by this work)
+
+## Checks on Phase 0
+
+- [x] `pnpm lint`, `pnpm build`, API unit and end-to-end tests
+- [x] Screens walked through in a browser with two users
+- [x] k6 draft flow run once
+- [ ] Grafana panel seen with Prometheus running
+- [ ] Member and viewer roles in a browser (covered by API tests only)
+
+## Known limits
 
 - Approval covers manual vouchers only. Other modules' postings, reversals, opening balances and year close are not held.
 - A business with one admin cannot approve their own drafts, or turn approval off once it is on.
-- An approved voucher is posted by the worker, so it appears shortly after approval.
+- An approved voucher is posted by the worker, so it appears a few seconds later.
 - A draft that failed to post can be edited and submitted again.
