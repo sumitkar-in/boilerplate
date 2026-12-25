@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 96 in code, 94 partial, 395 missing.
+Totals: 99 in code, 92 partial, 394 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -200,7 +200,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.4** Earned leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [x] **7.5** Privilege leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [x] **7.6** Paid leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
-- [ ] **7.7** Unpaid leave / LOP (leave, H2) - Partial: unpaid leave types; not yet fed to payroll. `api/leave/requests.service.ts`.
+- [x] **7.7** Unpaid leave / LOP (leave, H2) - approved unpaid leave is taken off the payroll run
 - [x] **7.8** Maternity leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [x] **7.9** Paternity leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [x] **7.10** Bereavement leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
@@ -252,7 +252,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.19** Overtime payment (payroll, H5) - Missing. no overtime source.
 - [ ] **8.20** Night shift allowance (payroll, H5) - Missing.
 - [ ] **8.21** Attendance-based salary calculation (payroll, H5) - Partial: has active days from stints plus manual unpaid days; missing attendance feed. `api/payroll/runs.service.ts`.
-- [ ] **8.22** Leave without pay calculation (payroll, H5) - Partial: has unpaid days typed per run; missing leave feed. `api/payroll/runs.service.ts`.
+- [x] **8.22** Leave without pay calculation (payroll, H5) - run reads approved unpaid leave; typed days override it
 - [x] **8.23** Arrear calculation (payroll, built) - `api/payroll/adjustments.service.ts`. manual arrear adjustments.
 - [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
@@ -668,7 +668,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **26.5** GPS attendance (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
 - [ ] **26.6** Geofencing (attendance, H3) - Missing. pending plan decision 6. Same as 5.7.
 - [ ] **26.7** Face verification (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
-- [ ] **26.8** Mobile leave application (leave, H2) - Missing. Same as 7.26.
+- [x] **26.8** Mobile leave application (leave, H2) - mobile balances, apply and withdraw; type-checked, not run on a device
 - [ ] **26.9** Mobile attendance correction (mobile, H9) - Missing.
 - [ ] **26.10** Payslip access (mobile, H9) - Missing.
 - [ ] **26.11** Expense submission (expenses, H6) - Missing. Same as 12.1.

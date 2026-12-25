@@ -71,10 +71,11 @@ Each line lists the checklist items still open in that area; an item is ticked i
 
 ### H2
 
-- [ ] H2 §7 Leave: 7.2-14, 7.16-20, 7.23-24, 7.29-30, 7.33-34
+- [x] H2 §7 Leave: 7.2-12, 7.16-18, 7.20, 7.23-24, 7.29-30
+- [ ] H2.6 Leave leftovers: optional/restricted holiday claims (7.13, 7.14), team conflict warning (7.31), report export (7.33), encashment priced into payroll (7.19, 19.11)
+- [ ] H3 also covers 7.34 (attendance adjusted from approved leave)
 - [x] H2 §11 Manager self-service: 11.2
-- [ ] H2 §19 Exit and settlement: 19.11
-- [ ] H2 §26 Mobile: 26.8
+- [x] H2 §26 Mobile: 26.8
 
 ### H3
 
