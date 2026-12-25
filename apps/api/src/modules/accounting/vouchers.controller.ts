@@ -20,6 +20,7 @@ import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import { voucherPdf } from './prints/voucher.print';
 import { PostVoucherDto, ReverseVoucherDto } from './dto/post-voucher.dto';
 import { PostingService } from './posting.service';
+import { toPostInput } from './voucher-input';
 import { postResultToApi, VouchersService } from './vouchers.service';
 
 const toApi = postResultToApi;
@@ -56,26 +57,7 @@ export class VouchersController {
     @Body() dto: PostVoucherDto,
   ) {
     return toApi(
-      await this.posting.post(tenant, {
-        voucherTypeId: dto.voucherTypeId,
-        seriesId: dto.seriesId,
-        voucherDate: dto.voucherDate,
-        currency: dto.currency,
-        narration: dto.narration,
-        branchId: dto.branchId,
-        idempotencyKey: dto.idempotencyKey,
-        lines: dto.lines.map((l) => ({
-          ledgerId: l.ledgerId,
-          side: l.side,
-          minor: BigInt(l.minor),
-          narration: l.narration,
-          bill: l.bill,
-          costCentres: l.costCentres?.map((c) => ({
-            costCentreId: c.costCentreId,
-            minor: BigInt(c.minor),
-          })),
-        })),
-      }),
+      await this.posting.post(tenant, toPostInput(dto, dto.idempotencyKey)),
     );
   }
 

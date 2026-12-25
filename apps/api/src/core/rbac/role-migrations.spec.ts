@@ -37,6 +37,7 @@ describe.each([
       '0010_accounting_role_permissions.sql',
       '0013_accounting_tax_role_permissions.sql',
       '0014_accounting_cost_centre_role_permissions.sql',
+      '0031_accounting_draft_role_permissions.sql',
     ],
     ACCOUNTING_ROLE_PERMISSIONS,
   ],

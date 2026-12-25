@@ -21,6 +21,7 @@ export const ACCOUNTING_RESOURCES = [
   'reconciliations',
   'reports',
   'cost-centres',
+  'voucher-drafts',
 ] as const;
 export type AccountingResource = (typeof ACCOUNTING_RESOURCES)[number];
 
@@ -44,6 +45,9 @@ export const ACCOUNTING_ROLE_PERMISSIONS = {
   member: [
     ...ACCOUNTING_RESOURCES.map((r) => accountingPermission(r, 'read')),
     accountingPermission('vouchers', 'create'),
+    accountingPermission('voucher-drafts', 'create'),
+    accountingPermission('voucher-drafts', 'update'),
+    accountingPermission('voucher-drafts', 'delete'),
     accountingPermission('parties', 'create'),
     accountingPermission('parties', 'update'),
   ],
@@ -137,3 +141,22 @@ export type LockRequestKind = (typeof LOCK_REQUEST_KINDS)[number];
 
 export const LOCK_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
 export type LockRequestStatus = (typeof LOCK_REQUEST_STATUSES)[number];
+
+/** Manual voucher kinds that can be saved as a draft and put through approval (ADR 0127). */
+export const VOUCHER_DRAFT_KINDS = ['journal', 'payment', 'receipt', 'contra'] as const;
+export type VoucherDraftKind = (typeof VOUCHER_DRAFT_KINDS)[number];
+
+export const VOUCHER_DRAFT_STATUSES = [
+  'draft',
+  'submitted',
+  'rejected',
+  /** Approved, but the books refused it (a period locked meanwhile): edit and submit again. */
+  'failed',
+  'posted',
+  'cancelled',
+] as const;
+export type VoucherDraftStatus = (typeof VOUCHER_DRAFT_STATUSES)[number];
+
+/** Approval subjects (core/approvals) that accounting owns. */
+export const VOUCHER_DRAFT_SUBJECT = 'accounting.voucher-draft';
+export const DRAFT_APPROVAL_SUBJECT = 'accounting.draft-approval';

@@ -69,6 +69,8 @@ import { CostCentresController } from './cost-centres.controller';
 import { CostCentresService } from './cost-centres.service';
 import { BankAccountsController } from './bank-accounts.controller';
 import { BankAccountsService } from './bank-accounts.service';
+import { VoucherDraftsController } from './voucher-drafts.controller';
+import { VoucherDraftsService } from './voucher-drafts.service';
 
 @Module({
   // Accounting reaches CRM only through its public surface (CrmService) to link a converted lead's account.
@@ -80,6 +82,7 @@ import { BankAccountsService } from './bank-accounts.service';
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
   ],
   controllers: [
+    VoucherDraftsController,
     BankAccountsController,
     ReconciliationsController,
     CostCentresController,
@@ -106,6 +109,7 @@ import { BankAccountsService } from './bank-accounts.service';
     UqcController,
   ],
   providers: [
+    VoucherDraftsService,
     BankAccountsService,
     CostCentresService,
     CrmLeadConvertedHandler,
