@@ -83,6 +83,11 @@ export class EnvSchema {
   @IsOptional()
   SUPPLIER_REMINDER_CRON = '30 7 * * *';
 
+  /** When the worker mails scheduled reports. */
+  @IsString()
+  @IsOptional()
+  REPORT_SCHEDULE_CRON = '0 6 * * *';
+
   /** When the worker sends customers their due, overdue and receipt emails. */
   @IsString()
   CUSTOMER_MESSAGE_CRON = '0 9 * * *';

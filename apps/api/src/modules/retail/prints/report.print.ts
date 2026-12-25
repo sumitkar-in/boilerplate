@@ -1,4 +1,7 @@
+import { safeFileName, type PdfService } from '../../../core/pdf';
 import type { PdfDocument } from '../../../core/pdf/pdf.types';
+import type { TenantContext } from '../../../core/tenants/tenant-context';
+import type { ReportExportDto } from '../dto/report.dto';
 import { toCsv } from '../../../core/common/csv';
 import { majorText } from '../domain/format';
 import { xlsx, type Cell } from '../domain/xlsx';
@@ -78,4 +81,28 @@ export function reportPdf(
       },
     ],
   };
+}
+
+/** The file for a report in the asked format; the PDF is rendered by the caller's `PdfService`. */
+export async function reportFile(
+  pdf: PdfService,
+  tenant: TenantContext,
+  table: Table,
+  q: ReportExportDto,
+  groups: string[],
+  lang?: string,
+): Promise<{ name: string; content: Buffer }> {
+  const title = `${q.kind}-by-${groups.join('-')}`;
+  // `safeFileName` makes PDF names; the other formats take their own ending.
+  const base = safeFileName(title, 'report').replace(/\.pdf$/, '');
+  const name = `${base}.${q.format}`;
+  if (q.format === 'csv') return { name, content: reportCsv(table) };
+  if (q.format === 'xlsx') return { name, content: reportXlsx(table) };
+  const doc = reportPdf(
+    table,
+    title,
+    `${q.from} to ${q.to}`,
+    pdf.localeFor(lang),
+  );
+  return { name, content: await pdf.render(tenant, doc) };
 }

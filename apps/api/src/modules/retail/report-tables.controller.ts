@@ -13,16 +13,18 @@ import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
-import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
+import { PdfService, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   ReportExportDto,
   ReportQueryDto,
   SaveReportDto,
+  ScheduleReportDto,
   OverviewQueryDto,
 } from './dto/report.dto';
 import { DashboardService } from './dashboard.service';
-import { reportCsv, reportPdf, reportXlsx } from './prints/report.print';
+import { reportFile } from './prints/report.print';
+import { ReportSchedulesService } from './report-schedules.service';
 import { ReportTablesService } from './report-tables.service';
 import { SavedReportsService } from './saved-reports.service';
 
@@ -38,6 +40,7 @@ export class ReportTablesController {
     private readonly pdf: PdfService,
     private readonly saved: SavedReportsService,
     private readonly dashboard: DashboardService,
+    private readonly schedules: ReportSchedulesService,
   ) {}
 
   @Get('dashboard')
@@ -89,22 +92,41 @@ export class ReportTablesController {
     @Res() res: Response,
   ) {
     const table = await this.tables.table(t, q);
-    const name = `${q.kind}-by-${this.tables.groupsOf(q).join('-')}`;
+    const file = await reportFile(
+      this.pdf,
+      t,
+      table,
+      q,
+      this.tables.groupsOf(q),
+      lang,
+    );
     if (q.format === 'pdf') {
-      const doc = reportPdf(
-        table,
-        name,
-        `${q.from} to ${q.to}`,
-        this.pdf.localeFor(lang),
-      );
-      sendPdf(res, await this.pdf.render(t, doc), safeFileName(name, 'report'));
+      sendPdf(res, file.content, file.name);
       return;
     }
     res.setHeader('content-type', TYPES[q.format]);
-    res.setHeader(
-      'content-disposition',
-      `attachment; filename="${safeFileName(name, 'report')}.${q.format}"`,
-    );
-    res.send(q.format === 'csv' ? reportCsv(table) : reportXlsx(table));
+    res.setHeader('content-disposition', `attachment; filename="${file.name}"`);
+    res.send(file.content);
+  }
+
+  @Get('schedules')
+  @Permissions('retail:reports:read')
+  mySchedules(@CurrentTenant() t: TenantContext) {
+    return this.schedules.list(t);
+  }
+
+  @Post('schedules')
+  @Permissions('retail:reports:read')
+  schedule(@CurrentTenant() t: TenantContext, @Body() dto: ScheduleReportDto) {
+    return this.schedules.save(t, dto);
+  }
+
+  @Delete('schedules/:id')
+  @Permissions('retail:reports:read')
+  unschedule(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.schedules.remove(t, id);
   }
 }

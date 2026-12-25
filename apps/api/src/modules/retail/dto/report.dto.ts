@@ -13,6 +13,10 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import {
+  REPORT_FREQUENCIES,
+  type ReportFrequency,
+} from '../domain/report-schedule';
 
 export const REPORT_GROUPS = {
   sales: ['day', 'week', 'month', 'product', 'category', 'customer', 'branch'],
@@ -102,6 +106,20 @@ export class SaveReportDto {
   @ValidateNested()
   @Type(() => ReportDefinitionDto)
   definition!: ReportDefinitionDto;
+}
+
+export class ScheduleReportDto {
+  @ApiProperty()
+  @IsUUID()
+  reportId!: string;
+
+  @ApiProperty({ enum: REPORT_FREQUENCIES })
+  @IsIn(REPORT_FREQUENCIES)
+  frequency!: ReportFrequency;
+
+  @ApiProperty({ enum: REPORT_FORMATS })
+  @IsIn(REPORT_FORMATS)
+  format!: (typeof REPORT_FORMATS)[number];
 }
 
 export class OverviewQueryDto {
