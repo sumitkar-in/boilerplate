@@ -72,6 +72,14 @@ export const prStructureLine = pgTable('pr_structure_lines', {
   componentId: uuid('component_id').notNull(),
 });
 
+export const prStructureDefault = pgTable('pr_structure_defaults', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  scope: varchar('scope', { length: 12 }).notNull(),
+  scopeId: uuid('scope_id').notNull(),
+  structureId: uuid('structure_id').notNull(),
+  effectiveFrom: date('effective_from').notNull(),
+});
+
 export const prAssignment = pgTable('pr_assignments', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),

@@ -1321,6 +1321,13 @@ export const en = {
         pick: "Pick at least one component",
         unknown: "A component code is not defined",
       },
+      defaults: {
+        title: "Default structure by grade or department",
+        set: "Set a default",
+        target: "Grade or department",
+        grade: "Grade",
+        department: "Department",
+      },
       holds: {
         hold: "Hold pay",
         release: "Release pay",

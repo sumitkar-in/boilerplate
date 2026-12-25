@@ -28,6 +28,8 @@ import {
   PrepareRunDto,
   RuleDto,
   HoldDto,
+  StructureDefaultDto,
+  SuggestQueryDto,
   SettleEncashmentDto,
   RunActionDto,
   UpdateComponentDto,
@@ -135,6 +137,31 @@ export class PayrollController {
     @Body() dto: CreateStructureDto,
   ) {
     return this.structures.create(t, dto);
+  }
+
+  @Get('structure-defaults')
+  @Permissions('payroll:structures:read')
+  structureDefaults(@CurrentTenant() t: TenantContext) {
+    return this.structures.defaults(t);
+  }
+
+  @Post('structure-defaults')
+  @Permissions('payroll:structures:create')
+  setStructureDefault(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: StructureDefaultDto,
+  ) {
+    return this.structures.setDefault(t, dto);
+  }
+
+  @Get('employees/:employeeId/suggested-structure')
+  @Permissions('payroll:structures:read')
+  suggestedStructure(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Query() q: SuggestQueryDto,
+  ) {
+    return this.structures.suggested(t, employeeId, q.on);
   }
 
   @Get('employees/:employeeId/assignments')

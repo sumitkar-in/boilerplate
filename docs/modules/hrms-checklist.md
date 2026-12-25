@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 174 in code, 95 partial, 316 missing.
+Totals: 176 in code, 95 partial, 314 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -237,8 +237,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.4** Hourly wage payroll (payroll, H5) - hourly rate times ordinary hours from the locked attendance month
 - [x] **8.5** Salary structure configuration (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.6** Employee-wise salary structure (payroll, built) - `api/payroll/structures.service.ts`. append-only assignments.
-- [ ] **8.7** Grade-wise salary structure (payroll, H5) - Missing.
-- [ ] **8.8** Department-wise salary structure (payroll, H5) - Missing.
+- [x] **8.7** Grade-wise salary structure (payroll, H5) - payroll: a dated default structure per grade prefills the pay form. `api/payroll/structures.service.ts`.
+- [x] **8.8** Department-wise salary structure (payroll, H5) - payroll: a dated default structure per department prefills the pay form; a grade default wins. `api/payroll/structures.service.ts`.
 - [x] **8.9** Fixed and variable salary components (payroll, built) - `api/payroll/components.service.ts`. formula components.
 - [x] **8.10** Basic salary (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.11** HRA (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.

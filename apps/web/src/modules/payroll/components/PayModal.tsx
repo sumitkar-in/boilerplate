@@ -7,6 +7,7 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import {
+  suggestedStructure,
   assignPay,
   listComponents,
   listStructures,
@@ -35,12 +36,16 @@ export function PayModal({
         listStructures(),
         listComponents(),
         payHistory(payee.employeeId),
+        suggestedStructure(
+          payee.employeeId,
+          new Date().toISOString().slice(0, 10),
+        ),
       ]),
     failed,
   );
   const [saving, setSaving] = useState(false);
   if (!data) return null;
-  const [structures, components, history] = data;
+  const [structures, components, history, suggestion] = data;
   const fixed = components.filter(
     (c) => c.calc === "fixed" && c.kind === "earning" && c.isActive,
   );
@@ -83,7 +88,7 @@ export function PayModal({
       isSubmitting={saving}
       columns={2}
       initial={{
-        structureId: last?.structureId,
+        structureId: last?.structureId ?? suggestion.structureId ?? undefined,
         currency: last?.currency ?? "INR",
         payBasis: last?.payBasis ?? "monthly",
       }}

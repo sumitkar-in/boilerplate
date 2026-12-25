@@ -75,6 +75,7 @@ describe('Payroll (e2e)', () => {
         'payroll',
         'people',
         'employees',
+        'departments',
         'accounting',
         'loans',
         'leave',
@@ -891,6 +892,50 @@ describe('Payroll (e2e)', () => {
     await pay('2026-03');
     expect(await balance(expense)).toBe(month * 2n); // February and March accrual only
     expect(-(await balance(owed))).toBe(month); // February paid, March still owed
+  });
+
+  it('suggests a structure by grade, else department, without touching anyone pay', async () => {
+    const department = (
+      await post('/departments', { name: 'Stores' }).expect(201)
+    ).body.id as string;
+    const grade = (
+      await post('/people/grades', { name: 'Grade 1', level: 1 }).expect(201)
+    ).body.id as string;
+    const person = (
+      await post('/employees', {
+        name: 'Graded',
+        email: `graded-${tenant.slug}@e2e.test`,
+        phone: '+15550007001',
+        departmentId: department,
+      }).expect(201)
+    ).body.id as string;
+    await post('/people/profiles', {
+      employeeId: person,
+      joiningDate: '2026-05-01',
+      gradeId: grade,
+    }).expect(201);
+    const suggest = async (on: string) =>
+      (
+        await get(
+          `/payroll/employees/${person}/suggested-structure?on=${on}`,
+        ).expect(200)
+      ).body;
+    expect((await suggest('2026-06-01')).structureId).toBeNull();
+    const set = (scope: string, scopeId: string, effectiveFrom: string) =>
+      post('/payroll/structure-defaults', {
+        scope,
+        scopeId,
+        structureId,
+        effectiveFrom,
+      }).expect(201);
+    await set('department', department, '2026-05-01');
+    await set('grade', grade, '2026-07-01');
+    expect((await suggest('2026-06-01')).from).toBe('department');
+    expect((await suggest('2026-07-01')).from).toBe('grade');
+    const pay = await get(`/payroll/employees/${person}/assignments`).expect(
+      200,
+    );
+    expect(pay.body).toEqual([]);
   });
 
   it('adds the default earnings that are missing, once', async () => {

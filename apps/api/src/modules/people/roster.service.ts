@@ -52,6 +52,17 @@ export class RosterService {
     return row?.branchId ?? null;
   }
 
+  /** The grade on someone's HR profile, if any. */
+  async gradeOf(tenant: Pick<TenantContext, 'schemaName'>, employeeId: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ gradeId: hrProfile.gradeId })
+        .from(hrProfile)
+        .where(eq(hrProfile.employeeId, employeeId)),
+    );
+    return row?.gradeId ?? null;
+  }
+
   /** Employee ids for the codes a device knows people by. */
   async idsByCode(
     tenant: Pick<TenantContext, 'schemaName'>,

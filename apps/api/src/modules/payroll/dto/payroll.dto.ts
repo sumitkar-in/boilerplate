@@ -66,6 +66,21 @@ export class CreateComponentDto {
 }
 export class UpdateComponentDto extends PartialType(CreateComponentDto) {}
 
+export const DEFAULT_SCOPES = ['grade', 'department'] as const;
+
+export class StructureDefaultDto {
+  @ApiProperty({ enum: DEFAULT_SCOPES })
+  @IsIn(DEFAULT_SCOPES)
+  scope!: (typeof DEFAULT_SCOPES)[number];
+  @ApiProperty() @IsUUID() scopeId!: string;
+  @ApiProperty() @IsUUID() structureId!: string;
+  @ApiProperty() @IsDateString({ strict: true }) effectiveFrom!: string;
+}
+
+export class SuggestQueryDto {
+  @ApiProperty() @IsDateString({ strict: true }) on!: string;
+}
+
 export class CreateStructureDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(32) code!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(255) name!: string;

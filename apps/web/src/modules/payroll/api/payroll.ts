@@ -227,3 +227,24 @@ export const releasePay = (runId: string, employeeId: string, reason: string) =>
   post(`/payroll/runs/${runId}/payslips/${employeeId}/release`, { reason });
 
 export const installComponents = () => post("/payroll/components/install", {});
+
+export type StructureDefault = {
+  id: string;
+  scope: "grade" | "department";
+  scopeId: string;
+  structureId: string;
+  effectiveFrom: string;
+};
+type Named = { id: string; name: string };
+export const listStructureDefaults = () =>
+  apiFetch<StructureDefault[]>("/payroll/structure-defaults");
+export const setStructureDefault = (body: object) =>
+  post("/payroll/structure-defaults", body);
+export const listGrades = () =>
+  apiFetch<ListResult<Named>>("/people/grades?limit=200");
+export const listDepartments = () =>
+  apiFetch<ListResult<Named>>("/departments?limit=200");
+export const suggestedStructure = (employeeId: string, on: string) =>
+  apiFetch<{ structureId: string | null }>(
+    `/payroll/employees/${employeeId}/suggested-structure?on=${on}`,
+  );

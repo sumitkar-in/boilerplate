@@ -6,12 +6,19 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency } from '../../core/money';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
-import type { AssignDto, CreateStructureDto } from './dto/payroll.dto';
+import { RosterService } from '../people';
+import {
+  DEFAULT_SCOPES,
+  type AssignDto,
+  type CreateStructureDto,
+  type StructureDefaultDto,
+} from './dto/payroll.dto';
 import {
   prAssignment,
   prAssignmentValue,
   prComponent,
   prStructure,
+  prStructureDefault,
   prStructureLine,
 } from './entities/payroll';
 
@@ -28,6 +35,7 @@ export class StructuresService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
+    private readonly roster: RosterService,
   ) {}
 
   list(tenant: TenantContext) {
@@ -73,6 +81,59 @@ export class StructuresService {
         return { ...s, componentIds: dto.componentIds };
       }),
     );
+  }
+
+  defaults(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(prStructureDefault)
+        .orderBy(desc(prStructureDefault.effectiveFrom)),
+    );
+  }
+
+  /** Setting the same grade or department from the same date again replaces that entry. */
+  async setDefault(tenant: TenantContext, dto: StructureDefaultDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [structure] = await db
+        .select({ id: prStructure.id })
+        .from(prStructure)
+        .where(eq(prStructure.id, dto.structureId));
+      assertFound(structure, 'Structure');
+      const [row] = await db
+        .insert(prStructureDefault)
+        .values(dto)
+        .onConflictDoUpdate({
+          target: [
+            prStructureDefault.scope,
+            prStructureDefault.scopeId,
+            prStructureDefault.effectiveFrom,
+          ],
+          set: { structureId: dto.structureId },
+        })
+        .returning();
+      return row;
+    });
+  }
+
+  /** The structure to start from for one person: their grade's, else their department's. */
+  async suggested(tenant: TenantContext, employeeId: string, on: string) {
+    const scopes = {
+      grade: await this.roster.gradeOf(tenant, employeeId),
+      department: (await this.employees.placementsOf(tenant, [employeeId])).get(
+        employeeId,
+      )?.departmentId,
+    };
+    const rows = (await this.defaults(tenant)).filter(
+      (d) => d.effectiveFrom <= on,
+    );
+    for (const scope of DEFAULT_SCOPES) {
+      const found = rows.find(
+        (d) => d.scope === scope && d.scopeId === scopes[scope],
+      );
+      if (found) return { structureId: found.structureId, from: scope };
+    }
+    return { structureId: null, from: null };
   }
 
   /** Every revision of one employee's pay, newest first. */
