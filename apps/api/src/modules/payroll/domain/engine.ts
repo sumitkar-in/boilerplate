@@ -12,6 +12,7 @@ import type {
   GratuityRule,
   LwfRule,
   OvertimeRule,
+  ShiftAllowanceRule,
   PfRule,
   Slab,
   TdsRule,
@@ -61,6 +62,7 @@ export interface Rules {
   gratuity?: GratuityRule;
   tds?: TdsRule;
   overtime?: OvertimeRule;
+  shiftAllowance?: ShiftAllowanceRule;
 }
 
 export interface EngineInput {
@@ -83,6 +85,8 @@ export interface EngineInput {
     weeklyOffMinutes: number;
     holidayMinutes: number;
   };
+  /** Days worked on each shift. */
+  shiftDays?: Record<string, number>;
   /** Arrears (extra pay) and recoveries (loan or advance instalments) entered for this month. */
   adjustments?: Adjustment[];
   tds: {
@@ -123,6 +127,7 @@ export interface Payslip {
 /** The tag a component carries when it is part of the wage statutory contributions are worked on. */
 export const WAGE_TAG = 'basic';
 export const OVERTIME_CODE = 'OVERTIME';
+export const SHIFT_ALLOWANCE_CODE = 'SHIFT_ALLOWANCE';
 
 const need = <T>(rule: T | undefined, name: string): T => {
   if (!rule)
@@ -196,6 +201,21 @@ export function calculatePayslip(input: EngineInput): Payslip {
   const wage = sum((c) => c.tags.includes(WAGE_TAG));
   // Statutory wages and eligibility read the regular pay; arrears do not move PF, ESI or the professional tax slab.
   const taxableRegular = sum((c) => c.taxable);
+  function shiftAllowancePay(): bigint {
+    const rates = input.rules.shiftAllowance?.perDayMinor;
+    if (!rates) return 0n;
+    let total = 0n;
+    for (const [shiftId, days] of Object.entries(input.shiftDays ?? {})) {
+      const rate = rates[shiftId];
+      if (rate === undefined) continue;
+      if (!/^\d+$/.test(rate))
+        throw new PayrollRuleError(
+          'A shift allowance is a whole number of minor units',
+        );
+      total += BigInt(rate) * BigInt(days);
+    }
+    return total;
+  }
   function overtimePay(): bigint {
     const ot = input.overtime;
     if (!ot) return 0n;
@@ -223,7 +243,8 @@ export function calculatePayslip(input: EngineInput): Payslip {
       .reduce((t, a) => t + a.amountMinor, 0n);
   const overtime = overtimePay();
   // Pay that will not repeat every month is taxed once, not projected over the rest of the year.
-  const oneOff = adjTotal('earning', true) + overtime;
+  const allowance = shiftAllowancePay();
+  const oneOff = adjTotal('earning', true) + overtime + allowance;
   const taxableBefore = taxableRegular + oneOff;
 
   for (const c of input.components.filter((x) => x.calc === 'statutory')) {
@@ -334,12 +355,21 @@ export function calculatePayslip(input: EngineInput): Payslip {
       taxable: true,
       countsInGross: true,
     });
+  if (allowance)
+    lines.push({
+      code: SHIFT_ALLOWANCE_CODE,
+      name: 'Shift allowance',
+      kind: 'earning',
+      amountMinor: allowance,
+      taxable: true,
+      countsInGross: true,
+    });
   const total = (k: ComponentKind, only?: (l: PayLine) => boolean) =>
     lines
       .filter((l) => l.kind === k && (only ? only(l) : true))
       .reduce((s, l) => s + l.amountMinor, 0n);
   const deductions = total('deduction');
-  const grossPaid = gross + adjTotal('earning') + overtime;
+  const grossPaid = gross + adjTotal('earning') + overtime + allowance;
   const net = grossPaid - deductions;
   if (net < 0n)
     warnings.push({

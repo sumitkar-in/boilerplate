@@ -20,7 +20,12 @@ import { AccountsService, LifecycleService } from '../loans';
 import { RosterService } from '../people';
 import { AdjustmentsService } from './adjustments.service';
 import { type ComponentKind } from './domain/engine';
-import { OVERTIME_CODE, WAGE_TAG, type EngineInput } from './domain/engine';
+import {
+  OVERTIME_CODE,
+  SHIFT_ALLOWANCE_CODE,
+  WAGE_TAG,
+  type EngineInput,
+} from './domain/engine';
 import { journalLines } from './domain/journal';
 import type { PrepareRunDto, RunActionDto } from './dto/payroll.dto';
 import {
@@ -105,6 +110,7 @@ export class RunsService {
   private async monthInputs(tenant: TenantContext, dto: PrepareRunDto) {
     const unpaid = new Map<string, number>();
     const overtime = new Map<string, NonNullable<EngineInput['overtime']>>();
+    const shiftDays = new Map<string, Record<string, number>>();
     if (tenant.enabledFeatures.has('attendance')) {
       const month = await this.attendance.summaries(tenant, dto.month);
       if (!month)
@@ -113,6 +119,7 @@ export class RunsService {
         );
       for (const [id, row] of month) {
         unpaid.set(id, row.unpaidUnits / LEAVE_UNITS_PER_DAY);
+        shiftDays.set(id, row.shiftDays);
         overtime.set(id, {
           workingMinutes: row.otWorkingMinutes,
           weeklyOffMinutes: row.otWeeklyOffMinutes,
@@ -123,7 +130,7 @@ export class RunsService {
       for (const [id, units] of await this.leave.forMonth(tenant, dto.month))
         unpaid.set(id, units / LEAVE_UNITS_PER_DAY);
     for (const u of dto.unpaid ?? []) unpaid.set(u.employeeId, u.days);
-    return { unpaid, overtime };
+    return { unpaid, overtime, shiftDays };
   }
 
   async list(tenant: TenantContext, query: ListQueryDto) {
@@ -254,7 +261,7 @@ export class RunsService {
       tenant,
       roster.map((r) => r.employeeId),
     );
-    const { unpaid, overtime } = await this.monthInputs(tenant, dto);
+    const { unpaid, overtime, shiftDays } = await this.monthInputs(tenant, dto);
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {
@@ -422,6 +429,7 @@ export class RunsService {
           dues,
           unpaid,
           overtime,
+          shiftDays,
         };
         for (const r of roster) {
           const made = await this.slips.build(db, ctx, r);
@@ -462,7 +470,7 @@ export class RunsService {
               return { expense: null, payable: s.loanRecoveryLedgerId };
             // Overtime is more of the wage, so it posts where the wage does.
             const c = comps.find((x) =>
-              code === OVERTIME_CODE
+              code === OVERTIME_CODE || code === SHIFT_ALLOWANCE_CODE
                 ? x.kind === 'earning' && x.tags.includes(WAGE_TAG)
                 : x.code === code,
             );

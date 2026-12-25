@@ -142,6 +142,19 @@ describe('calculatePayslip', () => {
     expect(line(p, 'OVERTIME')).toBe(48_077n);
     expect(p.grossMinor).toBe(3_548_077n);
   });
+  it('pays a shift allowance for each day on an allowed shift', () => {
+    const p = calculatePayslip(
+      base({
+        rules: {
+          ...rules,
+          shiftAllowance: { perDayMinor: { night: '25000' } },
+        },
+        shiftDays: { night: 4, day: 20 },
+      }),
+    );
+    expect(line(p, 'SHIFT_ALLOWANCE')).toBe(100_000n);
+    expect(p.grossMinor).toBe(7_100_000n);
+  });
   it('adds arrears and recoveries to net without moving statutory wages', () => {
     const p = calculatePayslip(
       base({

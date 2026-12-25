@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 161 in code, 103 partial, 321 missing.
+Totals: 162 in code, 104 partial, 319 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -186,7 +186,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **6.16** Temporary shift assignment (attendance, H3) - assignment with an end date
 - [x] **6.17** Shift rotation rules (attendance, H3) - cycle with days off and stagger
 - [x] **6.18** Shift overlap management (attendance, H3) - a night shift running into the next is refused
-- [ ] **6.19** Shift allowance configuration (payroll, H5) - Missing. Same as 8.20.
+- [ ] **6.19** Shift allowance configuration (payroll, H5) - Partial: set through the payroll rules API; no screen
 - [x] **6.20** Shift-wise attendance calculation (attendance, H3) - per shift thresholds
 - [x] **6.21** Holiday shift management (attendance, H3) - a rostered holiday is judged as a holiday; work counts as extra
 - [x] **6.22** Weekly off rotation (attendance, H3) - days off follow the rotation
@@ -250,7 +250,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.17** Bonus calculation (payroll, H5) - Partial: has monthly statutory bonus accrual; missing bonus payout run, performance bonus. `api/payroll/domain/statutory.ts`.
 - [ ] **8.18** Commission calculation (payroll, H5) - Missing.
 - [x] **8.19** Overtime payment (payroll, H5) - approved overtime priced at the full-month wage by a dated, unverified rule
-- [ ] **8.20** Night shift allowance (payroll, H5) - Missing.
+- [x] **8.20** Night shift allowance (payroll, H5) - per-shift, per-day amounts from the dated shift_allowance rule, paid on approved attendance
 - [x] **8.21** Attendance-based salary calculation (payroll, H5) - payroll pays from the locked attendance month
 - [x] **8.22** Leave without pay calculation (payroll, H5) - run reads approved unpaid leave; typed days override it
 - [x] **8.23** Arrear calculation (payroll, built) - `api/payroll/adjustments.service.ts`. manual arrear adjustments.

@@ -51,6 +51,10 @@ export interface OvertimeRule {
   weeklyOffBp: number;
   holidayBp: number;
 }
+/** Extra pay for each day worked on a shift, by shift id. There is no default: each company sets its own. */
+export interface ShiftAllowanceRule {
+  perDayMinor: Record<string, string>;
+}
 export interface TdsRegime {
   slabs: Slab[];
   standardDeductionMinor: string;
