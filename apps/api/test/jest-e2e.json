@@ -6,6 +6,7 @@
   "setupFiles": ["<rootDir>/setup-env.ts"],
   "testTimeout": 30000,
   "maxWorkers": 1,
+  "workerIdleMemoryLimit": "1GB",
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   },

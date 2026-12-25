@@ -28,9 +28,9 @@ export function UnitCard({ unit }: { unit: Unit }) {
           ? 'Not in stock in your branches'
           : unit.stock.map((s) => `${s.warehouse}: ${s.quantity}`).join(', ')}
       </Text>
-      {error && <NativeErrorText>{error}</NativeErrorText>}
+      {error && <NativeErrorText message={error} />}
       {moves === null ? (
-        <NativeButton title="History" onPress={() => void load()} />
+        <NativeButton label="History" onPress={() => void load()} />
       ) : (
         moves.map((m, i) => (
           <Text key={`${m.documentId}-${i}`} style={styles.muted}>
@@ -44,7 +44,7 @@ export function UnitCard({ unit }: { unit: Unit }) {
 
 const styles = StyleSheet.create({
   card: { gap: nativeSpacing.xs },
-  title: { color: nativeColors.text, fontWeight: '600' },
-  text: { color: nativeColors.text },
+  title: { color: nativeColors.textLight, fontWeight: '600' },
+  text: { color: nativeColors.textLight },
   muted: { color: nativeColors.textMuted },
 });

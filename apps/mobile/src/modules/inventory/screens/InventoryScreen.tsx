@@ -58,14 +58,14 @@ export function InventoryScreen() {
             returnKeyType="search"
             onSubmitEditing={() => void find(code)}
           />
-          <NativeButton title="Find" onPress={() => void find(code)} />
-          <NativeButton title="Scan barcode" onPress={() => setScanning(true)} />
+          <NativeButton label="Find" onPress={() => void find(code)} />
+          <NativeButton label="Scan barcode" onPress={() => setScanning(true)} />
         </View>
       )}
       {loading && <NativeLoadingView />}
-      {error && <NativeErrorText>{error}</NativeErrorText>}
+      {error && <NativeErrorText message={error} />}
       {!loading && units?.length === 0 && (
-        <NativeEmptyText>No unit has that number.</NativeEmptyText>
+        <NativeEmptyText message="No unit has that number." />
       )}
       {!loading &&
         units?.map((unit) => (
@@ -83,10 +83,10 @@ const styles = StyleSheet.create({
   form: { gap: nativeSpacing.sm },
   input: {
     borderWidth: 1,
-    borderColor: nativeColors.border,
+    borderColor: nativeColors.borderLight,
     borderRadius: 8,
     padding: nativeSpacing.sm,
-    color: nativeColors.text,
+    color: nativeColors.textLight,
   },
   note: { color: nativeColors.textMuted, textAlign: 'center' },
 });

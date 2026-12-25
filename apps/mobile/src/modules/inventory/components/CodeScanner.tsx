@@ -20,8 +20,8 @@ export function CodeScanner({
     return (
       <View style={styles.box}>
         <Text style={styles.text}>Camera access is needed to scan.</Text>
-        <NativeButton title="Allow camera" onPress={() => void request()} />
-        <NativeButton title="Cancel" onPress={onClose} />
+        <NativeButton label="Allow camera" onPress={() => void request()} />
+        <NativeButton label="Cancel" onPress={onClose} />
       </View>
     );
   return (
@@ -35,7 +35,7 @@ export function CodeScanner({
           onCode(data);
         }}
       />
-      <NativeButton title="Cancel" onPress={onClose} />
+      <NativeButton label="Cancel" onPress={onClose} />
     </View>
   );
 }
@@ -43,5 +43,5 @@ export function CodeScanner({
 const styles = StyleSheet.create({
   box: { gap: nativeSpacing.sm },
   camera: { height: 260 },
-  text: { color: nativeColors.text },
+  text: { color: nativeColors.textLight },
 });
