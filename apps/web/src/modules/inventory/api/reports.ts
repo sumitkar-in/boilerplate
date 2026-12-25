@@ -82,7 +82,7 @@ export function enqueueInventoryCsvExport(
 ) {
   return apiFetch<{ jobId: string }>("/inventory/csv/export", {
     method: "POST",
-    body: JSON.stringify({ resource, query }),
+    body: { resource, query },
   });
 }
 
@@ -92,6 +92,6 @@ export function enqueueInventoryCsvImport(
 ) {
   return apiFetch<{ jobId: string }>("/inventory/csv/import", {
     method: "POST",
-    body: JSON.stringify({ resource, csv }),
+    body: { resource, csv },
   });
 }

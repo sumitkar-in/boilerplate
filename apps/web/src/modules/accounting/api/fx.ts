@@ -43,7 +43,7 @@ export const listFxBills = (p: { limit: number; offset: number }) =>
   );
 
 const send = <T>(path: string, body: object) =>
-  apiFetch<T>(path, { method: "POST", body: JSON.stringify(body) });
+  apiFetch<T>(path, { method: "POST", body });
 
 export const createFxInvoice = (
   body: FxInvoiceBody & { idempotencyKey: string },

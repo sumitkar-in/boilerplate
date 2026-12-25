@@ -60,7 +60,7 @@ export const savedReports = () =>
 export const saveReport = (name: string, definition: ReportDefinition) =>
   apiFetch("/retail/reports/saved", {
     method: "POST",
-    body: JSON.stringify({ name, definition }),
+    body: { name, definition },
   });
 export const removeReport = (id: string) =>
   apiFetch(`/retail/reports/saved/${id}`, { method: "DELETE" });
@@ -81,7 +81,7 @@ export const scheduleReport = (
 ) =>
   apiFetch("/retail/reports/schedules", {
     method: "POST",
-    body: JSON.stringify(body),
+    body,
   });
 export const unscheduleReport = (id: string) =>
   apiFetch(`/retail/reports/schedules/${id}`, { method: "DELETE" });

@@ -19,6 +19,20 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // apiFetch turns `body` into JSON itself; doing it first sends the server a string it rejects.
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.name=/^api(Fetch|Download|FetchStream)$/] Property[key.name='body'] > CallExpression[callee.object.name='JSON']",
+          message: "Pass the object as body: apiFetch serialises it.",
+        },
+      ],
+    },
+  },
   // shadcn/ui components intentionally export both components and variant
   // helpers (e.g. buttonVariants, badgeVariants) from the same file.
   // Disable react-refresh/only-export-components for these UI primitives.
