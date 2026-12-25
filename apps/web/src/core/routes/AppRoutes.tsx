@@ -8,6 +8,8 @@ import { AdminTenantsPage } from "../pages/AdminTenantsPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
 import { GroupsSettingsPage } from "../pages/GroupsSettingsPage";
+import { InboxPage } from "../notifications/InboxPage";
+import { PreferencesPage } from "../notifications/PreferencesPage";
 import { MembersSettingsPage } from "../pages/MembersSettingsPage";
 import { MenuOrderPage } from "../pages/MenuOrderPage";
 import { RolesSettingsPage } from "../pages/RolesSettingsPage";
@@ -148,6 +150,11 @@ export function AppRoutes() {
                       <MembersSettingsPage />
                     </RequireRole>
                   ),
+                },
+                { path: "notifications", element: <InboxPage /> },
+                {
+                  path: "notifications/preferences",
+                  element: <PreferencesPage />,
                 },
                 {
                   path: "settings/groups",

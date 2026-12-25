@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 31 in code, 21 partial, 27 missing, of 79.
+Totals: 33 in code, 21 partial, 25 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Totals: 31 in code, 21 partial, 27 missing, of 79.
 | Workflow | 3 | 0 | 3 |
 | Agile and planning | 4 | 1 | 2 |
 | Collaboration | 2 | 2 | 2 |
-| Notifications | 0 | 1 | 3 |
+| Notifications | 2 | 1 | 1 |
 | Time tracking | 1 | 1 | 2 |
 | Search and filters | 1 | 3 | 0 |
 | Reporting | 0 | 3 | 3 |
@@ -83,10 +83,10 @@ Totals: 31 in code, 21 partial, 27 missing, of 79.
 
 ## 7. Notifications
 
-- [~] **7.1** In-app, email, push and chat notifications - Email only, to assignees, watchers and mentioned people.
-- [ ] **7.2** Notification inbox
+- [~] **7.1** In-app, email, push and chat notifications - In-app inbox and email, to assignees, watchers and mentioned people. Push needs mobile push keys and chat needs a chat app account.
+- [x] **7.2** Notification inbox - Bell with an unread count and an inbox on web; inbox on mobile.
 - [ ] **7.3** Daily or weekly digests
-- [ ] **7.4** User-level notification preferences
+- [x] **7.4** User-level notification preferences - Per kind of notification, in the app and by email.
 
 ## 8. Time tracking
 

@@ -8,6 +8,7 @@ import { AppSidebar, type ShellNavItem } from "./components/AppSidebar";
 import { AppTopbar } from "./components/AppTopbar";
 import { ImpersonationBanner } from "./components/ImpersonationBanner";
 import { ChatWidget } from "./components/ChatWidget";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { PageMotion } from "../components/PageMotion";
 import { useStoredState } from "../hooks/useStoredState";
 import i18n from "../i18n/i18n";
@@ -86,7 +87,7 @@ function buildCustomMenu(
 }
 
 export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
-  const { role, user, sessionType, logout } = useTenant();
+  const { role, user, sessionType, logout, enabledFeatureKeys } = useTenant();
   const navigate = useNavigate();
   const isPlatformSession = sessionType === "platform";
   const [sidebarCollapsed, setSidebarCollapsed, hasStoredSidebarCollapsed] =
@@ -341,6 +342,14 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
     setSidebarCollapsed((collapsed) => !collapsed);
   }
 
+  // Guests are refused the inbox, and a platform session belongs to no company.
+  const bell =
+    !isPlatformSession &&
+    !user?.isGuest &&
+    enabledFeatureKeys.has("notifications") ? (
+      <NotificationBell />
+    ) : null;
+
   return (
     <div
       className={`app-shell${sidebarCollapsed ? " app-shell--collapsed" : ""}${sidebarOpen ? " app-shell--nav-open" : ""}`}
@@ -380,6 +389,7 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebarCollapse={toggleSidebarCollapsed}
             tenantName={tenantSettings?.companyName ?? undefined}
+            actions={bell}
           />
         ) : (
           <AppTopbar
@@ -391,6 +401,7 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebarCollapse={toggleSidebarCollapsed}
             tenantName={tenantSettings?.companyName ?? undefined}
+            actions={bell}
             hideSearch
           />
         )}

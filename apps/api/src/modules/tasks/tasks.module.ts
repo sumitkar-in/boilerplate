@@ -1,3 +1,5 @@
+import { TaskAudience } from './events/task-audience';
+import { TenantsModule } from '../../core/tenants/tenants.module';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -28,6 +30,7 @@ import { TasksService } from './tasks.service';
 @Module({
   imports: [
     NotificationsModule,
+    TenantsModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
   ],
   // Settings routes come first so `/tasks/:id` does not capture `/tasks/projects`.
@@ -52,6 +55,7 @@ import { TasksService } from './tasks.service';
     TaskCsvService,
     TaskPeopleService,
     TaskNotificationsHandler,
+    TaskAudience,
   ],
   exports: [TasksService],
 })

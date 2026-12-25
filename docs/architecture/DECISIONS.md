@@ -201,3 +201,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Notifications: the send log
 
 - **Question:** who may read the send log? **Advice:** owners and admins. **Chosen:** as advised. **Why:** it keeps what was sent to everyone, including subjects from private and restricted tasks.
+
+## Notifications: inbox and preferences
+
+- **Question:** how do modules tell people things? **Advice:** one `notify()` in Notifications, with the inbox row written in the event's transaction. **Chosen:** as advised, unique on event and person. **Why:** a retried event cannot tell anyone twice.
+- **Question:** who may be told about a task? **Advice:** one visibility rule, not a copy. **Chosen:** each member is checked with the rule that decides whether they can open the task. Someone with an address but no login is mailed only about tasks hidden from nobody. **Why:** the copy had drifted.
+- **Question:** may guests or an impersonating super admin use the inbox? **Advice:** keep it closed to guests. **Chosen:** guests are refused and see no bell; an impersonation session acts as the person, as for their other own pages. **Why:** guests are default-deny.
+- **Question:** what is on by default? **Chosen:** in the app and by email, which keeps the emails sent before. Declared once in `NOTIFICATION_DEFAULTS`.

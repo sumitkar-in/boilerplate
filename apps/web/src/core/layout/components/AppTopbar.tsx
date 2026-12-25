@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { AppIcon } from "@boilerplate/ui-common";
@@ -15,6 +15,8 @@ type AppTopbarProps = {
   onToggleSidebarCollapse: () => void;
   tenantName?: string;
   hideSearch?: boolean;
+  /** Shown at the far end of the bar. */
+  actions?: ReactNode;
 };
 
 export function AppTopbar({
@@ -27,6 +29,7 @@ export function AppTopbar({
   onToggleSidebarCollapse,
   tenantName,
   hideSearch = false,
+  actions,
 }: AppTopbarProps) {
   const { t } = useTranslation();
   const searchRef = useRef<HTMLFormElement>(null);
@@ -219,7 +222,9 @@ export function AppTopbar({
         </form>
       )}
 
-      <div className="app-shell__topbar-spacer" />
+      <div className="app-shell__topbar-spacer flex justify-end">
+        {actions}
+      </div>
     </header>
   );
 }

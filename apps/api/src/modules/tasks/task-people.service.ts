@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, ne } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CORE_DB, type CoreDb } from '../../core/database/database.providers';
 import {
@@ -32,6 +32,29 @@ export class TaskPeopleService {
       .from(users)
       .where(inArray(users.id, [userId]));
     return row?.email.toLowerCase() ?? null;
+  }
+
+  /**
+   * The members of this tenant behind these addresses, keyed by lower-cased address. Someone only invited so far
+   * is not one yet, and an account belonging to another company is not one at all.
+   */
+  async userIdsByEmail(
+    tenantId: string,
+    emails: string[],
+  ): Promise<Map<string, string>> {
+    if (!emails.length) return new Map();
+    const rows = await this.coreDb
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .innerJoin(tenantMemberships, eq(tenantMemberships.userId, users.id))
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, tenantId),
+          ne(tenantMemberships.status, 'invited'),
+          inArray(sql`lower(${users.email})`, emails),
+        ),
+      );
+    return new Map(rows.map((r) => [r.email.toLowerCase(), r.id]));
   }
 
   /** Tasks can be on without Employees, and then there is no table to look in. */
