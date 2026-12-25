@@ -56,6 +56,7 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - H5 corrections: each payslip line records its source (component, computed, one-off) and each payslip its one-off taxable pay, so a supplementary run nets the first two and never repays or untaxes the third. Bonus payout clears the accrued payable before expensing. ESI counts overtime for contribution but not coverage (secondary sources; unverified).
 - H5 hold and release: a hold starts after approval (a draft is replaced on every prepare). The journal still posts the full net as payable; releasing lets one batch file pay it. Each payslip goes into one bank file only (`pr_payment_items`); a failed or expired file is rebuilt from its batch.
 - H5 structure defaults: dated per grade or department, grade first; they only prefill the pay form.
+- H5 back-dating: saving pay dated in an earlier month prepares a draft correction for the oldest month that differs; later months wait until it is approved.
 - H5: overtime is paid only when asked for and approved (request kind `overtime`); locking refuses days with unrequested overtime unless told to leave it unpaid.
 - H3 review fixes: one definition of which dates a leave request takes; unpaid leave is stored per day and the month summary uses days only; leave cannot change in a locked month; a payroll draft older than the lock cannot be approved; device punch ids are per device.
 - Phase order after H3 is H5, H1b, H4, H6, H7, H8, H9. Public careers pages, candidate links and webhooks need the user's sign-off before they are built.

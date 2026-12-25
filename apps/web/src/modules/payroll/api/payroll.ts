@@ -248,3 +248,9 @@ export const suggestedStructure = (employeeId: string, on: string) =>
   apiFetch<{ structureId: string | null }>(
     `/payroll/employees/${employeeId}/suggested-structure?on=${on}`,
   );
+
+export const recalculate = (from: string, employeeIds: string[]) =>
+  post<{ month: string; laterMonths: string[] }>("/payroll/recalculate", {
+    from,
+    employeeIds,
+  });

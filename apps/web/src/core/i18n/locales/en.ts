@@ -1281,6 +1281,7 @@ export const en = {
           "{{n}} loan instalment(s) could not be repaid; retry from the run",
       },
       pay: {
+        corrected: "A correction for {{month}} is ready to review in payroll runs",
         title: "Employee pay",
         empty: "No employees",
         set: "Set pay",

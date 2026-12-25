@@ -28,6 +28,7 @@ import {
   PrepareRunDto,
   RuleDto,
   HoldDto,
+  RecalculateDto,
   StructureDefaultDto,
   SuggestQueryDto,
   SettleEncashmentDto,
@@ -44,6 +45,7 @@ import { StructuresService } from './structures.service';
 
 import { HoldsService } from './holds.service';
 import { PaymentsService } from './payments.service';
+import { RecalculationService } from './recalculation.service';
 
 @TenantModuleController('payroll', 'payroll')
 export class PayrollController {
@@ -54,6 +56,7 @@ export class PayrollController {
     private readonly structures: StructuresService,
     private readonly adjustments: AdjustmentsService,
     private readonly runs: RunsService,
+    private readonly recalculation: RecalculationService,
     private readonly holds: HoldsService,
     private readonly payments: PaymentsService,
     private readonly csv: PayrollCsvService,
@@ -137,6 +140,13 @@ export class PayrollController {
     @Body() dto: CreateStructureDto,
   ) {
     return this.structures.create(t, dto);
+  }
+
+  /** A draft correction for the oldest approved month a back-dated change reaches. */
+  @Post('recalculate')
+  @Permissions('payroll:runs:run')
+  recalculate(@CurrentTenant() t: TenantContext, @Body() dto: RecalculateDto) {
+    return this.recalculation.next(t, dto.from, dto.employeeIds);
   }
 
   @Get('structure-defaults')

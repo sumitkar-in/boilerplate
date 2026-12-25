@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 176 in code, 95 partial, 314 missing.
+Totals: 177 in code, 94 partial, 314 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -261,7 +261,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
 - [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.
 - [ ] **8.30** Reimbursement adjustment (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`.
-- [ ] **8.31** Retroactive payroll adjustments (payroll, H5) - Partial: has supplementary run and arrears; missing automatic back-dated recalculation. `api/payroll/runs.service.ts`.
+- [x] **8.31** Retroactive payroll adjustments (payroll, H5) - payroll: a supplementary run carries arrears, and pay dated in an earlier month prepares draft corrections, oldest month first. `api/payroll/recalculation.service.ts`.
 - [x] **8.32** Payroll preview (payroll, built) - `api/payroll/runs.service.ts`. draft run reviewed before approval.
 - [x] **8.33** Payroll approval workflow (payroll, built) - `api/payroll/runs.service.ts`. preparer cannot approve (setting).
 - [x] **8.34** Payroll locking (payroll, built) - `api/payroll/runs.service.ts`.

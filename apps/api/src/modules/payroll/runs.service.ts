@@ -77,6 +77,13 @@ import { LeaveAccrualService, UnpaidLeaveService } from '../leave';
 import { AttendancePeriodsService } from '../attendance';
 import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 
+/** A correction that found no difference; nothing is written. */
+export class NothingToCorrect extends ConflictException {
+  constructor() {
+    super('Nothing to correct: the run already matches');
+  }
+}
+
 @Injectable()
 export class RunsService {
   constructor(
@@ -641,10 +648,7 @@ export class RunsService {
           };
           written++;
         }
-        if (kind === 'supplementary' && !written)
-          throw new ConflictException(
-            'Nothing to correct: the run already matches',
-          );
+        if (kind === 'supplementary' && !written) throw new NothingToCorrect();
         await db
           .update(prRun)
           .set({

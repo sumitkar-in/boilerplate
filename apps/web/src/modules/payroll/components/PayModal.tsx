@@ -14,6 +14,7 @@ import {
   payHistory,
   type Payee,
 } from "../api/payroll";
+import { correctPastMonths } from "./correctPastMonths";
 
 const PREFIX = "amount_";
 
@@ -70,6 +71,12 @@ export function PayModal({
         values,
       });
       showToast(t("payroll.saved"), "success");
+      const note = await correctPastMonths(
+        String(v.effectiveFrom).trim(),
+        payee.employeeId,
+        t,
+      );
+      if (note) showToast(note, "success");
       onDone();
       onClose();
     } catch (e) {

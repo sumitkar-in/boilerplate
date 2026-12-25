@@ -938,6 +938,39 @@ describe('Payroll (e2e)', () => {
     expect(pay.body).toEqual([]);
   });
 
+  it('prepares corrections for a back-dated revision, oldest month first', async () => {
+    const [person] = (
+      (await get('/payroll/runs').expect(200)).body.rows as Array<{
+        id: string;
+        month: string;
+      }>
+    ).filter((r) => r.month === '2026-02');
+    const [slip] = (
+      (await get(`/payroll/runs/${person.id}`).expect(200)).body
+        .payslips as Array<{
+        employeeId: string;
+        lines: Array<{ componentCode: string }>;
+      }>
+    ).filter((p) => p.lines.some((l) => l.componentCode === 'BONUS_ACC'));
+    const body = { from: '2026-02-01', employeeIds: [slip.employeeId] };
+    await post('/payroll/recalculate', {
+      ...body,
+      from: '2028-01-01',
+    }).expect(409); // no approved month is that late
+    const [pay] = (
+      await get(`/payroll/employees/${slip.employeeId}/assignments`).expect(200)
+    ).body as Array<{ structureId: string }>;
+    await post(`/payroll/employees/${slip.employeeId}/assignments`, {
+      structureId: pay.structureId,
+      effectiveFrom: '2026-02-02',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '1200000' }],
+    }).expect(201);
+    const next = (await post('/payroll/recalculate', body).expect(201)).body;
+    expect(next.month).toBe('2026-02');
+    expect(next.laterMonths).toContain('2026-03');
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

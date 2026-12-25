@@ -77,6 +77,15 @@ export class StructureDefaultDto {
   @ApiProperty() @IsDateString({ strict: true }) effectiveFrom!: string;
 }
 
+export class RecalculateDto {
+  @ApiProperty() @IsDateString({ strict: true }) from!: string;
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(MAX_ROWS)
+  @IsUUID(undefined, { each: true })
+  employeeIds!: string[];
+}
+
 export class SuggestQueryDto {
   @ApiProperty() @IsDateString({ strict: true }) on!: string;
 }
