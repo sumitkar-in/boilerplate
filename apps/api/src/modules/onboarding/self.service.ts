@@ -1,11 +1,18 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AssetsService } from '../assets';
 import { UserLinksService } from '../people';
-import { onbAssetReceipt, onbJourney, onbTask } from './entities/onboarding';
+import {
+  onbAcknowledgement,
+  onbAssetReceipt,
+  onbJourney,
+  onbLetter,
+  onbPolicy,
+  onbTask,
+} from './entities/onboarding';
 import { JourneysService } from './journeys.service';
 
 /** What the signed-in person can see and do. Who they are comes from their employee link, never from the request. */
@@ -70,6 +77,7 @@ export class SelfService {
 
   async completeTask(tenant: TenantContext, taskId: string) {
     const employeeId = await this.linked(tenant);
+    if (employeeId) await this.assertReallyDone(tenant, taskId, employeeId);
     return this.journeys.updateTask(
       tenant,
       taskId,
@@ -78,6 +86,54 @@ export class SelfService {
         task.assigneeUserId === tenant.userId ||
         (task.assignedTo === 'new_hire' && journey.employeeId === employeeId),
     );
+  }
+
+  /** A new hire cannot tick off reading or accepting something still waiting for them. */
+  private async assertReallyDone(
+    tenant: TenantContext,
+    taskId: string,
+    employeeId: string,
+  ) {
+    const waiting = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [task] = await db
+        .select({ kind: onbTask.kind, assignedTo: onbTask.assignedTo })
+        .from(onbTask)
+        .innerJoin(onbJourney, eq(onbJourney.id, onbTask.journeyId))
+        .where(
+          and(eq(onbTask.id, taskId), eq(onbJourney.employeeId, employeeId)),
+        );
+      if (task?.assignedTo !== 'new_hire') return null;
+      if (task.kind === 'letter') {
+        const [letter] = await db
+          .select({ id: onbLetter.id })
+          .from(onbLetter)
+          .where(
+            and(
+              eq(onbLetter.employeeId, employeeId),
+              eq(onbLetter.status, 'issued'),
+            ),
+          )
+          .limit(1);
+        return letter ? 'Accept your letters first' : null;
+      }
+      if (task.kind !== 'policy') return null;
+      const [policy] = await db
+        .select({ id: onbPolicy.id })
+        .from(onbPolicy)
+        .leftJoin(
+          onbAcknowledgement,
+          and(
+            eq(onbAcknowledgement.policyId, onbPolicy.id),
+            eq(onbAcknowledgement.employeeId, employeeId),
+          ),
+        )
+        .where(
+          and(eq(onbPolicy.status, 'published'), isNull(onbAcknowledgement.id)),
+        )
+        .limit(1);
+      return policy ? 'Accept the published policies first' : null;
+    });
+    if (waiting) throw new ConflictException(waiting);
   }
 
   async heldAssets(tenant: TenantContext) {

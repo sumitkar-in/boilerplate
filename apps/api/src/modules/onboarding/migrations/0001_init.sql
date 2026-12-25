@@ -79,10 +79,15 @@ CREATE TABLE IF NOT EXISTS onb_policies (
   title varchar(255) NOT NULL,
   body text NOT NULL,
   version integer NOT NULL DEFAULT 1,
+  -- Shared by every version of one text.
+  policy_key uuid NOT NULL DEFAULT gen_random_uuid(),
   status varchar(16) NOT NULL DEFAULT 'draft',
   published_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS onb_policies_one_draft_idx ON onb_policies (policy_key) WHERE status = 'draft';
+CREATE UNIQUE INDEX IF NOT EXISTS onb_policies_one_published_idx ON onb_policies (policy_key) WHERE status = 'published';
 
 CREATE TABLE IF NOT EXISTS onb_acknowledgements (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -119,6 +124,8 @@ CREATE TABLE IF NOT EXISTS onb_identifier_requests (
   employee_id uuid NOT NULL,
   kind varchar(32) NOT NULL,
   value text NOT NULL,
+  masked varchar(64) NOT NULL,
+  reason varchar(500) NOT NULL DEFAULT '',
   status varchar(16) NOT NULL DEFAULT 'pending',
   requested_by uuid NOT NULL,
   requested_at timestamptz NOT NULL DEFAULT now(),

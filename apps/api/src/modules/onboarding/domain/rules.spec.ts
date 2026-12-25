@@ -17,6 +17,12 @@ describe('onboarding rules', () => {
     expect(isFinished([{ isRequired: true, status: 'pending' }])).toBe(false);
   });
 
+  it('keeps an all-optional journey open while anything is pending', () => {
+    const optional = { isRequired: false };
+    expect(isFinished([{ ...optional, status: 'pending' }])).toBe(false);
+    expect(isFinished([{ ...optional, status: 'done' }])).toBe(true);
+  });
+
   it('fills known fields and names the unknown ones', () => {
     const values = {
       'employee.name': 'Asha',

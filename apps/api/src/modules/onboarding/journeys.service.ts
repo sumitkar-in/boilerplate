@@ -3,10 +3,12 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ONBOARDING_EVENTS } from '@boilerplate/contracts';
-import { assertFound } from '../../core/common/crud/crud.helpers';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -15,6 +17,16 @@ import { ProfilesService, UserLinksService } from '../people';
 import { dueDate, isFinished } from './domain/rules';
 import type { StartJourneyDto, UpdateTaskDto } from './dto/onboarding.dto';
 import { onbJourney, onbTask, onbTemplateTask } from './entities/onboarding';
+
+const journeyList: ListQueryConfig = {
+  fields: {
+    status: onbJourney.status,
+    joiningDate: onbJourney.joiningDate,
+    createdAt: onbJourney.createdAt,
+  },
+  searchFields: [],
+  defaultSort: { field: 'createdAt', direction: 'desc' },
+};
 
 @Injectable()
 export class JourneysService {
@@ -26,20 +38,11 @@ export class JourneysService {
     private readonly links: UserLinksService,
   ) {}
 
-  async list(tenant: TenantContext) {
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.select().from(onbJourney).orderBy(desc(onbJourney.createdAt)),
+  async list(tenant: TenantContext, query: ListQueryDto) {
+    const page = await this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, onbJourney, query, journeyList),
     );
-    const names = await this.employees.namesOf(
-      tenant,
-      rows.map((r) => r.employeeId),
-    );
-    return {
-      rows: rows.map((r) => ({
-        ...r,
-        employeeName: names.get(r.employeeId) ?? '',
-      })),
-    };
+    return this.employees.named(tenant, page);
   }
 
   async find(tenant: TenantContext, id: string) {
@@ -148,13 +151,18 @@ export class JourneysService {
     );
   }
 
-  private async lockActive(tx: NodePgDatabase, journeyId: string) {
+  private async lock(tx: NodePgDatabase, journeyId: string) {
     const [journey] = await tx
       .select()
       .from(onbJourney)
       .where(eq(onbJourney.id, journeyId))
       .for('update');
     assertFound(journey, 'Onboarding');
+    return journey;
+  }
+
+  private async lockActive(tx: NodePgDatabase, journeyId: string) {
+    const journey = await this.lock(tx, journeyId);
     if (journey.status !== 'active')
       throw new ConflictException(`This onboarding is ${journey.status}`);
     return journey;
@@ -177,9 +185,13 @@ export class JourneysService {
           .from(onbTask)
           .where(eq(onbTask.id, taskId));
         assertFound(found, 'Task');
-        const journey = await this.lockActive(tx, found.journeyId);
+        const journey = await this.lock(tx, found.journeyId);
         // Somebody else's task reads as missing rather than forbidden.
         assertFound(allowed(found, journey) ? found : undefined, 'Task');
+        // Optional steps stay open after the journey closes.
+        const late = journey.status === 'completed' && !found.isRequired;
+        if (journey.status !== 'active' && !late)
+          throw new ConflictException(`This onboarding is ${journey.status}`);
         const done = dto.status && dto.status !== 'pending';
         const [row] = await tx
           .update(onbTask)
@@ -204,7 +216,7 @@ export class JourneysService {
           .select()
           .from(onbTask)
           .where(eq(onbTask.journeyId, journey.id));
-        if (isFinished(all))
+        if (dto.status && journey.status === 'active' && isFinished(all))
           await tx
             .update(onbJourney)
             .set({ status: 'completed', completedAt: new Date() })

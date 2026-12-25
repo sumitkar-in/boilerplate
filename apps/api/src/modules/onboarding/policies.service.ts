@@ -1,11 +1,30 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
-import { assertFound } from '../../core/common/crud/crud.helpers';
+import { and, eq } from 'drizzle-orm';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import type { PolicyDto } from './dto/onboarding.dto';
 import { onbAcknowledgement, onbPolicy } from './entities/onboarding';
+
+const policyList: ListQueryConfig = {
+  fields: {
+    title: onbPolicy.title,
+    kind: onbPolicy.kind,
+    status: onbPolicy.status,
+    createdAt: onbPolicy.createdAt,
+  },
+  searchFields: ['title'],
+  defaultSort: { field: 'createdAt', direction: 'desc' },
+};
+
+const acceptanceList: ListQueryConfig = {
+  fields: { acceptedAt: onbAcknowledgement.acceptedAt },
+  searchFields: [],
+  defaultSort: { field: 'acceptedAt', direction: 'desc' },
+};
 
 /** The handbook and policies. A published text never changes: a correction is a new version. */
 @Injectable()
@@ -15,12 +34,10 @@ export class PoliciesService {
     private readonly employees: EmployeesService,
   ) {}
 
-  async list(tenant: TenantContext) {
-    return {
-      rows: await this.tenantDb.withTenantDb(tenant, (db) =>
-        db.select().from(onbPolicy).orderBy(desc(onbPolicy.createdAt)),
-      ),
-    };
+  list(tenant: TenantContext, query: ListQueryDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, onbPolicy, query, policyList),
+    );
   }
 
   async create(tenant: TenantContext, dto: PolicyDto) {
@@ -42,61 +59,71 @@ export class PoliciesService {
     return row;
   }
 
-  async publish(tenant: TenantContext, id: string) {
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .update(onbPolicy)
-        .set({ status: 'published', publishedAt: new Date() })
-        .where(and(eq(onbPolicy.id, id), eq(onbPolicy.status, 'draft')))
-        .returning(),
-    );
-    if (!row) throw new ConflictException('Only a draft can be published');
-    return row;
-  }
-
-  /** A draft copy with the next version number; the old one retires when it is published. */
-  revise(tenant: TenantContext, id: string) {
+  /** Publishing a new version retires the one before it, in the same step. */
+  publish(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const [old] = await tx
+        const [draft] = await tx
+          .select()
+          .from(onbPolicy)
+          .where(and(eq(onbPolicy.id, id), eq(onbPolicy.status, 'draft')))
+          .for('update');
+        if (!draft)
+          throw new ConflictException('Only a draft can be published');
+        await tx
           .update(onbPolicy)
           .set({ status: 'retired' })
-          .where(and(eq(onbPolicy.id, id), eq(onbPolicy.status, 'published')))
+          .where(
+            and(
+              eq(onbPolicy.policyKey, draft.policyKey),
+              eq(onbPolicy.status, 'published'),
+            ),
+          );
+        const [row] = await tx
+          .update(onbPolicy)
+          .set({ status: 'published', publishedAt: new Date() })
+          .where(eq(onbPolicy.id, id))
           .returning();
-        if (!old)
-          throw new ConflictException('Only a published text can be revised');
-        const [next] = await tx
-          .insert(onbPolicy)
-          .values({
-            kind: old.kind,
-            title: old.title,
-            body: old.body,
-            version: old.version + 1,
-          })
-          .returning();
-        return next;
+        return row;
       }),
     );
   }
 
-  async acknowledgements(tenant: TenantContext, policyId: string) {
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
+  /** A draft of the next version; the current one stays in force until that is published. */
+  revise(tenant: TenantContext, id: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [old] = await db
         .select()
-        .from(onbAcknowledgement)
-        .where(eq(onbAcknowledgement.policyId, policyId))
-        .orderBy(desc(onbAcknowledgement.acceptedAt)),
+        .from(onbPolicy)
+        .where(and(eq(onbPolicy.id, id), eq(onbPolicy.status, 'published')));
+      if (!old)
+        throw new ConflictException('Only a published text can be revised');
+      // A second draft of the same text breaks a unique index, answered as 409.
+      const [next] = await db
+        .insert(onbPolicy)
+        .values({
+          policyKey: old.policyKey,
+          kind: old.kind,
+          title: old.title,
+          body: old.body,
+          version: old.version + 1,
+        })
+        .returning();
+      return next;
+    });
+  }
+
+  async acknowledgements(
+    tenant: TenantContext,
+    policyId: string,
+    query: ListQueryDto,
+  ) {
+    const page = await this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, onbAcknowledgement, query, acceptanceList, [
+        eq(onbAcknowledgement.policyId, policyId),
+      ]),
     );
-    const names = await this.employees.namesOf(
-      tenant,
-      rows.map((r) => r.employeeId),
-    );
-    return {
-      rows: rows.map((r) => ({
-        ...r,
-        employeeName: names.get(r.employeeId) ?? '',
-      })),
-    };
+    return this.employees.named(tenant, page);
   }
 
   /** Published texts, each marked with whether this person has accepted it. */

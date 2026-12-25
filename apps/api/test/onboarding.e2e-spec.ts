@@ -138,6 +138,14 @@ describe('Onboarding (e2e)', () => {
     expect(JSON.stringify((await identifiers()).body)).not.toContain('234F');
     const { rows } = (await hr('get', '/identifier-requests').expect(200)).body;
     expect(JSON.stringify(rows)).not.toContain('ABCDE1234F');
+    expect(rows[0].masked).toContain('234F');
+    const full = await hr('get', `/identifier-requests/${rows[0].id}/value`);
+    expect(full.body.value).toBe('ABCDE1234F');
+    await call(
+      hire,
+      'get',
+      `/onboarding/identifier-requests/${rows[0].id}/value`,
+    ).expect(403);
     await hr('post', `/identifier-requests/${rows[0].id}/decision`, {
       decision: 'approved',
     }).expect(201);
@@ -208,6 +216,21 @@ describe('Onboarding (e2e)', () => {
     expect(rows).toHaveLength(1);
   });
 
+  it('keeps the old policy in force while its next version is a draft', async () => {
+    const published = (await hr('get', '/policies').expect(200)).body.rows[0];
+    const next = (
+      await hr('post', `/policies/${published.id}/revise`).expect(201)
+    ).body as { id: string };
+    await hr('post', `/policies/${published.id}/revise`).expect(409);
+    const inForce = async () =>
+      (await me('get', '/policies').expect(200)).body.rows.map(
+        (p: { id: string }) => p.id,
+      );
+    expect(await inForce()).toEqual([published.id]);
+    await hr('post', `/policies/${next.id}/publish`).expect(201);
+    expect(await inForce()).toEqual([next.id]);
+  });
+
   it('completes when the last required step is done', async () => {
     const journey = (await hr('get', `/journeys/${journeyId}`)).body;
     await me('post', `/tasks/${journey.tasks[0].id}/done`).expect(201);
@@ -217,6 +240,47 @@ describe('Onboarding (e2e)', () => {
     expect((await hr('get', `/journeys/${journeyId}`)).body.status).toBe(
       'completed',
     );
+  });
+
+  it("hides HR's own files from the person they are about", async () => {
+    await call(admin, 'post', `/people/profiles/${employeeId}/documents`)
+      .field('category', 'identity')
+      .field('title', 'Background check')
+      .attach('file', Buffer.from('%PDF-1.4 hr'), {
+        filename: 'check.pdf',
+        contentType: 'application/pdf',
+      })
+      .expect(201);
+    const mine = (await me('get', '/documents').expect(200)).body.rows;
+    expect(JSON.stringify(mine)).not.toContain('Background check');
+  });
+
+  it('leaves optional steps open after the journey closes', async () => {
+    const step = (title: string, isRequired: boolean) => ({
+      title,
+      isRequired,
+      assignedTo: 'new_hire',
+      kind: 'other',
+      dueDays: 0,
+    });
+    const template = (
+      await hr('post', '/templates', {
+        name: 'Mixed',
+        tasks: [step('Must', true), step('May', false)],
+      }).expect(201)
+    ).body.id as string;
+    const id = (
+      await hr('post', '/journeys', {
+        employeeId,
+        templateId: template,
+        joiningDate: '2026-05-01',
+      }).expect(201)
+    ).body.id as string;
+    const [must, may] = (await hr('get', `/journeys/${id}`)).body.tasks;
+    await me('post', `/tasks/${must.id}/done`).expect(201);
+    expect((await hr('get', `/journeys/${id}`)).body.status).toBe('completed');
+    await me('post', `/tasks/${may.id}/done`).expect(201);
+    await hr('patch', `/tasks/${must.id}`, { status: 'pending' }).expect(409);
   });
 
   it('keeps another tenant out', async () => {

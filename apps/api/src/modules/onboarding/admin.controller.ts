@@ -9,12 +9,14 @@ import {
   Put,
   Query,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { sendPdf } from '../../core/pdf';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AccessService } from './access.service';
 import {
@@ -26,6 +28,7 @@ import {
   TemplateDto,
   UpdateTaskDto,
 } from './dto/onboarding.dto';
+import { NeedsPeopleGuard } from './needs-people.guard';
 import { JourneysService } from './journeys.service';
 import { LettersService } from './letters.service';
 import { PoliciesService } from './policies.service';
@@ -35,6 +38,7 @@ import { TemplatesService } from './templates.service';
 const Id = (name = 'id') => Param(name, ParseUUIDPipe);
 
 @TenantModuleController('onboarding', 'onboarding')
+@UseGuards(NeedsPeopleGuard)
 export class OnboardingAdminController {
   constructor(
     private readonly templates: TemplatesService,
@@ -45,8 +49,8 @@ export class OnboardingAdminController {
 
   @Get('templates')
   @Permissions('onboarding:templates:read')
-  listTemplates(@CurrentTenant() t: TenantContext) {
-    return this.templates.list(t);
+  listTemplates(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.templates.list(t, q);
   }
 
   @Post('templates')
@@ -73,8 +77,8 @@ export class OnboardingAdminController {
 
   @Get('journeys')
   @Permissions('onboarding:journeys:read')
-  listJourneys(@CurrentTenant() t: TenantContext) {
-    return this.journeys.list(t);
+  listJourneys(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.journeys.list(t, q);
   }
 
   @Post('journeys')
@@ -143,8 +147,14 @@ export class OnboardingAdminController {
 
   @Get('identifier-requests')
   @Permissions('onboarding:reviews:read')
-  requests(@CurrentTenant() t: TenantContext) {
-    return this.reviews.requests(t);
+  requests(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.reviews.requests(t, q);
+  }
+
+  @Get('identifier-requests/:id/value')
+  @Permissions('onboarding:reviews:update', 'people:identifiers:update')
+  reveal(@CurrentTenant() t: TenantContext, @Id() id: string) {
+    return this.reviews.reveal(t, id);
   }
 
   // Approving writes to People, so it needs the right to change identifiers too.
@@ -160,6 +170,7 @@ export class OnboardingAdminController {
 }
 
 @TenantModuleController('onboarding', 'onboarding')
+@UseGuards(NeedsPeopleGuard)
 export class OnboardingDocumentsController {
   constructor(
     private readonly letters: LettersService,
@@ -168,8 +179,8 @@ export class OnboardingDocumentsController {
 
   @Get('letter-templates')
   @Permissions('onboarding:letters:read')
-  letterTemplates(@CurrentTenant() t: TenantContext) {
-    return this.letters.templates(t);
+  letterTemplates(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.letters.templates(t, q);
   }
 
   @Post('letter-templates')
@@ -193,12 +204,8 @@ export class OnboardingDocumentsController {
 
   @Get('letters')
   @Permissions('onboarding:letters:read')
-  list(
-    @CurrentTenant() t: TenantContext,
-    @Query('employeeId', new ParseUUIDPipe({ optional: true }))
-    employeeId?: string,
-  ) {
-    return this.letters.list(t, employeeId);
+  list(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.letters.list(t, q);
   }
 
   @Post('letters')
@@ -219,14 +226,15 @@ export class OnboardingDocumentsController {
     @CurrentTenant() t: TenantContext,
     @Id() id: string,
     @Res() res: Response,
+    @Query('lang') lang?: string,
   ) {
-    sendPdf(res, await this.letters.print(t, id), 'letter');
+    sendPdf(res, await this.letters.print(t, id, lang), 'letter.pdf');
   }
 
   @Get('policies')
   @Permissions('onboarding:policies:read')
-  listPolicies(@CurrentTenant() t: TenantContext) {
-    return this.policies.list(t);
+  listPolicies(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.policies.list(t, q);
   }
 
   @Post('policies')
@@ -259,7 +267,11 @@ export class OnboardingDocumentsController {
 
   @Get('policies/:id/acknowledgements')
   @Permissions('onboarding:policies:read')
-  acknowledgements(@CurrentTenant() t: TenantContext, @Id() id: string) {
-    return this.policies.acknowledgements(t, id);
+  acknowledgements(
+    @CurrentTenant() t: TenantContext,
+    @Id() id: string,
+    @Query() q: ListQueryDto,
+  ) {
+    return this.policies.acknowledgements(t, id, q);
   }
 }

@@ -3,8 +3,11 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
-import { assertFound } from '../../core/common/crud/crud.helpers';
+import { and, eq } from 'drizzle-orm';
+import { AuditLogService } from '../../core/common/audit-log.service';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
@@ -16,6 +19,15 @@ import {
 import type { ReviewDto } from './dto/onboarding.dto';
 import { onbDocumentReview, onbIdentifierRequest } from './entities/onboarding';
 
+const requestList: ListQueryConfig = {
+  fields: {
+    status: onbIdentifierRequest.status,
+    requestedAt: onbIdentifierRequest.requestedAt,
+  },
+  searchFields: [],
+  defaultSort: { field: 'requestedAt', direction: 'desc' },
+};
+
 /** HR's checks on what a person sent in: documents, and bank or ID numbers. */
 @Injectable()
 export class ReviewsService {
@@ -24,10 +36,19 @@ export class ReviewsService {
     private readonly employees: EmployeesService,
     private readonly documents: DocumentsService,
     private readonly identifiers: IdentifiersService,
+    private readonly audit: AuditLogService,
   ) {}
 
-  async documentsOf(tenant: TenantContext, employeeId: string) {
-    const files = await this.documents.list(tenant, employeeId);
+  /** With `uploadedBy`, only that person's uploads: HR's own files stay out of self-service. */
+  async documentsOf(
+    tenant: TenantContext,
+    employeeId: string,
+    uploadedBy?: string,
+  ) {
+    const all = await this.documents.list(tenant, employeeId);
+    const files = uploadedBy
+      ? all.filter((f) => f.uploadedBy === uploadedBy)
+      : all;
     const reviews = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select()
@@ -85,94 +106,120 @@ export class ReviewsService {
       employeeId,
       dto,
     );
-    const values = {
-      value: sealed,
-      requestedBy: tenant.userId,
-      requestedAt: new Date(),
-    };
-    await this.tenantDb.withTenantDb(tenant, (db) =>
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const open = and(
-          eq(onbIdentifierRequest.employeeId, employeeId),
-          eq(onbIdentifierRequest.kind, dto.kind),
-          eq(onbIdentifierRequest.status, 'pending'),
-        );
-        const [waiting] = await tx
+        // A new row, so what a reviewer has open can never change under them.
+        await tx
           .update(onbIdentifierRequest)
-          .set(values)
-          .where(open)
-          .returning();
-        if (!waiting)
-          await tx
-            .insert(onbIdentifierRequest)
-            .values({ employeeId, kind: dto.kind, ...values });
+          .set({ status: 'superseded' })
+          .where(
+            and(
+              eq(onbIdentifierRequest.employeeId, employeeId),
+              eq(onbIdentifierRequest.kind, dto.kind),
+              eq(onbIdentifierRequest.status, 'pending'),
+            ),
+          );
+        return tx
+          .insert(onbIdentifierRequest)
+          .values({
+            employeeId,
+            kind: dto.kind,
+            value: sealed,
+            masked,
+            requestedBy: tenant.userId,
+          })
+          .returning({ id: onbIdentifierRequest.id });
       }),
     );
-    return { kind: dto.kind, value: masked, status: 'pending' };
+    return { id: row.id, kind: dto.kind, value: masked, status: 'pending' };
   }
 
-  /** Requests without their values, which stay sealed until approval. */
-  async requests(tenant: TenantContext, employeeId?: string) {
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select({
-          id: onbIdentifierRequest.id,
-          employeeId: onbIdentifierRequest.employeeId,
-          kind: onbIdentifierRequest.kind,
-          status: onbIdentifierRequest.status,
-          requestedAt: onbIdentifierRequest.requestedAt,
-        })
-        .from(onbIdentifierRequest)
-        .where(
-          employeeId
-            ? eq(onbIdentifierRequest.employeeId, employeeId)
-            : eq(onbIdentifierRequest.status, 'pending'),
-        )
-        .orderBy(desc(onbIdentifierRequest.requestedAt)),
+  /** One employee's requests, or everything waiting. Values stay sealed. */
+  async requests(
+    tenant: TenantContext,
+    query: ListQueryDto,
+    employeeId?: string,
+  ) {
+    const page = await this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, onbIdentifierRequest, query, requestList, [
+        employeeId
+          ? eq(onbIdentifierRequest.employeeId, employeeId)
+          : eq(onbIdentifierRequest.status, 'pending'),
+      ]),
     );
-    const names = await this.employees.namesOf(
-      tenant,
-      rows.map((r) => r.employeeId),
-    );
-    return {
-      rows: rows.map((r) => ({
-        ...r,
-        employeeName: names.get(r.employeeId) ?? '',
-      })),
-    };
+    return this.employees.named(tenant, {
+      ...page,
+      rows: page.rows.map(
+        ({ value: _value, requestedBy: _by, decidedBy: _d, ...row }) => row,
+      ),
+    });
   }
 
-  async decide(tenant: TenantContext, id: string, dto: ReviewDto) {
-    const [waiting] = await this.tenantDb.withTenantDb(tenant, (db) =>
+  private async waiting(tenant: TenantContext, id: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select()
         .from(onbIdentifierRequest)
         .where(eq(onbIdentifierRequest.id, id)),
     );
-    assertFound(waiting, 'Request');
-    if (waiting.requestedBy === tenant.userId)
+    assertFound(row, 'Request');
+    if (row.requestedBy === tenant.userId)
       throw new ForbiddenException('Somebody else has to approve your change');
-    if (waiting.status !== 'pending')
-      throw new ConflictException(`This request is ${waiting.status}`);
-    if (dto.decision === 'approved')
-      await this.identifiers.set(tenant, waiting.employeeId, {
-        kind: waiting.kind as SetIdentifierDto['kind'],
-        value: this.identifiers.open(
-          tenant,
-          waiting.employeeId,
-          waiting.kind,
-          waiting.value,
-        ),
-      });
+    if (row.status !== 'pending')
+      throw new ConflictException(`This request is ${row.status}`);
+    return row;
+  }
+
+  /** The number in full, for the person checking it against a document. Audited. */
+  async reveal(tenant: TenantContext, id: string) {
+    const row = await this.waiting(tenant, id);
+    await this.audit.logDurably({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'onboarding.identifier.reveal',
+      entity: 'onb_identifier_requests',
+      entityId: id,
+      metadata: { employeeId: row.employeeId, kind: row.kind },
+    });
+    return {
+      value: this.identifiers.open(tenant, row.employeeId, row.kind, row.value),
+    };
+  }
+
+  async decide(tenant: TenantContext, id: string, dto: ReviewDto) {
+    const found = await this.waiting(tenant, id);
     await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .update(onbIdentifierRequest)
-        .set({
-          status: dto.decision,
-          decidedBy: tenant.userId,
-          decidedAt: new Date(),
-        })
-        .where(eq(onbIdentifierRequest.id, id)),
+      db.transaction(async (tx) => {
+        // Claims the row: a second decision or a newer request finds nothing.
+        const [claimed] = await tx
+          .update(onbIdentifierRequest)
+          .set({
+            status: dto.decision,
+            reason: dto.reason ?? '',
+            decidedBy: tenant.userId,
+            decidedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(onbIdentifierRequest.id, id),
+              eq(onbIdentifierRequest.status, 'pending'),
+            ),
+          )
+          .returning();
+        if (!claimed)
+          throw new ConflictException('This request has already moved on');
+        // A failure here rolls the claim back.
+        if (dto.decision === 'approved')
+          await this.identifiers.set(tenant, found.employeeId, {
+            kind: found.kind as SetIdentifierDto['kind'],
+            value: this.identifiers.open(
+              tenant,
+              found.employeeId,
+              found.kind,
+              found.value,
+            ),
+          });
+      }),
     );
     return { id, status: dto.decision };
   }

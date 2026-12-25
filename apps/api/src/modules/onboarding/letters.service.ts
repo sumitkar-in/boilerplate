@@ -3,8 +3,10 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
-import { assertFound } from '../../core/common/crud/crud.helpers';
+import { and, eq } from 'drizzle-orm';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { PdfService } from '../../core/pdf';
 import { TenantClock } from '../../core/tenants/tenant-clock';
@@ -13,7 +15,32 @@ import { EmployeesService } from '../employees';
 import { ProfilesService } from '../people';
 import { renderLetter, unknownFields } from './domain/rules';
 import type { IssueLetterDto, LetterTemplateDto } from './dto/onboarding.dto';
-import { onbLetter, onbLetterTemplate } from './entities/onboarding';
+import {
+  onbJourney,
+  onbLetter,
+  onbLetterTemplate,
+} from './entities/onboarding';
+
+const templateList: ListQueryConfig = {
+  fields: {
+    name: onbLetterTemplate.name,
+    kind: onbLetterTemplate.kind,
+    createdAt: onbLetterTemplate.createdAt,
+  },
+  searchFields: ['name'],
+  defaultSort: { field: 'createdAt', direction: 'desc' },
+};
+
+const letterList: ListQueryConfig = {
+  fields: {
+    title: onbLetter.title,
+    kind: onbLetter.kind,
+    status: onbLetter.status,
+    issuedAt: onbLetter.issuedAt,
+  },
+  searchFields: ['title'],
+  defaultSort: { field: 'issuedAt', direction: 'desc' },
+};
 
 /** Offer, appointment and agreement letters: templates, issue, acceptance and print. */
 @Injectable()
@@ -26,15 +53,10 @@ export class LettersService {
     private readonly clock: TenantClock,
   ) {}
 
-  async templates(tenant: TenantContext) {
-    return {
-      rows: await this.tenantDb.withTenantDb(tenant, (db) =>
-        db
-          .select()
-          .from(onbLetterTemplate)
-          .orderBy(desc(onbLetterTemplate.createdAt)),
-      ),
-    };
+  templates(tenant: TenantContext, query: ListQueryDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, onbLetterTemplate, query, templateList),
+    );
   }
 
   async saveTemplate(
@@ -58,24 +80,17 @@ export class LettersService {
     return row;
   }
 
-  async list(tenant: TenantContext, employeeId?: string) {
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select()
-        .from(onbLetter)
-        .where(employeeId ? eq(onbLetter.employeeId, employeeId) : undefined)
-        .orderBy(desc(onbLetter.issuedAt)),
+  async list(tenant: TenantContext, query: ListQueryDto, employeeId?: string) {
+    const page = await this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(
+        db,
+        onbLetter,
+        query,
+        letterList,
+        employeeId ? [eq(onbLetter.employeeId, employeeId)] : [],
+      ),
     );
-    const names = await this.employees.namesOf(
-      tenant,
-      rows.map((r) => r.employeeId),
-    );
-    return {
-      rows: rows.map((r) => ({
-        ...r,
-        employeeName: names.get(r.employeeId) ?? '',
-      })),
-    };
+    return this.employees.named(tenant, page);
   }
 
   /** Fills the template now and keeps the result. */
@@ -92,9 +107,19 @@ export class LettersService {
         .from(onbLetterTemplate)
         .where(eq(onbLetterTemplate.id, dto.templateId));
       assertFound(template, 'Letter template');
-      if (/\{\{\s*joiningDate/.test(template.body) && !profile?.joiningDate)
+      const [journey] = await db
+        .select({ joiningDate: onbJourney.joiningDate })
+        .from(onbJourney)
+        .where(
+          and(
+            eq(onbJourney.employeeId, dto.employeeId),
+            eq(onbJourney.status, 'active'),
+          ),
+        );
+      const joiningDate = journey?.joiningDate ?? profile?.joiningDate;
+      if (/\{\{\s*joiningDate/.test(template.body) && !joiningDate)
         throw new BadRequestException(
-          'This letter states a joining date and the profile has none',
+          'This letter states a joining date and none is recorded',
         );
       const [row] = await db
         .insert(onbLetter)
@@ -105,7 +130,7 @@ export class LettersService {
           body: renderLetter(template.body, {
             'employee.name': employee.name,
             'employee.email': employee.email,
-            joiningDate: profile?.joiningDate ?? '',
+            joiningDate: joiningDate ?? '',
             today,
             company: brand.name,
           }),
@@ -164,7 +189,12 @@ export class LettersService {
     );
   }
 
-  async print(tenant: TenantContext, id: string, employeeId?: string) {
+  async print(
+    tenant: TenantContext,
+    id: string,
+    lang: string | undefined,
+    employeeId?: string,
+  ) {
     const [letter] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select()
@@ -182,7 +212,7 @@ export class LettersService {
       : undefined;
     return this.pdf.render(tenant, {
       title: letter.title,
-      locale: 'en-IN',
+      locale: this.pdf.localeFor(lang),
       blocks: [
         ...letter.body
           .split(/\n{2,}/)

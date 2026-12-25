@@ -1,37 +1,43 @@
 import { Injectable } from '@nestjs/common';
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { assertFound } from '../../core/common/crud/crud.helpers';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { TemplateDto } from './dto/onboarding.dto';
 import { onbTemplate, onbTemplateTask } from './entities/onboarding';
+
+const listConfig: ListQueryConfig = {
+  fields: { name: onbTemplate.name, createdAt: onbTemplate.createdAt },
+  searchFields: ['name'],
+  defaultSort: { field: 'createdAt', direction: 'desc' },
+};
 
 /** The checklists an onboarding starts from. */
 @Injectable()
 export class TemplatesService {
   constructor(private readonly tenantDb: TenantDbService) {}
 
-  list(tenant: TenantContext) {
+  list(tenant: TenantContext, query: ListQueryDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const templates = await db
-        .select()
-        .from(onbTemplate)
-        .orderBy(desc(onbTemplate.createdAt));
-      const steps = templates.length
+      const page = await listAndCount(db, onbTemplate, query, listConfig);
+      const steps = page.rows.length
         ? await db
             .select()
             .from(onbTemplateTask)
             .where(
               inArray(
                 onbTemplateTask.templateId,
-                templates.map((t) => t.id),
+                page.rows.map((t) => t.id),
               ),
             )
             .orderBy(asc(onbTemplateTask.sortOrder))
         : [];
       return {
-        rows: templates.map((t) => ({
+        ...page,
+        rows: page.rows.map((t) => ({
           ...t,
           tasks: steps.filter((s) => s.templateId === t.id),
         })),

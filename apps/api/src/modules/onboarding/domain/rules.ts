@@ -11,11 +11,16 @@ export function dueDate(joiningDate: string, dueDays: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-/** A journey is finished when nothing required is still waiting. */
+/**
+ * A journey closes when nothing required is still waiting. One with no required
+ * steps closes only when nothing at all is waiting.
+ */
 export function isFinished(
   tasks: ReadonlyArray<{ isRequired: boolean; status: OnboardingTaskStatus }>,
 ): boolean {
-  return !tasks.some((t) => t.isRequired && t.status === 'pending');
+  const waiting = tasks.filter((t) => t.status === 'pending');
+  if (waiting.some((t) => t.isRequired)) return false;
+  return tasks.some((t) => t.isRequired) || waiting.length === 0;
 }
 
 const FIELD = /\{\{\s*([^}]*?)\s*\}\}/g;

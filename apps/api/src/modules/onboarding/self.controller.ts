@@ -6,8 +6,10 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Res,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -16,6 +18,7 @@ import { CurrentTenant } from '../../core/common/decorators/current-tenant.decor
 import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { sendPdf } from '../../core/pdf';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   AddressDto,
@@ -29,6 +32,7 @@ import {
   type UploadedDocument,
 } from '../people';
 import { AcceptDto } from './dto/onboarding.dto';
+import { NeedsPeopleGuard } from './needs-people.guard';
 import { LettersService } from './letters.service';
 import { PoliciesService } from './policies.service';
 import { ReviewsService } from './reviews.service';
@@ -38,6 +42,7 @@ const OWN = "Only the employee linked to the caller's own login";
 
 /** The new hire's and the assignee's side. No route here takes an employee id. */
 @TenantModuleController('onboarding', 'onboarding/me')
+@UseGuards(NeedsPeopleGuard)
 export class OnboardingSelfController {
   constructor(
     private readonly self: SelfService,
@@ -100,7 +105,10 @@ export class OnboardingSelfController {
   @Get('documents')
   @SharedAccess(OWN)
   async documents(@CurrentTenant() t: TenantContext) {
-    return { rows: await this.reviews.documentsOf(t, await this.self.me(t)) };
+    const employeeId = await this.self.me(t);
+    return {
+      rows: await this.reviews.documentsOf(t, employeeId, t.userId),
+    };
   }
 
   @Post('documents')
@@ -120,8 +128,11 @@ export class OnboardingSelfController {
 
   @Get('identifier-requests')
   @SharedAccess(OWN)
-  async identifierRequests(@CurrentTenant() t: TenantContext) {
-    return this.reviews.requests(t, await this.self.me(t));
+  async identifierRequests(
+    @CurrentTenant() t: TenantContext,
+    @Query() q: ListQueryDto,
+  ) {
+    return this.reviews.requests(t, q, await this.self.me(t));
   }
 
   @Post('identifier-requests')
@@ -135,8 +146,8 @@ export class OnboardingSelfController {
 
   @Get('letters')
   @SharedAccess(OWN)
-  async myLetters(@CurrentTenant() t: TenantContext) {
-    return this.letters.list(t, await this.self.me(t));
+  async myLetters(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.letters.list(t, q, await this.self.me(t));
   }
 
   @Post('letters/:id/accept')
@@ -156,12 +167,11 @@ export class OnboardingSelfController {
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Res() res: Response,
+    @Query('lang') lang?: string,
   ) {
-    sendPdf(
-      res,
-      await this.letters.print(t, id, await this.self.me(t)),
-      'letter',
-    );
+    const employeeId = await this.self.me(t);
+    const pdf = await this.letters.print(t, id, lang, employeeId);
+    sendPdf(res, pdf, 'letter.pdf');
   }
 
   @Get('policies')
