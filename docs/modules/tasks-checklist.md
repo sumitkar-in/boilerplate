@@ -39,7 +39,7 @@ Totals: 29 in code, 21 partial, 29 missing, of 79.
 
 ## 2. Projects and organisation
 
-- [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing teams and portfolios.
+- [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing portfolios. User groups exist (owners and admins manage them) and a project can give a group a role.
 - [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
 - [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
@@ -122,7 +122,7 @@ Totals: 29 in code, 21 partial, 29 missing, of 79.
 
 - [x] **12.1** Roles and permissions at workspace, project and task level - Tenant roles; private projects with viewer, member and manager; single tasks restricted to named people.
 - [~] **12.2** Single sign-on and two-factor authentication - Has two-factor. Missing single sign-on.
-- [~] **12.3** User provisioning and groups - Has invites, user creation and roles. Missing SCIM and groups.
+- [~] **12.3** User provisioning and groups - Has invites, user creation and roles. User groups exist. Missing SCIM provisioning from an identity provider.
 - [x] **12.4** Audit logs - Platform audit trail and task history.
 - [~] **12.5** Data backup, retention and encryption - Has backup and restore scripts. No task retention rules or field encryption seen.
 - [ ] **12.6** Billing and subscription management - The payment adapter takes customer payments; it does not bill tenants.

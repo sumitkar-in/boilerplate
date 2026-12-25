@@ -179,3 +179,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Question:** do assignees of a restricted task see it without being listed? **Advice:** no; allowed are listed people, creator, owners, admins and explicit managers. **Chosen:** as advised, with a hint on screen. **Why:** narrowest rule, and easy to widen later.
 - **Question:** may a restricted task be repeated? **Advice:** keep the restriction on repeats. **Chosen:** refuse the repeat. **Why:** a saved schedule holds no people; refusing is simpler and reversible.
+
+## Tasks: user groups
+
+- **Question:** reuse the teams People now has, or add groups? **Advice:** reuse if something fits, else core groups. **Chosen:** core user groups. **Why:** People teams hold dated employee records and need the People module; access is about sign-in users and must work without it.

@@ -9,6 +9,7 @@ import {
   type TaskProjectPerson,
 } from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { GroupAccess } from "./GroupAccess";
 
 /** Who may work in a private project. Owners and admins always can. */
 export function MembersEditor({ projectId }: { projectId: string }) {
@@ -55,6 +56,7 @@ export function MembersEditor({ projectId }: { projectId: string }) {
           onChange={(e) => void change(person.userId, e.target.value)}
         />
       ))}
+      <GroupAccess projectId={projectId} />
     </div>
   );
 }

@@ -241,3 +241,20 @@ export const setTaskAccess = (
   id: string,
   input: { restricted: boolean; userIds: string[] },
 ) => put(`/tasks/${id}/access`, input);
+
+export type TaskProjectGroup = {
+  groupId: string;
+  name: string;
+  role: TaskProjectPerson["role"];
+};
+export const listProjectGroups = (projectId: string) =>
+  apiFetch<TaskProjectGroup[]>(`/tasks/projects/${projectId}/groups`);
+export const setProjectGroup = (
+  projectId: string,
+  groupId: string,
+  role: NonNullable<TaskProjectPerson["role"]>,
+) => put(`/tasks/projects/${projectId}/groups`, { groupId, role });
+export const removeProjectGroup = (projectId: string, groupId: string) =>
+  apiFetch(`/tasks/projects/${projectId}/groups/${groupId}`, {
+    method: "DELETE",
+  });

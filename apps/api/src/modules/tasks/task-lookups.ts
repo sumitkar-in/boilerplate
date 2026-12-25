@@ -1,5 +1,5 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, not, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   accessLevel,
@@ -10,7 +10,7 @@ import {
 } from './domain/access';
 import { task } from './entities/task';
 import { visibleTasks } from './task-visibility';
-import { taskProjectMember } from './entities/task-project-member';
+import { holdsProjectRole, projectRole } from './project-roles';
 import { taskProject } from './entities/task-project';
 
 /** A project the caller may not see reads as not being there. */
@@ -26,16 +26,8 @@ export async function requireProject(
     .where(eq(taskProject.id, id))
     .limit(1);
   if (!row) throw new NotFoundException('Task project not found');
-  const [member] = await db
-    .select({ role: taskProjectMember.role })
-    .from(taskProjectMember)
-    .where(
-      and(
-        eq(taskProjectMember.projectId, id),
-        eq(taskProjectMember.userId, caller.userId),
-      ),
-    );
-  const level = accessLevel(row.visibility, member?.role, caller);
+  const role = await projectRole(db, id, caller.userId);
+  const level = accessLevel(row.visibility, role, caller);
   if (level === 'none') throw new NotFoundException('Task project not found');
   if (!allows(level, need))
     throw new ForbiddenException(
@@ -78,7 +70,7 @@ export async function hiddenProjectIds(
     .where(
       and(
         eq(taskProject.visibility, 'private'),
-        sql`not exists (select 1 from ${taskProjectMember} where ${taskProjectMember.projectId} = ${taskProject.id} and ${taskProjectMember.userId} = ${caller.userId})`,
+        not(holdsProjectRole(taskProject.id, caller.userId)),
       ),
     );
   return rows.map((r) => r.id);

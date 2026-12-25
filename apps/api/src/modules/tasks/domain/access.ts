@@ -22,6 +22,13 @@ const BY_ROLE: Record<TaskProjectRole, AccessLevel> = {
   manager: 'manage',
 };
 
+const RANK: TaskProjectRole[] = ['viewer', 'member', 'manager'];
+
+export const highestRole = (
+  roles: TaskProjectRole[],
+): TaskProjectRole | undefined =>
+  [...roles].sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a))[0];
+
 /** In an open project the tenant's own permissions decide, as before; membership matters in a private one. */
 export function accessLevel(
   visibility: TaskProjectVisibility,

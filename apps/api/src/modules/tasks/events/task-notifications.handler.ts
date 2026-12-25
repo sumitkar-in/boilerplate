@@ -11,8 +11,8 @@ import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { taskComment } from '../entities/task-comment';
 import { taskProject } from '../entities/task-project';
+import { projectPeople } from '../project-roles';
 import { taskViewer } from '../entities/task-viewer';
-import { taskProjectMember } from '../entities/task-project-member';
 import { task } from '../entities/task';
 import { TaskPeopleService } from '../task-people.service';
 
@@ -65,10 +65,7 @@ export class TaskNotificationsHandler implements OnModuleInit {
       .where(eq(taskProject.id, row.projectId));
     const closed = project?.visibility === 'private';
     if (!closed && !row.restricted) return null;
-    const members = await ctx.tx
-      .select()
-      .from(taskProjectMember)
-      .where(eq(taskProjectMember.projectId, row.projectId));
+    const members = await projectPeople(ctx.tx, row.projectId);
     let ids = members.map((m) => m.userId);
     if (row.restricted) {
       const listed = await ctx.tx
