@@ -1,53 +1,69 @@
-# Progress
+# Retail checklist: progress
 
-Source lists: the visitor management request, then `docs/modules/hrms-checklist.md` (phases H0 to H9).
-One task at a time: implement, test, tick, commit. Nothing is pushed or deployed.
+Source: `docs/modules/retail-checklist.md` (ids match). Accounting and HRMS plans are out of scope.
+One branch per line, merged into `main` when build, lint, unit, full e2e and audit pass. Decisions: `docs/architecture/DECISIONS.md`.
+Open: 46 rows.
 
-## Visitor management
+## Phase A - Access and control
 
-- [x] V1 API: pre-register, check-in, check-out, cancel, badges, host, arrival email
-- [x] V2 Web and mobile screens (type-check, lint, web build; mobile type-check only, not run on a device)
+- [x] 11.3 Admin, manager and cashier roles
+- [ ] 11.5 Activity logs
+- [ ] 11.8 User login history
+- [ ] 11.9 Session management
+- [ ] 11.6 Invoice approval workflow
 
-## HRMS (docs/modules/hrms-checklist.md)
+## Phase B - Documents and settings
 
-539 of 585 items were not built when this work started. Tasks are added here as each phase is broken down.
+- [ ] 14.5 Invoice customisation
+- [ ] 14.7 Terms and conditions
+- [ ] 14.8 Digital signature
+- [ ] 14.9 Company logo and branding
+- [ ] 14.6 Custom fields
+- [ ] 14.10 Data import and export
 
-### H0 Foundations
+## Phase C - Notifications (email first, then SMS and WhatsApp)
 
-- [x] H0.1 Employee-to-user link (gap G1): `employees.user_id`, admin link route, `GET /employees/me`
-- [x] H0.2 PII encryption at rest for identifiers (gap G2; 24.18). 1.22/1.23 stay open: bank-change approval and a UAN field are not built
+- [ ] 12.1 Payment reminders
+- [ ] 12.2 Outstanding invoice reminders
+- [ ] 12.5 Invoice due-date alerts
+- [ ] 12.9 Automated payment receipts
+- [ ] 12.3 Automatic recurring billing (verify first: may already be built)
+- [ ] 12.4 Low-stock notifications (verify first: may already be built)
+- [ ] 12.10 Scheduled reports
+- [ ] 12.6 + 13.1 WhatsApp notifications / WhatsApp Business API
+- [ ] 12.7 + 13.2 SMS notifications / SMS gateway
 
-### H1 People
+## Phase D - Integrations
 
-- [x] H1.1 Designation and grade masters, assignable on HR profiles (1.10, 1.11, 2.5; 2.6 has grades only, no job roles)
-- [x] H1.2 Probation and confirmation (1.14, 1.15, 4.19): setting, extension, confirm, `probationDueBy` filter
-- [x] H1.3 Personal fields, current and permanent address, emergency and family contacts (1.3, 1.4, 1.6, 1.21); admin-only `people:personal` permission
-- [x] H1.4 Employee documents with expiry dates (1.5, 1.19). Expiry reminders (18.18) not built
+- [ ] 13.10 REST API and webhooks
+- [ ] 13.4 Razorpay and payment gateways (verify first: may already be built)
+- [ ] 13.5 Tally integration
+- [ ] 13.6 Accounting software integration
+- [ ] 13.9 Shopify and WooCommerce
+- [ ] 13.11 Third-party CRM integration
+- [ ] 2.11 + 13.7 E-invoicing integration / E-invoice and GST APIs
+- [ ] 2.12 + 13.8 E-way bill generation / E-way bill APIs
 
-### H1b People extras (not started: education, experience, org chart, cost centres, business units, teams, transfers, legal entities)
+## Phase E - Currency and operations
 
-### H2 Holidays and leave
+- [ ] 14.13 Multi-currency support
+- [ ] 14.11 Automated backups
+- [ ] 14.12 Data restore
 
-- [x] H2.1 Holiday calendar, weekly offs, leave year (5.24, 10.21, 7.32)
-- [x] H2.2 Leave types, balance ledger, apply, cancel, approve (7.1, 7.15, 7.21, 7.22, 7.25-7.28, 7.31, 10.9-10.11, 11.3)
-- [ ] H2.3 Accrual, carry-forward, expiry, encashment (7.16-7.20)
-- [ ] H2.4 Multi-level approval, short and hourly leave, comp-off, team calendar, leave reports (7.11, 7.23, 7.24, 7.29, 7.30, 7.33)
-- [ ] H2.5 Feed unpaid leave into payroll (7.7, 7.34, 8.22); mobile leave (26.8)
+## Phase F - Analytics, AI and mobile
 
-### H3 to H9
+- [ ] 15.5 Demand forecasting
+- [ ] 15.6 Smart inventory recommendations
+- [ ] 15.7 Fraud and unusual transaction detection
+- [ ] 15.1 AI-powered sales analytics
+- [ ] 15.8 AI business insights
+- [ ] 15.9 Natural language report generation
+- [ ] 15.2 AI invoice data extraction
+- [ ] 15.3 OCR-based purchase bill scanning
+- [ ] 15.4 Automated expense categorisation
+- [ ] 15.10 Mobile application
+- [ ] 15.12 Offline-first synchronisation
 
-Not started.
+## Blocked or waiting
 
-## Decisions
-
-- Commits skip the pre-commit hook (`--no-verify`), as requested. Lint, unit and e2e tests are run by hand per task; `pnpm audit` is not being run per commit.
-- No `/advisor` command or skill was available, so decisions are made by the agent and recorded here.
-- The per-phase confirmation in CLAUDE.md is waived by the instruction not to stop for minor choices.
-- Visitors: extended the existing table (no new model). Badge prefix and padding come from env config. Status, times and badge numbers are server-set only.
-- Visitors: delete is left as before (permission `modules:delete`); closed visits cannot be edited.
-- e2e runs use throwaway local containers `bp-e2e-pg` (5432) and `bp-e2e-redis` (6390).
-- H0.2: writing identifiers now needs `HR_PII_KEYS` and `HR_PII_INDEX_KEY`; without them the API answers 503. Existing tenants should run `POST /people/identifiers/seal` once after the keys are set.
-- H0.1: existing employees are not auto-linked to logins by email; link them with `PUT /employees/:id/user-link`.
-- H1.3/H1.4: personal data and documents use their own permissions (`people:personal:*`, `people:documents:*`), admin-only by default. Document files are stored unencrypted by the app; use storage-level encryption.
-- H2: a new `leave` module (as the checklist assigns), no ADR written yet for the boundary. Leave is counted in whole half-days. Half days are one date only; a request may not cross a leave year. Approval is by the reporting manager or a `leave:*` administrator, never one's own. No presets are seeded.
-- Web screens have type-check, lint and build checks only; none was exercised in a browser.
+- Nothing yet.

@@ -3,6 +3,7 @@ import { join } from 'path';
 import {
   ACCOUNTING_ROLE_PERMISSIONS,
   ASSETS_ROLE_PERMISSIONS,
+  CASHIER_ROLE_PERMISSIONS,
   CRM_ROLE_PERMISSIONS,
   PAYROLL_ROLE_PERMISSIONS,
   PEOPLE_ROLE_PERMISSIONS,
@@ -103,4 +104,13 @@ describe('inventory permissions', () => {
       expect(viewer).not.toContain(p);
     }
   });
+});
+
+it('the cashier role migration grants exactly the preset', () => {
+  const sql = readFileSync(
+    join(CORE_MIGRATIONS, '0026_cashier_role.sql'),
+    'utf8',
+  );
+  const granted = JSON.parse(/'(\[.*\])'::jsonb/.exec(sql)![1]) as string[];
+  expect(granted).toEqual([...CASHIER_ROLE_PERMISSIONS]);
 });

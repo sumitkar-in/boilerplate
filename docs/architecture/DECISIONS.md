@@ -99,3 +99,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | 0104 | LN-01 Loans, mortgages and deposits module | Loans | Proposed |
 | 0105 | PE-01 People core profile, identifiers and histories | People | Proposed |
 | 0106 | PR-01 Payroll | Payroll | Proposed |
+| RT-10 | Retail checklist: provider integrations are real drivers tested against mocked HTTP and stay unticked until tried with credentials | No sandbox accounts exist |
+| RT-11 | Tenant API keys (hashed) and signed inbound webhooks are approved; multi-currency is foreign documents on base-currency books; backups are a local folder, restored only into a new database | User sign-off, 2026-12-25 |
+| RT-12 | Cashier is a seeded role key that ranks as member; admin covers manager | No new rank to thread through guards |
+

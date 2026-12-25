@@ -186,7 +186,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 - [x] **11.1** Role-based access control (core, -) - C/rbac, retail:* permissions
 - [x] **11.2** Custom user roles (core, -) - C/rbac tenant roles
-- [ ] **11.3** Admin, manager and cashier roles (core, 1b) - Partial: Default roles exist; no cashier preset
+- [x] **11.3** Admin, manager and cashier roles (core, -) - Seeded Cashier preset; assign it in Settings > Members. Admin covers the manager role
 - [x] **11.4** Permission-based modules (core, -) - Feature flags and permissions
 - [ ] **11.5** Activity logs (core, 1b) - Partial: Audit log written by posting service; retail actions not verified
 - [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
