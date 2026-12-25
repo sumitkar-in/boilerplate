@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, desc, eq, gt, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import type { PunchSource } from '@boilerplate/contracts';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -17,6 +17,8 @@ type NewPunch = {
   note?: string;
 };
 
+const DAY_MS = 86_400_000;
+
 @Injectable()
 export class PunchesService {
   constructor(
@@ -26,9 +28,13 @@ export class PunchesService {
     private readonly locks: AttendanceLocksService,
   ) {}
 
-  /** Device batches: unknown codes and locked months are reported, repeats are ignored. */
+  /**
+   * Device batches. Unknown codes and punches in locked months are reported; repeats are ignored. A punch is the
+   * same one only when the same device gave it the same id.
+   */
   async import(
     tenant: TenantContext,
+    deviceId: string,
     batch: { employeeCode: string; punchedAt: string; externalId: string }[],
     ids: Map<string, string>,
   ) {
@@ -37,26 +43,51 @@ export class PunchesService {
         batch.map((p) => p.employeeCode).filter((code) => !ids.has(code)),
       ),
     ];
-    const rows = batch
+    const known = batch
       .filter((p) => ids.has(p.employeeCode))
       .map((p) => ({
         employeeId: ids.get(p.employeeCode)!,
         punchedAt: new Date(p.punchedAt),
         source: 'device' as const,
-        externalId: p.externalId,
+        externalId: `${deviceId}:${p.externalId}`,
         createdBy: tenant.userId,
       }));
-    if (!rows.length) return { added: 0, unknown };
-    await this.locks.assertOpen(
-      tenant,
-      ...rows.map((r) => r.punchedAt.toISOString()),
-    );
+    const rows = await this.inOpenMonths(tenant, known);
+    const locked = known.length - rows.length;
+    if (!rows.length) return { added: 0, unknown, locked };
     const added = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.insert(hrPunch).values(rows).onConflictDoNothing().returning(),
     );
     for (const p of added)
       await this.days.recalculateAround(tenant, p.employeeId, p.punchedAt);
-    return { added: added.length, unknown };
+    return { added: added.length, unknown, locked };
+  }
+
+  private async inOpenMonths<T extends { employeeId: string; punchedAt: Date }>(
+    tenant: TenantContext,
+    punches: T[],
+  ): Promise<T[]> {
+    // A punch belongs to its own date or, after a night shift, the one before: only those near a lock need working out.
+    const near = (p: T) =>
+      [-1, 0, 1].map((by) =>
+        new Date(p.punchedAt.getTime() + by * DAY_MS).toISOString().slice(0, 7),
+      );
+    const locked = await this.locks.lockedMonths(tenant, [
+      ...new Set(punches.flatMap(near)),
+    ]);
+    const open: T[] = [];
+    for (const p of punches) {
+      if (near(p).some((m) => locked.has(m))) {
+        const date = await this.days.workDateFor(
+          tenant,
+          p.employeeId,
+          p.punchedAt,
+        );
+        if (locked.has(date.slice(0, 7))) continue;
+      }
+      open.push(p);
+    }
+    return open;
   }
 
   async record(
@@ -71,29 +102,35 @@ export class PunchesService {
     const { duplicateSeconds } = await this.settings.get(tenant);
     const window = duplicateSeconds * 1000;
     const at = punch.punchedAt.getTime();
-    const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
-      const [near] = await db
-        .select({ id: hrPunch.id })
-        .from(hrPunch)
-        .where(
-          and(
-            eq(hrPunch.employeeId, punch.employeeId),
-            gt(hrPunch.punchedAt, new Date(at - window)),
-            lte(hrPunch.punchedAt, new Date(at + window)),
-          ),
-        )
-        .limit(1);
-      if (near) throw new ConflictException('That punch is already recorded');
-      const [created] = await db
-        .insert(hrPunch)
-        .values({ ...punch, createdBy: tenant.userId })
-        .returning();
-      if (place)
-        await db
-          .insert(hrPunchLocation)
-          .values({ punchId: created.id, ...place });
-      return created;
-    });
+    const row = await this.tenantDb.withTenantDb(tenant, (tx) =>
+      tx.transaction(async (db) => {
+        // Two presses at once would both pass the check below.
+        await db.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`punch:${punch.employeeId}`}))`,
+        );
+        const [near] = await db
+          .select({ id: hrPunch.id })
+          .from(hrPunch)
+          .where(
+            and(
+              eq(hrPunch.employeeId, punch.employeeId),
+              gt(hrPunch.punchedAt, new Date(at - window)),
+              lte(hrPunch.punchedAt, new Date(at + window)),
+            ),
+          )
+          .limit(1);
+        if (near) throw new ConflictException('That punch is already recorded');
+        const [created] = await db
+          .insert(hrPunch)
+          .values({ ...punch, createdBy: tenant.userId })
+          .returning();
+        if (place)
+          await db
+            .insert(hrPunchLocation)
+            .values({ punchId: created.id, ...place });
+        return created;
+      }),
+    );
     await this.days.recalculateAround(tenant, punch.employeeId, row.punchedAt);
     return row;
   }

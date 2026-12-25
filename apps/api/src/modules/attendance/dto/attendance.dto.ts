@@ -175,11 +175,17 @@ export class ImportPunchDto {
   @ApiProperty({ description: "The device's own id for this punch" })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(120)
+  @MaxLength(79)
   externalId!: string;
 }
 
 export class ImportPunchesDto {
+  @ApiProperty({ description: 'Which device the batch was read from' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  deviceId!: string;
+
   @ApiProperty({ type: [ImportPunchDto] })
   @IsArray()
   @ArrayMinSize(1)

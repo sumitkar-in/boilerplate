@@ -185,3 +185,12 @@ export const setConsent = (agree: boolean) =>
     method: agree ? "POST" : "DELETE",
     ...(agree && { body: {} }),
   });
+
+export type CaptureRules = {
+  allowedIps: string[];
+  locationCapture: boolean;
+  geofenceRequired: boolean;
+  locationRetentionDays: number;
+};
+export const captureRules = () =>
+  apiFetch<CaptureRules>("/attendance/settings");

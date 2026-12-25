@@ -2,10 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, between, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
+import { TenantsService } from '../../core/tenants/tenants.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import { LeaveCalendarService } from '../leave';
 import { hrAttendanceDay, hrPunch } from './entities/attendance';
+import { zonedInstant } from './domain/zoned';
 import { hrAttendancePeriodLog } from './entities/period';
 
 const DAY_MS = 86_400_000;
@@ -18,6 +20,7 @@ export class AttendanceReportsService {
     private readonly employees: EmployeesService,
     private readonly leave: LeaveCalendarService,
     private readonly clock: TenantClock,
+    private readonly tenants: TenantsService,
   ) {}
 
   /** Who is in today, who is on leave and who has not punched yet. Read straight from punches, so it is live. */
@@ -25,7 +28,9 @@ export class AttendanceReportsService {
     const date = await this.clock.today(tenant);
     const ids = await this.employees.allIds(tenant);
     const away = await this.leave.approvedDays(tenant, date, date);
-    const since = new Date(Date.parse(date));
+    const zone = (await this.tenants.getSettings(tenant.tenantId))?.settings
+      .general.timezone;
+    const since = new Date(zonedInstant(date, 0, zone));
     const punches = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select({ employeeId: hrPunch.employeeId })

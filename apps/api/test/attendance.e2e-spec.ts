@@ -246,6 +246,7 @@ describe('Attendance (e2e)', () => {
       .send({ source: 'qr', code })
       .expect(201);
     const batch = {
+      deviceId: 'gate-1',
       punches: [
         {
           employeeCode: 'NOBODY',
@@ -257,7 +258,7 @@ describe('Attendance (e2e)', () => {
     expect(
       (await send('post', '/attendance/punches/import', batch).expect(200))
         .body,
-    ).toEqual({ added: 0, unknown: ['NOBODY'] });
+    ).toEqual({ added: 0, unknown: ['NOBODY'], locked: 0 });
     const worked = (
       await send('get', `/people/profiles/${worker.id}`).expect(200)
     ).body.employeeCode as string;

@@ -76,6 +76,6 @@ export class CaptureController {
       t,
       dto.punches.map((p) => p.employeeCode),
     );
-    return this.punches.import(t, dto.punches, ids);
+    return this.punches.import(t, dto.deviceId, dto.punches, ids);
   }
 }
