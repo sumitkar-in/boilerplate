@@ -29,6 +29,9 @@ export function Board({
   const all = useContext(StatusesContext);
   const statuses = all.filter((status) => board.columns[status.key]);
 
+  const holds = (id: string) =>
+    Object.values(board.columns).some((c) => c.rows.some((t) => t.id === id));
+
   function arrow(status: TaskStatus, rows: Task[], index: number, key: string) {
     const task = rows[index];
     if (key === "ArrowUp" && index > 0)
@@ -60,6 +63,8 @@ export function Board({
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               const id = event.dataTransfer.getData("text/plain");
+              // A card from another swimlane would change column but not group, so it stays.
+              if (lane && !holds(id)) return;
               const last = rows.at(-1);
               if (id && id !== last?.id)
                 void board.move(id, { status, afterId: last?.id });
@@ -77,7 +82,7 @@ export function Board({
                 onDelete={() => onDelete(task)}
                 onArrow={(key) => arrow(status, rows, index, key)}
                 onDropBefore={(id) => {
-                  if (id !== task.id)
+                  if (id !== task.id && (!lane || holds(id)))
                     void board.move(id, {
                       status,
                       beforeId: task.id,

@@ -440,6 +440,12 @@ export class TasksService {
       await this.assertParent(tx, id, projectId, keptParent, type);
     if (dto.type) await this.assertChildren(tx, id, type);
 
+    // Children cannot follow to another project, so they stand on their own where they are.
+    if (moved)
+      await tx
+        .update(task)
+        .set({ parentId: null, updatedAt: sql`now()` })
+        .where(eq(task.parentId, id));
     const values: TaskValues = {
       ...this.plainValues(dto),
       ...(resolveAssignment(before, dto) ?? {}),

@@ -20,6 +20,7 @@ export const tasksEn = {
   archived: "Archived",
   clearFilters: "Clear filters",
   loadMore: "Load more",
+  loadMoreIn: "Load more in {{status}} ({{shown}} of {{total}})",
   empty: "No tasks",
   backlog: "Backlog",
   unassigned: "Unassigned",

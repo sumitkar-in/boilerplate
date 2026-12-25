@@ -168,3 +168,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - Calendar, timeline and Gantt read dated tasks from one endpoint, capped at `TASK_SCHEDULE_LIMIT` with a notice when cut.
 - Charts are drawn with SVG, so no chart library is added.
 - Sharing a saved view is a platform feature: anyone may share their own; only the owner changes or removes it.
+
+## Tasks: fixes after review (2026-12-26)
+
+- **Question:** what should happen to children when their parent moves project? **Advice:** they must not keep a parent in another project. **Chosen:** they are detached. **Why:** moving them too would move work nobody asked to move.
+- **Question:** what may a swimlane drag do? **Advice:** update the grouped field or block it. **Chosen:** block drops across lanes. **Why:** simplest and reversible; the field can still be changed on the task.
+- **Question:** what order to build the rest in? **Advice:** access model first, then notifications, workflow, search, collaboration, reports, intake, AI. **Chosen:** as advised. **Why:** every later reader depends on who may see a task.

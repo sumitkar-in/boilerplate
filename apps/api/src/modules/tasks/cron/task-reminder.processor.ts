@@ -4,7 +4,7 @@ import type { Job } from 'bullmq';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, isNull, lte } from 'drizzle-orm';
+import { and, isNull, lte, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../../core/database/tenant-db.service';
 import { EventsService } from '../../../core/events';
 import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
@@ -84,6 +84,8 @@ export class TaskReminderProcessor extends WorkerHost {
       .where(
         and(
           lte(taskReminder.remindAt, new Date()),
+          // A reminder on archived work waits; it is sent if the task comes back.
+          sql`not exists (select 1 from ${task} where ${task.id} = ${taskReminder.taskId} and ${task.archivedAt} is not null)`,
           isNull(taskReminder.sentAt),
         ),
       )
