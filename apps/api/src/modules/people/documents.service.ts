@@ -118,6 +118,18 @@ export class DocumentsService {
     return { ok: true };
   }
 
+  /** Deleting by hand: a file behind a tax claim is removed only where the claim is. */
+  async removeByHand(tenant: TenantContext, employeeId: string, id: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(hrDocument).where(this.owned(employeeId, id)),
+    );
+    if (assertFound(row, 'Document').category === 'tax_proof')
+      throw new BadRequestException(
+        'A tax proof is removed from the declaration it supports',
+      );
+    return this.remove(tenant, employeeId, id);
+  }
+
   private owned(employeeId: string, id: string) {
     return and(eq(hrDocument.id, id), eq(hrDocument.employeeId, employeeId));
   }

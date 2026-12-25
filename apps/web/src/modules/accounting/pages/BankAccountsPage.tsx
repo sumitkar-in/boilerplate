@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import {
@@ -37,7 +37,7 @@ export function BankAccountsPage() {
   const [opening, setOpening] = useState<BankAccount | null>(null);
   const { branches } = useBranches(true);
   const { data: currency } = useAsyncData(
-    async () => (await getSettings()).baseCurrency ?? "",
+    useCallback(async () => (await getSettings()).baseCurrency ?? "", []),
     t("accounting.loadFailed"),
   );
   const { table, data, loading, reload } = usePagedList(

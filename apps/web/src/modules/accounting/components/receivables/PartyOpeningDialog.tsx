@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { decimalToMinor } from "@boilerplate/contracts";
 import {
@@ -29,7 +29,7 @@ export function PartyOpeningDialog({ party, canWrite, onClose }: Props) {
   const key = useRef(`open-${crypto.randomUUID()}`);
   const { branches, restricted } = useBranches(true);
   const { data } = useAsyncData(
-    async () => (await getSettings()).baseCurrency,
+    useCallback(async () => (await getSettings()).baseCurrency, []),
     t("accounting.loadFailed"),
   );
   if (data === undefined) return null;

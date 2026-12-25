@@ -89,6 +89,6 @@ export class DocumentsController {
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.documents.remove(t, employeeId, id);
+    return this.documents.removeByHand(t, employeeId, id);
   }
 }

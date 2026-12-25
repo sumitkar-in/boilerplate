@@ -35,3 +35,23 @@ export type PaymentFileResult = {
   fileName: string;
   rowCount: number;
 };
+
+export const NOTICE_JOB = 'payslip-notices';
+export const NOTICE_JOB_OPTIONS = {
+  attempts: 3,
+  backoff: { type: 'exponential', delay: 5000 },
+  removeOnComplete: true,
+};
+/** Telling the people paid by one run. */
+export type NoticeJobData = {
+  tenant: CsvJobTenant;
+  runId: string;
+  month: string;
+};
+
+/** One quarter's salary tax figures. */
+export type TdsJobData = {
+  tenant: CsvJobTenant;
+  year: number;
+  quarter: number;
+};

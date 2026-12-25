@@ -55,9 +55,12 @@ export const SchemaFormModal: React.FC<SchemaFormModalProps> = ({
 }) => {
   const formId = useId();
   const [form, setForm] = useState<Record<string, string>>(() => seed(fields, initial));
-  const [lastInitial, setLastInitial] = useState(initial);
-  if (lastInitial !== initial) {
-    setLastInitial(initial);
+  // Compared by content: callers build `initial` inline, and a new object with the same values must not wipe what
+  // has been typed.
+  const initialKey = JSON.stringify(initial ?? null);
+  const [lastInitial, setLastInitial] = useState(initialKey);
+  if (lastInitial !== initialKey) {
+    setLastInitial(initialKey);
     setForm(seed(fields, initial));
   }
 

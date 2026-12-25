@@ -22,6 +22,7 @@ import {
   prRentPeriod,
 } from './entities/declaration';
 import { prAssignment } from './entities/payroll';
+import { ProofsService } from './proofs.service';
 import { PayrollSettingsService } from './payroll-settings.service';
 import { PayrollRulesService } from './rules.service';
 import type { TaxReliefRule } from './rules/presets';
@@ -54,6 +55,7 @@ export class DeclarationsService {
     private readonly identifiers: IdentifiersService,
     private readonly settings: PayrollSettingsService,
     private readonly rules: PayrollRulesService,
+    private readonly proofs: ProofsService,
   ) {}
 
   /** The signed-in person's declaration, with what can be claimed. */
@@ -64,7 +66,7 @@ export class DeclarationsService {
 
   async of(tenant: TenantContext, employeeId: string, asked?: number) {
     const today = await this.clock.today(tenant);
-    return this.tenantDb.withTenantDb(tenant, async (db) => {
+    const view = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const s = await this.settings.read(db);
       const year =
         asked ??
@@ -99,6 +101,10 @@ export class DeclarationsService {
           })) ?? [],
       };
     });
+    return {
+      ...view,
+      proofs: view.id ? await this.proofs.list(tenant, view.id) : [],
+    };
   }
 
   list(tenant: TenantContext, year: number) {
@@ -248,6 +254,8 @@ export class DeclarationsService {
           );
       }),
     );
+    const saved = await this.of(tenant, me.id, dto.year);
+    await this.proofs.prune(tenant, saved.id!, me.id);
     return this.of(tenant, me.id, dto.year);
   }
 

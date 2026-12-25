@@ -44,29 +44,41 @@ export function rentRelief(
   }, 0n);
 }
 
+/** What was allowed: the total, and each part by deduction code or `group:<name>`, for the returns. */
+export interface Reliefs {
+  totalMinor: bigint;
+  parts: Record<string, bigint>;
+}
+
 /** Everything claimed for the year, each held to its own limit and then to its group's. */
 export function deductions(
   rule: TaxReliefRule,
   claims: ReadonlyMap<string, bigint>,
   ownFundMinor: bigint,
-): bigint {
+): Reliefs {
   const groups = new Map<string, bigint>();
-  let total = 0n;
+  const parts: Record<string, bigint> = {};
+  let totalMinor = 0n;
   for (const item of rule.items) {
     let amount = claims.get(item.code) ?? 0n;
     if (item.limitMinor) amount = least(amount, BigInt(item.limitMinor));
+    if (amount) parts[item.code] = amount;
     if (item.group)
       groups.set(item.group, (groups.get(item.group) ?? 0n) + amount);
-    else total += amount;
+    else totalMinor += amount;
   }
-  if (rule.ownFundGroup)
+  if (rule.ownFundGroup) {
+    if (ownFundMinor) parts.own_fund = ownFundMinor;
     groups.set(
       rule.ownFundGroup,
       (groups.get(rule.ownFundGroup) ?? 0n) + ownFundMinor,
     );
+  }
   for (const [name, amount] of groups) {
     const limit = rule.groups[name]?.limitMinor;
-    total += limit ? least(amount, BigInt(limit)) : amount;
+    const allowed = limit ? least(amount, BigInt(limit)) : amount;
+    if (allowed) parts[`group:${name}`] = allowed;
+    totalMinor += allowed;
   }
-  return total;
+  return { totalMinor, parts };
 }
