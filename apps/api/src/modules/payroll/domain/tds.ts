@@ -37,22 +37,33 @@ export function annualTax(
   regime: TdsRegime,
   cur: CurrencyCode,
   mode: RoundingMode,
+  /** Age reached in the tax year, where the regime gives a higher exemption by age. */
+  age = 0,
 ): bigint {
+  const exempt = BigInt(
+    [...(regime.ageExemptions ?? [])]
+      .sort((a, b) => b.fromAge - a.fromAge)
+      .find((e) => age >= e.fromAge)?.exemptMinor ?? '0',
+  );
+  const onSlabs = (income: bigint) => {
+    const all = slabTax(income, regime, cur, mode);
+    const free = slabTax(income < exempt ? income : exempt, regime, cur, mode);
+    return all - free;
+  };
   const taxable =
     projectedTaxableMinor - BigInt(regime.standardDeductionMinor) > 0n
       ? projectedTaxableMinor - BigInt(regime.standardDeductionMinor)
       : 0n;
-  let tax = slabTax(taxable, regime, cur, mode);
+  let tax = onSlabs(taxable);
   if (taxable <= BigInt(regime.rebateLimitMinor)) {
     const rebate = BigInt(regime.rebateMaxMinor);
     tax = tax > rebate ? tax - rebate : 0n;
-  } else {
+  } else if (regime.marginalRelief ?? true) {
     // Marginal relief on the rebate: tax cannot exceed the income above the rebate limit.
     const over = taxable - BigInt(regime.rebateLimitMinor);
     if (
       tax > over &&
-      slabTax(BigInt(regime.rebateLimitMinor), regime, cur, mode) <=
-        BigInt(regime.rebateMaxMinor)
+      onSlabs(BigInt(regime.rebateLimitMinor)) <= BigInt(regime.rebateMaxMinor)
     )
       tax = over;
   }
@@ -63,8 +74,16 @@ export function annualTax(
     const rate = new Rational(BigInt(band.rateBp), BP);
     let withSurcharge = tax + round(mul(money(tax, cur), rate), mode).minor;
     const threshold = BigInt(band.aboveMinor);
-    const taxAtThreshold = slabTax(threshold, regime, cur, mode);
-    const cap = taxAtThreshold + (taxable - threshold);
+    // What someone at the threshold pays, surcharge of the band below included, plus the income above it.
+    const below = regime.surcharge
+      .filter((b) => BigInt(b.aboveMinor) < threshold)
+      .reduce((max, b) => (b.rateBp > max ? b.rateBp : max), 0);
+    const atThreshold = onSlabs(threshold);
+    const cap =
+      atThreshold +
+      round(mul(money(atThreshold, cur), new Rational(BigInt(below), BP)), mode)
+        .minor +
+      (taxable - threshold);
     if (withSurcharge > cap) withSurcharge = cap > tax ? cap : tax;
     tax = withSurcharge;
   }
@@ -86,6 +105,8 @@ export interface TdsInput {
   monthsRemaining: number;
   /** Tax already withheld this financial year. */
   ytdWithheldMinor: bigint;
+  /** Age reached in the tax year. */
+  age?: number;
 }
 
 /**
@@ -103,7 +124,8 @@ export function monthlyWithholding(
     input.ytdTaxableMinor +
     (input.oneOffTaxableMinor ?? 0n) +
     input.currentTaxableMinor * BigInt(input.monthsRemaining);
-  const owed = annualTax(projected, regime, cur, mode) - input.ytdWithheldMinor;
+  const owed =
+    annualTax(projected, regime, cur, mode, input.age) - input.ytdWithheldMinor;
   if (owed <= 0n) return 0n;
   return round(
     { value: new Rational(owed, BigInt(input.monthsRemaining)), currency: cur },

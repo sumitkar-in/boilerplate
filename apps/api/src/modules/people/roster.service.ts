@@ -1,3 +1,4 @@
+import { hrPersonal } from './entities/hr-personal';
 import { Injectable } from '@nestjs/common';
 import { PiiService } from './pii.service';
 import { and, asc, eq, inArray } from 'drizzle-orm';
@@ -17,6 +18,9 @@ export interface RosterEntry {
   employeeCode: string;
   /** Days of the month inside an employment stint. */
   activeDays: number;
+  dateOfBirth: string | null;
+  /** The stints themselves, for a rule that changes part-way through a month. */
+  stints: { joinedOn: string; leftOn: string | null }[];
   daysInMonth: number;
   /** First day of the earliest stint, for service-length rules such as gratuity. */
   firstJoinedOn: string;
@@ -152,14 +156,19 @@ export class RosterService {
         .filter(([, rows]) => statusFor(rows, month)?.status === 'payroll')
         .map(([id]) => id);
       if (!paid.length) return [];
-      const [stints, profiles] = await Promise.all([
+      const [stints, profiles, personal] = await Promise.all([
         db
           .select()
           .from(hrStint)
           .where(inArray(hrStint.employeeId, paid))
           .orderBy(asc(hrStint.joinedOn)),
         db.select().from(hrProfile).where(inArray(hrProfile.employeeId, paid)),
+        db
+          .select()
+          .from(hrPersonal)
+          .where(inArray(hrPersonal.employeeId, paid)),
       ]);
+      const born = new Map(personal.map((p) => [p.employeeId, p.dateOfBirth]));
       const code = new Map(profiles.map((p) => [p.employeeId, p.employeeCode]));
       return paid
         .map((employeeId) => {
@@ -168,6 +177,11 @@ export class RosterService {
             employeeId,
             employeeCode: code.get(employeeId) ?? '',
             activeDays: activeDays(own, from, to),
+            dateOfBirth: born.get(employeeId) ?? null,
+            stints: own.map((s) => ({
+              joinedOn: s.joinedOn,
+              leftOn: s.leftOn,
+            })),
             daysInMonth,
             firstJoinedOn: own[0]?.joinedOn ?? from,
             // The latest stint: someone who left and came back within the month is staying.

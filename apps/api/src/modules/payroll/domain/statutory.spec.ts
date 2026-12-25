@@ -9,7 +9,9 @@ import {
   type Slab,
   type TdsRule,
 } from '../rules/presets';
+import { mergeChanges } from '../rules.service';
 import {
+  cappedWage,
   contributionPeriodStart,
   bonusAccrual,
   esi,
@@ -23,7 +25,7 @@ import { annualTax, monthlyWithholding, slabTax } from './tds';
 
 const INR = 'INR' as CurrencyCode;
 const rule = <T>(key: string) =>
-  RULE_PRESETS.find((r) => r.key === key)!.value as T;
+  RULE_PRESETS.find((r) => r.key === key && !r.effectiveFrom)!.value as T;
 const pfRule = rule<PfRule>('pf');
 const esiRule = rule<EsiRule>('esi');
 const tds = rule<TdsRule>('tds');
@@ -135,5 +137,57 @@ describe('ESI contribution periods', () => {
     expect(contributionPeriodStart('2026-09', [4, 10])).toBe('2026-04');
     expect(contributionPeriodStart('2026-10', [4, 10])).toBe('2026-10');
     expect(contributionPeriodStart('2027-02', [10, 4])).toBe('2026-10');
+  });
+});
+
+describe('a ceiling that changes inside the month', () => {
+  // September 2026: 16 days under 15,000, 14 under 25,000.
+  const split = (wage: bigint, days = 16, of = 30) =>
+    cappedWage(wage, '2500000', 'INR' as CurrencyCode, 'HALF_UP', {
+      ceilingMinor: '1500000',
+      days,
+      of,
+    });
+
+  it('caps each part of the month on its own', () => {
+    expect(split(1_400_000n)).toBe(1_400_000n);
+    expect(split(2_000_000n)).toBe(1_733_333n);
+    expect(split(3_000_000n)).toBe(1_966_667n);
+    // Someone who left on the 14th never reaches the new ceiling.
+    expect(split(2_000_000n, 14, 14)).toBe(1_500_000n);
+  });
+});
+
+describe('old regime', () => {
+  const held = RULE_PRESETS.find((r) => r.key === 'tds' && !r.effectiveFrom)!;
+  const change = RULE_PRESETS.find((r) => r.key === 'tds' && r.effectiveFrom)!;
+  const old = (
+    mergeChanges(held.value, change.value, change.changes!) as TdsRule
+  ).regimes.old;
+  const tax = (rupees: number, age = 0) =>
+    annualTax(
+      BigInt(rupees) * 100n,
+      old,
+      'INR' as CurrencyCode,
+      'HALF_UP',
+      age,
+    );
+
+  it('gives no marginal relief past the rebate limit', () => {
+    // 5,10,000 taxable after the 50,000 deduction: 14,500 and 4% cess.
+    expect(tax(560_000)).toBe(1_508_000n);
+    expect(tax(550_000)).toBe(0n);
+  });
+
+  it('exempts more for senior citizens', () => {
+    expect(tax(1_050_000) - tax(1_050_000, 60)).toBe(260_000n);
+    expect(tax(1_050_000) - tax(1_050_000, 80)).toBe(1_300_000n);
+  });
+
+  it('adds the 37 per cent surcharge above five crore', () => {
+    expect(old.surcharge.at(-1)).toEqual({
+      aboveMinor: '5000000000',
+      rateBp: 3700,
+    });
   });
 });

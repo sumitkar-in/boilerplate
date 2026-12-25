@@ -18,6 +18,11 @@ export interface EpsRule {
   adminBp: number;
 }
 
+/** Provident fund money is paid in whole units of the currency. */
+export interface PfRoundingRule {
+  unitMinor: string;
+}
+
 /** When ESI contribution periods begin. Cover lasts to the end of the period it was held in. */
 export interface EsiPeriodRule {
   /** Calendar months, 1 to 12. */
@@ -123,6 +128,10 @@ export interface TdsRegime {
   rebateMaxMinor: string;
   cessBp: number;
   surcharge: Array<{ aboveMinor: string; rateBp: number }>;
+  /** Tax just past the rebate limit is held to the income above it. */
+  marginalRelief?: boolean;
+  /** Higher exemptions by age in the tax year: nothing is payable up to `exemptMinor`. */
+  ageExemptions?: Array<{ fromAge: number; exemptMinor: string }>;
 }
 export interface TdsRule {
   regimes: Record<'new' | 'old', TdsRegime>;
@@ -135,6 +144,10 @@ export const RULE_PRESETS: Array<{
   key: string;
   value: unknown;
   source: string;
+  /** When the law changed. Left out for the values a tenant starts with. */
+  effectiveFrom?: string;
+  /** The only fields this change sets: the rest is kept as the tenant had it. */
+  changes?: string[];
 }> = [
   {
     key: 'pf',
@@ -145,6 +158,32 @@ export const RULE_PRESETS: Array<{
       contributeOnActual: false,
     } satisfies PfRule,
     source: 'planning default: provident fund',
+  },
+  {
+    key: 'pf',
+    effectiveFrom: '2026-09-17',
+    changes: ['wageCeilingMinor'],
+    value: {
+      employeeBp: 1200,
+      employerBp: 1200,
+      wageCeilingMinor: '2500000',
+      contributeOnActual: false,
+    } satisfies PfRule,
+    source:
+      'wage ceiling 25,000: PIB releases on the notification of 2026-09-17',
+  },
+  {
+    key: 'eps',
+    effectiveFrom: '2026-09-17',
+    changes: ['pensionCeilingMinor', 'edliCeilingMinor'],
+    value: {
+      pensionBp: 833,
+      pensionCeilingMinor: '2500000',
+      edliBp: 50,
+      edliCeilingMinor: '2500000',
+      adminBp: 50,
+    } satisfies EpsRule,
+    source: 'pension ceiling per PIB; insurance ceiling per secondary sources',
   },
   {
     key: 'eps',
@@ -223,6 +262,40 @@ export const RULE_PRESETS: Array<{
     key: 'esi_period',
     value: { startMonths: [4, 10] } satisfies EsiPeriodRule,
     source: 'planning default: ESI contribution periods',
+  },
+  {
+    key: 'tds',
+    effectiveFrom: '2026-04-01',
+    changes: [
+      'regimes.new.marginalRelief',
+      'regimes.old.marginalRelief',
+      'regimes.old.surcharge',
+      'regimes.old.ageExemptions',
+    ],
+    value: {
+      regimes: {
+        new: { marginalRelief: true },
+        old: {
+          marginalRelief: false,
+          surcharge: [
+            { aboveMinor: '500000000', rateBp: 1000 },
+            { aboveMinor: '1000000000', rateBp: 1500 },
+            { aboveMinor: '2000000000', rateBp: 2500 },
+            { aboveMinor: '5000000000', rateBp: 3700 },
+          ],
+          ageExemptions: [
+            { fromAge: 60, exemptMinor: '30000000' },
+            { fromAge: 80, exemptMinor: '50000000' },
+          ],
+        },
+      },
+    },
+    source: 'old regime rates: incometaxindia.gov.in and incometax.gov.in',
+  },
+  {
+    key: 'pf_rounding',
+    value: { unitMinor: '100' } satisfies PfRoundingRule,
+    source: 'planning default: contributions to the nearest rupee',
   },
   {
     key: 'overtime',

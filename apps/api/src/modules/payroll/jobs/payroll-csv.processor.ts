@@ -7,12 +7,14 @@ import { PdfService } from '../../../core/pdf';
 import { StorageService } from '../../../core/storage/storage.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { registerRows } from '../domain/register';
+import { EcrService } from '../ecr.service';
 import { PaymentsService } from '../payments.service';
 import { RunsService } from '../runs.service';
 import { payslipBookPdf } from '../prints/payroll.print';
 import {
   PAYROLL_CSV_QUEUE,
   type PaymentFileJobData,
+  type EcrJobData,
   type PaymentFileResult,
   type PayslipsJobData,
 } from './payroll-csv.types';
@@ -37,6 +39,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     private readonly storage: StorageService,
     private readonly runs: RunsService,
     private readonly pdf: PdfService,
+    private readonly returns: EcrService,
   ) {
     super();
   }
@@ -44,6 +47,7 @@ export class PayrollCsvProcessor extends WorkerHost {
   async process(job: Job<PaymentFileJobData>): Promise<PaymentFileResult> {
     if (job.name === 'salary-register') return this.register(job);
     if (job.name === 'payslips') return this.payslips(job);
+    if (job.name === 'ecr') return this.ecr(job);
     if (job.name !== 'payment-file')
       throw new Error(`Unknown job "${job.name}" on ${PAYROLL_CSV_QUEUE}`);
     // Never log the rows: they hold bank account numbers.
@@ -111,6 +115,21 @@ export class PayrollCsvProcessor extends WorkerHost {
       fileName,
       rowCount: doc.blocks.filter((b) => b.type === 'pageBreak').length + 1,
     };
+  }
+
+  private async ecr(job: Job<PaymentFileJobData>) {
+    const tenant = job.data.tenant as unknown as TenantContext;
+    const { month } = job.data as unknown as EcrJobData;
+    const file = await this.returns.file(tenant, month);
+    const fileName = `ecr-${month}.txt`;
+    // Exactly the bytes the portal reads: no byte order mark and no quoting.
+    const uploaded = await this.storage.uploadFile({
+      tenantId: job.data.tenant.tenantId,
+      path: `exports/${fileName}`,
+      content: Buffer.from(file.content, 'utf8'),
+      contentType: 'text/plain',
+    });
+    return { key: uploaded.key, fileName, rowCount: file.rows };
   }
 
   private async upload(

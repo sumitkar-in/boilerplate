@@ -34,16 +34,48 @@ const pct = (
   round(mul(money(base, cur), new Rational(BigInt(bp), BP)), mode).minor;
 
 /** Provident fund: a rate of the contribution wage, capped at the ceiling unless the tenant pays on actual. */
+/** The part of a month before a ceiling changed: the old ceiling, and how many of the days paid fell in it. */
+export interface EarlierCeiling {
+  ceilingMinor: string;
+  days: number;
+  of: number;
+}
+
+/**
+ * The wage up to the ceiling. When the ceiling changed inside the month, each part is capped on its own, on its
+ * share of the days.
+ */
+export function cappedWage(
+  wageMinor: bigint,
+  ceilingMinor: string,
+  cur: CurrencyCode,
+  mode: RoundingMode,
+  earlier?: EarlierCeiling,
+): bigint {
+  const under = (ceiling: string) =>
+    wageMinor > BigInt(ceiling) ? BigInt(ceiling) : wageMinor;
+  if (!earlier?.days || !earlier.of) return under(ceilingMinor);
+  const weighted =
+    under(earlier.ceilingMinor) * BigInt(earlier.days) +
+    under(ceilingMinor) * BigInt(earlier.of - earlier.days);
+  return round(
+    mul(money(weighted, cur), new Rational(1n, BigInt(earlier.of))),
+    mode,
+  ).minor;
+}
+
 export function pf(
   wageMinor: bigint,
   rule: PfRule,
   who: 'employee' | 'employer',
   cur: CurrencyCode,
   mode: RoundingMode,
+  earlier?: EarlierCeiling,
 ): Statutory {
-  const ceiling = BigInt(rule.wageCeilingMinor);
-  const capped = !rule.contributeOnActual && wageMinor > ceiling;
-  const base = capped ? ceiling : wageMinor;
+  const base = rule.contributeOnActual
+    ? wageMinor
+    : cappedWage(wageMinor, rule.wageCeilingMinor, cur, mode, earlier);
+  const capped = base < wageMinor;
   return {
     amountMinor: pct(
       base,
@@ -63,13 +95,18 @@ export function pfCharge(
   charge: 'pension' | 'edli' | 'admin',
   cur: CurrencyCode,
   mode: RoundingMode,
+  earlier?: {
+    pf?: EarlierCeiling;
+    pension?: EarlierCeiling;
+    edli?: EarlierCeiling;
+  },
 ): Statutory {
-  const upTo = (ceiling: string) =>
-    wageMinor > BigInt(ceiling) ? BigInt(ceiling) : wageMinor;
+  const upTo = (ceiling: string, before?: EarlierCeiling) =>
+    cappedWage(wageMinor, ceiling, cur, mode, before);
   if (charge === 'pension')
     return {
       amountMinor: pct(
-        upTo(rule.pensionCeilingMinor),
+        upTo(rule.pensionCeilingMinor, earlier?.pension),
         rule.pensionBp,
         cur,
         mode,
@@ -77,12 +114,17 @@ export function pfCharge(
     };
   if (charge === 'edli')
     return {
-      amountMinor: pct(upTo(rule.edliCeilingMinor), rule.edliBp, cur, mode),
+      amountMinor: pct(
+        upTo(rule.edliCeilingMinor, earlier?.edli),
+        rule.edliBp,
+        cur,
+        mode,
+      ),
     };
   // Administration is charged on the wage contributions are worked on. The establishment minimum is not applied.
   const base = pfRule.contributeOnActual
     ? wageMinor
-    : upTo(pfRule.wageCeilingMinor);
+    : upTo(pfRule.wageCeilingMinor, earlier?.pf);
   return { amountMinor: pct(base, rule.adminBp, cur, mode) };
 }
 
@@ -195,4 +237,10 @@ export function contributionPeriodStart(month: string, startMonths: number[]) {
   const earlier = sorted.filter((s) => s <= m).at(-1);
   const [y, start] = earlier ? [year, earlier] : [year - 1, sorted.at(-1)!];
   return `${y}-${String(start).padStart(2, '0')}`;
+}
+
+/** An amount to the nearest whole unit, halves up. */
+export function toUnit(amountMinor: bigint, unitMinor: bigint): bigint {
+  const rest = amountMinor % unitMinor;
+  return amountMinor - rest + (rest * 2n >= unitMinor ? unitMinor : 0n);
 }
