@@ -22,7 +22,7 @@ export function WithholdingPage() {
   const table = useServerTable();
   const { page, pageSize, setPage } = table;
   const load = useCallback(
-    () => listWithholdingEntries(pageSize, (page - 1) * pageSize),
+    () => listWithholdingEntries(pageSize, page * pageSize),
     [page, pageSize],
   );
   const { data, error } = useAsyncData(load, t("accounting.loadFailed"));

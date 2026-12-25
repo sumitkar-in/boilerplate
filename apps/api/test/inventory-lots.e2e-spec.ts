@@ -278,15 +278,10 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
     });
   });
 
-  it('fixes tracking once an item has had stock, and keeps transfers and counts away from lots', async () => {
+  it('fixes tracking once an item has had stock', async () => {
     await patch(`/items/${batchItem}`, {
       tracking: 'none',
       hasExpiry: false,
-    }).expect(409);
-    // A count sheet would move stock with no lot, so a warehouse holding tracked stock cannot be counted yet.
-    await post('/counts', {
-      warehouseId: main,
-      sheetDate: '2026-12-03',
     }).expect(409);
   });
 
@@ -405,5 +400,397 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
     await auth(api().patch(`/api/v1/inventory/lots/${lots.rows[0].id}`))
       .send({ salePriceMinor: '4500' })
       .expect(200);
+  });
+  it('keeps one phone in one place, under either of its IMEI numbers', async () => {
+    const [one, two, three] = [
+      '861536030196001',
+      '356938035643809',
+      '490154203237518',
+    ];
+    const phone = (await makeItem('Dual SIM', { tracking: 'imei' }).expect(201))
+      .body.id;
+    const other = (
+      await makeItem('Other phone', { tracking: 'imei' }).expect(201)
+    ).body.id;
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const spare = (
+      await post('/warehouses', {
+        code: 'W2',
+        name: 'Back room',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    const receive = (itemId: string, lot: object, warehouseId: string = main) =>
+      post(
+        '/documents/receipts',
+        doc([
+          {
+            itemId,
+            warehouseId,
+            quantity: '1',
+            unitCostMinor: '5000',
+            lot,
+          },
+        ]),
+      );
+    await receive(phone, { lotNo: one, imei2: one }).expect(400);
+    await receive(phone, { lotNo: one, imei2: '123' }).expect(400);
+    await receive(phone, { lotNo: one, imei2: two }).expect(201);
+    // In stock here, so it cannot come in anywhere else, by either number or as another item.
+    await receive(phone, { lotNo: one }, spare).expect(409);
+    await receive(phone, { lotNo: two }, spare).expect(409);
+    await receive(other, { lotNo: two }).expect(409);
+    await receive(other, { lotNo: three, imei2: one }).expect(409);
+
+    const found = (await get(`/inventory/lots/lookup?code=${two}`).expect(200))
+      .body;
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      itemId: phone,
+      lotNo: one,
+      imei2: two,
+      stock: [{ warehouseId: main, quantity: '1' }],
+    });
+    const scanned = (
+      await get(`/inventory/items/by-code?code=${two}`).expect(200)
+    ).body;
+    expect(scanned).toMatchObject({
+      item: { id: phone },
+      lot: { lotNo: one },
+    });
+
+    await post(
+      '/documents/issues',
+      doc([line(phone, '1', { lotId: found[0].lotId })]),
+    ).expect(201);
+    await receive(phone, { lotNo: two }, spare).expect(201);
+    const history = (
+      await get(`/inventory/lots/${found[0].lotId}/history`).expect(200)
+    ).body as Array<{ warehouse: string; quantity: string }>;
+    expect(history.map((h) => [h.warehouse, h.quantity])).toEqual([
+      ['Back room', '1'],
+      ['Main store', '-1'],
+      ['Main store', '1'],
+    ]);
+    expect(history[0]).not.toHaveProperty('valueDeltaMinor');
+  });
+  it('moves named phones between warehouses, one arriving and one short, at their own cost', async () => {
+    const [kept, moved, lost] = [
+      '356303071111114',
+      '356303071111122',
+      '356303071111130',
+    ].map((no) => no);
+    const phone = (
+      await makeItem('Transfer phone', { tracking: 'imei' }).expect(201)
+    ).body.id;
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const far = (
+      await post('/warehouses', {
+        code: 'W3',
+        name: 'Far store',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    await post(
+      '/documents/receipts',
+      doc(
+        [
+          [kept, '100'],
+          [moved, '200'],
+          [lost, '301'],
+        ].map(([lotNo, unitCostMinor]) =>
+          line(phone, '1', { unitCostMinor, lot: { lotNo } }),
+        ),
+      ),
+    ).expect(201);
+    const [movedId, lostId] = [
+      await lotId(phone, moved),
+      await lotId(phone, lost),
+    ];
+    const send = (lines: object[]) =>
+      post('/transfers', {
+        fromWarehouseId: main,
+        toWarehouseId: far,
+        dispatchDate: '2026-12-02',
+        idempotencyKey: randomUUID(),
+        lines,
+      });
+    await send([{ itemId: phone, quantity: '2' }]).expect(400);
+    await send([
+      {
+        itemId: phone,
+        quantity: '2',
+        lots: [{ lotId: movedId, quantity: '1' }],
+      },
+    ]).expect(400);
+    const sent = (
+      await send([
+        {
+          itemId: phone,
+          quantity: '2',
+          lots: [movedId, lostId].map((id) => ({ lotId: id, quantity: '1' })),
+        },
+      ]).expect(201)
+    ).body;
+    expect(sent.lines[0].lots).toHaveLength(2);
+    // In transit is still somewhere: it cannot be received afresh or sent again.
+    await post(
+      '/documents/receipts',
+      doc([line(phone, '1', { unitCostMinor: '1', lot: { lotNo: moved } })]),
+    ).expect(409);
+    await send([
+      {
+        itemId: phone,
+        quantity: '1',
+        lots: [{ lotId: movedId, quantity: '1' }],
+      },
+    ]).expect(409);
+
+    const done = (
+      await post(`/transfers/${sent.id}/receive`, {
+        receiptDate: '2026-12-03',
+        reason: 'one missing',
+        idempotencyKey: randomUUID(),
+        lines: [
+          {
+            itemId: phone,
+            receivedQty: '1',
+            shortQty: '1',
+            lots: [
+              { lotId: movedId, receivedQty: '1' },
+              { lotId: lostId, receivedQty: '0', shortQty: '1' },
+            ],
+          },
+        ],
+      }).expect(200)
+    ).body;
+    expect(done.status).toBe('received');
+    const at = await q(
+      sql`SELECT w.name, t.lot_no, l.qty_on_hand, l.value_minor FROM iv_lot_levels l
+          JOIN iv_lots t ON t.id = l.lot_id JOIN iv_warehouses w ON w.id = l.warehouse_id
+          WHERE l.item_id = ${phone} AND l.qty_on_hand <> 0 ORDER BY t.lot_no`,
+    );
+    expect(at).toEqual([
+      expect.objectContaining({
+        name: 'Main store',
+        lot_no: kept,
+        value_minor: '100',
+      }),
+      expect.objectContaining({
+        name: 'Far store',
+        lot_no: moved,
+        value_minor: '200',
+      }),
+    ]);
+    const items = await q(
+      sql`SELECT coalesce(sum(qty_on_hand), 0) AS qty, coalesce(sum(value_minor), 0) AS value
+          FROM iv_stock_levels WHERE item_id = ${phone}`,
+    );
+    expect(items[0]).toMatchObject({ qty: '2', value: '300' });
+  });
+  it('counts phones unit by unit: a missing one is written off, an uncounted item is left alone', async () => {
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const shop = (
+      await post('/warehouses', {
+        code: 'W4',
+        name: 'Shop floor',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    const made = async (name: string, numbers: string[]) => {
+      const id = (await makeItem(name, { tracking: 'serial' }).expect(201)).body
+        .id as string;
+      await post(
+        '/documents/receipts',
+        doc(
+          numbers.map((lotNo) => ({
+            itemId: id,
+            warehouseId: shop,
+            quantity: '1',
+            unitCostMinor: '500',
+            lot: { lotNo },
+          })),
+        ),
+      ).expect(201);
+      return id;
+    };
+    const counted = await made('Counted tablet', ['T-1', 'T-2']);
+    const skipped = await made('Skipped tablet', ['S-1']);
+    const sheet = (
+      await post('/counts', {
+        warehouseId: shop,
+        sheetDate: '2026-12-04',
+      }).expect(201)
+    ).body;
+    const save = (lines: object[]) =>
+      auth(api().put(`/api/v1/inventory/counts/${sheet.id}/lines`)).send({
+        lines,
+      });
+    const present = await lotId(counted, 'T-1');
+    await save([
+      {
+        itemId: counted,
+        countedQty: '1',
+        lots: [{ lotId: await lotId(skipped, 'S-1'), countedQty: '1' }],
+      },
+    ]).expect(409);
+    await save([
+      {
+        itemId: counted,
+        countedQty: '1',
+        lots: [{ lotId: present, countedQty: '1' }],
+      },
+    ]).expect(200);
+    await post(`/counts/${sheet.id}/post`).expect(200);
+    expect(await lotLevel(counted, 'T-1')).toMatchObject({ qty_on_hand: '1' });
+    expect(await lotLevel(counted, 'T-2')).toMatchObject({
+      qty_on_hand: '0',
+      value_minor: '0',
+    });
+    expect(await itemLevel(skipped)).toMatchObject({ qty_on_hand: '1' });
+  });
+  it('never writes units off by a bare total or a re-save, nor doubles one by a reversal', async () => {
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const [hall, attic] = await Promise.all(
+      [
+        ['W5', 'Hall'],
+        ['W6', 'Attic'],
+      ].map(
+        async ([code, name]) =>
+          (
+            await post('/warehouses', {
+              code,
+              name,
+              branchId: branch.id,
+            }).expect(201)
+          ).body.id as string,
+      ),
+    );
+    const item = (await makeItem('Camera', { tracking: 'serial' }).expect(201))
+      .body.id;
+    const take = (lotNo: string, warehouseId: string) =>
+      post(
+        '/documents/receipts',
+        doc([
+          {
+            itemId: item,
+            warehouseId,
+            quantity: '1',
+            unitCostMinor: '500',
+            lot: { lotNo },
+          },
+        ]),
+      );
+    await take('C-1', hall).expect(201);
+    await take('C-2', hall).expect(201);
+    const ids = {
+      c1: await lotId(item, 'C-1'),
+      c2: await lotId(item, 'C-2'),
+    };
+    const sheet = (
+      await post('/counts', {
+        warehouseId: hall,
+        sheetDate: '2026-12-05',
+      }).expect(201)
+    ).body;
+    const save = (lots: string[], countedQty: string) =>
+      auth(api().put(`/api/v1/inventory/counts/${sheet.id}/lines`)).send({
+        lines: [
+          {
+            itemId: item,
+            countedQty,
+            lots: lots.map((id) => ({ lotId: id, countedQty: '1' })),
+          },
+        ],
+      });
+    await save([], '2').expect(400);
+    // One leaves and another arrives, so the item total is unchanged; saving must not hide that.
+    const sold = (
+      await post(
+        '/documents/issues',
+        doc([
+          { itemId: item, warehouseId: hall, quantity: '1', lotId: ids.c2 },
+        ]),
+      ).expect(201)
+    ).body as { id: string };
+    await take('C-3', hall).expect(201);
+    await save([ids.c1], '1').expect(200);
+    await post(`/counts/${sheet.id}/post`).expect(409);
+    expect(await lotLevel(item, 'C-1')).toMatchObject({ qty_on_hand: '1' });
+    // The sold unit came back elsewhere: undoing the sale would make two of it.
+    await take('C-2', attic).expect(201);
+    await post(`/documents/${sold.id}/reverse`, {
+      documentDate: '2026-12-05',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+  });
+
+  it('receives part of a batch transfer and leaves the rest on the way', async () => {
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const to = (
+      await post('/warehouses', {
+        code: 'W7',
+        name: 'Annex',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    const item = (await makeItem('Syrup', { tracking: 'batch' }).expect(201))
+      .body.id;
+    await post(
+      '/documents/receipts',
+      doc([line(item, '10', { unitCostMinor: '30', lot: { lotNo: 'S-9' } })]),
+    ).expect(201);
+    const lots = [{ lotId: await lotId(item, 'S-9'), quantity: '6' }];
+    const sent = (
+      await post('/transfers', {
+        fromWarehouseId: main,
+        toWarehouseId: to,
+        dispatchDate: '2026-12-05',
+        idempotencyKey: randomUUID(),
+        lines: [{ itemId: item, quantity: '6', lots }],
+      }).expect(201)
+    ).body;
+    const done = (
+      await post(`/transfers/${sent.id}/receive`, {
+        receiptDate: '2026-12-06',
+        idempotencyKey: randomUUID(),
+        lines: [
+          {
+            itemId: item,
+            receivedQty: '2',
+            lots: [{ lotId: lots[0].lotId, receivedQty: '2' }],
+          },
+        ],
+      }).expect(200)
+    ).body;
+    expect(done.status).toBe('partially_received');
+    expect(done.lines[0].lots[0]).toMatchObject({ inTransitQty: '4' });
+    expect(await itemLevel(item)).toBeDefined();
+  });
+
+  it('shows another tenant nothing of a number', async () => {
+    const other = await provisionTestTenant({ features: ['inventory'] });
+    try {
+      const theirs = (
+        await api()
+          .post('/api/v1/auth/login')
+          .set('x-tenant-id', other.slug)
+          .send({ email: other.ownerEmail, password: other.ownerPassword })
+          .expect(201)
+      ).body.accessToken;
+      const ask = (url: string) =>
+        api()
+          .get(`/api/v1/inventory${url}`)
+          .set('Authorization', `Bearer ${theirs}`)
+          .expect(200);
+      const mine = await lotId(imeiItem, '490154203237518');
+      expect((await ask('/lots/lookup?code=490154203237518')).body).toEqual([]);
+      expect((await ask('/items/by-code?code=490154203237518')).body).toEqual({
+        item: null,
+      });
+      expect((await ask(`/lots/${mine}/history`)).body).toEqual([]);
+    } finally {
+      await teardownTestTenant(other);
+    }
   });
 });

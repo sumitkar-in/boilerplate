@@ -135,3 +135,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0123 | RT-06 Offline billing through a sales outbox | Retail | Proposed |
 | 0124 | RT-08 Retail report builder inside retail | Retail | Proposed |
 | 0125 | RT-09 Further companies inside a tenant, made of branches | Core, Accounting, Retail | Accepted |
+| 0126 | INV-13 Serial and IMEI units | Inventory, Retail | Accepted |

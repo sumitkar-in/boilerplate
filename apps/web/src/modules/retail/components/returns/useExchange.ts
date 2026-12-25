@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAsyncData, useToast } from "@boilerplate/ui-common";
 import { printReceipt } from "../../printing/printer";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
-import { lookupItem, taxCodeRefs, type ItemRef } from "../../api/refs";
+import { lookupCode, taxCodeRefs, type ItemRef } from "../../api/refs";
 import { previewBill, type BillPreview } from "../../api/retail";
 import { createExchange, type ReturnBody } from "../../api/returns";
 import {
@@ -46,15 +46,15 @@ export function useExchange(
   ) as BillPreview | null;
 
   const add = useCallback(
-    (item: ItemRef) => {
+    (item: ItemRef, lotId?: string) => {
       if (item.priceIncludesTax) setInclusive(true);
-      setCart((c) => addToCart(c, item));
+      setCart((c) => addToCart(c, item, lotId));
     },
     [setCart],
   );
   const addCode = async (code: string) => {
-    const item = await lookupItem(code);
-    if (item) add(item);
+    const { item, lot } = await lookupCode(code);
+    if (item) add(item, lot?.lotId);
     else showToast(t("retail.counter.unknownCode", { code }), "error");
   };
 

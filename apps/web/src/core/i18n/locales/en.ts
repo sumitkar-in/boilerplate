@@ -1018,7 +1018,8 @@ export const en = {
       account: {
         title: "Login account",
         linked: "Linked to {{login}}",
-        notLinked: "No login is linked, so this person cannot use self-service.",
+        notLinked:
+          "No login is linked, so this person cannot use self-service.",
         search: "Search members",
         choose: "Link a login…",
         remove: "Remove link",
@@ -1550,10 +1551,22 @@ export const en = {
       expired: "expired {{date}}",
       expires: "expires {{date}}",
       onHand: "{{qty}} on hand",
+      check: {
+        scan: "Scan a number ({{got}} of {{of}} chosen)",
+        unknown: "{{code}} is not in this list",
+        quantityOf: "Quantity from {{lot}}",
+      },
+      scan: {
+        imei: "Scan or paste IMEIs, one per line (second IMEI after a comma)",
+        serial: "Scan or paste serial numbers, one per line",
+        add: "Add {{count}} units",
+        count: "{{got}} of {{qty}} entered",
+      },
       number: {
         batch: "Batch number",
         serial: "Serial number",
         imei: "IMEI number",
+        imei2: "Second IMEI (optional)",
       },
     },
     common: {
@@ -2003,6 +2016,9 @@ export const en = {
       },
       counter: {
         unknownCode: "No item has the code {{code}}",
+        unitElsewhere: "{{code}} is in {{warehouse}}, not in this warehouse",
+        unitSold: "{{code}} is not in stock",
+        unitOnBill: "{{code}} is already on this bill",
         title: "Counter",
         search: "Search or scan an item (name, code or barcode)",
         emptyCart: "Search for an item to start a bill",
@@ -2137,6 +2153,9 @@ export const en = {
         transfers: "Transfers",
       },
       lots: {
+        history: "History",
+        historyOf: "History of {{number}}",
+        noHistory: "No movement in your branches",
         lotNo: "Lot / Serial / IMEI",
         mfgDate: "Mfg date",
         expiryDate: "Expiry date",
@@ -2312,6 +2331,7 @@ export const en = {
         },
       },
       counts: {
+        didCount: "Counted: tick what is there",
         title: "Stock counts",
         empty: "No count sheets yet",
         new: "New count sheet",

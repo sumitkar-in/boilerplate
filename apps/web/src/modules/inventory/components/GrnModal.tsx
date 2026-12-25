@@ -8,6 +8,8 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { getTransfer, receiveTransfer } from "../api/stock";
+import { GrnLots } from "./GrnLots";
+import { NONE, unitLine, type GrnUnits } from "./grnUnits";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -30,6 +32,7 @@ export function GrnModal({
   const [reason, setReason] = useState("");
   const [got, setGot] = useState<Record<string, string>>({});
   const [short, setShort] = useState<Record<string, string>>({});
+  const [units, setUnits] = useState<Record<string, GrnUnits>>({});
   const [saving, setSaving] = useState(false);
   const attempt = useRef<{ body: string; key: string } | null>(null);
 
@@ -41,11 +44,15 @@ export function GrnModal({
         receiptDate: date,
         reason: reason.trim() || undefined,
         lines: data.lines
-          .map((l) => ({
-            itemId: l.itemId,
-            receivedQty: (got[l.itemId] ?? l.inTransitQty).trim() || "0",
-            shortQty: (short[l.itemId] ?? "").trim() || undefined,
-          }))
+          .map((l) =>
+            l.lots.length > 0
+              ? unitLine(l.itemId, units[l.itemId])
+              : {
+                  itemId: l.itemId,
+                  receivedQty: (got[l.itemId] ?? l.inTransitQty).trim() || "0",
+                  shortQty: (short[l.itemId] ?? "").trim() || undefined,
+                },
+          )
           .filter((l) => Number(l.receivedQty) > 0 || Number(l.shortQty) > 0),
       };
       const body = JSON.stringify(fields);
@@ -119,28 +126,40 @@ export function GrnModal({
                 <td>
                   {l.inTransitQty} {l.unit}
                 </td>
-                <td>
-                  <input
-                    className="ui-input"
-                    aria-label={`${t("inventory.transfers.arrived")} ${l.item}`}
-                    inputMode="decimal"
-                    value={got[l.itemId] ?? l.inTransitQty}
-                    onChange={(e) =>
-                      setGot({ ...got, [l.itemId]: e.target.value })
-                    }
-                  />
-                </td>
-                <td>
-                  <input
-                    className="ui-input"
-                    aria-label={`${t("inventory.transfers.short")} ${l.item}`}
-                    inputMode="decimal"
-                    value={short[l.itemId] ?? ""}
-                    onChange={(e) =>
-                      setShort({ ...short, [l.itemId]: e.target.value })
-                    }
-                  />
-                </td>
+                {l.lots.length > 0 ? (
+                  <td colSpan={2}>
+                    <GrnLots
+                      lots={l.lots}
+                      value={units[l.itemId] ?? NONE}
+                      onChange={(v) => setUnits({ ...units, [l.itemId]: v })}
+                    />
+                  </td>
+                ) : (
+                  <>
+                    <td>
+                      <input
+                        className="ui-input"
+                        aria-label={`${t("inventory.transfers.arrived")} ${l.item}`}
+                        inputMode="decimal"
+                        value={got[l.itemId] ?? l.inTransitQty}
+                        onChange={(e) =>
+                          setGot({ ...got, [l.itemId]: e.target.value })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        className="ui-input"
+                        aria-label={`${t("inventory.transfers.short")} ${l.item}`}
+                        inputMode="decimal"
+                        value={short[l.itemId] ?? ""}
+                        onChange={(e) =>
+                          setShort({ ...short, [l.itemId]: e.target.value })
+                        }
+                      />
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
         </tbody>

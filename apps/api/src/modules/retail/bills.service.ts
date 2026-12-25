@@ -859,9 +859,16 @@ export class BillsService {
         db,
         lines.map((l) => l.itemId),
       );
+      const units = await this.stock.lotFacts(
+        db,
+        lines.flatMap((l) => (l.lotId ? [l.lotId] : [])),
+      );
       return {
         ...toApi(bill),
         lines: lines.map((l) => ({
+          tracking: facts.get(l.itemId)?.tracking ?? 'none',
+          lotNo: units.get(l.lotId ?? '')?.lotNo ?? null,
+          imei2: units.get(l.lotId ?? '')?.imei2 ?? null,
           lineNo: l.lineNo,
           itemId: l.itemId,
           sku: facts.get(l.itemId)?.sku ?? '',

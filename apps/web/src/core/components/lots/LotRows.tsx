@@ -8,6 +8,7 @@ import {
   type ItemTracking,
   type LotRow,
 } from "../../lots";
+import { UnitScanner } from "./UnitScanner";
 
 type Props = {
   tracking: ItemTracking;
@@ -36,6 +37,13 @@ export function LotRows({ tracking, hasExpiry, rows, onChange }: Props) {
             value={r.lotNo}
             onChange={(e) => edit(r.key, { lotNo: e.target.value })}
           />
+          {tracking === "imei" && (
+            <Input
+              label={t("lots.number.imei2")}
+              value={r.imei2}
+              onChange={(e) => edit(r.key, { imei2: e.target.value })}
+            />
+          )}
           {!single && (
             <Input
               label={t("lots.quantity")}
@@ -83,6 +91,17 @@ export function LotRows({ tracking, hasExpiry, rows, onChange }: Props) {
           </Button>
         </div>
       ))}
+      {single && (
+        <UnitScanner
+          tracking={tracking}
+          onAdd={(units) =>
+            onChange([
+              ...rows.filter((r) => r.lotNo.trim()),
+              ...units.map((u) => ({ ...blankLot("1"), ...u })),
+            ])
+          }
+        />
+      )}
       <div>
         <Button
           variant="ghost"

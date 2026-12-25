@@ -21,7 +21,7 @@ export function EinvoicesPage() {
   const table = useServerTable();
   const { page, pageSize, setPage } = table;
   const load = useCallback(
-    () => listEinvoices(pageSize, (page - 1) * pageSize),
+    () => listEinvoices(pageSize, page * pageSize),
     [page, pageSize],
   );
   const { data, error, reload } = useAsyncData(

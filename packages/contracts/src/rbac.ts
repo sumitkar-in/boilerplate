@@ -70,6 +70,25 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
   viewer: ['tenant:settings:read', 'modules:read', ...CRM_ROLE_PERMISSIONS.viewer, ...ACCOUNTING_ROLE_PERMISSIONS.viewer, ...ORG_ROLE_PERMISSIONS.viewer, ...INVENTORY_ROLE_PERMISSIONS.viewer, ...ASSETS_ROLE_PERMISSIONS.viewer, ...LOANS_ROLE_PERMISSIONS.viewer, ...PEOPLE_ROLE_PERMISSIONS.viewer, ...RETAIL_ROLE_PERMISSIONS.viewer, ...SALES_ROLE_PERMISSIONS.viewer, ...LEAVE_ROLE_PERMISSIONS.viewer, ...ATTENDANCE_ROLE_PERMISSIONS.viewer],
 };
 
+/**
+ * A preset for the counter: bill, take payment and look things up. No returns, purchases, settings or books.
+ * A role key rather than a rank, so it counts as `member` wherever rank is checked. Mirrored in
+ * drizzle/core/0026_cashier_role.sql.
+ */
+export const CASHIER_ROLE_PERMISSIONS: readonly string[] = [
+  'tenant:settings:read',
+  'org:branches:read',
+  'retail:bills:read',
+  'retail:bills:create',
+  'retail:settings:read',
+  'inventory:items:read',
+  'inventory:warehouses:read',
+  'inventory:categories:read',
+  'accounting:parties:read',
+  'accounting:parties:create',
+  'accounting:tax-codes:read',
+];
+
 export const DEFAULT_TENANT_ROLES = [
   {
     key: 'owner',
@@ -97,6 +116,13 @@ export const DEFAULT_TENANT_ROLES = [
     name: 'Viewer',
     description: 'Read-only access to tenant module data',
     permissions: DEFAULT_ROLE_PERMISSIONS.viewer,
+    isSystem: true,
+  },
+  {
+    key: 'cashier',
+    name: 'Cashier',
+    description: 'Bill and take payment at the counter',
+    permissions: CASHIER_ROLE_PERMISSIONS,
     isSystem: true,
   },
 ] as const;

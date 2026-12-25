@@ -133,6 +133,7 @@ export type PurchaseDetail = Purchase & {
     sku: string;
     quantity: string;
     receivedQuantity: string;
+    tracking?: string;
     unitCostMinor: string;
     amountMinor: string;
   }>;
@@ -160,6 +161,7 @@ export type Totals = {
 };
 export type GrnLotInput = {
   lotNo: string;
+  imei2?: string;
   quantity: string;
   mfgDate?: string;
   expiryDate?: string;

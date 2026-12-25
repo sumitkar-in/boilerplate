@@ -99,6 +99,13 @@ export type CountLine = {
   unit: string;
   systemQty: string;
   countedQty: string | null;
+  lots: Array<{
+    lotId: string;
+    lotNo: string;
+    imei2: string | null;
+    systemQty: string;
+    countedQty: string | null;
+  }>;
   variance: string | null;
 };
 export const createCountSheet = (body: {
@@ -110,7 +117,11 @@ export const getCountSheet = (id: string) =>
   apiFetch<CountSheet & { lines: CountLine[] }>(`/inventory/counts/${id}`);
 export const saveCountLines = (
   id: string,
-  lines: Array<{ itemId: string; countedQty: string | null }>,
+  lines: Array<{
+    itemId: string;
+    countedQty: string | null;
+    lots?: Array<{ lotId: string; countedQty: string }>;
+  }>,
 ) =>
   apiFetch<unknown>(`/inventory/counts/${id}/lines`, {
     method: "PUT",
@@ -153,6 +164,12 @@ export type TransferLine = {
   receivedQty: string;
   shortQty: string;
   inTransitQty: string;
+  lots: Array<{
+    lotId: string;
+    lotNo: string;
+    imei2: string | null;
+    inTransitQty: string;
+  }>;
 };
 export type TransferDetail = Transfer & { lines: TransferLine[] };
 
@@ -166,7 +183,11 @@ export const createTransfer = (body: {
   dispatchDate: string;
   narration?: string;
   idempotencyKey: string;
-  lines: Array<{ itemId: string; quantity: string }>;
+  lines: Array<{
+    itemId: string;
+    quantity: string;
+    lots?: Array<{ lotId: string; quantity: string }>;
+  }>;
 }) =>
   apiFetch<TransferDetail>("/inventory/transfers", { method: "POST", body });
 export const receiveTransfer = (
@@ -175,7 +196,12 @@ export const receiveTransfer = (
     receiptDate: string;
     reason?: string;
     idempotencyKey: string;
-    lines: Array<{ itemId: string; receivedQty: string; shortQty?: string }>;
+    lines: Array<{
+      itemId: string;
+      receivedQty: string;
+      shortQty?: string;
+      lots?: Array<{ lotId: string; receivedQty: string; shortQty?: string }>;
+    }>;
   },
 ) =>
   apiFetch<TransferDetail>(`/inventory/transfers/${id}/receive`, {

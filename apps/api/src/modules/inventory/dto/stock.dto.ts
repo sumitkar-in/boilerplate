@@ -28,6 +28,12 @@ export class LotInputDto {
   @MaxLength(64)
   lotNo!: string;
 
+  @ApiPropertyOptional({ description: 'Second IMEI of a dual SIM phone.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  imei2?: string;
+
   @ApiPropertyOptional({ example: '2027-06-30' })
   @IsOptional()
   @IsDateString()
@@ -164,6 +170,16 @@ export class CreateCountSheetDto {
   itemIds?: string[];
 }
 
+export class CountLotDto {
+  @ApiProperty()
+  @IsUUID()
+  lotId!: string;
+
+  @ApiProperty({ example: '1' })
+  @Matches(/^\d{1,12}(\.\d{1,4})?$/)
+  countedQty!: string;
+}
+
 export class CountLineDto {
   @ApiProperty()
   @IsUUID()
@@ -173,6 +189,18 @@ export class CountLineDto {
   @IsOptional()
   @Matches(/^\d{1,12}(\.\d{1,4})?$/)
   countedQty?: string | null;
+
+  @ApiPropertyOptional({
+    type: [CountLotDto],
+    description:
+      'For a tracked item: what was found, by lot. A lot of the sheet left out counts as nil. Send null countedQty for "not counted".',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_STOCK_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => CountLotDto)
+  lots?: CountLotDto[];
 }
 
 export class CountLinesDto {

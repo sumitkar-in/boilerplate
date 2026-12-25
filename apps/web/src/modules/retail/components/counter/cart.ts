@@ -20,7 +20,13 @@ export type CartLine = {
 };
 
 /** Adds an item to the cart; the same item again adds one to its quantity instead of a second row. */
-export function addToCart(cart: CartLine[], item: ItemRef): CartLine[] {
+export function addToCart(
+  cart: CartLine[],
+  item: ItemRef,
+  /** The unit or batch a scan named; one already on the bill is not added again. */
+  lotId = "",
+): CartLine[] {
+  if (lotId && cart.some((l) => l.lotId === lotId)) return cart;
   const isTracked = Boolean(item.tracking && item.tracking !== "none");
   const at = !isTracked ? cart.findIndex((l) => l.itemId === item.id) : -1;
   if (at >= 0)
@@ -35,7 +41,7 @@ export function addToCart(cart: CartLine[], item: ItemRef): CartLine[] {
       sku: item.sku,
       name: item.name,
       tracking: item.tracking,
-      lotId: "",
+      lotId,
       quantity: "1",
       unitPriceMinor: item.salePriceMinor ?? "0",
       discountMinor: "0",

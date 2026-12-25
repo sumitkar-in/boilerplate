@@ -17,6 +17,31 @@ import { MAX_STOCK_LINES } from './stock.dto';
 
 const QUANTITY = /^\d{1,12}(\.\d{1,4})?$/;
 
+export class TransferLotDto {
+  @ApiProperty()
+  @IsUUID()
+  lotId!: string;
+
+  @ApiProperty({ example: '1', description: 'One for a serial or IMEI.' })
+  @Matches(QUANTITY)
+  quantity!: string;
+}
+
+export class GrnTransferLotDto {
+  @ApiProperty()
+  @IsUUID()
+  lotId!: string;
+
+  @ApiProperty({ example: '1' })
+  @Matches(QUANTITY)
+  receivedQty!: string;
+
+  @ApiPropertyOptional({ example: '0' })
+  @IsOptional()
+  @Matches(QUANTITY)
+  shortQty?: string;
+}
+
 export class TransferLineDto {
   @ApiProperty()
   @IsUUID()
@@ -25,6 +50,17 @@ export class TransferLineDto {
   @ApiProperty({ example: '2.500', description: 'In the base unit.' })
   @Matches(QUANTITY)
   quantity!: string;
+
+  @ApiPropertyOptional({
+    type: [TransferLotDto],
+    description: 'For a tracked item: the lots that make up the quantity.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_STOCK_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => TransferLotDto)
+  lots?: TransferLotDto[];
 }
 
 export class CreateTransferDto {
@@ -77,6 +113,17 @@ export class GrnLineDto {
   @IsOptional()
   @Matches(QUANTITY)
   shortQty?: string;
+
+  @ApiPropertyOptional({
+    type: [GrnTransferLotDto],
+    description: 'For a tracked item: what arrived and what is short, by lot.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_STOCK_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => GrnTransferLotDto)
+  lots?: GrnTransferLotDto[];
 }
 
 export class ReceiveTransferDto {

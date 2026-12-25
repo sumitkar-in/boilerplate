@@ -41,6 +41,7 @@ import {
   lockLotLevels,
   lotKey,
   resolveLots,
+  heldAnywhere,
 } from './stock-lots';
 import { ivUom } from './entities/uom';
 import { ivSettings } from './entities/settings';
@@ -219,6 +220,7 @@ export class StockService {
             id: ivLot.id,
             itemId: ivLot.itemId,
             lotNo: ivLot.lotNo,
+            imei2: ivLot.imei2,
             expiryDate: ivLot.expiryDate,
           })
           .from(ivLot)
@@ -386,6 +388,7 @@ export class StockService {
       settings.currency,
     );
     if (type === 'opening') await this.assertNotOpened(tx, dto.lines, lotIds);
+    const held = await heldAnywhere(tx, [...lotIds.values()]);
     const rounding = {
       currency: currency(settings.currency),
       mode: settings.roundingMode as RoundingMode,
@@ -414,8 +417,11 @@ export class StockService {
             throw new BadRequestException(`${item.name}: ${e.message}`);
           throw e;
         }
+        // One unit is in one place: the check is across every warehouse, not this one.
+        const everywhere = held.get(lotId!) ?? 0n;
         if (move.qtyDelta > 0n)
-          assertSerialFree(item, line.lot?.lotNo ?? '', lotLevel.qty);
+          assertSerialFree(item, line.lot?.lotNo ?? 'that unit', everywhere);
+        held.set(lotId!, everywhere + move.qtyDelta);
         lotLevel.qty += move.qtyDelta;
         lotLevel.value += move.valueDeltaMinor;
         if (lotLevel.qty < 0n)
@@ -459,6 +465,33 @@ export class StockService {
       result.voucherId,
     );
     return result;
+  }
+
+  /** Undoing a sale must not put a serial or IMEI unit in stock a second time. */
+  private async assertUnitsStayOne(
+    tx: NodePgDatabase,
+    moves: ReadonlyArray<{
+      itemId: string;
+      lotId: string | null;
+      qtyDelta: bigint;
+    }>,
+  ) {
+    const coming = moves.filter((m) => m.lotId && m.qtyDelta > 0n);
+    if (coming.length === 0) return;
+    const items = await stockItems(
+      tx,
+      coming.map((m) => m.itemId),
+    );
+    const held = await heldAnywhere(
+      tx,
+      coming.map((m) => m.lotId!),
+    );
+    for (const m of coming)
+      assertSerialFree(
+        items.get(m.itemId)!,
+        'that unit',
+        held.get(m.lotId!) ?? 0n,
+      );
   }
 
   /** The reversal inside the caller's transaction, for a document that returns stock together with its own rows. */
@@ -513,6 +546,7 @@ export class StockService {
       qtyDelta: -l.qtyDelta,
       valueDeltaMinor: -l.valueDeltaMinor,
     }));
+    await this.assertUnitsStayOne(tx, moves);
     for (const move of moves) {
       const level = levels.get(levelKey(move))!;
       level.qty += move.qtyDelta;

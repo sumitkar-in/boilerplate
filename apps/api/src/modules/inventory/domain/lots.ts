@@ -26,14 +26,30 @@ export function luhnValid(digits: string): boolean {
 
 /** What a tracked item's lot number must look like: free text for a batch or serial, 15 digits with a check for an IMEI. */
 export function assertLotNumber(tracking: ItemTracking, lotNo: string): string {
-  const text = lotNo.trim();
+  // An IMEI is often written in groups; the digits are the number.
+  const text = tracking === 'imei' ? lotNo.replace(/[\s-]/g, '') : lotNo.trim();
   if (!text) throw new LotRuleError('Give the lot, serial or IMEI number');
   if (tracking === 'imei') {
     if (text.length !== IMEI_DIGITS || !luhnValid(text))
       throw new LotRuleError(
-        `An IMEI is ${IMEI_DIGITS} digits with a valid check digit`,
+        `${text}: an IMEI is ${IMEI_DIGITS} digits with a valid check digit`,
       );
   }
+  return text;
+}
+
+/** The second IMEI, when one is given: only for IMEI items, a valid IMEI, and not the first again. */
+export function assertSecondImei(
+  tracking: ItemTracking,
+  first: string,
+  second: string | undefined,
+): string | undefined {
+  if (!second?.trim()) return undefined;
+  if (tracking !== 'imei')
+    throw new LotRuleError('Only an IMEI item has a second IMEI');
+  const text = assertLotNumber(tracking, second);
+  if (text === first)
+    throw new LotRuleError('The two IMEIs cannot be the same');
   return text;
 }
 

@@ -1,7 +1,10 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, useAsyncData, useToast } from "@boilerplate/ui-common";
-import { getCountSheet, saveCountLines } from "../api/stock";
+import { chosenTotal } from "../../../core/lots";
+import { getCountSheet, saveCountLines, type CountLine } from "../api/stock";
+import { CountLots } from "./CountLots";
+import { savedCount } from "./savedCount";
 
 /** Enter what was counted for each line of an open sheet. An empty box means not counted yet. */
 export function CountLinesModal({
@@ -19,6 +22,11 @@ export function CountLinesModal({
   const load = useCallback(() => getCountSheet(sheetId), [sheetId]);
   const { data } = useAsyncData(load, failed);
   const [typed, setTyped] = useState<Record<string, string>>({});
+  const [units, setUnits] = useState<
+    Record<string, Record<string, string> | null>
+  >({});
+  const unitsOf = (l: CountLine) =>
+    l.itemId in units ? units[l.itemId] : savedCount(l);
   const [saving, setSaving] = useState(false);
 
   async function save() {
@@ -28,6 +36,19 @@ export function CountLinesModal({
       await saveCountLines(
         sheetId,
         data.lines.map((l) => {
+          if (l.lots.length > 0) {
+            const found = unitsOf(l);
+            return found === null
+              ? { itemId: l.itemId, countedQty: null }
+              : {
+                  itemId: l.itemId,
+                  countedQty: chosenTotal(found),
+                  lots: Object.entries(found).map(([lotId, countedQty]) => ({
+                    lotId,
+                    countedQty,
+                  })),
+                };
+          }
           const v = (typed[l.itemId] ?? l.countedQty ?? "").trim();
           return { itemId: l.itemId, countedQty: v === "" ? null : v };
         }),
@@ -82,15 +103,23 @@ export function CountLinesModal({
                 {l.systemQty} {l.unit}
               </td>
               <td>
-                <input
-                  className="ui-input"
-                  aria-label={`${t("inventory.counts.counted")} ${l.item}`}
-                  inputMode="decimal"
-                  value={typed[l.itemId] ?? l.countedQty ?? ""}
-                  onChange={(e) =>
-                    setTyped({ ...typed, [l.itemId]: e.target.value })
-                  }
-                />
+                {l.lots.length > 0 ? (
+                  <CountLots
+                    line={l}
+                    value={unitsOf(l)}
+                    onChange={(v) => setUnits({ ...units, [l.itemId]: v })}
+                  />
+                ) : (
+                  <input
+                    className="ui-input"
+                    aria-label={`${t("inventory.counts.counted")} ${l.item}`}
+                    inputMode="decimal"
+                    value={typed[l.itemId] ?? l.countedQty ?? ""}
+                    onChange={(e) =>
+                      setTyped({ ...typed, [l.itemId]: e.target.value })
+                    }
+                  />
+                )}
               </td>
               <td>{l.variance ?? ""}</td>
             </tr>

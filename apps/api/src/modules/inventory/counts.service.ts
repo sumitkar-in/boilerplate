@@ -13,13 +13,13 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { CountLinesDto, CreateCountSheetDto } from './dto/stock.dto';
 import { formatQuantity, parseQuantity } from './domain/quantity';
 import { ivCountLine, ivCountSheet } from './entities/count';
+import { countLots, lotVariances, sheetLots, snapshotLots } from './count-lots';
 import { ivItem } from './entities/item';
 import { ivSettings } from './entities/settings';
 import { ivStockLevel } from './entities/stock';
 import { ivUom } from './entities/uom';
 import {
   branchOfWarehouses,
-  assertUntracked,
   stockItems,
   warehouseInScope,
 } from './stock-access';
@@ -37,6 +37,16 @@ async function onHand(db: NodePgDatabase, warehouseId: string) {
       ),
     );
   return new Map(rows.map((r) => [r.itemId, r.qtyOnHand]));
+}
+
+const tracked = (items: Iterable<{ id: string; tracking: string }>) =>
+  [...items].filter((i) => i.tracking !== 'none').map((i) => i.id);
+
+/** The tracked items among those of a sheet. */
+async function trackedOnSheet(tx: NodePgDatabase, itemIds: string[]) {
+  return itemIds.length
+    ? tracked((await stockItems(tx, itemIds)).values())
+    : [];
 }
 
 /**
@@ -85,10 +95,7 @@ export class CountsService {
           throw new BadRequestException(
             'Nothing is in stock here: name the items to count',
           );
-        assertUntracked(
-          (await stockItems(tx, [...system.keys()])).values(),
-          'a count sheet',
-        );
+        const items = await stockItems(tx, [...system.keys()]);
         const [sheet] = await tx
           .insert(ivCountSheet)
           .values({
@@ -104,6 +111,12 @@ export class CountsService {
             itemId,
             systemQty,
           })),
+        );
+        await snapshotLots(
+          tx,
+          sheet.id,
+          dto.warehouseId,
+          tracked(items.values()),
         );
         return sheet.id;
       }),
@@ -130,10 +143,21 @@ export class CountsService {
         .innerJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
         .where(eq(ivCountLine.sheetId, id))
         .orderBy(asc(ivItem.name));
+      const lots = await sheetLots(db, id);
       return {
         ...sheet,
         lines: lines.map(({ scale, system, counted, ...l }) => ({
           ...l,
+          lots: lots
+            .filter((x) => x.itemId === l.itemId)
+            .map((x) => ({
+              lotId: x.lotId,
+              lotNo: x.lotNo,
+              imei2: x.imei2,
+              systemQty: formatQuantity(x.system, scale),
+              countedQty:
+                x.counted === null ? null : formatQuantity(x.counted, scale),
+            })),
           systemQty: formatQuantity(system, scale),
           countedQty: counted === null ? null : formatQuantity(counted, scale),
           variance:
@@ -149,14 +173,40 @@ export class CountsService {
         tx,
         dto.lines.map((l) => l.itemId),
       );
-      assertUntracked(items.values(), 'a count sheet');
       const system = await onHand(tx, warehouseId);
+      // An item first named here gets its lots listed before they are counted.
+      const before = await tx
+        .select({ itemId: ivCountLine.itemId })
+        .from(ivCountLine)
+        .where(eq(ivCountLine.sheetId, id));
+      // Lots are listed only for items new to the sheet: saving must not move what the others were counted against.
+      const onSheet = new Set(before.map((l) => l.itemId));
+      await snapshotLots(
+        tx,
+        id,
+        warehouseId,
+        tracked(items.values()).filter((itemId) => !onSheet.has(itemId)),
+      );
       for (const line of dto.lines) {
-        const scale = items.get(line.itemId)!.scale;
+        const item = items.get(line.itemId)!;
         let countedQty: bigint | null = null;
-        if (line.countedQty != null) {
+        if (item.tracking !== 'none') {
+          const found =
+            line.countedQty == null && !line.lots?.length
+              ? null
+              : (line.lots ?? []);
+          countedQty = await countLots(tx, id, item, found);
+          // A total without the units behind it would write every one of them off.
+          if (
+            line.countedQty != null &&
+            parseQuantity(line.countedQty, item.scale) !== countedQty
+          )
+            throw new BadRequestException(
+              `${item.name}: name the units counted; they must add up to the quantity`,
+            );
+        } else if (line.countedQty != null) {
           try {
-            countedQty = parseQuantity(line.countedQty, scale);
+            countedQty = parseQuantity(line.countedQty, item.scale);
           } catch (e) {
             throw new BadRequestException((e as Error).message);
           }
@@ -193,6 +243,11 @@ export class CountsService {
           .where(
             and(eq(ivCountLine.sheetId, id), eq(ivCountLine.itemId, itemId)),
           );
+      const lots = await trackedOnSheet(
+        tx,
+        lines.map((l) => l.itemId),
+      );
+      await snapshotLots(tx, id, warehouseId, lots);
     });
     return this.get(tenant, id);
   }
@@ -216,7 +271,6 @@ export class CountsService {
         tx,
         lines.map((l) => l.itemId),
       );
-      assertUntracked(items.values(), 'a count sheet');
       const [settings] = await tx.select().from(ivSettings).for('update');
       // No stock document has been posted yet, so the books are empty in every currency.
       const levels = settings.currency
@@ -237,20 +291,37 @@ export class CountsService {
         .select()
         .from(ivCountSheet)
         .where(eq(ivCountSheet.id, id));
-      const variances = lines.filter((l) => l.countedQty !== l.systemQty);
+      const plain = lines.filter(
+        (l) =>
+          items.get(l.itemId)!.tracking === 'none' &&
+          l.countedQty !== l.systemQty,
+      );
+      const byLot = settings.currency
+        ? await lotVariances(
+            tx,
+            id,
+            warehouseId,
+            [...items.values()].filter((i) => i.tracking !== 'none'),
+            settings.currency,
+          )
+        : [];
+      const variances = [
+        ...plain.map((l) => ({
+          itemId: l.itemId,
+          warehouseId,
+          quantity: formatQuantity(
+            l.countedQty! - l.systemQty,
+            items.get(l.itemId)!.scale,
+          ),
+        })),
+        ...byLot,
+      ];
       const document = variances.length
         ? await this.stock.postWithin(tenant, tx, 'adjustment', {
             documentDate: sheet.sheetDate,
             narration: sheet.narration ?? 'Stock count',
             idempotencyKey: `count:${id}`,
-            lines: variances.map((l) => ({
-              itemId: l.itemId,
-              warehouseId,
-              quantity: formatQuantity(
-                l.countedQty! - l.systemQty,
-                items.get(l.itemId)!.scale,
-              ),
-            })),
+            lines: variances,
           })
         : undefined;
       await tx

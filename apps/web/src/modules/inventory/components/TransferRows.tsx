@@ -6,16 +6,26 @@ import {
   SearchableSelect,
   useAsyncData,
 } from "@boilerplate/ui-common";
+import { chosenTotal } from "../../../core/lots";
 import { items } from "../api/masters";
+import { TransferLots } from "./TransferLots";
 
-export type TransferRow = { itemId: string; quantity: string };
+export type TransferRow = {
+  itemId: string;
+  quantity: string;
+  /** For a tracked item: the chosen quantity of each unit or batch. */
+  lots?: Record<string, string>;
+};
 
 /** The item and quantity rows of a transfer. */
 export function TransferRows({
   rows,
+  from,
   onChange,
 }: {
   rows: TransferRow[];
+  /** The source warehouse, which the units are picked from. */
+  from: string;
   onChange: (rows: TransferRow[]) => void;
 }) {
   const { t } = useTranslation();
@@ -28,6 +38,10 @@ export function TransferRows({
   ];
   const edit = (n: number, patch: Partial<TransferRow>) =>
     onChange(rows.map((r, i) => (i === n ? { ...r, ...patch } : r)));
+  const tracked = (r: TransferRow) => {
+    const kind = (itemList ?? []).find((i) => i.id === r.itemId)?.tracking;
+    return kind && kind !== "none" ? kind : null;
+  };
   return (
     <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
       {rows.map((r, n) => (
@@ -39,11 +53,12 @@ export function TransferRows({
             label={n === 0 ? t("inventory.name") : undefined}
             value={r.itemId}
             options={stocked}
-            onValueChange={(itemId) => edit(n, { itemId })}
+            onValueChange={(itemId) => edit(n, { itemId, lots: {} })}
           />
           <Input
             label={n === 0 ? t("inventory.stock.quantity") : undefined}
-            value={r.quantity}
+            value={r.lots && tracked(r) ? chosenTotal(r.lots) : r.quantity}
+            disabled={Boolean(tracked(r))}
             inputMode="decimal"
             onChange={(e) => edit(n, { quantity: e.target.value })}
           />
@@ -57,6 +72,15 @@ export function TransferRows({
           >
             <Trash2 size={14} aria-hidden="true" />
           </Button>
+          {tracked(r) && (
+            <TransferLots
+              itemId={r.itemId}
+              tracking={tracked(r)!}
+              warehouseId={from}
+              value={r.lots ?? {}}
+              onChange={(lots) => edit(n, { lots })}
+            />
+          )}
         </div>
       ))}
       <div>

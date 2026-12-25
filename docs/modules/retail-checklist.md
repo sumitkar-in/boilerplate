@@ -61,6 +61,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **3.4** Stock tracking (inventory, -) - I/stock.service.ts
 - [x] **3.5** Multiple units of measurement (inventory, -) - I/uoms.controller.ts
 - [x] **3.6** Batch and serial number tracking (inventory, -) - I/lots.controller.ts, ADR 0103
+  - ADR 0126: second IMEI, scan entry on receive and sell, numbers on prints, unit history, transfers and counts by unit, mobile look-up. Mobile camera scanning not tried on a device; barcode scanner hardware not tried.
 - [x] **3.7** Expiry date management (inventory, -) - I/reports near-expiry
 - [x] **3.8** Warehouse management (inventory, -) - I/warehouses.controller.ts
 - [x] **3.9** Multiple store/branch inventory (inventory, 1b) - Stock on hand shows the branch and filters by it, within the user's branches; also under Retail
@@ -186,9 +187,9 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 - [x] **11.1** Role-based access control (core, -) - C/rbac, retail:* permissions
 - [x] **11.2** Custom user roles (core, -) - C/rbac tenant roles
-- [ ] **11.3** Admin, manager and cashier roles (core, 1b) - Partial: Default roles exist; no cashier preset
+- [x] **11.3** Admin, manager and cashier roles (core, -) - Seeded Cashier preset; assign it in Settings > Members. Admin covers the manager role
 - [x] **11.4** Permission-based modules (core, -) - Feature flags and permissions
-- [ ] **11.5** Activity logs (core, 1b) - Partial: Audit log written by posting service; retail actions not verified
+- [x] **11.5** Activity logs (core, 1b) - Audit trail records every signed-in write with outcome and field names; retail verified (retail-returns e2e); Settings, Audit trail
 - [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
 - [x] **11.7** Audit trail (core, -) - C/audit list, verify, export
 - [ ] **11.8** User login history (core, 5) - Missing. Not found

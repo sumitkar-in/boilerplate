@@ -76,6 +76,7 @@ export interface TransferPrint {
     sku: string;
     item: string;
     unit: string;
+    lots?: Array<{ lotNo: string; imei2: string | null }>;
     sentQty: string;
     receivedQty: string;
     shortQty: string;
@@ -117,7 +118,12 @@ export function transferPdf(t: TransferPrint, locale: string): PdfDocument {
         { key: 'way', header: 'On the way', weight: 2, align: 'right' },
       ],
       rows: t.lines.map((l) => ({
-        item: `${l.sku} ${l.item}`,
+        item: [
+          `${l.sku} ${l.item}`,
+          ...(l.lots ?? []).map((u) =>
+            [u.lotNo, u.imei2].filter(Boolean).join(' / '),
+          ),
+        ].join('\n'),
         sent: `${l.sentQty} ${l.unit}`,
         got: `${l.receivedQty} ${l.unit}`,
         short: `${l.shortQty} ${l.unit}`,

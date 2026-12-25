@@ -2273,4 +2273,45 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect((await settle(await receipt(a))).status).toBe(409);
     expect((await settle(await receipt(branch))).status).toBe(201);
   });
+
+  it('lets a cashier sell and nothing more', async () => {
+    const email = `cashier-${tenant.slug}@e2e.test`;
+    await post('/auth/users', {
+      email,
+      role: 'member',
+      password: 'E2eCashierPassw0rd!',
+    }).expect(201);
+    const first = await login(email, 'E2eCashierPassw0rd!');
+    const id = JSON.parse(
+      Buffer.from(first.split('.')[1], 'base64url').toString(),
+    ).sub as string;
+    await as(api().patch(`/api/v1/tenants/members/${id}/role`))
+      .send({ roleKey: 'cashier' })
+      .expect(200);
+    const cashier = await login(email, 'E2eCashierPassw0rd!');
+    for (const url of [
+      '/org/branches',
+      '/retail/settings',
+      '/retail/payment-modes',
+      '/inventory/items?limit=5',
+      '/inventory/warehouses',
+      '/accounting/parties?limit=5',
+      '/accounting/tax-codes',
+    ])
+      await get(url, cashier).expect(200);
+    const sold = await bill(
+      [line(item, '100', { taxCodeId: null })],
+      { branchId: a },
+      cashier,
+    );
+    expect(sold.status).toBe(201);
+    await post(
+      `/retail/bills/${sold.body.id as string}/return`,
+      {},
+      cashier,
+    ).expect(403);
+    await get('/retail/purchases', cashier).expect(403);
+    await get('/accounting/reports/trial-balance', cashier).expect(403);
+    await post('/retail/payment-modes', {}, cashier).expect(403);
+  });
 });
