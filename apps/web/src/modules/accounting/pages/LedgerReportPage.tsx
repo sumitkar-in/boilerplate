@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,12 +9,10 @@ import {
   useServerTable,
 } from "@boilerplate/ui-common";
 import {
-  getLedgerReport,
   listBookLedgers,
   listLedgerOptions,
   type LedgerFilters,
   type LedgerLine,
-  type LedgerReport,
   type Range,
 } from "../api";
 import { LedgerFilterBar } from "../components/LedgerFilterBar";
@@ -23,6 +21,7 @@ import { ledgerColumns } from "../components/ledgerColumns";
 import { RangeBar } from "../components/RangeBar";
 import { ExportButtons } from "../components/ExportButtons";
 import { useLoad } from "../hooks";
+import { useLedgerReport } from "../components/useLedgerReport";
 
 /** One ledger's lines with a running balance; opening and closing balances cover the whole range. */
 export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
@@ -48,33 +47,14 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
   // A book with one ledger opens on it.
   const only = ledgers.data?.rows.length === 1 ? ledgers.data.rows[0].id : "";
   if (book && only && !ledgerId) setLedgerId(only);
-  const [report, setReport] = useState<LedgerReport | null>(null);
-  const [error, setError] = useState("");
   const { page, pageSize, setPage } = table;
   const [filters, setFilters] = useState<LedgerFilters>({});
-
-  const load = useCallback(async () => {
-    if (!ledgerId) return;
-    try {
-      setError("");
-      setReport(
-        await getLedgerReport({
-          ...range,
-          ...(costCentreId && { costCentreId }),
-          ...filters,
-          ledgerId,
-          limit: pageSize,
-          offset: page * pageSize,
-        }),
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
-    }
-  }, [ledgerId, range, costCentreId, filters, page, pageSize, t]);
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  const { report, setReport, error, load } = useLedgerReport(
+    ledgerId,
+    { ...range, ...filters, ...(costCentreId && { costCentreId }) },
+    page,
+    pageSize,
+  );
 
   const currency = report?.currency ?? "INR";
   const columns = ledgerColumns(t, currency);
