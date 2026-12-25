@@ -178,6 +178,7 @@ export class PayrollRulesService {
         esiPeriod: val('esi_period'),
         pfRounding: val('pf_rounding'),
         taxReliefs: val('tax_reliefs'),
+        tdsReturn: val('tds_return'),
         tds: val('tds'),
         overtime: val('overtime'),
         encashment: val('leave_encashment'),

@@ -1,3 +1,12 @@
+import { PerquisitesService } from './perquisites.service';
+import { StatementService } from './statement.service';
+import { StatementsController } from './statements.controller';
+import { TdsReturnController } from './tds-return.controller';
+import { TdsReturnService } from './tds-return.service';
+import { PayslipNoticeService } from './payslip-notice.service';
+import { ProofsService } from './proofs.service';
+import { NotificationsModule } from '../notifications';
+import { PayslipNoticeHandler } from './payslip-notice.handler';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { DeclarationsController } from './declarations.controller';
 import { DeclarationsService } from './declarations.service';
@@ -37,12 +46,24 @@ import { StructuresService } from './structures.service';
     PeopleModule,
     LeaveModule,
     AttendanceModule,
+    NotificationsModule,
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
   ],
-  controllers: [PayrollController, DeclarationsController],
+  controllers: [
+    PayrollController,
+    DeclarationsController,
+    TdsReturnController,
+    StatementsController,
+  ],
   providers: [
     PayslipPages,
     DeclarationsService,
+    PerquisitesService,
+    StatementService,
+    TdsReturnService,
+    ProofsService,
+    PayslipNoticeHandler,
+    PayslipNoticeService,
     EcrService,
     PayrollSettingsService,
     PayrollRulesService,
@@ -58,6 +79,13 @@ import { StructuresService } from './structures.service';
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Other modules read payroll through these services, never by importing entities/.
-  exports: [EcrService, RunsService, PaymentsService, StructuresService],
+  exports: [
+    TdsReturnService,
+    PayslipNoticeService,
+    EcrService,
+    RunsService,
+    PaymentsService,
+    StructuresService,
+  ],
 })
 export class PayrollModule {}

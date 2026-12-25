@@ -60,6 +60,6 @@ export const HR_ADDRESS_KINDS = ["current", "permanent"] as const;
 export type HrAddressKind = (typeof HR_ADDRESS_KINDS)[number];
 export const HR_RELATIONSHIPS = ["spouse", "child", "parent", "sibling", "friend", "other"] as const;
 export type HrRelationship = (typeof HR_RELATIONSHIPS)[number];
-export const HR_DOCUMENT_CATEGORIES = ["photo", "identity", "education", "experience", "contract", "letter", "certificate", "other"] as const;
+export const HR_DOCUMENT_CATEGORIES = ["photo", "identity", "education", "experience", "contract", "letter", "certificate", "tax_proof", "other"] as const;
 export type HrDocumentCategory = (typeof HR_DOCUMENT_CATEGORIES)[number];
 export const HR_DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;

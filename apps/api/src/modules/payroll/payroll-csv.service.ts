@@ -13,8 +13,10 @@ import {
   type PaymentFileJobData,
   type PaymentFileResult,
   type RegisterJobData,
+  type TdsJobData,
 } from './jobs/payroll-csv.types';
 import { EcrService } from './ecr.service';
+import { TdsReturnService } from './tds-return.service';
 import { PayslipPages } from './prints/payslip-pages';
 import { PaymentsService } from './payments.service';
 import { RunsService } from './runs.service';
@@ -27,13 +29,14 @@ export class PayrollCsvService {
   constructor(
     @InjectQueue(PAYROLL_CSV_QUEUE)
     private readonly queue: Queue<
-      PaymentFileJobData | RegisterJobData | EcrJobData
+      PaymentFileJobData | RegisterJobData | EcrJobData | TdsJobData
     >,
     private readonly storage: StorageService,
     private readonly payments: PaymentsService,
     private readonly runs: RunsService,
     private readonly pdf: PayslipPages,
     private readonly returns: EcrService,
+    private readonly taxReturns: TdsReturnService,
   ) {}
 
   /** Claims who is to be paid first, so a missing bank account fails here and not in a job nobody watches. */
@@ -54,6 +57,12 @@ export class PayrollCsvService {
   async ecr(tenant: TenantContext, month: string) {
     await this.returns.file(tenant, month);
     return this.add('ecr', tenant, { month });
+  }
+
+  /** Checked here first, for the same reason as the provident fund return. */
+  async tdsReturn(tenant: TenantContext, year: number, quarter: number) {
+    await this.taxReturns.file(tenant, year, quarter);
+    return this.add('tds-return', tenant, { year, quarter });
   }
 
   /** Payslips are issued only once a run is approved. */
@@ -89,7 +98,8 @@ export class PayrollCsvService {
   }
 
   private async add(
-    name: 'payment-file' | 'salary-register' | 'payslips' | 'ecr',
+    name:
+      'payment-file' | 'salary-register' | 'payslips' | 'ecr' | 'tds-return',
     tenant: TenantContext,
     data: {
       runId?: string;
@@ -98,6 +108,8 @@ export class PayrollCsvService {
       locale?: string;
       part?: number;
       size?: number;
+      year?: number;
+      quarter?: number;
     },
   ) {
     const job = await this.queue.add(
@@ -109,7 +121,7 @@ export class PayrollCsvService {
           schemaName: tenant.schemaName,
         },
         ...data,
-      } as PaymentFileJobData | EcrJobData | RegisterJobData,
+      } as PaymentFileJobData | EcrJobData | RegisterJobData | TdsJobData,
       { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
     );
     return { jobId: String(job.id) };

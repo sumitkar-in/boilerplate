@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -38,7 +38,10 @@ export function MatchDialog({
   const [saving, setSaving] = useState(false);
   const attempt = useRef(`match-${crypto.randomUUID()}`);
   const { data } = useAsyncData(
-    () => listCandidates(bankAccountId, line.id),
+    useCallback(
+      () => listCandidates(bankAccountId, line.id),
+      [bankAccountId, line.id],
+    ),
     t("accounting.loadFailed"),
   );
   const chosen = (data ?? []).filter((c) => picked.has(keyOf(c)));

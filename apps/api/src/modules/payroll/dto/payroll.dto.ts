@@ -233,6 +233,18 @@ export class CreateAdjustmentDto {
 
 export class UpdatePayrollSettingsDto {
   @ApiPropertyOptional({
+    description: "The employer's deduction account number",
+  })
+  @IsOptional()
+  @Matches(/^[A-Z]{4}[0-9]{5}[A-Z]$/)
+  employerTan?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Z]{5}[0-9]{4}[A-Z]$/)
+  employerPan?: string;
+
+  @ApiPropertyOptional({
     description: 'Calendar month from which only verified claims count',
   })
   @IsOptional()

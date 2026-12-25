@@ -56,3 +56,14 @@ export const prRentPeriod = pgTable('pr_rent_periods', {
   approvedRentMinor: money('approved_rent_minor'),
   landlordPan: text('landlord_pan'),
 });
+
+export const prDeclarationProof = pgTable('pr_declaration_proofs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  declarationId: uuid('declaration_id').notNull(),
+  claim: varchar('claim', { length: 40 }).notNull(),
+  documentId: uuid('document_id').notNull(),
+  fileName: varchar('file_name', { length: 160 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

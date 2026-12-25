@@ -75,6 +75,12 @@ export class ComponentsService {
     asRule(() => dependencyOrder(items));
   }
 
+  /** An earning left out of gross would be charged to expense and owed to nobody: the books would not balance. */
+  private assertInGross(dto: { kind?: string; countsInGross?: boolean }) {
+    if (dto.kind === 'earning' && dto.countsInGross === false)
+      throw new BadRequestException('An earning is part of gross pay');
+  }
+
   /** Adds the default earnings that are missing; anything already there is left as it is. */
   async install(tenant: TenantContext) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
@@ -94,8 +100,12 @@ export class ComponentsService {
         `${dto.code} is a line payroll writes itself; choose another code`,
       );
     await this.check(tenant, dto);
+    this.assertInGross(dto);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const [row] = await db.insert(prComponent).values(dto).returning();
+      const [row] = await db
+        .insert(prComponent)
+        .values(dto.kind === 'earning' ? { ...dto, countsInGross: true } : dto)
+        .returning();
       return row;
     });
   }
@@ -106,6 +116,7 @@ export class ComponentsService {
       'Component',
     );
     await this.check(tenant, { ...current, ...dto } as CreateComponentDto, id);
+    this.assertInGross({ kind: current.kind, ...dto });
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db
         .update(prComponent)
