@@ -1,3 +1,4 @@
+import { PayrollCompaniesService } from './companies.service';
 import { BonusService } from './bonus.service';
 import { ClaimsController } from './claims.controller';
 import { ClaimsService } from './claims.service';
@@ -78,6 +79,7 @@ import { StructuresService } from './structures.service';
     AdjustmentsService,
     ClaimsService,
     BonusService,
+    PayrollCompaniesService,
     RunsService,
     HoldsService,
     PaymentsService,

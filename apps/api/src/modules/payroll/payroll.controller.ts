@@ -336,6 +336,7 @@ export class PayrollController {
       },
       this.pdf.localeFor(lang),
     );
+    doc.entityId = slip.entityId;
     sendPdf(
       res,
       await this.pdf.render(t, doc),
@@ -414,7 +415,7 @@ export class PayrollController {
   @Post('ecr')
   @Permissions('payroll:runs:export')
   ecr(@CurrentTenant() t: TenantContext, @Body() dto: EcrDto) {
-    return this.csv.ecr(t, dto.month);
+    return this.csv.ecr(t, dto.month, dto.company);
   }
 
   @Get('jobs/:jobId')

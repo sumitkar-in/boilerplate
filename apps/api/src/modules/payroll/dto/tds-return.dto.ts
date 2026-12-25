@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { COMPANY_PARAM } from '../domain/companies';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -6,6 +7,8 @@ import {
   IsArray,
   IsDateString,
   IsInt,
+  IsOptional,
+  IsUUID,
   Matches,
   Max,
   Min,
@@ -24,6 +27,10 @@ export class AllocationDto {
 }
 
 export class ChallanDto {
+  @ApiPropertyOptional({ description: 'The further company; none: main' })
+  @IsOptional()
+  @IsUUID()
+  entityId?: string;
   @ApiProperty() @Matches(/^\d{7}$/) bsrCode!: string;
   @ApiProperty() @Matches(/^\d{1,5}$/) serial!: string;
   @ApiProperty() @IsDateString({ strict: true }) depositedOn!: string;
@@ -47,4 +54,9 @@ export class TdsReturnDto {
   year!: number;
 
   @ApiProperty() @IsInt() @Min(1) @Max(4) quarter!: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(COMPANY_PARAM)
+  company?: string;
 }

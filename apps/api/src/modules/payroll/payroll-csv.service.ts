@@ -1,3 +1,4 @@
+import { payslipParts } from './domain/companies';
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
@@ -54,15 +55,20 @@ export class PayrollCsvService {
   }
 
   /** Checked here first, so a missing UAN is told to the person asking and not lost in a job. */
-  async ecr(tenant: TenantContext, month: string) {
-    await this.returns.file(tenant, month);
-    return this.add('ecr', tenant, { month });
+  async ecr(tenant: TenantContext, month: string, company?: string) {
+    await this.returns.file(tenant, month, company);
+    return this.add('ecr', tenant, { month, company });
   }
 
   /** Checked here first, for the same reason as the provident fund return. */
-  async tdsReturn(tenant: TenantContext, year: number, quarter: number) {
-    await this.taxReturns.file(tenant, year, quarter);
-    return this.add('tds-return', tenant, { year, quarter });
+  async tdsReturn(
+    tenant: TenantContext,
+    year: number,
+    quarter: number,
+    company?: string,
+  ) {
+    await this.taxReturns.file(tenant, year, quarter, company);
+    return this.add('tds-return', tenant, { year, quarter, company });
   }
 
   /** Payslips are issued only once a run is approved. */
@@ -76,7 +82,7 @@ export class PayrollCsvService {
     if (run.status === 'draft')
       throw new BadRequestException('Approve the run before issuing payslips');
     const size = this.pdf.payslipsPerFile;
-    const parts = Math.max(1, Math.ceil(run.payslips.length / size));
+    const parts = Math.max(1, payslipParts(run.payslips, size).length);
     if (part > parts) throw new BadRequestException(`There are ${parts} files`);
     const { jobId } = await this.add('payslips', tenant, {
       runId,
@@ -110,6 +116,7 @@ export class PayrollCsvService {
       size?: number;
       year?: number;
       quarter?: number;
+      company?: string;
     },
   ) {
     const job = await this.queue.add(

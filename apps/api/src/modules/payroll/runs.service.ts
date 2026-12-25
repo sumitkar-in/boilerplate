@@ -1,3 +1,4 @@
+import { LegalEntitiesService } from '../../core/org';
 import type { SettlementDeadlineRule } from './rules/presets';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
@@ -118,6 +119,7 @@ export class RunsService {
     private readonly lifecycle: LifecycleService,
     private readonly flags: FeatureFlagsService,
     private readonly slips: SlipService,
+    private readonly entities: LegalEntitiesService,
   ) {}
 
   /**
@@ -448,9 +450,14 @@ export class RunsService {
         )),
       ].map(([id, p]) => [id, p.departmentId]),
     );
+    // As of the month's end, so pay prepared after a transfer still belongs where the person was.
     const branches = await this.roster.branchesOf(
       tenant,
       roster.map((r) => r.employeeId),
+      lastDay,
+    );
+    const entities = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.entities.byBranch(db),
     );
     const earlierMonths = exit
       ? await this.roster.payrollMonthsBefore(
@@ -687,6 +694,7 @@ export class RunsService {
           names,
           departments,
           branches,
+          entities,
         };
         for (const r of roster) {
           if (settled.has(r.employeeId)) {
@@ -710,6 +718,8 @@ export class RunsService {
             .values({
               runId: run.id,
               employeeId: r.employeeId,
+              entityId:
+                ctx.entities.get(ctx.branches.get(r.employeeId) ?? '') ?? null,
               employeeCode: r.employeeCode,
               employeeName: names.get(r.employeeId) ?? '',
               currency: assignment.currency,

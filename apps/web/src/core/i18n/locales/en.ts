@@ -1583,6 +1583,11 @@ export const en = {
       },
       loadFailed: "Could not load payroll",
       returns: {
+        company: "Company",
+        mainCompany: "Main company",
+        latestCompany: "Company that paid last",
+        companyNumbers: "Tax numbers of further companies",
+        noPan: "no PAN on the company",
         addChallan: "Add deposit",
         noChallans: "No tax deposits recorded",
         bsrCode: "BSR code (7 digits)",

@@ -1,3 +1,4 @@
+import { COMPANY_PARAM } from '../domain/companies';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   PAYROLL_ADJUSTMENT_KINDS,
@@ -288,4 +289,8 @@ export class EcrDto {
   @ApiProperty({ example: '2026-04' })
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
   month!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(COMPANY_PARAM)
+  company?: string;
 }

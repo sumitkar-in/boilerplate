@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 227 in code, 70 partial, 288 missing.
+Totals: 229 in code, 68 partial, 288 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -64,7 +64,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 2. Organisation Structure Management
 
 - [x] **2.1** Company management (people, H1b) - further companies are kept in `core/org`; a person belongs to the company of their branch, shown in filters and headcount. `api/people/profiles.service.ts`.
-- [ ] **2.2** Multiple legal entities (people, H1b) - Partial: a person's company follows their branch; payslips, the yearly statement and the tax return still carry the main company's name, TAN and PAN.
+- [x] **2.2** Multiple legal entities (people, H1b) - each payslip is stamped with the company that paid it; payslips, the yearly statement, the tax return and the provident fund return carry that company only, with its own TAN and PAN. Salary cost is still posted to the books in one journal per run, not split by company. `api/payroll/companies.service.ts`.
 - [x] **2.3** Multiple branches and locations (people, built) - `core/org/branches.controller.ts`.
 - [x] **2.4** Department management (people, built) - `api/departments/departments.controller.ts`.
 - [x] **2.5** Designation management (people, H1) - `api/people/masters.service.ts`.
@@ -599,7 +599,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 23. Multi-Company & Multi-Branch Management
 
 - [ ] **23.1** Multiple company management (core/org, H8) - Missing.
-- [ ] **23.2** Multiple legal entities (people, H1b) - Partial: `core/org` legal entities exist (ADR 0125); people records do not use them. Same as 2.2.
+- [x] **23.2** Multiple legal entities (people, H1b) - people records follow their branch's company, as do payroll documents and returns (see 2.2). `api/payroll/companies.service.ts`.
 - [ ] **23.3** Multiple GST/PAN registrations where applicable (core/org, H8) - Missing.
 - [x] **23.4** Multiple branches (core/org, built) - `core/org/branches.controller.ts`.
 - [ ] **23.5** Branch-wise employee management (core/org, H8) - Partial: has branch on profile; missing branch scoping in people lists. `api/people/entities/hr.ts`.

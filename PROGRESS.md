@@ -289,3 +289,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] 5.34: check-ins are button presses during approved outdoor duty (attendance migration 0013); there is deliberately no location trail.
 - [x] 8.28, 8.30: claims live in Payroll (`pr_claims`, migration 0020) and use the shared approvals engine. Generated adjustments carry a source (paid once) and roll forward past an approved month. Advance instalments that would make net pay negative wait; a final settlement takes them all.
 - [x] 8.17: no minimum-days or minimum-bonus rule is applied; the dated `bonus` rule only has eligibility ceiling, calculation ceiling and rate.
+- [x] 2.2, 23.2: `pr_payslips.entity_id` (payroll 0021) is stamped at preparation from the branch as of the month end (later transfers are undone, plain edits are not). Further companies keep TAN in `pr_company_tax`, PAN on the company. Run journals are not split by company.

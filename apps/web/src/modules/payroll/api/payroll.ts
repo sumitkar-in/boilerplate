@@ -321,15 +321,23 @@ export async function allPayslips(runId: string): Promise<Blob[]> {
 }
 
 /** The month's provident fund return, as the portal takes it. */
-export const ecrFile = async (month: string) => {
-  const { jobId } = await post<{ jobId: string }>("/payroll/ecr", { month });
+export const ecrFile = async (month: string, company?: string) => {
+  const { jobId } = await post<{ jobId: string }>("/payroll/ecr", {
+    month,
+    company,
+  });
   return fileOf(jobId);
 };
 
-export const tdsReturnFile = async (year: number, quarter: number) => {
+export const tdsReturnFile = async (
+  year: number,
+  quarter: number,
+  company?: string,
+) => {
   const { jobId } = await post<{ jobId: string }>("/payroll/tds-return", {
     year,
     quarter,
+    company,
   });
   return fileOf(jobId);
 };

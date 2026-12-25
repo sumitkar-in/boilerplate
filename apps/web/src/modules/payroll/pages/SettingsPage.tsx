@@ -14,6 +14,7 @@ import {
   listRules,
   type PayRule,
 } from "../api/payroll";
+import { CompanyTans } from "../components/CompanyTans";
 import { col } from "../components/col";
 import { SettingsForm } from "../components/SettingsForm";
 import { ShiftAllowanceSection } from "../components/ShiftAllowanceSection";
@@ -70,6 +71,7 @@ export function SettingsPage() {
             {t("payroll.edit")}
           </Button>
         )}
+        {canConfigure && <CompanyTans />}
         <ShiftAllowanceSection
           rules={rules ?? []}
           onSaved={() => void reloadRules()}

@@ -197,6 +197,7 @@ export const prPayslip = pgTable('pr_payslips', {
   id: uuid('id').primaryKey().defaultRandom(),
   runId: uuid('run_id').notNull(),
   employeeId: uuid('employee_id').notNull(),
+  entityId: uuid('entity_id'),
   employeeCode: varchar('employee_code', { length: 32 }).notNull().default(''),
   employeeName: varchar('employee_name', { length: 255 }).notNull().default(''),
   currency: char('currency', { length: 3 }).notNull(),

@@ -11,6 +11,7 @@ import {
 
 export const prTdsChallan = pgTable('pr_tds_challans', {
   id: uuid('id').primaryKey().defaultRandom(),
+  entityId: uuid('entity_id'),
   bsrCode: varchar('bsr_code', { length: 7 }).notNull(),
   serial: varchar('serial', { length: 5 }).notNull(),
   depositedOn: date('deposited_on').notNull(),
@@ -32,3 +33,8 @@ export const prChallanAllocation = pgTable(
   },
   (t) => [primaryKey({ columns: [t.challanId, t.month] })],
 );
+
+export const prCompanyTax = pgTable('pr_company_tax', {
+  entityId: uuid('entity_id').primaryKey(),
+  tan: varchar('tan', { length: 10 }).notNull(),
+});

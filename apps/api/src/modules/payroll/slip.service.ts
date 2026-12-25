@@ -182,6 +182,8 @@ export interface SlipContext {
   names: Map<string, string>;
   departments: Map<string, string | null>;
   branches: Map<string, string | null>;
+  /** Further company by branch. */
+  entities: Map<string, string>;
 }
 
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
