@@ -8,12 +8,12 @@ import {
 import { commissionPreview, type CommissionRow } from "../api/claims";
 import { col } from "../components/col";
 import { CommissionActions } from "../components/CommissionActions";
-import { money } from "../components/money";
+import { localDate, money } from "../components/money";
 
 export function CommissionPage() {
   const { t, i18n } = useTranslation();
   const { canConfigure } = useAccess();
-  const [upTo, setUpTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [upTo, setUpTo] = useState(() => localDate());
   const load = useCallback(() => commissionPreview(upTo), [upTo]);
   const { data, loading, reload } = useAsyncData(load, t("payroll.loadFailed"));
   const amount = (r: CommissionRow, value: string) =>

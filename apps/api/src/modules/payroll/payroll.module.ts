@@ -1,3 +1,5 @@
+import { WeeklyPayController } from './weekly-pay.controller';
+import { WeeklyPayService } from './weekly-pay.service';
 import { CommissionService } from './commission.service';
 import { RetailModule } from '../retail';
 import { PayrollCompaniesService } from './companies.service';
@@ -63,6 +65,7 @@ import { StructuresService } from './structures.service';
     TdsReturnController,
     StatementsController,
     ClaimsController,
+    WeeklyPayController,
   ],
   providers: [
     PayslipPages,
@@ -83,6 +86,7 @@ import { StructuresService } from './structures.service';
     ClaimsService,
     BonusService,
     CommissionService,
+    WeeklyPayService,
     PayrollCompaniesService,
     RunsService,
     HoldsService,

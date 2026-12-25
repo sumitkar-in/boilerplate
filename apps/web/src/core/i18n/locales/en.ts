@@ -1529,6 +1529,28 @@ export const en = {
     },
     payroll: {
       title: "Payroll",
+      weekly: {
+        title: "Weekly pay",
+        empty: "Nothing prepared for this week",
+        weekStart: "Week starting",
+        prepare: "Work out the week",
+        pay: "Pay the week",
+        paidFrom: "Paid from",
+        period: "Days covered",
+        days: "Days worked",
+        earned: "Earned",
+        amount: "To pay",
+        status: "Status",
+        statuses: { prepared: "Prepared", paid: "Paid" },
+        preparedCount: "{{count}} prepared",
+        paidCount: "{{count}} paid",
+        reasons: {
+          SHIFT_RUNNING: "a shift is still running",
+          NOT_TRACKED: "some days were not tracked",
+          ALREADY_PREPARED: "some days are already in a week",
+          MONTH_ALREADY_PAID: "that month is already paid",
+        },
+      },
       commission: {
         title: "Commission",
         empty: "No sales waiting for commission",
@@ -1587,6 +1609,7 @@ export const en = {
         claims: "Claims",
         bonus: "Bonus",
         commission: "Commission",
+        weekly: "Weekly pay",
         declarations: "Tax declarations",
         returns: "Tax returns",
         perquisites: "Perquisites",
@@ -1792,6 +1815,8 @@ export const en = {
         effectiveFrom: "Effective from",
         currency: "Currency",
         useDefault: "Use the default",
+        frequency: "Paid",
+        frequencies: { monthly: "By the month", weekly: "By the week" },
         basis: "Pay basis",
         bases: {
           monthly: "Monthly salary",
@@ -1870,6 +1895,7 @@ export const en = {
         separateApprover: "A different person must approve",
         netPayableLedgerId: "Net salary payable ledger",
         advanceLedgerId: "Employee advances ledger",
+        weeklyPayPercent: "Weekly pay, percent of the wage earned",
         advanceMaxInstalments: "Most months an advance is repaid over",
         loanRecoveryLedgerId:
           "Loan recovery ledger (instalments withheld from pay)",

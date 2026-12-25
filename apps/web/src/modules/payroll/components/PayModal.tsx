@@ -71,6 +71,9 @@ export function PayModal({
         tdsRegime: v.tdsRegime || undefined,
         ptState: String(v.ptState ?? "").trim() || undefined,
         payBasis: v.payBasis || undefined,
+        // The server refuses weekly on a monthly salary, so it is not sent for one.
+        payFrequency:
+          v.payBasis === "monthly" ? undefined : v.payFrequency || undefined,
         pensionExempt: v.pensionExempt === true,
         values,
       });
@@ -102,6 +105,7 @@ export function PayModal({
         structureId: last?.structureId ?? suggestion.structureId ?? undefined,
         currency: last?.currency ?? "INR",
         payBasis: last?.payBasis ?? "monthly",
+        payFrequency: last?.payFrequency ?? "monthly",
         pensionExempt: String(last?.pensionExempt ?? false),
       }}
       fields={[
@@ -129,6 +133,15 @@ export function PayModal({
           options: (["monthly", "daily", "hourly"] as const).map((b) => ({
             value: b,
             label: t(`payroll.pay.bases.${b}`),
+          })),
+        },
+        {
+          key: "payFrequency",
+          label: t("payroll.pay.frequency"),
+          type: "select",
+          options: (["monthly", "weekly"] as const).map((v) => ({
+            value: v,
+            label: t(`payroll.pay.frequencies.${v}`),
           })),
         },
         {

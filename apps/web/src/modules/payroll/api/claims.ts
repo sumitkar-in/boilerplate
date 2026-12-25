@@ -92,3 +92,28 @@ export const payCommission = (body: object) =>
   });
 export const setCommissionRate = (body: object) =>
   apiFetch("/payroll/rules", { method: "POST", body });
+
+export type WeeklyPayRow = {
+  id: string;
+  employeeName: string;
+  fromDate: string;
+  toDate: string;
+  days: string;
+  earnedMinor: string;
+  amountMinor: string;
+  currency: string;
+  status: "prepared" | "paid";
+};
+type Skipped = { employeeId: string; reason: string };
+export const weeklyPay = (weekStart: string) =>
+  apiFetch<WeeklyPayRow[]>(`/payroll/weekly?weekStart=${weekStart}`);
+export const prepareWeek = (weekStart: string) =>
+  apiFetch<{ rows: WeeklyPayRow[]; skipped: Skipped[] }>("/payroll/weekly", {
+    method: "POST",
+    body: { weekStart },
+  });
+export const payWeek = (body: { weekStart: string; ledgerId: string }) =>
+  apiFetch<{ paid: number; skipped: Skipped[] }>("/payroll/weekly/pay", {
+    method: "POST",
+    body,
+  });

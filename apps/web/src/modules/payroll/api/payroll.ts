@@ -117,6 +117,7 @@ export type PayrollSettings = {
   loanRecoveryLedgerId: string | null;
   advanceLedgerId: string | null;
   advanceMaxInstalments: number;
+  weeklyPayPercent: number;
 };
 export type Ledger = { id: string; code: string; name: string };
 export type Payee = {
@@ -134,6 +135,7 @@ export type Assignment = {
   increaseMinor: string;
   currency: string;
   payBasis: string;
+  payFrequency: string;
   pensionExempt?: boolean;
 };
 

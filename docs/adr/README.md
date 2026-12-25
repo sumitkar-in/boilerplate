@@ -137,3 +137,5 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0125 | RT-09 Further companies inside a tenant, made of branches | Core, Accounting, Retail | Accepted |
 | 0126 | INV-13 Serial and IMEI units | Inventory, Retail | Accepted |
 | 0128 | AC-07 Voucher drafts and approval | Accounting | Proposed |
+| 0133 | PY Weekly wages are paid on account | Payroll, Attendance | Proposed |
+| 0134 | PY Commission reads sales from Retail | Payroll, Retail | Proposed |

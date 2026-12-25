@@ -23,6 +23,7 @@ import { EmployeesService } from '../employees';
 import { LeaveCalendarService, UnpaidLeaveService } from '../leave';
 import { RosterService } from '../people';
 import { AttendanceDaysService } from './days.service';
+import { employedOnly } from './domain/employed';
 import { summarise } from './domain/summary';
 import { hrShift } from './entities/shift';
 import { hrAttendanceDay } from './entities/attendance';
@@ -232,17 +233,7 @@ export class AttendancePeriodsService {
               .insert(hrAttendancePeriod)
               .values({ month, lockedBy: tenant.userId })
               .returning();
-        // Days outside employment are not part of anyone's month.
-        const employed = rows.filter(
-          (r) =>
-            employment
-              .get(r.employeeId)
-              ?.some(
-                (s) =>
-                  s.joinedOn <= r.workDate &&
-                  (!s.leftOn || r.workDate <= s.leftOn),
-              ) ?? true,
-        );
+        const employed = employedOnly(rows, employment);
         const summaries = [...groupBy(employed, (r) => r.employeeId)].map(
           ([employeeId, own]) => ({
             month,
@@ -277,6 +268,64 @@ export class AttendancePeriodsService {
         return period;
       }),
     );
+  }
+
+  /**
+   * What some people have earned over a few finished days of an open month, for paying on account. Days with a
+   * missing punch and overtime are left for the month's close. A person with a shift still running or a day not
+   * tracked has no summary, only the reason.
+   */
+  async between(
+    tenant: TenantContext,
+    employeeIds: string[],
+    from: string,
+    to: string,
+  ) {
+    await this.days.recalculate(tenant, employeeIds, from, to);
+    const employment = await this.roster.employment(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const rows = await db
+        .select()
+        .from(hrAttendanceDay)
+        .where(
+          and(
+            between(hrAttendanceDay.workDate, from, to),
+            inArray(hrAttendanceDay.employeeId, employeeIds),
+          ),
+        );
+      const fullDay = new Map(
+        (await db.select().from(hrShift)).map((s) => [s.id, s.fullDayMinutes]),
+      );
+      const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+      return new Map(
+        [...groupBy(employedOnly(rows, employment), (r) => r.employeeId)].map(
+          ([employeeId, own]) => {
+            const reason = own.some((d) => d.status === 'pending')
+              ? ('SHIFT_RUNNING' as const)
+              : own.some((d) => d.status === 'not_tracked')
+                ? ('NOT_TRACKED' as const)
+                : null;
+            const settled = own.filter((d) => d.status !== 'missing_punch');
+            return [
+              employeeId,
+              reason
+                ? { reason }
+                : {
+                    summary: summarise(
+                      settled.map((d) => ({
+                        ...d,
+                        overtimeMinutes: 0,
+                        workedMinutes: d.workedMinutes - d.overtimeMinutes,
+                        fullDayMinutes: fullDay.get(d.shiftId ?? '') ?? 0,
+                      })),
+                      days,
+                    ),
+                  },
+            ] as const;
+          },
+        ),
+      );
+    });
   }
 
   private async thaw(tx: NodePgDatabase, month: string, employeeId: string) {
