@@ -61,3 +61,17 @@ export class BonusDto {
   @IsUUID(undefined, { each: true })
   employeeIds?: string[];
 }
+
+export class CommissionDto {
+  @ApiProperty({ description: 'Sales up to and including this day' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  upTo!: string;
+  @ApiProperty({ description: 'The month it is paid with' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  month!: string;
+  @ApiProperty() @IsUUID() expenseLedgerId!: string;
+}
+
+export class CommissionQueryDto {
+  @ApiProperty() @Matches(/^\d{4}-\d{2}-\d{2}$/) upTo!: string;
+}

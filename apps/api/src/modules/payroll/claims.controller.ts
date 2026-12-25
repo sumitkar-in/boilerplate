@@ -22,8 +22,16 @@ import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { UploadedDocument } from '../people';
 import { ClaimsService } from './claims.service';
+import { CommissionService } from './commission.service';
 import { BonusService } from './bonus.service';
-import { BonusDto, CategoryDto, ClaimDto, PayClaimDto } from './dto/claim.dto';
+import {
+  BonusDto,
+  CategoryDto,
+  ClaimDto,
+  CommissionDto,
+  CommissionQueryDto,
+  PayClaimDto,
+} from './dto/claim.dto';
 
 // Stops an oversized body before it is buffered; the tenant's own, lower limit is checked on upload.
 const TRANSPORT_LIMIT_BYTES = 10 * 1024 * 1024;
@@ -34,7 +42,23 @@ export class ClaimsController {
   constructor(
     private readonly claims: ClaimsService,
     private readonly bonus: BonusService,
+    private readonly commission: CommissionService,
   ) {}
+
+  @Get('commission')
+  @Permissions('payroll:adjustments:read')
+  commissionPreview(
+    @CurrentTenant() t: TenantContext,
+    @Query() q: CommissionQueryDto,
+  ) {
+    return this.commission.preview(t, q.upTo);
+  }
+
+  @Post('commission')
+  @Permissions('payroll:adjustments:approve')
+  payCommission(@CurrentTenant() t: TenantContext, @Body() dto: CommissionDto) {
+    return this.commission.create(t, dto);
+  }
 
   @Get('bonus')
   @Permissions('payroll:adjustments:read')

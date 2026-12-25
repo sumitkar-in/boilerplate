@@ -1529,6 +1529,16 @@ export const en = {
     },
     payroll: {
       title: "Payroll",
+      commission: {
+        title: "Commission",
+        empty: "No sales waiting for commission",
+        upTo: "Sales up to",
+        rate: "Rate, percent",
+        setRate: "Set rate",
+        documents: "Sales and returns",
+        sales: "Sales before tax",
+        amount: "Commission",
+      },
       bonus: {
         title: "Bonus",
         empty: "No approved payslips in this year",
@@ -1576,6 +1586,7 @@ export const en = {
         "my-claims": "My claims",
         claims: "Claims",
         bonus: "Bonus",
+        commission: "Commission",
         declarations: "Tax declarations",
         returns: "Tax returns",
         perquisites: "Perquisites",
@@ -2102,7 +2113,7 @@ export const en = {
     },
     common: {
       savedViews: {
-      share: "Share",
+        share: "Share",
         pick: "Saved views",
         name: "View name",
         save: "Save this view",
@@ -2566,6 +2577,8 @@ export const en = {
         types: { text: "Text", number: "Number", date: "Date", select: "List" },
       },
       billing: {
+        salesperson: "Salesperson",
+        noSalesperson: "No one",
         billDiscount: "Bill discount",
         coupon: "Coupon code",
         coupons: "Coupons",

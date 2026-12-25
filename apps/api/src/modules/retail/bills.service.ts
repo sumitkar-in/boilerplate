@@ -1,3 +1,4 @@
+import { SalesFactsService } from './sales-facts.service';
 import { BillFieldsService } from './bill-fields.service';
 import { permits } from '../../core/approvals';
 import { needsApproval } from './approval';
@@ -118,6 +119,7 @@ export class BillsService {
     private readonly credit: PartyCreditService,
     private readonly loyalty: LoyaltyService,
     private readonly billFields: BillFieldsService,
+    private readonly sales: SalesFactsService,
   ) {}
 
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
@@ -187,6 +189,8 @@ export class BillsService {
     const hash = hashOf({ ...dto, idempotencyKey: undefined });
     const prepared = await this.prepare(tenant, dto, approved);
     this.assertSettles(prepared.total, dto);
+    if (dto.salespersonId)
+      await this.sales.assertSalesperson(tenant, dto.salespersonId);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction((tx) =>
         this.createWithin(
@@ -537,6 +541,17 @@ export class BillsService {
         couponCode: dto.couponCode,
         seriesId: dto.seriesId,
         replacesBillId: dto.replacesBillId,
+        // A bill issued again stays with whoever made the sale.
+        salespersonId:
+          dto.salespersonId ??
+          (dto.replacesBillId
+            ? (
+                await tx
+                  .select({ by: retailBill.salespersonId })
+                  .from(retailBill)
+                  .where(eq(retailBill.id, dto.replacesBillId))
+              )[0]?.by
+            : undefined),
         invoiceSnapshot: {
           ...printedParties(snapshot, taxDocument),
         },

@@ -11,6 +11,7 @@ import {
   OVERTIME_COUNTS,
   SHIFT_ALLOWANCE_COUNTS,
   type BonusRule,
+  type CommissionRule,
   type EsiRule,
   type GratuityExitRule,
   type GratuityRule,
@@ -75,6 +76,7 @@ export interface Rules {
   pt?: Slab[];
   lwf?: LwfRule;
   bonus?: BonusRule;
+  commission?: CommissionRule;
   gratuity?: GratuityRule;
   gratuityExit?: GratuityExitRule;
   settlementDeadline?: SettlementDeadlineRule;

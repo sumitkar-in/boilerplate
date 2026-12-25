@@ -141,6 +141,11 @@ export class CreateBillDto extends BillPreviewDto {
   @IsObject()
   customFields?: Record<string, string>;
 
+  @ApiPropertyOptional({ description: 'The employee who made the sale.' })
+  @IsOptional()
+  @IsUUID()
+  salespersonId?: string;
+
   @ApiPropertyOptional({ description: "One of the customer's addresses." })
   @IsOptional()
   @IsUUID()

@@ -35,3 +35,13 @@ export const prClaim = pgTable('pr_claims', {
   paidAt: time('paid_at'),
   createdAt: time('created_at').notNull().defaultNow(),
 });
+
+export const prCommissionItem = pgTable('pr_commission_items', {
+  ref: varchar('ref', { length: 80 }).primaryKey(),
+  employeeId: uuid('employee_id').notNull(),
+  batchId: uuid('batch_id').notNull(),
+  baseMinor: bigint('base_minor', { mode: 'bigint' }).notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  currency: char('currency', { length: 3 }).notNull(),
+  createdAt: time('created_at').notNull().defaultNow(),
+});

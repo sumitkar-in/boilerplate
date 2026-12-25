@@ -31,6 +31,12 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Advice: the source id must allow a second payment when more becomes due.
 - Chosen: the amount already paid is part of the id.
 
+## 2026-12-26 — What commission is calculated from
+- Question: Sales documents or retail bills, and at what value?
+- Advice: record the salesperson on the posted retail bill (Sales documents are quotations, orders and challans only); base it on posted taxable value excluding tax, less returns; dated, validated rate; count each document once.
+- Chosen: that. One rate per date for everyone; `pr_commission_items` holds what has been paid on.
+- Why: counts money actually billed, and a second calculation cannot pay twice.
+
 ---
 
 # Decisions (Employee Self-Service)

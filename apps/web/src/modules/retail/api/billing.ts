@@ -93,3 +93,6 @@ export const applyAdvance = (
 
 export const emailBill = (id: string, to: string) =>
   apiFetch(`/retail/bills/${id}/email`, { method: "POST", body: { to } });
+
+export const salespeople = () =>
+  apiFetch<Array<{ id: string; name: string }>>("/retail/salespeople");

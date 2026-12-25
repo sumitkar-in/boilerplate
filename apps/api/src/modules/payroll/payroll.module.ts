@@ -1,3 +1,5 @@
+import { CommissionService } from './commission.service';
+import { RetailModule } from '../retail';
 import { PayrollCompaniesService } from './companies.service';
 import { BonusService } from './bonus.service';
 import { ClaimsController } from './claims.controller';
@@ -51,6 +53,7 @@ import { StructuresService } from './structures.service';
     PeopleModule,
     LeaveModule,
     AttendanceModule,
+    RetailModule,
     NotificationsModule,
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
   ],
@@ -79,6 +82,7 @@ import { StructuresService } from './structures.service';
     AdjustmentsService,
     ClaimsService,
     BonusService,
+    CommissionService,
     PayrollCompaniesService,
     RunsService,
     HoldsService,

@@ -248,7 +248,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.15** Special allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.16** Performance incentives (payroll, H5) - entered per person per month and paid once
 - [x] **8.17** Bonus calculation (payroll, H5) - the year is worked out from approved payslips under the dated bonus rule, less bonus already paid, reviewed, then paid once per person with a month's run. `api/payroll/bonus.service.ts`.
-- [ ] **8.18** Commission calculation (payroll, H5) - Partial: commission is entered per person; not calculated from sales
+- [x] **8.18** Commission calculation (payroll, H5) - salesperson on the retail bill; a dated rate on sales before tax, less returns, each document counted once and added to a month's pay. Retail counter sales only (wholesale Sales documents have no salesperson); one rate for everyone
 - [x] **8.19** Overtime payment (payroll, H5) - approved overtime priced at the full-month wage by a dated, unverified rule
 - [x] **8.20** Night shift allowance (payroll, H5) - per-shift, per-day amounts from the dated shift_allowance rule, paid on approved attendance
 - [x] **8.21** Attendance-based salary calculation (payroll, H5) - payroll pays from the locked attendance month

@@ -74,3 +74,21 @@ export const bonusPreview = (year: number) =>
   apiFetch<BonusRow[]>(`/payroll/bonus?year=${year}`);
 export const payBonus = (body: object) =>
   apiFetch<{ created: number }>("/payroll/bonus", { method: "POST", body });
+
+export type CommissionRow = {
+  employeeId: string;
+  employeeName: string;
+  currency: string;
+  documents: number;
+  baseMinor: string;
+  amountMinor: string;
+};
+export const commissionPreview = (upTo: string) =>
+  apiFetch<CommissionRow[]>(`/payroll/commission?upTo=${upTo}`);
+export const payCommission = (body: object) =>
+  apiFetch<{ created: number }>("/payroll/commission", {
+    method: "POST",
+    body,
+  });
+export const setCommissionRate = (body: object) =>
+  apiFetch("/payroll/rules", { method: "POST", body });
