@@ -1057,6 +1057,12 @@ export const en = {
         up: "Move up",
         down: "Move down",
       },
+      ledgerActions: {
+        side: "Debit or credit",
+        target: "Merge into",
+        opening: "Opening balance: {{name}}",
+        merge: "Merge: {{name}}",
+      },
       chart: {
         description: "Description",
         active: "Active",

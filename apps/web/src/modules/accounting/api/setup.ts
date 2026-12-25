@@ -45,6 +45,27 @@ export const createGroup = (b: GroupInput) =>
   send("/accounting/groups", "POST", b);
 export const updateGroup = (id: string, b: GroupInput) =>
   send(`/accounting/groups/${id}`, "PATCH", b);
+export const postLedgerOpening = (
+  id: string,
+  b: {
+    date: string;
+    side: "debit" | "credit";
+    amountMinor: string;
+    idempotencyKey: string;
+  },
+) =>
+  apiFetch<{ number: string }>(`/accounting/ledgers/${id}/opening-balance`, {
+    method: "POST",
+    body: b,
+  });
+export const mergeLedger = (
+  id: string,
+  b: { targetId: string; date: string; idempotencyKey: string },
+) =>
+  apiFetch<{ voucherIds: string[] }>(`/accounting/ledgers/${id}/merge`, {
+    method: "POST",
+    body: b,
+  });
 export const createLedger = (b: LedgerInput) =>
   send("/accounting/ledgers", "POST", b);
 export const updateLedger = (id: string, b: LedgerInput) =>

@@ -12,6 +12,7 @@ import { GroupsController } from './groups.controller';
 import { GroupsService } from './groups.service';
 import { LedgersController } from './ledgers.controller';
 import { LedgersService } from './ledgers.service';
+import { LedgerActionsService } from './ledger-actions.service';
 import { VoucherTypesController } from './voucher-types.controller';
 import { VoucherTypesService } from './voucher-types.service';
 import { SeriesController } from './series.controller';
@@ -183,6 +184,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ChartService,
     GroupsService,
     LedgersService,
+    LedgerActionsService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Other modules access this module's data through AccountingService —

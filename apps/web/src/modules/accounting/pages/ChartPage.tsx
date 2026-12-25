@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -8,16 +8,19 @@ import {
   type AccountNature,
 } from "@boilerplate/ui-common";
 import {
-  getChartBalances,
-  getChartTree,
   seedDefaultChart,
-  type ChartBalances,
-  type ChartNode,
 } from "../api";
 import { useCanConfigure } from "../hooks";
+import { useChart } from "../components/chart/useChart";
 import { toTreeNodes } from "../components/chartRows";
 import { chartLabels } from "../components/chart/chartLabels";
 import { ChartCsvActions } from "../components/chart/ChartCsvActions";
+import {
+  LedgerActionDialog,
+  type LedgerAction,
+} from "../components/chart/LedgerActionDialog";
+import { LedgerRowActions } from "../components/chart/LedgerRowActions";
+import { chartLedgers } from "../components/chart/chartLedgers";
 import { ChartEmpty } from "../components/chart/ChartEmpty";
 import { ledgerLink } from "../components/statements/ledgerLink";
 import {
@@ -31,33 +34,14 @@ export function ChartPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const canConfigure = useCanConfigure();
-  const [tree, setTree] = useState<ChartNode[] | null>(null);
-  const [balances, setBalances] = useState<ChartBalances | null>(null);
+  const { tree, balances, load } = useChart();
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [nature, setNature] = useState<AccountNature | "">("");
   const [defaultExpanded, setDefaultExpanded] = useState(false);
   const [treeKey, setTreeKey] = useState(0);
   const [form, setForm] = useState<ChartForm | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setTree(await getChartTree());
-      // The columns are left out for someone who may not read reports.
-      setBalances(await getChartBalances().catch(() => null));
-    } catch (e) {
-      showToast(
-        e instanceof Error ? e.message : t("accounting.loadFailed"),
-        "error",
-      );
-      setTree([]);
-    }
-  }, [showToast, t]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  const [action, setAction] = useState<LedgerAction | null>(null);
 
   async function install() {
     setBusy(true);
@@ -120,6 +104,17 @@ export function ChartPage() {
         key={treeKey}
         nodes={toTreeNodes(tree ?? [], balances)}
         currency={balances?.currency ?? undefined}
+        ledgerActions={(row) =>
+          canConfigure && (
+            <LedgerRowActions
+              row={row}
+              onPick={(kind, id) => {
+                const ledger = chartLedgers(tree ?? []).find((l) => l.id === id);
+                if (ledger) setAction({ kind, ledger });
+              }}
+            />
+          )
+        }
         onDuplicate={(r) => setForm({ kind: "ledger", copyOf: r.id })}
         search={search}
         canConfigure={canConfigure}
@@ -130,6 +125,15 @@ export function ChartPage() {
         defaultExpanded={defaultExpanded || Boolean(search.trim() || nature)}
         labels={labels}
       />
+      {action && tree && (
+        <LedgerActionDialog
+          action={action}
+          ledgers={chartLedgers(tree)}
+          currency={balances?.currency ?? null}
+          onClose={() => setAction(null)}
+          onDone={() => void load()}
+        />
+      )}
       {form && tree && (
         <ChartFormHost
           form={form}

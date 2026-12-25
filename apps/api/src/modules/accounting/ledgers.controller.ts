@@ -16,11 +16,16 @@ import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { CreateLedgerDto } from './dto/create-ledger.dto';
 import { UpdateLedgerDto } from './dto/update-ledger.dto';
+import { LedgerMergeDto, LedgerOpeningDto } from './dto/ledger-actions.dto';
+import { LedgerActionsService } from './ledger-actions.service';
 import { LedgersService } from './ledgers.service';
 
 @TenantModuleController('accounting', 'accounting/ledgers')
 export class LedgersController {
-  constructor(private readonly service: LedgersService) {}
+  constructor(
+    private readonly service: LedgersService,
+    private readonly actions: LedgerActionsService,
+  ) {}
 
   @Get()
   @Permissions('accounting:ledgers:read')
@@ -71,5 +76,29 @@ export class LedgersController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.remove(tenant, id);
+  }
+
+  @Post(':id/opening-balance')
+  @Permissions('accounting:ledgers:update', 'accounting:vouchers:create')
+  @ApiCreatedResponse({ description: 'Posts the opening balance, once.' })
+  opening(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LedgerOpeningDto,
+  ) {
+    return this.actions.opening(tenant, id, dto);
+  }
+
+  @Post(':id/merge')
+  @Permissions('accounting:ledgers:delete', 'accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description: 'Transfers the balance to another ledger and deactivates.',
+  })
+  merge(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LedgerMergeDto,
+  ) {
+    return this.actions.merge(tenant, id, dto);
   }
 }

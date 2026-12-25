@@ -104,6 +104,73 @@ describe('Accounting ledger controls (e2e)', () => {
     await post(rent.id).expect(201);
   });
 
+  it('takes one opening balance, then merges into a ledger of the same nature', async () => {
+    const assets = (await get('/accounting/ledgers?limit=200').expect(200)).body
+      .rows as Array<Row & { groupId: string }>;
+    const groupId = assets.find((l) => l.nature === 'asset')!.groupId;
+    const make = async (code: string) =>
+      (
+        await send('post', '/accounting/ledgers', {
+          name: code,
+          code,
+          nature: 'asset',
+          groupId,
+        }).expect(201)
+      ).body as Row;
+    const from = await make('ADV-OLD');
+    const to = await make('ADV-NEW');
+    const opening = {
+      date: '2020-04-01',
+      side: 'debit',
+      amountMinor: '700',
+      idempotencyKey: 'ledger-opening-1',
+    };
+    const first = await send(
+      'post',
+      `/accounting/ledgers/${from.id}/opening-balance`,
+      opening,
+    ).expect(201);
+    const again = await send(
+      'post',
+      `/accounting/ledgers/${from.id}/opening-balance`,
+      opening,
+    ).expect(201);
+    expect(again.body.voucherId).toBe(first.body.voucherId);
+    await send('post', `/accounting/ledgers/${from.id}/opening-balance`, {
+      ...opening,
+      idempotencyKey: 'ledger-opening-2',
+    }).expect(409);
+    const today = new Date().toISOString().slice(0, 10);
+    const merge = {
+      targetId: to.id,
+      date: today,
+      idempotencyKey: 'ledger-merge-1',
+    };
+    await send('post', `/accounting/ledgers/${from.id}/merge`, {
+      ...merge,
+      targetId: rent.id,
+    }).expect(400);
+    const done = await send(
+      'post',
+      `/accounting/ledgers/${from.id}/merge`,
+      merge,
+    ).expect(201);
+    expect(done.body.voucherIds).toHaveLength(1);
+    const rows = (await get('/accounting/chart/balances').expect(200)).body
+      .rows as Array<{ ledgerId: string; balanceMinor: string }>;
+    const balance = (id: string) =>
+      rows.find((r) => r.ledgerId === id)?.balanceMinor;
+    expect(balance(from.id)).toBe('0');
+    expect(balance(to.id)).toBe('700');
+    const repeat = await send(
+      'post',
+      `/accounting/ledgers/${from.id}/merge`,
+      merge,
+    ).expect(201);
+    expect(repeat.body.voucherIds).toEqual([]);
+    await post(from.id).expect(400);
+  });
+
   it('orders sibling groups without changing a total', async () => {
     type Node = { id: string; name: string; parentId: string | null };
     const roots = async () =>

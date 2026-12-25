@@ -32,6 +32,8 @@ export interface ChartOfAccountsTreeProps {
   onEditAccount?: (row: ChartAccountRow) => void;
   onViewTransactions?: (row: ChartAccountRow) => void;
   onDuplicate?: (row: ChartAccountRow) => void;
+  /** Extra buttons for a ledger row. */
+  ledgerActions?: (row: ChartAccountRow) => React.ReactNode;
   labels?: {
     name?: string;
     code?: string;
@@ -92,6 +94,7 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
   onEditAccount,
   onViewTransactions,
   onDuplicate,
+  ledgerActions,
   labels = {},
 }) => {
   const filteredNodes = useMemo(
@@ -220,6 +223,7 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
               <Plus size={13} aria-hidden="true" />
             </Button>
           )}
+          {r.kind === 'ledger' && ledgerActions?.(r)}
           {canConfigure && r.kind === 'ledger' && onDuplicate && (
             <Button
               variant="ghost"
