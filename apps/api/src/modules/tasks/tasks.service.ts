@@ -19,7 +19,6 @@ import {
   lt,
   max,
   ne,
-  notInArray,
   asc,
   isNotNull,
   sql,
@@ -61,9 +60,11 @@ import { task } from './entities/task';
 import type { Caller } from './domain/access';
 import type { TaskContent } from './domain/template';
 import { mayHold } from './domain/hierarchy';
+import { inheritRestriction } from './task-restrictions';
+import { visibleTasks } from './task-visibility';
 import { taskGrouping } from './entities/task-grouping';
 import { taskChecklistItem } from './entities/task-checklist-item';
-import { hiddenProjectIds, requireProject, requireTask } from './task-lookups';
+import { requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
 import { statusesOf, type TaskStatusRow } from './task-statuses.service';
 
@@ -127,8 +128,8 @@ export class TasksService {
     query: Partial<QueryTasksDto>,
   ): Promise<SQL[]> {
     const extra: SQL[] = [];
-    const hidden = await hiddenProjectIds(db, tenant);
-    if (hidden.length) extra.push(notInArray(task.projectId, hidden));
+    const visible = visibleTasks(tenant);
+    if (visible) extra.push(visible);
     // Archived work stays out of every list unless it is asked for.
     extra.push(
       query.archived ? isNotNull(task.archivedAt) : isNull(task.archivedAt),
@@ -170,6 +171,7 @@ export class TasksService {
     const project = await requireProject(tx, caller, dto.projectId, 'edit');
     if (project.archivedAt) throw new ConflictException('Project is archived');
     await this.assertSprint(tx, project.id, dto.sprintId ?? null);
+    if (dto.parentId) await requireTask(tx, caller, dto.parentId);
     await this.assertGroupings(tx, project.id, dto);
     await this.assertParent(
       tx,
@@ -211,6 +213,7 @@ export class TasksService {
         ...this.plainValues(dto),
         ...assigned,
         projectId: project.id,
+        createdBy: userId,
         title: dto.title,
         // Whoever raises a task reports it, unless someone else is named.
         reporterId:
@@ -228,6 +231,8 @@ export class TasksService {
         ),
       })
       .returning();
+    // A subtask of restricted work is restricted to the same people.
+    if (row.parentId) await inheritRestriction(tx, row.parentId, row.id);
     await this.recordStatus(tx, userId, row, status, null);
     await tx.insert(taskActivity).values({
       taskId: row.id,
@@ -298,12 +303,10 @@ export class TasksService {
   async bulkRemove(tenant: TenantContext, ids: string[]) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const hidden = await hiddenProjectIds(tx, tenant);
-        const found = await tx
+        const mine = await tx
           .select({ id: task.id, projectId: task.projectId })
           .from(task)
-          .where(inArray(task.id, ids));
-        const mine = found.filter((t) => !hidden.includes(t.projectId));
+          .where(and(inArray(task.id, ids), visibleTasks(tenant)));
         for (const projectId of unique(mine.map((t) => t.projectId)))
           await requireProject(tx, tenant, projectId, 'edit');
         if (mine.length)
@@ -356,6 +359,7 @@ export class TasksService {
           await tx
             .insert(taskChecklistItem)
             .values({ taskId: copy.id, title: item.title });
+        await inheritRestriction(tx, id, copy.id);
         return copy;
       }),
     );
@@ -436,6 +440,7 @@ export class TasksService {
     const type = dto.type ?? before.type;
     const keptParent = parentId === undefined ? before.parentId : parentId;
     await this.assertGroupings(tx, projectId, dto);
+    if (parentId) await requireTask(tx, caller, parentId);
     if (parentId || (dto.type && keptParent))
       await this.assertParent(tx, id, projectId, keptParent, type);
     if (dto.type) await this.assertChildren(tx, id, type);

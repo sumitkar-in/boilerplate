@@ -225,3 +225,19 @@ export const getSchedule = (params: {
     `/tasks/schedule${buildQueryString(params)}`,
   );
 export const getRoadmap = () => apiFetch<RoadmapItem[]>("/tasks/roadmap");
+
+export type TaskAccess = {
+  restricted: boolean;
+  people: Array<{
+    userId: string;
+    name: string | null;
+    email: string;
+    listed: boolean;
+  }>;
+};
+export const getTaskAccess = (id: string) =>
+  apiFetch<TaskAccess>(`/tasks/${id}/access`);
+export const setTaskAccess = (
+  id: string,
+  input: { restricted: boolean; userIds: string[] },
+) => put(`/tasks/${id}/access`, input);

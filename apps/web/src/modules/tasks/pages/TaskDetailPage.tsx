@@ -7,10 +7,12 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { DeleteTaskDialog } from "../components/DeleteTaskDialog";
 import { Attachments } from "../components/detail/Attachments";
 import { Checklist } from "../components/detail/Checklist";
+import { ProjectSelect } from "../components/detail/ProjectSelect";
 import { TaskActions } from "../components/detail/TaskActions";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
 import { ReuseTask } from "../components/detail/ReuseTask";
+import { Restriction } from "../components/detail/Restriction";
 import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
@@ -44,19 +46,23 @@ export function TaskDetailPage() {
   if (!task) return <section aria-busy="true" />;
 
   return (
-    <section key={task.id} aria-label={task.taskKey} className="flex flex-col gap-3">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm">
+    <section
+      key={task.id}
+      aria-label={task.taskKey}
+      className="task-detail-page"
+    >
+      <nav aria-label="Breadcrumb" className="task-detail-breadcrumb">
         <Link to={`/tasks?project=${task.projectId}`}>{t("tasks.title")}</Link>
         <ChevronRight size={14} aria-hidden="true" />
         <span>{task.taskKey}</span>
       </nav>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <main className="flex flex-col gap-4">
-          <div className="flex items-center gap-2">
+      <div className="task-detail-layout">
+        <main className="task-detail-main">
+          <div className="task-detail-titlebar">
             <input
               key={task.title}
               aria-label={t("tasks.fields.title")}
-              className="flex-1 text-xl font-semibold"
+              className="task-detail-title"
               maxLength={TASK_LIMITS.titleLength}
               defaultValue={task.title}
               onBlur={(event) => {
@@ -65,12 +71,12 @@ export function TaskDetailPage() {
                 else if (title !== task.title) void update({ title });
               }}
             />
+            <TaskActions
+              task={task}
+              reload={reload}
+              onDelete={() => setDeleting(true)}
+            />
           </div>
-          <TaskActions
-            task={task}
-            reload={reload}
-            onDelete={() => setDeleting(true)}
-          />
           <Textarea
             label={t("tasks.fields.description")}
             rows={6}
@@ -83,21 +89,25 @@ export function TaskDetailPage() {
           <Checklist task={task} reload={reload} />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
+          <Restriction taskId={task.id} />
           <Reminders taskId={task.id} />
           <ReuseTask taskId={task.id} />
           <TimeLogs task={task} reload={reload} />
           <Comments task={task} employees={employees} reload={reload} />
         </main>
-        <StatusesContext.Provider value={statuses}>
-        <GroupingsContext.Provider value={groupings}>
-        <Sidebar
-          task={task}
-          sprints={sprints}
-          employees={employees}
-          onChange={(patch) => void update(patch)}
-        />
-        </GroupingsContext.Provider>
-        </StatusesContext.Provider>
+        <div className="task-detail-side">
+          <ProjectSelect task={task} reload={reload} />
+          <StatusesContext.Provider value={statuses}>
+            <GroupingsContext.Provider value={groupings}>
+              <Sidebar
+                task={task}
+                sprints={sprints}
+                employees={employees}
+                onChange={(patch) => void update(patch)}
+              />
+            </GroupingsContext.Provider>
+          </StatusesContext.Provider>
+        </div>
       </div>
       <DeleteTaskDialog
         task={deleting ? task : null}

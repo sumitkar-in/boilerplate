@@ -5168,7 +5168,7 @@ td {
 
 .task-detail-titlebar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
 }
 
@@ -5208,6 +5208,48 @@ td {
 
 .task-detail-delete:hover {
   background: var(--surface-hover);
+}
+
+/* One heading style and spacing for every part of the task; fields in a row line up with their button. */
+.task-detail-main > section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.task-detail-main > section > h2,
+.task-detail-main > section > h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.task-detail-main .ui-field,
+.task-detail-side .ui-field {
+  margin-bottom: 0;
+}
+
+.task-detail-main input[type="file"] {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.task-detail-titlebar {
+  flex-wrap: wrap;
+}
+
+.task-detail-titlebar .task-detail-title {
+  min-width: min(100%, 260px);
+}
+
+/* A tick box sits beside its words; the global label stacks them. */
+.task-detail-main label:has(> input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
 }
 
 .task-detail-section h2 {

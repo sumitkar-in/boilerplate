@@ -174,3 +174,8 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Question:** what should happen to children when their parent moves project? **Advice:** they must not keep a parent in another project. **Chosen:** they are detached. **Why:** moving them too would move work nobody asked to move.
 - **Question:** what may a swimlane drag do? **Advice:** update the grouped field or block it. **Chosen:** block drops across lanes. **Why:** simplest and reversible; the field can still be changed on the task.
 - **Question:** what order to build the rest in? **Advice:** access model first, then notifications, workflow, search, collaboration, reports, intake, AI. **Chosen:** as advised. **Why:** every later reader depends on who may see a task.
+
+## Tasks: task-level restriction (ADR 0132)
+
+- **Question:** do assignees of a restricted task see it without being listed? **Advice:** no; allowed are listed people, creator, owners, admins and explicit managers. **Chosen:** as advised, with a hint on screen. **Why:** narrowest rule, and easy to widen later.
+- **Question:** may a restricted task be repeated? **Advice:** keep the restriction on repeats. **Chosen:** refuse the repeat. **Why:** a saved schedule holds no people; refusing is simpler and reversible.

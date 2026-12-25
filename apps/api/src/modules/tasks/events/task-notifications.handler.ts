@@ -11,6 +11,7 @@ import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { taskComment } from '../entities/task-comment';
 import { taskProject } from '../entities/task-project';
+import { taskViewer } from '../entities/task-viewer';
 import { taskProjectMember } from '../entities/task-project-member';
 import { task } from '../entities/task';
 import { TaskPeopleService } from '../task-people.service';
@@ -53,22 +54,41 @@ export class TaskNotificationsHandler implements OnModuleInit {
       });
   }
 
-  /** For a private project, only those who can open it; null when anyone may be told. */
-  private async allowedEmails(ctx: EventHandlerContext, projectId: string) {
+  /** Who may open this task, as addresses; null when anyone may be told. */
+  private async allowedEmails(
+    ctx: EventHandlerContext,
+    row: typeof task.$inferSelect,
+  ) {
     const [project] = await ctx.tx
       .select({ visibility: taskProject.visibility })
       .from(taskProject)
-      .where(eq(taskProject.id, projectId));
-    if (project?.visibility !== 'private') return null;
+      .where(eq(taskProject.id, row.projectId));
+    const closed = project?.visibility === 'private';
+    if (!closed && !row.restricted) return null;
     const members = await ctx.tx
-      .select({ userId: taskProjectMember.userId })
+      .select()
       .from(taskProjectMember)
-      .where(eq(taskProjectMember.projectId, projectId));
-    const admins = await this.people.adminUserIds(ctx.tenant.id);
+      .where(eq(taskProjectMember.projectId, row.projectId));
+    let ids = members.map((m) => m.userId);
+    if (row.restricted) {
+      const listed = await ctx.tx
+        .select({ userId: taskViewer.userId })
+        .from(taskViewer)
+        .where(eq(taskViewer.taskId, row.id));
+      const wanted = [
+        ...listed.map((v) => v.userId),
+        ...(row.createdBy ? [row.createdBy] : []),
+      ];
+      const managers = members.filter((m) => m.role === 'manager');
+      // In a private project a listed person must also be a member.
+      ids = [
+        ...managers.map((m) => m.userId),
+        ...(closed ? wanted.filter((id) => ids.includes(id)) : wanted),
+      ];
+    }
+    ids.push(...(await this.people.adminUserIds(ctx.tenant.id)));
     const emails = await Promise.all(
-      [...members.map((m) => m.userId), ...admins].map((id) =>
-        this.people.userEmail(id),
-      ),
+      [...new Set(ids)].map((id) => this.people.userEmail(id)),
     );
     return new Set(emails.filter((e): e is string => !!e));
   }
@@ -116,7 +136,7 @@ export class TaskNotificationsHandler implements OnModuleInit {
             ]),
           ),
         );
-    const allowed = await this.allowedEmails(ctx, row.projectId);
+    const allowed = await this.allowedEmails(ctx, row);
     const actor = event.actorId
       ? await this.people.userEmail(event.actorId)
       : null;
