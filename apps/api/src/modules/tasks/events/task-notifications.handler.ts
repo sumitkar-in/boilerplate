@@ -24,6 +24,9 @@ type Payload = {
   commentId?: string;
   fields?: string[];
   userId?: string;
+  /** Who an approval notice is for. */
+  userIds?: string[];
+  outcome?: string;
 };
 
 /** Updates worth an email; description or label edits are not. */
@@ -91,17 +94,22 @@ export class TaskNotificationsHandler implements OnModuleInit {
     const own = payload.userId
       ? await this.people.userEmail(payload.userId)
       : null;
-    const emails = payload.userId
-      ? own
-        ? [own]
-        : []
-      : [
-          ...(await this.people.employeeEmails(ctx.tx, [
-            ...row.assigneeIds,
-            ...row.watcherIds,
-          ])),
-          ...mentioned,
-        ];
+    const named = await Promise.all(
+      (payload.userIds ?? []).map((id) => this.people.userEmail(id)),
+    );
+    const emails = payload.userIds
+      ? named.filter((e): e is string => !!e)
+      : payload.userId
+        ? own
+          ? [own]
+          : []
+        : [
+            ...(await this.people.employeeEmails(ctx.tx, [
+              ...row.assigneeIds,
+              ...row.watcherIds,
+            ])),
+            ...mentioned,
+          ];
     const actor = event.actorId
       ? await this.people.userEmail(event.actorId)
       : null;
@@ -160,5 +168,8 @@ function subjectFor(type: string): string {
   if (type === TASK_EVENTS.commented) return 'New comment';
   if (type === TASK_EVENTS.due) return 'Due soon';
   if (type === TASK_EVENTS.reminder) return 'Your reminder';
+  if (type === TASK_EVENTS.approvalRequested)
+    return 'Waiting for your approval';
+  if (type === TASK_EVENTS.approvalDecided) return 'Approval decided';
   return 'Task updated';
 }

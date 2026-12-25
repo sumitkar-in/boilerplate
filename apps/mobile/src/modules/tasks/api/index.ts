@@ -17,6 +17,7 @@ export type Task = {
 export type TaskDetail = Task & {
   access: "view" | "comment" | "edit" | "manage";
   statusName: string;
+  pendingApproval?: { requestId: string; toStatus: string; canDecide: boolean };
   checklist: Array<{ id: string; title: string; done: boolean }>;
   comments: Array<{ id: string; authorName: string | null; body: string }>;
 };
@@ -49,3 +50,6 @@ export const listStatuses = (projectId: string) =>
   apiFetch<TaskStatusRow[]>(`/tasks/statuses?projectId=${projectId}`);
 export const setChecklistItem = (taskId: string, id: string, done: boolean) =>
   apiFetch(`/tasks/${taskId}/checklist/${id}`, { method: 'PATCH', body: { done } });
+
+export const decideApproval = (requestId: string, decision: 'approve' | 'reject') =>
+  apiFetch(`/approvals/requests/${requestId}/${decision}`, { method: 'POST', body: {} });

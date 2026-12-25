@@ -1,3 +1,5 @@
+import { ApprovalsService } from '../../core/approvals';
+import { taskApproval } from './entities/task-approval';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -23,6 +25,7 @@ export class TaskDetailService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly people: TaskPeopleService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   findById(tenant: TenantContext, id: string) {
@@ -89,8 +92,28 @@ export class TaskDetailService {
       // What the caller may do here; seen only through another project means to view.
       const access = await this.access(db, tenant, found.projectId);
       const guest = isGuest(tenant);
+      const [waiting] = await db
+        .select()
+        .from(taskApproval)
+        .where(
+          and(
+            eq(taskApproval.taskId, found.id),
+            eq(taskApproval.state, 'pending'),
+          ),
+        );
       return {
         ...found,
+        pendingApproval: waiting && {
+          requestId: waiting.approvalRequestId,
+          toStatus: waiting.toStatus,
+          canDecide:
+            waiting.requestedBy !== tenant.userId &&
+            (await this.approvals.assignedTo(
+              db,
+              waiting.approvalRequestId!,
+              tenant.userId,
+            )),
+        },
         statusName: status?.name ?? found.status,
         access,
         checklist,

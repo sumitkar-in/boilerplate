@@ -1,3 +1,6 @@
+import { ApprovalsModule } from '../../core/approvals';
+import { TaskApprovalsService } from './task-approvals.service';
+import { TaskApprovalHandler } from './events/task-approval.handler';
 import { TaskAudience } from './events/task-audience';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { BullModule } from '@nestjs/bullmq';
@@ -30,6 +33,7 @@ import { TasksService } from './tasks.service';
 @Module({
   imports: [
     NotificationsModule,
+    ApprovalsModule,
     TenantsModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
   ],
@@ -56,6 +60,8 @@ import { TasksService } from './tasks.service';
     TaskPeopleService,
     TaskNotificationsHandler,
     TaskAudience,
+    TaskApprovalsService,
+    TaskApprovalHandler,
   ],
   exports: [TasksService],
 })

@@ -214,3 +214,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Question:** on or off by default? **Advice:** off. **Chosen:** off; each person opts in. **Why:** a running worker may have real mail settings, and nobody asked for the mail.
 - **Question:** how is access checked long after the event? **Advice:** modules register a check, so Notifications imports no task code. **Chosen:** as advised; anything no module can check is left out. **Why:** access may have been taken away since.
 - **Question:** one sweep or a schedule per company? **Chosen:** one hourly sweep in the worker, as task reminders do, in each company's time zone, claiming each person and day first. **Why:** a company that turns the module on needs no restart, and a rerun cannot send twice. The generator's per-company stub was rewritten.
+
+## Tasks: approval before a status
+
+- **Question:** where is the gate? **Advice:** beside the requirement checks in create and update, not inside them, so restoring an archived task is not refused. **Chosen:** as advised. The task stays put while it waits; the rest of the same change is saved.
+- **Question:** who approves? **Advice:** any one project manager, else the owner; refuse the request if nobody else could decide. **Chosen:** as advised, through a `project_managers` approver that only the tasks module sets. A tenant's own chain for `tasks.status` takes precedence.
+- **Question:** what if things changed before the answer? **Chosen:** the move is made as the requester with their access as it is then; if the task moved, filled its limit or is no longer theirs, the request closes as out of date and they are told.

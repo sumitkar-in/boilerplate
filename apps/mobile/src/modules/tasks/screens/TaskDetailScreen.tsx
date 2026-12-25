@@ -16,8 +16,7 @@ import {
   setChecklistItem,
   updateStatus,
   type TaskDetail,
-  type TaskStatusRow,
-} from '../api';
+  type TaskStatusRow, decideApproval } from '../api';
 import type { TasksStackParamList } from './types';
 
 export function TaskDetailScreen() {
@@ -67,6 +66,26 @@ export function TaskDetailScreen() {
       </Text>
       <Text style={styles.body}>{task.description}</Text>
       {!canEdit && <Text style={styles.body}>{task.statusName}</Text>}
+      {task.pendingApproval && (
+        <>
+          <Text style={styles.body}>
+            Waiting for approval to move to{' '}
+            {statuses.find((s) => s.key === task.pendingApproval?.toStatus)?.name ?? task.pendingApproval.toStatus}.
+          </Text>
+          {task.pendingApproval.canDecide && (
+            <View style={styles.row}>
+              {(['approve', 'reject'] as const).map((decision) => (
+                <NativeButton
+                  key={decision}
+                  size="sm"
+                  label={decision === 'approve' ? 'Approve' : 'Reject'}
+                  onPress={() => void run(() => decideApproval(task.pendingApproval!.requestId, decision))}
+                />
+              ))}
+            </View>
+          )}
+        </>
+      )}
       <View style={styles.row}>
         {(canEdit ? statuses : []).map(({ key: status, name }) => (
           <NativeButton

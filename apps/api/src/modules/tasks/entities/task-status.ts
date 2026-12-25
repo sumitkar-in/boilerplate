@@ -3,6 +3,7 @@ import type {
   TaskStatusRequirement,
 } from '@boilerplate/contracts';
 import {
+  boolean,
   integer,
   jsonb,
   pgTable,
@@ -22,6 +23,7 @@ export const taskStatus = pgTable('task_statuses', {
   position: integer('position').notNull().default(0),
   wipLimit: integer('wip_limit'),
   allowedTo: jsonb('allowed_to').$type<string[] | null>(),
+  requiresApproval: boolean('requires_approval').notNull().default(false),
   requirements: jsonb('requirements')
     .notNull()
     .default([])

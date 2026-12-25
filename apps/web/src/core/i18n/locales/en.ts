@@ -2125,6 +2125,8 @@ export const en = {
         tasks_task_updated: "A task changes",
         tasks_task_due: "A task is due soon",
         tasks_reminder_due: "Your own reminders",
+        tasks_approval_requested: "A task waits for your approval",
+        tasks_approval_decided: "Your approval request is decided",
       },
     },
     userGroups: {

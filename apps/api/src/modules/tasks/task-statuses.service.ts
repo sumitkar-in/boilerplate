@@ -1,9 +1,11 @@
+import { TaskApprovalsService } from './task-approvals.service';
+import { taskApproval } from './entities/task-approval';
 import {
   TASK_DEFAULT_STATUSES,
   TASK_STATUS_LIMITS,
 } from '@boilerplate/contracts';
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, asc, count, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, sql, or } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -40,7 +42,10 @@ export async function seedStatuses(db: NodePgDatabase, projectId: string) {
 
 @Injectable()
 export class TaskStatusesService {
-  constructor(private readonly tenantDb: TenantDbService) {}
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly approvals: TaskApprovalsService,
+  ) {}
 
   list(tenant: TenantContext, projectId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
@@ -92,6 +97,7 @@ export class TaskStatusesService {
             wipLimit: dto.wipLimit,
             allowedTo: dto.allowedTo,
             requirements: dto.requirements,
+            requiresApproval: dto.requiresApproval,
             position: before.position,
           })
           .where(eq(taskStatus.id, id))
@@ -134,6 +140,10 @@ export class TaskStatusesService {
             throw new ConflictException(
               `${total} task(s) are in this status; say which status to move them to`,
             );
+          if (target.requiresApproval)
+            throw new ConflictException(
+              `"${target.name}" needs approval, so tasks cannot be moved there this way`,
+            );
           await tx.insert(taskStatusHistory).select(
             tx
               .select({
@@ -163,6 +173,26 @@ export class TaskStatusesService {
             })
             .where(this.inStatus(gone));
         }
+        // Anything waiting to leave or enter the status has nowhere to go.
+        const waiting = await tx
+          .select({ taskId: taskApproval.taskId })
+          .from(taskApproval)
+          .innerJoin(task, eq(task.id, taskApproval.taskId))
+          .where(
+            and(
+              eq(task.projectId, gone.projectId),
+              eq(taskApproval.state, 'pending'),
+              or(
+                eq(taskApproval.toStatus, gone.key),
+                eq(taskApproval.fromStatus, gone.key),
+              ),
+            ),
+          );
+        await this.approvals.withdraw(
+          tx,
+          tenant,
+          waiting.map((w) => w.taskId),
+        );
         await tx.delete(taskStatus).where(eq(taskStatus.id, id));
         // Nothing may still point at the status that went.
         await tx

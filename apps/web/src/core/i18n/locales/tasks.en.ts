@@ -107,6 +107,14 @@ export const tasksEn = {
     title: "Tasks shared with you",
     empty: "Nothing has been shared with you yet.",
   },
+  approval: {
+    waiting: "Waiting for approval to move to {{status}}.",
+    requested: "Sent for approval.",
+    waitingCount: "{{count}} sent for approval.",
+    approve: "Approve",
+    reject: "Reject",
+    decided: "Decision recorded.",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",
@@ -128,6 +136,7 @@ export const tasksEn = {
     roles: { viewer: "Can view", member: "Can edit", manager: "Manages" },
   },
   statuses: {
+    requiresApproval: "Needs approval to enter",
     title: "Statuses",
     new: "New status",
     name: "Name",

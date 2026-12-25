@@ -1,3 +1,4 @@
+import { ApprovalBanner } from "../components/detail/ApprovalBanner";
 import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
 import { ChevronRight } from "lucide-react";
@@ -85,6 +86,7 @@ function TaskEditor({
       </nav>
       <div className="task-detail-layout">
         <main className="task-detail-main">
+          <ApprovalBanner task={task} statuses={statuses} reload={reload} />
           <div className="task-detail-titlebar">
             <input
               key={task.title}

@@ -130,6 +130,12 @@ export type TaskAttachment = {
 export type TaskChecklistItem = { id: string; title: string; done: boolean };
 
 export type TaskDetail = Task & {
+  /** A status someone still has to let it into. */
+  pendingApproval?: {
+    requestId: string;
+    toStatus: string;
+    canDecide: boolean;
+  };
   statusName: string;
   /** What you may do with this task. */
   access: "view" | "comment" | "edit" | "manage";
@@ -187,6 +193,7 @@ export type TaskStatusRow = {
   wipLimit: number | null;
   allowedTo: string[] | null;
   requirements: TaskStatusRequirement[];
+  requiresApproval: boolean;
 };
 
 export type TaskGrouping = {

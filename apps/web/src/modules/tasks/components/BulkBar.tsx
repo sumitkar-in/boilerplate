@@ -1,3 +1,4 @@
+import { useToast } from "@boilerplate/ui-common";
 import { Button, ConfirmDialog, Select } from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,11 +20,19 @@ export function BulkBar(props: {
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { showToast } = useToast();
   const options = useTaskOptions();
   const [confirming, setConfirming] = useState(false);
 
   async function apply(input: TaskInput) {
-    if (await run(() => bulkUpdateTasks(props.ids, input), t("tasks.saved")))
+    let waiting = 0;
+    const work = async () => {
+      waiting = (await bulkUpdateTasks(props.ids, input)).waiting;
+    };
+    const saved = await run(work, t("tasks.saved"));
+    if (waiting)
+      showToast(t("tasks.approval.waitingCount", { count: waiting }), "success");
+    if (saved)
       props.onDone();
   }
 

@@ -43,9 +43,16 @@ export const deleteTask = (id: string) => remove(`/tasks/${id}`);
 export const moveTask = (
   id: string,
   input: { status: TaskStatus; afterId?: string; beforeId?: string },
-) => put<Task>(`/tasks/${id}/position`, input);
+) => put<Task & { pendingApproval?: string }>(`/tasks/${id}/position`, input);
 export const bulkUpdateTasks = (ids: string[], input: TaskInput) =>
-  patch<unknown>("/tasks/bulk", { ids, ...input });
+  patch<{ updated: number; waiting: number }>("/tasks/bulk", {
+    ids,
+    ...input,
+  });
+export const decideApproval = (
+  requestId: string,
+  decision: "approve" | "reject",
+) => post<unknown>(`/approvals/requests/${requestId}/${decision}`, {});
 export const bulkDeleteTasks = (ids: string[]) =>
   post<unknown>("/tasks/bulk-delete", { ids });
 

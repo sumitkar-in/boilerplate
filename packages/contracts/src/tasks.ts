@@ -67,7 +67,12 @@ export const TASK_EVENTS = {
   commented: 'tasks.comment.added',
   due: 'tasks.task.due',
   reminder: 'tasks.reminder.due',
+  approvalRequested: 'tasks.approval.requested',
+  approvalDecided: 'tasks.approval.decided',
 } as const;
+
+/** The approval subject for a task waiting to enter a status. */
+export const TASK_APPROVAL_SUBJECT = 'tasks.status';
 
 export const TASK_LIMITS = {
   titleLength: 255,

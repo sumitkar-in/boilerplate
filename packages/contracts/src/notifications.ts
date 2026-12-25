@@ -6,6 +6,8 @@ export const NOTIFICATION_TYPES = [
   "tasks.task.updated",
   "tasks.task.due",
   "tasks.reminder.due",
+  "tasks.approval.requested",
+  "tasks.approval.decided",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
