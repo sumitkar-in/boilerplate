@@ -1,3 +1,6 @@
+import { RegisterClaimService } from './register-claim.service';
+import { RegisterController } from './register.controller';
+import { RegisterService } from './register.service';
 import { PaymentGatewayModule } from '../../core/adapters/payment/payment.module';
 import { GatewayAccountsService } from './gateway-accounts.service';
 import { PaymentLinksService } from './payment-links.service';
@@ -54,6 +57,7 @@ import { RetailSettingsService } from './settings.service';
     CustomersController,
     SuppliersController,
     PaymentsController,
+    RegisterController,
     PricesController,
   ],
   providers: [
@@ -63,6 +67,8 @@ import { RetailSettingsService } from './settings.service';
     PricesService,
     SuppliersService,
     UpiService,
+    RegisterClaimService,
+    RegisterService,
     GatewayAccountsService,
     PaymentLinksService,
     SupplierRemindersService,

@@ -1,3 +1,4 @@
+import { RegisterClaimService } from './register-claim.service';
 import {
   BadRequestException,
   ConflictException,
@@ -62,6 +63,7 @@ type BillLine = typeof retailBillLine.$inferSelect;
 @Injectable()
 export class SalesReturnsService {
   constructor(
+    private readonly register: RegisterClaimService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: RetailSettingsService,
     private readonly accounting: AccountingSettingsService,
@@ -155,6 +157,12 @@ export class SalesReturnsService {
             refundedBefore: refunded,
             hasCustomer: Boolean(bill.partyId),
           }),
+        );
+        const registerSessionId = await this.register.claim(
+          tx,
+          tenant,
+          bill.branchId,
+          refunds.map((r) => r.modeId),
         );
         const cfg = await this.settings.read(tx);
         const id = randomUUID();
@@ -272,6 +280,7 @@ export class SalesReturnsService {
             idempotencyKey: dto.idempotencyKey,
             requestHash: hash,
             createdBy: tenant.userId,
+            registerSessionId,
           },
           picked.map((p) => ({
             sourceLineNo: p.line.lineNo,

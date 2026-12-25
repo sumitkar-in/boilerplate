@@ -187,6 +187,8 @@ export const listGrns = (q: ServerTableQuery) =>
   apiFetch<Page<Grn>>(`/retail/grns${buildQueryString(q)}`);
 
 export type RetailSettings = {
+  requireRegister: boolean;
+  cashDifferenceLedgerId: string | null;
   loyaltyEnabled: boolean;
   loyaltyEarnPerMinor: string;
   loyaltyPointValueMinor: string;

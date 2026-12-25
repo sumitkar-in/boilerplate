@@ -101,19 +101,19 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 ## 6. Payment Management
 
-- [ ] **6.1** Cash, card, UPI and bank payments (retail, 1b) - Partial: Configurable payment modes (R payment-modes); recorded, not processed
+- [x] **6.1** Cash, card, UPI and bank payments (retail, -) - Payment modes have a type and each payment an optional transaction reference. Card and bank money is recorded, not processed
 - [x] **6.2** Multiple payment methods (retail, -) - R payment-modes
-- [ ] **6.3** Payment gateway integration (retail, 6) - Missing
-- [ ] **6.4** QR code payments (retail, 6) - Missing
-- [ ] **6.5** Payment link generation (retail, 6) - Missing. New public route needs sign-off
+- [x] **6.3** Payment gateway integration (core adapter, -) - Razorpay and PayU drivers, keys sealed per company, status by polling, no webhook (ADR 0122). **Not tried with a real account**
+- [x] **6.4** QR code payments (retail, -) - UPI QR and intent link from the company's UPI ID at the counter and on credit bills; the cashier confirms receipt by hand
+- [x] **6.5** Payment link generation (retail, -) - For what a credit bill still owes; a paid link is booked once and matched to the bill. **Not tried with a real account**
 - [x] **6.6** Split payments (retail, -) - CreateBillDto payments[] (R/dto/retail.dto.ts)
 - [x] **6.7** Partial payments (retail, -) - Unpaid part posts to receivable (R/bills.service.ts)
-- [ ] **6.8** Advance payment tracking (accounting, 2) - Missing
+- [x] **6.8** Advance payment tracking (retail, -) - Retail > Advances: take, list and apply to credit bills
 - [x] **6.9** Refund management (retail, -) - R/sales-returns refunds by mode
 - [x] **6.10** Payment reconciliation (accounting, -) - A/reconciliations (bank statements); no gateway reconciliation
 - [x] **6.11** Bank account management (accounting, -) - A/bank-accounts
-- [ ] **6.12** Cash register management (retail, 1a) - Missing
-- [ ] **6.13** Day-end cash closing (retail, 1a) - Missing. Day report exists (R reports/day); no counted-cash close
+- [x] **6.12** Cash register management (retail, -) - Retail > Cash register: float, cash in and out, cash sales and refunds per cashier; optional rule that cash needs an open register
+- [x] **6.13** Day-end cash closing (retail, -) - Counted cash against expected; the difference posts to the short and over ledger and the session is then fixed. Day report gives the rest
 
 ## 7. Accounting & Finance
 

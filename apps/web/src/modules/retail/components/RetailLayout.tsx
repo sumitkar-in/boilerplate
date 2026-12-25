@@ -19,6 +19,7 @@ export function RetailLayout() {
       items: (
         [
           "counter",
+          "register",
           "pos",
           "bills",
           "customers",

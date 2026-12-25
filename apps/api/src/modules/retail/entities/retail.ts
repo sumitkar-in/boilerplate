@@ -57,6 +57,8 @@ export const retailSettings = pgTable('retail_settings', {
     .notNull()
     .default(''),
   supplierReminderDays: integer('supplier_reminder_days').notNull().default(3),
+  requireRegister: boolean('require_register').notNull().default(false),
+  cashDifferenceLedgerId: uuid('cash_difference_ledger_id'),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),
@@ -123,6 +125,8 @@ export const retailBill = pgTable('retail_bills', {
   invoiceSnapshot: jsonb('invoice_snapshot'),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),
+  registerSessionId: uuid('register_session_id'),
+  returnSessionId: uuid('return_session_id'),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),
 });
@@ -229,6 +233,7 @@ export const retailReturn = pgTable('retail_returns', {
   stockDocumentId: uuid('stock_document_id'),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),
+  registerSessionId: uuid('register_session_id'),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),
 });

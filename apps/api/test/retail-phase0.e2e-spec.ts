@@ -1232,4 +1232,73 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       .rows as Array<{ reference: string }>;
     expect(advances.filter((a) => a.reference === 'pay_1')).toHaveLength(1);
   });
+
+  it('counts a drawer against its own sales and books the difference', async () => {
+    const cashLedger = await ledger('TILL-CASH', 'asset', 'Cash');
+    const short = await ledger('TILL-SHORT', 'expense', 'Operating Expenses');
+    const mode = (
+      await post('/retail/payment-modes', {
+        code: 'DRAWER',
+        name: 'Drawer',
+        kind: 'cash',
+        ledgerId: cashLedger,
+      }).expect(201)
+    ).body;
+    const session = (
+      await post('/retail/register/sessions', {
+        till: 'T1',
+        modeId: mode.id,
+        openingMinor: '1000',
+      }).expect(201)
+    ).body;
+    await post('/retail/register/sessions', {
+      till: 'T2',
+      modeId: mode.id,
+      openingMinor: '0',
+    }).expect(409);
+    const party = (await get('/retail/customers?limit=1').expect(200)).body
+      .rows[0];
+    await post('/retail/advances', {
+      advanceDate: '2026-12-25',
+      partyId: party.id,
+      modeId: mode.id,
+      amountMinor: '500',
+      idempotencyKey: 'register-advance-1',
+    }).expect(201);
+    await post(`/retail/register/sessions/${session.id}/movements`, {
+      direction: 'out',
+      amountMinor: '200',
+      ledgerId: short,
+      reason: 'Tea',
+      idempotencyKey: 'register-move-1',
+    }).expect(201);
+    const now = (await get('/retail/register/current').expect(200)).body;
+    expect(now.totals.expected).toBe('1300');
+    // A count that does not match needs somewhere to book the difference.
+    await post(`/retail/register/sessions/${session.id}/close`, {
+      countedMinor: '1250',
+    }).expect(409);
+    await put('/retail/settings', {
+      cashDifferenceLedgerId: short,
+      requireRegister: true,
+    }).expect(200);
+    const closed = (
+      await post(`/retail/register/sessions/${session.id}/close`, {
+        countedMinor: '1250',
+      }).expect(201)
+    ).body;
+    expect(closed.differenceMinor).toBe('-50');
+    await post(`/retail/register/sessions/${session.id}/close`, {
+      countedMinor: '1300',
+    }).expect(409);
+    // With the setting on, cash needs an open drawer.
+    await post('/retail/advances', {
+      advanceDate: '2026-12-25',
+      partyId: party.id,
+      modeId: mode.id,
+      amountMinor: '100',
+      idempotencyKey: 'register-advance-2',
+    }).expect(409);
+    await put('/retail/settings', { requireRegister: false }).expect(200);
+  });
 });

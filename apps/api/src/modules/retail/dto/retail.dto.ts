@@ -317,6 +317,16 @@ export class CreateGrnDto extends KeyDto {
 }
 
 export class UpdateRetailSettingsDto {
+  @ApiPropertyOptional({ description: 'Refuse cash without an open drawer.' })
+  @IsOptional()
+  @IsBoolean()
+  requireRegister?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  cashDifferenceLedgerId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
