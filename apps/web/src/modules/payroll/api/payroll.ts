@@ -216,3 +216,5 @@ export const holdPay = (runId: string, employeeId: string, reason: string) =>
   post(`/payroll/runs/${runId}/payslips/${employeeId}/hold`, { reason });
 export const releasePay = (runId: string, employeeId: string, reason: string) =>
   post(`/payroll/runs/${runId}/payslips/${employeeId}/release`, { reason });
+
+export const installComponents = () => post("/payroll/components/install", {});

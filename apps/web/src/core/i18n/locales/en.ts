@@ -1294,6 +1294,7 @@ export const en = {
         },
       },
       components: {
+        addDefaults: "Add default earnings",
         title: "Components",
         empty: "No components",
         new: "New component",

@@ -740,4 +740,11 @@ describe('Payroll (e2e)', () => {
         .hold.paymentBatch,
     ).toBeTruthy();
   });
+
+  it('adds the default earnings that are missing, once', async () => {
+    const first = (await post('/payroll/components/install').expect(201)).body;
+    expect(first.added).toEqual(['DA', 'CONVEYANCE', 'MEDICAL', 'SPECIAL']);
+    const again = (await post('/payroll/components/install').expect(201)).body;
+    expect(again.added).toEqual([]);
+  });
 });

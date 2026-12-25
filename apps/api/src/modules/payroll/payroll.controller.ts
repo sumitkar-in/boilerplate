@@ -95,6 +95,12 @@ export class PayrollController {
     return this.components.list(t);
   }
 
+  @Post('components/install')
+  @Permissions('payroll:components:create')
+  installComponents(@CurrentTenant() t: TenantContext) {
+    return this.components.install(t);
+  }
+
   @Post('components')
   @Permissions('payroll:components:create')
   createComponent(

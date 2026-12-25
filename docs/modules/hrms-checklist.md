@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 168 in code, 101 partial, 316 missing.
+Totals: 174 in code, 95 partial, 316 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -240,12 +240,12 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.7** Grade-wise salary structure (payroll, H5) - Missing.
 - [ ] **8.8** Department-wise salary structure (payroll, H5) - Missing.
 - [x] **8.9** Fixed and variable salary components (payroll, built) - `api/payroll/components.service.ts`. formula components.
-- [ ] **8.10** Basic salary (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.11** HRA (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.12** Dearness allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.13** Conveyance allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.14** Medical allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.15** Special allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [x] **8.10** Basic salary (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.11** HRA (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.12** Dearness allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.13** Conveyance allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.14** Medical allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.15** Special allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.16** Performance incentives (payroll, H5) - entered per person per month and paid once
 - [ ] **8.17** Bonus calculation (payroll, H5) - Partial: monthly accrual and a per-person payout; no bonus calculation run
 - [ ] **8.18** Commission calculation (payroll, H5) - Partial: commission is entered per person; not calculated from sales
