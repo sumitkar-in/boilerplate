@@ -5,10 +5,22 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { LOANS_FEATURE_KEY, PAYROLL_EVENTS } from '@boilerplate/contracts';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
-import { and, asc, eq, gte, inArray, isNull, lt, sql, gt } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  sql,
+  gt,
+  desc,
+} from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -294,6 +306,41 @@ export class RunsService {
           slipNet.toString() === run.totalNetMinor,
       },
     };
+  }
+
+  /** A person's own payslips: only from runs that have been approved, and not while held. */
+  async payslipsOf(tenant: TenantContext, employeeId: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          runId: prRun.id,
+          month: prRun.month,
+          kind: prRun.kind,
+          currency: prRun.currency,
+          netMinor: prPayslip.netMinor,
+        })
+        .from(prPayslip)
+        .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+        .where(
+          and(
+            eq(prPayslip.employeeId, employeeId),
+            inArray(prRun.status, ['approved', 'locked']),
+          ),
+        )
+        .orderBy(desc(prRun.month), desc(prRun.approvedAt)),
+    );
+    return rows.map((r) => ({ ...r, netMinor: String(r.netMinor) }));
+  }
+
+  async issuedPayslip(
+    tenant: TenantContext,
+    runId: string,
+    employeeId: string,
+  ) {
+    const found = await this.payslip(tenant, runId, employeeId);
+    if (found.run.status === 'draft')
+      throw new NotFoundException('Payslip not found');
+    return found;
   }
 
   async get(tenant: TenantContext, id: string) {

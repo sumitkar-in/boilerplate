@@ -15,6 +15,7 @@ import {
   type GratuityRule,
   type EsiPeriodRule,
   type PfRoundingRule,
+  type TaxReliefRule,
   type SettlementDeadlineRule,
   type LwfRule,
   type StatutoryCounts,
@@ -77,6 +78,7 @@ export interface Rules {
   settlementDeadline?: SettlementDeadlineRule;
   esiPeriod?: EsiPeriodRule;
   pfRounding?: PfRoundingRule;
+  taxReliefs?: TaxReliefRule;
   /** The ceilings in force earlier in a month in which they changed. */
   pfEarlier?: { on: string; rule: PfRule };
   epsEarlier?: { on: string; rule: EpsRule };
@@ -131,6 +133,16 @@ export interface EngineInput {
     ytdWithheldMinor: bigint;
     monthsRemaining: number;
     age?: number;
+    /** What an earlier employer paid and withheld in the same tax year. */
+    previousTaxableMinor?: bigint;
+    previousTdsMinor?: bigint;
+    /** The year's deductions, worked from what this month itself comes to. */
+    reliefs?: (month: {
+      fundMinor: bigint;
+      professionalTaxMinor: bigint;
+      allowanceTagged: (tag: string) => bigint;
+      wageMinor: bigint;
+    }) => bigint;
     /** One-off pay of this month already paid, and taxed, by an earlier run. */
     paidOneOffTaxableMinor?: bigint;
   };
@@ -168,6 +180,8 @@ export interface PfWages {
 
 export interface Payslip {
   pfWages?: PfWages;
+  /** Deductions allowed for the year when this month's tax was worked out. */
+  reliefsMinor?: bigint;
   lines: PayLine[];
   payableDays: number;
   grossMinor: bigint;
@@ -519,17 +533,34 @@ export function calculatePayslip(input: EngineInput): Payslip {
     if (warn) warnings.push({ code: warn, message: `${c.code}: ${warn}` });
   }
 
+  const sumOf = (statutory: string) =>
+    input.components
+      .filter((x) => x.statutory === statutory)
+      .reduce((t, x) => t + (amounts.get(x.code) ?? 0n), 0n);
+  let reliefsMinor = 0n;
+  if (input.components.some((x) => x.statutory === 'tds'))
+    reliefsMinor =
+      input.tds.reliefs?.({
+        fundMinor: sumOf('pf_employee'),
+        professionalTaxMinor: sumOf('pt'),
+        allowanceTagged: (tag) => sum((c) => c.tags.includes(tag)),
+        wageMinor: wage,
+      }) ?? 0n;
+
   for (const c of input.components.filter((x) => x.statutory === 'tds')) {
     const regime = need(input.rules.tds, 'tds').regimes[input.tds.regime];
     amounts.set(
       c.code,
       monthlyWithholding(
         {
-          ytdTaxableMinor: input.tds.ytdTaxableMinor,
+          ytdTaxableMinor:
+            input.tds.ytdTaxableMinor + (input.tds.previousTaxableMinor ?? 0n),
+          reliefsMinor,
           currentTaxableMinor: taxableRegular,
           oneOffTaxableMinor: oneOff + (input.tds.paidOneOffTaxableMinor ?? 0n),
           monthsRemaining: input.tds.monthsRemaining,
-          ytdWithheldMinor: input.tds.ytdWithheldMinor,
+          ytdWithheldMinor:
+            input.tds.ytdWithheldMinor + (input.tds.previousTdsMinor ?? 0n),
           age: input.tds.age,
         },
         regime,
@@ -606,6 +637,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
   return {
     lines,
     pfWages,
+    reliefsMinor,
     payableDays,
     grossMinor: grossPaid,
     deductionsMinor: deductions,

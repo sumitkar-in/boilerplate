@@ -88,6 +88,14 @@ export class IdentifiersService {
     );
   }
 
+  /** Seals a personal number another module keeps about an employee, under the same keys as identifiers. */
+  seal(tenant: TenantContext, employeeId: string, kind: string, value: string) {
+    return this.pii.seal(
+      { tenantId: tenant.tenantId, employeeId, kind },
+      value,
+    );
+  }
+
   /** Checks the format, stores the normalised value, and warns (never blocks) when another employee has the same tax id. */
   async set(tenant: TenantContext, employeeId: string, dto: SetIdentifierDto) {
     await this.employees.findOne(tenant, employeeId);

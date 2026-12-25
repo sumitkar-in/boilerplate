@@ -28,6 +28,7 @@ export const prSettings = pgTable('pr_settings', {
   separateApprover: boolean('separate_approver').notNull().default(true),
   netPayableLedgerId: uuid('net_payable_ledger_id'),
   loanRecoveryLedgerId: uuid('loan_recovery_ledger_id'),
+  proofCutoffMonth: integer('proof_cutoff_month'),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

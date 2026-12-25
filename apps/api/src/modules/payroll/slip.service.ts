@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import {
   prAdjustment,
   prComponent,
@@ -31,9 +31,11 @@ import { PayrollRuleError } from './domain/formula';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
 import { serviceYears } from './domain/exit';
+import { deductions, rentRelief } from './domain/reliefs';
+import { DeclarationsService } from './declarations.service';
 import { contributionPeriodStart } from './domain/statutory';
 import type { PayLine, Rules } from './domain/engine';
-import type { RoundingMode } from '../../core/money';
+import type { CurrencyCode, RoundingMode } from '../../core/money';
 import { exitGratuity } from './gratuity-exit';
 
 const RULE_USERS = [
@@ -43,7 +45,7 @@ const RULE_USERS = [
     components: /^(pf|eps|edli)_/,
   },
   { name: 'insurance', rules: /^esi/, components: /^esi_/ },
-  { name: 'income tax', rules: /^tds/, components: /^tds$/ },
+  { name: 'income tax', rules: /^t(ds|ax)/, components: /^tds$/ },
 ];
 
 /** Age reached by the end of the tax year (April to March) a month falls in; 0 when not known. */
@@ -156,7 +158,7 @@ export interface SlipContext {
   components: (typeof prComponent.$inferSelect)[];
   structureLines: (typeof prStructureLine.$inferSelect)[];
   monthsRemaining: number;
-  prior: { slip: typeof prPayslip.$inferSelect }[];
+  prior: { run: { month: string }; slip: typeof prPayslip.$inferSelect }[];
   pending: (typeof prAdjustment.$inferSelect)[];
   baseline: Map<string, Baseline>;
   /** Loan money owed by person. A settlement also carries what is not due yet. */
@@ -187,6 +189,7 @@ export class SlipService {
   constructor(
     private readonly structures: StructuresService,
     private readonly rules: PayrollRulesService,
+    private readonly declarations: DeclarationsService,
   ) {}
 
   async build(
@@ -256,6 +259,18 @@ export class SlipService {
       comps,
       rules,
     );
+    const tax = await this.taxInputs(db, {
+      employeeId: r.employeeId,
+      month: ctx.month,
+      kind: ctx.kind,
+      settings: s,
+      comps,
+      rules,
+      monthsRemaining: r.leaving ? 1 : monthsRemaining,
+      paidSlips: mineYtd,
+      currency: currency(assignment.currency),
+      mode: s.roundingMode,
+    });
     const calc = (extra: Adjustment[]) =>
       named(ctx.names.get(r.employeeId) ?? r.employeeId, () =>
         calculatePayslip({
@@ -280,7 +295,14 @@ export class SlipService {
           rules,
           adjustments: [...adj, ...extra],
           tds: {
-            regime: (assignment.tdsRegime ?? s.tdsRegime) as 'new' | 'old',
+            regime: (tax.regime ?? assignment.tdsRegime ?? s.tdsRegime) as
+              'new' | 'old',
+            previousTaxableMinor: tax.previousIncomeMinor,
+            previousTdsMinor: tax.previousTdsMinor,
+            reliefs: tax.reliefs(
+              (tax.regime ?? assignment.tdsRegime ?? s.tdsRegime) as
+                'new' | 'old',
+            ),
             ytdTaxableMinor: mineYtd.reduce(
               (t, p) => t + p.slip.taxableMinor,
               0n,
@@ -446,6 +468,8 @@ export class SlipService {
         payBasis: assignment.payBasis,
         quantity: quantity.get(r.employeeId),
         overtime: overtime.get(r.employeeId),
+        // Kept so that a later correction of this month uses what the month was taxed with.
+        reliefsMinor: String(slip.reliefsMinor ?? 0n),
         shiftDays: shiftDays.get(r.employeeId),
         // Text, because jsonb holds no bigint.
         pfWages: slip.pfWages && {
@@ -459,6 +483,136 @@ export class SlipService {
       mine,
       owed,
       snapshot,
+    };
+  }
+
+  /** What a declaration changes about this month's tax. */
+  private async taxInputs(
+    db: NodePgDatabase,
+    input: {
+      employeeId: string;
+      month: string;
+      kind: string;
+      settings: { fyStartMonth: number; proofCutoffMonth: number | null };
+      comps: (typeof prComponent.$inferSelect)[];
+      rules: Rules;
+      monthsRemaining: number;
+      currency: CurrencyCode;
+      mode: RoundingMode;
+      paidSlips: {
+        run: { month: string };
+        slip: typeof prPayslip.$inferSelect;
+      }[];
+    },
+  ) {
+    const [year, m] = input.month.split('-').map(Number);
+    const taxYear = m >= input.settings.fyStartMonth ? year : year - 1;
+    const claims = await this.declarations.claims(
+      db,
+      input.employeeId,
+      taxYear,
+      input.month,
+      input.settings,
+    );
+    const rule = input.rules.taxReliefs;
+    // A correction is taxed with what the month was first taxed with: tax already paid over is not undone.
+    let kept: bigint | undefined;
+    if (input.kind === 'supplementary') {
+      const [first] = await db
+        .select({ inputs: prPayslip.inputs })
+        .from(prPayslip)
+        .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+        .where(
+          and(
+            eq(prPayslip.employeeId, input.employeeId),
+            eq(prRun.month, input.month),
+            inArray(prRun.status, ['approved', 'locked']),
+          ),
+        )
+        .orderBy(asc(prRun.approvedAt))
+        .limit(1);
+      const saved = (first?.inputs as { reliefsMinor?: string } | undefined)
+        ?.reliefsMinor;
+      if (saved !== undefined) kept = BigInt(saved);
+    }
+    const lines = input.paidSlips.length
+      ? await db
+          .select()
+          .from(prRunLine)
+          .where(
+            inArray(
+              prRunLine.payslipId,
+              input.paidSlips.map((p) => p.slip.id),
+            ),
+          )
+      : [];
+    const codes = (pick: (c: (typeof input.comps)[number]) => boolean) =>
+      new Set(input.comps.filter(pick).map((c) => c.code));
+    const monthOf = new Map(
+      input.paidSlips.map((p) => [p.slip.id, p.run.month]),
+    );
+    const sum = (set: Set<string>, month?: string) =>
+      lines.reduce(
+        (t, l) =>
+          set.has(l.componentCode) &&
+          (!month || monthOf.get(l.payslipId) === month)
+            ? t + l.amountMinor
+            : t,
+        0n,
+      );
+    return {
+      regime: claims?.regime ?? null,
+      previousIncomeMinor: claims?.previousIncomeMinor,
+      previousTdsMinor: claims?.previousTdsMinor,
+      reliefs: (regime: 'new' | 'old') =>
+        !rule || !rule.regimes.includes(regime)
+          ? undefined
+          : (now: {
+              fundMinor: bigint;
+              professionalTaxMinor: bigint;
+              allowanceTagged: (tag: string) => bigint;
+              wageMinor: bigint;
+            }) => {
+              if (kept !== undefined) return kept;
+              const left = BigInt(input.monthsRemaining);
+              const fund =
+                sum(codes((c) => c.statutory === 'pf_employee')) +
+                now.fundMinor * left;
+              const professional = rule.professionalTax
+                ? sum(codes((c) => c.statutory === 'pt')) +
+                  now.professionalTaxMinor * left
+                : 0n;
+              const allowance = codes((c) => c.tags.includes(rule.hra.tag));
+              const wage = codes(
+                (c) => c.kind === 'earning' && c.tags.includes(WAGE_TAG),
+              );
+              const paidMonths = [
+                ...new Set(input.paidSlips.map((p) => p.run.month)),
+              ].map((month) => ({
+                month,
+                allowanceMinor: sum(allowance, month),
+                wageMinor: sum(wage, month),
+              }));
+              const toCome = Array.from(
+                { length: input.monthsRemaining },
+                (_, i) => ({
+                  month: new Date(Date.UTC(year, m - 1 + i, 1))
+                    .toISOString()
+                    .slice(0, 7),
+                  allowanceMinor: now.allowanceTagged(rule.hra.tag),
+                  wageMinor: now.wageMinor,
+                }),
+              );
+              const rented = [...paidMonths, ...toCome].flatMap((x) => {
+                const rent = claims?.rent(x.month);
+                return rent ? [{ ...x, ...rent }] : [];
+              });
+              return (
+                deductions(rule, claims?.items ?? new Map(), fund) +
+                professional +
+                rentRelief(rented, rule.hra, input.currency, input.mode)
+              );
+            },
     };
   }
 

@@ -18,6 +18,67 @@ export interface EpsRule {
   adminBp: number;
 }
 
+/** What can be claimed against tax, how much of it, and under which regime. */
+export interface TaxReliefRule {
+  regimes: Array<'new' | 'old'>;
+  items: Array<{
+    code: string;
+    label: string;
+    limitMinor?: string;
+    /** Items sharing a limit. */
+    group?: string;
+  }>;
+  groups: Record<string, { limitMinor: string }>;
+  /** The group the employee's own provident fund counts towards. */
+  ownFundGroup?: string;
+  professionalTax: boolean;
+  hra: {
+    /** Components with this tag are the rent allowance. */
+    tag: string;
+    rentOverPayBp: number;
+    cityBp: number;
+    otherBp: number;
+    cities: string[];
+    /** A year's rent above this needs the landlord's tax number. */
+    landlordPanAboveMinor: string;
+  };
+}
+
+const reliefs = (section: Record<string, string>, cities: string[]) =>
+  ({
+    regimes: ['old'],
+    items: [
+      { code: 'SAVINGS', label: section.savings, group: 'savings' },
+      { code: 'PENSION_EXTRA', label: section.pension, limitMinor: '5000000' },
+      { code: 'HEALTH_SELF', label: section.health, limitMinor: '2500000' },
+      {
+        code: 'HEALTH_PARENTS',
+        label: `${section.health}, parents`,
+        limitMinor: '2500000',
+      },
+      {
+        code: 'HEALTH_PARENTS_SENIOR',
+        label: `${section.health}, senior parents`,
+        limitMinor: '5000000',
+      },
+      { code: 'HOME_LOAN', label: section.homeLoan, limitMinor: '20000000' },
+      { code: 'EDUCATION_LOAN', label: section.educationLoan },
+    ],
+    groups: { savings: { limitMinor: '15000000' } },
+    ownFundGroup: 'savings',
+    professionalTax: true,
+    hra: {
+      tag: 'hra',
+      rentOverPayBp: 1000,
+      cityBp: 5000,
+      otherBp: 4000,
+      cities,
+      landlordPanAboveMinor: '10000000',
+    },
+  }) satisfies TaxReliefRule;
+
+const METRO = ['MUMBAI', 'DELHI', 'KOLKATA', 'CHENNAI'];
+
 /** Provident fund money is paid in whole units of the currency. */
 export interface PfRoundingRule {
   unitMinor: string;
@@ -291,6 +352,35 @@ export const RULE_PRESETS: Array<{
       },
     },
     source: 'old regime rates: incometaxindia.gov.in and incometax.gov.in',
+  },
+  {
+    key: 'tax_reliefs',
+    value: reliefs(
+      {
+        savings: 'Section 80C',
+        pension: 'Section 80CCD(1B)',
+        health: 'Section 80D',
+        homeLoan: 'Section 24(b) home loan interest',
+        educationLoan: 'Section 80E',
+      },
+      METRO,
+    ),
+    source: 'planning default: Income-tax Act 1961 deductions',
+  },
+  {
+    key: 'tax_reliefs',
+    effectiveFrom: '2026-04-01',
+    value: reliefs(
+      {
+        savings: 'Section 123 (was 80C)',
+        pension: 'Section 124 (was 80CCD(1B))',
+        health: 'Section 126 (was 80D)',
+        homeLoan: 'Home loan interest',
+        educationLoan: 'Section 129 (was 80E)',
+      },
+      [...METRO, 'BENGALURU', 'HYDERABAD', 'PUNE', 'AHMEDABAD'],
+    ),
+    source: 'Income-tax Act 2025 labels and city list from secondary sources',
   },
   {
     key: 'pf_rounding',
