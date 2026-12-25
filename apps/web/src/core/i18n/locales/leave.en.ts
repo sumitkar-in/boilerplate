@@ -19,6 +19,7 @@ export const leaveEn = {
   nextMonth: "Next month",
   nobodyAway: "Nobody is away.",
   report: {
+    export: "Export CSV",
     employee: "Employee",
     type: "Leave type",
     granted: "Granted",
@@ -47,6 +48,7 @@ export const leaveEn = {
       withdrawn: "Withdrawn",
     },
   },
+  alsoAway: "Also away",
   noRecord:
     "Your login is not linked to an employee record. Ask an administrator to link it.",
   days: "{{days}} days",

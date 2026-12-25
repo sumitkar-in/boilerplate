@@ -1,3 +1,14 @@
+import { sql } from 'drizzle-orm';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import { StorageService } from '../src/core/storage/storage.service';
+import { LeaveCsvProcessor } from '../src/modules/leave/jobs/leave-csv.processor';
+import {
+  LEAVE_CSV_QUEUE,
+  type LeaveCsvJobData,
+} from '../src/modules/leave/jobs/leave-csv.types';
+import { LeaveOverviewService } from '../src/modules/leave/overview.service';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -251,5 +262,69 @@ describe('Leave (e2e)', () => {
       toDate: '2031-06-04',
     }).expect(201);
     expect(leave.body.units).toBe(2000);
+  });
+
+  it('names colleagues away on the same dates, and exports the balances', async () => {
+    const boss = (
+      await send('post', '/employees', {
+        name: 'Lead',
+        phone: '+15550003001',
+        email: `lead-${tenant.slug}@e2e.test`,
+      }).expect(201)
+    ).body.id as string;
+    const staff = async (name: string, phone: string) => {
+      const id = (
+        await send('post', '/employees', {
+          name,
+          phone,
+          email: `${name}-${tenant.slug}@e2e.test`,
+          managerId: boss,
+        }).expect(201)
+      ).body.id as string;
+      await send('post', '/leave/allocations', {
+        employeeId: id,
+        leaveTypeId: typeId,
+        leaveYear: 2032,
+        units: 5000,
+      }).expect(201);
+      const added = await app
+        .get(TenantDbService, { strict: false })
+        .withTenantDb(tenant, (db) =>
+          db.execute<{ id: string }>(
+            sql`insert into hr_leave_requests (employee_id, leave_type_id, from_date, to_date, units, leave_year)
+                values (${id}, ${typeId}, '2032-06-07', '2032-06-08', 2000, 2032) returning id`,
+          ),
+        );
+      return added.rows[0].id;
+    };
+    const one = await staff('asha', '+15550003002');
+    await staff('vik', '+15550003003');
+    const found = (
+      await send('get', `/leave/team/conflicts?ids=${one}`).expect(200)
+    ).body;
+    expect(found[one]).toEqual([
+      { name: 'vik', fromDate: '2032-06-07', toDate: '2032-06-08' },
+    ]);
+
+    const { jobId } = (
+      await send('post', '/leave/reports/balances/export', {
+        year: 2032,
+      }).expect(201)
+    ).body;
+    await send('get', `/leave/reports/jobs/${jobId}`).expect(200);
+    const job = await app
+      .get<Queue<LeaveCsvJobData>>(getQueueToken(LEAVE_CSV_QUEUE), {
+        strict: false,
+      })
+      .getJob(jobId);
+    const worker = new LeaveCsvProcessor(
+      app.get(LeaveOverviewService, { strict: false }),
+      app.get(StorageService, { strict: false }),
+    );
+    const done = await worker.process(job!);
+    const { buffer } = await app
+      .get(StorageService, { strict: false })
+      .getFileBuffer(done.key);
+    expect(buffer.toString()).toContain('asha,Casual,5');
   });
 });

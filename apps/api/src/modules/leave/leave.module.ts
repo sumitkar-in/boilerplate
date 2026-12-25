@@ -1,3 +1,6 @@
+import { BullModule } from '@nestjs/bullmq';
+import { LEAVE_CSV_QUEUE } from './jobs/leave-csv.types';
+import { LeaveCsvService } from './leave-csv.service';
 import { HolidayClaimsService } from './holiday-claims.service';
 import { Module } from '@nestjs/common';
 import { EmployeesModule } from '../employees';
@@ -24,7 +27,12 @@ import { DayOffRegistry } from './day-off.registry';
 import { LeaveCalendarService } from './calendar.service';
 
 @Module({
-  imports: [EmployeesModule, PeopleModule, TenantsModule],
+  imports: [
+    EmployeesModule,
+    PeopleModule,
+    TenantsModule,
+    BullModule.registerQueue({ name: LEAVE_CSV_QUEUE }),
+  ],
   controllers: [
     LeaveAdminController,
     LeaveSelfController,
@@ -41,6 +49,7 @@ import { LeaveCalendarService } from './calendar.service';
     LeaveAccrualService,
     LeaveOverviewService,
     CompOffService,
+    LeaveCsvService,
     HolidayClaimsService,
     UnpaidLeaveService,
     LeaveCalendarService,
@@ -54,6 +63,7 @@ import { LeaveCalendarService } from './calendar.service';
     LeaveCalendarService,
     DayOffRegistry,
     PeriodLockRegistry,
+    LeaveOverviewService,
   ],
 })
 export class LeaveModule {}

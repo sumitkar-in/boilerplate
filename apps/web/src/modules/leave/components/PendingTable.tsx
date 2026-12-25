@@ -9,6 +9,7 @@ import {
   type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
 import { decidePending, listPending, type PendingApproval } from "../api/leave";
+import { useConflicts } from "./useConflicts";
 
 /** Leave waiting for the signed-in person, from the shared approval engine. */
 type Props = {
@@ -40,6 +41,8 @@ export function PendingTable({ subject, onDecided }: Props) {
     await reload();
   }
 
+  const away = useConflicts(subject, data?.rows);
+
   const columns: AdvancedTableColumn<PendingApproval>[] = [
     {
       key: "title",
@@ -48,6 +51,20 @@ export function PendingTable({ subject, onDecided }: Props) {
       filterable: false,
       sortable: false,
     },
+    ...(subject === "leave.request"
+      ? [
+          {
+            key: "away",
+            title: t("leave.alsoAway"),
+            getValue: (r: PendingApproval) =>
+              (away[r.subjectId] ?? [])
+                .map((a) => `${a.name} (${a.fromDate} – ${a.toDate})`)
+                .join(", "),
+            filterable: false,
+            sortable: false,
+          },
+        ]
+      : []),
     {
       key: "actions",
       title: "",

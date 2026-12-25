@@ -224,9 +224,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.28** Leave approval workflow (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.29** Multi-level leave approvals (leave, H2) - approval chains with several steps
 - [x] **7.30** Team leave calendar (leave, H2) - team calendar screen (month list)
-- [ ] **7.31** Leave conflict detection (leave, H2) - Partial: overlaps with the employee own leave are refused; no team-level conflict check
+- [x] **7.31** Leave conflict detection (leave, H2) - approvers see who else in the department or team is away on those dates; it warns and does not block. `api/leave/overview.service.ts`.
 - [x] **7.32** Holiday calendar integration (leave, H2) - `api/leave/setup.service.ts`.
-- [ ] **7.33** Leave reports (leave, H2) - Partial: balance report by type; no export
+- [x] **7.33** Leave reports (leave, H2) - balance report by type with a CSV export. `api/leave/jobs/leave-csv.processor.ts`.
 - [x] **7.34** Automatic attendance adjustment (leave, H2) - approved leave sets the day
 
 ## 8. Payroll Management

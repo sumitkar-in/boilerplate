@@ -284,3 +284,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] 6.19: shift allowance screen on Payroll settings; amounts are in minor units like other payroll forms.
 - [x] 6.23: shortage emails go out from the nightly attendance sweep (attendance migration 0012); no addresses means no alerts.
 - [x] 7.13, 7.14: one claim flow for optional and restricted holidays (leave migration 0005, quota 2 by default). A claim can be withdrawn until the day.
+- [x] 7.31, 7.33: conflict warning lists names and dates only; leave balances export through the worker.

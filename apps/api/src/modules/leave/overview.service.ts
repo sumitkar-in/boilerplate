@@ -86,6 +86,69 @@ export class LeaveOverviewService {
     };
   }
 
+  /**
+   * Who else is away, or has asked to be, on a request's dates: colleagues in the same department or under the
+   * same manager. Names and dates only, never the kind of leave. Answered for requests the caller may see.
+   */
+  async conflicts(tenant: TenantContext, ids: string[]) {
+    const everyone = permits(tenant, 'leave:requests:read');
+    const reports = everyone
+      ? null
+      : new Set(
+          await this.employees.reportIds(
+            tenant,
+            (await this.links.self(tenant)).id,
+          ),
+        );
+    const people = await this.employees.reportingLines(tenant);
+    const person = new Map(people.map((p) => [p.id, p]));
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const asked = await db
+        .select()
+        .from(leaveRequest)
+        .where(inArray(leaveRequest.id, ids));
+      const result: Record<
+        string,
+        Array<{ name: string; fromDate: string; toDate: string }>
+      > = {};
+      for (const request of asked) {
+        const own = person.get(request.employeeId);
+        if (!own || (reports && !reports.has(own.id))) continue;
+        const peers = people
+          .filter(
+            (p) =>
+              p.id !== own.id &&
+              ((own.departmentId && p.departmentId === own.departmentId) ||
+                (own.managerId && p.managerId === own.managerId)),
+          )
+          .map((p) => p.id);
+        if (!peers.length) continue;
+        const away = await db
+          .select({
+            employeeId: leaveRequest.employeeId,
+            fromDate: leaveRequest.fromDate,
+            toDate: leaveRequest.toDate,
+          })
+          .from(leaveRequest)
+          .where(
+            and(
+              inArray(leaveRequest.employeeId, peers),
+              inArray(leaveRequest.status, ['pending', 'approved']),
+              lte(leaveRequest.fromDate, request.toDate),
+              gte(leaveRequest.toDate, request.fromDate),
+            ),
+          )
+          .orderBy(asc(leaveRequest.fromDate));
+        result[request.id] = away.map((a) => ({
+          name: person.get(a.employeeId)?.name ?? '',
+          fromDate: a.fromDate,
+          toDate: a.toDate,
+        }));
+      }
+      return result;
+    });
+  }
+
   /** One row per employee and type for a leave year, with the ledger split by what moved it. */
   async balanceReport(tenant: TenantContext, q: BalanceReportDto) {
     const of = (...kinds: string[]) =>

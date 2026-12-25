@@ -3,7 +3,7 @@ import {
   type ServerTableQuery,
 } from "@boilerplate/ui-common";
 import type { LeaveRequestStatus } from "@boilerplate/contracts";
-import { apiFetch } from "../../../core/api-client";
+import { apiDownload, apiFetch } from "../../../core/api-client";
 
 export type LeaveRequest = {
   id: string;
@@ -30,7 +30,12 @@ export type Holiday = {
 };
 export type RequestScope = "me" | "team" | "all";
 export type Decision = "approve" | "reject" | "cancel";
-export type PendingApproval = { id: string; title: string; createdAt: string };
+export type PendingApproval = {
+  id: string;
+  subjectId: string;
+  title: string;
+  createdAt: string;
+};
 
 const REQUEST_PATHS: Record<RequestScope, string> = {
   me: "/leave/me/requests",
@@ -143,3 +148,28 @@ export const leaveSettings = () =>
   apiFetch<{ optionalHolidayQuota: number }>("/leave/settings");
 export const saveLeaveSettings = (body: object) =>
   apiFetch<unknown>("/leave/settings", { method: "PUT", body });
+
+export type Away = { name: string; fromDate: string; toDate: string };
+export const conflicts = (ids: string[]) =>
+  apiFetch<Record<string, Away[]>>(
+    `/leave/team/conflicts?ids=${ids.join(",")}`,
+  );
+
+const EXPORT_POLL_MS = 1000;
+const EXPORT_CHECKS = 120;
+export async function exportBalances(year: number): Promise<Blob> {
+  const { jobId } = await apiFetch<{ jobId: string }>(
+    "/leave/reports/balances/export",
+    { method: "POST", body: { year } },
+  );
+  for (let i = 0; i < EXPORT_CHECKS; i += 1) {
+    const job = await apiFetch<{ state: string; error: string | null }>(
+      `/leave/reports/jobs/${jobId}`,
+    );
+    if (job.state === "failed") throw new Error(job.error ?? "Export failed");
+    if (job.state === "completed")
+      return apiDownload(`/leave/reports/jobs/${jobId}/download`);
+    await new Promise((done) => setTimeout(done, EXPORT_POLL_MS));
+  }
+  throw new Error("Export timed out");
+}
