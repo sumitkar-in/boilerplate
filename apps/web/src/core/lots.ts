@@ -79,6 +79,6 @@ export const parseUnits = (text: string) =>
 export const chosenTotal = (value: Record<string, string>) =>
   String(
     Math.round(
-      Object.values(value).reduce((s, q) => s + (Number(q) || 0), 0) * 1000,
-    ) / 1000,
+      Object.values(value).reduce((s, q) => s + (Number(q) || 0), 0) * 10_000,
+    ) / 10_000,
   );

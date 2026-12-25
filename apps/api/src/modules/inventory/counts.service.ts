@@ -179,27 +179,31 @@ export class CountsService {
         .select({ itemId: ivCountLine.itemId })
         .from(ivCountLine)
         .where(eq(ivCountLine.sheetId, id));
-      await snapshotLots(tx, id, warehouseId, [
-        ...new Set([
-          ...tracked(items.values()),
-          ...(await trackedOnSheet(
-            tx,
-            before.map((l) => l.itemId),
-          )),
-        ]),
-      ]);
+      // Lots are listed only for items new to the sheet: saving must not move what the others were counted against.
+      const onSheet = new Set(before.map((l) => l.itemId));
+      await snapshotLots(
+        tx,
+        id,
+        warehouseId,
+        tracked(items.values()).filter((itemId) => !onSheet.has(itemId)),
+      );
       for (const line of dto.lines) {
         const item = items.get(line.itemId)!;
         let countedQty: bigint | null = null;
         if (item.tracking !== 'none') {
-          countedQty = await countLots(
-            tx,
-            id,
-            item,
+          const found =
             line.countedQty == null && !line.lots?.length
               ? null
-              : (line.lots ?? []),
-          );
+              : (line.lots ?? []);
+          countedQty = await countLots(tx, id, item, found);
+          // A total without the units behind it would write every one of them off.
+          if (
+            line.countedQty != null &&
+            parseQuantity(line.countedQty, item.scale) !== countedQty
+          )
+            throw new BadRequestException(
+              `${item.name}: name the units counted; they must add up to the quantity`,
+            );
         } else if (line.countedQty != null) {
           try {
             countedQty = parseQuantity(line.countedQty, item.scale);

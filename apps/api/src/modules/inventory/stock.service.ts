@@ -467,6 +467,33 @@ export class StockService {
     return result;
   }
 
+  /** Undoing a sale must not put a serial or IMEI unit in stock a second time. */
+  private async assertUnitsStayOne(
+    tx: NodePgDatabase,
+    moves: ReadonlyArray<{
+      itemId: string;
+      lotId: string | null;
+      qtyDelta: bigint;
+    }>,
+  ) {
+    const coming = moves.filter((m) => m.lotId && m.qtyDelta > 0n);
+    if (coming.length === 0) return;
+    const items = await stockItems(
+      tx,
+      coming.map((m) => m.itemId),
+    );
+    const held = await heldAnywhere(
+      tx,
+      coming.map((m) => m.lotId!),
+    );
+    for (const m of coming)
+      assertSerialFree(
+        items.get(m.itemId)!,
+        'that unit',
+        held.get(m.lotId!) ?? 0n,
+      );
+  }
+
   /** The reversal inside the caller's transaction, for a document that returns stock together with its own rows. */
   async reverseWithin(
     tenant: TenantContext,
@@ -519,6 +546,7 @@ export class StockService {
       qtyDelta: -l.qtyDelta,
       valueDeltaMinor: -l.valueDeltaMinor,
     }));
+    await this.assertUnitsStayOne(tx, moves);
     for (const move of moves) {
       const level = levels.get(levelKey(move))!;
       level.qty += move.qtyDelta;

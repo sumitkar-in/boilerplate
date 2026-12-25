@@ -649,4 +649,148 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
     });
     expect(await itemLevel(skipped)).toMatchObject({ qty_on_hand: '1' });
   });
+  it('never writes units off by a bare total or a re-save, nor doubles one by a reversal', async () => {
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const [hall, attic] = await Promise.all(
+      [
+        ['W5', 'Hall'],
+        ['W6', 'Attic'],
+      ].map(
+        async ([code, name]) =>
+          (
+            await post('/warehouses', {
+              code,
+              name,
+              branchId: branch.id,
+            }).expect(201)
+          ).body.id as string,
+      ),
+    );
+    const item = (await makeItem('Camera', { tracking: 'serial' }).expect(201))
+      .body.id;
+    const take = (lotNo: string, warehouseId: string) =>
+      post(
+        '/documents/receipts',
+        doc([
+          {
+            itemId: item,
+            warehouseId,
+            quantity: '1',
+            unitCostMinor: '500',
+            lot: { lotNo },
+          },
+        ]),
+      );
+    await take('C-1', hall).expect(201);
+    await take('C-2', hall).expect(201);
+    const ids = {
+      c1: await lotId(item, 'C-1'),
+      c2: await lotId(item, 'C-2'),
+    };
+    const sheet = (
+      await post('/counts', {
+        warehouseId: hall,
+        sheetDate: '2026-12-05',
+      }).expect(201)
+    ).body;
+    const save = (lots: string[], countedQty: string) =>
+      auth(api().put(`/api/v1/inventory/counts/${sheet.id}/lines`)).send({
+        lines: [
+          {
+            itemId: item,
+            countedQty,
+            lots: lots.map((id) => ({ lotId: id, countedQty: '1' })),
+          },
+        ],
+      });
+    await save([], '2').expect(400);
+    // One leaves and another arrives, so the item total is unchanged; saving must not hide that.
+    const sold = (
+      await post(
+        '/documents/issues',
+        doc([
+          { itemId: item, warehouseId: hall, quantity: '1', lotId: ids.c2 },
+        ]),
+      ).expect(201)
+    ).body as { id: string };
+    await take('C-3', hall).expect(201);
+    await save([ids.c1], '1').expect(200);
+    await post(`/counts/${sheet.id}/post`).expect(409);
+    expect(await lotLevel(item, 'C-1')).toMatchObject({ qty_on_hand: '1' });
+    // The sold unit came back elsewhere: undoing the sale would make two of it.
+    await take('C-2', attic).expect(201);
+    await post(`/documents/${sold.id}/reverse`, {
+      documentDate: '2026-12-05',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+  });
+
+  it('receives part of a batch transfer and leaves the rest on the way', async () => {
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const to = (
+      await post('/warehouses', {
+        code: 'W7',
+        name: 'Annex',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    const item = (await makeItem('Syrup', { tracking: 'batch' }).expect(201))
+      .body.id;
+    await post(
+      '/documents/receipts',
+      doc([line(item, '10', { unitCostMinor: '30', lot: { lotNo: 'S-9' } })]),
+    ).expect(201);
+    const lots = [{ lotId: await lotId(item, 'S-9'), quantity: '6' }];
+    const sent = (
+      await post('/transfers', {
+        fromWarehouseId: main,
+        toWarehouseId: to,
+        dispatchDate: '2026-12-05',
+        idempotencyKey: randomUUID(),
+        lines: [{ itemId: item, quantity: '6', lots }],
+      }).expect(201)
+    ).body;
+    const done = (
+      await post(`/transfers/${sent.id}/receive`, {
+        receiptDate: '2026-12-06',
+        idempotencyKey: randomUUID(),
+        lines: [
+          {
+            itemId: item,
+            receivedQty: '2',
+            lots: [{ lotId: lots[0].lotId, receivedQty: '2' }],
+          },
+        ],
+      }).expect(200)
+    ).body;
+    expect(done.status).toBe('partially_received');
+    expect(done.lines[0].lots[0]).toMatchObject({ inTransitQty: '4' });
+    expect(await itemLevel(item)).toBeDefined();
+  });
+
+  it('shows another tenant nothing of a number', async () => {
+    const other = await provisionTestTenant({ features: ['inventory'] });
+    try {
+      const theirs = (
+        await api()
+          .post('/api/v1/auth/login')
+          .set('x-tenant-id', other.slug)
+          .send({ email: other.ownerEmail, password: other.ownerPassword })
+          .expect(201)
+      ).body.accessToken;
+      const ask = (url: string) =>
+        api()
+          .get(`/api/v1/inventory${url}`)
+          .set('Authorization', `Bearer ${theirs}`)
+          .expect(200);
+      const mine = await lotId(imeiItem, '490154203237518');
+      expect((await ask('/lots/lookup?code=490154203237518')).body).toEqual([]);
+      expect((await ask('/items/by-code?code=490154203237518')).body).toEqual({
+        item: null,
+      });
+      expect((await ask(`/lots/${mine}/history`)).body).toEqual([]);
+    } finally {
+      await teardownTestTenant(other);
+    }
+  });
 });

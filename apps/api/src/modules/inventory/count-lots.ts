@@ -40,13 +40,15 @@ export async function snapshotLots(
   itemIds: string[],
 ) {
   if (itemIds.length === 0) return;
-  const before = await tx
-    .select()
-    .from(ivCountLot)
-    .where(eq(ivCountLot.sheetId, sheetId));
+  // Only these items' lots are taken again: the others keep what the books showed when they were listed.
+  const mine = and(
+    eq(ivCountLot.sheetId, sheetId),
+    inArray(ivCountLot.itemId, itemIds),
+  );
+  const before = await tx.select().from(ivCountLot).where(mine);
   const counted = new Map(before.map((r) => [r.lotId, r.countedQty]));
   const now = await held(tx, warehouseId, itemIds);
-  await tx.delete(ivCountLot).where(eq(ivCountLot.sheetId, sheetId));
+  await tx.delete(ivCountLot).where(mine);
   if (now.length === 0) return;
   await tx.insert(ivCountLot).values(
     now.map((l) => ({
