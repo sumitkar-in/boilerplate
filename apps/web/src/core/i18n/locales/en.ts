@@ -2668,6 +2668,13 @@ export const en = {
           items: "Import CSV",
           "opening-stock": "Import opening stock",
         },
+        columns: {
+          categories: "Columns: code, name, parentCode, description, isActive",
+          items:
+            "Columns: sku, name, alias, kind, categoryCode, baseUomCode, isStocked, purchasePriceMinor, salePriceMinor, reorderLevel, reorderQty, isActive",
+          "opening-stock":
+            "Columns: sku, warehouseCode, date, quantity, unitCostMinor, amountMinor, currency (needed for the first stock). Prices are in paise or cents.",
+        },
         imported: "{{total}} imported, {{skipped}} already there.",
         slow: "The file is taking too long; try again shortly.",
       },

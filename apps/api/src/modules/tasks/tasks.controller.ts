@@ -19,7 +19,15 @@ import { CurrentTenant } from '../../core/common/decorators/current-tenant.decor
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { TaskCommentDto, TaskLinkDto, TaskTimeLogDto } from './dto/collab.dto';
+import {
+  TaskCommentDto,
+  TaskLinkDto,
+  TaskReminderDto,
+  TaskTimeLogDto,
+} from './dto/collab.dto';
+import { ChecklistItemDto, UpdateChecklistItemDto } from './dto/checklist.dto';
+import { TaskChecklistService } from './task-checklist.service';
+import { TaskRemindersService } from './task-reminders.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { QueryTasksDto } from './dto/query-tasks.dto';
 import {
@@ -54,6 +62,8 @@ export class TasksController {
     private readonly details: TaskDetailService,
     private readonly collab: TaskCollabService,
     private readonly csv: TaskCsvService,
+    private readonly checklist: TaskChecklistService,
+    private readonly reminders: TaskRemindersService,
   ) {}
 
   @Get()
@@ -275,5 +285,93 @@ export class TasksController {
     @Param('attachmentId') attachmentId: string,
   ) {
     return this.collab.removeAttachment(tenant, id, attachmentId);
+  }
+
+  @Get(':id/reminders')
+  @Permissions('modules:read')
+  listReminders(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.reminders.list(tenant, id);
+  }
+
+  // A reminder changes nothing about the task, so reading it is enough.
+  @Post(':id/reminders')
+  @Permissions('modules:read')
+  addReminder(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TaskReminderDto,
+  ) {
+    return this.reminders.add(tenant, id, dto.remindAt);
+  }
+
+  @Delete(':id/reminders/:reminderId')
+  @Permissions('modules:read')
+  removeReminder(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('reminderId', ParseUUIDPipe) reminderId: string,
+  ) {
+    return this.reminders.remove(tenant, id, reminderId);
+  }
+
+  @Post(':id/archive')
+  @Permissions('modules:update')
+  archive(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tasks.setArchived(tenant, id, true);
+  }
+
+  @Post(':id/restore')
+  @Permissions('modules:update')
+  restore(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tasks.setArchived(tenant, id, false);
+  }
+
+  @Post(':id/clone')
+  @Permissions('modules:create')
+  clone(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tasks.clone(tenant, id);
+  }
+
+  @Post(':id/checklist')
+  @Permissions('modules:update')
+  addItem(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChecklistItemDto,
+  ) {
+    return this.checklist.add(tenant, id, dto.title);
+  }
+
+  @Patch(':id/checklist/:itemId')
+  @Permissions('modules:update')
+  updateItem(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body() dto: UpdateChecklistItemDto,
+  ) {
+    return this.checklist.update(tenant, id, itemId, dto);
+  }
+
+  @Delete(':id/checklist/:itemId')
+  @Permissions('modules:update')
+  removeItem(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+  ) {
+    return this.checklist.remove(tenant, id, itemId);
   }
 }

@@ -8,6 +8,7 @@ import {
   nativeColors,
   nativeSpacing,
 } from '@boilerplate/ui-common/native';
+import { TASK_TYPES, type TaskType } from '@boilerplate/contracts';
 import { createTask, listProjects, type TaskProject } from '../api';
 
 export function TaskFormScreen() {
@@ -16,6 +17,9 @@ export function TaskFormScreen() {
   const [projectId, setProjectId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [type, setType] = useState<TaskType>('task');
+  const [startDate, setStartDate] = useState('');
+  const [dueDate, setDueDate] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -37,7 +41,14 @@ export function TaskFormScreen() {
     }
     setSaving(true);
     try {
-      await createTask(projectId, title, description);
+      await createTask({
+        projectId,
+        title,
+        description,
+        type,
+        startDate: startDate.trim() || undefined,
+        dueDate: dueDate.trim() || undefined,
+      });
       navigation.goBack();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to save task');
@@ -61,6 +72,18 @@ export function TaskFormScreen() {
       </View>
       <NativeTextField label="Title" value={title} onChangeText={setTitle} />
       <NativeTextField label="Description" value={description} onChangeText={setDescription} multiline />
+      <View style={styles.row}>
+        {TASK_TYPES.map((value) => (
+          <NativeButton
+            key={value}
+            size="sm"
+            label={value === type ? `• ${value}` : value}
+            onPress={() => setType(value)}
+          />
+        ))}
+      </View>
+      <NativeTextField label="Start date (YYYY-MM-DD)" value={startDate} onChangeText={setStartDate} />
+      <NativeTextField label="Due date (YYYY-MM-DD)" value={dueDate} onChangeText={setDueDate} />
       <NativeButton label="Create task" loading={saving} onPress={() => void save()} />
     </ScrollView>
   );

@@ -1,11 +1,11 @@
 import {
   TASK_LIMITS,
   TASK_PRIORITIES,
-  TASK_STATUSES,
+  TASK_STATUS_LIMITS,
   type TaskPriority,
   type TaskStatus,
 } from '@boilerplate/contracts';
-import { PartialType } from '@nestjs/swagger';
+import { ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -16,6 +16,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  IsDateString,
 } from 'class-validator';
 import { CreateTaskDto } from './create-task.dto';
 
@@ -31,7 +32,8 @@ export class BulkTaskIdsDto {
 
 export class BulkUpdateTasksDto extends BulkTaskIdsDto {
   @IsOptional()
-  @IsIn(TASK_STATUSES)
+  @IsString()
+  @MaxLength(TASK_STATUS_LIMITS.keyLength)
   status?: TaskStatus;
 
   @IsOptional()
@@ -45,10 +47,21 @@ export class BulkUpdateTasksDto extends BulkTaskIdsDto {
   @IsOptional()
   @IsUUID()
   primaryAssigneeId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  reporterId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date' })
+  @IsOptional()
+  @IsDateString()
+  startDate?: string | null;
 }
 
 export class MoveTaskDto {
-  @IsIn(TASK_STATUSES)
+  @IsString()
+  @MaxLength(TASK_STATUS_LIMITS.keyLength)
   status!: TaskStatus;
 
   /** Card that ends up directly above the moved one. */

@@ -1,10 +1,28 @@
-import { TASK_DONE_STATUS, TASK_EVENTS } from '@boilerplate/contracts';
+import {
+  TASK_EVENTS,
+  TASK_LIMITS,
+  type TaskType,
+} from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { and, eq, inArray, isNull, lt, max, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  max,
+  ne,
+  notInArray,
+  asc,
+  isNotNull,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -17,11 +35,13 @@ import {
   CustomFieldError,
 } from './domain/custom-field-values';
 import {
+  datesInOrder,
   describeChanges,
   formatTaskKey,
   positionBetween,
   reaches,
 } from './domain/task-rules';
+import { canMove, missingFor, type Candidate } from './domain/status-rules';
 import type { CreateTaskDto } from './dto/create-task.dto';
 import type { QueryTasksDto } from './dto/query-tasks.dto';
 import type {
@@ -30,15 +50,25 @@ import type {
   UpdateTaskDto,
 } from './dto/task-actions.dto';
 import { taskActivity } from './entities/task-activity';
+import { taskLink } from './entities/task-collab';
+import { taskStatus, taskStatusHistory } from './entities/task-status';
 import { taskCustomField } from './entities/task-custom-field';
 import { taskProject } from './entities/task-project';
 import { taskSprint } from './entities/task-sprint';
 import { task } from './entities/task';
-import { requireProject, requireTask } from './task-lookups';
+import type { Caller } from './domain/access';
+import { mayHold } from './domain/hierarchy';
+import { taskChecklistItem } from './entities/task-checklist-item';
+import { hiddenProjectIds, requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
+import { statusesOf, type TaskStatusRow } from './task-statuses.service';
 
 type TaskRow = typeof task.$inferSelect;
-type TaskValues = Partial<typeof task.$inferInsert>;
+type TaskValues = Partial<
+  Omit<typeof task.$inferInsert, 'completedAt'> & {
+    completedAt: Date | SQL | null;
+  }
+>;
 
 const listConfig: ListQueryConfig = {
   fields: {
@@ -87,10 +117,16 @@ export class TasksService {
 
   async conditions(
     db: NodePgDatabase,
-    tenant: Pick<TenantContext, 'userId'>,
+    tenant: Caller,
     query: Partial<QueryTasksDto>,
   ): Promise<SQL[]> {
     const extra: SQL[] = [];
+    const hidden = await hiddenProjectIds(db, tenant);
+    if (hidden.length) extra.push(notInArray(task.projectId, hidden));
+    // Archived work stays out of every list unless it is asked for.
+    extra.push(
+      query.archived ? isNotNull(task.archivedAt) : isNull(task.archivedAt),
+    );
     if (query.projectId) extra.push(eq(task.projectId, query.projectId));
     if (query.sprintId) extra.push(eq(task.sprintId, query.sprintId));
     if (query.parentId) extra.push(eq(task.parentId, query.parentId));
@@ -114,37 +150,66 @@ export class TasksService {
 
   create(tenant: TenantContext, dto: CreateTaskDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction((tx) => this.insert(tx, tenant.userId, dto)),
+      db.transaction((tx) => this.insert(tx, tenant, dto)),
     );
   }
 
   /** Inserts one task inside the caller's transaction. Also used by the CSV import. */
-  async insert(tx: NodePgDatabase, userId: string, dto: CreateTaskDto) {
-    const project = await requireProject(tx, dto.projectId);
+  async insert(tx: NodePgDatabase, caller: Caller, dto: CreateTaskDto) {
+    const { userId } = caller;
+    const project = await requireProject(tx, caller, dto.projectId, 'edit');
     if (project.archivedAt) throw new ConflictException('Project is archived');
     await this.assertSprint(tx, project.id, dto.sprintId ?? null);
-    await this.assertParent(tx, null, project.id, dto.parentId ?? null);
+    await this.assertParent(
+      tx,
+      null,
+      project.id,
+      dto.parentId ?? null,
+      dto.type ?? 'task',
+    );
     // Incrementing the counter locks the project row, so concurrent creates cannot get the same number.
     const [{ sequence }] = await tx
       .update(taskProject)
       .set({ lastSequence: sql`${taskProject.lastSequence} + 1` })
       .where(eq(taskProject.id, project.id))
       .returning({ sequence: taskProject.lastSequence });
-    const status = dto.status ?? 'todo';
+    const statuses = await statusesOf(tx, project.id);
+    this.assertDates(
+      dto.startDate ? new Date(dto.startDate) : null,
+      dto.dueDate ? new Date(dto.dueDate) : null,
+    );
+    const status = dto.status
+      ? this.statusNamed(statuses, dto.status)
+      : (statuses.find((s) => s.key === 'todo') ??
+        statuses.find((s) => s.category === 'todo') ??
+        statuses[0]);
+    const assigned = resolveAssignment(
+      { primaryAssigneeId: null, assigneeIds: [] },
+      dto,
+    );
+    await this.assertEntry(tx, status, project.id, null, {
+      assigneeIds: assigned?.assigneeIds ?? [],
+      dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+      description: dto.description ?? '',
+      storyPoints: dto.storyPoints ?? null,
+      estimateMinutes: dto.estimateMinutes ?? null,
+    });
     const [row] = await tx
       .insert(task)
       .values({
         ...this.plainValues(dto),
-        ...(resolveAssignment(
-          { primaryAssigneeId: null, assigneeIds: [] },
-          dto,
-        ) ?? {}),
+        ...assigned,
         projectId: project.id,
         title: dto.title,
+        // Whoever raises a task reports it, unless someone else is named.
+        reporterId:
+          dto.reporterId !== undefined
+            ? dto.reporterId
+            : await this.people.employeeIdFor(tx, userId),
         taskKey: formatTaskKey(project.code, sequence),
-        status,
-        position: await this.endOfColumn(tx, project.id, status),
-        completedAt: status === TASK_DONE_STATUS ? new Date() : null,
+        status: status.key,
+        position: await this.endOfColumn(tx, project.id, status.key),
+        completedAt: status.category === 'done' ? sql`now()` : null,
         customFields: await this.customValues(
           tx,
           project.id,
@@ -152,6 +217,7 @@ export class TasksService {
         ),
       })
       .returning();
+    await this.recordStatus(tx, userId, row, status, null);
     await tx.insert(taskActivity).values({
       taskId: row.id,
       actorUserId: userId,
@@ -168,15 +234,14 @@ export class TasksService {
 
   update(tenant: TenantContext, id: string, dto: UpdateTaskDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction((tx) => this.apply(tx, tenant.userId, id, dto)),
+      db.transaction((tx) => this.apply(tx, tenant, id, dto)),
     );
   }
 
   bulkUpdate(tenant: TenantContext, { ids, ...patch }: BulkUpdateTasksDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        for (const id of unique(ids))
-          await this.apply(tx, tenant.userId, id, patch);
+        for (const id of unique(ids)) await this.apply(tx, tenant, id, patch);
         return { updated: unique(ids).length };
       }),
     );
@@ -197,7 +262,7 @@ export class TasksService {
           : [];
         const at = (key?: string) =>
           rows.find((row) => row.id === key)?.position;
-        const row = await this.apply(tx, tenant.userId, id, {
+        const row = await this.apply(tx, tenant, id, {
           status: dto.status,
         });
         if (!neighbours.length) return row;
@@ -212,37 +277,131 @@ export class TasksService {
   }
 
   async remove(tenant: TenantContext, id: string) {
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.delete(task).where(eq(task.id, id)).returning({ id: task.id }),
-    );
-    assertFound(row, 'Task');
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, id, 'edit');
+      await db.delete(task).where(eq(task.id, id));
+    });
     return { ok: true };
   }
 
   async bulkRemove(tenant: TenantContext, ids: string[]) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.delete(task).where(inArray(task.id, ids)).returning({ id: task.id }),
+      db.transaction(async (tx) => {
+        const hidden = await hiddenProjectIds(tx, tenant);
+        const found = await tx
+          .select({ id: task.id, projectId: task.projectId })
+          .from(task)
+          .where(inArray(task.id, ids));
+        const mine = found.filter((t) => !hidden.includes(t.projectId));
+        for (const projectId of unique(mine.map((t) => t.projectId)))
+          await requireProject(tx, tenant, projectId, 'edit');
+        if (mine.length)
+          await tx.delete(task).where(
+            inArray(
+              task.id,
+              mine.map((t) => t.id),
+            ),
+          );
+        return mine;
+      }),
     );
     return { deleted: rows.length };
   }
 
+  /** A new task with the same content and an unticked checklist, at the start of the workflow. */
+  clone(tenant: TenantContext, id: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const source = await requireTask(tx, tenant, id, 'edit');
+        const copy = await this.insert(tx, tenant, {
+          projectId: source.projectId,
+          title: `${source.title} (copy)`.slice(0, TASK_LIMITS.titleLength),
+          description: source.description,
+          type: source.type,
+          priority: source.priority,
+          parentId: source.parentId,
+          labels: source.labels,
+          storyPoints: source.storyPoints,
+          estimateMinutes: source.estimateMinutes,
+          primaryAssigneeId: source.primaryAssigneeId,
+          assigneeIds: source.assigneeIds,
+          watcherIds: source.watcherIds,
+          startDate: source.startDate?.toISOString(),
+          dueDate: source.dueDate?.toISOString(),
+          customFields: source.customFields,
+        });
+        const items = await tx
+          .select({ title: taskChecklistItem.title })
+          .from(taskChecklistItem)
+          .where(eq(taskChecklistItem.taskId, id))
+          .orderBy(asc(taskChecklistItem.createdAt));
+        // One at a time, so that their order survives.
+        for (const item of items)
+          await tx
+            .insert(taskChecklistItem)
+            .values({ taskId: copy.id, title: item.title });
+        return copy;
+      }),
+    );
+  }
+
+  setArchived(tenant: TenantContext, id: string, archived: boolean) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const before = await requireTask(tx, tenant, id, 'edit');
+        if (!!before.archivedAt === archived) return before;
+        // Coming back takes a place in its column again.
+        if (!archived) {
+          const statuses = await statusesOf(tx, before.projectId);
+          await this.assertEntry(
+            tx,
+            this.statusNamed(statuses, before.status),
+            before.projectId,
+            id,
+            before,
+          );
+        }
+        const [row] = await tx
+          .update(task)
+          .set({
+            archivedAt: archived ? sql`now()` : null,
+            updatedAt: sql`now()`,
+          })
+          .where(eq(task.id, id))
+          .returning();
+        await tx.insert(taskActivity).values({
+          taskId: id,
+          actorUserId: tenant.userId,
+          action: archived ? 'archived' : 'restored',
+          message: archived ? 'Archived' : 'Restored',
+        });
+        return row;
+      }),
+    );
+  }
+
   private async apply(
     tx: NodePgDatabase,
-    userId: string,
+    caller: Caller,
     id: string,
     dto: UpdateTaskDto,
   ): Promise<TaskRow> {
-    const before = await requireTask(tx, id);
+    const { userId } = caller;
+    const before = await requireTask(tx, caller, id, 'edit');
     const projectId = dto.projectId ?? before.projectId;
     const moved = projectId !== before.projectId;
-    if (moved) await requireProject(tx, projectId);
+    if (moved) await requireProject(tx, caller, projectId, 'edit');
     // Sprints and parents belong to one project, so a move drops them unless the request names new ones.
     const sprintId =
       dto.sprintId !== undefined ? dto.sprintId : moved ? null : undefined;
     const parentId =
       dto.parentId !== undefined ? dto.parentId : moved ? null : undefined;
     if (sprintId) await this.assertSprint(tx, projectId, sprintId);
-    if (parentId) await this.assertParent(tx, id, projectId, parentId);
+    const type = dto.type ?? before.type;
+    const keptParent = parentId === undefined ? before.parentId : parentId;
+    if (parentId || (dto.type && keptParent))
+      await this.assertParent(tx, id, projectId, keptParent, type);
+    if (dto.type) await this.assertChildren(tx, id, type);
 
     const values: TaskValues = {
       ...this.plainValues(dto),
@@ -251,9 +410,38 @@ export class TasksService {
       sprintId,
       parentId,
     };
-    if (dto.status && dto.status !== before.status) {
-      values.completedAt = dto.status === TASK_DONE_STATUS ? new Date() : null;
-      values.position = await this.endOfColumn(tx, projectId, dto.status);
+    this.assertDates(
+      values.startDate === undefined ? before.startDate : values.startDate,
+      values.dueDate === undefined ? before.dueDate : values.dueDate,
+    );
+    let entered: TaskStatusRow | undefined;
+    if ((dto.status && dto.status !== before.status) || moved) {
+      const statuses = await statusesOf(tx, projectId);
+      entered = await this.target(tx, statuses, before, projectId, dto.status);
+      if (!moved) {
+        const from = statuses.find((s) => s.key === before.status);
+        if (from && !canMove(from, entered.key))
+          throw new ConflictException(
+            `A task cannot go from "${from.name}" to "${entered.name}"`,
+          );
+      }
+      await this.assertEntry(tx, entered, projectId, id, {
+        assigneeIds: values.assigneeIds ?? before.assigneeIds,
+        dueDate: values.dueDate === undefined ? before.dueDate : values.dueDate,
+        description: values.description ?? before.description,
+        storyPoints:
+          values.storyPoints === undefined
+            ? before.storyPoints
+            : values.storyPoints,
+        estimateMinutes:
+          values.estimateMinutes === undefined
+            ? before.estimateMinutes
+            : values.estimateMinutes,
+      });
+      values.status = entered.key;
+      values.completedAt =
+        entered.category === 'done' ? (before.completedAt ?? sql`now()`) : null;
+      values.position = await this.endOfColumn(tx, projectId, entered.key);
     }
     if (dto.dueDate !== undefined) values.remindedAt = null;
     if (dto.customFields !== undefined || moved)
@@ -269,6 +457,8 @@ export class TasksService {
       .set({ ...values, updatedAt: new Date() })
       .where(eq(task.id, id))
       .returning();
+    if (entered && (row.status !== before.status || moved))
+      await this.recordStatus(tx, userId, row, entered, before.status);
     const change = describeChanges(before, row);
     if (!change.fields.length) return row;
     await tx.insert(taskActivity).values({
@@ -290,6 +480,113 @@ export class TasksService {
     return row;
   }
 
+  private assertDates(
+    start: Date | null | undefined,
+    due: Date | null | undefined,
+  ) {
+    if (!datesInOrder(start ?? null, due ?? null))
+      throw new BadRequestException('A task cannot start after it is due');
+  }
+
+  private statusNamed(statuses: TaskStatusRow[], key: string) {
+    const found = statuses.find((s) => s.key === key);
+    if (!found)
+      throw new BadRequestException(`The project has no status "${key}"`);
+    return found;
+  }
+
+  /** The status asked for; a task moved to another project keeps its own, or the nearest the project has. */
+  private async target(
+    tx: NodePgDatabase,
+    statuses: TaskStatusRow[],
+    before: TaskRow,
+    projectId: string,
+    asked?: string,
+  ): Promise<TaskStatusRow> {
+    if (asked) return this.statusNamed(statuses, asked);
+    const same = statuses.find((s) => s.key === before.status);
+    if (same) return same;
+    const [old] = await tx
+      .select({ category: taskStatus.category })
+      .from(taskStatus)
+      .where(
+        and(
+          eq(taskStatus.projectId, before.projectId),
+          eq(taskStatus.key, before.status),
+        ),
+      );
+    return statuses.find((s) => s.category === old?.category) ?? statuses[0];
+  }
+
+  /** Refuses a task that lacks what the status asks for, or that would pass its work-in-progress limit. */
+  private async assertEntry(
+    tx: NodePgDatabase,
+    status: TaskStatusRow,
+    projectId: string,
+    taskId: string | null,
+    candidate: Candidate,
+  ) {
+    let blockers = 0;
+    if (taskId && status.requirements.includes('blockersDone')) {
+      const [row] = await tx
+        .select({ open: count() })
+        .from(taskLink)
+        .innerJoin(task, eq(task.id, taskLink.sourceTaskId))
+        .where(
+          and(
+            eq(taskLink.targetTaskId, taskId),
+            eq(taskLink.type, 'blocks'),
+            isNull(task.completedAt),
+          ),
+        );
+      blockers = row.open;
+    }
+    const missing = missingFor(status.requirements, candidate, blockers);
+    if (missing.length)
+      throw new ConflictException(
+        `"${status.name}" needs: ${missing.join(', ')}`,
+      );
+    if (status.wipLimit === null) return;
+    // Two entries at once must not both take the last place.
+    await tx
+      .select({ id: taskStatus.id })
+      .from(taskStatus)
+      .where(eq(taskStatus.id, status.id))
+      .for('update');
+    const [{ total }] = await tx
+      .select({ total: count() })
+      .from(task)
+      .where(
+        and(
+          eq(task.projectId, projectId),
+          eq(task.status, status.key),
+          isNull(task.archivedAt),
+          taskId ? ne(task.id, taskId) : undefined,
+        ),
+      );
+    if (total >= status.wipLimit)
+      throw new ConflictException(
+        `"${status.name}" is at its limit of ${status.wipLimit}`,
+      );
+  }
+
+  private async recordStatus(
+    tx: NodePgDatabase,
+    userId: string,
+    row: TaskRow,
+    status: TaskStatusRow,
+    from: string | null,
+  ) {
+    await tx.insert(taskStatusHistory).values({
+      taskId: row.id,
+      projectId: row.projectId,
+      fromStatus: from,
+      toStatus: status.key,
+      toCategory: status.category,
+      changedBy: userId,
+    });
+  }
+
   private plainValues(dto: UpdateTaskDto): TaskValues {
     return {
       title: dto.title,
@@ -305,6 +602,13 @@ export class TasksService {
       labels:
         dto.labels &&
         unique(dto.labels.map((label) => label.trim()).filter(Boolean)),
+      reporterId: dto.reporterId,
+      startDate:
+        dto.startDate === undefined
+          ? undefined
+          : dto.startDate
+            ? new Date(dto.startDate)
+            : null,
       dueDate:
         dto.dueDate === undefined
           ? undefined
@@ -365,21 +669,36 @@ export class TasksService {
     taskId: string | null,
     projectId: string,
     parentId: string | null,
+    type: TaskType,
   ) {
     if (!parentId) return;
     const rows = await tx
-      .select({ id: task.id, parentId: task.parentId })
+      .select({ id: task.id, parentId: task.parentId, type: task.type })
       .from(task)
       .where(eq(task.projectId, projectId));
     const parents = new Map(rows.map((row) => [row.id, row.parentId]));
     if (!parents.has(parentId))
       throw new ConflictException('Parent must be a task of the same project');
+    const parentType = rows.find((row) => row.id === parentId)!.type;
+    if (!mayHold(parentType, type))
+      throw new ConflictException(`A ${parentType} cannot hold a ${type}`);
     const up = (id: string) => {
       const next = parents.get(id);
       return next ? [next] : [];
     };
     if (taskId && reaches(parentId, taskId, up))
       throw new ConflictException('A task cannot be its own ancestor');
+  }
+
+  /** A change of type must not leave children under something that cannot hold them. */
+  private async assertChildren(tx: NodePgDatabase, id: string, type: TaskType) {
+    const children = await tx
+      .select({ type: task.type })
+      .from(task)
+      .where(eq(task.parentId, id));
+    const misfit = children.find((child) => !mayHold(type, child.type));
+    if (misfit)
+      throw new ConflictException(`A ${type} cannot hold a ${misfit.type}`);
   }
 }
 

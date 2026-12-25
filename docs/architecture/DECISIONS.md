@@ -121,3 +121,30 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | RT-28 | Foreign-currency documents (ADR 0129) leave out GST and e-invoice details, credit and debit notes, period-end revaluation, a rate table and foreign counter sales; rates are typed per document | Each is its own piece of work; books stay in the base currency |
 | RT-29 | Shop orders (ADR 0130) are billed by a person, not automatically, and held unless the bill equals the shop total; untried against a real shop | |
 | RT-30 | Third-party CRM is HubSpot, customers outward only, matched on email, from Retail (ADR 0131); untried against a real account | |
+
+## Tasks: project statuses
+
+- A status has a project-chosen name and a fixed category (`todo`, `in_progress`, `done`). Code asks the category (`completed_at`), never the name.
+- Tasks keep the status key as text, so keys never change once made; renaming changes the name only.
+- A task moved to another project keeps its status key when that project has it, else takes the first status of the same category. Transition lists do not apply to such a move.
+- Status history starts at migration time: earlier changes were not recorded in a queryable form, so cycle time is only meaningful from then on.
+
+## Tasks: private projects
+
+- Projects stay open unless made private, so nothing anyone sees today is taken away.
+- In a private project a non-member gets "not found", never "forbidden", so its existence is not given away.
+- Owners and admins see every project: a private project must not become unreachable when its manager leaves.
+- A CSV export can only be downloaded by the person who asked for it, since it holds what they may see.
+
+## Tasks: dates, reporter and reminders
+
+- The reporter is an employee, like assignees; it defaults to the creator's own employee record, and stays empty without one.
+- Personal reminders are private to the person who set them and are swept every minute (`TASKS_PERSONAL_REMINDER_CRON`).
+- Mail about a private project goes only to its members, owners and admins, checked when it is sent.
+- In an open project anyone who may edit modules can make it private; they become its manager.
+
+## Tasks: hierarchy and archiving
+
+- A parent is never of a lower level than its child (goal, epic, then story/task/bug/request, then subtask); a task may still sit under a task, so existing data stays valid.
+- Archived tasks stay readable by link, but leave lists, boards, work-in-progress counts and due reminders. CSV export still includes them.
+- A clone starts at the workflow's beginning with its checklist unticked, and outside any sprint.

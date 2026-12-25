@@ -13,6 +13,7 @@ export type Filters = {
   assigneeIds: string[];
   mine: boolean;
   overdue: boolean;
+  archived: boolean;
 };
 
 const EMPTY: Filters = {
@@ -23,6 +24,7 @@ const EMPTY: Filters = {
   assigneeIds: [],
   mine: false,
   overdue: false,
+  archived: false,
 };
 
 const SEARCH_DELAY_MS = 250;
@@ -40,7 +42,8 @@ export function useFilters() {
     return () => clearTimeout(timer);
   }, [filters.search]);
 
-  const { status, type, priority, assigneeIds, mine, overdue } = filters;
+  const { status, type, priority, assigneeIds, mine, overdue, archived } =
+    filters;
   const query = useMemo(
     () => ({
       search: search || undefined,
@@ -50,8 +53,9 @@ export function useFilters() {
       assigneeIds: assigneeIds.join(",") || undefined,
       mine: mine || undefined,
       overdue: overdue || undefined,
+      archived: archived || undefined,
     }),
-    [search, status, type, priority, assigneeIds, mine, overdue],
+    [search, status, type, priority, assigneeIds, mine, overdue, archived],
   );
 
   return {

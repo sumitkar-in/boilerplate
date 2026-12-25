@@ -3,7 +3,11 @@ import type {
   TaskLinkType,
   TaskPriority,
   TaskSprintStatus,
+  TaskProjectRole,
+  TaskProjectVisibility,
   TaskStatus,
+  TaskStatusCategory,
+  TaskStatusRequirement,
   TaskType,
 } from "@boilerplate/contracts";
 
@@ -14,6 +18,14 @@ export type TaskProject = {
   description: string;
   archivedAt: string | null;
   starred: boolean;
+  visibility: TaskProjectVisibility;
+};
+
+export type TaskProjectPerson = {
+  userId: string;
+  name: string | null;
+  email: string;
+  role: TaskProjectRole | null;
 };
 
 export type Task = {
@@ -32,6 +44,9 @@ export type Task = {
   watcherIds: string[];
   labels: string[];
   customFields: Record<string, string>;
+  startDate: string | null;
+  archivedAt: string | null;
+  reporterId: string | null;
   dueDate: string | null;
   storyPoints: number | null;
   estimateMinutes: number | null;
@@ -103,6 +118,8 @@ export type TaskAttachment = {
   sizeBytes: number;
 };
 
+export type TaskChecklistItem = { id: string; title: string; done: boolean };
+
 export type TaskDetail = Task & {
   currentUserId: string;
   comments: TaskComment[];
@@ -111,6 +128,7 @@ export type TaskDetail = Task & {
   attachments: TaskAttachment[];
   links: TaskLink[];
   subtasks: TaskSummary[];
+  checklist: TaskChecklistItem[];
   customFieldDefinitions: TaskCustomField[];
 };
 
@@ -124,6 +142,7 @@ export type TaskListParams = {
   assigneeIds?: string;
   mine?: boolean;
   overdue?: boolean;
+  archived?: boolean;
   sortBy?: string;
   sortDir?: "asc" | "desc";
   limit?: number;
@@ -140,4 +159,15 @@ export type CsvJob = {
     skipped?: number;
     errors?: Array<{ line: number; message: string }>;
   } | null;
+};
+
+export type TaskStatusRow = {
+  id: string;
+  key: string;
+  name: string;
+  category: TaskStatusCategory;
+  position: number;
+  wipLimit: number | null;
+  allowedTo: string[] | null;
+  requirements: TaskStatusRequirement[];
 };

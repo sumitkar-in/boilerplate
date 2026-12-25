@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, notInArray, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type {
@@ -12,7 +12,7 @@ import type {
 } from './dto/custom-field.dto';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
-import { requireProject } from './task-lookups';
+import { hiddenProjectIds, requireProject } from './task-lookups';
 
 function slugify(label: string): string {
   return (
@@ -39,18 +39,26 @@ export class TaskFieldsService {
   constructor(private readonly tenantDb: TenantDbService) {}
 
   list(tenant: TenantContext, projectId?: string) {
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      db
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const hidden = await hiddenProjectIds(db, tenant);
+      return db
         .select()
         .from(taskCustomField)
-        .where(projectId ? eq(taskCustomField.projectId, projectId) : undefined)
-        .orderBy(asc(taskCustomField.createdAt)),
-    );
+        .where(
+          and(
+            projectId ? eq(taskCustomField.projectId, projectId) : undefined,
+            hidden.length
+              ? notInArray(taskCustomField.projectId, hidden)
+              : undefined,
+          ),
+        )
+        .orderBy(asc(taskCustomField.createdAt));
+    });
   }
 
   create(tenant: TenantContext, dto: CreateTaskCustomFieldDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, dto.projectId);
+      await requireProject(db, tenant, dto.projectId, 'manage');
       const existing = await db
         .select({ fieldKey: taskCustomField.fieldKey })
         .from(taskCustomField)
@@ -83,6 +91,7 @@ export class TaskFieldsService {
         .where(eq(taskCustomField.id, id))
         .limit(1);
       if (!before) throw new NotFoundException('Task custom field not found');
+      await requireProject(db, tenant, before.projectId, 'manage');
       const type = dto.type ?? before.type;
       const [row] = await db
         .update(taskCustomField)
@@ -109,6 +118,8 @@ export class TaskFieldsService {
             projectId: taskCustomField.projectId,
           });
         if (!row) throw new NotFoundException('Task custom field not found');
+        // Refusing here rolls the delete back.
+        await requireProject(tx, tenant, row.projectId, 'manage');
         await tx
           .update(task)
           .set({

@@ -23,8 +23,9 @@ describe('task CSV rows', () => {
 
   it('rejects bad rows', () => {
     expect(() => parseTaskRow(['', '', '', '', ''], index)).toThrow('Title');
-    expect(() => parseTaskRow(['x', 'nope', '', '', ''], index)).toThrow(
-      'status',
+    // Which statuses exist is the project's say, so an unknown one is refused when the row is created.
+    expect(parseTaskRow(['x', 'In Progress', '', '', ''], index).status).toBe(
+      'in_progress',
     );
     expect(() => parseTaskRow(['x', '', '', '2/1/2026', ''], index)).toThrow(
       'Due Date',

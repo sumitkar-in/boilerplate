@@ -5,6 +5,9 @@ export type TaskCsvTenant = {
   tenantSlug: string;
   schemaName: string;
   userId: string;
+  /** The rights the job was queued with. */
+  role: string;
+  isSuperAdmin: boolean;
 };
 
 export type TaskCsvExportJobData = {

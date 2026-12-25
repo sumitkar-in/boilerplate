@@ -39,6 +39,13 @@ export function TaskFields({
         ...employees.map((e) => ({ value: e.id, label: e.name })),
       ],
     ],
+    [
+      "reporterId",
+      [
+        { value: "", label: t("tasks.unassigned") },
+        ...employees.map((e) => ({ value: e.id, label: e.name })),
+      ],
+    ],
   ] as const;
 
   return (
@@ -54,6 +61,14 @@ export function TaskFields({
           }
         />
       ))}
+      <Input
+        label={t("tasks.fields.startDate")}
+        type="date"
+        value={toDateInput(value.startDate)}
+        onChange={(event) =>
+          onChange({ startDate: event.target.value || null })
+        }
+      />
       <Input
         label={t("tasks.fields.dueDate")}
         type="date"

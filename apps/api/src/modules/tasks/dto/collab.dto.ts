@@ -17,6 +17,7 @@ import {
   Max,
   MaxLength,
   Min,
+  IsISO8601,
 } from 'class-validator';
 import { Trim } from './trim';
 
@@ -58,4 +59,10 @@ export class TaskTimeLogDto {
 
   @IsDateString()
   spentOn!: string;
+}
+
+export class TaskReminderDto {
+  @ApiProperty({ format: 'date-time' })
+  @IsISO8601({ strict: true })
+  remindAt!: string;
 }

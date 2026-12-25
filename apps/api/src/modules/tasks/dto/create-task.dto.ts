@@ -1,7 +1,7 @@
 import {
   TASK_LIMITS,
   TASK_PRIORITIES,
-  TASK_STATUSES,
+  TASK_STATUS_LIMITS,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,
@@ -58,9 +58,10 @@ export class CreateTaskDto {
   @IsIn(TASK_TYPES)
   type?: TaskType;
 
-  @ApiPropertyOptional({ enum: TASK_STATUSES, default: 'todo' })
+  @ApiPropertyOptional({ default: 'todo' })
   @IsOptional()
-  @IsIn(TASK_STATUSES)
+  @IsString()
+  @MaxLength(TASK_STATUS_LIMITS.keyLength)
   status?: TaskStatus;
 
   @ApiPropertyOptional({ enum: TASK_PRIORITIES, default: 'medium' })
@@ -72,6 +73,16 @@ export class CreateTaskDto {
   @IsOptional()
   @IsUUID()
   primaryAssigneeId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  reporterId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date' })
+  @IsOptional()
+  @IsDateString()
+  startDate?: string | null;
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()

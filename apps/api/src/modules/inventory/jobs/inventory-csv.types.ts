@@ -1,3 +1,5 @@
+import type { TenantContext } from '../../../core/tenants/tenant-context';
+
 export const INVENTORY_CSV_QUEUE = 'inventory-csv';
 
 export const INVENTORY_CSV_RESOURCES = [
@@ -74,6 +76,8 @@ export const INVENTORY_CSV_COLUMNS: Record<
       'quantity',
       'unitCostMinor',
       'amountMinor',
+      // Needed only until the stock has a currency.
+      'currency',
     ],
   },
   'stock-on-hand': {
@@ -86,7 +90,14 @@ export interface InventoryCsvTenant {
   tenantId: string;
   tenantSlug: string;
   schemaName: string;
-  userId?: string;
+  userId: string;
+  role: TenantContext['role'];
+  roleKey: string;
+  sessionType: TenantContext['sessionType'];
+  isSuperAdmin: boolean;
+  /** Sets do not survive the queue. */
+  permissions: string[];
+  enabledFeatures: string[];
 }
 
 export type InventoryCsvJobData =

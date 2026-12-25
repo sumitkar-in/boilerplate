@@ -30,9 +30,16 @@ import { TaskSprintsService } from './task-sprints.service';
 const optionalUuid = new ParseUUIDPipe({ optional: true });
 
 /** Projects, sprints and custom fields, under the same `/tasks` prefix. */
+import { CreateTaskStatusDto, UpdateTaskStatusDto } from './dto/status.dto';
+import { SetTaskProjectMemberDto } from './dto/project.dto';
+import { TaskMembersService } from './task-members.service';
+import { TaskStatusesService } from './task-statuses.service';
+
 @TenantModuleController('tasks')
 export class TaskSettingsController {
   constructor(
+    private readonly statuses: TaskStatusesService,
+    private readonly members: TaskMembersService,
     private readonly projects: TaskProjectsService,
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
@@ -181,5 +188,72 @@ export class TaskSettingsController {
   @Permissions('modules:delete')
   removeField(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
     return this.fields.remove(tenant, id);
+  }
+
+  @Get('statuses')
+  @Permissions('modules:read')
+  listStatuses(
+    @CurrentTenant() tenant: TenantContext,
+    @Query('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.statuses.list(tenant, projectId);
+  }
+
+  @Post('statuses')
+  @Permissions('modules:update')
+  createStatus(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: CreateTaskStatusDto,
+  ) {
+    return this.statuses.create(tenant, dto);
+  }
+
+  @Patch('statuses/:id')
+  @Permissions('modules:update')
+  updateStatus(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTaskStatusDto,
+  ) {
+    return this.statuses.update(tenant, id, dto);
+  }
+
+  @Delete('statuses/:id')
+  @Permissions('modules:delete')
+  removeStatus(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('moveTo') moveTo?: string,
+  ) {
+    return this.statuses.remove(tenant, id, moveTo);
+  }
+
+  @Get('projects/:id/members')
+  @Permissions('modules:read')
+  listMembers(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.members.list(tenant, id);
+  }
+
+  @Put('projects/:id/members')
+  @Permissions('modules:update')
+  setMember(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetTaskProjectMemberDto,
+  ) {
+    return this.members.set(tenant, id, dto);
+  }
+
+  @Delete('projects/:id/members/:userId')
+  @Permissions('modules:update')
+  removeMember(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.members.remove(tenant, id, userId);
   }
 }

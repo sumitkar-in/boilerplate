@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import type { Workspace } from "../../hooks/useWorkspace";
 import { listFields, type TaskCustomField } from "../../api";
 import { FieldsEditor } from "./FieldsEditor";
+import { MembersEditor } from "./MembersEditor";
 import { ProjectForm } from "./ProjectForm";
+import { StatusesEditor } from "./StatusesEditor";
 
 export function SettingsDialog({
   workspace,
@@ -61,6 +63,12 @@ export function SettingsDialog({
           void workspace.reload();
         }}
       />
+      {project?.visibility === "private" && (
+        <MembersEditor key={`members-${project.id}`} projectId={project.id} />
+      )}
+      {project && (
+        <StatusesEditor key={`statuses-${project.id}`} projectId={project.id} />
+      )}
       {project && (
         <FieldsEditor
           key={`fields-${project.id}`}

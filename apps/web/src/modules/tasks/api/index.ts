@@ -10,7 +10,9 @@ import type {
   TaskInput,
   TaskListParams,
   TaskProject,
+  TaskProjectPerson,
   TaskSprint,
+  TaskStatusRow,
 } from "./types";
 
 export * from "./types";
@@ -45,7 +47,12 @@ export const bulkDeleteTasks = (ids: string[]) =>
 export const listProjects = () => apiFetch<TaskProject[]>("/tasks/projects");
 export const saveProject = (
   id: string | null,
-  input: { name: string; code: string; description: string },
+  input: {
+    name: string;
+    code: string;
+    description: string;
+    visibility: TaskProject["visibility"];
+  },
 ) =>
   id
     ? patch<TaskProject>(`/tasks/projects/${id}`, input)
@@ -125,3 +132,45 @@ export const getCsvJob = (jobId: string) =>
   apiFetch<CsvJob>(`/tasks/csv-jobs/${jobId}`);
 export const downloadExport = (jobId: string) =>
   apiDownload(`/tasks/csv-jobs/${jobId}/download`);
+
+export const listStatuses = (projectId: string) =>
+  apiFetch<TaskStatusRow[]>(`/tasks/statuses?projectId=${projectId}`);
+export const addStatus = (input: {
+  projectId: string;
+  name: string;
+  category: TaskStatusRow["category"];
+}) => post<TaskStatusRow>("/tasks/statuses", input);
+export const changeStatus = (
+  id: string,
+  input: Partial<Omit<TaskStatusRow, "id" | "key">>,
+) => patch<TaskStatusRow>(`/tasks/statuses/${id}`, input);
+export const removeStatus = (id: string, moveTo?: string) =>
+  remove(`/tasks/statuses/${id}${moveTo ? `?moveTo=${moveTo}` : ""}`);
+
+export const listProjectPeople = (projectId: string) =>
+  apiFetch<TaskProjectPerson[]>(`/tasks/projects/${projectId}/members`);
+export const setProjectMember = (
+  projectId: string,
+  userId: string,
+  role: NonNullable<TaskProjectPerson["role"]>,
+) => put(`/tasks/projects/${projectId}/members`, { userId, role });
+export const removeProjectMember = (projectId: string, userId: string) =>
+  remove(`/tasks/projects/${projectId}/members/${userId}`);
+
+export type TaskReminder = { id: string; remindAt: string };
+export const listReminders = (taskId: string) =>
+  apiFetch<TaskReminder[]>(`/tasks/${taskId}/reminders`);
+export const addReminder = (taskId: string, remindAt: string) =>
+  post<TaskReminder>(`/tasks/${taskId}/reminders`, { remindAt });
+export const removeReminder = (taskId: string, id: string) =>
+  remove(`/tasks/${taskId}/reminders/${id}`);
+
+export const cloneTask = (id: string) => post<Task>(`/tasks/${id}/clone`, {});
+export const setTaskArchived = (id: string, archived: boolean) =>
+  post<Task>(`/tasks/${id}/${archived ? "archive" : "restore"}`, {});
+export const addChecklistItem = (taskId: string, title: string) =>
+  post(`/tasks/${taskId}/checklist`, { title });
+export const setChecklistItem = (taskId: string, id: string, done: boolean) =>
+  patch(`/tasks/${taskId}/checklist/${id}`, { done });
+export const removeChecklistItem = (taskId: string, id: string) =>
+  remove(`/tasks/${taskId}/checklist/${id}`);
