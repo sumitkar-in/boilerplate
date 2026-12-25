@@ -22,6 +22,7 @@ import {
 } from './core/config';
 import { DatabaseModule } from './core/database/database.module';
 import { EventsModule } from './core/events/events.module';
+import { ApprovalsModule } from './core/approvals';
 import { NumberingModule } from './core/numbering/numbering.module';
 import { OrgModule } from './core/org';
 import { PdfModule } from './core/pdf';
@@ -111,6 +112,7 @@ const nestLensEnabled =
     ...(observabilityEnabled ? [MetricsModule] : []),
     DatabaseModule,
     EventsModule,
+    ApprovalsModule,
     NumberingModule,
     OrgModule,
     PdfModule,

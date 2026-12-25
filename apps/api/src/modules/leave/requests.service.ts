@@ -10,9 +10,13 @@ import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
+import { ApprovalsService, permits } from '../../core/approvals';
 import { EmployeesService } from '../employees';
+import { UserLinksService } from '../people';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
-  countHalfDays,
+  countLeaveUnits,
   leaveYearOf,
   LeaveRuleError,
 } from './domain/leave-days';
@@ -27,6 +31,7 @@ import {
   leaveRequest,
   leaveType,
 } from './entities/leave';
+import { LEAVE_SUBJECT, postEntry } from './ledger';
 import { LeaveSetupService } from './setup.service';
 
 const listConfig: ListQueryConfig = {
@@ -39,8 +44,7 @@ const listConfig: ListQueryConfig = {
 };
 
 const APPROVE = 'leave:requests:approve';
-const canAdminister = (tenant: TenantContext) =>
-  ['*', 'leave:*', APPROVE].some((p) => tenant.permissions.has(p));
+const canAdminister = (tenant: TenantContext) => permits(tenant, APPROVE);
 
 @Injectable()
 export class LeaveRequestsService {
@@ -48,14 +52,14 @@ export class LeaveRequestsService {
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
     private readonly setup: LeaveSetupService,
+    private readonly links: UserLinksService,
+    private readonly clock: TenantClock,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   /** The employee the caller's login is linked to; self-service never goes by email. */
-  async self(tenant: TenantContext) {
-    return assertFound(
-      await this.employees.findByUser(tenant, tenant.userId),
-      'Employee record for this login',
-    );
+  self(tenant: TenantContext) {
+    return this.links.self(tenant);
   }
 
   async list(
@@ -86,7 +90,7 @@ export class LeaveRequestsService {
     };
   }
 
-  /** What the caller's direct reports have asked for. */
+  /** What everyone below the caller in the reporting line has asked for. */
   async team(tenant: TenantContext, query: LeaveRequestQueryDto) {
     const me = await this.self(tenant);
     const reports = await this.employees.reportIds(tenant, me.id);
@@ -99,7 +103,7 @@ export class LeaveRequestsService {
       const leaveYear =
         year ??
         leaveYearOf(
-          new Date().toISOString().slice(0, 10),
+          await this.clock.today(tenant),
           (await this.setup.readSettings(db)).yearStartMonth,
         );
       const types = await db.select().from(leaveType).orderBy(leaveType.name);
@@ -139,7 +143,7 @@ export class LeaveRequestsService {
         const year = leaveYearOf(dto.fromDate, settings.yearStartMonth);
         if (leaveYearOf(dto.toDate, settings.yearStartMonth) !== year)
           throw new BadRequestException('Apply separately for each leave year');
-        const halfDays = await this.count(tx, dto, settings.weeklyOff, type);
+        const units = await this.count(tx, dto, settings.weeklyOff, type);
         await this.assertNoOverlap(tx, employeeId, dto);
         if (!type.allowNegative) {
           const { available } = await this.balanceOf(
@@ -148,7 +152,7 @@ export class LeaveRequestsService {
             type.id,
             year,
           );
-          if (halfDays > available)
+          if (units > available)
             throw new ConflictException('Not enough leave balance');
         }
         const [row] = await tx
@@ -158,45 +162,44 @@ export class LeaveRequestsService {
             leaveTypeId: type.id,
             fromDate: dto.fromDate,
             toDate: dto.toDate,
-            halfDays,
+            units,
             leaveYear: year,
             reason: dto.reason,
           })
           .returning();
+        const person = await this.employees.findOne(tenant, employeeId);
+        const [subjectUserId] = await this.links.userIdsFor(tenant, [
+          employeeId,
+        ]);
+        await this.approvals.submit(tx, tenant, {
+          subject: LEAVE_SUBJECT,
+          subjectId: row.id,
+          title: `${person.name}: ${type.name}, ${row.fromDate} to ${row.toDate}`,
+          subjectEmployeeId: employeeId,
+          subjectUserId,
+          context: {
+            leaveTypeId: type.id,
+            days: units / LEAVE_UNITS_PER_DAY,
+            departmentId: person.departmentId,
+          },
+          overridePermission: APPROVE,
+        });
         return row;
       }),
     );
   }
 
-  /** Approves or rejects a pending request. Nobody decides their own. */
+  /** Decides the current approval step; the leave itself changes when the outcome event is applied. */
   async decide(
     tenant: TenantContext,
     id: string,
-    decision: 'approved' | 'rejected',
+    decision: 'approve' | 'reject',
     note?: string,
   ) {
-    const request = await this.find(tenant, id);
-    await this.assertMayDecide(tenant, request.employeeId);
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction(async (tx) => {
-        const [row] = await tx
-          .update(leaveRequest)
-          .set({
-            status: decision,
-            decidedBy: tenant.userId,
-            decidedAt: new Date(),
-            decisionNote: note,
-          })
-          .where(
-            and(eq(leaveRequest.id, id), eq(leaveRequest.status, 'pending')),
-          )
-          .returning();
-        if (!row) throw new ConflictException('Already decided');
-        if (decision === 'approved')
-          await this.post(tx, row, 'taken', -row.halfDays, tenant.userId);
-        return row;
-      }),
-    );
+    await this.find(tenant, id);
+    const open = await this.approvals.openFor(tenant, LEAVE_SUBJECT, id);
+    if (!open) throw new ConflictException('Already decided');
+    return this.approvals.decide(tenant, open.id, decision, note);
   }
 
   /** The employee withdraws their own request; an administrator may cancel any. Approved leave is credited back. */
@@ -206,7 +209,7 @@ export class LeaveRequestsService {
       const me = await this.self(tenant);
       if (me.id !== request.employeeId)
         throw new ForbiddenException('This is not your request');
-      const today = new Date().toISOString().slice(0, 10);
+      const today = await this.clock.today(tenant);
       if (request.status === 'approved' && request.fromDate <= today)
         throw new ConflictException(
           'Leave that has started is cancelled by an administrator',
@@ -226,8 +229,9 @@ export class LeaveRequestsService {
           .set({ status: 'cancelled' })
           .where(eq(leaveRequest.id, id))
           .returning();
+        await this.approvals.withdraw(tx, tenant, LEAVE_SUBJECT, id);
         if (current.status === 'approved')
-          await this.post(tx, row, 'reversal', row.halfDays, tenant.userId);
+          await postEntry(tx, row, 'reversal', row.units, tenant.userId);
         return row;
       }),
     );
@@ -238,18 +242,6 @@ export class LeaveRequestsService {
       db.select().from(leaveRequest).where(eq(leaveRequest.id, id)),
     );
     return assertFound(row, 'Leave request');
-  }
-
-  private async assertMayDecide(tenant: TenantContext, employeeId: string) {
-    const me = await this.employees.findByUser(tenant, tenant.userId);
-    if (me?.id === employeeId)
-      throw new ForbiddenException('You cannot decide your own leave');
-    if (canAdminister(tenant)) return;
-    const employee = await this.employees.findOne(tenant, employeeId);
-    if (!me || employee.managerId !== me.id)
-      throw new ForbiddenException(
-        'Only the reporting manager can decide this',
-      );
   }
 
   /** Serialises one employee's applications, so two cannot both spend the same balance. */
@@ -276,7 +268,7 @@ export class LeaveRequestsService {
         ),
       );
     try {
-      return countHalfDays(
+      return countLeaveUnits(
         dto.fromDate,
         dto.toDate,
         dto.halfDay ?? false,
@@ -318,7 +310,7 @@ export class LeaveRequestsService {
   ) {
     const [entries] = await db
       .select({
-        total: sql<number>`coalesce(sum(${leaveEntry.halfDays}), 0)::int`,
+        total: sql<number>`coalesce(sum(${leaveEntry.units}), 0)::int`,
       })
       .from(leaveEntry)
       .where(
@@ -330,7 +322,7 @@ export class LeaveRequestsService {
       );
     const [waiting] = await db
       .select({
-        total: sql<number>`coalesce(sum(${leaveRequest.halfDays}), 0)::int`,
+        total: sql<number>`coalesce(sum(${leaveRequest.units}), 0)::int`,
       })
       .from(leaveRequest)
       .where(
@@ -346,23 +338,5 @@ export class LeaveRequestsService {
       pending: waiting.total,
       available: entries.total - waiting.total,
     };
-  }
-
-  private async post(
-    tx: NodePgDatabase,
-    request: typeof leaveRequest.$inferSelect,
-    kind: 'taken' | 'reversal',
-    halfDays: number,
-    userId: string,
-  ) {
-    await tx.insert(leaveEntry).values({
-      employeeId: request.employeeId,
-      leaveTypeId: request.leaveTypeId,
-      leaveYear: request.leaveYear,
-      halfDays,
-      kind,
-      requestId: request.id,
-      createdBy: userId,
-    });
   }
 }

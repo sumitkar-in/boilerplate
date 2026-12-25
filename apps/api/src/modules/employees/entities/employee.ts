@@ -17,8 +17,6 @@ export const employee = pgTable(
     // Soft reference to the departments module (no FK — see migration 0003).
     departmentId: uuid('department_id'),
     managerId: uuid('manager_id'),
-    // The login that is this person (unique). Set by the server, never by the employee DTOs.
-    userId: uuid('user_id'),
     // Values keyed by employee_custom_fields.field_key.
     customFields: jsonb('custom_fields')
       .notNull()

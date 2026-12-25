@@ -1,0 +1,307 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { APPROVAL_DECIDED_EVENT } from '@boilerplate/contracts';
+import { assertFound, listAndCount } from '../common/crud/crud.helpers';
+import type { ListQueryConfig } from '../common/query/list-query.builder';
+import { TenantDbService } from '../database/tenant-db.service';
+import { EventsService } from '../events/events.service';
+import type { TenantContext } from '../tenants/tenant-context';
+import {
+  approvalAction,
+  approvalAssignee,
+  approvalChain,
+  approvalRequest,
+} from './approvals.schema';
+import { ApproversService, type ApprovalTenant } from './approvers.service';
+import type { InboxQueryDto } from './dto/approval.dto';
+import { pickChain, stepsFor, type Context, type Step } from './domain/chain';
+import { permits } from './permits';
+
+export type Submission = {
+  /** `<module>.<entity>`, matching the chain it follows. */
+  subject: string;
+  subjectId: string;
+  title: string;
+  subjectEmployeeId?: string | null;
+  /** The person the request is about; they never decide it. */
+  subjectUserId?: string | null;
+  context?: Context;
+  /** Holders of this may decide without being an assigned approver. */
+  overridePermission?: string;
+};
+
+type Request = typeof approvalRequest.$inferSelect;
+
+const listConfig: ListQueryConfig = {
+  fields: {
+    createdAt: approvalRequest.createdAt,
+    title: approvalRequest.title,
+  },
+  searchFields: ['title'],
+  defaultSort: { field: 'createdAt', direction: 'asc' },
+};
+
+const DECIDE_ANY = 'approvals:requests:decide';
+
+@Injectable()
+export class ApprovalsService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly approvers: ApproversService,
+    private readonly events: EventsService,
+  ) {}
+
+  /** Opens a request inside the owning module's transaction, so both exist or neither does. */
+  async submit(tx: NodePgDatabase, tenant: TenantContext, input: Submission) {
+    const chains = await tx
+      .select()
+      .from(approvalChain)
+      .where(
+        and(
+          eq(approvalChain.subject, input.subject),
+          eq(approvalChain.isActive, true),
+        ),
+      );
+    const context = input.context ?? {};
+    const chain = pickChain(chains, context);
+    const [request] = await tx
+      .insert(approvalRequest)
+      .values({
+        subject: input.subject,
+        subjectId: input.subjectId,
+        title: input.title,
+        subjectEmployeeId: input.subjectEmployeeId,
+        subjectUserId: input.subjectUserId,
+        requestedBy: tenant.userId,
+        chainId: chain?.id,
+        steps: stepsFor(chain, context),
+        overridePermission: input.overridePermission,
+      })
+      .returning();
+    await this.assign(tx, tenant, request);
+    return request;
+  }
+
+  /** Withdraws the open request for a record, if there is one. */
+  async withdraw(
+    tx: NodePgDatabase,
+    tenant: TenantContext,
+    subject: string,
+    subjectId: string,
+  ) {
+    const [row] = await tx
+      .update(approvalRequest)
+      .set({ status: 'cancelled' })
+      .where(
+        and(
+          eq(approvalRequest.subject, subject),
+          eq(approvalRequest.subjectId, subjectId),
+          eq(approvalRequest.status, 'pending'),
+        ),
+      )
+      .returning();
+    if (row)
+      await tx.insert(approvalAction).values({
+        requestId: row.id,
+        step: row.currentStep,
+        action: 'cancel',
+        actorId: tenant.userId,
+      });
+  }
+
+  async openFor(tenant: TenantContext, subject: string, subjectId: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(approvalRequest)
+        .where(
+          and(
+            eq(approvalRequest.subject, subject),
+            eq(approvalRequest.subjectId, subjectId),
+            eq(approvalRequest.status, 'pending'),
+          ),
+        ),
+    );
+    return row;
+  }
+
+  /** Approves or rejects the current step. The row lock makes a double click decide once. */
+  async decide(
+    tenant: TenantContext,
+    id: string,
+    decision: 'approve' | 'reject',
+    note?: string,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [request] = await tx
+          .select()
+          .from(approvalRequest)
+          .where(eq(approvalRequest.id, id))
+          .for('update');
+        assertFound(request, 'Approval request');
+        await this.assertMayDecide(tx, tenant, request);
+        if (request.status !== 'pending')
+          throw new ConflictException('Already decided');
+        await tx.insert(approvalAction).values({
+          requestId: id,
+          step: request.currentStep,
+          action: decision,
+          actorId: tenant.userId,
+          note,
+        });
+        const next = request.currentStep + 1;
+        const moveOn = decision === 'approve' && next < request.steps.length;
+        const [row] = await tx
+          .update(approvalRequest)
+          .set(
+            moveOn
+              ? { currentStep: next, stepStartedAt: new Date() }
+              : { status: decision === 'approve' ? 'approved' : 'rejected' },
+          )
+          .where(eq(approvalRequest.id, id))
+          .returning();
+        if (moveOn) await this.assign(tx, tenant, row);
+        else
+          await this.events.publish(tx, {
+            type: APPROVAL_DECIDED_EVENT,
+            payload: {
+              requestId: id,
+              subject: row.subject,
+              subjectId: row.subjectId,
+              outcome: row.status,
+            },
+            actorId: tenant.userId,
+          });
+        return row;
+      }),
+    );
+  }
+
+  /** Requests waiting for the caller; holders of the override see every open one but their own. */
+  inbox(tenant: TenantContext, query: InboxQueryDto) {
+    const me = tenant.userId;
+    const mine = sql`exists (select 1 from ${approvalAssignee} a
+      where a.request_id = ${approvalRequest.id}
+        and a.step = ${approvalRequest.currentStep} and a.user_id = ${me})`;
+    const overridable = this.overridableSql(tenant);
+    const extra: SQL[] = [
+      eq(approvalRequest.status, 'pending'),
+      sql`(${mine} or ${overridable})`,
+      sql`${approvalRequest.requestedBy} <> ${me}`,
+      sql`${approvalRequest.subjectUserId} is distinct from ${me}`,
+    ];
+    if (query.subject) extra.push(eq(approvalRequest.subject, query.subject));
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, approvalRequest, query, listConfig, extra),
+    );
+  }
+
+  /** The request with its history, for people who are part of it. */
+  async find(tenant: TenantContext, id: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [request] = await db
+        .select()
+        .from(approvalRequest)
+        .where(eq(approvalRequest.id, id));
+      assertFound(request, 'Approval request');
+      const actions = await db
+        .select()
+        .from(approvalAction)
+        .where(eq(approvalAction.requestId, id))
+        .orderBy(asc(approvalAction.createdAt));
+      const assignees = await db
+        .select()
+        .from(approvalAssignee)
+        .where(eq(approvalAssignee.requestId, id));
+      const me = tenant.userId;
+      const involved =
+        request.requestedBy === me ||
+        request.subjectUserId === me ||
+        assignees.some((a) => a.userId === me) ||
+        this.overrides(tenant, request);
+      if (!involved)
+        throw new ForbiddenException('You are not part of this request');
+      return { ...request, actions };
+    });
+  }
+
+  /** Adds the logins a rule resolves to as approvers of the request's current step. */
+  async assign(
+    tx: NodePgDatabase,
+    tenant: ApprovalTenant,
+    request: Request,
+    escalation?: Step['escalateTo'],
+  ) {
+    const rule = escalation ?? request.steps[request.currentStep].approver;
+    const users = (
+      await this.approvers.resolve(tenant, rule, request.subjectEmployeeId)
+    ).filter((u) => u !== request.requestedBy && u !== request.subjectUserId);
+    if (users.length)
+      await tx
+        .insert(approvalAssignee)
+        .values(
+          users.map((userId) => ({
+            requestId: request.id,
+            step: request.currentStep,
+            userId,
+            escalated: !!escalation,
+          })),
+        )
+        .onConflictDoNothing();
+    return users;
+  }
+
+  /** Checked against the organisation as it is now, not as it was when the step started. */
+  private async assertMayDecide(
+    tx: NodePgDatabase,
+    tenant: TenantContext,
+    request: Request,
+  ) {
+    const me = tenant.userId;
+    if (me === request.requestedBy || me === request.subjectUserId)
+      throw new ForbiddenException('You cannot decide your own request');
+    if (this.overrides(tenant, request)) return;
+    const current = await this.approvers.resolve(
+      tenant,
+      request.steps[request.currentStep].approver,
+      request.subjectEmployeeId,
+    );
+    if (current.includes(me)) return;
+    const [escalated] = await tx
+      .select()
+      .from(approvalAssignee)
+      .where(
+        and(
+          eq(approvalAssignee.requestId, request.id),
+          eq(approvalAssignee.step, request.currentStep),
+          eq(approvalAssignee.userId, me),
+          eq(approvalAssignee.escalated, true),
+        ),
+      );
+    if (!escalated)
+      throw new ForbiddenException('This request is not yours to decide');
+  }
+
+  private overrides(tenant: TenantContext, request: Request) {
+    return (
+      permits(tenant, DECIDE_ANY) ||
+      (!!request.overridePermission &&
+        permits(tenant, request.overridePermission))
+    );
+  }
+
+  /** SQL form of `overrides`, so the inbox is filtered and paged by the database. */
+  private overridableSql(tenant: TenantContext): SQL {
+    if (permits(tenant, DECIDE_ANY)) return sql`true`;
+    const held = [...tenant.permissions];
+    if (!held.length) return sql`false`;
+    const column = approvalRequest.overridePermission;
+    return sql`(${column} in ${held} or split_part(${column}, ':', 1) || ':*' in ${held})`;
+  }
+}

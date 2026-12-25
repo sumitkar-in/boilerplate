@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, ne, or } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import {
@@ -20,12 +21,12 @@ import { isSealed, PiiService } from './pii.service';
 import { RulesService } from './rules.service';
 
 export type HrWarning = { code: string; message: string };
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 /** Identifiers (PII, shown masked), the employment history and the payroll-status history. */
 @Injectable()
 export class IdentifiersService {
   constructor(
+    private readonly clock: TenantClock,
     private readonly tenantDb: TenantDbService,
     private readonly rules: RulesService,
     private readonly employees: EmployeesService,
@@ -43,7 +44,11 @@ export class IdentifiersService {
         .orderBy(asc(hrIdentifier.kind));
       const out: Array<{ kind: string; value: string; updatedAt: Date }> = [];
       for (const r of rows) {
-        const rule = await this.rules.formatFor(db, r.kind, todayIso());
+        const rule = await this.rules.formatFor(
+          db,
+          r.kind,
+          await this.clock.today(tenant),
+        );
         const value = this.pii.open(
           { tenantId: tenant.tenantId, employeeId, kind: r.kind },
           r.value,
@@ -63,7 +68,11 @@ export class IdentifiersService {
     await this.employees.findOne(tenant, employeeId);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const rule = await this.rules.formatFor(tx, dto.kind, todayIso());
+        const rule = await this.rules.formatFor(
+          tx,
+          dto.kind,
+          await this.clock.today(tenant),
+        );
         if (!rule)
           throw new BadRequestException(`No format is defined for ${dto.kind}`);
         let value: string;

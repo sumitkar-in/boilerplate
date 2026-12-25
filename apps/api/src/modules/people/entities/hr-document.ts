@@ -8,7 +8,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { HrDocumentCategory } from '@boilerplate/contracts';
 
-export const hrDocument = pgTable('hr_documents', {
+export const hrDocument = pgTable('hr_employee_documents', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
   category: varchar('category', { length: 16 })

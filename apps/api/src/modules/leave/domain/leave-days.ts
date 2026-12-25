@@ -1,3 +1,5 @@
+import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
+
 export class LeaveRuleError extends Error {}
 
 export type Calendar = { weeklyOff: number[]; holidays: ReadonlySet<string> };
@@ -11,8 +13,8 @@ export function leaveYearOf(iso: string, startMonth: number): number {
   return month >= startMonth ? year : year - 1;
 }
 
-/** How many half-days a request uses. */
-export function countHalfDays(
+/** How much a request uses, in leave units. */
+export function countLeaveUnits(
   from: string,
   to: string,
   halfDay: boolean,
@@ -36,5 +38,5 @@ export function countHalfDays(
   }
   if (days === 0)
     throw new LeaveRuleError('There is no working day in that range');
-  return halfDay ? 1 : days * 2;
+  return halfDay ? LEAVE_UNITS_PER_DAY / 2 : days * LEAVE_UNITS_PER_DAY;
 }

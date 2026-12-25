@@ -19,6 +19,7 @@ import type { ListQueryConfig } from '../../core/common/query/list-query.builder
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { NumberingService } from '../../core/numbering';
 import { BranchesService } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import {
@@ -58,11 +59,11 @@ const asRule = <T>(fn: () => T): T => {
     throw e;
   }
 };
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 @Injectable()
 export class ProfilesService {
   constructor(
+    private readonly clock: TenantClock,
     private readonly tenantDb: TenantDbService,
     private readonly numbering: NumberingService,
     private readonly settings: PeopleSettingsService,
@@ -113,8 +114,9 @@ export class ProfilesService {
 
   /** Gives an existing employee its HR profile: a gapless code, a joining date and the first history entry. */
   async create(tenant: TenantContext, dto: CreateProfileDto) {
+    const today = await this.clock.today(tenant);
     await this.employees.findOne(tenant, dto.employeeId);
-    asRule(() => validateDates(dto.joiningDate, null, todayIso()));
+    asRule(() => validateDates(dto.joiningDate, null, today));
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         if (dto.branchId) await this.branches.assertUsable(tx, [dto.branchId]);
@@ -169,6 +171,7 @@ export class ProfilesService {
     employeeId: string,
     dto: UpdateProfileDto,
   ) {
+    const today = await this.clock.today(tenant);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [cur] = await tx
@@ -180,7 +183,7 @@ export class ProfilesService {
         if (dto.branchId) await this.branches.assertUsable(tx, [dto.branchId]);
         const leaving =
           dto.leavingDate === undefined ? cur.leavingDate : dto.leavingDate;
-        asRule(() => validateDates(cur.joiningDate, leaving, todayIso()));
+        asRule(() => validateDates(cur.joiningDate, leaving, today));
         const { leavingDate: _l, leaveReason: _r, ...rest } = dto;
         void _l;
         void _r;
@@ -231,7 +234,7 @@ export class ProfilesService {
     const current = await this.findOne(tenant, employeeId);
     if (current.leavingDate)
       throw new ConflictException('This employee has left');
-    if (date < current.joiningDate || date > todayIso())
+    if (date < current.joiningDate || date > (await this.clock.today(tenant)))
       throw new BadRequestException(
         'The confirmation date must be between joining and today',
       );
@@ -268,6 +271,7 @@ export class ProfilesService {
    * closed and the new joining date must come after it. The profile then shows the new stint.
    */
   async rejoin(tenant: TenantContext, employeeId: string, dto: RejoinDto) {
+    const today = await this.clock.today(tenant);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [cur] = await tx
@@ -284,7 +288,7 @@ export class ProfilesService {
           validateRejoin(
             stints.map((x) => ({ joinedOn: x.joinedOn, leftOn: x.leftOn })),
             dto.joiningDate,
-            todayIso(),
+            today,
           ),
         );
         await tx.insert(hrStint).values({
@@ -297,6 +301,9 @@ export class ProfilesService {
           .set({
             joiningDate: dto.joiningDate,
             leavingDate: null,
+            // A new stint is on probation again until confirmed.
+            confirmationDate: null,
+            probationEndDate: null,
             isActive: true,
             updatedAt: new Date(),
           })

@@ -11,7 +11,7 @@ export type LeaveRequest = {
   leaveTypeId: string;
   fromDate: string;
   toDate: string;
-  halfDays: number;
+  units: number;
   status: LeaveRequestStatus;
   reason: string | null;
 };
@@ -30,6 +30,7 @@ export type Holiday = {
 };
 export type RequestScope = "me" | "team" | "all";
 export type Decision = "approve" | "reject" | "cancel";
+export type PendingApproval = { id: string; title: string; createdAt: string };
 
 const REQUEST_PATHS: Record<RequestScope, string> = {
   me: "/leave/me/requests",
@@ -63,3 +64,12 @@ export const allEmployees = () =>
   apiFetch<{ rows: { id: string; name: string }[] }>(
     "/employees?limit=500&sortBy=name",
   ).then((r) => r.rows);
+export const listPending = (q: ServerTableQuery) =>
+  apiFetch<{ rows: PendingApproval[]; total: number }>(
+    `/approvals/inbox${buildQueryString({ ...q, subject: "leave.request" })}`,
+  );
+export const decidePending = (id: string, decision: "approve" | "reject") =>
+  apiFetch<unknown>(`/approvals/requests/${id}/${decision}`, {
+    method: "POST",
+    body: {},
+  });

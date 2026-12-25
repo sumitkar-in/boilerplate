@@ -1,3 +1,4 @@
+import { LEAVE_UNITS_PER_DAY } from "@boilerplate/contracts";
 import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -85,7 +86,7 @@ export function RequestTable({ scope, types, toolbar, onChanged }: Props) {
     ),
     column("from", t("leave.from"), (r) => r.fromDate),
     column("to", t("leave.to"), (r) => r.toDate),
-    column("days", t("leave.length"), (r) => String(r.halfDays / 2)),
+    column("days", t("leave.length"), (r) => String(r.units / LEAVE_UNITS_PER_DAY)),
     {
       ...column("status", t("leave.status"), (r) => r.status),
       render: (r) => (
@@ -99,12 +100,6 @@ export function RequestTable({ scope, types, toolbar, onChanged }: Props) {
       ...column("actions", "", () => ""),
       render: (r) => (
         <div className="flex gap-1">
-          {scope !== "me" && r.status === "pending" && (
-            <>
-              {button(r, "approve", "leave.approve")}
-              {button(r, "reject", "leave.reject")}
-            </>
-          )}
           {scope !== "team" &&
             (r.status === "pending" || r.status === "approved") &&
             button(r, "cancel", "leave.cancelRequest")}

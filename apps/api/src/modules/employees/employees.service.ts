@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,6 +13,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { UsersService } from '../../core/users/users.service';
 import { MembershipsService } from '../../core/tenants/memberships.service';
+import { canAssignManagers } from './manager-rights';
 import { DepartmentsService } from '../departments/departments.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { QueryEmployeesDto } from './dto/query-employees.dto';
@@ -32,6 +35,11 @@ const listConfig: ListQueryConfig = {
   customFieldsColumn: employee.customFields,
   defaultSort: { field: 'createdAt', direction: 'desc' },
 };
+
+export type DeletionGuard = (
+  tenant: TenantContext,
+  employeeId: string,
+) => Promise<string | null>;
 
 @Injectable()
 export class EmployeesService {
@@ -80,6 +88,7 @@ export class EmployeesService {
       ),
     };
     await this.assertDepartmentExists(tenant, dto.departmentId);
+    this.assertMayAssignManager(tenant, null, dto.managerId);
     await this.assertManagerExists(tenant, dto.managerId);
     const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [newRow] = await db.insert(employee).values(values).returning();
@@ -108,6 +117,7 @@ export class EmployeesService {
         });
       }
 
+      // An existing membership is left alone: provisioning must never change somebody's role.
       if (
         !(await this.membershipsService.getMembership(tenant.tenantId, user.id))
       ) {
@@ -118,7 +128,6 @@ export class EmployeesService {
           status: 'active',
         });
       }
-      return await this.linkUser(tenant, row.id, user.id);
     } catch (err) {
       // If user creation fails, we still return the employee row
       // We log it but do not fail the employee creation request entirely
@@ -149,6 +158,12 @@ export class EmployeesService {
         .where(eq(employee.id, id))
         .limit(1);
 
+      this.assertMayAssignManager(
+        tenant,
+        current?.managerId ?? null,
+        dto.managerId,
+      );
+
       const [updatedRow] = await db
         .update(employee)
         .set(patch)
@@ -171,6 +186,10 @@ export class EmployeesService {
   }
 
   async remove(tenant: TenantContext, id: string) {
+    for (const guard of this.deletionGuards) {
+      const reason = await guard(tenant, id);
+      if (reason) throw new ConflictException(reason);
+    }
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .delete(employee)
@@ -181,41 +200,59 @@ export class EmployeesService {
     return { ok: true };
   }
 
-  /** Ties a login to an employee (or unties it). Only a member of this tenant can be linked, to one employee. */
-  async linkUser(tenant: TenantContext, id: string, userId: string | null) {
-    if (
-      userId &&
-      !(await this.membershipsService.getMembership(tenant.tenantId, userId))
-    ) {
-      throw new BadRequestException('That user is not a member of this tenant');
-    }
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .update(employee)
-        .set({ userId, updatedAt: new Date() })
-        .where(eq(employee.id, id))
-        .returning(),
-    );
-    return assertFound(row, 'Employee');
+  /** Checks registered by modules that keep records about an employee; any reason blocks deletion. */
+  private readonly deletionGuards: DeletionGuard[] = [];
+
+  registerDeletionGuard(guard: DeletionGuard) {
+    this.deletionGuards.push(guard);
   }
 
-  /** The employee a login is, or undefined. What self-service scopes itself by; email is never used for this. */
-  async findByUser(tenant: TenantContext, userId: string) {
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.select().from(employee).where(eq(employee.userId, userId)).limit(1),
-    );
-    return row;
-  }
-
-  /** Ids of the employees who report directly to this one. */
+  /** Ids of everyone below this employee in the reporting line, direct and indirect. Safe on cycles. */
   async reportIds(tenant: TenantContext, managerId: string) {
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select({ id: employee.id })
-        .from(employee)
-        .where(eq(employee.managerId, managerId)),
+    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.execute(sql`
+        with recursive line(id) as (
+          select id from employees where manager_id = ${managerId}
+          union
+          select e.id from employees e join line l on e.manager_id = l.id
+        )
+        select id from line where id <> ${managerId}`),
     );
-    return rows.map((r) => r.id);
+    return result.rows.map((r) => r.id as string);
+  }
+
+  /** Everyone above this employee, nearest first. Safe on cycles. */
+  async managerChain(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+  ) {
+    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.execute(sql`
+        with recursive line(id, depth, seen) as (
+          select manager_id, 1, array[id] from employees
+           where id = ${employeeId} and manager_id is not null
+          union all
+          select e.manager_id, l.depth + 1, l.seen || e.id
+            from employees e join line l on e.id = l.id
+           where e.manager_id is not null and not e.manager_id = any(l.seen || e.id)
+        )
+        select id from line where id <> ${employeeId} order by depth`),
+    );
+    return result.rows.map((r) => r.id as string);
+  }
+
+  /** Who reports to whom decides who may approve what, so changing it needs member administration rights. */
+  private assertMayAssignManager(
+    tenant: TenantContext,
+    before: string | null,
+    after: string | null | undefined,
+  ) {
+    if (after === undefined || (after ?? null) === before) return;
+    if (!canAssignManagers(tenant)) {
+      throw new ForbiddenException(
+        'Only an administrator can set a reporting manager',
+      );
+    }
   }
 
   private async assertDepartmentExists(

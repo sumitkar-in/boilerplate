@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { configLoaders, validateEnv } from './core/config';
 import { DatabaseModule } from './core/database/database.module';
 import { EventsModule } from './core/events/events.module';
+import { ApprovalsModule } from './core/approvals';
 import { EventsRelayModule } from './core/events/events-relay.module';
 import { PdfModule } from './core/pdf';
 import { NumberingModule } from './core/numbering/numbering.module';
@@ -35,6 +36,7 @@ import { DepartmentsModule } from './modules/departments/departments.module';
 import { EmployeesModule } from './modules/employees/employees.module';
 import { PeopleCsvProcessor } from './modules/people/jobs/people-csv.processor';
 import { PEOPLE_CSV_QUEUE } from './modules/people/jobs/people-csv.types';
+import { LeaveModule } from './modules/leave/leave.module';
 import { PeopleModule } from './modules/people';
 import { PayrollModule } from './modules/payroll';
 import { PayrollCsvProcessor } from './modules/payroll/jobs/payroll-csv.processor';
@@ -89,6 +91,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     LoggingModule,
     DatabaseModule,
     EventsModule,
+    ApprovalsModule,
     EventsRelayModule,
     NumberingModule,
     PdfModule,
@@ -101,6 +104,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     AccountingModule,
     InventoryModule,
     PeopleModule,
+    LeaveModule,
     PayrollModule,
     NotificationsModule,
     TasksModule,

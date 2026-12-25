@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import type { AddressDto, PersonalDto, RelationDto } from './dto/personal.dto';
@@ -13,6 +14,7 @@ import { hrRelation } from './entities/hr-relation';
 @Injectable()
 export class PersonalService {
   constructor(
+    private readonly clock: TenantClock,
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
   ) {}
@@ -44,7 +46,7 @@ export class PersonalService {
     dto: PersonalDto,
   ) {
     await this.employees.findOne(tenant, employeeId);
-    this.assertPast(dto.dateOfBirth);
+    await this.assertPast(tenant, dto.dateOfBirth);
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .insert(hrPersonal)
@@ -82,7 +84,7 @@ export class PersonalService {
     dto: RelationDto,
   ) {
     await this.employees.findOne(tenant, employeeId);
-    this.assertPast(dto.dateOfBirth);
+    await this.assertPast(tenant, dto.dateOfBirth);
     this.assertReachable(dto);
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
@@ -106,8 +108,11 @@ export class PersonalService {
     return { ok: true };
   }
 
-  private assertPast(date: string | null | undefined) {
-    if (date && date > new Date().toISOString().slice(0, 10))
+  private async assertPast(
+    tenant: TenantContext,
+    date: string | null | undefined,
+  ) {
+    if (date && date > (await this.clock.today(tenant)))
       throw new BadRequestException('A date of birth cannot be in the future');
   }
 

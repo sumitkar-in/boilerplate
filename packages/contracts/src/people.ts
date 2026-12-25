@@ -5,6 +5,7 @@ export const PEOPLE_RESOURCES = [
   "identifiers",
   "personal",
   "documents",
+  "document-files",
   "history",
   "payroll-status",
   "rules",
