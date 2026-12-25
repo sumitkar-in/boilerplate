@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, or } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
@@ -16,6 +16,7 @@ import {
   hrPayrollStatus,
   hrProfile,
 } from './entities/hr';
+import { isSealed, PiiService } from './pii.service';
 import { RulesService } from './rules.service';
 
 export type HrWarning = { code: string; message: string };
@@ -28,6 +29,7 @@ export class IdentifiersService {
     private readonly tenantDb: TenantDbService,
     private readonly rules: RulesService,
     private readonly employees: EmployeesService,
+    private readonly pii: PiiService,
   ) {}
 
   /** Masked by default; the controller only passes `reveal` for callers with the reveal permission. */
@@ -42,9 +44,13 @@ export class IdentifiersService {
       const out: Array<{ kind: string; value: string; updatedAt: Date }> = [];
       for (const r of rows) {
         const rule = await this.rules.formatFor(db, r.kind, todayIso());
+        const value = this.pii.open(
+          { tenantId: tenant.tenantId, employeeId, kind: r.kind },
+          r.value,
+        );
         out.push({
           kind: r.kind,
-          value: reveal ? r.value : maskIdentifier(r.value, rule?.visible ?? 4),
+          value: reveal ? value : maskIdentifier(value, rule?.visible ?? 4),
           updatedAt: r.updatedAt,
         });
       }
@@ -68,12 +74,19 @@ export class IdentifiersService {
             throw new BadRequestException(e.message);
           throw e;
         }
+        const stored = {
+          value: this.pii.seal(
+            { tenantId: tenant.tenantId, employeeId, kind: dto.kind },
+            value,
+          ),
+          valueHash: this.pii.index(tenant.tenantId, dto.kind, value),
+        };
         await tx
           .insert(hrIdentifier)
-          .values({ employeeId, kind: dto.kind, value })
+          .values({ employeeId, kind: dto.kind, ...stored })
           .onConflictDoUpdate({
             target: [hrIdentifier.employeeId, hrIdentifier.kind],
-            set: { value, updatedAt: new Date() },
+            set: { ...stored, updatedAt: new Date() },
           });
         const warnings: HrWarning[] = [];
         if (dto.kind === 'tax_id') {
@@ -83,7 +96,11 @@ export class IdentifiersService {
             .where(
               and(
                 eq(hrIdentifier.kind, 'tax_id'),
-                eq(hrIdentifier.value, value),
+                // The plain match covers rows not yet re-sealed.
+                or(
+                  eq(hrIdentifier.valueHash, stored.valueHash),
+                  eq(hrIdentifier.value, value),
+                ),
                 ne(hrIdentifier.employeeId, employeeId),
               ),
             )
@@ -116,6 +133,31 @@ export class IdentifiersService {
           value: maskIdentifier(value, rule.visible),
           warnings,
         };
+      }),
+    );
+  }
+
+  /** Seals the values stored before encryption was turned on. Safe to run again. */
+  async sealExisting(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const rows = await tx.select().from(hrIdentifier).for('update');
+        const plain = rows.filter((r) => !isSealed(r.value));
+        for (const r of plain) {
+          const scope = {
+            tenantId: tenant.tenantId,
+            employeeId: r.employeeId,
+            kind: r.kind,
+          };
+          await tx
+            .update(hrIdentifier)
+            .set({
+              value: this.pii.seal(scope, r.value),
+              valueHash: this.pii.index(tenant.tenantId, r.kind, r.value),
+            })
+            .where(eq(hrIdentifier.id, r.id));
+        }
+        return { sealed: plain.length };
       }),
     );
   }

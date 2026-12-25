@@ -7,6 +7,7 @@ import { loggingConfig } from './logging.config';
 import { mailConfig } from './mail.config';
 import { paymentConfig } from './payment.config';
 import { pdfConfig } from './pdf.config';
+import { piiConfig } from './pii.config';
 import { redisConfig } from './redis.config';
 import { storageConfig } from './storage.config';
 import { tenantConfig } from './tenant.config';
@@ -20,6 +21,7 @@ export * from './logging.config';
 export * from './mail.config';
 export * from './nestlens-access';
 export * from './pdf.config';
+export * from './pii.config';
 export * from './redis.config';
 export * from './storage.config';
 export * from './tenant.config';
@@ -37,6 +39,7 @@ export const configLoaders = [
   mailConfig,
   paymentConfig,
   pdfConfig,
+  piiConfig,
   redisConfig,
   storageConfig,
   tenantConfig,

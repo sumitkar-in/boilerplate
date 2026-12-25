@@ -95,6 +95,8 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       MFA_KEYS: ${MFA_KEYS:-}
       PAYMENT_SECRET_KEYS: ${PAYMENT_SECRET_KEYS:-}
+      HR_PII_KEYS: ${HR_PII_KEYS:-}
+      HR_PII_INDEX_KEY: ${HR_PII_INDEX_KEY:-}
       AI_SIGNING_KEY: ${AI_SIGNING_KEY:-}
       WEB_URL: ${WEB_URL:-https://localhost}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
@@ -136,6 +138,8 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       MFA_KEYS: ${MFA_KEYS:-}
       PAYMENT_SECRET_KEYS: ${PAYMENT_SECRET_KEYS:-}
+      HR_PII_KEYS: ${HR_PII_KEYS:-}
+      HR_PII_INDEX_KEY: ${HR_PII_INDEX_KEY:-}
       AI_SIGNING_KEY: ${AI_SIGNING_KEY:-}
       WEB_URL: ${WEB_URL:-https://localhost}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}

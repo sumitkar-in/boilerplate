@@ -14,7 +14,7 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 
 ### H0 Foundations
 
-- [ ] H0.1 Employee-to-user link (gap G1; 10.1)
+- [x] H0.1 Employee-to-user link (gap G1): `employees.user_id`, admin link route, `GET /employees/me`
 - [ ] H0.2 PII encryption at rest for identifiers (gap G2; 1.22, 1.23, 24.18)
 
 ## Decisions

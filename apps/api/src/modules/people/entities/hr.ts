@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  text,
   timestamp,
   uuid,
   varchar,
@@ -41,7 +42,9 @@ export const hrIdentifier = pgTable('hr_identifiers', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
   kind: varchar('kind', { length: 16 }).notNull(),
-  value: varchar('value', { length: 64 }).notNull(),
+  // Sealed by PiiService; rows written before encryption are plain until re-sealed.
+  value: text('value').notNull(),
+  valueHash: char('value_hash', { length: 64 }),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

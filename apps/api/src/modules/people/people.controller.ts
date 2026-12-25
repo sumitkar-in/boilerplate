@@ -154,6 +154,12 @@ export class PeopleController {
     return this.profiles.rejoin(t, id, dto);
   }
 
+  @Post('identifiers/seal')
+  @Permissions('people:identifiers:update')
+  sealIdentifiers(@CurrentTenant() t: TenantContext) {
+    return this.identifiers.sealExisting(t);
+  }
+
   @Get('profiles/:employeeId/identifiers')
   @Permissions('people:identifiers:read')
   identifiersOf(

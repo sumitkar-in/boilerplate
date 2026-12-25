@@ -8,6 +8,7 @@ import { PEOPLE_CSV_QUEUE } from './jobs/people-csv.types';
 import { PeopleSettingsService } from './people-settings.service';
 import { PeopleController } from './people.controller';
 import { IdentifiersService } from './identifiers.service';
+import { PiiService } from './pii.service';
 import { ProfilesService } from './profiles.service';
 import { RosterService } from './roster.service';
 import { RulesService } from './rules.service';
@@ -27,6 +28,7 @@ import { RulesService } from './rules.service';
     RulesService,
     ProfilesService,
     IdentifiersService,
+    PiiService,
     RosterService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
