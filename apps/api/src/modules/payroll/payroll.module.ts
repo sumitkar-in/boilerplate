@@ -1,3 +1,5 @@
+import { NotificationsModule } from '../notifications';
+import { PayslipNoticeHandler } from './payslip-notice.handler';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { DeclarationsController } from './declarations.controller';
 import { DeclarationsService } from './declarations.service';
@@ -37,12 +39,14 @@ import { StructuresService } from './structures.service';
     PeopleModule,
     LeaveModule,
     AttendanceModule,
+    NotificationsModule,
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
   ],
   controllers: [PayrollController, DeclarationsController],
   providers: [
     PayslipPages,
     DeclarationsService,
+    PayslipNoticeHandler,
     EcrService,
     PayrollSettingsService,
     PayrollRulesService,

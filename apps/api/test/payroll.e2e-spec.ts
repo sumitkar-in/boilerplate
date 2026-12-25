@@ -78,6 +78,7 @@ describe('Payroll (e2e)', () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({
       features: [
+        'notifications',
         'payroll',
         'people',
         'employees',
@@ -2231,6 +2232,11 @@ describe('Payroll (e2e)', () => {
     const before = (await get('/payroll/me/payslips').expect(ok(200))).body;
     expect(before).toEqual([]);
     const run = await approveMonth('2022-07');
+    // The relay works in batches and earlier runs are still waiting in the outbox.
+    for (let i = 0; i < 5; i++) await drainEvents(app, tenant);
+    // Told by email that it is there, with no amounts in the message.
+    const sent = (await get('/notifications?limit=100').expect(ok(200))).body;
+    expect(JSON.stringify(sent)).toContain('Your payslip for 2022-07');
     const after = (await get('/payroll/me/payslips').expect(ok(200))).body;
     expect(after.map((p: { month: string }) => p.month)).toEqual(['2022-07']);
     await get(`/payroll/me/payslips/${run.id}/pdf`).expect(200);

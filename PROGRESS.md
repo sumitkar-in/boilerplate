@@ -222,3 +222,13 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] Text file from the month's approved runs: `#~#`, 11 fields, whole rupees, from published descriptions of EPFO's layout. Unverified until a file passes the portal.
 - Contributions are rounded to the rupee by the `pf_rounding` rule (install payroll rules on existing tenants). Payslips keep the EPF, EPS and EDLI wages; months prepared before that cannot be filed.
 - Not built: arrear (A-ECR) returns, revised returns, the establishment minimum administration charge.
+
+## Tax declarations (9.16, 9.18-9.21) and payslips to employees (8.37), 2026-12-25
+
+- [x] Declaration, verification and reopening; deductions applied in TDS; corrections reuse the first tax basis
+- [x] My payslips, my tax and verification screens; email when a payslip is ready
+- [ ] 9.17 proof documents
+- Decisions: from the tenant's cut-off month (Settings) only approved amounts count; a verified declaration counts only what was approved. A correction keeps the regime, deductions and earlier-employer figures of the month's first approved slip. A salary hold delays payment, not the payslip.
+- Deduction rules are dated rows, unverified: the Income-tax Act 2025 section labels and the 2026 metro city list come from secondary sources. Existing tenants must install the payroll rules. Migration 0015 tags installed HRA components.
+- The new screens have not been tried in a browser.
+- Found, not fixed: an earning that does not count in gross leaves the payroll journal unbalanced, so the run cannot be approved.

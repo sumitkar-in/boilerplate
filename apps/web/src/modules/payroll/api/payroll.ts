@@ -107,6 +107,7 @@ export type PayrollSettings = {
   roundingMode: string;
   tdsRegime: string;
   fyStartMonth: number;
+  proofCutoffMonth: number | null;
   ptState: string;
   separateApprover: boolean;
   netPayableLedgerId: string | null;

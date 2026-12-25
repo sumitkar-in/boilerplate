@@ -33,6 +33,9 @@ export function SettingsForm({
         roundingMode: v.roundingMode,
         tdsRegime: v.tdsRegime,
         fyStartMonth: Number(v.fyStartMonth),
+        proofCutoffMonth: v.proofCutoffMonth
+          ? Number(v.proofCutoffMonth)
+          : null,
         ptState: String(v.ptState).trim(),
         separateApprover: v.separateApprover === true,
         netPayableLedgerId: String(v.netPayableLedgerId ?? "") || undefined,
@@ -62,6 +65,7 @@ export function SettingsForm({
         fyStartMonth: String(settings.fyStartMonth),
         ptState: settings.ptState,
         separateApprover: String(settings.separateApprover),
+        proofCutoffMonth: String(settings.proofCutoffMonth ?? ""),
         netPayableLedgerId: settings.netPayableLedgerId,
         loanRecoveryLedgerId: settings.loanRecoveryLedgerId,
       }}
@@ -85,6 +89,11 @@ export function SettingsForm({
           label: t("payroll.settings.fyStartMonth"),
           type: "number",
           required: true,
+        },
+        {
+          key: "proofCutoffMonth",
+          label: t("payroll.settings.proofCutoffMonth"),
+          type: "number",
         },
         {
           key: "ptState",

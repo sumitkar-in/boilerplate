@@ -1,4 +1,8 @@
-import { Navigate, type RouteObject } from "react-router-dom";
+import { type RouteObject } from "react-router-dom";
+import { PayrollHome } from "./components/PayrollHome";
+import { DeclarationsPage } from "./pages/DeclarationsPage";
+import { MyPayPage } from "./pages/MyPayPage";
+import { MyTaxPage } from "./pages/MyTaxPage";
 import { PayrollLayout } from "./components/PayrollLayout";
 import { AdjustmentsPage } from "./pages/AdjustmentsPage";
 import { ComponentsPage } from "./pages/ComponentsPage";
@@ -13,7 +17,10 @@ const routes: RouteObject[] = [
   {
     element: <PayrollLayout />,
     children: [
-      { index: true, element: <Navigate to="runs" replace /> },
+      { index: true, element: <PayrollHome /> },
+      { path: "my-pay", element: <MyPayPage /> },
+      { path: "my-tax", element: <MyTaxPage /> },
+      { path: "declarations", element: <DeclarationsPage /> },
       { path: "runs", element: <RunsPage /> },
       { path: "runs/:id", element: <RunDetailPage /> },
       { path: "pay", element: <PayPage /> },
