@@ -29,6 +29,13 @@ import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 const MAX_UNITS = 366 * LEAVE_UNITS_PER_DAY;
 
 export class LeaveSettingsDto {
+  @ApiPropertyOptional({ description: 'Optional holidays each a year' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  optionalHolidayQuota?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()

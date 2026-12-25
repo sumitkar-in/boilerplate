@@ -12,7 +12,7 @@ import { decidePending, listPending, type PendingApproval } from "../api/leave";
 
 /** Leave waiting for the signed-in person, from the shared approval engine. */
 type Props = {
-  subject: "leave.request" | "leave.comp-off";
+  subject: "leave.request" | "leave.comp-off" | "leave.holiday-claim";
   onDecided?: () => void;
 };
 

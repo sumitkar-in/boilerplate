@@ -176,4 +176,80 @@ describe('Leave (e2e)', () => {
     expect(res.body[0].name).toBe('Casual');
     expect((await balance()).leaveTypeId).toBe(typeId);
   });
+
+  it('claims optional holidays up to the quota, each a holiday once approved', async () => {
+    const holiday = async (holidayDate: string, name: string) =>
+      (
+        await send('post', '/leave/holidays', {
+          holidayDate,
+          name,
+          isOptional: true,
+        }).expect(201)
+      ).body.id as string;
+    // Monday to Wednesday.
+    const first = await holiday('2031-06-02', 'First');
+    const second = await holiday('2031-06-03', 'Second');
+    const third = await holiday('2031-06-04', 'Third');
+    const claim = (id: string) =>
+      send('post', `/leave/me/optional-holidays/${id}/claim`);
+    const one = (await claim(first).expect(201)).body.id as string;
+    await claim(first).expect(409);
+    const two = (await claim(second).expect(201)).body.id as string;
+    await claim(third).expect(409);
+    await send('post', `/leave/me/holiday-claims/${two}/withdraw`).expect(200);
+    await claim(third).expect(201);
+
+    const email = `holiday-approver-${tenant.slug}@e2e.test`;
+    const password = 'E2eTest!2345';
+    await send('post', '/auth/users', {
+      email,
+      password,
+      role: 'admin',
+    }).expect(201);
+    const other = (
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+    const mine = async () =>
+      (await send('get', '/leave/me/optional-holidays').expect(200)).body as {
+        used: number;
+        claims: { id: string; status: string }[];
+      };
+    const waiting = (
+      await request(app.getHttpServer())
+        .get('/api/v1/approvals/inbox')
+        .set('Authorization', `Bearer ${other}`)
+        .expect(200)
+    ).body;
+    const rows = (waiting.rows ?? waiting) as {
+      id: string;
+      subjectId: string;
+    }[];
+    await request(app.getHttpServer())
+      .post(
+        `/api/v1/approvals/requests/${rows.find((r) => r.subjectId === one)!.id}/approve`,
+      )
+      .set('Authorization', `Bearer ${other}`)
+      .send({})
+      .expect(200);
+    await drainEvents(app, tenant);
+    expect((await mine()).claims.find((c) => c.id === one)?.status).toBe(
+      'approved',
+    );
+    // Their own holiday now: three days of leave from the Monday cost two.
+    await send('post', '/leave/allocations', {
+      employeeId,
+      leaveTypeId: typeId,
+      leaveYear: 2031,
+      units: 5000,
+    }).expect(201);
+    const leave = await apply({
+      fromDate: '2031-06-02',
+      toDate: '2031-06-04',
+    }).expect(201);
+    expect(leave.body.units).toBe(2000);
+  });
 });

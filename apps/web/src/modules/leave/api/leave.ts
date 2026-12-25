@@ -115,3 +115,31 @@ export const balanceReport = (year: number, q: ServerTableQuery) =>
   apiFetch<{ rows: BalanceRow[]; total: number }>(
     `/leave/reports/balances${buildQueryString({ ...q, year })}`,
   );
+
+export type OptionalHolidays = {
+  quota: number;
+  used: number;
+  open: Holiday[];
+  claims: Array<{
+    id: string;
+    name: string;
+    holidayDate: string;
+    status: "pending" | "approved" | "rejected" | "withdrawn";
+  }>;
+};
+export const optionalHolidays = () =>
+  apiFetch<OptionalHolidays>("/leave/me/optional-holidays");
+export const claimHoliday = (id: string) =>
+  apiFetch<unknown>(`/leave/me/optional-holidays/${id}/claim`, {
+    method: "POST",
+    body: {},
+  });
+export const withdrawHoliday = (id: string) =>
+  apiFetch<unknown>(`/leave/me/holiday-claims/${id}/withdraw`, {
+    method: "POST",
+    body: {},
+  });
+export const leaveSettings = () =>
+  apiFetch<{ optionalHolidayQuota: number }>("/leave/settings");
+export const saveLeaveSettings = (body: object) =>
+  apiFetch<unknown>("/leave/settings", { method: "PUT", body });

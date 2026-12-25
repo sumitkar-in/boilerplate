@@ -206,8 +206,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.10** Bereavement leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [x] **7.11** Compensatory off (leave, H2) - claim for a worked weekly off or holiday, approved, then credited
 - [x] **7.12** Marriage leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
-- [ ] **7.13** Restricted holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
-- [ ] **7.14** Optional holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
+- [x] **7.13** Restricted holidays (leave, H2) - claimed on My leave up to a yearly quota, approved, and a holiday for that person in leave, attendance and pay. `api/leave/holiday-claims.service.ts`.
+- [x] **7.14** Optional holidays (leave, H2) - claimed on My leave up to a yearly quota, approved, and a holiday for that person in leave, attendance and pay. `api/leave/holiday-claims.service.ts`.
 - [x] **7.15** Leave balance management (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.16** Leave accrual rules (leave, H2) - monthly or yearly accrual policies, dated; nightly worker job
 - [x] **7.17** Monthly and annual leave allocation (leave, H2) - policy-driven accrual plus manual allocation

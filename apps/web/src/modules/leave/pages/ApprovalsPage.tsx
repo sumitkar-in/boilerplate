@@ -18,6 +18,7 @@ export function ApprovalsPage() {
         onDecided={() => setDecisions((n) => n + 1)}
       />
       <PendingTable subject="leave.comp-off" />
+      <PendingTable subject="leave.holiday-claim" />
       <RequestTable
         key={decisions}
         scope={canConfigure ? "all" : "team"}

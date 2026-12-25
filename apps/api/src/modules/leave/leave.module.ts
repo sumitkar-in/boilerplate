@@ -1,3 +1,4 @@
+import { HolidayClaimsService } from './holiday-claims.service';
 import { Module } from '@nestjs/common';
 import { EmployeesModule } from '../employees';
 import { PeopleModule } from '../people';
@@ -40,6 +41,7 @@ import { LeaveCalendarService } from './calendar.service';
     LeaveAccrualService,
     LeaveOverviewService,
     CompOffService,
+    HolidayClaimsService,
     UnpaidLeaveService,
     LeaveCalendarService,
     DayOffRegistry,

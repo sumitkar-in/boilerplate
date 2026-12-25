@@ -26,6 +26,7 @@ export class LeaveSetupService {
       weeklyOff: row.weeklyOff,
       yearStartMonth: row.yearStartMonth,
       dayMinutes: row.dayMinutes,
+      optionalHolidayQuota: row.optionalHolidayQuota,
     };
   }
 

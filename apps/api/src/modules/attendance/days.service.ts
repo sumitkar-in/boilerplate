@@ -75,9 +75,15 @@ export class AttendanceDaysService {
     if (!employeeIds.length || to < from) return { days: 0 };
     const zone = (await this.tenants.getSettings(tenant.tenantId))?.settings
       .general.timezone;
+    const claimed = await this.leave.claimedHolidays(tenant, from, to);
     const [calendar, leave, employment, settings] = await Promise.all([
       this.leave.calendar(tenant),
-      this.leave.approvedDays(tenant, from, to, new Set(['attendance'])),
+      this.leave.approvedDays(
+        tenant,
+        from,
+        to,
+        new Set(['attendance', 'leave']),
+      ),
       this.roster.employment(tenant),
       this.settings.get(tenant),
     ]);
@@ -155,15 +161,16 @@ export class AttendanceDaysService {
               found?.window ?? (plan?.rostered ? dayOffWindow(date) : null),
             punches: byDate.get(date) ?? [],
             // A rostered shift makes a weekly off a working day; a rostered day off makes any day one.
-            offDay: calendar.holidays.has(date)
-              ? 'holiday'
-              : plan?.rostered
-                ? plan.shiftId
-                  ? null
-                  : 'weekly_off'
-                : calendar.weeklyOff.includes(new Date(date).getUTCDay())
-                  ? 'weekly_off'
-                  : null,
+            offDay:
+              calendar.holidays.has(date) || claimed.get(employeeId)?.has(date)
+                ? 'holiday'
+                : plan?.rostered
+                  ? plan.shiftId
+                    ? null
+                    : 'weekly_off'
+                  : calendar.weeklyOff.includes(new Date(date).getUTCDay())
+                    ? 'weekly_off'
+                    : null,
             leaveUnits: leave.get(employeeId)?.get(date)?.units ?? 0,
             tracked:
               employed &&

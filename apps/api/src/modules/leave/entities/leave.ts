@@ -23,6 +23,7 @@ export const leaveSettings = pgTable('hr_leave_settings', {
   yearStartMonth: integer('year_start_month').notNull().default(4),
   // Length of a working day, for leave taken in hours.
   dayMinutes: integer('day_minutes').notNull().default(480),
+  optionalHolidayQuota: integer('optional_holiday_quota').notNull().default(2),
   updatedAt: time('updated_at').notNull().defaultNow(),
 });
 

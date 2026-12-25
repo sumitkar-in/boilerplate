@@ -176,12 +176,18 @@ export class ShiftRosterService {
     );
     const away = await this.leave.approvedDays(tenant, from, to);
     const calendar = await this.leave.calendar(tenant);
+    const claimed = await this.leave.claimedHolidays(tenant, from, to);
     const shifts = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.select().from(hrShift),
     );
     const count = new Map<string, number>();
     for (const p of this.withOffDays(plan, calendar)) {
-      if (!p.shiftId || p.off || away.get(p.employeeId)?.has(p.workDate))
+      if (
+        !p.shiftId ||
+        p.off ||
+        away.get(p.employeeId)?.has(p.workDate) ||
+        claimed.get(p.employeeId)?.has(p.workDate)
+      )
         continue;
       const key = `${p.workDate}:${p.shiftId}`;
       count.set(key, (count.get(key) ?? 0) + 1);
