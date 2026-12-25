@@ -9,8 +9,10 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { getRun, payslipPdf, type PaySlip } from "../api/payroll";
+import { HoldButton } from "../components/HoldButton";
 import { col } from "../components/col";
 import { money, saveBlob } from "../components/money";
+import { PaymentBatches } from "../components/PaymentBatches";
 import { RunActions } from "../components/RunActions";
 import { RunSummary } from "../components/RunSummary";
 
@@ -54,6 +56,17 @@ export function RunDetailPage() {
       r.warnings.map((w) => t(`payroll.warnings.${w.code}`, w.code)).join(", "),
     ),
     {
+      key: "hold",
+      title: "",
+      filterable: false,
+      sortable: false,
+      getValue: () => "",
+      render: (r: PaySlip) =>
+        canConfigure && run.status !== "draft" ? (
+          <HoldButton runId={id} slip={r} onDone={() => void reload()} />
+        ) : null,
+    },
+    {
       key: "pdf",
       title: "",
       filterable: false,
@@ -96,6 +109,7 @@ export function RunDetailPage() {
               .join(", ")}
           </p>
         )}
+        <PaymentBatches run={run} />
         {canConfigure && (
           <RunActions run={run} onChanged={() => void reload()} />
         )}

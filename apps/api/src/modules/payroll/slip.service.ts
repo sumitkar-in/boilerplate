@@ -112,6 +112,7 @@ export interface SlipContext {
   encashments: { id: string; employeeId: string; units: number }[];
   names: Map<string, string>;
   departments: Map<string, string | null>;
+  branches: Map<string, string | null>;
 }
 
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
@@ -125,7 +126,12 @@ export class SlipService {
   async build(
     db: NodePgDatabase,
     ctx: SlipContext,
-    r: { employeeId: string; daysInMonth: number; activeDays: number },
+    r: {
+      employeeId: string;
+      daysInMonth: number;
+      activeDays: number;
+      leaving: boolean;
+    },
   ) {
     const {
       lastDay,
@@ -202,7 +208,7 @@ export class SlipService {
               0n,
             ),
             ytdWithheldMinor: mineYtd.reduce((t, p) => t + p.slip.tdsMinor, 0n),
-            monthsRemaining,
+            monthsRemaining: r.leaving ? 1 : monthsRemaining,
             paidOneOffTaxableMinor: b?.oneOffTaxable ?? 0n,
           },
         }),
@@ -299,6 +305,7 @@ export class SlipService {
       sums,
       inputs: {
         departmentId: ctx.departments.get(r.employeeId) ?? null,
+        branchId: ctx.branches.get(r.employeeId) ?? null,
         payBasis: assignment.payBasis,
         quantity: quantity.get(r.employeeId),
         overtime: overtime.get(r.employeeId),

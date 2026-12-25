@@ -4,15 +4,21 @@ import { Plus } from "lucide-react";
 import {
   AdvancedDataTable,
   Button,
+  useToast,
   useAccess,
   useAsyncData,
 } from "@boilerplate/ui-common";
-import { listComponents, type PayComponent } from "../api/payroll";
+import {
+  installComponents,
+  listComponents,
+  type PayComponent,
+} from "../api/payroll";
 import { col } from "../components/col";
 import { ComponentFormModal } from "../components/ComponentFormModal";
 
 export function ComponentsPage() {
   const { t } = useTranslation();
+  const { showToast } = useToast();
   const { canConfigure } = useAccess();
   const { data, reload } = useAsyncData(
     listComponents,
@@ -59,14 +65,27 @@ export function ComponentsPage() {
           emptyMessage={t("payroll.components.empty")}
           toolbarActions={
             canConfigure ? (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setForm({ row: null })}
-              >
-                <Plus size={14} aria-hidden="true" />
-                {t("payroll.components.new")}
-              </Button>
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    void installComponents()
+                      .then(() => reload())
+                      .catch((e: Error) => showToast(e.message, "error"))
+                  }
+                >
+                  {t("payroll.components.addDefaults")}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setForm({ row: null })}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  {t("payroll.components.new")}
+                </Button>
+              </>
             ) : undefined
           }
         />

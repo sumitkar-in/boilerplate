@@ -5,6 +5,8 @@ import { Job } from 'bullmq';
 import { toCsv } from '../../../core/common/csv';
 import { StorageService } from '../../../core/storage/storage.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
+import { registerRows } from '../domain/register';
+import { PaymentsService } from '../payments.service';
 import { RunsService } from '../runs.service';
 import {
   PAYROLL_CSV_QUEUE,
@@ -28,19 +30,25 @@ export class PayrollCsvProcessor extends WorkerHost {
   private readonly logger = new Logger(PayrollCsvProcessor.name);
 
   constructor(
-    private readonly runs: RunsService,
+    private readonly payments: PaymentsService,
     private readonly storage: StorageService,
+    private readonly runs: RunsService,
   ) {
     super();
   }
 
   async process(job: Job<PaymentFileJobData>): Promise<PaymentFileResult> {
+    if (job.name === 'salary-register') return this.register(job);
     if (job.name !== 'payment-file')
       throw new Error(`Unknown job "${job.name}" on ${PAYROLL_CSV_QUEUE}`);
     // Never log the rows: they hold bank account numbers.
     this.logger.log(`Building payment file for job ${job.id}`);
     const tenant = job.data.tenant as unknown as TenantContext;
-    const file = await this.runs.paymentRows(tenant, job.data.runId);
+    const file = await this.payments.rows(
+      tenant,
+      job.data.runId,
+      job.data.batch,
+    );
     const rows = [
       HEADER,
       ...file.rows.map((r) => [
@@ -53,13 +61,37 @@ export class PayrollCsvProcessor extends WorkerHost {
         `Salary ${file.month}`,
       ]),
     ];
-    const fileName = `salary-${file.month}-${job.data.runId.slice(0, 8)}.csv`;
+    return this.upload(
+      job,
+      `salary-${file.month}-${job.data.runId.slice(0, 8)}.csv`,
+      rows,
+      file.rows.length,
+    );
+  }
+
+  private async register(job: Job<PaymentFileJobData>) {
+    const tenant = job.data.tenant as unknown as TenantContext;
+    const run = await this.runs.get(tenant, job.data.runId);
+    return this.upload(
+      job,
+      `register-${run.month}-${job.data.runId.slice(0, 8)}.csv`,
+      registerRows(run.payslips, run.currency),
+      run.payslips.length,
+    );
+  }
+
+  private async upload(
+    job: Job<PaymentFileJobData>,
+    fileName: string,
+    rows: string[][],
+    rowCount: number,
+  ): Promise<PaymentFileResult> {
     const uploaded = await this.storage.uploadFile({
       tenantId: job.data.tenant.tenantId,
       path: `exports/${fileName}`,
       content: Buffer.from(`\uFEFF${toCsv(rows)}`, 'utf8'),
       contentType: 'text/csv',
     });
-    return { key: uploaded.key, fileName, rowCount: file.rows.length };
+    return { key: uploaded.key, fileName, rowCount };
   }
 }

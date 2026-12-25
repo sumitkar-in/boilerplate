@@ -62,6 +62,7 @@ export type PaySlip = {
   netMinor: string;
   warnings: Array<{ code: string; message: string }>;
   lines: PayLine[];
+  hold: { reason: string; releasedAt: string | null } | null;
 };
 export type LoanRecovery = {
   id: string;
@@ -73,6 +74,11 @@ export type LoanRecovery = {
 export type PayRunDetail = PayRun & {
   payslips: PaySlip[];
   loanRecoveries: LoanRecovery[];
+  paymentBatches: Array<{
+    id: string;
+    createdAt: string;
+    employeeIds: string[];
+  }>;
 };
 export type RecoveryOutcome = {
   applied: number;
@@ -139,10 +145,8 @@ export const payslipPdf = (runId: string, employeeId: string) =>
 
 type Job = { state: string; error: string | null };
 /** The file is built by the worker: queue it, poll until it is ready, then fetch it. */
-export async function paymentFile(runId: string): Promise<Blob> {
-  const { jobId } = await post<{ jobId: string }>(
-    `/payroll/runs/${runId}/payment-file`,
-  );
+async function fileFrom(path: string): Promise<Blob> {
+  const { jobId } = await post<{ jobId: string }>(path);
   const deadline = Date.now() + POLL_TIMEOUT_MS;
   for (;;) {
     const job = await apiFetch<Job>(`/payroll/jobs/${jobId}`);
@@ -153,6 +157,12 @@ export async function paymentFile(runId: string): Promise<Blob> {
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
 }
+
+/** A new file for everyone not yet in one, or an earlier batch's file again. */
+export const paymentFile = (runId: string) =>
+  fileFrom(`/payroll/runs/${runId}/payment-file`);
+export const paymentFileAgain = (runId: string, batchId: string) =>
+  fileFrom(`/payroll/runs/${runId}/payment-batches/${batchId}/file`);
 
 export const listComponents = () =>
   apiFetch<PayComponent[]>("/payroll/components");
@@ -198,6 +208,8 @@ export const allPayees = () =>
   ).then((r) => r.rows);
 
 export type RunSummary = {
+  byDepartment: Breakdown[];
+  byBranch: Breakdown[];
   employees: number;
   components: Array<{
     code: string;
@@ -210,3 +222,49 @@ export type RunSummary = {
 };
 export const getRunSummary = (id: string) =>
   apiFetch<RunSummary>(`/payroll/runs/${id}/summary`);
+
+export const holdPay = (runId: string, employeeId: string, reason: string) =>
+  post(`/payroll/runs/${runId}/payslips/${employeeId}/hold`, { reason });
+export const releasePay = (runId: string, employeeId: string, reason: string) =>
+  post(`/payroll/runs/${runId}/payslips/${employeeId}/release`, { reason });
+
+export const installComponents = () => post("/payroll/components/install", {});
+
+export type StructureDefault = {
+  id: string;
+  scope: "grade" | "department";
+  scopeId: string;
+  structureId: string;
+  effectiveFrom: string;
+};
+type Named = { id: string; name: string };
+export const listStructureDefaults = () =>
+  apiFetch<StructureDefault[]>("/payroll/structure-defaults");
+export const setStructureDefault = (body: object) =>
+  post("/payroll/structure-defaults", body);
+export const listGrades = () =>
+  apiFetch<ListResult<Named>>("/people/grades?limit=200");
+export const listDepartments = () =>
+  apiFetch<ListResult<Named>>("/departments?limit=200");
+export const suggestedStructure = (employeeId: string, on: string) =>
+  apiFetch<{ structureId: string | null }>(
+    `/payroll/employees/${employeeId}/suggested-structure?on=${on}`,
+  );
+
+export const recalculate = (from: string, employeeIds: string[]) =>
+  post<{ month: string; laterMonths: string[] }>("/payroll/recalculate", {
+    from,
+    employeeIds,
+  });
+export const salaryRegister = (runId: string) =>
+  fileFrom(`/payroll/runs/${runId}/register`);
+export type Breakdown = {
+  id: string | null;
+  people: number;
+  grossMinor: string;
+  deductionsMinor: string;
+  netMinor: string;
+  employerMinor: string;
+};
+export const listBranches = () =>
+  apiFetch<ListResult<{ id: string; name: string }>>("/org/branches?limit=200");

@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 167 in code, 102 partial, 316 missing.
+Totals: 181 in code, 94 partial, 310 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -237,15 +237,15 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.4** Hourly wage payroll (payroll, H5) - hourly rate times ordinary hours from the locked attendance month
 - [x] **8.5** Salary structure configuration (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.6** Employee-wise salary structure (payroll, built) - `api/payroll/structures.service.ts`. append-only assignments.
-- [ ] **8.7** Grade-wise salary structure (payroll, H5) - Missing.
-- [ ] **8.8** Department-wise salary structure (payroll, H5) - Missing.
+- [x] **8.7** Grade-wise salary structure (payroll, H5) - payroll: a dated default structure per grade prefills the pay form. `api/payroll/structures.service.ts`.
+- [x] **8.8** Department-wise salary structure (payroll, H5) - payroll: a dated default structure per department prefills the pay form; a grade default wins. `api/payroll/structures.service.ts`.
 - [x] **8.9** Fixed and variable salary components (payroll, built) - `api/payroll/components.service.ts`. formula components.
-- [ ] **8.10** Basic salary (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.11** HRA (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.12** Dearness allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.13** Conveyance allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.14** Medical allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.15** Special allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [x] **8.10** Basic salary (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.11** HRA (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.12** Dearness allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.13** Conveyance allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.14** Medical allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
+- [x] **8.15** Special allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.16** Performance incentives (payroll, H5) - entered per person per month and paid once
 - [ ] **8.17** Bonus calculation (payroll, H5) - Partial: monthly accrual and a per-person payout; no bonus calculation run
 - [ ] **8.18** Commission calculation (payroll, H5) - Partial: commission is entered per person; not calculated from sales
@@ -256,31 +256,31 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.23** Arrear calculation (payroll, built) - `api/payroll/adjustments.service.ts`. manual arrear adjustments.
 - [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
-- [ ] **8.26** Salary hold and release (payroll, H5) - Partial: has payroll and non-payroll status by month; missing hold and release of one payslip. `api/people/identifiers.service.ts`.
+- [x] **8.26** Salary hold and release (payroll, H5) - payroll: one payslip can be held after approval and released; every payslip goes into one bank file only, and a file can be rebuilt. `api/payroll/payments.service.ts`.
 - [ ] **8.27** Full and final settlement (payroll, H5) - Missing. gratuityDue exists but has no caller.
 - [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
 - [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.
 - [ ] **8.30** Reimbursement adjustment (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`.
-- [ ] **8.31** Retroactive payroll adjustments (payroll, H5) - Partial: has supplementary run and arrears; missing automatic back-dated recalculation. `api/payroll/runs.service.ts`.
+- [x] **8.31** Retroactive payroll adjustments (payroll, H5) - payroll: a supplementary run carries arrears, and pay dated in an earlier month prepares draft corrections, oldest month first. `api/payroll/recalculation.service.ts`.
 - [x] **8.32** Payroll preview (payroll, built) - `api/payroll/runs.service.ts`. draft run reviewed before approval.
 - [x] **8.33** Payroll approval workflow (payroll, built) - `api/payroll/runs.service.ts`. preparer cannot approve (setting).
 - [x] **8.34** Payroll locking (payroll, built) - `api/payroll/runs.service.ts`.
 - [x] **8.35** Payroll reprocessing (payroll, built) - `api/payroll/runs.service.ts`. draft re-run; supplementary after approval.
 - [x] **8.36** Payslip generation (payroll, built) - `api/payroll/prints/payroll.print.ts`.
 - [ ] **8.37** Bulk payslip generation (payroll, H5) - Partial: has one PDF per employee; missing bulk generate and send. `api/payroll/payroll.controller.ts`.
-- [ ] **8.38** Salary register (payroll, H5) - Partial: has per-run component totals; missing salary register report and export. `api/payroll/runs.service.ts`.
+- [x] **8.38** Salary register (payroll, H5) - payroll: a run exports its salary register, a column per component, built in the worker. `api/payroll/domain/register.ts`.
 - [ ] **8.39** Payroll audit trail (payroll, H5) - Partial: has preparer, approver, timestamps, rule snapshot; missing verified audit events for every payroll change. `api/payroll/runs.service.ts`.
-- [ ] **8.40** Department-wise payroll reports (payroll, H5) - Missing.
-- [ ] **8.41** Branch-wise payroll reports (payroll, H5) - Missing.
+- [x] **8.40** Department-wise payroll reports (payroll, H5) - payroll: run totals by department, as each person was placed when calculated. `api/payroll/domain/breakdown.ts`.
+- [x] **8.41** Branch-wise payroll reports (payroll, H5) - payroll: run totals by branch, as each person was placed when calculated. `api/payroll/domain/breakdown.ts`.
 - [x] **8.42** Payroll history (payroll, built) - `web/payroll/pages/RunsPage.tsx`. run list and detail.
 
 ## 9. Statutory Compliance & Taxation (India)
 
 - [x] **9.1** PF calculation and management (payroll, built) - `api/payroll/domain/statutory.ts`. planning default, unverified.
 - [x] **9.2** Employee PF contribution (payroll, built) - `api/payroll/domain/statutory.ts`.
-- [ ] **9.3** Employer PF contribution (payroll, H5) - Partial: has employer PF rate; missing EPS and EPF split. `api/payroll/domain/statutory.ts`.
-- [ ] **9.4** EPS calculation (payroll, H5) - Missing. described in docs/PLAN.md, not in code.
-- [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Missing.
+- [x] **9.3** Employer PF contribution (payroll, H5) - payroll: employer provident fund splits into EPF and pension so the two add to the employer total; rates are unverified dated rules. `api/payroll/domain/statutory.ts`.
+- [ ] **9.4** EPS calculation (payroll, H5) - Partial: has pension share with its wage ceiling as its own component; missing per-person exclusion from the pension scheme. `api/payroll/domain/statutory.ts`.
+- [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Partial: has EDLI and administration charge components per person; missing the establishment minimum charge. `api/payroll/domain/statutory.ts`.
 - [ ] **9.6** UAN management (payroll, H5) - Partial: has PF number field; missing UAN. `api/people/rules/presets.ts`.
 - [ ] **9.7** ECR preparation (payroll, H5) - Missing.
 - [ ] **9.8** ESIC calculation (payroll, H5) - Partial: has ESI with wage ceiling, unverified; missing contribution periods. `api/payroll/domain/statutory.ts`.

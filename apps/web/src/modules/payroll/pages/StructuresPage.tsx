@@ -16,6 +16,7 @@ import {
   type PayStructure,
 } from "../api/payroll";
 import { col } from "../components/col";
+import { StructureDefaults } from "../components/StructureDefaults";
 
 /** A structure is a named set of components, picked from the active component list. */
 export function StructuresPage() {
@@ -77,6 +78,10 @@ export function StructuresPage() {
               </Button>
             ) : undefined
           }
+        />
+        <StructureDefaults
+          structures={data ?? []}
+          canConfigure={canConfigure}
         />
       </div>
       {open && (

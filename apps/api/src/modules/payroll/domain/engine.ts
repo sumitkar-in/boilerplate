@@ -17,6 +17,7 @@ import {
   type OvertimeRule,
   type EncashmentRule,
   type ShiftAllowanceRule,
+  type EpsRule,
   type PfRule,
   type Slab,
   type TdsRule,
@@ -35,6 +36,7 @@ import {
   gratuityAccrual,
   lwf,
   pf,
+  pfCharge,
   professionalTax,
 } from './statutory';
 import { monthlyWithholding } from './tds';
@@ -59,6 +61,7 @@ export interface ComponentDef {
 
 export interface Rules {
   pf?: PfRule;
+  eps?: EpsRule;
   esi?: EsiRule;
   pt?: Slab[];
   lwf?: LwfRule;
@@ -344,8 +347,37 @@ export function calculatePayslip(input: EngineInput): Payslip {
           mode,
         );
         [amount, warn] = [s.amountMinor, s.warning];
+        // With a pension component, the employer's share is what is left of its total, so the two always add up.
+        if (
+          c.statutory === 'pf_employer' &&
+          input.components.some((x) => x.statutory === 'eps_employer')
+        )
+          amount -= pfCharge(
+            wage + extra('pf'),
+            need(r.pf, 'pf'),
+            need(r.eps, 'eps'),
+            'pension',
+            cur,
+            mode,
+          ).amountMinor;
         break;
       }
+      case 'eps_employer':
+      case 'edli_employer':
+      case 'pf_admin':
+        amount = pfCharge(
+          wage + extra('pf'),
+          need(r.pf, 'pf'),
+          need(r.eps, 'eps'),
+          c.statutory === 'eps_employer'
+            ? 'pension'
+            : c.statutory === 'edli_employer'
+              ? 'edli'
+              : 'admin',
+          cur,
+          mode,
+        ).amountMinor;
+        break;
       case 'esi_employee':
       case 'esi_employer': {
         const s = esi(

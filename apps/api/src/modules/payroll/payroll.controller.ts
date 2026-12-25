@@ -27,6 +27,10 @@ import {
   CreateStructureDto,
   PrepareRunDto,
   RuleDto,
+  HoldDto,
+  RecalculateDto,
+  StructureDefaultDto,
+  SuggestQueryDto,
   SettleEncashmentDto,
   RunActionDto,
   UpdateComponentDto,
@@ -39,6 +43,10 @@ import { PayrollRulesService } from './rules.service';
 import { RunsService } from './runs.service';
 import { StructuresService } from './structures.service';
 
+import { HoldsService } from './holds.service';
+import { PaymentsService } from './payments.service';
+import { RecalculationService } from './recalculation.service';
+
 @TenantModuleController('payroll', 'payroll')
 export class PayrollController {
   constructor(
@@ -48,6 +56,9 @@ export class PayrollController {
     private readonly structures: StructuresService,
     private readonly adjustments: AdjustmentsService,
     private readonly runs: RunsService,
+    private readonly recalculation: RecalculationService,
+    private readonly holds: HoldsService,
+    private readonly payments: PaymentsService,
     private readonly csv: PayrollCsvService,
     private readonly pdf: PdfService,
   ) {}
@@ -91,6 +102,12 @@ export class PayrollController {
     return this.components.list(t);
   }
 
+  @Post('components/install')
+  @Permissions('payroll:components:create')
+  installComponents(@CurrentTenant() t: TenantContext) {
+    return this.components.install(t);
+  }
+
   @Post('components')
   @Permissions('payroll:components:create')
   createComponent(
@@ -123,6 +140,38 @@ export class PayrollController {
     @Body() dto: CreateStructureDto,
   ) {
     return this.structures.create(t, dto);
+  }
+
+  /** A draft correction for the oldest approved month a back-dated change reaches. */
+  @Post('recalculate')
+  @Permissions('payroll:runs:run')
+  recalculate(@CurrentTenant() t: TenantContext, @Body() dto: RecalculateDto) {
+    return this.recalculation.next(t, dto.from, dto.employeeIds);
+  }
+
+  @Get('structure-defaults')
+  @Permissions('payroll:structures:read')
+  structureDefaults(@CurrentTenant() t: TenantContext) {
+    return this.structures.defaults(t);
+  }
+
+  @Post('structure-defaults')
+  @Permissions('payroll:structures:create')
+  setStructureDefault(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: StructureDefaultDto,
+  ) {
+    return this.structures.setDefault(t, dto);
+  }
+
+  @Get('employees/:employeeId/suggested-structure')
+  @Permissions('payroll:structures:read')
+  suggestedStructure(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Query() q: SuggestQueryDto,
+  ) {
+    return this.structures.suggested(t, employeeId, q.on);
   }
 
   @Get('employees/:employeeId/assignments')
@@ -190,11 +239,20 @@ export class PayrollController {
 
   @Get('runs/:id')
   @Permissions('payroll:runs:read')
-  getRun(
+  async getRun(
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.runs.get(t, id);
+    const run = await this.runs.get(t, id);
+    const holds = await this.holds.of(t, id);
+    return {
+      ...run,
+      paymentBatches: await this.payments.batches(t, id),
+      payslips: run.payslips.map((p) => ({
+        ...p,
+        hold: holds.get(p.id) ?? null,
+      })),
+    };
   }
 
   @Post('runs')
@@ -272,6 +330,48 @@ export class PayrollController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.csv.enqueue(t, id);
+  }
+
+  @Post('runs/:id/payslips/:employeeId/hold')
+  @Permissions('payroll:runs:approve')
+  hold(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Body() dto: HoldDto,
+  ) {
+    return this.holds.hold(t, id, employeeId, dto.reason);
+  }
+
+  @Post('runs/:id/payslips/:employeeId/release')
+  @HttpCode(200)
+  @Permissions('payroll:runs:approve')
+  release(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Body() dto: HoldDto,
+  ) {
+    return this.holds.release(t, id, employeeId, dto.reason);
+  }
+
+  @Post('runs/:id/payment-batches/:batchId/file')
+  @Permissions('payroll:runs:export')
+  rebuildPaymentFile(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('batchId', ParseUUIDPipe) batchId: string,
+  ) {
+    return this.csv.rebuild(t, id, batchId);
+  }
+
+  @Post('runs/:id/register')
+  @Permissions('payroll:runs:export')
+  register(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.csv.register(t, id);
   }
 
   @Get('jobs/:jobId')

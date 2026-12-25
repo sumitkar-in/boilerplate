@@ -6,8 +6,10 @@ import {
   approveRun,
   lockRun,
   paymentFile,
+  salaryRegister,
   type PayRunDetail,
 } from "../api/payroll";
+import { correctPastMonths } from "./correctPastMonths";
 import { saveBlob } from "./money";
 
 /** Approve (posts the journal), lock, and the bank payment file. The key is kept so a retry cannot post twice. */
@@ -28,7 +30,6 @@ export function RunActions({
     try {
       await work();
       showToast(t(done), "success");
-      onChanged();
     } catch (e) {
       showToast(
         e instanceof Error ? e.message : t("payroll.loadFailed"),
@@ -36,7 +37,20 @@ export function RunActions({
       );
     } finally {
       setBusy(false);
+      // A failed step can still have changed the run, such as a bank file whose job failed.
+      onChanged();
     }
+  }
+
+  /** A correction covers one month; later ones are prepared once it is approved. */
+  async function correctLater() {
+    const [year, month] = run.month.split("-").map(Number);
+    const note = await correctPastMonths(
+      new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10),
+      run.payslips.map((p) => p.employeeId),
+      t,
+    );
+    showToast(note?.text ?? t("payroll.runs.noLater"), note?.type ?? "success");
   }
 
   return (
@@ -70,6 +84,11 @@ export function RunActions({
           {t("payroll.runs.lock")}
         </Button>
       )}
+      {run.kind === "supplementary" && run.status !== "draft" && (
+        <Button disabled={busy} onClick={() => void correctLater()}>
+          {t("payroll.runs.correctLater")}
+        </Button>
+      )}
       {run.status !== "draft" &&
         run.loanRecoveries.some((r) => !r.appliedAt) && (
           <Button
@@ -84,6 +103,21 @@ export function RunActions({
             {t("payroll.runs.retryRecoveries")}
           </Button>
         )}
+      <Button
+        disabled={busy}
+        onClick={() =>
+          void go(
+            async () =>
+              saveBlob(
+                await salaryRegister(run.id),
+                `register-${run.month}.csv`,
+              ),
+            "payroll.runs.fileReady",
+          )
+        }
+      >
+        {t("payroll.runs.register")}
+      </Button>
       {run.status !== "draft" && (
         <Button
           disabled={busy}

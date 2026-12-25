@@ -53,6 +53,11 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - H5 shift allowance: dated rule `shift_allowance` = {perDayMinor: {shiftId: amount}}; no default, no screen yet.
 - H5 wage pay: daily = days present, on approved leave that is paid, or with an accepted missing punch (weekly offs and holidays are not paid); hourly = worked time less time beyond the shift. Needs a locked month. An adviser must confirm holiday pay for wage workers.
 - H5 encashment: valued at the full wage over divisorDays (dated rule, unverified) and paid once, keyed by the leave ledger entry.
+- H5 corrections: each payslip line records its source (component, computed, one-off) and each payslip its one-off taxable pay, so a supplementary run nets the first two and never repays or untaxes the third. Bonus payout clears the accrued payable before expensing. ESI counts overtime for contribution but not coverage (secondary sources; unverified).
+- H5 hold and release: a hold starts after approval (a draft is replaced on every prepare). The journal still posts the full net as payable; releasing lets one batch file pay it. Each payslip goes into one bank file only (`pr_payment_items`); a failed or expired file is rebuilt from its batch.
+- H5 structure defaults: dated per grade or department, grade first; they only prefill the pay form.
+- H5 back-dating: saving pay dated in an earlier month prepares a draft correction for the oldest month that differs; later months wait until it is approved.
+- H5 PF split: adding an `eps_employer` component makes `pf_employer` the employer total less pension; EDLI and admin are their own components, rates in the dated `eps` rule (unverified; run "install rules" again). Not handled: members excluded from the pension scheme, and the establishment minimum admin charge.
 - H5: overtime is paid only when asked for and approved (request kind `overtime`); locking refuses days with unrequested overtime unless told to leave it unpaid.
 - H3 review fixes: one definition of which dates a leave request takes; unpaid leave is stored per day and the month summary uses days only; leave cannot change in a locked month; a payroll draft older than the lock cannot be approved; device punch ids are per device.
 - Phase order after H3 is H5, H1b, H4, H6, H7, H8, H9. Public careers pages, candidate links and webhooks need the user's sign-off before they are built.
@@ -74,6 +79,16 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - [x] R2 Leave role grants for existing tenants (core 0026); rejoin clears probation; dates follow the tenant time zone in People and Leave (org company profile still uses UTC)
 - [x] R3 Leave tables are `hr_*`; amounts in thousandths of a day; accrual, carry-forward, expiry and encashment entry kinds with a once-per-period key
 - [x] R4 `hr_employee_documents` with its own, audited download right (ADR 0117); `hrms` web folder and contracts removed (ADR 0119); worker boots. ADR 0105 HR-01 marked superseded
+
+## Next: final settlement (8.27, 9.26, 19.15, 19.17), design agreed with the advisor, not started
+
+- Run kind `settlement`: one person, one per employment stint; an ordinary payslip, so holds and bank files work. No approved regular run needed; nets what was already paid for the month.
+- No double pay either way: regular prepare skips a settled person; approval refuses if another run paid them since the draft, or the leaving date changed; earlier months must be approved first.
+- A per-person attendance lock up to the leaving date, kept by the later company lock.
+- Leave: an idempotent exit encashment in Leave's service, reversed if the exit is cancelled.
+- Gratuity from the person's approved lines, never the ledger balance; loans by payoff figure capped at net; all unapplied adjustments; negative net posts as owed by the employee.
+- Check current law first: settlement deadline, gratuity service and cap, tax-exempt limits. Dated, unverified rules.
+- Before ECR (9.7): whole-rupee rounding and pension-scheme exclusion.
 
 ## Remaining tasks (generated from the checklist, in build order)
 
@@ -110,8 +125,8 @@ Each line lists the checklist items still open in that area; an item is ticked i
 ### H5
 
 - [ ] H5 §6 Shifts and rosters: 6.19
-- [ ] H5 §8 Payroll: 8.2-4, 8.7-8, 8.10-22, 8.26-28, 8.30-31, 8.37-41
-- [ ] H5 §9 Statutory: 9.3-8, 9.10, 9.12, 9.16-24, 9.26-33
+- [ ] H5 §8 Payroll: 8.2-4, 8.16-22, 8.27-28, 8.30, 8.37, 8.39
+- [ ] H5 §9 Statutory: 9.4-8, 9.10, 9.12, 9.16-24, 9.26-33
 - [ ] H5 §12 Expenses: 12.17
 - [ ] H5 §19 Exit and settlement: 19.15, 19.17
 - [ ] H5 §22 Reports: 22.15

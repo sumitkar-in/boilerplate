@@ -20,6 +20,7 @@ import { EmployeesService } from '../employees';
 import { AccountsService, LifecycleService } from '../loans';
 import { RosterService } from '../people';
 import { AdjustmentsService } from './adjustments.service';
+import { breakdown } from './domain/breakdown';
 import { type ComponentKind } from './domain/engine';
 import { WAGE_TAG, type EngineInput } from './domain/engine';
 import { journalLines } from './domain/journal';
@@ -76,6 +77,13 @@ const lastDayOf = (month: string) => {
 import { LeaveAccrualService, UnpaidLeaveService } from '../leave';
 import { AttendancePeriodsService } from '../attendance';
 import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
+
+/** A correction that found no difference; nothing is written. */
+export class NothingToCorrect extends ConflictException {
+  constructor() {
+    super('Nothing to correct: the run already matches');
+  }
+}
 
 @Injectable()
 export class RunsService {
@@ -242,6 +250,8 @@ export class RunsService {
       currency: run.currency,
       employees: run.payslips.length,
       components: rows.map((r) => ({ ...r, amount: r.amount.toString() })),
+      byDepartment: breakdown(run.payslips, 'departmentId'),
+      byBranch: breakdown(run.payslips, 'branchId'),
       tieOut: {
         earningsMinor: earnings.toString(),
         deductionsMinor: deductions.toString(),
@@ -336,6 +346,10 @@ export class RunsService {
           roster.map((r) => r.employeeId),
         )),
       ].map(([id, p]) => [id, p.departmentId]),
+    );
+    const branches = await this.roster.branchesOf(
+      tenant,
+      roster.map((r) => r.employeeId),
     );
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
@@ -521,6 +535,7 @@ export class RunsService {
           encashments,
           names,
           departments,
+          branches,
         };
         for (const r of roster) {
           const made = await this.slips.build(db, ctx, r);
@@ -641,10 +656,7 @@ export class RunsService {
           };
           written++;
         }
-        if (kind === 'supplementary' && !written)
-          throw new ConflictException(
-            'Nothing to correct: the run already matches',
-          );
+        if (kind === 'supplementary' && !written) throw new NothingToCorrect();
         await db
           .update(prRun)
           .set({
@@ -837,36 +849,6 @@ export class RunsService {
    * Net pay per employee with bank details, for the payment file. Only an approved or locked run pays out, and
    * nobody is left out silently: a missing bank account stops the file and names the people.
    */
-  async paymentRows(tenant: TenantContext, runId: string) {
-    const run = await this.get(tenant, runId);
-    if (run.status === 'draft')
-      throw new ConflictException('Approve the run before paying it');
-    const due = run.payslips.filter((p) => BigInt(p.netMinor) > 0n);
-    const bank = await this.roster.bankDetails(
-      tenant,
-      due.map((p) => p.employeeId),
-    );
-    const missing = due.filter((p) => {
-      const b = bank.get(p.employeeId);
-      return !b?.account || !b.code;
-    });
-    if (missing.length)
-      throw new ConflictException(
-        `No bank details for: ${missing.map((p) => p.employeeCode || p.employeeName).join(', ')}`,
-      );
-    return {
-      month: run.month,
-      currency: run.currency,
-      rows: due.map((p) => ({
-        code: p.employeeCode,
-        name: p.employeeName,
-        account: bank.get(p.employeeId)!.account!,
-        bankCode: bank.get(p.employeeId)!.code!,
-        netMinor: p.netMinor,
-      })),
-    };
-  }
-
   async lock(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {

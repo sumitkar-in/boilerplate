@@ -20,6 +20,8 @@ export interface RosterEntry {
   daysInMonth: number;
   /** First day of the earliest stint, for service-length rules such as gratuity. */
   firstJoinedOn: string;
+  /** Their employment ends in this month, so it is the last payroll that can take their tax. */
+  leaving: boolean;
 }
 
 /** Who is paid in a month and for how many days. Payroll reads this through the People index, never the tables. */
@@ -50,6 +52,35 @@ export class RosterService {
         .where(eq(hrProfile.employeeId, employeeId)),
     );
     return row?.branchId ?? null;
+  }
+
+  /** The grade on someone's HR profile, if any. */
+  async gradeOf(tenant: Pick<TenantContext, 'schemaName'>, employeeId: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ gradeId: hrProfile.gradeId })
+        .from(hrProfile)
+        .where(eq(hrProfile.employeeId, employeeId)),
+    );
+    return row?.gradeId ?? null;
+  }
+
+  /** The branch on each person's HR profile. */
+  async branchesOf(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeIds: string[],
+  ): Promise<Map<string, string | null>> {
+    if (!employeeIds.length) return new Map();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          employeeId: hrProfile.employeeId,
+          branchId: hrProfile.branchId,
+        })
+        .from(hrProfile)
+        .where(inArray(hrProfile.employeeId, employeeIds)),
+    );
+    return new Map(rows.map((r) => [r.employeeId, r.branchId]));
   }
 
   /** Employee ids for the codes a device knows people by. */
@@ -105,6 +136,8 @@ export class RosterService {
             activeDays: activeDays(own, from, to),
             daysInMonth,
             firstJoinedOn: own[0]?.joinedOn ?? from,
+            // The latest stint: someone who left and came back within the month is staying.
+            leaving: (own.at(-1)?.leftOn ?? '9999') <= to,
           };
         })
         .filter((r) => r.activeDays > 0)

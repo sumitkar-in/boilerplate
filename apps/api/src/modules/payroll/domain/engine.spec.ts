@@ -166,6 +166,91 @@ describe('calculatePayslip', () => {
     expect(line(p, 'ENCASHMENT')).toBe(1_000_000n);
     expect(p.grossMinor).toBe(4_500_000n);
   });
+  it('splits the employer provident fund into pension and fund, to the paisa', () => {
+    const fund = [
+      ...components,
+      c({
+        code: 'EPS',
+        kind: 'employer',
+        calc: 'statutory',
+        statutory: 'eps_employer',
+      }),
+      c({
+        code: 'EDLI',
+        kind: 'employer',
+        calc: 'statutory',
+        statutory: 'edli_employer',
+      }),
+    ];
+    const input = base({
+      components: fund,
+      fixedAmounts: new Map([['BASIC', 5_000_000n]]),
+    });
+    input.rules.eps = {
+      pensionBp: 833,
+      pensionCeilingMinor: '1500000',
+      edliBp: 50,
+      edliCeilingMinor: '1500000',
+      adminBp: 50,
+    };
+    const slip = calculatePayslip(input);
+    expect(line(slip, 'EPS')).toBe(124_950n);
+    expect(line(slip, 'PF_ER') + line(slip, 'EPS')).toBe(
+      line(
+        calculatePayslip(base({ fixedAmounts: input.fixedAmounts })),
+        'PF_ER',
+      ),
+    );
+    expect(line(slip, 'EDLI')).toBe(7_500n);
+  });
+
+  it('taxes one-off pay once, and the same whether it is paid now or was already', () => {
+    const withTax = [
+      ...components,
+      c({
+        code: 'TDS',
+        kind: 'deduction',
+        calc: 'statutory',
+        statutory: 'tds',
+      }),
+    ];
+    const high = (over: Partial<EngineInput> = {}) =>
+      line(
+        calculatePayslip(
+          base({
+            components: withTax,
+            fixedAmounts: new Map([['BASIC', 15_000_000n]]),
+            ...over,
+          }),
+        ),
+        'TDS',
+      );
+    const arrear = {
+      code: 'ARREAR',
+      name: 'Back pay',
+      kind: 'earning' as const,
+      amountMinor: 3_000_000n,
+      taxable: true,
+    };
+    const plain = high();
+    const once = high({ adjustments: [arrear] });
+    const everyMonth = high({
+      fixedAmounts: new Map([['BASIC', 18_000_000n]]),
+    });
+    expect(once).toBeGreaterThan(plain);
+    expect(once - plain).toBeLessThan(everyMonth - plain);
+    // A correction run no longer carries the arrear as a line, but must still tax the month with it.
+    const corrected = high({
+      tds: {
+        regime: 'new',
+        ytdTaxableMinor: 0n,
+        ytdWithheldMinor: 0n,
+        monthsRemaining: 12,
+        paidOneOffTaxableMinor: 3_000_000n,
+      },
+    });
+    expect(corrected).toBe(once);
+  });
   it('pays a shift allowance for each day on an allowed shift', () => {
     const p = calculatePayslip(
       base({

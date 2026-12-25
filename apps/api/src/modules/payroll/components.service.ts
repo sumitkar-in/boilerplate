@@ -11,6 +11,7 @@ import {
 } from './domain/formula';
 import type { CreateComponentDto, UpdateComponentDto } from './dto/payroll.dto';
 import { prComponent } from './entities/payroll';
+import { DEFAULT_COMPONENTS } from './rules/default-components';
 
 const asRule = <T>(fn: () => T): T => {
   try {
@@ -71,6 +72,19 @@ export class ComponentsService {
       }));
     items.push({ code: dto.code!, refs: referencesOf(own) });
     asRule(() => dependencyOrder(items));
+  }
+
+  /** Adds the default earnings that are missing; anything already there is left as it is. */
+  async install(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      // Codes are unique whatever their case, so one already there is left alone.
+      const added = await db
+        .insert(prComponent)
+        .values(DEFAULT_COMPONENTS)
+        .onConflictDoNothing()
+        .returning({ code: prComponent.code });
+      return { added: added.map((c) => c.code) };
+    });
   }
 
   async create(tenant: TenantContext, dto: CreateComponentDto) {

@@ -72,6 +72,14 @@ export const prStructureLine = pgTable('pr_structure_lines', {
   componentId: uuid('component_id').notNull(),
 });
 
+export const prStructureDefault = pgTable('pr_structure_defaults', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  scope: varchar('scope', { length: 12 }).notNull(),
+  scopeId: uuid('scope_id').notNull(),
+  structureId: uuid('structure_id').notNull(),
+  effectiveFrom: date('effective_from').notNull(),
+});
+
 export const prAssignment = pgTable('pr_assignments', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
@@ -100,6 +108,30 @@ export const prEncashmentPayment = pgTable('pr_encashment_payments', {
   employeeId: uuid('employee_id').notNull(),
   units: integer('units').notNull(),
   createdAt: stamp(),
+});
+
+export const prPayslipHold = pgTable('pr_payslip_holds', {
+  payslipId: uuid('payslip_id').primaryKey(),
+  reason: varchar('reason', { length: 500 }).notNull(),
+  heldBy: uuid('held_by').notNull(),
+  heldAt: timestamp('held_at', { withTimezone: true }).notNull().defaultNow(),
+  releaseNote: varchar('release_note', { length: 500 }),
+  releasedBy: uuid('released_by'),
+  releasedAt: timestamp('released_at', { withTimezone: true }),
+});
+
+export const prPaymentBatch = pgTable('pr_payment_batches', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  runId: uuid('run_id').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const prPaymentItem = pgTable('pr_payment_items', {
+  payslipId: uuid('payslip_id').primaryKey(),
+  batchId: uuid('batch_id').notNull(),
 });
 
 export const prAssignmentValue = pgTable('pr_assignment_values', {

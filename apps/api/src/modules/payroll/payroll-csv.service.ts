@@ -11,8 +11,9 @@ import {
   PAYROLL_CSV_QUEUE,
   type PaymentFileJobData,
   type PaymentFileResult,
+  type RegisterJobData,
 } from './jobs/payroll-csv.types';
-import { RunsService } from './runs.service';
+import { PaymentsService } from './payments.service';
 
 const JOB_RETENTION = { age: 24 * 60 * 60 };
 
@@ -21,23 +22,49 @@ const JOB_RETENTION = { age: 24 * 60 * 60 };
 export class PayrollCsvService {
   constructor(
     @InjectQueue(PAYROLL_CSV_QUEUE)
-    private readonly queue: Queue<PaymentFileJobData>,
+    private readonly queue: Queue<PaymentFileJobData | RegisterJobData>,
     private readonly storage: StorageService,
-    private readonly runs: RunsService,
+    private readonly payments: PaymentsService,
   ) {}
 
-  /** Checks the run can be paid first, so a missing bank account fails here, not in a background job nobody watches. */
+  /** Claims who is to be paid first, so a missing bank account fails here and not in a job nobody watches. */
   async enqueue(tenant: TenantContext, runId: string) {
-    await this.runs.paymentRows(tenant, runId);
+    return this.queueFile(
+      tenant,
+      runId,
+      await this.payments.claim(tenant, runId),
+    );
+  }
+
+  /** The salary register as a file, built in the worker like every export. */
+  async register(tenant: TenantContext, runId: string) {
+    return this.add('salary-register', tenant, { runId });
+  }
+
+  /** Builds an earlier batch's file again: after a failed or expired job, or for another copy. */
+  async rebuild(tenant: TenantContext, runId: string, batchId: string) {
+    await this.payments.rows(tenant, runId, batchId);
+    return this.queueFile(tenant, runId, batchId);
+  }
+
+  private queueFile(tenant: TenantContext, runId: string, batch: string) {
+    return this.add('payment-file', tenant, { runId, batch });
+  }
+
+  private async add(
+    name: 'payment-file' | 'salary-register',
+    tenant: TenantContext,
+    data: { runId: string; batch?: string },
+  ) {
     const job = await this.queue.add(
-      'payment-file',
+      name,
       {
         tenant: {
           tenantId: tenant.tenantId,
           tenantSlug: tenant.tenantSlug,
           schemaName: tenant.schemaName,
         },
-        runId,
+        ...data,
       },
       { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
     );

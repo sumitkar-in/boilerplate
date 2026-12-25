@@ -66,6 +66,30 @@ export class CreateComponentDto {
 }
 export class UpdateComponentDto extends PartialType(CreateComponentDto) {}
 
+export const DEFAULT_SCOPES = ['grade', 'department'] as const;
+
+export class StructureDefaultDto {
+  @ApiProperty({ enum: DEFAULT_SCOPES })
+  @IsIn(DEFAULT_SCOPES)
+  scope!: (typeof DEFAULT_SCOPES)[number];
+  @ApiProperty() @IsUUID() scopeId!: string;
+  @ApiProperty() @IsUUID() structureId!: string;
+  @ApiProperty() @IsDateString({ strict: true }) effectiveFrom!: string;
+}
+
+export class RecalculateDto {
+  @ApiProperty() @IsDateString({ strict: true }) from!: string;
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(MAX_ROWS)
+  @IsUUID(undefined, { each: true })
+  employeeIds!: string[];
+}
+
+export class SuggestQueryDto {
+  @ApiProperty() @IsDateString({ strict: true }) on!: string;
+}
+
 export class CreateStructureDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(32) code!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(255) name!: string;
@@ -116,6 +140,10 @@ export class AssignDto {
 
 export class SettleEncashmentDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) note!: string;
+}
+
+export class HoldDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }
 
 export class RuleDto {

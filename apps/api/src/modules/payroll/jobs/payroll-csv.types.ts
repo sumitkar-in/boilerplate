@@ -7,7 +7,14 @@ export type CsvJobTenant = {
 };
 
 /** The bank payment file of one approved run. */
-export type PaymentFileJobData = { tenant: CsvJobTenant; runId: string };
+export type PaymentFileJobData = {
+  tenant: CsvJobTenant;
+  runId: string;
+  batch: string;
+};
+
+/** The salary register of one run. */
+export type RegisterJobData = { tenant: CsvJobTenant; runId: string };
 
 export type PaymentFileResult = {
   /** Storage key only: the file is fetched through the authenticated download route. */
