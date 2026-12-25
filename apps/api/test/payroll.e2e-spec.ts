@@ -1049,6 +1049,160 @@ describe('Payroll (e2e)', () => {
     await post(`/payroll/runs/${run.id}/register`).expect(201);
   });
 
+  it('settles a leaver once, before the month run', async () => {
+    const leaver = await employee();
+    await post('/people/profiles', {
+      employeeId: leaver,
+      joiningDate: '2025-04-01',
+    }).expect(201);
+    await post(`/people/profiles/${leaver}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2025-11',
+    }).expect(201);
+    await post(`/payroll/employees/${leaver}/assignments`, {
+      structureId,
+      effectiveFrom: '2025-04-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '3000000' }],
+    }).expect(201);
+    // A colleague who stays, so the month has a run of its own.
+    const stayer = await employee();
+    await post('/people/profiles', {
+      employeeId: stayer,
+      joiningDate: '2025-04-01',
+    }).expect(201);
+    await post(`/people/profiles/${stayer}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2025-11',
+    }).expect(201);
+    await post(`/payroll/employees/${stayer}/assignments`, {
+      structureId,
+      effectiveFrom: '2025-04-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '1000000' }],
+    }).expect(201);
+    const settle = () => post('/payroll/settlements', { employeeId: leaver });
+    await settle().expect(400); // still employed
+    await post('/payroll/adjustments', {
+      employeeId: leaver,
+      kind: 'recovery',
+      amountMinor: '100000',
+      currency: 'INR',
+      reason: 'Notice shortfall',
+      month: '2026-03',
+      expenseLedgerId: netPay,
+      payableLedgerId: netPay,
+    }).expect(201);
+    await patch(`/people/profiles/${leaver}`, {
+      leavingDate: '2025-11-15',
+    }).expect(200);
+    const month = (
+      await post('/payroll/runs', { month: '2025-11' }).expect(201)
+    ).body;
+    const run = (await settle().expect(201)).body;
+    expect(run.kind).toBe('settlement');
+    expect(run.month).toBe('2025-11');
+    expect(run.payslips).toHaveLength(1);
+    // Half of November, and the recovery entered for a later month.
+    const line = (code: string) =>
+      run.payslips[0].lines.find(
+        (l: { componentCode: string }) => l.componentCode === code,
+      )?.amountMinor;
+    expect(line('BASIC')).toBe('1500000');
+    expect(line('RECOVERY')).toBe('100000');
+    expect((await settle().expect(201)).body.id).toBe(run.id); // a draft is replaced
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'exit',
+    }).expect(201);
+    await settle().expect(409);
+    // The month run was drafted with them in it, so it has to be prepared again.
+    await post(`/payroll/runs/${month.id}/approve`, {
+      idempotencyKey: 'nov',
+    }).expect(409);
+    const again = (
+      await post('/payroll/runs', { month: '2025-11' }).expect(201)
+    ).body;
+    expect(
+      again.payslips.map((p: { employeeId: string }) => p.employeeId),
+    ).not.toContain(leaver);
+    expect(again.skipped).toContainEqual({
+      employeeId: leaver,
+      reason: 'SETTLED',
+    });
+    await post(`/payroll/runs/${again.id}/approve`, {
+      idempotencyKey: 'nov-2',
+    }).expect((r) => {
+      if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+    });
+    const none = await post('/payroll/runs', {
+      month: '2025-11',
+      supplementary: true,
+      employeeIds: [leaver],
+    }).expect(409);
+    expect(none.body.message).toMatch(/Nothing to correct/);
+  });
+
+  it('takes a loan back from a settlement as far as the pay goes', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'loans', true);
+    const leaver = await employee();
+    await post('/people/profiles', {
+      employeeId: leaver,
+      joiningDate: '2025-04-01',
+    }).expect(201);
+    await post(`/people/profiles/${leaver}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2025-10',
+    }).expect(201);
+    await post(`/payroll/employees/${leaver}/assignments`, {
+      structureId,
+      effectiveFrom: '2025-04-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '1000000' }],
+    }).expect(201);
+    const [product] = (await get('/loans/products?search=EMPADV').expect(200))
+      .body.rows as Array<{ id: string }>;
+    const loan = (
+      await post('/loans/accounts', {
+        accountNo: 'ADV-EXIT',
+        productId: product.id,
+        partyRef: 'Leaver',
+        counterpartyType: 'employee',
+        employeeId: leaver,
+        principalMinor: '6000000',
+        currency: 'INR',
+        rateBp: 0,
+        termMonths: 12,
+        startDate: '2025-09-01',
+      }).expect(201)
+    ).body.id as string;
+    await post(`/loans/accounts/${loan}/disburse`, {
+      date: '2025-09-01',
+      idempotencyKey: 'exit-d',
+    }).expect(201);
+    await patch(`/people/profiles/${leaver}`, {
+      leavingDate: '2025-10-31',
+    }).expect(200);
+    const run = (
+      await post('/payroll/settlements', { employeeId: leaver }).expect(201)
+    ).body;
+    const [slip] = run.payslips;
+    expect(slip.netMinor).toBe('0'); // everything went to the loan
+    expect(slip.warnings.map((w: { code: string }) => w.code)).toContain(
+      'LOAN_SHORTFALL',
+    );
+    const taken = BigInt(run.loanRecoveries[0].amountMinor);
+    const done = (
+      await post(`/payroll/runs/${run.id}/approve`, {
+        idempotencyKey: 'exit-loan',
+      }).expect(201)
+    ).body;
+    expect(done.recoveries).toEqual({ applied: 1, failed: [] });
+    const account = (await get(`/loans/accounts/${loan}`).expect(200)).body;
+    expect(BigInt(account.outstandingMinor)).toBe(6_000_000n - taken);
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

@@ -83,6 +83,15 @@ export class RosterService {
     return new Map(rows.map((r) => [r.employeeId, r.branchId]));
   }
 
+  /** Someone's latest employment stint. */
+  async lastStint(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+  ) {
+    const stints = (await this.employment(tenant)).get(employeeId) ?? [];
+    return stints.at(-1) ?? null;
+  }
+
   /** Employee ids for the codes a device knows people by. */
   async idsByCode(
     tenant: Pick<TenantContext, 'schemaName'>,

@@ -111,7 +111,14 @@ export type PayrollSettings = {
   loanRecoveryLedgerId: string | null;
 };
 export type Ledger = { id: string; code: string; name: string };
-export type Payee = { employeeId: string; employeeCode: string; name: string };
+export type Payee = {
+  employeeId: string;
+  employeeCode: string;
+  name: string;
+  leavingDate?: string | null;
+};
+export const prepareSettlement = (employeeId: string) =>
+  post<{ id: string }>("/payroll/settlements", { employeeId });
 export type Assignment = {
   id: string;
   structureId: string;

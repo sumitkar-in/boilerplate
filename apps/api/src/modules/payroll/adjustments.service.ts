@@ -60,6 +60,19 @@ export class AdjustmentsService {
   }
 
   /** Not yet applied adjustments of a month. */
+  /** Everything of one person's not yet in a run, whichever month it was entered for. */
+  pendingFor(db: NodePgDatabase, employeeId: string) {
+    return db
+      .select()
+      .from(prAdjustment)
+      .where(
+        and(
+          eq(prAdjustment.employeeId, employeeId),
+          isNull(prAdjustment.appliedRunId),
+        ),
+      );
+  }
+
   pending(db: NodePgDatabase, month: string) {
     return db
       .select()

@@ -8,7 +8,7 @@ import {
   type LoanCounterpartyType,
   type LoanProductKind,
 } from '@boilerplate/contracts';
-import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, gt } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -216,6 +216,49 @@ export class AccountsService {
       }
     });
     return out;
+  }
+
+  /**
+   * Everything an employee still owes on their active loans: what is due by a date, and the principal that is not
+   * due yet. Interest not yet charged is not owed by someone paying off early.
+   */
+  async payoffForEmployee(
+    tenant: TenantContext,
+    employeeId: string,
+    onOrBefore: string,
+  ) {
+    const due =
+      (await this.dueForEmployees(tenant, [employeeId], onOrBefore)).get(
+        employeeId,
+      ) ?? [];
+    const open = await this.openForEmployee(tenant, employeeId);
+    const later = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(lnScheduleLine)
+        .where(
+          and(
+            inArray(
+              lnScheduleLine.accountId,
+              open.map((a) => String(a.id)),
+            ),
+            isNull(lnScheduleLine.supersededAt),
+            gt(lnScheduleLine.dueDate, onOrBefore),
+          ),
+        ),
+    );
+    return open.map((a) => ({
+      accountId: String(a.id),
+      accountNo: String(a.accountNo),
+      currency: String(a.currency),
+      dueMinor: due.find((d) => d.accountId === a.id)?.dueMinor ?? BigInt(0),
+      notDueMinor: later
+        .filter((l) => l.accountId === a.id)
+        .reduce(
+          (t, l) => t + (l.principalMinor - l.paidPrincipalMinor),
+          BigInt(0),
+        ),
+    }));
   }
 
   async schedule(tenant: TenantContext, id: string) {

@@ -1242,6 +1242,7 @@ export const en = {
         ESI_NOT_ELIGIBLE: "Not eligible for ESI",
         BONUS_NOT_ELIGIBLE: "Not eligible for bonus",
         NEGATIVE_NET: "Deductions exceed gross pay",
+        LOAN_SHORTFALL: "Loan balance not fully recovered",
       },
       runs: {
         title: "Payroll runs",
@@ -1290,6 +1291,8 @@ export const en = {
           "{{n}} loan instalment(s) could not be repaid; retry from the run",
       },
       pay: {
+        settle: "Final settlement",
+        settlementReady: "The settlement is ready to review in payroll runs",
         corrected: "A correction for {{month}} is ready to review in payroll runs",
         title: "Employee pay",
         empty: "No employees",

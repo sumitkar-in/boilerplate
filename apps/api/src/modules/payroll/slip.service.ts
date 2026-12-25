@@ -4,7 +4,6 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { AccountsService } from '../loans';
 import {
   prAdjustment,
   prComponent,
@@ -95,7 +94,7 @@ export interface SlipContext {
   tenant: TenantContext;
   month: string;
   lastDay: string;
-  kind: 'regular' | 'supplementary';
+  kind: 'regular' | 'supplementary' | 'settlement';
   settings: Awaited<ReturnType<PayrollSettingsService['read']>>;
   components: (typeof prComponent.$inferSelect)[];
   structureLines: (typeof prStructureLine.$inferSelect)[];
@@ -103,7 +102,17 @@ export interface SlipContext {
   prior: { slip: typeof prPayslip.$inferSelect }[];
   pending: (typeof prAdjustment.$inferSelect)[];
   baseline: Map<string, Baseline>;
-  dues: Awaited<ReturnType<AccountsService['dueForEmployees']>>;
+  /** Loan money owed by person. A settlement also carries what is not due yet. */
+  dues: Map<
+    string,
+    Array<{
+      accountId: string;
+      accountNo: string;
+      currency: string;
+      dueMinor: bigint;
+      notDueMinor?: bigint;
+    }>
+  >;
   unpaid: Map<string, number>;
   overtime: Map<string, NonNullable<EngineInput['overtime']>>;
   shiftDays: Map<string, Record<string, number>>;
@@ -218,8 +227,10 @@ export class SlipService {
       accountId: string;
       accountNo: string;
       amountMinor: bigint;
+      prepayMinor: bigint;
     }> = [];
-    if (kind === 'regular') {
+    let shortfall = false;
+    if (kind !== 'supplementary') {
       let room = slip.netMinor > 0n ? slip.netMinor : 0n;
       for (const d of dues.get(r.employeeId) ?? []) {
         if (room <= 0n) break;
@@ -229,8 +240,17 @@ export class SlipService {
           accountId: d.accountId,
           accountNo: d.accountNo,
           amountMinor: take,
+          prepayMinor: 0n,
         });
         room -= take;
+        // A settlement also takes what is not due yet, after everything that is.
+        const later = d.notDueMinor ?? 0n;
+        const early = take === d.dueMinor ? (later < room ? later : room) : 0n;
+        const last = recoveries[recoveries.length - 1];
+        last.amountMinor += early;
+        last.prepayMinor = early;
+        room -= early;
+        if (take + early < d.dueMinor + later) shortfall = true;
       }
       if (recoveries.length) {
         if (!s.loanRecoveryLedgerId)
@@ -252,7 +272,6 @@ export class SlipService {
     const tdsNow = tds
       ? (slip.lines.find((l) => l.code === tds.code)?.amountMinor ?? 0n)
       : 0n;
-    // A correction carries only the difference from what the month's approved runs already paid.
     let lines = slip.lines;
     let sums = {
       gross: slip.grossMinor,
@@ -261,7 +280,13 @@ export class SlipService {
       taxable: slip.taxableMinor,
       tds: tdsNow,
     };
-    if (kind === 'supplementary') {
+    if (shortfall)
+      slip.warnings.push({
+        code: 'LOAN_SHORTFALL',
+        message: 'The pay does not cover the whole loan balance',
+      });
+    // A correction or settlement carries only the difference from what the month's approved runs already paid.
+    if (kind !== 'regular') {
       const had = b?.lines ?? new Map<string, BaselineLine>();
       const key = (l: { source: string; code: string }) =>
         `${l.source}:${l.code}`;

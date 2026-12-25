@@ -29,6 +29,7 @@ import {
   RuleDto,
   HoldDto,
   RecalculateDto,
+  SettlementDto,
   StructureDefaultDto,
   SuggestQueryDto,
   SettleEncashmentDto,
@@ -140,6 +141,13 @@ export class PayrollController {
     @Body() dto: CreateStructureDto,
   ) {
     return this.structures.create(t, dto);
+  }
+
+  /** A draft full and final settlement; approved and paid like any run. */
+  @Post('settlements')
+  @Permissions('payroll:runs:run')
+  settle(@CurrentTenant() t: TenantContext, @Body() dto: SettlementDto) {
+    return this.runs.settle(t, dto.employeeId);
   }
 
   /** A draft correction for the oldest approved month a back-dated change reaches. */

@@ -140,6 +140,7 @@ export class LifecycleService {
     tenant: TenantContext,
     accountId: string,
     idempotencyKey: string,
+    action: 'repay' | 'prepay' = 'repay',
   ) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
@@ -148,7 +149,10 @@ export class LifecycleService {
         .where(
           and(
             eq(lnEvent.accountId, accountId),
-            eq(lnEvent.idempotencyKey, boundedKey(`repay:${idempotencyKey}`)),
+            eq(
+              lnEvent.idempotencyKey,
+              boundedKey(`${action}:${idempotencyKey}`),
+            ),
           ),
         )
         .limit(1),

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { LOANS_FEATURE_KEY, PAYROLL_EVENTS } from '@boilerplate/contracts';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
-import { and, asc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, sql, gt } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -301,8 +301,17 @@ export class RunsService {
   }
 
   /** Calculates every employee on the payroll for the month. Running it again replaces a draft; it never touches an approved run. */
-  async prepare(tenant: TenantContext, dto: PrepareRunDto) {
-    const kind = dto.supplementary ? 'supplementary' : 'regular';
+  async prepare(
+    tenant: TenantContext,
+    dto: PrepareRunDto,
+    /** Set to settle one person who is leaving instead. */
+    exit?: { employeeId: string; leftOn: string },
+  ) {
+    const kind = exit
+      ? 'settlement'
+      : dto.supplementary
+        ? 'supplementary'
+        : 'regular';
     const lastDay = lastDayOf(dto.month);
     const wanted = dto.employeeIds ? new Set(dto.employeeIds) : null;
     const roster = (await this.roster.forMonth(tenant, dto.month)).filter(
@@ -311,23 +320,26 @@ export class RunsService {
     // Loan instalments are read before the transaction: they live in another module's tables. Loans is optional, so
     // a tenant without it never touches those tables.
     const loansOn =
-      kind === 'regular' &&
+      kind !== 'supplementary' &&
       (await this.flags.isEnabled(tenant.tenantId, LOANS_FEATURE_KEY));
-    const dues = loansOn
-      ? await this.loans.dueForEmployees(
-          tenant,
-          roster.map((r) => r.employeeId),
-          lastDay,
-        )
-      : new Map<
-          string,
-          Awaited<ReturnType<AccountsService['dueForEmployees']>> extends Map<
-            string,
-            infer V
-          >
-            ? V
-            : never
-        >();
+    const dues: SlipContext['dues'] = !loansOn
+      ? (new Map() as SlipContext['dues'])
+      : exit
+        ? new Map([
+            [
+              exit.employeeId,
+              await this.loans.payoffForEmployee(
+                tenant,
+                exit.employeeId,
+                lastDay,
+              ),
+            ],
+          ])
+        : await this.loans.dueForEmployees(
+            tenant,
+            roster.map((r) => r.employeeId),
+            lastDay,
+          );
     const names = await this.employees.namesOf(
       tenant,
       roster.map((r) => r.employeeId),
@@ -367,6 +379,7 @@ export class RunsService {
           throw new ConflictException(
             `Approve the ${dto.month} run before correcting it`,
           );
+        if (exit) await this.assertSettleable(db, dto.month, exit);
         if (kind === 'regular' && regular && regular.status !== 'draft')
           throw new ConflictException(
             `The ${dto.month} run is already ${regular.status}`,
@@ -379,9 +392,11 @@ export class RunsService {
                 .from(prRun)
                 .where(
                   and(
-                    eq(prRun.month, dto.month),
-                    eq(prRun.kind, 'supplementary'),
                     eq(prRun.status, 'draft'),
+                    eq(prRun.kind, kind),
+                    exit
+                      ? eq(prRun.employeeId, exit.employeeId)
+                      : eq(prRun.month, dto.month),
                   ),
                 )
                 .for('update');
@@ -432,9 +447,27 @@ export class RunsService {
               inArray(prRun.status, ['approved', 'locked']),
             ),
           );
-        const pending = await this.adjustments.pending(db, dto.month);
+        const pending = exit
+          ? await this.adjustments.pendingFor(db, exit.employeeId)
+          : await this.adjustments.pending(db, dto.month);
+        // Someone settled for this month is paid by their settlement, not again by the month's run.
+        const settled = new Set(
+          kind === 'regular'
+            ? (
+                await db
+                  .select({ employeeId: prRun.employeeId })
+                  .from(prRun)
+                  .where(
+                    and(
+                      eq(prRun.month, dto.month),
+                      eq(prRun.kind, 'settlement'),
+                    ),
+                  )
+              ).map((x) => x.employeeId)
+            : [],
+        );
         const baseline = new Map<string, Baseline>();
-        if (kind === 'supplementary') {
+        if (kind !== 'regular') {
           const paid = await db
             .select({ slip: prPayslip })
             .from(prPayslip)
@@ -492,6 +525,11 @@ export class RunsService {
             baseline.set(slip.employeeId, b);
           }
         }
+        if (existing && exit)
+          await db
+            .update(prRun)
+            .set({ month: dto.month, leavingDate: exit.leftOn })
+            .where(eq(prRun.id, existing.id));
         const [run] = existing
           ? [existing]
           : await db
@@ -499,7 +537,10 @@ export class RunsService {
               .values({
                 month: dto.month,
                 kind,
-                supplementsRunId: regular?.id,
+                supplementsRunId:
+                  kind === 'supplementary' ? regular?.id : undefined,
+                employeeId: exit?.employeeId,
+                leavingDate: exit?.leftOn,
                 currency: 'XXX',
                 roundingMode: s.roundingMode,
                 preparedBy: tenant.userId,
@@ -538,6 +579,10 @@ export class RunsService {
           branches,
         };
         for (const r of roster) {
+          if (settled.has(r.employeeId)) {
+            skipped.push({ employeeId: r.employeeId, reason: 'SETTLED' });
+            continue;
+          }
           const made = await this.slips.build(db, ctx, r);
           if (made.skip) {
             skipped.push({ employeeId: r.employeeId, reason: made.skip });
@@ -627,6 +672,7 @@ export class RunsService {
                 loanAccountId: x.accountId,
                 loanAccountNo: x.accountNo,
                 amountMinor: x.amountMinor,
+                prepayMinor: x.prepayMinor,
                 currency: assignment.currency,
               })),
             );
@@ -657,6 +703,10 @@ export class RunsService {
           written++;
         }
         if (kind === 'supplementary' && !written) throw new NothingToCorrect();
+        if (exit && !written)
+          throw new ConflictException(
+            `Nothing to settle${skipped[0] ? `: ${skipped[0].reason}` : ''}`,
+          );
         await db
           .update(prRun)
           .set({
@@ -676,6 +726,94 @@ export class RunsService {
     return { ...(await this.get(tenant, runId)), skipped };
   }
 
+  /**
+   * The settlement of someone who has left: their last month, less anything already paid for it, with everything
+   * still owed to or by them.
+   */
+  async settle(tenant: TenantContext, employeeId: string) {
+    const stint = await this.roster.lastStint(tenant, employeeId);
+    if (!stint?.leftOn)
+      throw new BadRequestException('Record their leaving date first');
+    return this.prepare(
+      tenant,
+      { month: stint.leftOn.slice(0, 7), employeeIds: [employeeId] },
+      { employeeId, leftOn: stint.leftOn },
+    );
+  }
+
+  private async assertSettleable(
+    db: NodePgDatabase,
+    month: string,
+    exit: { employeeId: string; leftOn: string },
+  ) {
+    const [done] = await db
+      .select({ id: prRun.id })
+      .from(prRun)
+      .where(
+        and(
+          eq(prRun.kind, 'settlement'),
+          eq(prRun.employeeId, exit.employeeId),
+          eq(prRun.leavingDate, exit.leftOn),
+          inArray(prRun.status, ['approved', 'locked']),
+        ),
+      );
+    if (done) throw new ConflictException('This exit is already settled');
+    const [waiting] = await db
+      .select({ month: prRun.month })
+      .from(prPayslip)
+      .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+      .where(
+        and(
+          eq(prPayslip.employeeId, exit.employeeId),
+          eq(prRun.status, 'draft'),
+          lt(prRun.month, month),
+        ),
+      );
+    if (waiting)
+      throw new ConflictException(`Approve the ${waiting.month} run first`);
+  }
+
+  /** Two runs of one month must not both pay someone: the second to be approved is worked out again. */
+  private async assertNotPaidSince(
+    tx: NodePgDatabase,
+    run: typeof prRun.$inferSelect,
+    employeeIds: string[],
+  ) {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(current_schema() || ${`payroll:${run.month}`}))`,
+    );
+    const [other] = await tx
+      .select({ id: prRun.id })
+      .from(prPayslip)
+      .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+      .where(
+        and(
+          eq(prRun.month, run.month),
+          inArray(prRun.status, ['approved', 'locked']),
+          gt(prRun.approvedAt, run.preparedAt),
+          inArray(prPayslip.employeeId, employeeIds),
+        ),
+      )
+      .limit(1);
+    if (other)
+      throw new ConflictException(
+        `Someone in this run was paid for ${run.month} after it was prepared: prepare it again`,
+      );
+  }
+
+  /** A settlement is for one leaving date; if that moved, the figures are wrong. */
+  private async assertStillLeaving(tenant: TenantContext, id: string) {
+    const [run] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(prRun).where(eq(prRun.id, id)),
+    );
+    if (run?.kind !== 'settlement' || run.status !== 'draft') return;
+    const stint = await this.roster.lastStint(tenant, run.employeeId!);
+    if (stint?.leftOn !== run.leavingDate)
+      throw new ConflictException(
+        'The leaving date changed: prepare the settlement again',
+      );
+  }
+
   /** Posts one journal for the whole run and freezes it. The preparer cannot approve while that rule is on. */
   /** With Attendance on, the draft must have been worked out from the month as it is locked now. */
   private async assertFresh(tenant: TenantContext, id: string) {
@@ -693,6 +831,7 @@ export class RunsService {
 
   async approve(tenant: TenantContext, id: string, dto: RunActionDto) {
     await this.assertFresh(tenant, id);
+    await this.assertStillLeaving(tenant, id);
     const posted = await this.postRun(tenant, id, dto);
     // Loan instalments withheld from pay are repaid after the payroll journal is safely committed. A failure here
     // does not undo the approval; the rows stay unapplied and `applyRecoveries` retries them.
@@ -728,6 +867,11 @@ export class RunsService {
           .where(eq(prPayslip.runId, id));
         if (!slips.length)
           throw new ConflictException('The run has no payslips');
+        await this.assertNotPaidSince(
+          tx,
+          run,
+          slips.map((x) => x.employeeId),
+        );
         const lines = await tx
           .select()
           .from(prRunLine)
@@ -755,7 +899,13 @@ export class RunsService {
           voucherTypeId: await this.accounting.journalVoucherTypeId(tx),
           voucherDate: dto.voucherDate ?? lastDayOf(run.month),
           currency: run.currency,
-          narration: `Payroll ${run.month}${run.kind === 'supplementary' ? ' (correction)' : ''}`,
+          narration: `Payroll ${run.month}${
+            run.kind === 'supplementary'
+              ? ' (correction)'
+              : run.kind === 'settlement'
+                ? ' (final settlement)'
+                : ''
+          }`,
           source: { type: 'payroll.run', id },
           idempotencyKey: boundedKey(`payroll:run:${id}:approve`),
           actorId: tenant.userId,
@@ -808,19 +958,27 @@ export class RunsService {
     for (const r of open) {
       try {
         const key = `payroll:${runId}:${r.loanAccountId}`;
-        // The repayment may have committed on an earlier attempt whose "applied" mark then failed.
-        if (
-          !(await this.lifecycle.repaymentRecorded(
-            tenant,
-            r.loanAccountId,
-            key,
-          ))
-        )
-          await this.lifecycle.repay(tenant, r.loanAccountId, {
+        for (const [action, amount] of [
+          ['repay', r.amountMinor - r.prepayMinor],
+          ['prepay', r.prepayMinor],
+        ] as const) {
+          // Each may have committed on an earlier attempt whose "applied" mark then failed.
+          if (
+            amount === 0n ||
+            (await this.lifecycle.repaymentRecorded(
+              tenant,
+              r.loanAccountId,
+              key,
+              action,
+            ))
+          )
+            continue;
+          await this.lifecycle[action](tenant, r.loanAccountId, {
             date: lastDayOf(run.month),
-            amountMinor: r.amountMinor.toString(),
+            amountMinor: amount.toString(),
             idempotencyKey: key,
           });
+        }
         await this.tenantDb.withTenantDb(tenant, (db) =>
           db
             .update(prLoanRecovery)
