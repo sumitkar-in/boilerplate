@@ -192,7 +192,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **11.5** Activity logs (core, 1b) - Audit trail records every signed-in write with outcome and field names; retail verified (retail-returns e2e); Settings, Audit trail
 - [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
 - [x] **11.7** Audit trail (core, -) - C/audit list, verify, export
-- [ ] **11.8** User login history (core, 5) - Missing. Not found
+- [x] **11.8** User login history (core, 5) - Settings, Security: your own sign-ins and refusals; owners and admins see the workspace; login_events
 - [ ] **11.9** Session management (core, 5) - Partial: Refresh and revoke tokens (C/auth); no session list screen
 
 ## 12. Notifications & Automation

@@ -8,7 +8,7 @@ Open: 46 rows.
 
 - [x] 11.3 Admin, manager and cashier roles
 - [x] 11.5 Activity logs
-- [ ] 11.8 User login history
+- [x] 11.8 User login history
 - [ ] 11.9 Session management
 - [ ] 11.6 Invoice approval workflow
 

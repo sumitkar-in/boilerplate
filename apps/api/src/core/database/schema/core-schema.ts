@@ -214,6 +214,20 @@ export const refreshTokens = pgTable('refresh_tokens', {
     .defaultNow(),
 });
 
+export const loginEvents = pgTable('login_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id),
+  tenantId: uuid('tenant_id').references(() => tenants.id),
+  outcome: text('outcome').notNull(),
+  ip: text('ip'),
+  userAgent: text('user_agent'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export const twoFactorBackupCodes = pgTable('two_factor_backup_codes', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id')

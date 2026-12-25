@@ -2717,6 +2717,22 @@ export const en = {
       createFailed: "Could not create role",
       deleteFailed: "Could not delete role",
     },
+    signIns: {
+      title: "Sign-in history",
+      empty: "No sign-ins recorded yet",
+      when: "When",
+      who: "Who",
+      outcome: "Result",
+      ip: "IP address",
+      device: "Browser or app",
+      everyone: "Show everyone",
+      outcomes: {
+        success: "Signed in",
+        bad_password: "Wrong password",
+        bad_code: "Wrong code",
+        no_access: "No access",
+      },
+    },
     securitySettings: {
       title: "Security",
       accountSecurityEyebrow: "Account security",
