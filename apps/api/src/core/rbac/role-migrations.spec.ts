@@ -6,6 +6,7 @@ import {
   ASSETS_ROLE_PERMISSIONS,
   CASHIER_ROLE_PERMISSIONS,
   CRM_ROLE_PERMISSIONS,
+  HELPDESK_ROLE_PERMISSIONS,
   PAYROLL_ROLE_PERMISSIONS,
   PEOPLE_ROLE_PERMISSIONS,
   INVENTORY_ROLE_PERMISSIONS,
@@ -70,6 +71,11 @@ describe.each([
     'onboarding',
     ['0035_onboarding_role_permissions.sql'],
     ONBOARDING_ROLE_PERMISSIONS,
+  ],
+  [
+    'helpdesk',
+    ['0036_helpdesk_role_permissions.sql'],
+    { admin: HELPDESK_ROLE_PERMISSIONS.admin },
   ],
   [
     'attendance',

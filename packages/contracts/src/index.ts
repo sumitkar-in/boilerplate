@@ -1,3 +1,4 @@
+export * from "./helpdesk";
 export * from './api-types';
 export * from './enums';
 export * from './features';
