@@ -10,6 +10,8 @@ export type SaleFact = {
   ref: string;
   salespersonId: string;
   date: string;
+  /** The day of the sale itself: goods taken back are worked at what that sale earned. */
+  saleDate: string;
   currency: string;
   /** Before tax; negative for goods taken back. */
   netMinor: bigint;
@@ -57,6 +59,7 @@ export class SalesFactsService {
       for (const b of bills) {
         const base = {
           salespersonId: b.salespersonId!,
+          saleDate: b.billDate,
           currency: b.currency,
         };
         facts.push({
@@ -75,7 +78,11 @@ export class SalesFactsService {
           });
       }
       const returns = await db
-        .select({ back: retailReturn, by: retailBill.salespersonId })
+        .select({
+          back: retailReturn,
+          by: retailBill.salespersonId,
+          soldOn: retailBill.billDate,
+        })
         .from(retailReturn)
         .innerJoin(retailBill, eq(retailBill.id, retailReturn.sourceId))
         .where(
@@ -85,10 +92,11 @@ export class SalesFactsService {
             lte(retailReturn.returnDate, date),
           ),
         );
-      for (const { back, by } of returns)
+      for (const { back, by, soldOn } of returns)
         facts.push({
           ref: `return:${back.id}`,
           salespersonId: by!,
+          saleDate: soldOn,
           date: back.returnDate,
           currency: back.currency,
           netMinor: -back.subtotalMinor,

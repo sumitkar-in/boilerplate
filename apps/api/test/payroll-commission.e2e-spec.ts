@@ -45,10 +45,15 @@ describe('Payroll commission from sales (e2e)', () => {
       }).expect(201)
     ).body.id as string;
   };
-  const sell = async (qty: string, total: string, salespersonId?: string) =>
+  const sell = async (
+    qty: string,
+    total: string,
+    salespersonId?: string,
+    billDate = '2026-12-10',
+  ) =>
     (
       await post('/retail/bills', {
-        billDate: '2026-12-10',
+        billDate,
         idempotencyKey: randomUUID(),
         salespersonId,
         lines: [{ itemId: item, quantity: qty, unitPriceMinor: '10000' }],
@@ -194,5 +199,32 @@ describe('Payroll commission from sales (e2e)', () => {
     expect(await commission()).toMatchObject([
       { baseMinor: '0', amountMinor: '0' },
     ]);
+  });
+
+  it('takes a return back at the rate of the sale, not of the day', async () => {
+    const takeBack = (id: string) =>
+      post(`/retail/bills/${id}/return`, {
+        returnDate: '2026-12-21',
+        reason: 'changed mind',
+        idempotencyKey: randomUUID(),
+      }).expect(200);
+    const rate = (effectiveFrom: string, rateBp: number) =>
+      post('/payroll/rules', {
+        key: 'commission',
+        effectiveFrom,
+        value: { rateBp },
+      }).expect(201);
+    // Sold before there was any rate, then returned after one: nothing either way.
+    const early = await sell('1', '10000', person, '2026-03-10');
+    await takeBack(early);
+    expect(await commission()).toMatchObject([
+      { baseMinor: '0', amountMinor: '0' },
+    ]);
+    const old = await sell('2', '20000', person, '2026-12-14');
+    await rate('2026-12-20', 1000);
+    await sell('2', '20000', person, '2026-12-20');
+    await takeBack(old);
+    // 2.5% of 200.00 and back again, plus 10% of 200.00.
+    expect(await commission()).toMatchObject([{ amountMinor: '2000' }]);
   });
 });

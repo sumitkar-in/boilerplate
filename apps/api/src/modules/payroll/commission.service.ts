@@ -25,8 +25,8 @@ type Due = {
 };
 
 /**
- * Commission on retail sales before tax, less returns, each document at the rate in force on its date and
- * counted once. A person whose returns outweigh their new sales is owed nothing yet: those documents stay
+ * Commission on retail sales before tax, less returns, each sale at the rate in force when it was made
+ * (and a return at the rate of the sale it undoes) and counted once. A person whose returns outweigh their new sales is owed nothing yet: those documents stay
  * uncounted and reduce the next calculation.
  */
 @Injectable()
@@ -121,16 +121,16 @@ export class CommissionService {
     const rates = new Map<string, number | undefined>();
     const people = new Map<string, Due>();
     for (const fact of facts.filter((f) => !counted.has(f.ref))) {
-      if (!rates.has(fact.date)) {
+      if (!rates.has(fact.saleDate)) {
         const { rules } = await this.rules.inForce(
           db,
           s.rulePack,
-          fact.date,
+          fact.saleDate,
           s.ptState,
         );
-        rates.set(fact.date, rules.commission?.rateBp);
+        rates.set(fact.saleDate, rules.commission?.rateBp);
       }
-      const rate = rates.get(fact.date);
+      const rate = rates.get(fact.saleDate);
       // A sale from before there was a rate earns nothing, and neither does taking it back.
       if (rate === undefined) continue;
       const amountMinor = round(
