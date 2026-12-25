@@ -4,3 +4,8 @@ export { IdentifiersService } from './identifiers.service';
 export { ProfilesService } from './profiles.service';
 export { DocumentsService, type UploadedDocument } from './documents.service';
 export { RosterService, type RosterEntry } from './roster.service';
+export { PersonalService } from './personal.service';
+export { PersonalDto, AddressDto, RelationDto } from './dto/personal.dto';
+export { UploadDocumentDto } from './dto/document.dto';
+export { SetIdentifierDto } from './dto/people.dto';
+export { TRANSPORT_LIMIT_BYTES } from './documents.controller';

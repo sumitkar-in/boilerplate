@@ -1,0 +1,233 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+const features = ['people', 'employees', 'onboarding'];
+
+describe('Onboarding (e2e)', () => {
+  let app: INestApplication;
+  let tenant: TestTenant;
+  let other: TestTenant;
+  let admin: string;
+  let hire: string;
+  let employeeId: string;
+  let templateId: string;
+  let journeyId: string;
+  const http = () => request(app.getHttpServer());
+  const call = (
+    token: string,
+    method: 'get' | 'post' | 'put' | 'patch',
+    path: string,
+    body?: object,
+  ) => {
+    const r = http()
+      [method](`/api/v1${path}`)
+      .set('Authorization', `Bearer ${token}`);
+    return body ? r.send(body) : r;
+  };
+  const me = (method: 'get' | 'post' | 'put', path: string, body?: object) =>
+    call(hire, method, `/onboarding/me${path}`, body);
+  const hr = (
+    method: 'get' | 'post' | 'put' | 'patch',
+    path: string,
+    body?: object,
+  ) => call(admin, method, `/onboarding${path}`, body);
+  const signIn = async (slug: string, email: string, password: string) =>
+    (
+      await http()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({ features });
+    other = await provisionTestTenant({ features });
+    admin = await signIn(tenant.slug, tenant.ownerEmail, tenant.ownerPassword);
+    employeeId = (
+      await call(admin, 'post', '/employees', {
+        name: 'Asha Rao',
+        email: `asha-${tenant.slug}@e2e.test`,
+        phone: '+10000000000',
+      }).expect(201)
+    ).body.id as string;
+  });
+  afterAll(async () => {
+    await teardownTestTenant(other);
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('starts one onboarding per person from a checklist', async () => {
+    const step = (title: string, assignedTo: string) => ({
+      title,
+      assignedTo,
+      kind: 'other',
+      dueDays: -1,
+    });
+    templateId = (
+      await hr('post', '/templates', {
+        name: 'Engineer',
+        tasks: [step('Fill your details', 'new_hire'), step('Laptop', 'hr')],
+      }).expect(201)
+    ).body.id as string;
+    const start = { employeeId, templateId, joiningDate: '2026-04-01' };
+    journeyId = (await hr('post', '/journeys', start).expect(201)).body
+      .id as string;
+    await hr('post', '/journeys', start).expect(409);
+    const journey = (await hr('get', `/journeys/${journeyId}`).expect(200))
+      .body;
+    expect(journey.tasks.map((t: { dueOn: string }) => t.dueOn)).toEqual([
+      '2026-03-31',
+      '2026-03-31',
+    ]);
+    expect(journey.access).toEqual({ status: 'invited', linked: false });
+  });
+
+  it('lets the new hire join by invitation and see only their own steps', async () => {
+    const { link } = (
+      await hr('post', `/journeys/${journeyId}/invite`, {}).expect(201)
+    ).body as { link: string };
+    const token = new URL(link).searchParams.get('token');
+    hire = (
+      await http()
+        .post('/api/v1/auth/invites/accept')
+        .set('x-tenant-id', tenant.slug)
+        .send({ token, password: 'HirePass1!' })
+        .expect(201)
+    ).body.accessToken as string;
+    const { rows } = (await me('get', '/tasks').expect(200)).body as {
+      rows: Array<{ title: string }>;
+    };
+    expect(rows.map((r) => r.title)).toEqual(['Fill your details']);
+    await call(hire, 'get', '/onboarding/journeys').expect(403);
+    await call(hire, 'post', `/onboarding/journeys/${journeyId}/invite`).expect(
+      403,
+    );
+    const journey = (await hr('get', `/journeys/${journeyId}`)).body;
+    const laptop = journey.tasks[1].id as string;
+    await me('post', `/tasks/${laptop}/done`).expect(404);
+  });
+
+  it('collects details, and holds a tax number until someone else approves', async () => {
+    await me('put', '/address', {
+      kind: 'current',
+      line1: '1 Main Road',
+      city: 'Pune',
+      country: 'IN',
+    }).expect(200);
+    await me('post', '/identifier-requests', {
+      kind: 'tax_id',
+      value: 'nonsense',
+    }).expect(400);
+    await me('post', '/identifier-requests', {
+      kind: 'tax_id',
+      value: 'ABCDE1234F',
+    }).expect(201);
+    const identifiers = () =>
+      call(admin, 'get', `/people/profiles/${employeeId}/identifiers`).expect(
+        200,
+      );
+    expect(JSON.stringify((await identifiers()).body)).not.toContain('234F');
+    const { rows } = (await hr('get', '/identifier-requests').expect(200)).body;
+    expect(JSON.stringify(rows)).not.toContain('ABCDE1234F');
+    await hr('post', `/identifier-requests/${rows[0].id}/decision`, {
+      decision: 'approved',
+    }).expect(201);
+    expect(JSON.stringify((await identifiers()).body)).toContain('234F');
+  });
+
+  it('takes a document from the new hire and records HR checking it', async () => {
+    await call(hire, 'post', '/onboarding/me/documents')
+      .field('category', 'identity')
+      .field('title', 'ID proof')
+      .attach('file', Buffer.from('%PDF-1.4 test'), {
+        filename: 'id.pdf',
+        contentType: 'application/pdf',
+      })
+      .expect(201);
+    const files = (
+      await hr('get', `/employees/${employeeId}/documents`).expect(200)
+    ).body.rows as Array<{ id: string }>;
+    await hr(
+      'put',
+      `/employees/${employeeId}/documents/${files[0].id}/review`,
+      { decision: 'approved' },
+    ).expect(200);
+    const mine = (await me('get', '/documents').expect(200)).body.rows;
+    expect(mine[0].decision).toBe('approved');
+  });
+
+  it('issues a letter whose text is fixed, and records its acceptance', async () => {
+    const template = { kind: 'offer', name: 'Offer' };
+    await hr('post', '/letter-templates', {
+      ...template,
+      body: 'You get {{salary}}',
+    }).expect(400);
+    const letterTemplate = (
+      await hr('post', '/letter-templates', {
+        ...template,
+        body: 'Dear {{employee.name}}, welcome.',
+      }).expect(201)
+    ).body.id as string;
+    const letter = (
+      await hr('post', '/letters', {
+        templateId: letterTemplate,
+        employeeId,
+      }).expect(201)
+    ).body as { id: string; body: string };
+    expect(letter.body).toBe('Dear Asha Rao, welcome.');
+    await me('get', `/letters/${letter.id}/pdf`)
+      .expect(200)
+      .expect('Content-Type', /pdf/);
+    await me('post', `/letters/${letter.id}/accept`, {
+      name: 'Asha Rao',
+    }).expect(201);
+    await hr('post', `/letters/${letter.id}/withdraw`).expect(409);
+  });
+
+  it('records who accepted a published policy, and freezes its text', async () => {
+    const text = { kind: 'handbook', title: 'Handbook', body: 'Be kind.' };
+    const id = (await hr('post', '/policies', text).expect(201)).body
+      .id as string;
+    await hr('post', `/policies/${id}/publish`).expect(201);
+    await hr('put', `/policies/${id}`, text).expect(409);
+    await me('post', `/policies/${id}/acknowledge`, {
+      name: 'Asha Rao',
+    }).expect(201);
+    const { rows } = (
+      await hr('get', `/policies/${id}/acknowledgements`).expect(200)
+    ).body;
+    expect(rows).toHaveLength(1);
+  });
+
+  it('completes when the last required step is done', async () => {
+    const journey = (await hr('get', `/journeys/${journeyId}`)).body;
+    await me('post', `/tasks/${journey.tasks[0].id}/done`).expect(201);
+    await hr('patch', `/tasks/${journey.tasks[1].id}`, {
+      status: 'done',
+    }).expect(200);
+    expect((await hr('get', `/journeys/${journeyId}`)).body.status).toBe(
+      'completed',
+    );
+  });
+
+  it('keeps another tenant out', async () => {
+    const outsider = await signIn(
+      other.slug,
+      other.ownerEmail,
+      other.ownerPassword,
+    );
+    await call(outsider, 'get', `/onboarding/journeys/${journeyId}`).expect(
+      404,
+    );
+    await call(outsider, 'get', '/onboarding/me/personal').expect(409);
+  });
+});
