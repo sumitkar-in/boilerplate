@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 265 in code, 66 partial, 254 missing.
+Totals: 267 in code, 66 partial, 252 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -337,8 +337,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **10.23** Download HR documents (people, H4) - own uploads and files HR has shared, in My profile
 - [x] **10.24** Raise HR requests (people, H4) - Helpdesk > My requests; HR works them in the HR queue
 - [x] **10.25** Submit grievances (people, H4) - Helpdesk; readable only with the grievance permission
-- [ ] **10.26** Access company policies (people, H4) - Missing.
-- [ ] **10.27** View announcements (people, H4) - Missing.
+- [x] **10.26** Access company policies (people, H4) - Onboarding > My onboarding, linked from Helpdesk > Announcements
+- [x] **10.27** View announcements (people, H4) - Helpdesk > Announcements, by date and branch
 - [x] **10.28** Employee feedback (people, H4) - feedback raised in Helpdesk, read by HR
 
 ## 11. Manager Self-Service (MSS)

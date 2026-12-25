@@ -75,7 +75,7 @@ describe('Employee self-service: helpdesk (e2e)', () => {
   beforeAll(async () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({
-      features: ['employees', 'people', 'helpdesk'],
+      features: ['employees', 'people', 'helpdesk', 'onboarding'],
     });
     owner = await login(tenant.ownerEmail, tenant.ownerPassword);
     admin = await user('admin', 'admin');
@@ -150,5 +150,36 @@ describe('Employee self-service: helpdesk (e2e)', () => {
     await call(admin, 'patch', staff, { status: 'closed' }).expect(200);
     await call(ravi, 'post', `${mine}/replies`, { body: 'x' }).expect(409);
     await call(admin, 'patch', staff, { status: 'open' }).expect(409);
+  });
+
+  it('shows published announcements in date and branch', async () => {
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const add = (title: string, extra: object) =>
+      call(admin, 'post', '/helpdesk/announcements', {
+        title,
+        body: 'Text',
+        publishOn: day(-2),
+        ...extra,
+      });
+    await add('Now', {}).expect(201);
+    await add('Later', { publishOn: day(3) }).expect(201);
+    await add('Over', { expireOn: day(-1) }).expect(201);
+    await add('Elsewhere', {
+      branchId: '11111111-1111-4111-8111-111111111111',
+    }).expect(201);
+    await add('Backwards', { expireOn: day(-5) }).expect(400);
+    const seen = (
+      await call(ravi, 'get', '/helpdesk/me/announcements').expect(200)
+    ).body;
+    expect(seen.rows.map((r: { title: string }) => r.title)).toEqual(['Now']);
+    expect(seen.total).toBe(1);
+    await call(ravi, 'get', '/helpdesk/announcements').expect(403);
+    await call(ravi, 'post', '/helpdesk/announcements', {}).expect(403);
+  });
+
+  // Policies need no onboarding journey: any linked employee can open them.
+  it('lets an employee without a journey read company policies', async () => {
+    await call(ravi, 'get', '/onboarding/me/policies').expect(200);
   });
 });

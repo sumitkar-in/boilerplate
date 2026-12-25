@@ -49,3 +49,5 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | Assigning tickets | Take and release for the caller only | Same | No need to look up another person's permissions |
 | Notifications for tickets | Leave out of this version | No events or email | No checklist item needs it, and it keeps grievance text out of logs |
 | How can grievance access be granted? | It must be in the role editor's list | Added to `PERMISSION_CATALOG`, in no default role | Owner can grant it to a custom role |
+| Where do company policies live in self-service? | Check a person with no onboarding journey can open them | Keep them in Onboarding, link from Announcements | Verified by e2e; no second policy store |
+| Who may publish to the whole company? | - | Branch-limited HR must choose one of their branches | Matches the branch limits already on People |

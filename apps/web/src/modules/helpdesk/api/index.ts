@@ -50,3 +50,28 @@ export const replyTicket = (desk: Desk, id: string, body: object) =>
   });
 export const updateTicket = (desk: Desk, id: string, body: object) =>
   apiFetch<TicketDetail>(`${base(desk)}/${id}`, { method: "PATCH", body });
+
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  publishOn: string;
+  expireOn: string | null;
+  branchId: string | null;
+};
+
+export const announcementPage = (own: boolean, q: ServerTableQuery) =>
+  apiFetch<ServerPage<Announcement>>(
+    `/helpdesk/${own ? "me/" : ""}announcements${buildQueryString({ ...q })}`,
+  );
+export const saveAnnouncement = (id: string | undefined, body: object) =>
+  apiFetch<Announcement>(`/helpdesk/announcements${id ? `/${id}` : ""}`, {
+    method: id ? "PUT" : "POST",
+    body,
+  });
+export const removeAnnouncement = (id: string) =>
+  apiFetch<unknown>(`/helpdesk/announcements/${id}`, { method: "DELETE" });
+export const branches = () =>
+  apiFetch<{ rows: { id: string; name: string }[] }>(
+    "/org/branches?limit=200",
+  ).then((r) => r.rows);
