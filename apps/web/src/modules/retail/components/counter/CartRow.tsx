@@ -103,10 +103,7 @@ export function CartRow(p: Props) {
                 {tl.label || tl.component} (
                 {(tl.rateBp / 100).toFixed(tl.rateBp % 100 === 0 ? 0 : 2)}%):
               </span>
-              <MoneyDisplay
-                minorUnits={tl.amountMinor}
-                currency={p.currency}
-              />
+              <MoneyDisplay minorUnits={tl.amountMinor} currency={p.currency} />
             </span>
           ))}
         </div>

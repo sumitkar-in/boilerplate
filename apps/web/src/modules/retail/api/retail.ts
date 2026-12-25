@@ -55,6 +55,8 @@ export type Bill = {
   fullyReturned?: boolean;
 };
 export type BillDetail = Bill & {
+  priceInclusive: boolean;
+  billDiscountMinor: string;
   partyId: string | null;
   invoiceSnapshot: {
     buyer: { phone: string | null; email: string | null } | null;
@@ -171,8 +173,7 @@ export const createPurchase = (body: PurchaseBody) =>
   apiFetch<Purchase>("/retail/purchases", { method: "POST", body });
 export const previewPurchase = (
   body: Pick<PurchaseBody, "partyId" | "purchaseDate" | "lines">,
-) =>
-  apiFetch<Totals>("/retail/purchases/preview", { method: "POST", body });
+) => apiFetch<Totals>("/retail/purchases/preview", { method: "POST", body });
 export const receivePurchase = (id: string, body: GrnBody) =>
   apiFetch<Grn>(`/retail/purchases/${id}/receive`, { method: "POST", body });
 export const listGrns = (q: ServerTableQuery) =>

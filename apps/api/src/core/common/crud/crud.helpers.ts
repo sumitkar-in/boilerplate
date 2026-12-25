@@ -43,7 +43,7 @@ export async function listAndCount<TTable extends PgTable>(
 
   const rows = await db
     .select()
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- needed for drizzle orm type compatibility
+
     .from(table as PgTable)
     .where(where)
     .orderBy(orderBy!)
@@ -51,7 +51,7 @@ export async function listAndCount<TTable extends PgTable>(
     .offset(offset);
   const [{ total }] = await db
     .select({ total: sql<number>`count(*)::int` })
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- needed for drizzle orm type compatibility
+
     .from(table as PgTable)
     .where(where);
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- needed for drizzle orm type compatibility

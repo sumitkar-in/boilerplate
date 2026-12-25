@@ -18,8 +18,8 @@ import {
   type AccountingCsvJobData,
   type AccountingCsvResource,
   type BankStatementJobData,
-  type AccountingCsvTenant,
 } from './jobs/accounting-csv.types';
+import { toJobTenant } from './jobs/job-tenant';
 
 const retention = { age: ACCOUNTING_CSV_LIMITS.jobRetentionSeconds };
 
@@ -34,15 +34,6 @@ export class AccountingCsvService {
     private readonly queue: Queue<AccountingCsvJobData>,
     private readonly storage: StorageService,
   ) {}
-
-  private jobTenant(t: TenantContext): AccountingCsvTenant {
-    return {
-      tenantId: t.tenantId,
-      tenantSlug: t.tenantSlug,
-      schemaName: t.schemaName,
-      userId: t.userId,
-    };
-  }
 
   private require(
     t: TenantContext,
@@ -72,7 +63,7 @@ export class AccountingCsvService {
     }
     const job = await this.queue.add(
       'export',
-      { tenant: this.jobTenant(t), resource, query: normalized },
+      { tenant: toJobTenant(t), resource, query: normalized },
       { removeOnComplete: retention, removeOnFail: retention },
     );
     return { jobId: String(job.id) };
@@ -86,7 +77,7 @@ export class AccountingCsvService {
     this.require(t, resource, 'create');
     const job = await this.queue.add(
       'import',
-      { tenant: this.jobTenant(t), resource, csv },
+      { tenant: toJobTenant(t), resource, csv },
       { removeOnComplete: retention, removeOnFail: retention },
     );
     return { jobId: String(job.id) };
@@ -99,7 +90,7 @@ export class AccountingCsvService {
   ) {
     const job = await this.queue.add(
       'bank-statement',
-      { ...data, tenant: this.jobTenant(t), resource: 'bank-statements' },
+      { ...data, tenant: toJobTenant(t), resource: 'bank-statements' },
       { removeOnComplete: retention, removeOnFail: retention },
     );
     return { jobId: String(job.id) };

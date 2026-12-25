@@ -1,3 +1,4 @@
+import { isGstin } from '../../core/common/gstin';
 import { acHsnCode } from './entities/tax-master';
 import {
   BadRequestException,
@@ -31,6 +32,7 @@ import type {
 import { acTaxCode } from './entities/tax-code';
 import { BranchesService, type BranchRegistration } from '../../core/org';
 import { regionProblem, taxIdProblem } from './domain/jurisdiction';
+import { isUntaxed, supplyCategory, type SupplyType } from './domain/supply';
 import {
   JURISDICTION_PACKS,
   jurisdictionPack,
@@ -47,6 +49,7 @@ import {
   assertDisjoint,
   creditFor,
   ledgerFor,
+  ledgerMapKey,
   NATURE_FOR_TREATMENT,
   TaxPolicyError,
 } from './domain/tax-policy';
@@ -315,6 +318,9 @@ export class TaxService implements OnModuleInit {
           scheme: dto.scheme,
           priceInclusiveDefault: dto.priceInclusiveDefault,
           roundingMode: dto.roundingMode,
+          lutNumber: dto.lutNumber,
+          lutValidFrom: dto.lutValidFrom,
+          lutValidTo: dto.lutValidTo,
         })
         .onConflictDoUpdate({
           target: acTaxSettings.id,
@@ -330,6 +336,11 @@ export class TaxService implements OnModuleInit {
             ...(dto.roundingMode !== undefined && {
               roundingMode: dto.roundingMode,
             }),
+            ...(dto.lutNumber !== undefined && { lutNumber: dto.lutNumber }),
+            ...(dto.lutValidFrom !== undefined && {
+              lutValidFrom: dto.lutValidFrom,
+            }),
+            ...(dto.lutValidTo !== undefined && { lutValidTo: dto.lutValidTo }),
             updatedAt: new Date(),
           },
         })
@@ -361,7 +372,14 @@ export class TaxService implements OnModuleInit {
         .from(acPartyTaxProfile)
         .where(eq(acPartyTaxProfile.partyId, partyId));
     });
-    return row ?? { partyId, jurisdictionCode: null, isConsumer: false };
+    return (
+      row ?? {
+        partyId,
+        jurisdictionCode: null,
+        isConsumer: false,
+        supplyType: 'regular',
+      }
+    );
   }
 
   async putProfile(
@@ -375,19 +393,22 @@ export class TaxService implements OnModuleInit {
         .from(acParty)
         .where(eq(acParty.id, partyId));
       assertFound(p, 'Party');
-      await this.assertRegion(db, dto.jurisdictionCode);
+      if (dto.jurisdictionCode)
+        await this.assertRegion(db, dto.jurisdictionCode);
       return db
         .insert(acPartyTaxProfile)
         .values({
           partyId,
-          jurisdictionCode: dto.jurisdictionCode,
+          jurisdictionCode: dto.jurisdictionCode ?? null,
           isConsumer: dto.isConsumer ?? false,
+          supplyType: dto.supplyType,
         })
         .onConflictDoUpdate({
           target: acPartyTaxProfile.partyId,
           set: {
-            jurisdictionCode: dto.jurisdictionCode,
+            jurisdictionCode: dto.jurisdictionCode ?? null,
             isConsumer: dto.isConsumer ?? false,
+            ...(dto.supplyType && { supplyType: dto.supplyType }),
             updatedAt: new Date(),
           },
         })
@@ -528,6 +549,8 @@ export class TaxService implements OnModuleInit {
       /** A walk-in sale at the counter: with no party, the buyer is taken to be in the seller's own jurisdiction. */
       counterpartyIsLocal?: boolean;
       priceInclusive?: boolean;
+      /** The buyer pays the tax itself: the liability lines come back in `selfAssessed`. */
+      reverseCharge?: boolean;
       /** The branch the document is booked on: its jurisdiction is the company's side of the supply. */
       branchId?: string;
       /** The item ledgers of the document, so a tax ledger that is also an item ledger is refused. */
@@ -537,6 +560,7 @@ export class TaxService implements OnModuleInit {
     itemAmounts: bigint[];
     taxLines: TaxLineDraft[];
     ledgerLines: ItemInput[];
+    selfAssessed?: ItemInput[];
   }> {
     if (!a.items.some((i) => i.taxCodeId)) return null;
     const isSales = a.docKind === 'sales' || a.docKind === 'sales_return';
@@ -554,14 +578,39 @@ export class TaxService implements OnModuleInit {
       // Place of supply: an explicit jurisdiction on the document wins, then the party's tax profile. A sale to a
       // party with no profile is an unregistered (B2C) sale taken to be local, like a walk-in at the counter.
       let counterparty = a.counterpartyJurisdiction;
+      const [profile] = a.partyId
+        ? await db
+            .select()
+            .from(acPartyTaxProfile)
+            .where(eq(acPartyTaxProfile.partyId, a.partyId))
+        : [];
+      const category = supplyCategory(
+        (profile?.supplyType as SupplyType | undefined) ?? 'regular',
+        isSales,
+        a.date,
+        {
+          number: settings.lutNumber,
+          validFrom: settings.lutValidFrom,
+          validTo: settings.lutValidTo,
+        },
+      );
+      // Zero-rated under a letter of undertaking: nothing is charged.
+      if (isUntaxed(category)) return null;
       if (a.partyId && !counterparty) {
-        const [profile] = await db
-          .select()
-          .from(acPartyTaxProfile)
-          .where(eq(acPartyTaxProfile.partyId, a.partyId));
-        if (profile) counterparty = profile.jurisdictionCode;
-        else if (isSales) counterparty = own;
-        else {
+        if (profile)
+          counterparty =
+            profile.jurisdictionCode ??
+            (profile.supplyType === 'overseas' ? own : undefined);
+        else if (isSales) {
+          // A registered buyer's state is the start of its GSTIN; without one it is taken to be local.
+          const [party] = await db
+            .select({ taxId: acParty.taxId })
+            .from(acParty)
+            .where(eq(acParty.id, a.partyId));
+          counterparty = isGstin(party?.taxId)
+            ? party.taxId!.trim().slice(0, 2)
+            : own;
+        } else {
           throw new BadRequestException(
             'The party has no tax profile: set its jurisdiction first',
           );
@@ -575,7 +624,11 @@ export class TaxService implements OnModuleInit {
       }
       if (a.counterpartyJurisdiction || (!a.partyId && !a.counterpartyIsLocal))
         await this.assertRegion(db, counterparty);
-      const supply = sameJurisdiction(own, counterparty) ? 'within' : 'between';
+      // A supply to a SEZ or abroad is an inter-state one, whatever the states say.
+      const supply =
+        category === 'domestic' && sameJurisdiction(own, counterparty)
+          ? 'within'
+          : 'between';
 
       const ids = [
         ...new Set(a.items.flatMap((i) => (i.taxCodeId ? [i.taxCodeId] : []))),
@@ -645,7 +698,10 @@ export class TaxService implements OnModuleInit {
           items,
           supply,
           direction,
-          priceInclusive: a.priceInclusive ?? settings.priceInclusiveDefault,
+          // A supplier under reverse charge bills no tax, so there is none inside its prices.
+          priceInclusive:
+            !a.reverseCharge &&
+            (a.priceInclusive ?? settings.priceInclusiveDefault),
           mode: roundingModeOf(settings.roundingMode),
         });
       } catch (e) {
@@ -663,7 +719,12 @@ export class TaxService implements OnModuleInit {
         }
       };
       const totals = totalsByComponent(plan.taxLines);
+      // Its own ledger when one is mapped for reverse charge, else where output tax is owed.
+      const owed = (component: string): string =>
+        ledgerMap.get(ledgerMapKey('reverse', component, 'payable')) ??
+        this.mapped(ledgerMap, 'output', component, 'payable');
       const used = totals.map((t) => ledgerId(t.component, t.treatment));
+      if (a.reverseCharge) used.push(...totals.map((t) => owed(t.component)));
       try {
         assertDisjoint(used, a.itemLedgerIds ?? []);
       } catch (e) {
@@ -672,6 +733,15 @@ export class TaxService implements OnModuleInit {
         throw e;
       }
       return {
+        ...(a.reverseCharge && {
+          selfAssessed: totals
+            .filter((t) => t.amountMinor > 0n)
+            .map((t) => ({
+              ledgerId: owed(t.component),
+              minor: t.amountMinor,
+              narration: `${t.label} tax (reverse charge)`,
+            })),
+        }),
         itemAmounts: plan.itemAmounts,
         taxLines: plan.taxLines.map((l) => ({
           ...l,
@@ -702,6 +772,20 @@ export class TaxService implements OnModuleInit {
   }
 
   // ---- tax policy: credit rules and the component to ledger map ---------------------------------------
+
+  private mapped(
+    map: Map<string, string>,
+    direction: 'output' | 'input',
+    component: string,
+    treatment: TaxTreatment,
+  ): string {
+    try {
+      return ledgerFor(map, direction, component, treatment);
+    } catch (e) {
+      if (e instanceof TaxPolicyError) throw new ConflictException(e.message);
+      throw e;
+    }
+  }
 
   async getCreditRules(tenant: TenantContext) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>

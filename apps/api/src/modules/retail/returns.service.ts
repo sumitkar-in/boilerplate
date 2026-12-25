@@ -7,7 +7,7 @@ import type { ListQueryConfig } from '../../core/common/query/list-query.builder
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { TaxService } from '../accounting';
+import { TaxDocumentsService, TaxService } from '../accounting';
 import { StockService } from '../inventory';
 import { inBranches } from './branch';
 import {
@@ -54,6 +54,7 @@ export class ReturnsService {
     private readonly tenantDb: TenantDbService,
     private readonly stock: StockService,
     private readonly taxes: TaxService,
+    private readonly documents: TaxDocumentsService,
     private readonly access: BranchAccessService,
   ) {}
 
@@ -122,8 +123,14 @@ export class ReturnsService {
         })),
       };
     });
+    const { document, original } = found.voucherId
+      ? await this.documents.of(tenant, found.voucherId)
+      : { document: undefined, original: undefined };
     return {
       ...found,
+      sourceDate: original?.documentDate,
+      sellerGstin: document?.sellerGstin,
+      partyGstin: document?.buyerGstin,
       taxLines: found.voucherId
         ? await this.taxes.linesOf(tenant, found.voucherId)
         : [],

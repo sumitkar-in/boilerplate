@@ -228,6 +228,42 @@ describe('Sales documents and recurring invoices (e2e)', () => {
     expect(await count('/retail/bills')).toBe(before + 2);
   });
 
+  it("hides another branch's documents from a limited user", async () => {
+    const branch = async (code: string) =>
+      (await post('/org/branches', { code, name: code }).expect(201)).body
+        .id as string;
+    const [mine, theirs] = [await branch('BR-A'), await branch('BR-B')];
+    const hidden = (
+      await document('quotation', { branchId: theirs }).expect(201)
+    ).body;
+    const email = `member-${tenant.slug}@e2e.test`;
+    const password = 'E2eMemberPassw0rd!';
+    await post('/auth/users', { email, role: 'member', password }).expect(201);
+    const login = async () =>
+      (
+        await api()
+          .post('/api/v1/auth/login')
+          .set('x-tenant-id', tenant.slug)
+          .send({ email, password })
+          .expect(201)
+      ).body.accessToken as string;
+    const id = JSON.parse(
+      Buffer.from((await login()).split('.')[1], 'base64url').toString(),
+    ).sub as string;
+    await put(`/org/users/${id}/branches`, { branchIds: [mine] }).expect(200);
+    const member = await login();
+    const asMember = (url: string) =>
+      api()
+        .get(`/api/v1${url}`)
+        .set('x-tenant-id', tenant.slug)
+        .set('Authorization', `Bearer ${member}`);
+    await asMember(`/sales/documents/${hidden.id}`).expect(404);
+    const list = await asMember('/sales/documents?kind=quotation').expect(200);
+    expect(
+      (list.body.rows as Array<{ id: string }>).map((r) => r.id),
+    ).not.toContain(hidden.id);
+  });
+
   it('queues a document by email', async () => {
     const quote = (await document('quotation').expect(201)).body;
     await post(`/sales/documents/${quote.id}/email`, {

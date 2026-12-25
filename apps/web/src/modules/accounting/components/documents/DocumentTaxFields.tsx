@@ -4,9 +4,10 @@ import { Checkbox, Select, useAsyncData } from "@boilerplate/ui-common";
 import { listTaxCodes } from "../../api/tax";
 import type { DocKind } from "../../api/documents";
 import { PlaceOfSupply } from "./PlaceOfSupply";
+import { ItemGstFields } from "./ItemGstFields";
 import { TaxPreview } from "./TaxPreview";
 import { useTaxPreview } from "./useTaxPreview";
-import type { useDocumentForm } from "./useDocumentForm";
+import { isBuying, type useDocumentForm } from "./useDocumentForm";
 
 type Props = {
   kind: DocKind;
@@ -55,6 +56,7 @@ export function DocumentTaxFields({ kind, form: f, currency }: Props) {
           />
         ))}
       </div>
+      {f.hasTax && <ItemGstFields form={f} />}
       {f.hasTax && showPlace && <PlaceOfSupply kind={kind} form={f} />}
       {f.hasTax && (
         <div className="flex flex-wrap items-end gap-4">
@@ -63,6 +65,13 @@ export function DocumentTaxFields({ kind, form: f, currency }: Props) {
             checked={f.priceInclusive}
             onChange={(e) => f.setPriceInclusive(e.target.checked)}
           />
+          {isBuying(kind) && (
+            <Checkbox
+              label={t("accounting.documents.reverseCharge")}
+              checked={f.reverseCharge}
+              onChange={(e) => f.setReverseCharge(e.target.checked)}
+            />
+          )}
         </div>
       )}
       {f.hasTax && <TaxPreview preview={preview} currency={currency} />}

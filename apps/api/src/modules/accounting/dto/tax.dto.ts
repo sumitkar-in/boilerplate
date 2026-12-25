@@ -17,6 +17,8 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsDateString,
+  ValidateIf,
 } from 'class-validator';
 import { CURRENCY_EXPONENTS } from '@boilerplate/contracts';
 
@@ -200,6 +202,25 @@ export class TaxSettingsDto {
   @IsOptional()
   @IsIn(ROUNDING_MODES)
   roundingMode?: (typeof ROUNDING_MODES)[number];
+
+  @ApiPropertyOptional({
+    description:
+      'Letter of undertaking for zero-rated supplies without tax; needs both dates.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  lutNumber?: string;
+
+  @ApiPropertyOptional({ example: '2026-04-01' })
+  @IsOptional()
+  @IsDateString()
+  lutValidFrom?: string;
+
+  @ApiPropertyOptional({ example: '2027-03-31' })
+  @IsOptional()
+  @IsDateString()
+  lutValidTo?: string;
 }
 
 export class TaxCreditRuleDto {
@@ -226,9 +247,12 @@ export class TaxCreditRulesDto {
 }
 
 export class TaxLedgerMapEntryDto {
-  @ApiProperty({ enum: ['output', 'input'] })
-  @IsIn(['output', 'input'])
-  direction!: 'output' | 'input';
+  @ApiProperty({
+    enum: ['output', 'input', 'reverse'],
+    description: "'reverse' maps the liability of a reverse-charge purchase.",
+  })
+  @IsIn(['output', 'input', 'reverse'])
+  direction!: 'output' | 'input' | 'reverse';
 
   @ApiProperty({ example: 'part-a' })
   @IsString()
@@ -257,15 +281,24 @@ export class TaxLedgerMapDto {
 }
 
 export class PartyTaxProfileDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Not needed for a party outside India.' })
+  @ValidateIf(
+    (o: PartyTaxProfileDto) =>
+      o.supplyType !== 'overseas' || o.jurisdictionCode !== undefined,
+  )
   @IsString()
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_/-]{0,31}$/)
-  jurisdictionCode!: string;
+  jurisdictionCode?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
   isConsumer?: boolean;
+
+  @ApiPropertyOptional({ enum: ['regular', 'sez', 'overseas'] })
+  @IsOptional()
+  @IsIn(['regular', 'sez', 'overseas'])
+  supplyType?: 'regular' | 'sez' | 'overseas';
 }
 
 export class TaxPreviewLineDto {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Mail, MessageCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Modal, useToast } from "@boilerplate/ui-common";
+import { ShareFileButton } from "./ShareFileButton";
 
 type Props = {
   title: string;
@@ -10,10 +11,16 @@ type Props = {
   /** The message a WhatsApp chat opens with. */
   message: string;
   send: (to: string) => Promise<unknown>;
+  /** API path of the PDF. */
+  pdfPath: string;
+  fileName: string;
   onClose: () => void;
 };
 
-/** Emails the PDF, or opens a WhatsApp chat with a message. The chat link cannot carry the file. */
+/**
+ * Emails the PDF, hands the file to the device's share sheet (WhatsApp among its targets), or opens a WhatsApp
+ * chat with a message. The chat link cannot carry the file.
+ */
 export function ShareDialog(p: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
@@ -51,6 +58,11 @@ export function ShareDialog(p: Props) {
           <Mail size={14} aria-hidden="true" />
           {t("retail.share.send")}
         </Button>
+        <ShareFileButton
+          path={p.pdfPath}
+          fileName={p.fileName}
+          message={p.message}
+        />
         <Input
           label={t("retail.share.phone")}
           inputMode="tel"

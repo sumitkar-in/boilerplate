@@ -172,7 +172,7 @@ describe('Accounting parties CSV and filters (e2e)', () => {
     const alpha = (await get('/accounting/parties?search=C100').expect(200))
       .body.rows[0];
     await auth(api().patch(`/api/v1/accounting/parties/${alpha.id}`))
-      .send({ taxId: '27ABCDE1234F1Z5' })
+      .send({ taxId: '27ABCDE1234F1Z0' })
       .expect(200);
     await put(`/accounting/parties/${alpha.id}/details`, {
       registrationType: 'regular',

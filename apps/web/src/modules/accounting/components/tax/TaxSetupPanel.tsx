@@ -1,3 +1,4 @@
+import { LutCard } from "./LutCard";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
@@ -37,11 +38,18 @@ export function TaxSetupPanel({ settings, canConfigure, onSaved }: Props) {
         {open && (
           <div className="flex flex-col gap-4 pt-3">
             {settings && (
-              <TaxSettingsCard
-                settings={settings}
-                canConfigure={canConfigure}
-                onSaved={onSaved}
-              />
+              <>
+                <TaxSettingsCard
+                  settings={settings}
+                  canConfigure={canConfigure}
+                  onSaved={onSaved}
+                />
+                <LutCard
+                  settings={settings}
+                  canConfigure={canConfigure}
+                  onSaved={onSaved}
+                />
+              </>
             )}
             <LedgerMapLoader canConfigure={canConfigure} onSaved={onSaved} />
           </div>

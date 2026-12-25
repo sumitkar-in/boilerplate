@@ -84,9 +84,7 @@ export function BillsPage() {
                 {t("retail.billing.reissue")}
               </Button>
             )}
-            {canConfigure &&
-              r.status === "posted" &&
-              !r.fullyReturned && (
+            {canConfigure && r.status === "posted" && !r.fullyReturned && (
               <Button
                 size="sm"
                 variant="ghost"

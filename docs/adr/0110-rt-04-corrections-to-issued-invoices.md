@@ -1,6 +1,6 @@
 # ADR 0110 — RT-04: Issued invoices are corrected by new documents
 
-- Status: proposed
+- Status: accepted
 - Alignment with boilerplate: Adopted
 - Date: 2026-12-24
 - Deciders: Sumit

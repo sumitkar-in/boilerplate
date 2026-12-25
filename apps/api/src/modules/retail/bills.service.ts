@@ -1,3 +1,4 @@
+import { gstNumberProblem } from './domain/gst-number';
 import {
   BadRequestException,
   ConflictException,
@@ -18,6 +19,7 @@ import {
   AccountingSettingsService,
   PostingService,
   TaxService,
+  TaxDocumentsService,
 } from '../accounting';
 import { InventoryPort, StockService } from '../inventory';
 import type {
@@ -52,7 +54,11 @@ import {
   retailCoupon,
   retailSeries,
 } from './entities/billing';
-import { InvoiceSnapshotService } from './invoice-snapshot';
+import {
+  InvoiceSnapshotService,
+  printedParties,
+  type InvoiceSnapshot,
+} from './invoice-snapshot';
 
 const hashOf = (v: unknown) =>
   createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -86,6 +92,7 @@ export class BillsService {
     private readonly accounting: AccountingSettingsService,
     private readonly posting: PostingService,
     private readonly taxes: TaxService,
+    private readonly documents: TaxDocumentsService,
     private readonly stock: StockService,
     private readonly inventoryPort: InventoryPort,
     private readonly numbering: NumberingService,
@@ -161,7 +168,7 @@ export class BillsService {
     dto: CreateBillDto,
     hash: string,
     calc: Calc,
-    snapshot: object,
+    snapshot: InvoiceSnapshot,
   ) {
     const [prior] = await tx
       .select()
@@ -246,6 +253,29 @@ export class BillsService {
       series?.code ?? '',
       { prefix: series?.prefix ?? cfg.billPrefix, padding: cfg.codePadding },
     );
+    const taxDocument = await this.documents.describe(tenant, {
+      kind: 'sales',
+      documentNo: formatted,
+      date: dto.billDate,
+      partyId: dto.partyId,
+      branchId: dto.branchId,
+      taxLines: calc.taxLines,
+      items: dto.lines.map((l, i) => {
+        const f = facts.get(l.itemId)!;
+        return {
+          taxCodeId: calc.taxCodeIds[i],
+          hsnCode: hsn.get(f.hsnCodeId ?? ''),
+          unitCode: f.unitCode,
+          quantity: l.quantity,
+          taxableMinor: calc.net[i],
+        };
+      }),
+    });
+    // GST limits what an invoice number may look like, for a registered seller.
+    if (taxDocument.sellerGstin) {
+      const problem = gstNumberProblem(formatted);
+      if (problem) throw new BadRequestException(problem);
+    }
     const typeId = await this.accounting.voucherTypeIdOfKind(tx, 'sales');
     const voucher = await this.posting.postWithin(tx, {
       voucherTypeId: typeId,
@@ -256,6 +286,7 @@ export class BillsService {
       idempotencyKey: `${dto.idempotencyKey}:voucher`,
       source: { type: 'retail_bill', id: billId },
       taxLines: calc.taxLines,
+      taxDocument,
       actorId: tenant.userId,
       lines: [
         ...payments.map((p) => ({
@@ -362,10 +393,13 @@ export class BillsService {
         requestHash: hash,
         createdBy: tenant.userId,
         billDiscountMinor: calc.billDiscount,
+        priceInclusive: calc.priceInclusive,
         couponCode: dto.couponCode,
         seriesId: dto.seriesId,
         replacesBillId: dto.replacesBillId,
-        invoiceSnapshot: snapshot,
+        invoiceSnapshot: {
+          ...printedParties(snapshot, taxDocument),
+        },
       })
       .returning();
     await tx.insert(retailBillLine).values(

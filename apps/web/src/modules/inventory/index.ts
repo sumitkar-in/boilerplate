@@ -2,3 +2,4 @@
 export { masterRoutes } from "./masterRoutes";
 export { MASTER_TABS } from "./tabs";
 export { BranchWarehousesModal } from "./components/BranchWarehousesModal";
+export { StockOnHandPage } from "./pages/StockOnHandPage";

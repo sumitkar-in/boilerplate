@@ -3,7 +3,6 @@ import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { parseCsv, toCsv } from '../../../core/common/csv';
 import { StorageService } from '../../../core/storage/storage.service';
-import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { BankStatementsService } from '../bank-statements.service';
 import { CostCentresService } from '../cost-centres.service';
 import { HsnCodesService, UqcService } from '../tax-masters.service';
@@ -19,6 +18,13 @@ import {
   type AccountingCsvImportResult,
   type BankStatementJobData,
 } from './accounting-csv.types';
+import { fromJobTenant } from './job-tenant';
+import { GstReturnsService } from '../gst-returns.service';
+import {
+  EinvoiceService,
+  GSP_SUBMIT_JOB,
+  type GspJobData,
+} from '../einvoice.service';
 
 const BOM = String.fromCharCode(0xfeff);
 const L = ACCOUNTING_CSV_LIMITS;
@@ -35,6 +41,8 @@ export class AccountingCsvProcessor extends WorkerHost {
     private readonly statements: BankStatementsService,
     private readonly hsnCodes: HsnCodesService,
     private readonly uqc: UqcService,
+    private readonly gstReturns: GstReturnsService,
+    private readonly einvoices: EinvoiceService,
   ) {
     super();
   }
@@ -45,6 +53,7 @@ export class AccountingCsvProcessor extends WorkerHost {
       costCentres: this.costCentres,
       hsnCodes: this.hsnCodes,
       uqc: this.uqc,
+      gstReturns: this.gstReturns,
     });
   }
 
@@ -54,8 +63,14 @@ export class AccountingCsvProcessor extends WorkerHost {
     | AccountingCsvExportResult
     | AccountingCsvImportResult
     | { statementId: string; lines: number }
+    | { voucherId: string }
   > {
     this.logger.log(`Processing ${job.name} job ${job.id}`);
+    // E-invoice submissions share this queue: both are slow work for one tenant.
+    if (job.name === GSP_SUBMIT_JOB) {
+      await this.einvoices.send(job.data as GspJobData);
+      return { voucherId: (job.data as GspJobData).voucherId };
+    }
     if (job.name === 'export')
       return this.export(job as Job<AccountingCsvExportJobData>);
     if (job.name === 'import')
@@ -71,9 +86,11 @@ export class AccountingCsvProcessor extends WorkerHost {
     job: Job<AccountingCsvExportJobData>,
   ): Promise<AccountingCsvExportResult> {
     const { resource, query } = job.data;
-    const tenant = job.data.tenant as unknown as TenantContext;
+    const tenant = fromJobTenant(job.data.tenant);
     const columns = ACCOUNTING_CSV_COLUMNS[resource].export;
-    const rows: string[][] = [[...columns, 'createdAt']];
+    // A report row is a sum, so it has no creation time.
+    const stamped = !resource.startsWith('gst-');
+    const rows: string[][] = [[...columns, ...(stamped ? ['createdAt'] : [])]];
     for (let offset = 0; ; offset += L.exportPageSize) {
       const page = await this.source(resource).page(
         tenant,
@@ -84,9 +101,13 @@ export class AccountingCsvProcessor extends WorkerHost {
       for (const row of page.rows) {
         rows.push([
           ...columns.map((c) => cell(row[c])),
-          row.createdAt instanceof Date
-            ? row.createdAt.toISOString()
-            : cell(row.createdAt),
+          ...(stamped
+            ? [
+                row.createdAt instanceof Date
+                  ? row.createdAt.toISOString()
+                  : cell(row.createdAt),
+              ]
+            : []),
         ]);
       }
       await job.updateProgress(
@@ -113,7 +134,7 @@ export class AccountingCsvProcessor extends WorkerHost {
     job: Job<AccountingCsvImportJobData>,
   ): Promise<AccountingCsvImportResult> {
     const { resource, csv } = job.data;
-    const tenant = job.data.tenant as unknown as TenantContext;
+    const tenant = fromJobTenant(job.data.tenant);
     const [header, ...body] = parseCsv(csv);
     const result: AccountingCsvImportResult = {
       rowsRead: body.length,

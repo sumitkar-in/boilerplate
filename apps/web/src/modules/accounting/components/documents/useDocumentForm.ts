@@ -30,6 +30,10 @@ export const totalMinor = (items: readonly DocItem[]): bigint =>
  * Form state and submit for a sales invoice, purchase invoice or expense. A retry of the same content reuses
  * its idempotency key (so a double click or a lost response never posts twice); changed content gets a new one.
  */
+/** Reverse charge is something a buyer does. */
+export const isBuying = (kind: DocKind) =>
+  kind === "purchase" || kind === "purchase_return" || kind === "expense";
+
 export function useDocumentForm(kind: DocKind, currency: string) {
   const [date, setDate] = useState(today);
   const [dueDate, setDueDate] = useState("");
@@ -39,6 +43,8 @@ export function useDocumentForm(kind: DocKind, currency: string) {
   const [paidFromLedgerId, setPaidFrom] = useState("");
   const [narration, setNarration] = useState("");
   const [priceInclusive, setPriceInclusive] = useState(false);
+  const [reverseCharge, setReverseCharge] = useState(false);
+  const [withholdingSection, setWithholdingSection] = useState("");
   const [counterpartyJurisdiction, setCounterpartyJurisdiction] = useState("");
   const [branchId, setBranchId] = useState("");
   const [items, setItems] = useState<FormItem[]>(() => [blankItem()]);
@@ -81,12 +87,24 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     ...(narration.trim() && { narration: narration.trim() }),
     ...(branchId && { branchId }),
     items: items.map(
-      ({ ledgerId, amountMinor, narration: n, taxCodeId, costCentreId }) => ({
+      ({
+        ledgerId,
+        amountMinor,
+        narration: n,
+        taxCodeId,
+        costCentreId,
+        hsnCode,
+        unitCode,
+        quantity,
+      }) => ({
         ledgerId,
         amountMinor,
         ...(n?.trim() && { narration: n.trim() }),
         ...(taxCodeId && { taxCodeId }),
         ...(costCentreId && { costCentreId }),
+        ...(hsnCode?.trim() && { hsnCode: hsnCode.trim() }),
+        ...(unitCode?.trim() && { unitCode: unitCode.trim().toUpperCase() }),
+        ...(quantity?.trim() && { quantity: quantity.trim() }),
       }),
     ),
     ...(isReturn &&
@@ -101,6 +119,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
         ),
       }),
     ...(hasTax && { priceInclusive }),
+    ...(hasTax && reverseCharge && isBuying(kind) && { reverseCharge }),
     ...(hasTax &&
       (kind === "sales" ||
         kind === "sales_return" ||
@@ -111,6 +130,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     ...(dueDate &&
       (kind === "sales" || kind === "purchase" || onCredit) && { dueDate }),
     ...(needsParty && { partyId }),
+    ...(needsParty && withholdingSection && { withholdingSection }),
     ...(onCredit && { billNo: billNo.trim() }),
     ...(kind === "expense" && paidMode === "now" && { paidFromLedgerId }),
   });
@@ -134,6 +154,8 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     setBillNo("");
     setNarration("");
     setPriceInclusive(false);
+    setReverseCharge(false);
+    setWithholdingSection("");
     setCounterpartyJurisdiction("");
     setItems([blankItem()]);
     setStockItems([]);
@@ -158,6 +180,10 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     setNarration,
     priceInclusive,
     setPriceInclusive,
+    reverseCharge,
+    setReverseCharge,
+    withholdingSection,
+    setWithholdingSection,
     counterpartyJurisdiction,
     setCounterpartyJurisdiction,
     hasTax,

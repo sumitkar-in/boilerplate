@@ -57,6 +57,22 @@ export class ItemDto {
   @IsOptional()
   @IsUUID()
   costCentreId?: string;
+
+  @ApiPropertyOptional({ description: 'HSN or SAC code, for tax returns.' })
+  @IsOptional()
+  @Matches(/^[0-9]{2,8}$/)
+  hsnCode?: string;
+
+  @ApiPropertyOptional({ example: 'NOS' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  unitCode?: string;
+
+  @ApiPropertyOptional({ example: '2.5' })
+  @IsOptional()
+  @Matches(/^\d{1,14}(\.\d{1,4})?$/)
+  quantity?: string;
 }
 
 abstract class DocumentBaseDto {
@@ -122,6 +138,15 @@ abstract class DocumentBaseDto {
 }
 
 export class SalesInvoiceDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'Section code to deduct (TDS) or collect (TCS) income-tax under.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  withholdingSection?: string;
+
   @ApiProperty({ description: 'A customer (or both) party.' })
   @IsUUID()
   partyId!: string;
@@ -220,6 +245,14 @@ export class SalesReturnDto extends DocumentBaseDto {
 }
 
 export class PurchaseReturnDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'The buyer pays the tax itself: the supplier is owed the items only.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  reverseCharge?: boolean;
+
   @ApiProperty({ description: 'A vendor (or both) party.' })
   @IsUUID()
   partyId!: string;
@@ -239,6 +272,23 @@ export class PurchaseReturnDto extends DocumentBaseDto {
 }
 
 export class PurchaseInvoiceDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'Section code to deduct (TDS) or collect (TCS) income-tax under.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  withholdingSection?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The buyer pays the tax itself: the supplier is owed the items only.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  reverseCharge?: boolean;
+
   @ApiProperty({ description: 'A vendor (or both) party.' })
   @IsUUID()
   partyId!: string;
@@ -264,6 +314,23 @@ export class PurchaseInvoiceDto extends DocumentBaseDto {
  * (the vendor's invoice number); it becomes a payable bill. Exactly one of the two.
  */
 export class ExpenseDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'Section code to deduct (TDS) or collect (TCS) income-tax under.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  withholdingSection?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The buyer pays the tax itself: the supplier is owed the items only.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  reverseCharge?: boolean;
+
   @ApiPropertyOptional({
     description: 'Cash or bank ledger the expense was paid from.',
   })

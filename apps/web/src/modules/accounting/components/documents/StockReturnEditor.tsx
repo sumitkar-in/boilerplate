@@ -61,7 +61,9 @@ export function StockReturnEditor({
   if (itemOptions.length === 0 && items.length === 0) return null;
 
   const update = (key: number, patch: Partial<FormStockItem>) =>
-    onChange(items.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+    onChange(
+      items.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    );
 
   const remove = (key: number) =>
     onChange(items.filter((row) => row.key !== key));

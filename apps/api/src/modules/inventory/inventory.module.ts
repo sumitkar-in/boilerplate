@@ -4,6 +4,9 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { NumberingModule } from '../../core/numbering';
 import { StorageModule } from '../../core/storage/storage.module';
 import { AccountingModule, InvoicesService } from '../accounting';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { LowStockController } from './low-stock.controller';
+import { LowStockService } from './low-stock.service';
 import { StockVerifyService } from './cron/stock-verify.service';
 import { StockJournalService } from './stock-journal.service';
 import { CategoriesController } from './categories.controller';
@@ -34,6 +37,7 @@ import { WarehousesService } from './warehouses.service';
     NumberingModule,
     AccountingModule,
     StorageModule,
+    NotificationsModule,
     BullModule.registerQueue({ name: INVENTORY_CSV_QUEUE }),
   ],
   controllers: [
@@ -48,6 +52,7 @@ import { WarehousesService } from './warehouses.service';
     CountsController,
     ReportsController,
     TransfersController,
+    LowStockController,
   ],
   providers: [
     AuditLogService,
@@ -64,6 +69,7 @@ import { WarehousesService } from './warehouses.service';
     InventoryPort,
     InventoryCsvService,
     StockVerifyService,
+    LowStockService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Retail takes stock out and in through this, inside its own transaction (ADR 0101).
@@ -74,6 +80,7 @@ import { WarehousesService } from './warehouses.service';
     ItemsService,
     StockQueryService,
     StockVerifyService,
+    LowStockService,
   ],
 })
 export class InventoryModule implements OnModuleInit {

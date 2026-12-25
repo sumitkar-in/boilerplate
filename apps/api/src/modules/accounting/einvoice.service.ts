@@ -1,0 +1,308 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { Queue } from 'bullmq';
+import {
+  GSP_PROVIDER,
+  GspError,
+  type GspProvider,
+} from '../../core/adapters/gsp/gsp.port';
+import { assertFound } from '../../core/common/crud/crud.helpers';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import {
+  BranchAccessService,
+  CompanyProfileService,
+  inScope,
+} from '../../core/org';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { TenantsService } from '../../core/tenants/tenants.service';
+import {
+  einvoiceJson,
+  einvoiceProblems,
+  ewayBillJson,
+  type EinvoiceSource,
+  type Transport,
+} from './domain/einvoice';
+import type { EinvoiceSubmitDto } from './dto/einvoice.dto';
+import { acEinvoice } from './entities/einvoice';
+import { fromJobTenant, toJobTenant, type JobTenant } from './jobs/job-tenant';
+import { acParty } from './entities/party';
+import { acPartyDetails } from './entities/party-details';
+import { acTaxDocument, acTaxDocumentItem, acTaxLine } from './entities/tax';
+import { acVoucher } from './entities/voucher';
+import { ACCOUNTING_CSV_QUEUE } from './jobs/accounting-csv.types';
+import { GST_RETURN_RULES, type GstReturnData } from './rules/returns/gstr';
+
+export const GSP_SUBMIT_JOB = 'gsp-submit';
+export type GspJobData = {
+  tenant: JobTenant;
+  voucherId: string;
+  type: 'einvoice' | 'ewaybill';
+};
+
+type DocType = GspJobData['type'];
+
+/** E-invoices and e-way bills. Posting never depends on the provider: this only reads what was posted. */
+@Injectable()
+export class EinvoiceService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly company: CompanyProfileService,
+    private readonly access: BranchAccessService,
+    private readonly tenants: TenantsService,
+    @Inject(GSP_PROVIDER) private readonly gsp: GspProvider,
+    @InjectQueue(ACCOUNTING_CSV_QUEUE) private readonly queue: Queue,
+  ) {}
+
+  /** Our sales and credit notes to registered or foreign buyers, newest first, with what was sent for each. */
+  async list(tenant: TenantContext, q: ListQueryDto) {
+    const scope = await this.access.scope(tenant);
+    const limit = q.limit ?? 50;
+    const offset = q.offset ?? 0;
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const where = and(
+        inArray(acTaxDocument.kind, ['sales', 'sales_return']),
+        sql`(${acTaxDocument.buyerGstin} IS NOT NULL OR ${acTaxDocument.supplyCategory} LIKE 'export%')`,
+        sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acTaxDocument.voucherId})`,
+        scope === null ? undefined : inArray(acVoucher.branchId, [...scope]),
+      );
+      const join = eq(acVoucher.id, acTaxDocument.voucherId);
+      const rows = await db
+        .select({
+          voucherId: acTaxDocument.voucherId,
+          documentNo: acTaxDocument.documentNo,
+          date: acTaxDocument.documentDate,
+          party: acParty.name,
+        })
+        .from(acTaxDocument)
+        .innerJoin(acVoucher, join)
+        .leftJoin(acParty, eq(acParty.id, acTaxDocument.partyId))
+        .where(where)
+        .orderBy(desc(acTaxDocument.documentDate), desc(acVoucher.number))
+        .limit(limit)
+        .offset(offset);
+      const [{ total }] = await db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(acTaxDocument)
+        .innerJoin(acVoucher, join)
+        .where(where);
+      const sent = rows.length
+        ? await db
+            .select()
+            .from(acEinvoice)
+            .where(
+              inArray(
+                acEinvoice.voucherId,
+                rows.map((r) => r.voucherId),
+              ),
+            )
+        : [];
+      const state = (id: string, type: DocType) =>
+        sent.find((s) => s.voucherId === id && s.docType === type);
+      return {
+        total,
+        limit,
+        offset,
+        providerEnabled: this.gsp.enabled,
+        rows: rows.map((r) => ({
+          ...r,
+          einvoiceStatus: state(r.voucherId, 'einvoice')?.status ?? null,
+          irn: state(r.voucherId, 'einvoice')?.reference ?? null,
+          ewaybillStatus: state(r.voucherId, 'ewaybill')?.status ?? null,
+          ewaybillNo: state(r.voucherId, 'ewaybill')?.reference ?? null,
+          error:
+            state(r.voucherId, 'einvoice')?.error ??
+            state(r.voucherId, 'ewaybill')?.error ??
+            null,
+        })),
+      };
+    });
+  }
+
+  /** The file to send, or the reasons it cannot be made yet. */
+  async json(
+    tenant: TenantContext,
+    voucherId: string,
+    type: DocType,
+    transport?: Transport,
+  ) {
+    const source = await this.source(tenant, voucherId);
+    const problems = einvoiceProblems(source);
+    if (problems.length > 0) throw new BadRequestException(problems.join('; '));
+    return type === 'einvoice'
+      ? einvoiceJson(source)
+      : ewayBillJson(source, transport ?? { distanceKm: 0 });
+  }
+
+  /** Queues the submission; the worker sends it. */
+  async submit(
+    tenant: TenantContext,
+    voucherId: string,
+    dto: EinvoiceSubmitDto,
+  ) {
+    if (!this.gsp.enabled)
+      throw new ConflictException(
+        'No GST provider is set up: download the file and upload it',
+      );
+    const { type, ...transport } = dto;
+    await this.json(tenant, voucherId, type, transport as Transport);
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .insert(acEinvoice)
+        .values({ voucherId, docType: type, status: 'pending', transport })
+        .onConflictDoUpdate({
+          target: [acEinvoice.voucherId, acEinvoice.docType],
+          set: {
+            status: 'pending',
+            transport,
+            error: null,
+            updatedAt: new Date(),
+          },
+          // A number already issued is never asked for twice.
+          setWhere: sql`${acEinvoice.status} <> 'generated'`,
+        })
+        .returning();
+      if (!row) throw new ConflictException('This was already generated');
+    });
+    await this.queue.add(
+      GSP_SUBMIT_JOB,
+      {
+        tenant: toJobTenant(tenant),
+        voucherId,
+        type,
+      } satisfies GspJobData,
+      { removeOnComplete: true, removeOnFail: true },
+    );
+    return { status: 'pending' };
+  }
+
+  /** Runs in the worker. */
+  async send({ tenant: t, voucherId, type }: GspJobData) {
+    const tenant = fromJobTenant(t);
+    const key = and(
+      eq(acEinvoice.voucherId, voucherId),
+      eq(acEinvoice.docType, type),
+    );
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(acEinvoice).where(key),
+    );
+    if (!row || row.status === 'generated') return;
+    const set = (values: Partial<typeof acEinvoice.$inferInsert>) =>
+      this.tenantDb.withTenantDb(tenant, (db) =>
+        db
+          .update(acEinvoice)
+          .set({ ...values, updatedAt: new Date() })
+          .where(key),
+      );
+    try {
+      const body = await this.json(
+        tenant,
+        voucherId,
+        type,
+        row.transport as unknown as Transport,
+      );
+      const result =
+        type === 'einvoice'
+          ? await this.gsp.generateIrn(body)
+          : await this.gsp.generateEwayBill(body);
+      await set({ status: 'generated', error: null, ...result });
+    } catch (e) {
+      const known = e instanceof GspError || e instanceof BadRequestException;
+      await set({
+        status: 'failed',
+        error: (known ? e.message : 'The provider could not be reached').slice(
+          0,
+          500,
+        ),
+      });
+    }
+  }
+
+  private async source(
+    tenant: TenantContext,
+    voucherId: string,
+  ): Promise<EinvoiceSource> {
+    const scope = await this.access.scope(tenant);
+    const company = await this.company.get(tenant);
+    const settings = await this.tenants.getSettings(tenant.tenantId);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [found] = await db
+        .select({ doc: acTaxDocument, branchId: acVoucher.branchId })
+        .from(acTaxDocument)
+        .innerJoin(acVoucher, eq(acVoucher.id, acTaxDocument.voucherId))
+        .where(eq(acTaxDocument.voucherId, voucherId));
+      assertFound(
+        found && inScope(scope, found.branchId) ? found : undefined,
+        'Document',
+      );
+      const { doc } = found;
+      const [party] = doc.partyId
+        ? await db
+            .select({ name: acParty.name, details: acPartyDetails })
+            .from(acParty)
+            .leftJoin(acPartyDetails, eq(acPartyDetails.partyId, acParty.id))
+            .where(eq(acParty.id, doc.partyId))
+        : [];
+      const items = await db
+        .select()
+        .from(acTaxDocumentItem)
+        .where(eq(acTaxDocumentItem.voucherId, voucherId))
+        .orderBy(asc(acTaxDocumentItem.itemNo));
+      const lines = await db
+        .select()
+        .from(acTaxLine)
+        .where(eq(acTaxLine.voucherId, voucherId));
+      const heads = GST_RETURN_RULES.resolve<GstReturnData>(
+        'accounting.gst.returns',
+        doc.documentDate,
+      ).data.heads;
+      const tax = (itemNo: number, head: string) =>
+        lines
+          .filter(
+            (l) =>
+              l.itemNo === itemNo && heads[l.component.toLowerCase()] === head,
+          )
+          .reduce((sum, l) => sum + l.amountMinor, 0n);
+      return {
+        documentNo: doc.documentNo ?? '',
+        date: doc.documentDate,
+        kind: doc.kind,
+        category: doc.supplyCategory,
+        reverseCharge: doc.reverseCharge,
+        placeOfSupply: doc.placeOfSupply,
+        currency: doc.currency,
+        seller: {
+          gstin: doc.sellerGstin,
+          name: settings?.companyName?.trim() || tenant.tenantSlug,
+          address: company.address,
+          city: company.city,
+          pin: company.pinCode,
+        },
+        buyer: {
+          gstin: doc.buyerGstin,
+          name: party?.name ?? '',
+          address: party?.details?.address ?? null,
+          city: party?.details?.city ?? null,
+          pin: party?.details?.postalCode ?? null,
+        },
+        items: items.map((i) => ({
+          hsnCode: i.hsnCode,
+          unitCode: i.unitCode,
+          quantity: i.quantity,
+          rateBp: i.rateBp,
+          taxableMinor: i.taxableMinor,
+          igst: tax(i.itemNo, 'igst'),
+          cgst: tax(i.itemNo, 'cgst'),
+          sgst: tax(i.itemNo, 'sgst'),
+          cess: tax(i.itemNo, 'cess'),
+        })),
+      };
+    });
+  }
+}

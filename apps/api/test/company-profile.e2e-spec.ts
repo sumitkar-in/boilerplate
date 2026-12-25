@@ -76,13 +76,13 @@ describe('Company profile (e2e)', () => {
         udyamRegistered: true,
         udyamNumber: 'udyam-ka-01-0000001',
         gstRegistered: true,
-        gstNumber: '29abcde1234f1z5',
+        gstNumber: '29abcde1234f1zw',
         gstRegistrationDate: '2021-07-01',
       }).expect(200)
     ).body;
     expect(saved.companyCode).toBe('ACME');
     expect(saved.panNumber).toBe('ABCDE1234F');
-    expect(saved.gstNumber).toBe('29ABCDE1234F1Z5');
+    expect(saved.gstNumber).toBe('29ABCDE1234F1ZW');
     expect(saved.email).toBe('accounts@acme.test');
     expect((await get().expect(200)).body.city).toBe('Bengaluru');
   });
@@ -90,14 +90,14 @@ describe('Company profile (e2e)', () => {
   it('refuses numbers that do not agree', async () => {
     const ok = {
       gstRegistered: true,
-      gstNumber: '29ABCDE1234F1Z5',
+      gstNumber: '29ABCDE1234F1ZW',
       gstRegistrationDate: '2021-07-01',
       panNumber: 'ABCDE1234F',
       gstStateCode: '29',
     };
     await put({ ...ok, gstStateCode: '27' }).expect(400);
     await put({ ...ok, panNumber: 'ZZZZZ9999Z' }).expect(400);
-    await put({ gstRegistered: false, gstNumber: '29ABCDE1234F1Z5' }).expect(
+    await put({ gstRegistered: false, gstNumber: '29ABCDE1234F1ZW' }).expect(
       400,
     );
     await put({ tdsApplicable: true }).expect(400);

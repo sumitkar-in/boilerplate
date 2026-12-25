@@ -188,6 +188,9 @@ export interface ReturnPrint {
   kind: string;
   number: string;
   sourceNumber: string;
+  sourceDate?: string;
+  sellerGstin?: string | null;
+  partyGstin?: string | null;
   returnDate: string;
   reason: string;
   currency: string;
@@ -216,6 +219,15 @@ export function returnPdf(r: ReturnPrint, locale: string): PdfDocument {
           { label: sale ? 'Bill' : 'Purchase', value: r.sourceNumber },
           { label: 'Date', value: r.returnDate },
           { label: 'Reason', value: r.reason },
+          ...(r.sourceDate
+            ? [{ label: 'Original date', value: r.sourceDate }]
+            : []),
+          ...(r.sellerGstin
+            ? [{ label: 'Our GSTIN', value: r.sellerGstin }]
+            : []),
+          ...(r.partyGstin
+            ? [{ label: 'Their GSTIN', value: r.partyGstin }]
+            : []),
         ],
       },
       {

@@ -29,6 +29,11 @@ export class StockQueryDto extends PageDto {
   @IsOptional()
   @IsUUID()
   warehouseId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }
 
 export class StockLedgerQueryDto extends PageDto {

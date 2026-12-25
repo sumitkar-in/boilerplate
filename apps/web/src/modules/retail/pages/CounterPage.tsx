@@ -66,26 +66,26 @@ export function CounterPage() {
       <div className="flex flex-col gap-3">
         <BranchSelect value={branchId} onChange={setBranchId} />
         <BillOptions counter={counter} currency={currency} />
-      <PaymentPanel
-        currency={currency}
-        preview={counter.preview}
-        modes={modes ?? []}
-        warehouses={warehouses ?? []}
-        warehouseId={activeWarehouseId}
-        customers={customers ?? []}
-        partyId={counter.partyId}
-        paid={counter.paid}
-        balance={counter.balance}
-        inclusive={counter.inclusive}
-        canPost={counter.canPost && Boolean(activeWarehouseId)}
-        saving={counter.saving}
-        onWarehouse={setSelectedWarehouseId}
-        onCustomer={counter.setPartyId}
-        onAddCustomer={() => setAddingCustomer(true)}
-        onInclusive={counter.setInclusive}
-        onPaid={counter.setPaid}
-        onPost={() => void counter.post()}
-      />
+        <PaymentPanel
+          currency={currency}
+          preview={counter.preview}
+          modes={modes ?? []}
+          warehouses={warehouses ?? []}
+          warehouseId={activeWarehouseId}
+          customers={customers ?? []}
+          partyId={counter.partyId}
+          paid={counter.paid}
+          balance={counter.balance}
+          inclusive={counter.inclusive}
+          canPost={counter.canPost && Boolean(activeWarehouseId)}
+          saving={counter.saving}
+          onWarehouse={setSelectedWarehouseId}
+          onCustomer={counter.setPartyId}
+          onAddCustomer={() => setAddingCustomer(true)}
+          onInclusive={counter.setInclusive}
+          onPaid={counter.setPaid}
+          onPost={() => void counter.post()}
+        />
       </div>
       <CustomerModal
         open={addingCustomer}

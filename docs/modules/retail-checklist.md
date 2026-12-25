@@ -19,53 +19,53 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 ## 1. Billing & Invoicing
 
-- [ ] **1.1** Create GST and non-GST invoices (retail, 3) - Partial: Has tax and untaxed bills (R/bills.service.ts); GST invoice fields unverified
-- [ ] **1.2** Customisable invoice templates (core, 3) - Missing. Fixed layout in R/prints; company logo support in C/pdf/pdf-brand.ts
-- [ ] **1.3** Proforma invoices (retail or sales, 2, pending ADR 0109) - Missing
-- [ ] **1.4** Tax invoices and retail invoices (retail, 3) - Partial: Narrow receipt bill PDF only (R/prints/retail.print.ts); no full tax invoice layout
-- [ ] **1.5** Credit notes and debit notes (accounting, 2) - Partial: API: A/invoices.controller.ts (sales-return, purchase-return), retail returns post them; no standalone screen in retail
-- [ ] **1.6** Recurring invoices (retail, 5) - Missing
-- [ ] **1.7** Quotation and estimate generation (retail or sales, 2, pending ADR 0109) - Missing
-- [ ] **1.8** Convert quotations into invoices (retail or sales, 2, pending ADR 0109) - Missing
-- [ ] **1.9** Delivery challans (retail or sales, 2, pending ADR 0109) - Missing
-- [ ] **1.10** Sales order management (retail or sales, 2, pending ADR 0109) - Missing
-- [ ] **1.11** Purchase order management (retail or sales, 2, pending ADR 0109) - Missing. Purchases record the supplier bill only, not an order
-- [ ] **1.12** Multiple invoice numbering series (accounting, 4) - Partial: A/series endpoints and C/numbering exist; retail series selection not offered
-- [ ] **1.13** Discount and coupon management (retail, 4) - Partial: Line discount done (R/domain/retail.ts); no bill-level discount or coupons
-- [ ] **1.14** Partial and advance payments (retail, 2) - Partial: Credit and part-paid bills post receivable (R/bills.service.ts); no advance receipts
-- [ ] **1.15** Invoice cancellation and editing (retail, 1b) - Partial: Whole-bill return (R/bills.controller.ts); no draft editing; see decision 1
-- [ ] **1.16** PDF generation and printing (retail, 0) - Partial: Bills, purchases, GRNs and returns have PDFs; other documents do not exist yet
-- [ ] **1.17** Email and WhatsApp invoice sharing (notifications, 5) - Missing. No bill send endpoint
+- [x] **1.1** Create GST and non-GST invoices (retail, -) - GST and untaxed bills. Invoice says Tax invoice or Bill of supply. GST field rules not reviewed by an adviser.
+- [x] **1.2** Customisable invoice templates (core, -) - Title, terms, footer, A4/A5, HSN and discount columns in Retail settings; company logo. One layout, not a template designer.
+- [x] **1.3** Proforma invoices (retail or sales, -) - Sales, Proforma invoices (ADR 0109).
+- [x] **1.4** Tax invoices and retail invoices (retail, -) - Narrow receipt and full-page invoice (`GET :id/invoice`). GST field rules not reviewed by an adviser.
+- [x] **1.5** Credit notes and debit notes (accounting, -) - Sales and purchase returns in Retail; credit and debit note screens in Accounting.
+- [x] **1.6** Recurring invoices (retail, -) - Sales, Recurring. Raised on credit by the worker; lot-tracked items are refused.
+- [x] **1.7** Quotation and estimate generation (retail or sales, -) - Sales, Quotations.
+- [x] **1.8** Convert quotations into invoices (retail or sales, -) - Convert to proforma, order, challan or bill; converted once.
+- [x] **1.9** Delivery challans (retail or sales, -) - Delivery challan. It does not move stock; stock leaves with the bill.
+- [x] **1.10** Sales order management (retail or sales, -) - Sales orders. A whole order converts at once; no partial fulfilment.
+- [x] **1.11** Purchase order management (retail or sales, -) - Purchase orders, converted to a purchase. No partial receipt against an order.
+- [x] **1.12** Multiple invoice numbering series (accounting, -) - Named series with their own prefix, chosen at the counter.
+- [x] **1.13** Discount and coupon management (retail, -) - Line discount, bill discount and coupons (percent or amount, use limit).
+- [x] **1.14** Partial and advance payments (retail, -) - Part-paid bills, advance receipts and matching them to bills.
+- [x] **1.15** Invoice cancellation and editing (retail, -) - Posted bills are not edited: cancel by return, or reissue, which returns the old bill and posts the new one together (ADR 0110). Held bills and open sales documents are editable.
+- [x] **1.16** PDF generation and printing (retail, -) - PDFs for receipts, invoices, returns, purchases, GRNs and sales documents. Layout not reviewed on paper.
+- [x] **1.17** Email and WhatsApp invoice sharing (notifications, -) - Email with the PDF (needs Notifications on). WhatsApp: the device share sheet sends the PDF where the browser supports sharing files; otherwise a chat link with a message. No automatic sending (needs a WhatsApp Business provider account).
 
 ## 2. GST & Tax Management
 
 - [x] **2.1** CGST, SGST and IGST calculation (accounting, -) - A tax engine and presets; counter shows Central and State split; between-state IGST preset in A/rules/presets/gst-sample.ts, not tried in retail UI
-- [ ] **2.2** GSTIN validation (accounting, 3) - Partial: Pattern check on company profile (C/org/domain/company-profile.ts); party GSTIN check not found
+- [x] **2.2** GSTIN validation (accounting, 3) - Done: check digit on party, branch and company GSTIN; state match where set
 - [x] **2.3** HSN/SAC code management (accounting, -) - A/tax-masters.controller.ts
 - [x] **2.4** GST rate management (accounting, -) - A/tax.controller.ts tax-rates, retire; dated rates
-- [ ] **2.5** Reverse charge mechanism (accounting, 3) - Missing. Designed in docs/modules/TAX.md; no code found
-- [ ] **2.6** TDS and TCS calculation (accounting, 3) - Missing. Only payroll has TDS
-- [ ] **2.7** GST-compliant invoice generation (retail, 3) - Partial: Needs field-level review with adviser
-- [ ] **2.8** GST sales and purchase reports (accounting, 3) - Partial: A/tax.controller.ts tax/lines; no GST register report
-- [ ] **2.9** GSTR-1 report generation (accounting, 3) - Missing
-- [ ] **2.10** GSTR-3B summary (accounting, 3) - Missing
-- [ ] **2.11** E-invoicing integration (accounting, 3) - Missing. Needs provider credentials
-- [ ] **2.12** E-way bill generation (accounting, 3) - Missing. No e-way field or generation found
-- [ ] **2.13** Export and SEZ billing support (accounting, 3) - Missing
+- [x] **2.5** Reverse charge mechanism (accounting, 3) - Done: purchases, expenses and debit notes; own liability ledger optional. Outward reverse charge not built
+- [x] **2.6** TDS and TCS calculation (accounting, 3) - Done: income-tax TDS on purchases and expenses on credit, TCS on sales; sample rates unverified. Counter bills and retail purchases carry no TDS/TCS
+- [x] **2.7** GST-compliant invoice generation (retail, 3) - Done: rate per line, reverse charge statement, endorsement, 16-character numbers on counter bills; adviser review pending
+- [x] **2.8** GST sales and purchase reports (accounting, 3) - Done: Accounting > GST returns, registers with CSV
+- [x] **2.9** GSTR-1 report generation (accounting, 3) - Done: B2B, B2CL, B2CS, exports, notes, HSN summary as CSV (not the portal JSON)
+- [x] **2.10** GSTR-3B summary (accounting, 3) - Done: summary boxes with CSV; advances and outward reverse charge not included
+- [ ] **2.11** E-invoicing integration (accounting, 3) - Partial: INV-01 JSON download and provider port with a test driver; no real provider, no IRN cancel
+- [ ] **2.12** E-way bill generation (accounting, 3) - Partial: provider port and test driver; not tried with a real provider; no portal bulk-upload file (its official schema was not verified); consumer (B2C) goods that need an e-way bill are not offered
+- [x] **2.13** Export and SEZ billing support (accounting, 3) - Done: supply type on party, LUT in tax settings, SEZ and export without tax under LUT
 
 ## 3. Product & Inventory Management
 
-- [ ] **3.1** Product and service catalogue (inventory, 3) - Partial: I/items.controller.ts holds goods; service items not verified
-- [ ] **3.2** Product categories and subcategories (inventory, 4) - Partial: I/categories.controller.ts; nesting not verified
+- [x] **3.1** Product and service catalogue (inventory, 3) - Goods and service items; a service sells at the counter with no stock move. Buying a service is booked as an expense in Accounting, not as a retail purchase
+- [x] **3.2** Product categories and subcategories (inventory, 4) - Parent picker in the category form, cycles refused (`test/inventory-masters`). The item list does not yet roll subcategories up under a parent filter
 - [x] **3.3** SKU and barcode management (inventory, -) - I/entities/item.ts barcode; searched in I/items.service.ts
 - [x] **3.4** Stock tracking (inventory, -) - I/stock.service.ts
 - [x] **3.5** Multiple units of measurement (inventory, -) - I/uoms.controller.ts
 - [x] **3.6** Batch and serial number tracking (inventory, -) - I/lots.controller.ts, ADR 0103
 - [x] **3.7** Expiry date management (inventory, -) - I/reports near-expiry
 - [x] **3.8** Warehouse management (inventory, -) - I/warehouses.controller.ts
-- [ ] **3.9** Multiple store/branch inventory (inventory, 1b) - Partial: Warehouses and branches exist; retail limited to the user's branches; no per-branch stock views in retail
+- [x] **3.9** Multiple store/branch inventory (inventory, 1b) - Stock on hand shows the branch and filters by it, within the user's branches; also under Retail
 - [x] **3.10** Stock transfer between branches (inventory, -) - I/transfers.controller.ts
-- [ ] **3.11** Low-stock alerts (notifications, 5) - Partial: Reorder report (I/reports reorder); no alert
+- [x] **3.11** Low-stock alerts (notifications, 5) - Daily worker job (`LOW_STOCK_CRON`) mails newly low items once, again after recovery; on/off and recipients in Inventory settings. Needs the Notifications module; levels are per item across all branches
 - [x] **3.12** Stock adjustment (inventory, -) - I/documents adjustments, counts
 - [x] **3.13** Purchase and stock inward management (retail, -) - R/purchases, R/grns
 - [x] **3.14** Sales return and purchase return (retail, -) - R/sales-returns, R/purchase-returns

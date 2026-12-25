@@ -1,0 +1,243 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
+import {
+  BranchAccessService,
+  CompanyProfileService,
+  inScope,
+} from '../../core/org';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { currency, money, toMajorString } from '../../core/money';
+import {
+  gstr1,
+  gstr3b,
+  gstReportColumns,
+  GST_AMOUNTS as AMOUNTS,
+  isOutward,
+  register,
+  totalTax,
+  type ReportRow,
+  type ReturnDocument,
+} from './domain/gst-returns';
+import type { GstReportDto } from './dto/gst-report.dto';
+import {
+  GST_RETURN_RULES,
+  type GstReturnData,
+  type TaxHead,
+} from './rules/returns/gstr';
+import { acParty } from './entities/party';
+import { acTaxDocument, acTaxDocumentItem, acTaxLine } from './entities/tax';
+import { acVoucher } from './entities/voucher';
+
+function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
+  const out = new Map<string, T[]>();
+  for (const row of rows) {
+    const at = key(row);
+    const list = out.get(at);
+    if (list) list.push(row);
+    else out.set(at, [row]);
+  }
+  return out;
+}
+
+/** GST registers and return figures, summed from what was posted. Nothing is recalculated. */
+@Injectable()
+export class GstReturnsService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly company: CompanyProfileService,
+    private readonly access: BranchAccessService,
+  ) {}
+
+  async report(
+    tenant: TenantContext,
+    q: Omit<GstReportDto, 'limit' | 'offset'>,
+  ) {
+    const gstin = q.gstin ?? (await this.company.get(tenant)).gstNumber ?? '';
+    const { documents, code, excluded, gstins } = await this.load(
+      tenant,
+      gstin,
+      q,
+    );
+    const outward = q.report !== 'purchase-register';
+    const rows: ReportRow[] =
+      q.report === 'gstr1'
+        ? gstr1(documents, (date) => this.limit(date))
+        : q.report === 'gstr3b'
+          ? gstr3b(documents)
+          : register(documents.filter((d) => isOutward(d) === outward));
+    const major = (minor: bigint) =>
+      toMajorString(money(minor, currency(code)));
+    return {
+      gstin,
+      /** Every registration with documents in the period; '' is for documents with none. */
+      gstins,
+      currency: code,
+      columns: gstReportColumns(q.report),
+      /** Documents posted with tax before GST details were recorded: not in any figure here. */
+      excluded,
+      rows: rows.map((row): Record<string, string | number | null> => ({
+        ...Object.fromEntries(
+          Object.entries(row).map(([k, v]) => [
+            k,
+            typeof v === 'bigint' ? major(v) : (v ?? null),
+          ]),
+        ),
+        ...Object.fromEntries(AMOUNTS.map((a) => [a, major(row[a] ?? 0n)])),
+        totalTax: major(totalTax(row)),
+      })),
+    };
+  }
+
+  private limit(date: string): bigint {
+    return BigInt(
+      GST_RETURN_RULES.resolve<GstReturnData>('accounting.gst.returns', date)
+        .data.b2cLargeAboveMinor,
+    );
+  }
+
+  private async load(
+    tenant: TenantContext,
+    gstin: string,
+    q: Omit<GstReportDto, 'limit' | 'offset'>,
+  ) {
+    const scope = await this.access.scope(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const reversedBy = (upTo: string) =>
+        sql`EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acVoucher.id} AND r.voucher_date <= ${upTo}::date)`;
+      const dated = and(
+        gte(acVoucher.voucherDate, q.from),
+        lte(acVoucher.voucherDate, q.to),
+      );
+      // A document cancelled by the end of the period drops out. One from an earlier period, cancelled in
+      // this one, stays filed there and is taken off here.
+      const period = and(dated, sql`NOT ${reversedBy(q.to)}`);
+      const cancelledNow = sql`EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acVoucher.id} AND r.voucher_date BETWEEN ${q.from}::date AND ${q.to}::date)`;
+      const earlier = and(
+        sql`${acVoucher.voucherDate} < ${q.from}::date`,
+        cancelledNow,
+      );
+      const scoped = <T extends { branchId: string | null }>(rows: T[]) =>
+        rows.filter((r) => inScope(scope, r.branchId));
+      const found = scoped(
+        await db
+          .select({
+            doc: acTaxDocument,
+            branchId: acVoucher.branchId,
+            party: acParty.name,
+            earlier: sql<boolean>`${acVoucher.voucherDate} < ${q.from}::date`,
+          })
+          .from(acTaxDocument)
+          .innerJoin(acVoucher, eq(acVoucher.id, acTaxDocument.voucherId))
+          .leftJoin(acParty, eq(acParty.id, acTaxDocument.partyId))
+          .where(or(period, earlier))
+          .orderBy(asc(acTaxDocument.documentDate), asc(acVoucher.number)),
+      );
+      const gstins = [
+        ...new Set(found.map((h) => h.doc.sellerGstin ?? '')),
+      ].sort();
+      // A company with no registration still has registers: the documents with none.
+      const mine = found.filter((h) => (h.doc.sellerGstin ?? '') === gstin);
+      const ids = mine.map((h) => h.doc.voucherId);
+      const originals = mine.flatMap((h) =>
+        h.doc.originalVoucherId ? [h.doc.originalVoucherId] : [],
+      );
+      const items = ids.length
+        ? await db
+            .select()
+            .from(acTaxDocumentItem)
+            .where(inArray(acTaxDocumentItem.voucherId, [...ids, ...originals]))
+            .orderBy(asc(acTaxDocumentItem.itemNo))
+        : [];
+      const lines = ids.length
+        ? await db
+            .select()
+            .from(acTaxLine)
+            .where(inArray(acTaxLine.voucherId, ids))
+        : [];
+      const originalDates = new Map(
+        originals.length
+          ? (
+              await db
+                .select()
+                .from(acTaxDocument)
+                .where(inArray(acTaxDocument.voucherId, originals))
+            ).map((o) => [o.voucherId, o.documentDate])
+          : [],
+      );
+      const itemsOf = groupBy(items, (i) => i.voucherId);
+      const linesOf = groupBy(lines, (l) => `${l.voucherId}:${l.itemNo}`);
+      const originalOf = (id: string | null) => {
+        const date = id ? originalDates.get(id) : undefined;
+        if (!id || !date) return undefined;
+        const valueMinor = (itemsOf.get(id) ?? []).reduce(
+          (sum, i) => sum + i.taxableMinor + i.taxMinor,
+          0n,
+        );
+        return { valueMinor, date };
+      };
+      const [{ n: excluded }] = await db
+        .select({ n: sql<number>`count(DISTINCT ${acVoucher.id})::int` })
+        .from(acVoucher)
+        .innerJoin(acTaxLine, eq(acTaxLine.voucherId, acVoucher.id))
+        .leftJoin(acTaxDocument, eq(acTaxDocument.voucherId, acVoucher.id))
+        .where(and(period, sql`${acTaxDocument.voucherId} IS NULL`));
+      const documents: ReturnDocument[] = mine.map((h) => {
+        const { doc, party } = h;
+        const rules = GST_RETURN_RULES.resolve<GstReturnData>(
+          'accounting.gst.returns',
+          doc.documentDate,
+        ).data;
+        return {
+          documentNo: doc.documentNo ?? '',
+          kind: doc.kind as ReturnDocument['kind'],
+          date: doc.documentDate,
+          partyName: party ?? '',
+          buyerGstin: doc.buyerGstin,
+          placeOfSupply: doc.placeOfSupply,
+          category: doc.supplyCategory,
+          reverseCharge: doc.reverseCharge,
+          original: originalOf(doc.originalVoucherId),
+          cancelled: h.earlier,
+          items: (itemsOf.get(doc.voucherId) ?? []).map((i) => {
+            const own = linesOf.get(`${doc.voucherId}:${i.itemNo}`) ?? [];
+            const tax: Record<TaxHead, bigint> = {
+              igst: 0n,
+              cgst: 0n,
+              sgst: 0n,
+              cess: 0n,
+            };
+            for (const l of own) {
+              const head = rules.heads[l.component.toLowerCase()];
+              if (head) tax[head] += l.amountMinor;
+            }
+            return {
+              hsnCode: i.hsnCode,
+              unitCode: i.unitCode,
+              quantity: i.quantity,
+              rateBp: i.rateBp,
+              rateClass: i.rateClass,
+              taxableMinor: i.taxableMinor,
+              interState:
+                own.some((l) => l.supply === 'between') ||
+                (own.length === 0 &&
+                  gstin !== '' &&
+                  doc.placeOfSupply !== null &&
+                  !gstin.startsWith(doc.placeOfSupply)),
+              tax,
+              blocked: own
+                .filter((l) => l.recoverable === 'blocked')
+                .reduce((s, l) => s + l.amountMinor, 0n),
+            };
+          }),
+        };
+      });
+      return {
+        documents,
+        excluded,
+        gstins,
+        code: mine[0]?.doc.currency ?? 'INR',
+      };
+    });
+  }
+}

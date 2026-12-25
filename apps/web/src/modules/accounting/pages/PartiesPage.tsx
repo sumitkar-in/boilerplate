@@ -14,7 +14,11 @@ import {
   type Party,
   type PartyInput,
 } from "../api/receivables";
-import { getPartyTaxProfile, putPartyTaxProfile } from "../api/tax";
+import {
+  getPartyTaxProfile,
+  putPartyTaxProfile,
+  type SupplyType,
+} from "../api/tax";
 import { usePartyList } from "../components/receivables/usePartyList";
 import { PartyDeleteConfirm } from "../components/receivables/PartyDeleteConfirm";
 import { PartyToolbarActions } from "../components/receivables/PartyToolbarActions";
@@ -38,6 +42,7 @@ export function PartiesPage() {
   const [form, setForm] = useState<{
     party: Party | null;
     jurisdiction: string;
+    supplyType: string;
   } | null>(null);
   const [removing, setRemoving] = useState<Party | null>(null);
   const pd = usePartyDialogs(canWrite);
@@ -56,20 +61,31 @@ export function PartiesPage() {
       return false;
     }
   }
-  const save = (input: PartyInput, jurisdiction: string) =>
+  const save = (
+    input: PartyInput,
+    jurisdiction: string,
+    supplyType: SupplyType,
+  ) =>
     run(async () => {
       const saved = form?.party
         ? await updateParty(form.party.id, input)
         : await createParty(input);
-      if (canConfigure && jurisdiction) {
-        await putPartyTaxProfile(saved.id, { jurisdictionCode: jurisdiction });
+      if (canConfigure && (jurisdiction || supplyType !== "regular")) {
+        await putPartyTaxProfile(saved.id, {
+          ...(jurisdiction && { jurisdictionCode: jurisdiction }),
+          supplyType,
+        });
       }
     }, "accounting.parties.saved");
   async function openEdit(party: Party) {
     const profile = canConfigure
       ? await getPartyTaxProfile(party.id).catch(() => null)
       : null;
-    setForm({ party, jurisdiction: profile?.jurisdictionCode ?? "" });
+    setForm({
+      party,
+      jurisdiction: profile?.jurisdictionCode ?? "",
+      supplyType: profile?.supplyType ?? "regular",
+    });
   }
 
   const columns = partyColumns(t, {
@@ -108,7 +124,13 @@ export function PartiesPage() {
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => setForm({ party: null, jurisdiction: "" })}
+                  onClick={() =>
+                    setForm({
+                      party: null,
+                      jurisdiction: "",
+                      supplyType: "regular",
+                    })
+                  }
                 >
                   <Plus size={14} aria-hidden="true" />
                   {t("accounting.parties.create")}
@@ -134,6 +156,7 @@ export function PartiesPage() {
           key={form.party?.id ?? "new"}
           party={form.party}
           jurisdiction={form.jurisdiction}
+          supplyType={form.supplyType}
           canSetJurisdiction={canConfigure}
           onClose={() => setForm(null)}
           onSave={save}

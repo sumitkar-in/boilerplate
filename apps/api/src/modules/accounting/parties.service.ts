@@ -7,6 +7,7 @@ import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PartyControlKind } from '@boilerplate/contracts';
 import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
+import { gstinProblem } from '../../core/common/gstin';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -219,6 +220,8 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
           .where(eq(acParty.id, id))
           .returning();
         if (row.taxId !== current.taxId) {
+          const problem = gstinProblem(row.taxId);
+          if (problem) throw new BadRequestException(problem);
           await this.details.assertAfterTaxIdChange(tx, id, row.taxId);
           await tx.insert(acPartyTaxIdHistory).values({
             partyId: id,
@@ -234,6 +237,8 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
             current.payableLedgerId,
           ].filter((v): v is string => v !== null);
           if (ids.length > 0) {
+            const idProblem = gstinProblem(dto.taxId);
+            if (idProblem) throw new BadRequestException(idProblem);
             await tx
               .update(acLedger)
               .set({ name: ledgerName(name), updatedAt: new Date() })

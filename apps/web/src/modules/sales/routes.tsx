@@ -1,13 +1,22 @@
-import type { RouteObject } from 'react-router-dom';
-import { SalesPage } from './pages/SalesPage';
+import { Navigate, type RouteObject } from "react-router-dom";
+import { SalesLayout } from "./components/SalesLayout";
+import { DocumentsPage } from "./pages/DocumentsPage";
+import { RecurringPage } from "./pages/RecurringPage";
+import { SettingsPage } from "./pages/SettingsPage";
 
-// This module's own routes, lazy-loaded by apps/web/src/core/module-loader.ts
-// — only fetched once the tenant has "sales" enabled.
-// See: skills/frontend-module/SKILL.md
-const routes: RouteObject[] = [{ index: true, element: <SalesPage /> }];
+// Lazy-loaded by core/module-loader.ts, only once the tenant has "sales" enabled.
+const routes: RouteObject[] = [
+  {
+    element: <SalesLayout />,
+    children: [
+      { index: true, element: <Navigate to="quotation" replace /> },
+      { path: "recurring", element: <RecurringPage /> },
+      { path: "settings", element: <SettingsPage /> },
+      { path: ":kind", element: <DocumentsPage /> },
+    ],
+  },
+];
 
-// Re-exported alongside the routes so the shell's module-loader can read
-// nav metadata from the same lazy import — see core/routes/useModuleRoutes.ts.
-export { moduleConfig } from './module.config';
+export { moduleConfig } from "./module.config";
 
 export default routes;

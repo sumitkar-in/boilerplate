@@ -3,7 +3,7 @@ import { assertDetailsConsistent } from './party-details';
 import { PartyRuleError } from './party';
 
 const rules = PARTY_RULES.data;
-const ID = '27ABCDE1234F1Z5';
+const ID = '27ABCDE1234F1Z0';
 const check =
   (
     registrationType: string | null,

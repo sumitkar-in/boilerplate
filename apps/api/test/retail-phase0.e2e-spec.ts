@@ -11,6 +11,9 @@ import {
 } from './utils/test-db';
 
 const DATE = new Date().toISOString().slice(0, 10);
+import { LowStockService } from '../src/modules/inventory/low-stock.service';
+import { NotificationsService } from '../src/modules/notifications/notifications.service';
+import type { TenantContext } from '../src/core/tenants/tenant-context';
 
 describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
   let app: INestApplication<App>;
@@ -32,6 +35,8 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
   const get = (url: string, t?: string) => as(api().get(`/api/v1${url}`), t);
   const post = (url: string, body: object = {}, t?: string) =>
     as(api().post(`/api/v1${url}`), t).send(body);
+  const patch = (url: string, body: object) =>
+    as(api().patch(`/api/v1${url}`), undefined).send(body);
   const put = (url: string, body: object) =>
     as(api().put(`/api/v1${url}`)).send(body);
 
@@ -231,7 +236,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(BigInt(preset.body.taxMinor)).toBeGreaterThan(0n);
     const cost = { itemId: item, quantity: '1', unitCostMinor: '1000' };
     const free = await purchase([{ ...cost, taxCodeId: null }]).expect(201);
-    expect(free.body.taxMinor).toBe('0');
+    expect(free.body).toMatchObject({ taxMinor: '0' });
     const taxed = await purchase([cost]).expect(201);
     expect(BigInt(taxed.body.taxMinor)).toBeGreaterThan(0n);
   });
@@ -380,6 +385,188 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       line(item, '1000', { taxCodeId: code }),
     ]);
     expect(made.status).toBe(201);
+  });
+
+  it("hides another branch's held bills and advances", async () => {
+    const draft = (
+      await post('/retail/drafts', {
+        label: 'Beta held',
+        bill: {
+          billDate: new Date().toISOString().slice(0, 10),
+          branchId: b,
+          lines: [line(item, '500')],
+        },
+      }).expect(201)
+    ).body;
+    await get(`/retail/drafts/${draft.id}`, member).expect(404);
+    const customer = (
+      await post('/accounting/parties', {
+        code: 'C-BETA',
+        name: 'Beta buyer',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id;
+    const advance = (
+      await post('/retail/advances', {
+        advanceDate: new Date().toISOString().slice(0, 10),
+        partyId: customer,
+        modeId: cash,
+        amountMinor: '100',
+        branchId: b,
+        idempotencyKey: 'advance-beta',
+      }).expect(201)
+    ).body;
+    const listed = (await get('/retail/advances', member).expect(200)).body;
+    expect(listed.rows).toEqual([]);
+    await get(`/retail/advances/${advance.id}/open-bills`, member).expect(404);
+  });
+
+  it('records what a return needs, and charges no tax to a SEZ under a LUT', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const buyer = (
+      await post('/accounting/parties', {
+        code: 'C-SEZ',
+        name: 'Zone unit',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id;
+    await put(`/accounting/parties/${buyer}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+      supplyType: 'sez',
+    }).expect(200);
+    const sell = () =>
+      post('/retail/bills', {
+        billDate: today,
+        idempotencyKey: randomUUID(),
+        partyId: buyer,
+        lines: [line(item, '1000')],
+      });
+    // No LUT yet: tax is charged, as between states.
+    const taxed = await sell();
+    expect(BigInt(taxed.body.taxMinor)).toBeGreaterThan(0n);
+    await put('/accounting/tax/settings', {
+      lutNumber: 'AD290000000000X',
+      lutValidFrom: today,
+      lutValidTo: today,
+    }).expect(200);
+    const free = await sell();
+    expect(free.body).toMatchObject({ taxMinor: '0' });
+  });
+
+  it('owes the supplier the value only when we pay the tax ourselves', async () => {
+    const expense = await ledger('RCM-EXP', 'expense', 'Operating Expenses');
+    const code = (await get('/accounting/tax-codes?limit=50').expect(200)).body
+      .rows as Array<{ id: string; rateClass: string }>;
+    const body = (reverseCharge: boolean) => ({
+      date: new Date().toISOString().slice(0, 10),
+      currency: 'INR',
+      partyId: vendor,
+      billNo: reverseCharge ? 'RC-1' : 'RC-0',
+      reverseCharge,
+      idempotencyKey: randomUUID(),
+      items: [
+        {
+          ledgerId: expense,
+          amountMinor: '1000',
+          taxCodeId: code.find((c) => c.rateClass === 'standard')!.id,
+        },
+      ],
+    });
+    const charged = await post('/accounting/invoices/purchase', body(false));
+    const reverse = await post('/accounting/invoices/purchase', body(true));
+    expect(charged.body.totalMinor).not.toBeUndefined();
+    expect(reverse.status).toBe(201);
+    // Same debits either way; only who is owed the tax differs.
+    expect(reverse.body.totalMinor).toBe(charged.body.totalMinor);
+    const owed = (
+      await get(`/accounting/vouchers/${reverse.body.id}`).expect(200)
+    ).body.lines as Array<{ creditMinor: string }>;
+    expect(owed.map((l) => l.creditMinor)).toContain('1000');
+  });
+
+  it('reports the period for GST from what was posted', async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    const report = async (name: string) =>
+      (
+        await get(
+          `/accounting/tax/returns?report=${name}&from=${day}&to=${day}&limit=500`,
+        ).expect(200)
+      ).body as {
+        total: number;
+        rows: Array<Record<string, string | null>>;
+      };
+    const boxes = await report('gstr3b');
+    const reverse = boxes.rows.find((r) => r.box === '3.1(d)')!;
+    expect(Number(reverse.taxable)).toBeGreaterThan(0);
+    const sales = await report('sales-register');
+    expect(sales.total).toBeGreaterThan(0);
+    const listed = await report('gstr1');
+    expect(listed.rows.some((r) => r.section?.startsWith('hsn_'))).toBe(true);
+    await get('/accounting/tax/returns?report=nope&from=x&to=y').expect(400);
+  });
+
+  it('deducts TDS from what the vendor is owed once the limit is crossed', async () => {
+    const expense = await ledger('TDS-EXP', 'expense', 'Operating Expenses');
+    const payable = await ledger('TDS-PAY', 'liability', 'Current Liabilities');
+    await post('/accounting/withholding/sections/install', {
+      tdsLedgerId: payable,
+      tcsLedgerId: payable,
+    }).expect(201);
+    const bill = async (billNo: string, amountMinor: string) =>
+      (
+        await post('/accounting/invoices/purchase', {
+          date: new Date().toISOString().slice(0, 10),
+          currency: 'INR',
+          partyId: vendor,
+          billNo,
+          withholdingSection: 'PROFESSIONAL',
+          idempotencyKey: randomUUID(),
+          items: [{ ledgerId: expense, amountMinor }],
+        }).expect(201)
+      ).body as { id: string };
+    await bill('TDS-1', '3000000');
+    await bill('TDS-2', '3000000');
+    // After the catch-up only the new amount is taxed, not the earlier ones again.
+    await bill('TDS-3', '1000000');
+    const entries = (await get('/accounting/withholding/entries').expect(200))
+      .body.rows as Array<{ amountMinor: string; baseMinor: string }>;
+    // Nothing on the first; 10% of both once the year passes 50,000.
+    expect(entries.map((e) => e.amountMinor).sort()).toEqual([
+      '0',
+      '100000',
+      '600000',
+    ]);
+  });
+
+  it('says why an e-invoice cannot be made yet, and keeps posting independent', async () => {
+    const income = await ledger('EINV-INC', 'income', 'Sales');
+    const buyer = (
+      await post('/accounting/parties', {
+        code: 'B2B-1',
+        name: 'Registered Buyer',
+        kind: 'customer',
+        taxId: '29ABCDE1234F1ZW',
+      }).expect(201)
+    ).body as { id: string };
+    await post('/accounting/invoices/sales', {
+      date: new Date().toISOString().slice(0, 10),
+      currency: 'INR',
+      partyId: buyer.id,
+      idempotencyKey: randomUUID(),
+      items: [{ ledgerId: income, amountMinor: '1000' }],
+    }).expect(201);
+    const list = (await get('/accounting/einvoices').expect(200)).body as {
+      providerEnabled: boolean;
+      rows: Array<{ voucherId: string }>;
+    };
+    expect(list.providerEnabled).toBe(false);
+    expect(list.rows.length).toBeGreaterThan(0);
+    const id = list.rows[0].voucherId;
+    const json = await get(`/accounting/einvoices/${id}/json`).expect(400);
+    expect((json.body as { message: string }).message).toContain('missing');
+    await post(`/accounting/einvoices/${id}/submit`, {
+      type: 'einvoice',
+    }).expect(409);
   });
 
   it('keeps a user limited to branch A away from branch B', async () => {
@@ -594,5 +781,85 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     const kept = (await get(`/retail/bills/${made.id}`).expect(200)).body;
     expect(kept.invoiceSnapshot.buyer.name).toBe('Asha');
     await get(`/retail/bills/${made.id}/invoice`).expect(200);
+  });
+
+  it('sells a service without stock, and does not buy it as goods', async () => {
+    const uoms = (await get('/inventory/uoms?limit=1').expect(200)).body;
+    const fitting = (
+      await post('/inventory/items', {
+        name: 'Fitting charge',
+        kind: 'service',
+        isStocked: false,
+        baseUomId: uoms.rows[0].id,
+      }).expect(201)
+    ).body.id as string;
+    const sold = await bill([line(fitting, '5000', { taxCodeId: null })]);
+    expect(sold.status).toBe(201);
+    // Buying a service is an expense, not a stock purchase.
+    await purchase([
+      {
+        itemId: fitting,
+        quantity: '1',
+        unitCostMinor: '2000',
+        taxCodeId: null,
+      },
+    ]).expect(400);
+    const held = (
+      await get(`/inventory/reports/stock-on-hand?itemId=${fitting}`).expect(
+        200,
+      )
+    ).body;
+    expect(held.total).toBe(0);
+  });
+
+  it('limits stock on hand to one branch', async () => {
+    const count = async (query: string) =>
+      (await get(`/inventory/reports/stock-on-hand?${query}`).expect(200)).body
+        .total as number;
+    expect(await count(`branchId=${a}`)).toBeGreaterThan(0);
+    expect(await count(`branchId=${b}`)).toBe(0);
+    // A member of branch A cannot look into B by asking for it.
+    const other = await get(
+      `/inventory/reports/stock-on-hand?branchId=${b}`,
+      member,
+    ).expect(200);
+    expect(other.body.total).toBe(0);
+  });
+
+  it('mails low stock once, until it recovers', async () => {
+    await put('/inventory/low-stock-alerts', {
+      enabled: true,
+      recipients: ['not-an-address'],
+    }).expect(400);
+    await put('/inventory/low-stock-alerts', {
+      enabled: true,
+      recipients: ['stores@e2e.test'],
+    }).expect(200);
+    const sent: string[] = [];
+    const mail = jest
+      .spyOn(app.get(NotificationsService), 'sendEmail')
+      .mockImplementation((_t, to, _s, body) => {
+        sent.push(`${to} ${body}`);
+        return Promise.resolve() as never;
+      });
+    const alerts = app.get(LowStockService);
+    const ctx = {
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+    } as TenantContext;
+    await patch(`/inventory/items/${item}`, { reorderLevel: '1000' }).expect(
+      200,
+    );
+    expect(await alerts.run(ctx)).toBeGreaterThan(0);
+    expect(sent[0]).toContain('stores@e2e.test');
+    expect(await alerts.run(ctx)).toBe(0);
+    await patch(`/inventory/items/${item}`, { reorderLevel: '0' }).expect(200);
+    await alerts.run(ctx);
+    await patch(`/inventory/items/${item}`, { reorderLevel: '1000' }).expect(
+      200,
+    );
+    expect(await alerts.run(ctx)).toBe(1);
+    mail.mockRestore();
   });
 });

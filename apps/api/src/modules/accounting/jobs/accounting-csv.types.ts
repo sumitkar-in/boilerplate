@@ -1,3 +1,4 @@
+import { gstReportColumns } from '../domain/gst-returns';
 export const ACCOUNTING_CSV_QUEUE = 'accounting-csv';
 
 export const ACCOUNTING_CSV_RESOURCES = [
@@ -5,8 +6,20 @@ export const ACCOUNTING_CSV_RESOURCES = [
   'cost-centres',
   'hsn-codes',
   'uqc',
+  'gst-sales-register',
+  'gst-purchase-register',
+  'gst-gstr1',
+  'gst-gstr3b',
 ] as const;
 export type AccountingCsvResource = (typeof ACCOUNTING_CSV_RESOURCES)[number];
+
+/** GST reports can be exported only; their columns come from the report itself. */
+export const ACCOUNTING_CSV_IMPORTABLE = [
+  'parties',
+  'cost-centres',
+  'hsn-codes',
+  'uqc',
+] as const;
 
 /** Limits of one CSV job, declared once. A request body can never raise them. */
 export const ACCOUNTING_CSV_LIMITS = {
@@ -41,6 +54,16 @@ export const ACCOUNTING_CSV_COLUMNS: Record<
     export: ['code', 'name', 'isActive'],
     import: ['code', 'name', 'isActive'],
   },
+  'gst-sales-register': {
+    export: gstReportColumns('sales-register'),
+    import: [],
+  },
+  'gst-purchase-register': {
+    export: gstReportColumns('purchase-register'),
+    import: [],
+  },
+  'gst-gstr1': { export: gstReportColumns('gstr1'), import: [] },
+  'gst-gstr3b': { export: gstReportColumns('gstr3b'), import: [] },
 };
 
 /** The permission resource a CSV resource is checked against; the tax masters follow the tax codes. */
@@ -50,6 +73,10 @@ export const ACCOUNTING_CSV_PERMISSION: Record<AccountingCsvResource, string> =
     'cost-centres': 'cost-centres',
     'hsn-codes': 'tax-codes',
     uqc: 'tax-codes',
+    'gst-sales-register': 'tax-lines',
+    'gst-purchase-register': 'tax-lines',
+    'gst-gstr1': 'tax-lines',
+    'gst-gstr3b': 'tax-lines',
   };
 
 /** JSON-serialisable slice of TenantContext that a queued job carries. */
@@ -58,6 +85,7 @@ export type AccountingCsvTenant = {
   tenantSlug: string;
   schemaName: string;
   userId: string;
+  allBranches?: boolean;
 };
 
 export type AccountingCsvExportJobData = {

@@ -78,3 +78,6 @@ CREATE TABLE IF NOT EXISTS retail_advances (
   created_by uuid,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- A reissued bill is priced the way the one it replaces was.
+ALTER TABLE retail_bills ADD COLUMN price_inclusive boolean NOT NULL DEFAULT false;

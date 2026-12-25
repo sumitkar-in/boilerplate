@@ -327,7 +327,7 @@ describe('Accounting tax codes, rates and preview (e2e)', () => {
     }).expect(400);
     await post('/org/branches', {
       ...branch,
-      taxRegistrationRef: '29ABCDE1234F1Z5',
+      taxRegistrationRef: '29ABCDE1234F1ZW',
     }).expect(400);
     await post('/org/branches', { ...branch, jurisdictionCode: 'ZZ' }).expect(
       400,
@@ -335,7 +335,7 @@ describe('Accounting tax codes, rates and preview (e2e)', () => {
     const mh = (
       await post('/org/branches', {
         ...branch,
-        taxRegistrationRef: '27ABCDE1234F1Z5',
+        taxRegistrationRef: '27ABCDE1234F1Z0',
       }).expect(201)
     ).body;
     await patch(`/org/branches/${mh.id}`, { jurisdictionCode: '29' }).expect(

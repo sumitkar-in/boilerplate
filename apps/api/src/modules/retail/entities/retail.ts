@@ -80,6 +80,7 @@ export const retailBill = pgTable('retail_bills', {
   returnReason: varchar('return_reason', { length: 500 }),
   returnVoucherId: uuid('return_voucher_id'),
   returnStockDocumentId: uuid('return_stock_document_id'),
+  priceInclusive: boolean('price_inclusive').notNull().default(false),
   billDiscountMinor: big('bill_discount_minor').notNull().default(0n),
   couponCode: varchar('coupon_code', { length: 32 }),
   seriesId: uuid('series_id'),

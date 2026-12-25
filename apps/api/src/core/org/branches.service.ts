@@ -84,6 +84,18 @@ export class BranchesService extends TenantCrudService<typeof branches> {
   }
 
   /** The tax jurisdiction of a branch; with no branch given, of the tenant's only active one. */
+  /** A branch's own state and registration number, when it has them. */
+  async registrationOf(db: NodePgDatabase, id: string) {
+    const [row] = await db
+      .select({
+        jurisdictionCode: branches.jurisdictionCode,
+        taxRegistrationRef: branches.taxRegistrationRef,
+      })
+      .from(branches)
+      .where(eq(branches.id, id));
+    return row;
+  }
+
   async jurisdictionOf(
     db: NodePgDatabase,
     id?: string,

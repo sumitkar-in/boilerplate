@@ -1,6 +1,6 @@
 # ADR 0109 — RT-03: Quotations and orders live in a sales module
 
-- Status: proposed
+- Status: accepted
 - Alignment with boilerplate: Adapted
 - Date: 2026-12-24
 - Deciders: Sumit

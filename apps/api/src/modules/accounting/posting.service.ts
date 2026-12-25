@@ -41,7 +41,9 @@ import { acPeriodLock } from './entities/period-lock';
 import { acSeries } from './entities/series';
 import { acVoucherType } from './entities/voucher-type';
 import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
-import { acTaxLine } from './entities/tax';
+import { acTaxCode } from './entities/tax-code';
+import { acTaxDocument, acTaxDocumentItem, acTaxLine } from './entities/tax';
+import type { TaxDocumentDraft } from './tax-documents.service';
 import { SeriesService } from './series.service';
 
 export interface PostVoucherInput {
@@ -61,6 +63,10 @@ export interface PostVoucherInput {
   branchId?: string;
   /** Tax per item and component, computed by the caller; written with the voucher (T-178). */
   taxLines?: readonly TaxLineDraft[];
+  /** What a tax return needs to know about the document; written with the voucher. */
+  taxDocument?: TaxDocumentDraft;
+  /** Runs in the posting transaction once a new voucher exists, not on a replay. */
+  afterPost?: (tx: NodePgDatabase, voucher: PostedVoucher) => Promise<void>;
   actorId?: string;
 }
 
@@ -106,23 +112,32 @@ export class PostingService {
         }),
       ),
     );
-    if (!result.replayed) {
-      // Core audit store is a different database transaction, so it is written after commit; the outbox event
-      // inside the transaction is the record that is atomic with the voucher. Ids only, never amounts.
-      await this.audit.log({
-        tenantId: tenant.tenantId,
-        userId: tenant.userId,
-        action: input.reversalOfId
-          ? 'accounting.voucher.reversed'
-          : 'accounting.voucher.posted',
-        metadata: {
-          voucherId: result.voucher.id,
-          number: result.voucher.number,
-          reversalOfId: input.reversalOfId,
-        },
-      });
-    }
+    await this.auditPosted(tenant, result, input.reversalOfId);
     return result;
+  }
+
+  /**
+   * Records who posted. The audit store is another database transaction, so call this after the commit; the
+   * outbox event inside the transaction is the record that is atomic with the voucher. Ids only, never amounts.
+   */
+  async auditPosted(
+    tenant: TenantContext,
+    result: PostResult,
+    reversalOfId?: string,
+  ): Promise<void> {
+    if (result.replayed) return;
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: reversalOfId
+        ? 'accounting.voucher.reversed'
+        : 'accounting.voucher.posted',
+      metadata: {
+        voucherId: result.voucher.id,
+        number: result.voucher.number,
+        reversalOfId,
+      },
+    });
   }
 
   /** Reverses a posted voucher by posting the same lines on opposite sides. A reversal cannot be reversed. */
@@ -286,6 +301,41 @@ export class PostingService {
       closing: v.isClosing || undefined,
       actorId: input.actorId,
     });
+  }
+
+  private async writeTaxDocument(
+    tx: NodePgDatabase,
+    voucher: PostedVoucher,
+    doc: TaxDocumentDraft,
+  ) {
+    const { items, ...head } = doc;
+    await tx.insert(acTaxDocument).values({
+      ...head,
+      documentNo: head.documentNo ?? voucher.number,
+      voucherId: voucher.id,
+      documentDate: voucher.voucherDate,
+      currency: voucher.currency,
+    });
+    if (items.length === 0) return;
+    const ids = items.flatMap((i) => (i.taxCodeId ? [i.taxCodeId] : []));
+    const codes = new Map(
+      ids.length
+        ? (
+            await tx
+              .select({ id: acTaxCode.id, rateClass: acTaxCode.rateClass })
+              .from(acTaxCode)
+              .where(inArray(acTaxCode.id, ids))
+          ).map((c) => [c.id, c.rateClass])
+        : [],
+    );
+    await tx.insert(acTaxDocumentItem).values(
+      items.map((i) => ({
+        ...i,
+        voucherId: voucher.id,
+        currency: voucher.currency,
+        rateClass: i.taxCodeId ? codes.get(i.taxCodeId) : null,
+      })),
+    );
   }
 
   /**
@@ -452,6 +502,9 @@ export class PostingService {
       })),
     );
     if (shares.length) await tx.insert(acLineCostCentre).values(shares);
+    if (input.taxDocument)
+      await this.writeTaxDocument(tx, voucher, input.taxDocument);
+    await input.afterPost?.(tx, voucher);
     if (input.taxLines?.length) {
       await tx.insert(acTaxLine).values(
         input.taxLines.map((t) => ({

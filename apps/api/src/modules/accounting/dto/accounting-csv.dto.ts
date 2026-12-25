@@ -8,6 +8,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import {
+  ACCOUNTING_CSV_IMPORTABLE,
   ACCOUNTING_CSV_LIMITS,
   ACCOUNTING_CSV_RESOURCES,
   type AccountingCsvResource,
@@ -29,8 +30,8 @@ export class ExportAccountingCsvDto {
 }
 
 export class ImportAccountingCsvDto {
-  @ApiProperty({ enum: ACCOUNTING_CSV_RESOURCES })
-  @IsIn([...ACCOUNTING_CSV_RESOURCES])
+  @ApiProperty({ enum: ACCOUNTING_CSV_IMPORTABLE })
+  @IsIn([...ACCOUNTING_CSV_IMPORTABLE])
   resource!: AccountingCsvResource;
 
   @ApiProperty({ description: 'Raw CSV text. First row is the header row.' })

@@ -22,12 +22,37 @@ import {
   TaxPreviewDto,
   TaxSettingsDto,
 } from './dto/tax.dto';
+import { GstReportDto } from './dto/gst-report.dto';
+import { GstReturnsService } from './gst-returns.service';
 import { TaxService } from './tax.service';
 
 /** Tax rates (insert-only), settings, party jurisdictions, the sample preset, and a no-posting preview. */
 @TenantModuleController('accounting', 'accounting')
 export class TaxController {
-  constructor(private readonly service: TaxService) {}
+  constructor(
+    private readonly service: TaxService,
+    private readonly returns: GstReturnsService,
+  ) {}
+
+  @Get('tax/returns')
+  @Permissions('accounting:tax-lines:read')
+  @ApiOkResponse({
+    description: 'GST registers, GSTR-1 and GSTR-3B figures for a period.',
+  })
+  async gstReport(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: GstReportDto,
+  ) {
+    const { rows, ...report } = await this.returns.report(tenant, q);
+    const { limit = 50, offset = 0 } = q;
+    return {
+      ...report,
+      rows: rows.slice(offset, offset + limit),
+      total: rows.length,
+      limit,
+      offset,
+    };
+  }
 
   @Get('tax-rates')
   @Permissions('accounting:tax-rates:read')

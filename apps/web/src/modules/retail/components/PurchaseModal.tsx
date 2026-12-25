@@ -13,11 +13,7 @@ import { BranchSelect } from "../../accounting";
 import { vendorRefs } from "../api/refs";
 import { createPurchase, previewPurchase } from "../api/retail";
 import { PurchaseLines } from "./PurchaseLines";
-import {
-  rowsReady,
-  toPurchaseLines,
-  type PurchaseRow,
-} from "./purchaseRow";
+import { rowsReady, toPurchaseLines, type PurchaseRow } from "./purchaseRow";
 import { TotalsSummary } from "./TotalsSummary";
 import { useServerTotals } from "./useServerTotals";
 

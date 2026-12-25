@@ -118,8 +118,8 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0106 | PR-01 Payroll | Payroll | Proposed |
 | 0107 | NT-01 Email adapters and per-tenant SMTP | Notifications | Proposed |
 | 0108 | RT-02 Retail tills, shifts and cash close | Retail | Proposed |
-| 0109 | RT-03 Quotations and orders live in a sales module | Retail, Accounting | Proposed |
-| 0110 | RT-04 Issued invoices are corrected by new documents | Retail, Accounting | Proposed |
+| 0109 | RT-03 Quotations and orders live in a sales module | Retail, Accounting | Accepted |
+| 0110 | RT-04 Issued invoices are corrected by new documents | Retail, Accounting | Accepted |
 | 0111 | RT-05 Online payments go through PaymentPort | Retail, Core | Proposed |
 | 0112 | RT-06 Offline billing is deferred | Retail, Mobile | Proposed |
 | 0113 | RT-07 Multiple businesses: branches inside one tenant | Core, Accounting | Proposed |

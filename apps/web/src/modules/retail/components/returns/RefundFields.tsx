@@ -1,9 +1,5 @@
 import { useTranslation } from "react-i18next";
-import {
-  MoneyDisplay,
-  Select,
-  useAsyncData,
-} from "@boilerplate/ui-common";
+import { MoneyDisplay, Select, useAsyncData } from "@boilerplate/ui-common";
 import { listModes } from "../../api/retail";
 
 /** On the customer account instead of a payment mode. */

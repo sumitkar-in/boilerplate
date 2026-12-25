@@ -15,6 +15,7 @@ import {
   AccountingSettingsService,
   PostingService,
   TaxService,
+  TaxDocumentsService,
 } from '../accounting';
 import { StockService } from '../inventory';
 import type { CreateSalesReturnDto, ReturnLineDto } from './dto/returns.dto';
@@ -64,6 +65,7 @@ export class SalesReturnsService {
     private readonly accounting: AccountingSettingsService,
     private readonly posting: PostingService,
     private readonly taxes: TaxService,
+    private readonly documents: TaxDocumentsService,
     private readonly stock: StockService,
     private readonly numbering: NumberingService,
     private readonly access: BranchAccessService,
@@ -169,6 +171,9 @@ export class SalesReturnsService {
         );
         if (!salesLedger)
           throw new ConflictException('The sale posted no income to reverse');
+        const taxLines = picked.flatMap((p, i) =>
+          p.share.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
+        );
         // A return of free items is worth nothing: the goods come back and no voucher is posted.
         const voucher =
           total === 0n
@@ -185,9 +190,23 @@ export class SalesReturnsService {
                 idempotencyKey: `${dto.idempotencyKey}:voucher`,
                 source: { type: 'retail_return', id },
                 actorId: tenant.userId,
-                taxLines: picked.flatMap((p, i) =>
-                  p.share.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
-                ),
+                taxLines,
+                taxDocument: await this.documents.describe(tenant, {
+                  kind: 'sales_return',
+                  documentNo: formatted,
+                  date: dto.returnDate,
+                  partyId: bill.partyId ?? undefined,
+                  branchId: bill.branchId ?? undefined,
+                  originalVoucherId: bill.voucherId,
+                  taxLines,
+                  items: picked.map((p) => ({
+                    taxCodeId: p.line.taxCodeId ?? undefined,
+                    hsnCode: p.line.hsnCode,
+                    unitCode: p.line.unitCode,
+                    quantity: p.quantity,
+                    taxableMinor: p.share.net,
+                  })),
+                }),
                 lines: [
                   ...picked.map((p) => ({
                     ledgerId: salesLedger.ledgerId,

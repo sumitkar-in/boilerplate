@@ -14,6 +14,7 @@ import type {
 import { useLoad } from "../../hooks";
 import { BranchSelect } from "../branches/BranchSelect";
 import { DocumentTaxFields } from "./DocumentTaxFields";
+import { WithholdingField } from "./WithholdingField";
 import { StockReturnEditor } from "./StockReturnEditor";
 import { blankItem, useDocumentForm } from "./useDocumentForm";
 
@@ -166,6 +167,15 @@ export function DocumentForm({
       extraContent={
         <div className="flex flex-col gap-3">
           <DocumentTaxFields kind={kind} form={f} currency={currency} />
+          {f.needsParty &&
+            kind !== "sales_return" &&
+            kind !== "purchase_return" && (
+              <WithholdingField
+                kind={kind === "sales" ? "tcs" : "tds"}
+                value={f.withholdingSection}
+                onChange={f.setWithholdingSection}
+              />
+            )}
           {(kind === "sales_return" || kind === "purchase_return") && (
             <StockReturnEditor
               direction={kind === "sales_return" ? "in" : "out"}

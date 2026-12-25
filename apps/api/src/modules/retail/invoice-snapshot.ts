@@ -19,6 +19,8 @@ export interface InvoiceSnapshot {
   } | null;
   /** The GST state code of the place of supply: the buyer's when registered, else the seller's. */
   placeOfSupply: string | null;
+  /** How the supply is reported: ordinary, or to a SEZ or abroad. */
+  supplyCategory?: string;
 }
 
 const join = (...parts: Array<string | null | undefined>) =>
@@ -57,4 +59,24 @@ export class InvoiceSnapshotService {
       placeOfSupply: gstin?.match(/^\d{2}/)?.[0] ?? seller.stateCode,
     };
   }
+}
+
+/** The snapshot with the registration and place of supply that the return will report. */
+export function printedParties(
+  snapshot: InvoiceSnapshot,
+  doc: {
+    sellerGstin: string | null;
+    placeOfSupply: string | null;
+    supplyCategory: string;
+  },
+): InvoiceSnapshot {
+  return {
+    ...snapshot,
+    seller: {
+      ...snapshot.seller,
+      gstin: doc.sellerGstin ?? snapshot.seller.gstin,
+    },
+    placeOfSupply: doc.placeOfSupply ?? snapshot.placeOfSupply,
+    supplyCategory: doc.supplyCategory,
+  };
 }
