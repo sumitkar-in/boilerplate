@@ -47,6 +47,7 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - Browser pass (25 Dec 2026, owner and member): visitor check-in, check-out and pre-register; linking a login; applying and approving leave. It found and fixed hidden visit actions and a Setup tab shown to members. HR documents, masters and leave setup forms were not clicked through.
 
 - H2 browser pass (owner and member): presets, policy, encashment, comp-off claim and approval, calendar, reports. A local tenant needs `scripts/database/migrate-module.js leave` to pick up the new leave migrations.
+- H3.1: attendance requires People and Leave (there is no feature-dependency mechanism; enable all three). Shift precedence is employee, department, branch, default, then the latest start.
 - Attendance (H3) builds to ADR 0118 while it is still only proposed: off by default, consent recorded, no biometric templates.
 - H2.3: a policy starts on its effective date and never back-fills; monthly leave posts at the start of the month, so a leaving date recorded later does not claw it back. Only people with an HR profile accrue. A negative balance is neither carried nor cleared at year end.
 - A1: the engine publishes `approvals.request.decided`; the owning module applies it in the worker, so a record shows its old status for a moment. The inbox is immediately correct. The person who files a request can never decide it, even when filing for someone else.
@@ -82,7 +83,8 @@ Each line lists the checklist items still open in that area; an item is ticked i
 ### H3
 
 - [ ] H3 §5 Attendance: 5.1-23, 5.25-38
-- [ ] H3 §6 Shifts and rosters: 6.1-18, 6.20-23
+- [x] H3.1 shifts and assignments: 6.1, 6.4-10, 6.16
+- [ ] H3 §6 Shifts and rosters: 6.2-3, 6.11-15, 6.17-18, 6.20-23
 - [ ] H3 §10 Self-service: 10.13
 - [ ] H3 §11 Manager self-service: 11.4
 - [ ] H3 §25 Integrations: 25.1, 25.4-6
