@@ -125,6 +125,13 @@ describe('Employee self-service: helpdesk (e2e)', () => {
     await call(ravi, 'get', '/helpdesk/tickets').expect(403);
   });
 
+  it('lets no administrator mint a key that reads grievances', async () => {
+    await call(admin, 'post', '/api-keys', {
+      name: 'peek',
+      permissions: ['helpdesk:grievances:read'],
+    }).expect(400);
+  });
+
   it('shows an employee their own tickets, without internal notes', async () => {
     const staff = `/helpdesk/tickets/${ask}`;
     await call(admin, 'post', `${staff}/replies`, {

@@ -28,7 +28,8 @@
           "cameraPermission": "The camera reads serial number and IMEI barcodes.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }
