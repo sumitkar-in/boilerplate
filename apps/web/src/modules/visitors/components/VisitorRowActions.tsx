@@ -1,3 +1,4 @@
+import { Ban, LogIn, LogOut, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, RowActions } from "@boilerplate/ui-common";
 import type { VisitAction, Visitor } from "../api";
@@ -16,9 +17,16 @@ export function VisitorRowActions({
   onDelete,
 }: Props) {
   const { t } = useTranslation();
-  const move = (action: VisitAction, label: string) => (
-    <Button variant="ghost" size="sm" onClick={() => onMove(visitor, action)}>
-      {t(`visitors.${label}`)}
+  // Icons with names: text buttons do not fit the cell and get clipped.
+  const move = (action: VisitAction, label: string, Icon: LucideIcon) => (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-label={t(`visitors.${label}`)}
+      title={t(`visitors.${label}`)}
+      onClick={() => onMove(visitor, action)}
+    >
+      <Icon size={16} aria-hidden />
     </Button>
   );
   const open =
@@ -26,9 +34,9 @@ export function VisitorRowActions({
 
   return (
     <div className="flex items-center justify-end gap-1">
-      {visitor.status === "expected" && move("check-in", "checkIn")}
-      {visitor.status === "expected" && move("cancel", "cancelVisit")}
-      {visitor.status === "checked_in" && move("check-out", "checkOut")}
+      {visitor.status === "expected" && move("check-in", "checkIn", LogIn)}
+      {visitor.status === "expected" && move("cancel", "cancelVisit", Ban)}
+      {visitor.status === "checked_in" && move("check-out", "checkOut", LogOut)}
       <RowActions
         editLabel={t("visitors.edit")}
         deleteLabel={t("visitors.delete")}

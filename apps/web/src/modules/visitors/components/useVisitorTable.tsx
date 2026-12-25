@@ -29,6 +29,8 @@ export function useVisitorTable({
       key: "actions",
       title: "",
       align: "right",
+      // Wide enough for two visit actions beside edit and delete.
+      width: "13rem",
       isAction: true,
       filterable: false,
       sortable: false,
