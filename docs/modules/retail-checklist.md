@@ -173,10 +173,10 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **10.1** Multiple business entities (core, 7) - Missing. See decision 2
 - [x] **10.2** Multiple branches and outlets (core, -) - C/org
 - [ ] **10.3** Centralised dashboard (core, 1b) - Partial: Workspace dashboard with BPQL charts; no retail KPIs
-- [ ] **10.4** Branch-wise billing (retail, 1b) - Partial: Branch choice on counter, POS and purchases; no branch column or filter on lists
+- [x] **10.4** Branch-wise billing (retail, -) - Branch chosen on counter, POS and purchases; branch column and filter on bills, purchases, GRNs, returns and advances
 - [x] **10.5** Centralised inventory (inventory, -) - I/ across warehouses
 - [x] **10.6** Inter-branch stock transfers (inventory, -) - I/transfers (same as section 3)
-- [ ] **10.7** Branch-specific pricing (retail, 4) - Missing
+- [x] **10.7** Branch-specific pricing (retail, -) - Retail > Prices with a branch; customer, then group, then branch price. Applied on counter and POS and to discount limits
 - [ ] **10.8** Branch-wise tax configuration (accounting, 3) - Partial: Branch jurisdiction stored; per-branch tax setup not verified
 - [ ] **10.9** Consolidated financial reports (accounting, 3) - Partial: Across branches of one tenant only
 - [x] **10.10** Branch-level permissions (core, 1b) - Code: user branch access (ADR 0092) applied to retail reads and writes

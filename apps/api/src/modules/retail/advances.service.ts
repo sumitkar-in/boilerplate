@@ -1,3 +1,4 @@
+import type { BranchListQueryDto } from './dto/list.dto';
 import { RegisterClaimService } from './register-claim.service';
 import {
   BadRequestException,
@@ -8,7 +9,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
-import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { NumberingService } from '../../core/numbering';
 import { BranchAccessService } from '../../core/org';
@@ -165,16 +165,16 @@ export class AdvancesService {
     );
   }
 
-  async list(tenant: TenantContext, q: ListQueryDto) {
+  async list(tenant: TenantContext, q: BranchListQueryDto) {
     const scope = await this.access.scope(tenant);
+    const chosen = q.branchId
+      ? inBranches(retailAdvance.branchId, [q.branchId])
+      : [];
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(
-        db,
-        retailAdvance,
-        q,
-        LIST,
-        inBranches(retailAdvance.branchId, scope),
-      );
+      const page = await listAndCount(db, retailAdvance, q, LIST, [
+        ...inBranches(retailAdvance.branchId, scope),
+        ...chosen,
+      ]);
       const used = await this.allocations.settledFrom(
         db,
         page.rows.map((r) => r.voucherId),

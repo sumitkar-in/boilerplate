@@ -1,3 +1,4 @@
+import { BranchListQueryDto } from './dto/list.dto';
 import {
   Body,
   Get,
@@ -14,7 +15,6 @@ import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
-import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { BillsService } from './bills.service';
@@ -42,7 +42,7 @@ export class BillsController {
 
   @Get()
   @Permissions('retail:bills:read')
-  list(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+  list(@CurrentTenant() t: TenantContext, @Query() q: BranchListQueryDto) {
     return this.bills.list(t, q);
   }
 

@@ -3,23 +3,42 @@
 export interface PriceRow {
   partyId: string | null;
   groupId: string | null;
+  /** Absent or null: the price holds in every branch. */
+  branchId?: string | null;
   priceMinor: bigint;
   validFrom: string;
 }
 
-/** The customer's own price, else their group's; of each, the latest that has started. */
+export interface Buyer {
+  partyId?: string;
+  groupId?: string | null;
+  branchId?: string;
+}
+
+/**
+ * The customer's own price, else their group's, else the branch's. At each level a price for this branch beats
+ * one for every branch; of equals, the latest that has started.
+ */
 export function pickPrice(
   rows: readonly PriceRow[],
-  who: { partyId: string; groupId: string | null },
+  who: Buyer,
   date: string,
 ): bigint | null {
-  const latest = (mine: (r: PriceRow) => boolean) =>
-    rows
-      .filter((r) => mine(r) && r.validFrom <= date)
-      .sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
+  const started = rows.filter(
+    (r) => r.validFrom <= date && (!r.branchId || r.branchId === who.branchId),
+  );
+  const best = (mine: (r: PriceRow) => boolean) =>
+    started
+      .filter(mine)
+      .sort(
+        (a, b) =>
+          Number(Boolean(b.branchId)) - Number(Boolean(a.branchId)) ||
+          b.validFrom.localeCompare(a.validFrom),
+      )[0];
   const row =
-    latest((r) => r.partyId === who.partyId) ??
-    (who.groupId ? latest((r) => r.groupId === who.groupId) : undefined);
+    (who.partyId ? best((r) => r.partyId === who.partyId) : undefined) ??
+    (who.groupId ? best((r) => r.groupId === who.groupId) : undefined) ??
+    best((r) => !r.partyId && !r.groupId);
   return row ? row.priceMinor : null;
 }
 

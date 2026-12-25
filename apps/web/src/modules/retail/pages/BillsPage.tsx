@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import type { ServerTableQuery } from "@boilerplate/ui-common";
+import { useBranchFilter } from "../components/useBranchFilter";
 import { IndianRupee } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +27,11 @@ export function BillsPage() {
     bill: Bill;
     reload: () => unknown;
   } | null>(null);
+  const branch = useBranchFilter<Bill>();
+  const load = useCallback(
+    (q: ServerTableQuery) => listBills(q, branch.branchId),
+    [branch.branchId],
+  );
   const columns = useMemo(
     () => [
       textColumn<Bill>("number", t("retail.number"), (r) => r.number),
@@ -64,8 +72,10 @@ export function BillsPage() {
         emptyMessage={t("retail.bills.empty")}
         searchPlaceholder={t("retail.search")}
         loadFailed={t("retail.failed")}
-        load={listBills}
-        columns={columns}
+        key={branch.branchId}
+        load={load}
+        columns={[...columns, ...branch.columns]}
+        toolbar={() => branch.filter()}
         rowKey={(r) => r.id}
         actions={(r, reload) => (
           <div className="flex gap-1">

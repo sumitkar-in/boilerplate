@@ -1906,4 +1906,78 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     }).expect(201);
     expect((await zeroBase()) - before).toBe(0n);
   });
+
+  it('filters document lists by branch without widening what a user may see', async () => {
+    const ids = async (url: string, t?: string) =>
+      (
+        (await get(url, t).expect(200)).body.rows as Array<{
+          branchId: string | null;
+        }>
+      ).map((r) => r.branchId);
+    for (const list of [
+      'bills',
+      'purchases',
+      'grns',
+      'advances',
+      'sales-returns',
+      'purchase-returns',
+    ]) {
+      const inA = await ids(`/retail/${list}?limit=100&branchId=${a}`);
+      expect([list, inA.every((x) => x === a)]).toEqual([list, true]);
+      // The member belongs to A only: asking for B yields nothing.
+      expect([
+        list,
+        await ids(`/retail/${list}?branchId=${b}`, member),
+      ]).toEqual([list, []]);
+    }
+    expect((await ids(`/retail/bills?branchId=${b}`)).length).toBeGreaterThan(
+      0,
+    );
+    await get('/retail/bills?branchId=nonsense').expect(400);
+    const mine = (await get('/retail/reports/branches', member).expect(200))
+      .body as Array<{ id: string }>;
+    expect(mine.map((x) => x.id)).toEqual([a]);
+  });
+
+  it('charges the branch price, and judges discounts against it', async () => {
+    const on = `date=${DATE}&itemIds=${item}`;
+    const price = (more: object, priceMinor: string) =>
+      post('/retail/prices', {
+        itemId: item,
+        priceMinor,
+        validFrom: DATE,
+        ...more,
+      });
+    await price({ branchId: a }, '900').expect(201);
+    await price({}, '900').expect(400);
+    await price({ branchId: randomUUID() }, '900').expect(404);
+    await price({ branchId: a }, '910').expect(409);
+    const effective = async (query: string, t?: string) =>
+      (await get(`/retail/prices/effective?${on}${query}`, t).expect(200)).body
+        .prices as Record<string, string>;
+    expect((await effective(`&branchId=${a}`))[item]).toBe('900');
+    expect((await effective(`&branchId=${b}`))[item]).toBeUndefined();
+    expect((await effective(''))[item]).toBeUndefined();
+    await get(`/retail/prices/effective?${on}&branchId=${b}`, member).expect(
+      404,
+    );
+
+    // At the branch price is no discount there; under it is.
+    await put('/retail/settings', { memberDiscountLimitBp: 0 }).expect(200);
+    const over = async (unitPrice: string) =>
+      (
+        await post(
+          '/retail/bills/preview',
+          {
+            billDate: DATE,
+            branchId: a,
+            lines: [line(item, unitPrice, { taxCodeId: null })],
+          },
+          member,
+        ).expect(200)
+      ).body.discount.over as boolean;
+    expect(await over('900')).toBe(false);
+    expect(await over('899')).toBe(true);
+    await put('/retail/settings', { memberDiscountLimitBp: null }).expect(200);
+  });
 });

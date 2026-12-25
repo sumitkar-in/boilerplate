@@ -301,6 +301,15 @@ export class ReportTablesService {
     };
   }
 
+  /** The branches the reader may narrow a report to. */
+  async myBranches(tenant: TenantContext) {
+    const scope = await this.access.scope(tenant);
+    return Array.from(await this.branchNames(tenant), ([id, name]) => ({
+      id,
+      name,
+    })).filter((b) => scope === null || scope.includes(b.id));
+  }
+
   async branchNames(tenant: TenantContext) {
     const page = await this.branches.findAll(tenant, {
       limit: this.limits.branchLimit,

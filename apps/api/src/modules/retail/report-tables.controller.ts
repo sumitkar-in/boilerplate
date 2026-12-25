@@ -62,10 +62,7 @@ export class ReportTablesController {
   @Get('branches')
   @Permissions('retail:reports:read')
   async branches(@CurrentTenant() t: TenantContext) {
-    return Array.from(await this.tables.branchNames(t), ([id, name]) => ({
-      id,
-      name,
-    }));
+    return this.tables.myBranches(t);
   }
 
   @Get('table')

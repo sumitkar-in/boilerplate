@@ -1494,6 +1494,7 @@ export const en = {
       },
     },
     retail: {
+      lists: { branch: "Branch" },
       analytics: {
         title: "Sales, purchases and payments",
         report: "Report",

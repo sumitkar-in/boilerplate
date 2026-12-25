@@ -1,3 +1,4 @@
+import type { BranchListQueryDto } from './dto/list.dto';
 import { docFacts } from './doc-facts';
 import {
   BadRequestException,
@@ -10,7 +11,6 @@ import { asc, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
-import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency, type RoundingMode } from '../../core/money';
 import { NumberingService } from '../../core/numbering';
@@ -264,16 +264,16 @@ export class PurchasesService {
     };
   }
 
-  async list(tenant: TenantContext, q: ListQueryDto) {
+  async list(tenant: TenantContext, q: BranchListQueryDto) {
     const scope = await this.access.scope(tenant);
+    const chosen = q.branchId
+      ? inBranches(retailPurchase.branchId, [q.branchId])
+      : [];
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(
-        db,
-        retailPurchase,
-        q,
-        LIST,
-        inBranches(retailPurchase.branchId, scope),
-      );
+      const page = await listAndCount(db, retailPurchase, q, LIST, [
+        ...inBranches(retailPurchase.branchId, scope),
+        ...chosen,
+      ]);
       const back = await returnedMinor(
         db,
         page.rows.map((r) => r.id),

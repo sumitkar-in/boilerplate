@@ -1,3 +1,4 @@
+import type { BranchListQueryDto } from './dto/list.dto';
 import { DiscountsService } from './discounts.service';
 import { RegisterClaimService } from './register-claim.service';
 import { gstNumberProblem } from './domain/gst-number';
@@ -720,16 +721,16 @@ export class BillsService {
     return { ...toApi(row), replayed: false };
   }
 
-  async list(tenant: TenantContext, q: ListQueryDto) {
+  async list(tenant: TenantContext, q: BranchListQueryDto) {
     const scope = await this.access.scope(tenant);
+    const chosen = q.branchId
+      ? inBranches(retailBill.branchId, [q.branchId])
+      : [];
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(
-        db,
-        retailBill,
-        q,
-        LIST,
-        inBranches(retailBill.branchId, scope),
-      );
+      const page = await listAndCount(db, retailBill, q, LIST, [
+        ...inBranches(retailBill.branchId, scope),
+        ...chosen,
+      ]);
       const back = await returnedMinor(
         db,
         page.rows.map((r) => r.id),

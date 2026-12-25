@@ -6,6 +6,7 @@ import {
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
+import { useBranches } from "../../accounting";
 import { useBaseCurrency } from "../components/useBaseCurrency";
 import {
   listGroups,
@@ -27,6 +28,7 @@ export function PricesPage() {
   const { data: items } = useAsyncData(itemRefs, failed);
   const { data: customers } = useAsyncData(customerRefs, failed);
   const { data: groups } = useAsyncData(listGroups, failed);
+  const { branches } = useBranches(true);
   const [adding, setAdding] = useState(false);
   const [version, setVersion] = useState(0);
   const changed = () => setVersion((v) => v + 1);
@@ -43,6 +45,9 @@ export function PricesPage() {
       textColumn<Price>("buyer", t("retail.prices.buyer"), (r) =>
         r.partyId ? nameIn(customers, r.partyId) : nameIn(groups, r.groupId),
       ),
+      textColumn<Price>("branch", t("retail.lists.branch"), (r) =>
+        nameIn(branches, r.branchId),
+      ),
       moneyColumn<Price>(
         "price",
         t("retail.prices.price"),
@@ -51,7 +56,7 @@ export function PricesPage() {
       ),
       textColumn<Price>("from", t("retail.prices.from"), (r) => r.validFrom),
     ];
-  }, [items, customers, groups, t]);
+  }, [items, customers, groups, branches, t]);
 
   const remove = async (id: string) => {
     try {

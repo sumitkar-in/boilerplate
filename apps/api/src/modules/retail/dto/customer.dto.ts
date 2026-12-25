@@ -25,6 +25,11 @@ export class CreatePriceDto {
   @IsUUID()
   groupId?: string;
 
+  @ApiPropertyOptional({ description: 'The price holds in this branch only.' })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
   @ApiProperty()
   @IsMoneyMinor()
   priceMinor!: string;
@@ -47,4 +52,16 @@ export class CustomerPricesQueryDto {
   @ApiProperty({ example: '2026-12-01' })
   @IsDateString()
   date!: string;
+}
+
+export class EffectivePricesQueryDto extends CustomerPricesQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  partyId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }

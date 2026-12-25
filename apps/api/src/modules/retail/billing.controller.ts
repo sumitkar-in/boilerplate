@@ -1,3 +1,4 @@
+import { BranchListQueryDto } from './dto/list.dto';
 import {
   Body,
   Delete,
@@ -121,7 +122,10 @@ export class BillingController {
 
   @Get('advances')
   @Permissions('retail:bills:read')
-  listAdvances(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+  listAdvances(
+    @CurrentTenant() t: TenantContext,
+    @Query() q: BranchListQueryDto,
+  ) {
     return this.advances.list(t, q);
   }
 

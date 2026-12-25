@@ -115,7 +115,7 @@ export class CustomersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() q: CustomerPricesQueryDto,
   ) {
-    return this.priceList.forCustomer(t, id, q.itemIds, q.date);
+    return this.priceList.effective(t, { partyId: id }, q.itemIds, q.date);
   }
 
   @Get(':id/standing')
