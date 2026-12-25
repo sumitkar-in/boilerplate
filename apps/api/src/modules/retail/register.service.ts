@@ -18,10 +18,12 @@ import type {
   CloseRegisterDto,
   OpenRegisterDto,
   RegisterMovementDto,
+  TerminalDto,
 } from './dto/register.dto';
 import {
   retailRegisterMovement,
   retailRegisterSession,
+  retailTerminal,
 } from './entities/register';
 import { retailAdvance } from './entities/billing';
 import {
@@ -106,7 +108,9 @@ export class RegisterService {
   }
 
   async open(tenant: TenantContext, dto: OpenRegisterDto) {
-    await this.access.assertCanPost(tenant, dto.branchId);
+    const terminal = await this.terminalFor(tenant, dto.terminalId);
+    const branchId = terminal ? terminal.branchId : dto.branchId;
+    await this.access.assertCanPost(tenant, branchId);
     const { baseCurrency } = await this.accounting.get(tenant);
     if (!baseCurrency)
       throw new ConflictException('Set the base currency first');
@@ -121,8 +125,9 @@ export class RegisterService {
       const [row] = await db
         .insert(retailRegisterSession)
         .values({
-          till: dto.till.trim(),
-          branchId: dto.branchId,
+          till: terminal?.name ?? dto.till.trim(),
+          terminalId: terminal?.id,
+          branchId,
           modeId: dto.modeId,
           currency: baseCurrency,
           openingMinor: BigInt(dto.openingMinor),
@@ -131,6 +136,52 @@ export class RegisterService {
         .returning();
       return toApi(row);
     });
+  }
+
+  terminals(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(retailTerminal)
+        .orderBy(asc(retailTerminal.name), asc(retailTerminal.id))
+        .limit(200),
+    );
+  }
+
+  addTerminal(tenant: TenantContext, dto: TerminalDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .insert(retailTerminal)
+        .values({ name: dto.name.trim(), branchId: dto.branchId })
+        .returning();
+      return row;
+    });
+  }
+
+  setTerminal(tenant: TenantContext, id: string, isActive: boolean) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .update(retailTerminal)
+        .set({ isActive })
+        .where(eq(retailTerminal.id, id))
+        .returning();
+      return assertFound(row, 'Terminal');
+    });
+  }
+
+  /** The terminal a shift is opened on. Once any terminal is active, one must be named. */
+  private async terminalFor(tenant: TenantContext, id?: string) {
+    const active = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(retailTerminal).where(eq(retailTerminal.isActive, true)),
+    );
+    if (!id) {
+      if (active.length > 0)
+        throw new BadRequestException('Choose the terminal you are using');
+      return null;
+    }
+    const found = active.find((t) => t.id === id);
+    if (!found) throw new BadRequestException('That terminal is not in use');
+    return found;
   }
 
   /** Cash put in or taken out that is not a sale: booked against the ledger set for it. */

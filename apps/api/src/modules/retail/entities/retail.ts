@@ -80,7 +80,10 @@ export const PAYMENT_MODE_KINDS = [
   'gateway',
   'other',
 ] as const;
-export type PaymentModeKind = (typeof PAYMENT_MODE_KINDS)[number];
+export const EXCHANGE_KIND = 'exchange';
+/** 'exchange' is the system's own mode for goods taken back against new ones; nobody can choose it. */
+export type PaymentModeKind =
+  (typeof PAYMENT_MODE_KINDS)[number] | typeof EXCHANGE_KIND;
 
 export const retailPaymentMode = pgTable('retail_payment_modes', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -128,6 +131,7 @@ export const retailBill = pgTable('retail_bills', {
   requestHash: char('request_hash', { length: 64 }).notNull(),
   registerSessionId: uuid('register_session_id'),
   returnSessionId: uuid('return_session_id'),
+  returnedBy: uuid('returned_by'),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),
 });

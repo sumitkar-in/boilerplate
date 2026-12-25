@@ -74,6 +74,7 @@ export function useReturn(kind: ReturnKind, id: string) {
 
   return {
     source,
+    lines,
     entries,
     setEntries,
     date,

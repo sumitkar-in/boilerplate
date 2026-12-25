@@ -32,6 +32,30 @@ export type CurrentRegister = {
 
 const BASE = "/retail/register";
 
+export type Terminal = {
+  id: string;
+  name: string;
+  branchId: string | null;
+  isActive: boolean;
+};
+export type CashierRow = {
+  userId: string;
+  name: string;
+  bills: number;
+  salesMinor: string;
+  returns: number;
+  returnedMinor: string;
+  differenceMinor: string;
+};
+
+export const listTerminals = () => apiFetch<Terminal[]>(`${BASE}/terminals`);
+export const addTerminal = (body: { name: string; branchId?: string }) =>
+  apiFetch(`${BASE}/terminals`, { method: "POST", body });
+export const setTerminal = (id: string, isActive: boolean) =>
+  apiFetch(`${BASE}/terminals/${id}`, { method: "PATCH", body: { isActive } });
+export const cashierReport = (from: string, to: string) =>
+  apiFetch<CashierRow[]>(`/retail/reports/cashiers?from=${from}&to=${to}`);
+
 export const currentRegister = () =>
   apiFetch<CurrentRegister>(`${BASE}/current`);
 export const listSessions = (q: ServerTableQuery) =>
@@ -43,6 +67,7 @@ export const openRegister = (body: {
   modeId: string;
   openingMinor: string;
   branchId?: string;
+  terminalId?: string;
 }) => apiFetch(`${BASE}/sessions`, { method: "POST", body });
 export const moveCash = (
   id: string,

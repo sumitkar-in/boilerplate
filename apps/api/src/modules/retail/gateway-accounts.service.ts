@@ -73,7 +73,7 @@ export class GatewayAccountsService {
           .from(retailPaymentMode)
           .where(eq(retailPaymentMode.id, dto.modeId));
         assertFound(mode, 'Payment mode');
-        if (mode.kind === 'cash')
+        if (mode.kind === 'cash' || mode.kind === 'exchange')
           throw new BadRequestException(
             'Provider money cannot land in a cash drawer: choose another mode',
           );

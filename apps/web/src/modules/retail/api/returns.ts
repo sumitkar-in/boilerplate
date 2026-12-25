@@ -3,7 +3,7 @@ import {
   type ServerTableQuery,
 } from "@boilerplate/ui-common";
 import { apiFetch } from "../../../core/api-client";
-import type { Page, PaymentInput, Totals } from "./retail";
+import type { BillPreviewBody, Page, PaymentInput, Totals } from "./retail";
 
 export type ReturnKind = "sales" | "purchase";
 
@@ -71,3 +71,13 @@ export const createReturn = (kind: ReturnKind, id: string, body: ReturnBody) =>
     method: "POST",
     body,
   });
+
+export type ExchangeBody = ReturnBody & {
+  bill: BillPreviewBody;
+  payments?: PaymentInput[];
+};
+export const createExchange = (id: string, body: ExchangeBody) =>
+  apiFetch<{ returnNumber: string; billId: string; billNumber: string }>(
+    `${base("sales")}/source/${id}/exchange`,
+    { method: "POST", body },
+  );

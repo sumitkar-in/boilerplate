@@ -541,6 +541,16 @@ export class UpdatePaymentModeDto {
   upiPayeeName?: string | null;
 }
 
+export class CashierReportQueryDto {
+  @ApiProperty({ example: '2026-12-01' })
+  @IsDateString()
+  from!: string;
+
+  @ApiProperty({ example: '2026-12-31' })
+  @IsDateString()
+  to!: string;
+}
+
 export class DayReportQueryDto {
   @ApiProperty({ example: '2026-12-13' })
   @IsDateString()

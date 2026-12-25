@@ -21,7 +21,11 @@ import {
 import { assertVisible, inBranches } from './branch';
 import type { AdvanceDto, ApplyAdvanceDto } from './dto/billing.dto';
 import { retailAdvance } from './entities/billing';
-import { retailBill, retailPaymentMode } from './entities/retail';
+import {
+  EXCHANGE_KIND,
+  retailBill,
+  retailPaymentMode,
+} from './entities/retail';
 import { RetailSettingsService } from './settings.service';
 
 const LIST: ListQueryConfig = {
@@ -59,7 +63,12 @@ export class AdvancesService {
     private readonly access: BranchAccessService,
   ) {}
 
-  async create(tenant: TenantContext, dto: AdvanceDto) {
+  async create(
+    tenant: TenantContext,
+    dto: AdvanceDto,
+    /** Set for money that did not come over the counter. */
+    offCounter = false,
+  ) {
     await this.access.assertCanPost(tenant, dto.branchId);
     const amount = BigInt(dto.amountMinor);
     if (amount <= 0n) throw new BadRequestException('Enter an amount');
@@ -87,12 +96,11 @@ export class AdvancesService {
           .from(retailPaymentMode)
           .where(eq(retailPaymentMode.id, dto.modeId));
         assertFound(mode, 'Payment mode');
-        const registerSessionId = await this.register.claim(
-          tx,
-          tenant,
-          dto.branchId,
-          [dto.modeId],
-        );
+        if (mode.kind === EXCHANGE_KIND)
+          throw new BadRequestException('This mode belongs to the system');
+        const registerSessionId = offCounter
+          ? null
+          : await this.register.claim(tx, tenant, dto.branchId, [dto.modeId]);
         const cfg = await this.settings.read(tx);
         const id = randomUUID();
         const { formatted } = await this.numbering.next(

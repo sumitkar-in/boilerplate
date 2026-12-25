@@ -1,3 +1,4 @@
+import { CashiersService } from './cashiers.service';
 import {
   Body,
   Get,
@@ -14,6 +15,7 @@ import { TenantModuleController } from '../../core/common/decorators/tenant-modu
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   CreatePaymentModeDto,
+  CashierReportQueryDto,
   DayReportQueryDto,
   UpdatePaymentModeDto,
   UpdateRetailSettingsDto,
@@ -23,7 +25,10 @@ import { RetailSettingsService } from './settings.service';
 /** Retail settings, the payment modes and the day report. */
 @TenantModuleController('retail', 'retail')
 export class RetailController {
-  constructor(private readonly settings: RetailSettingsService) {}
+  constructor(
+    private readonly settings: RetailSettingsService,
+    private readonly cashiers: CashiersService,
+  ) {}
 
   @Get('settings')
   @Permissions('retail:settings:read')
@@ -63,6 +68,15 @@ export class RetailController {
     @Body() dto: UpdatePaymentModeDto,
   ) {
     return this.settings.updateMode(t, id, dto);
+  }
+
+  @Get('reports/cashiers')
+  @Permissions('retail:reports:read')
+  cashierReport(
+    @CurrentTenant() t: TenantContext,
+    @Query() q: CashierReportQueryDto,
+  ) {
+    return this.cashiers.report(t, q.from, q.to);
   }
 
   @Get('reports/day')

@@ -235,16 +235,20 @@ export class PaymentLinksService {
       const { modeId } = await this.tenantDb.withTenantDb(tenant, (db) =>
         this.accounts.open(db, tenant, link.provider),
       );
-      const advance = await this.advances.create(tenant, {
-        advanceDate: link.paidOn!,
-        partyId: link.partyId,
-        modeId,
-        amountMinor: link.paidMinor!.toString(),
-        branchId: link.branchId ?? undefined,
-        reference: (link.paymentId ?? link.reference).slice(0, 64),
-        note: `Payment link ${link.reference}`,
-        idempotencyKey: `paylink:${link.id}`,
-      });
+      const advance = await this.advances.create(
+        tenant,
+        {
+          advanceDate: link.paidOn!,
+          partyId: link.partyId,
+          modeId,
+          amountMinor: link.paidMinor!.toString(),
+          branchId: link.branchId ?? undefined,
+          reference: (link.paymentId ?? link.reference).slice(0, 64),
+          note: `Payment link ${link.reference}`,
+          idempotencyKey: `paylink:${link.id}`,
+        },
+        true,
+      );
       const { dueMinor } = await this.ofBill(tenant, link.billId);
       const due = BigInt(dueMinor);
       const match = due < link.paidMinor! ? due : link.paidMinor!;

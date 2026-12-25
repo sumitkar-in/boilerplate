@@ -14,7 +14,12 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { CreateSalesReturnDto, ReturnPreviewDto } from './dto/returns.dto';
+import { ExchangeService } from './exchange.service';
+import {
+  CreateSalesReturnDto,
+  ExchangeDto,
+  ReturnPreviewDto,
+} from './dto/returns.dto';
 import { SalesReturnsService } from './sales-returns.service';
 import { ReturnsService } from './returns.service';
 import type { Response } from 'express';
@@ -28,6 +33,7 @@ export class SalesReturnsController {
     private readonly sales: SalesReturnsService,
     private readonly returns: ReturnsService,
     private readonly pdf: PdfService,
+    private readonly exchanges: ExchangeService,
   ) {}
 
   @Get()
@@ -64,6 +70,17 @@ export class SalesReturnsController {
     @Body() dto: CreateSalesReturnDto,
   ) {
     return this.sales.create(t, id, dto);
+  }
+
+  /** Both rights: an exchange takes goods back and bills others. */
+  @Post('source/:billId/exchange')
+  @Permissions('retail:bills:return', 'retail:bills:create')
+  exchange(
+    @CurrentTenant() t: TenantContext,
+    @Param('billId', ParseUUIDPipe) id: string,
+    @Body() dto: ExchangeDto,
+  ) {
+    return this.exchanges.create(t, id, dto);
   }
 
   @Get(':id/pdf')

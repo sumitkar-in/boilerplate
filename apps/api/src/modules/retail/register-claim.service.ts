@@ -27,8 +27,8 @@ export class RegisterClaimService {
   }
 
   /**
-   * The user's open drawer, share-locked so that it cannot be closed until the movement is saved. A drawer opened
-   * for a branch takes only that branch's cash. Null when there is none and the shop does not insist on one.
+   * The user's open shift, share-locked so that it cannot be closed until the document is saved. Card and UPI
+   * bills belong to it too; only cash is refused without one, or with one opened for another branch.
    */
   async claim(
     db: NodePgDatabase,
@@ -36,7 +36,7 @@ export class RegisterClaimService {
     branchId: string | null | undefined,
     modeIds: string[],
   ): Promise<string | null> {
-    if (!(await this.hasCash(db, modeIds))) return null;
+    const cash = await this.hasCash(db, modeIds);
     const [open] = await db
       .select({
         id: retailRegisterSession.id,
@@ -51,13 +51,14 @@ export class RegisterClaimService {
       )
       .for('share');
     if (open) {
-      if (open.branchId && open.branchId !== branchId)
+      if (!open.branchId || open.branchId === branchId) return open.id;
+      if (cash)
         throw new ConflictException(
           'Your cash register is open for another branch',
         );
-      return open.id;
+      return null;
     }
-    if ((await this.settings.read(db)).requireRegister)
+    if (cash && (await this.settings.read(db)).requireRegister)
       throw new ConflictException(
         'Open your cash register before taking or giving cash',
       );

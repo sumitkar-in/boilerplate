@@ -8,8 +8,10 @@ import {
   useAsyncData,
 } from "@boilerplate/ui-common";
 import { BranchSelect } from "../../../accounting";
-import { openRegister } from "../../api/register";
+import { listTerminals, openRegister } from "../../api/register";
 import { listModes } from "../../api/retail";
+
+const TERMINAL_KEY = "retail.terminal";
 
 type Props = {
   currency: string;
@@ -24,6 +26,13 @@ export function OpenRegisterForm({ currency, run }: Props) {
   const [modeId, setMode] = useState("");
   const [branchId, setBranch] = useState("");
   const [openingMinor, setOpening] = useState("0");
+  const { data: terminals } = useAsyncData(listTerminals, failed);
+  const inUse = (terminals ?? []).filter((x) => x.isActive);
+  // This machine remembers which terminal it is.
+  const [terminalId, setTerminal] = useState(
+    () => localStorage.getItem(TERMINAL_KEY) ?? "",
+  );
+  const terminal = inUse.find((x) => x.id === terminalId);
   const options = (list: Array<{ id: string; name: string }>) => [
     { value: "", label: t("retail.choose") },
     ...list.map((x) => ({ value: x.id, label: x.name })),
@@ -31,13 +40,24 @@ export function OpenRegisterForm({ currency, run }: Props) {
 
   return (
     <div className="flex max-w-md flex-col gap-3 [&_.ui-field]:mb-0">
-      <Input
-        label={t("retail.register.till")}
-        value={till}
-        maxLength={64}
-        onChange={(e) => setTill(e.target.value)}
-      />
-      <BranchSelect value={branchId} onChange={setBranch} />
+      {inUse.length > 0 ? (
+        <SearchableSelect
+          label={t("retail.register.terminal")}
+          value={terminal?.id ?? ""}
+          options={options(inUse)}
+          onValueChange={setTerminal}
+        />
+      ) : (
+        <>
+          <Input
+            label={t("retail.register.till")}
+            value={till}
+            maxLength={64}
+            onChange={(e) => setTill(e.target.value)}
+          />
+          <BranchSelect value={branchId} onChange={setBranch} />
+        </>
+      )}
       <SearchableSelect
         label={t("retail.register.cashMode")}
         value={modeId}
@@ -52,17 +72,19 @@ export function OpenRegisterForm({ currency, run }: Props) {
       />
       <Button
         variant="primary"
-        disabled={!till.trim() || !modeId}
-        onClick={() =>
+        disabled={!modeId || (inUse.length > 0 ? !terminal : !till.trim())}
+        onClick={() => {
+          if (terminal) localStorage.setItem(TERMINAL_KEY, terminal.id);
           void run(() =>
             openRegister({
+              ...(terminal ? { terminalId: terminal.id } : {}),
               till: till.trim(),
               modeId,
               openingMinor,
               ...(branchId ? { branchId } : {}),
             }),
-          )
-        }
+          );
+        }}
       >
         {t("retail.register.open")}
       </Button>

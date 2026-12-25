@@ -46,6 +46,7 @@ import {
   retailBill,
   retailBillLine,
   retailBillPayment,
+  EXCHANGE_KIND,
   retailPaymentMode,
 } from './entities/retail';
 import { fullyReturned, returnedMinor } from './returned';
@@ -140,8 +141,19 @@ export class BillsService {
   }
 
   async create(tenant: TenantContext, dto: CreateBillDto) {
-    await this.access.assertCanPost(tenant, dto.branchId);
     const hash = hashOf({ ...dto, idempotencyKey: undefined });
+    const prepared = await this.prepare(tenant, dto);
+    this.assertSettles(prepared.total, dto);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction((tx) =>
+        this.createWithin(tenant, tx, dto, hash, prepared),
+      ),
+    );
+  }
+
+  /** What has to be read before the bill's transaction opens. */
+  async prepare(tenant: TenantContext, dto: CreateBillDto) {
+    await this.access.assertCanPost(tenant, dto.branchId);
     const calc = await this.calculate(tenant, dto);
     const total = billTotal({
       itemMinor: calc.net,
@@ -149,11 +161,19 @@ export class BillsService {
     });
     if (total === 0n)
       throw new BadRequestException('A bill must have a value above nil');
-    const payments = dto.payments ?? [];
+    const snapshot = await this.snapshots.take(
+      tenant,
+      dto.partyId,
+      dto.shipToId,
+    );
+    return { calc, total, snapshot };
+  }
+
+  assertSettles(total: bigint, dto: CreateBillDto) {
     try {
       assertPaid(
         total,
-        payments.map((p) => BigInt(p.amountMinor)),
+        (dto.payments ?? []).map((p) => BigInt(p.amountMinor)),
         Boolean(dto.partyId),
       );
     } catch (e) {
@@ -161,26 +181,16 @@ export class BillsService {
         throw new BadRequestException(e.message);
       throw e;
     }
-    const snapshot = await this.snapshots.take(
-      tenant,
-      dto.partyId,
-      dto.shipToId,
-    );
-    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction((tx) =>
-        this.createWithin(tenant, tx, dto, hash, calc, snapshot),
-      ),
-    );
-    return result;
   }
 
-  private async createWithin(
+  async createWithin(
     tenant: TenantContext,
     tx: NodePgDatabase,
     dto: CreateBillDto,
     hash: string,
-    calc: Calc,
-    snapshot: InvoiceSnapshot,
+    { calc, snapshot }: { calc: Calc; snapshot: InvoiceSnapshot },
+    /** The system's exchange mode, when goods taken back pay for part of this bill. */
+    exchangeModeId?: string,
   ) {
     const [prior] = await tx
       .select()
@@ -228,6 +238,8 @@ export class BillsService {
       if (!m) throw new NotFoundException('A payment mode was not found');
       if (!m.isActive)
         throw new BadRequestException(`Payment mode ${m.name} is not active`);
+      if (m.kind === EXCHANGE_KIND && m.id !== exchangeModeId)
+        throw new BadRequestException('This mode belongs to the system');
     }
     // Before numbering and posting, so that closing a drawer and billing lock in the same order.
     const registerSessionId = await this.register.claim(
@@ -644,6 +656,7 @@ export class BillsService {
         returnVoucherId: reversal.voucher.id,
         returnStockDocumentId: back?.id,
         returnSessionId,
+        returnedBy: tenant.userId,
       })
       .where(eq(retailBill.id, id))
       .returning();

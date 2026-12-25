@@ -142,12 +142,12 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **8.5** Multiple payment options (retail, -) - See section 6
 - [x] **8.6** Hold and resume bills (retail, 1a) - Held on the server, on both billing screens, with an optional name
 - [x] **8.7** Park orders (retail, 1a) - Same feature as hold and resume
-- [ ] **8.8** Refunds and exchanges (retail, 1b) - Partial: Refunds done; exchange in one step missing
+- [x] **8.8** Refunds and exchanges (retail, 1b) - Exchange in one step from the return dialog: return and new bill post together; only the difference is money. Needs the return right
 - [ ] **8.9** Discount management (retail, 4) - Partial: See section 1; no limits or approval
-- [ ] **8.10** Multiple POS terminals (retail, 1a) - Missing. No terminal identity
+- [x] **8.10** Multiple POS terminals (retail, 1a) - Named terminals per branch; a shift is opened on one and the machine remembers it
 - [ ] **8.11** Offline billing support (retail, 7) - Missing. Needs ADR, see decision 5
-- [ ] **8.12** Shift management (retail, 1a) - Missing
-- [ ] **8.13** Cashier-wise sales tracking (retail, 1a) - Missing
+- [x] **8.12** Shift management (retail, 1a) - The cash register session is the shift; every bill, return and advance of the cashier is stamped to it
+- [x] **8.13** Cashier-wise sales tracking (retail, 1a) - Retail > Cash register: bills, sales, returns handled and short or over per cashier
 
 ## 9. Reports & Analytics
 

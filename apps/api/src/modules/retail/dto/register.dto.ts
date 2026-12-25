@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsIn,
   IsOptional,
   IsString,
@@ -10,6 +11,11 @@ import {
 import { IsMoneyMinor } from '../../../core/money';
 
 export class OpenRegisterDto {
+  @ApiPropertyOptional({ description: 'Required once terminals are set up.' })
+  @IsOptional()
+  @IsUUID()
+  terminalId?: string;
+
   @ApiProperty()
   @IsString()
   @MinLength(1)
@@ -62,4 +68,23 @@ export class CloseRegisterDto {
   @IsString()
   @MaxLength(500)
   note?: string;
+}
+
+export class TerminalDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  name!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+}
+
+export class TerminalActiveDto {
+  @ApiProperty()
+  @IsBoolean()
+  isActive!: boolean;
 }

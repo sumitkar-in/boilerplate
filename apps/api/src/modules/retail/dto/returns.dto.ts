@@ -16,7 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsMoneyMinor } from '../../../core/money';
-import { BillPaymentDto, MAX_RETAIL_LINES } from './retail.dto';
+import { BillPaymentDto, BillPreviewDto, MAX_RETAIL_LINES } from './retail.dto';
 
 export class ReturnLineDto {
   @ApiProperty({ description: 'The line of the bill or purchase.' })
@@ -129,4 +129,34 @@ export class PurchasePreviewDto {
   @ValidateNested({ each: true })
   @Type(() => PurchasePreviewLineDto)
   lines!: PurchasePreviewLineDto[];
+}
+
+export class ExchangeBillDto extends BillPreviewDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  warehouseId?: string;
+}
+
+/** Goods come back and others go out, as one document pair. */
+export class ExchangeDto extends CreateSalesReturnDto {
+  /** Shorter than elsewhere: the return and the bill add a suffix to it. */
+  @MaxLength(80)
+  declare idempotencyKey: string;
+
+  @ApiProperty({ type: ExchangeBillDto })
+  @ValidateNested()
+  @Type(() => ExchangeBillDto)
+  bill!: ExchangeBillDto;
+
+  @ApiPropertyOptional({
+    type: [BillPaymentDto],
+    description: 'Money taken for what the returned goods do not cover.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => BillPaymentDto)
+  payments?: BillPaymentDto[];
 }

@@ -1501,6 +1501,14 @@ export const en = {
         from: "From",
       },
       register: {
+        terminal: "Terminal",
+        terminals: "Terminals",
+        terminalName: "New terminal name",
+        addTerminal: "Add terminal",
+        byCashier: "By cashier",
+        from: "From",
+        to: "To",
+        cols: { cashier: "Cashier", bills: "Bills", sales: "Sales", returns: "Returns", returned: "Returned", difference: "Short or over" },
         title: "Cash register",
         till: "Till",
         cashMode: "Cash payment mode",
@@ -1662,6 +1670,10 @@ export const en = {
         message: "Your bill {{number}} dated {{date}}.",
       },
       returns: {
+        exchange: "Exchange for other items",
+        exchanged: "Return {{number}} and bill {{bill}} posted",
+        differenceBy: "Difference by",
+        toCollect: "To collect",
         title: {
           sales: "Sales return for {{number}}",
           purchase: "Purchase return for {{number}}",
