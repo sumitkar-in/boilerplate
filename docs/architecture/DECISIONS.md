@@ -232,3 +232,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Question:** what does a sheet lock? **Advice:** every add, edit and delete of time in a sent or approved week; a rejection reopens it. **Chosen:** as advised, by date range, so a changed week start cannot open an old week. One person's time changes are serialised.
 - **Question:** what stays if a task is deleted? **Chosen:** the sheet keeps its own copy of the entries, without titles; titles are looked up for readers who may open the task.
 - **Question:** who approves? **Advice:** the reporting line. **Chosen:** as advised; where it reaches nobody who can sign in (no People module, no linked login), the owner.
+
+## Tasks: webhooks
+
+- **Chosen:** task created, updated and commented are offered to subscribers, with ids only. Titles stay behind the API, which checks access.

@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 40 in code, 20 partial, 19 missing, of 79.
+Totals: 41 in code, 19 partial, 19 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Totals: 40 in code, 20 partial, 19 missing, of 79.
 | Reporting | 0 | 3 | 3 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
-| Integrations and platform | 0 | 5 | 1 |
+| Integrations and platform | 1 | 4 | 1 |
 | AI features | 0 | 0 | 5 |
 
 ## 1. Task and work item management
@@ -129,7 +129,7 @@ Totals: 40 in code, 20 partial, 19 missing, of 79.
 
 ## 13. Integrations and platform
 
-- [~] **13.1** APIs and webhooks - Has the REST API, API keys and webhooks. No task events in webhooks.
+- [x] **13.1** APIs and webhooks - REST API, API keys and webhooks, including task created, updated and commented (ids only).
 - [~] **13.2** Chat, email, calendar, code repository and file storage integrations - Has outgoing email and file storage. Missing chat, calendar, code repository.
 - [~] **13.3** Import and export (CSV, JSON) - CSV import and export; JSON only through the API.
 - [ ] **13.4** App marketplace and plugins

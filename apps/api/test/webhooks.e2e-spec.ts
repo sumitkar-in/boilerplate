@@ -88,7 +88,9 @@ describe('Outbound webhooks (e2e)', () => {
         queued.push(id);
         return Promise.resolve();
       });
-    tenant = await provisionTestTenant({ features: ['notifications'] });
+    tenant = await provisionTestTenant({
+      features: ['notifications', 'tasks'],
+    });
     other = await provisionTestTenant({ features: ['notifications'] });
     session = await login(tenant);
     otherSession = await login(other);
@@ -165,6 +167,7 @@ describe('Outbound webhooks (e2e)', () => {
 
     answer = 200;
     await as(session, 'post', `/deliveries/${queued[0]}/resend`).expect(201);
+    answer = 200;
     await app.get(WebhooksService).deliver(target(), queued[0], true);
     const after = (
       await as(session, 'get', `/${hook.id}/deliveries`).expect(200)
@@ -200,5 +203,29 @@ describe('Outbound webhooks (e2e)', () => {
         .expect(201)
     ).body as { key: string };
     await as(key, 'get', '').expect(403);
+  });
+
+  it('delivers task events as ids, without titles', async () => {
+    await as(session, 'post', '')
+      .send({ url, events: ['tasks.task.created', 'tasks.task.updated'] })
+      .expect(201);
+    queued.length = 0;
+    const tasks = (path: string) =>
+      api()
+        .post(`/api/v1/tasks${path}`)
+        .set('authorization', `Bearer ${session}`);
+    const project = (
+      await tasks('/projects').send({ name: 'Hooks', code: 'HK' }).expect(201)
+    ).body as { id: string };
+    await tasks('')
+      .send({ projectId: project.id, title: 'A private matter' })
+      .expect(201);
+    await drainEvents(app, tenant);
+    expect(queued).toHaveLength(1);
+    answer = 200;
+    await app.get(WebhooksService).deliver(target(), queued[0], true);
+    const sent = got[got.length - 1].body;
+    expect(sent).toContain('tasks.task.created');
+    expect(sent).not.toContain('A private matter');
   });
 });

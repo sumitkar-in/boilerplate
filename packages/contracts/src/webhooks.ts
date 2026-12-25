@@ -7,5 +7,9 @@ export const WEBHOOK_EVENTS = [
   "accounting.voucher.reversed",
   "inventory.stock.low",
   "crm.lead.converted",
+  // Task events carry ids only, never a title or a person.
+  "tasks.task.created",
+  "tasks.task.updated",
+  "tasks.comment.added",
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
