@@ -1,21 +1,27 @@
 import type { TFunction } from "i18next";
 import { recalculate } from "../api/payroll";
 
+export type CorrectionNote = { text: string; type: "success" | "error" };
+
 /**
- * Pay dated in an earlier month may change months already approved. Prepares the first correction and returns
- * what to tell the user, or nothing when no approved month is affected.
+ * Prepares a draft correction for the first approved month from `from` that differs, and returns what to tell the
+ * user: nothing when no month does.
  */
 export async function correctPastMonths(
   from: string,
-  employeeId: string,
+  employeeIds: string[],
   t: TFunction,
-): Promise<string | null> {
+): Promise<CorrectionNote | null> {
   if (from.slice(0, 7) >= new Date().toISOString().slice(0, 7)) return null;
   try {
-    const next = await recalculate(from, [employeeId]);
-    return t("payroll.pay.corrected", { month: next.month });
+    const next = await recalculate(from, employeeIds);
+    return {
+      text: t("payroll.pay.corrected", { month: next.month }),
+      type: "success",
+    };
   } catch (e) {
-    // Nothing to correct, or a run that cannot be corrected yet: the pay itself is already saved.
-    return e instanceof Error ? e.message : null;
+    if (!(e instanceof Error) || e.message.startsWith("Nothing to correct"))
+      return null;
+    return { text: e.message, type: "error" };
   }
 }

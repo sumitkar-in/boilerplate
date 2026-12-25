@@ -27,7 +27,12 @@ export function StructureDefaults({
   const failed = t("payroll.loadFailed");
   const { data, reload } = useAsyncData(
     () =>
-      Promise.all([listStructureDefaults(), listGrades(), listDepartments()]),
+      Promise.all([
+        listStructureDefaults(),
+        listGrades(),
+        // Departments is its own feature; without it, grades can still be set.
+        listDepartments().catch(() => ({ rows: [], total: 0 })),
+      ]),
     failed,
   );
   const [open, setOpen] = useState(false);

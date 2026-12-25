@@ -73,10 +73,10 @@ export function PayModal({
       showToast(t("payroll.saved"), "success");
       const note = await correctPastMonths(
         String(v.effectiveFrom).trim(),
-        payee.employeeId,
+        [payee.employeeId],
         t,
       );
-      if (note) showToast(note, "success");
+      if (note) showToast(note.text, note.type);
       onDone();
       onClose();
     } catch (e) {

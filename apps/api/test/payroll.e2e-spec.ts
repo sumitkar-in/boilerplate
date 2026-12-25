@@ -969,6 +969,16 @@ describe('Payroll (e2e)', () => {
     const next = (await post('/payroll/recalculate', body).expect(201)).body;
     expect(next.month).toBe('2026-02');
     expect(next.laterMonths).toContain('2026-03');
+    await post(`/payroll/runs/${next.runId}/approve`, {
+      idempotencyKey: 'back-02',
+    }).expect(201);
+    const after = (
+      await post('/payroll/recalculate', {
+        ...body,
+        from: '2026-03-01',
+      }).expect(201)
+    ).body;
+    expect(after.month).toBe('2026-03');
   });
 
   it('adds the default earnings that are missing, once', async () => {

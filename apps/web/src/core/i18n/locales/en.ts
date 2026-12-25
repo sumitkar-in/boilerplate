@@ -1268,6 +1268,8 @@ export const en = {
         paymentFile: "Bank payment file",
         batch: "Bank file of {{date}}, {{count}} paid",
         downloadAgain: "Download again",
+        correctLater: "Correct later months",
+        noLater: "No later month needs correcting",
         fileReady: "Payment file downloaded",
         supplementary: "Correction to an approved month (only the differences)",
         correction: "Correction",
