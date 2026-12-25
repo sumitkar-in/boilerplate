@@ -83,6 +83,10 @@ export const prAssignment = pgTable('pr_assignments', {
     .default(0n),
   currency: char('currency', { length: 3 }).notNull(),
   tdsRegime: varchar('tds_regime', { length: 3 }),
+  payBasis: varchar('pay_basis', { length: 7 })
+    .notNull()
+    .default('monthly')
+    .$type<'monthly' | 'daily' | 'hourly'>(),
   ptState: varchar('pt_state', { length: 8 }),
   createdBy: uuid('created_by'),
   createdAt: stamp(),

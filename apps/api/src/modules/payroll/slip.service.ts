@@ -92,6 +92,7 @@ export interface SlipContext {
   unpaid: Map<string, number>;
   overtime: Map<string, NonNullable<EngineInput['overtime']>>;
   shiftDays: Map<string, Record<string, number>>;
+  quantity: Map<string, NonNullable<EngineInput['quantity']>>;
 }
 
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
@@ -121,6 +122,7 @@ export class SlipService {
       unpaid,
       overtime,
       shiftDays,
+      quantity,
     } = ctx;
     const found = await this.structures.inForce(db, r.employeeId, lastDay);
     if (!found) {
@@ -164,6 +166,8 @@ export class SlipService {
           unpaidDays: unpaid.get(r.employeeId) ?? 0,
           overtime: overtime.get(r.employeeId),
           shiftDays: shiftDays.get(r.employeeId),
+          payBasis: assignment.payBasis,
+          quantity: quantity.get(r.employeeId),
           rules,
           adjustments: [...adj, ...extra],
           tds: {

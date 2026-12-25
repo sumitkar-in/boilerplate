@@ -12,6 +12,8 @@ export type SummaryDay = {
 
 const OFF = ['weekly_off', 'holiday'];
 const WORKED = ['present', 'half_day'];
+// Statuses a daily-wage worker is paid for, less any part absent or unpaid.
+const PAID = ['present', 'half_day', 'leave', 'missing_punch'];
 
 /**
  * One person's month for payroll, from the days they were employed. Unpaid is absence plus unpaid leave, which
@@ -57,5 +59,16 @@ export function summarise(
     otHolidayMinutes: paidOvertime((s) => s === 'holiday'),
     workedMinutes: days.reduce((sum, d) => sum + d.workedMinutes, 0),
     shiftDays,
+    paidDayUnits: days
+      .filter((d) => PAID.includes(d.status))
+      .reduce(
+        (sum, d) => sum + Math.max(LEAVE_UNITS_PER_DAY - missed(d), 0),
+        0,
+      ),
+    // Time beyond a shift is overtime, paid only if approved, so it is not also an ordinary hour.
+    regularMinutes: days.reduce(
+      (sum, d) => sum + Math.max(d.workedMinutes - d.overtimeMinutes, 0),
+      0,
+    ),
   };
 }

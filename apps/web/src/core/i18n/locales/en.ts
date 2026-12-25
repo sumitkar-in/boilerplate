@@ -1286,6 +1286,12 @@ export const en = {
         effectiveFrom: "Effective from",
         currency: "Currency",
         useDefault: "Use the default",
+        basis: "Pay basis",
+        bases: {
+          monthly: "Monthly salary",
+          daily: "Daily wage (amounts are per day)",
+          hourly: "Hourly wage (amounts are per hour)",
+        },
       },
       components: {
         title: "Components",

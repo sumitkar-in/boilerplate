@@ -61,6 +61,7 @@ export function PayModal({
         currency: String(v.currency).trim().toUpperCase(),
         tdsRegime: v.tdsRegime || undefined,
         ptState: String(v.ptState ?? "").trim() || undefined,
+        payBasis: v.payBasis || undefined,
         values,
       });
       showToast(t("payroll.saved"), "success");
@@ -84,6 +85,7 @@ export function PayModal({
       initial={{
         structureId: last?.structureId,
         currency: last?.currency ?? "INR",
+        payBasis: last?.payBasis ?? "monthly",
       }}
       fields={[
         {
@@ -103,6 +105,15 @@ export function PayModal({
           placeholder: "YYYY-MM-DD",
         },
         { key: "currency", label: t("payroll.pay.currency"), required: true },
+        {
+          key: "payBasis",
+          label: t("payroll.pay.basis"),
+          type: "select",
+          options: (["monthly", "daily", "hourly"] as const).map((b) => ({
+            value: b,
+            label: t(`payroll.pay.bases.${b}`),
+          })),
+        },
         {
           key: "tdsRegime",
           label: t("payroll.settings.tdsRegime"),

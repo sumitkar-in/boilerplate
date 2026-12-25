@@ -142,6 +142,22 @@ describe('calculatePayslip', () => {
     expect(line(p, 'OVERTIME')).toBe(48_077n);
     expect(p.grossMinor).toBe(3_548_077n);
   });
+  it('pays a daily or hourly rate for what attendance counted', () => {
+    const quantity = { paidDayUnits: 20500, regularMinutes: 9000 };
+    const fixedAmounts = new Map([['BASIC', 80_000n]]);
+    const daily = calculatePayslip(
+      base({ payBasis: 'daily', quantity, fixedAmounts }),
+    );
+    expect(line(daily, 'BASIC')).toBe(1_640_000n);
+    expect(daily.payableDays).toBe(20.5);
+    const hourly = calculatePayslip(
+      base({ payBasis: 'hourly', quantity, fixedAmounts }),
+    );
+    expect(line(hourly, 'BASIC')).toBe(12_000_000n);
+    expect(() => calculatePayslip(base({ payBasis: 'daily' }))).toThrow(
+      /attendance/,
+    );
+  });
   it('pays a shift allowance for each day on an allowed shift', () => {
     const p = calculatePayslip(
       base({
