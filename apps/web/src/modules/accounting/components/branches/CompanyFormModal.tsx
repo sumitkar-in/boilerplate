@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SchemaFormModal, type SchemaFieldSpec } from "@boilerplate/ui-common";
 import type { Company } from "../../api/companies";
+import { useCompanyRegions } from "../tax/useRegions";
 
 type Props = {
   company: Company | null;
@@ -22,10 +23,11 @@ const FIELDS = [
 ] as const;
 const UPPER = new Set(["gstin", "panNumber"]);
 
-/** A further company of the tenant. Empty fields are left out, so the server keeps what it has. */
+/** A further company of the tenant. */
 export function CompanyFormModal({ company, onClose, onSave }: Props) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
+  const { options, regionLabel, taxIdName } = useCompanyRegions();
   const fields: SchemaFieldSpec[] = [
     {
       key: "code",
@@ -34,20 +36,25 @@ export function CompanyFormModal({ company, onClose, onSave }: Props) {
       required: !company,
       disabled: !!company,
     },
-    ...FIELDS.map((key) => ({
-      key,
-      label: t(`accounting.companies.${key}`),
-      required: key === "name",
-    })),
+    ...FIELDS.map((key): SchemaFieldSpec => {
+      const label = t(`accounting.companies.${key}`);
+      return key === "jurisdictionCode" && taxIdName
+        ? { key, label: regionLabel, type: "select", options }
+        : { key, label, required: key === "name" };
+    }),
   ];
 
   async function submit(values: Record<string, unknown>) {
     setSaving(true);
     const body = Object.fromEntries(
-      [...(company ? [] : ["code" as const]), ...FIELDS].flatMap((key) => {
-        const raw = String(values[key] ?? "").trim();
-        return raw ? [[key, UPPER.has(key) ? raw.toUpperCase() : raw]] : [];
-      }),
+      [...(company ? [] : ["code"]), ...FIELDS].flatMap(
+        (key): Array<[string, string | null]> => {
+          const raw = String(values[key] ?? "").trim();
+          if (raw) return [[key, UPPER.has(key) ? raw.toUpperCase() : raw]];
+          // Emptied on edit: cleared, not kept.
+          return company?.[key as keyof Company] ? [[key, null]] : [];
+        },
+      ),
     );
     const ok = await onSave(body);
     setSaving(false);

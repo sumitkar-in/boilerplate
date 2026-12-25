@@ -245,7 +245,9 @@ export class BillsService {
     }
     const cfg = await this.settings.read(tx);
     if (!unlimited) await this.discounts.enforce(tx, tenant, dto, calc, cfg);
-    const warehouseId = dto.warehouseId ?? cfg.defaultWarehouseId;
+    const warehouseId =
+      dto.warehouseId ??
+      (await this.stock.warehouseFor(tx, dto.branchId, cfg.defaultWarehouseId));
     if (!warehouseId)
       throw new ConflictException(
         'Choose a warehouse or set the default warehouse in the retail settings',

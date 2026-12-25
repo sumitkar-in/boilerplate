@@ -236,6 +236,30 @@ export class StockService {
     return moves.reduce((s, m) => s - m.value, 0n);
   }
 
+  /** The usual warehouse when it is the branch company's, else the branch's own default. */
+  async warehouseFor(
+    tx: NodePgDatabase,
+    branchId: string | null | undefined,
+    usual: string | null | undefined,
+  ) {
+    if (usual) {
+      const held = await branchOfWarehouses(tx, [usual]);
+      if (await this.companies.sameCompany(tx, [held, branchId])) return usual;
+    }
+    if (!branchId) return usual ?? undefined;
+    const [own] = await tx
+      .select({ id: ivWarehouse.id })
+      .from(ivWarehouse)
+      .where(
+        and(
+          eq(ivWarehouse.branchId, branchId),
+          eq(ivWarehouse.isDefault, true),
+          eq(ivWarehouse.isActive, true),
+        ),
+      );
+    return own?.id ?? usual ?? undefined;
+  }
+
   /** Goods move only on documents of the company that holds them. */
   async assertSameCompany(
     tx: NodePgDatabase,

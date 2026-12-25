@@ -152,6 +152,26 @@ export class BranchesService extends TenantCrudService<typeof branches> {
     return row;
   }
 
+  /**
+   * The state a branch trades from and whether it is a further company's. Such a company never borrows the main
+   * company's state or letter of undertaking.
+   */
+  async homeOf(
+    db: NodePgDatabase,
+    id: string | undefined,
+    mainState: string | null | undefined,
+  ) {
+    const branchId = id ?? (await this.soleActiveId(db));
+    const row = branchId ? await this.registrationOf(db, branchId) : undefined;
+    const further = Boolean(row?.entityId);
+    return {
+      further,
+      state:
+        row?.jurisdictionCode ??
+        (further ? undefined : (mainState ?? undefined)),
+    };
+  }
+
   /** The tax jurisdiction of a branch; with no branch given, of the tenant's only active one. */
   async jurisdictionOf(
     db: NodePgDatabase,

@@ -2122,7 +2122,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       }).expect(201)
     ).body.id as string;
     // Neither company's documents move the other's goods.
-    const crossed = await bill([line(item, '1000', { taxCodeId: code })], {
+    const crossed = await bill([line(item, '1000', { taxCodeId: null })], {
       branchId: branch,
       warehouseId: warehouse,
     });
@@ -2196,5 +2196,81 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       ),
     ).toBe(BigInt(byCompany.profit.totalMinor));
     await report('company', 'balance-sheet');
+
+    // The till receipt carries the second company's name, not the main registration.
+    const slip = Buffer.from(
+      (await get(`/retail/bills/${sold.body.id as string}/escpos`).expect(200))
+        .body.data as string,
+      'base64',
+    ).toString('latin1');
+    expect(slip).toContain('Second Traders');
+    expect(slip).not.toContain('29ABCDE1234F1ZW');
+
+    // Online money belongs to the main company only.
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      upiVpa: string | null;
+    }>;
+    await post('/retail/payments/upi-intent', {
+      modeId: modes.find((m) => m.upiVpa)!.id,
+      amountMinor: '100',
+      branchId: branch,
+    }).expect(409);
+
+    const buyer = (
+      await post('/accounting/parties', {
+        code: 'C-SECOND',
+        name: 'Credit buyer',
+        kind: 'customer',
+      }).expect(201)
+    ).body as { id: string; receivableLedgerId: string };
+    const onCredit = await post('/retail/bills', {
+      billDate: DATE,
+      idempotencyKey: randomUUID(),
+      partyId: buyer.id,
+      branchId: branch,
+      lines: [line(item, '1000', { taxCodeId: null })],
+    }).expect(201);
+    await post('/retail/payments/links', { billId: onCredit.body.id }).expect(
+      409,
+    );
+
+    // A receipt settles the bill only when it is booked in the same company.
+    const open = (
+      await get(`/accounting/bills?partyId=${buyer.id}&limit=10`).expect(200)
+    ).body.rows as Array<{ id: string }>;
+    const types = (await get('/accounting/voucher-types').expect(200)).body;
+    const journal = (
+      (types.rows ?? types) as Array<{ id: string; kind: string }>
+    ).find((v) => v.kind === 'journal')!.id;
+    const cashLedger = await ledger('CASH2', 'asset', 'Cash');
+    const receipt = async (branchId?: string) =>
+      (
+        await post('/accounting/vouchers', {
+          voucherTypeId: journal,
+          voucherDate: DATE,
+          currency: 'INR',
+          idempotencyKey: randomUUID(),
+          branchId,
+          lines: [
+            { ledgerId: cashLedger, side: 'debit', minor: '1000' },
+            {
+              ledgerId: buyer.receivableLedgerId,
+              side: 'credit',
+              minor: '1000',
+            },
+          ],
+        }).expect(201)
+      ).body.id as string;
+    const settle = async (voucherId: string) =>
+      post(`/accounting/bills/${open[0].id}/allocate`, {
+        settlementVoucherId: voucherId,
+        settlementLineNo: 2,
+        amountMinor: '1000',
+        idempotencyKey: randomUUID(),
+      });
+    expect((await settle(await receipt(a))).status).toBe(409);
+    expect((await settle(await receipt(branch))).status).toBe(201);
   });
 });

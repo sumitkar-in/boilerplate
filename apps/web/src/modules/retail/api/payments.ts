@@ -31,6 +31,7 @@ export type PaymentLink = {
 };
 export type BillPayments = {
   billId: string;
+  branchId?: string | null;
   dueMinor: string;
   currency: string;
   links: PaymentLink[];

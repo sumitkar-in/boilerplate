@@ -105,7 +105,9 @@ export class TaxDocumentsService {
       const branch = a.branchId
         ? await this.branches.registrationOf(db, a.branchId)
         : undefined;
-      const home = branch?.jurisdictionCode ?? settings?.jurisdictionCode;
+      const home =
+        branch?.jurisdictionCode ??
+        (branch?.entityId ? undefined : settings?.jurisdictionCode);
       return {
         // Another company never files under the main company's number.
         sellerGstin:
@@ -125,7 +127,7 @@ export class TaxDocumentsService {
           sale,
           a.date,
           {
-            number: settings?.lutNumber ?? null,
+            number: branch?.entityId ? null : (settings?.lutNumber ?? null),
             validFrom: settings?.lutValidFrom ?? null,
             validTo: settings?.lutValidTo ?? null,
           },

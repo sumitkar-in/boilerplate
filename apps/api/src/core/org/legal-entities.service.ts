@@ -8,6 +8,13 @@ import { branches, legalEntities } from '../database/schema/tenant-schema';
 import type { TenantContext } from '../tenants/tenant-context';
 
 export type LegalEntity = typeof legalEntities.$inferSelect;
+type EntityRegistrationCheck = (
+  db: NodePgDatabase,
+  registration: {
+    jurisdictionCode: string | null;
+    taxRegistrationRef: string | null;
+  },
+) => Promise<void>;
 
 /** The key of the company behind the tenant, where entities are told apart. */
 export const MAIN_ENTITY = 'main';
@@ -33,21 +40,42 @@ export class LegalEntitiesService extends TenantCrudService<
     });
   }
 
-  private assertPan(gstin?: string | null, pan?: string | null) {
-    if (!gstinFitsPan(gstin, pan))
+  private readonly registrationChecks: EntityRegistrationCheck[] = [];
+
+  addRegistrationCheck(check: EntityRegistrationCheck): void {
+    this.registrationChecks.push(check);
+  }
+
+  private async assertRegistration(
+    tenant: TenantContext,
+    next: Partial<LegalEntity>,
+  ) {
+    if (!gstinFitsPan(next.gstin, next.panNumber))
       throw new BadRequestException('The GSTIN does not belong to this PAN');
+    if (next.gstin && !next.jurisdictionCode)
+      throw new BadRequestException('Choose the state of the GSTIN');
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
+      for (const check of this.registrationChecks)
+        await check(db, {
+          jurisdictionCode: next.jurisdictionCode ?? null,
+          taxRegistrationRef: next.gstin ?? null,
+        });
+    });
   }
 
   override async createFromDto(tenant: TenantContext, dto: object) {
     const next = dto as Partial<LegalEntity>;
-    this.assertPan(next.gstin, next.panNumber);
+    await this.assertRegistration(tenant, next);
     return super.createFromDto(tenant, dto);
   }
 
   override async updateFromDto(tenant: TenantContext, id: string, dto: object) {
     const next = dto as Partial<LegalEntity>;
     const now = (await this.findOne(tenant, id)) as LegalEntity;
-    this.assertPan(next.gstin ?? now.gstin, next.panNumber ?? now.panNumber);
+    const changes = (['gstin', 'panNumber', 'jurisdictionCode'] as const).some(
+      (k) => next[k] !== undefined && next[k] !== now[k],
+    );
+    if (changes) await this.assertRegistration(tenant, { ...now, ...next });
     return super.updateFromDto(tenant, id, dto);
   }
 

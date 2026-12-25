@@ -82,7 +82,7 @@ export class PaymentLinksService {
 
   async summary(tenant: TenantContext, billId: string) {
     const { bill, ...rest } = await this.ofBill(tenant, billId);
-    return { billId: bill.id, ...rest };
+    return { billId: bill.id, branchId: bill.branchId, ...rest };
   }
 
   async create(tenant: TenantContext, billId: string) {

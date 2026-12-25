@@ -79,7 +79,12 @@ export function PaymentLinkModal({ billId, onClose }: Props) {
         </div>
       )}
       {qr && (
-        <UpiQrModal modeId={qr} amountMinor={due} onClose={() => setQr("")} />
+        <UpiQrModal
+          modeId={qr}
+          amountMinor={due}
+          branchId={data?.branchId ?? undefined}
+          onClose={() => setQr("")}
+        />
       )}
     </Modal>
   );
