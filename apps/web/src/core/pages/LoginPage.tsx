@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/PasswordInput";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -121,8 +122,7 @@ export function LoginPage({ mode = "tenant" }: { mode?: LoginMode }) {
         </label>
         <label>
           {t("login.passwordLabel")}
-          <input
-            type="password"
+          <PasswordInput
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"

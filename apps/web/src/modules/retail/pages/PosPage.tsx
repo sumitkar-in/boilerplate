@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, useAsyncData } from "@boilerplate/ui-common";
-import { openPdf } from "../../../core/pdf";
+import { printReceipt } from "../printing/printer";
 import { BranchSelect } from "../../accounting";
 import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
@@ -48,8 +48,7 @@ export function PosPage() {
     "";
 
   const counter = useCounter(
-    (bill) =>
-      void openPdf(`/retail/bills/${bill.id}/pdf`).catch(() => undefined),
+    (bill) => void printReceipt(bill.id, true),
     activeWarehouseId,
     branchId,
   );

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModuleMenuBar, PageShell, useAccess } from "@boilerplate/ui-common";
+import { OutboxPanel } from "../offline/OutboxPanel";
 import { RETAIL_TABS } from "../tabs";
 
 /** The module's menu. Settings are for admins; everything else is for whoever works the counter. */
@@ -66,6 +67,7 @@ export function RetailLayout() {
         onSelect={(tab) => navigate(tab)}
         groups={groups}
       />
+      <OutboxPanel />
       <Outlet />
     </PageShell>
   );

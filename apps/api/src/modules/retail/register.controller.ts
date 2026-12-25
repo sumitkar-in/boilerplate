@@ -19,6 +19,7 @@ import {
   TerminalActiveDto,
   TerminalDto,
 } from './dto/register.dto';
+import { drawerKick } from './domain/escpos';
 import { RegisterService } from './register.service';
 
 @TenantModuleController('retail', 'retail/register')
@@ -45,6 +46,14 @@ export class RegisterController {
     @Body() dto: TerminalActiveDto,
   ) {
     return this.register.setTerminal(t, id, dto.isActive);
+  }
+
+  /** A drawer is opened by hand only during a shift; the audit log keeps who and when. */
+  @Post('drawer')
+  @Permissions('retail:bills:create')
+  async openDrawer(@CurrentTenant() t: TenantContext) {
+    await this.register.assertOpen(t);
+    return { data: drawerKick().toString('base64') };
   }
 
   @Get('current')

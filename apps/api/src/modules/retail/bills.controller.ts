@@ -19,11 +19,16 @@ import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { BillsService } from './bills.service';
 import { BillPreviewDto, CreateBillDto, ReturnBillDto } from './dto/retail.dto';
+import { receipt, RECEIPT_WIDTHS } from './domain/escpos';
+import { ReceiptQueryDto } from './dto/receipt.dto';
+import { receiptRows } from './prints/receipt.print';
 import { invoicePdf } from './prints/invoice.print';
 import { billPdf } from './prints/retail.print';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EmailBillDto } from './dto/billing.dto';
 import { RetailSettingsService } from './settings.service';
+
+const DEFAULT_WIDTH: (typeof RECEIPT_WIDTHS)[number] = 42;
 
 /** Counter bills. A posted bill is never edited: a return takes the whole bill back. */
 @TenantModuleController('retail', 'retail/bills')
@@ -58,6 +63,22 @@ export class BillsController {
   })
   create(@CurrentTenant() t: TenantContext, @Body() dto: CreateBillDto) {
     return this.bills.create(t, dto);
+  }
+
+  /** The till receipt as printer bytes; the drawer opens only for a new bill that took cash. */
+  @Get(':id/escpos')
+  @Permissions('retail:bills:read')
+  async escposOf(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: ReceiptQueryDto,
+  ) {
+    const bill = await this.bills.get(t, id);
+    const rows = receiptRows(bill, await this.pdf.brandOf(t));
+    const kick = q.drawer === 'true' && (await this.bills.tookCash(t, id));
+    return {
+      data: receipt(rows, q.columns ?? DEFAULT_WIDTH, kick).toString('base64'),
+    };
   }
 
   @Get(':id/pdf')

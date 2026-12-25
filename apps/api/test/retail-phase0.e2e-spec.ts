@@ -1645,4 +1645,66 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       .send({ salePriceMinor: priced?.salePriceMinor ?? '0' })
       .expect(200);
   });
+
+  it('bills a sale sent again only once, and nothing when the money does not match', async () => {
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    const lines = [line(item, '100', { taxCodeId: null })];
+    const sale = {
+      billDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines,
+      payments: [{ modeId: card, amountMinor: '1' }],
+    };
+    await post('/retail/bills', sale).expect(400);
+    const due = (
+      await post('/retail/bills/preview', { billDate: DATE, lines }).expect(200)
+    ).body.totalMinor as string;
+    const paid = { ...sale, payments: [{ modeId: card, amountMinor: due }] };
+    const first = (await post('/retail/bills', paid).expect(201)).body;
+    const again = (await post('/retail/bills', paid).expect(201)).body;
+    expect(again.id).toBe(first.id);
+  });
+
+  it('keeps an exchange in the branch of the sale and refuses to reverse it whole', async () => {
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    const lines = [line(item, '100', { taxCodeId: null })];
+    const due = (
+      await post('/retail/bills/preview', { billDate: DATE, lines }).expect(200)
+    ).body.totalMinor as string;
+    const old = (
+      await post('/retail/bills', {
+        billDate: DATE,
+        branchId: a,
+        idempotencyKey: randomUUID(),
+        lines,
+        payments: [{ modeId: card, amountMinor: due }],
+      }).expect(201)
+    ).body;
+    const done = (
+      await post(`/retail/sales-returns/source/${old.id}/exchange`, {
+        returnDate: DATE,
+        reason: 'Wrong size',
+        idempotencyKey: randomUUID(),
+        lines: [{ lineNo: 1, quantity: '1' }],
+        bill: { billDate: DATE, lines },
+      }).expect(201)
+    ).body;
+    const fresh = (await get(`/retail/bills/${done.billId}`).expect(200)).body;
+    expect(fresh.branchId).toBe(a);
+    await post(`/retail/bills/${done.billId}/return`, {
+      returnDate: DATE,
+      reason: 'Changed mind',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+  });
 });

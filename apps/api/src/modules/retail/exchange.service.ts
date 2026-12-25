@@ -47,16 +47,23 @@ export class ExchangeService {
 
     const source = await this.returns.source(tenant, billId);
     const worth = await this.returns.preview(tenant, billId, dto.lines);
-    const partyId = await this.tenantDb.withTenantDb(tenant, async (db) => {
+    // The new bill is made where the old one was: same customer, branch and warehouse.
+    const original = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db
-        .select({ partyId: retailBill.partyId })
+        .select({
+          partyId: retailBill.partyId,
+          branchId: retailBill.branchId,
+          warehouseId: retailBill.warehouseId,
+        })
         .from(retailBill)
         .where(eq(retailBill.id, billId));
-      return assertFound(row, 'Bill').partyId ?? undefined;
+      return assertFound(row, 'Bill');
     });
     const draft: CreateBillDto = {
       ...dto.bill,
-      partyId,
+      partyId: original.partyId ?? undefined,
+      branchId: original.branchId ?? undefined,
+      warehouseId: dto.bill.warehouseId ?? original.warehouseId,
       billDate: dto.returnDate,
       idempotencyKey: keys.bill,
     };

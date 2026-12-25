@@ -92,6 +92,11 @@ export function PaymentPanel(p: Props) {
           ariaLabel={t("retail.counter.inclusive")}
         />
       </div>
+      {p.preview && "offline" in p.preview && (
+        <p role="status" className="text-xs">
+          {t("retail.offline.note")}
+        </p>
+      )}
       {row(t("retail.subtotal"), p.preview?.subtotalMinor ?? "0")}
       {(p.preview?.taxLines ?? []).length > 0 ? (
         <div className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">

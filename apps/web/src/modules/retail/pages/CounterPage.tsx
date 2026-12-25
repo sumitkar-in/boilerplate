@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
-import { openPdf } from "../../../core/pdf";
+import { printReceipt } from "../printing/printer";
 import { BranchSelect } from "../../accounting";
 import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
@@ -37,8 +37,7 @@ export function CounterPage() {
     warehouses?.[0]?.id ||
     "";
   const counter = useCounter(
-    (bill) =>
-      void openPdf(`/retail/bills/${bill.id}/pdf`).catch(() => undefined),
+    (bill) => void printReceipt(bill.id, true),
     activeWarehouseId,
     branchId,
   );

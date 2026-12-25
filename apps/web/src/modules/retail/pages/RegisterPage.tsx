@@ -12,6 +12,7 @@ import { CashMovementForm } from "../components/register/CashMovementForm";
 import { CloseRegisterForm } from "../components/register/CloseRegisterForm";
 import { DiscountApprovals } from "../components/register/DiscountApprovals";
 import { DiscountSettings } from "../components/register/DiscountSettings";
+import { PrinterSettings } from "../components/register/PrinterSettings";
 import { CashierReport } from "../components/register/CashierReport";
 import { TerminalSettings } from "../components/register/TerminalSettings";
 import { OpenRegisterForm } from "../components/register/OpenRegisterForm";
@@ -91,6 +92,7 @@ export function RegisterPage() {
         rowKey={(r) => r.id}
       />
       <CashierReport currency={currency} />
+      <PrinterSettings />
       {canConfigure && <DiscountApprovals />}
       {canConfigure && <DiscountSettings />}
       {canConfigure && <RegisterSettings />}

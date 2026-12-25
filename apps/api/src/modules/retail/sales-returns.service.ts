@@ -94,6 +94,7 @@ export class SalesReturnsService {
         date: bill.billDate,
         currency: bill.currency,
         hasParty: Boolean(bill.partyId),
+        warehouseId: bill.warehouseId,
         refundableMinor: (paid - refunded).toString(),
         lines: lines.map((l) => ({
           lineNo: l.lineNo,

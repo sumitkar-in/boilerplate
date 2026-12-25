@@ -8,6 +8,7 @@ export const en = {
         "You are still signed in. Check your connection and try again.",
       retry: "Try again",
     },
+    password: { show: "Show password", hide: "Hide password" },
     login: {
       title: "Sign in",
       superAdminTitle: "Super admin",
@@ -1491,6 +1492,30 @@ export const en = {
       },
     },
     retail: {
+      offline: {
+        waiting: "{{n}} sale(s) not yet sent",
+        attention: "Needs attention",
+        retry: "Send again",
+        discard: "Discard",
+        confirmDiscard: "Discard for good?",
+        noSlip: "The slip could not open: allow pop-ups for this site",
+        kept: "No connection: the sale is kept and will be billed when it returns",
+        provisional: "PROVISIONAL SLIP - not a tax invoice",
+        note: "No connection. Take the full amount; the bill and its tax are made when it returns.",
+        beforeClose: "Send or settle the waiting sales before closing the register",
+      },
+      printer: {
+        title: "Receipt printer on this computer",
+        connection: "Connection",
+        serial: "Serial or Bluetooth",
+        usb: "USB",
+        width: "Characters per line",
+        choose: "Choose printer",
+        drawer: "Open cash drawer",
+        forget: "Stop using it",
+        failed: "The printer did not respond",
+        unsupported: "Direct printing needs Chrome or Edge. Receipts open as PDF.",
+      },
       discountLimit: {
         over: "A {{percent}}% discount is above your limit of {{limit}}%",
         ask: "Ask a manager to approve",

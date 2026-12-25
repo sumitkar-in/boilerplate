@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData, useToast } from "@boilerplate/ui-common";
-import { openPdf } from "../../../../core/pdf";
+import { printReceipt } from "../../printing/printer";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
 import { lookupItem, taxCodeRefs, type ItemRef } from "../../api/refs";
 import { previewBill, type BillPreview } from "../../api/retail";
@@ -91,7 +91,8 @@ export function useExchange(
         }),
         "success",
       );
-      void openPdf(`/retail/bills/${done.billId}/pdf`).catch(() => undefined);
+      // The drawer is opened by hand: an exchange may hand cash back as well as take it.
+      void printReceipt(done.billId, true);
       return true;
     } catch (e) {
       showToast(e instanceof Error ? e.message : t("retail.failed"), "error");

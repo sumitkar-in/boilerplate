@@ -137,15 +137,15 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 - [x] **8.1** Fast billing interface (retail, -) - W/pages/CounterPage.tsx, PosPage.tsx
 - [x] **8.2** Barcode scanner support (retail, 1b) - A scan adds the exact barcode or SKU on the counter and POS, with or without the search box focused. **Not tried with a real scanner**
-- [ ] **8.3** Thermal printer integration (retail, 1b) - Partial: Narrow receipt PDF; no direct ESC/POS
-- [ ] **8.4** Cash drawer integration (retail, 1b) - Missing. Needs hardware choice
+- [x] **8.3** Thermal printer integration (retail, 1b) - ESC/POS over serial, Bluetooth serial or USB from Chrome or Edge; PDF receipt otherwise. **Not tried on a printer**
+- [x] **8.4** Cash drawer integration (retail, 1b) - Kick through the printer after a new cash bill or cash refund, and by hand during a shift. **Not tried with a drawer**
 - [x] **8.5** Multiple payment options (retail, -) - See section 6
 - [x] **8.6** Hold and resume bills (retail, 1a) - Held on the server, on both billing screens, with an optional name
 - [x] **8.7** Park orders (retail, 1a) - Same feature as hold and resume
 - [x] **8.8** Refunds and exchanges (retail, 1b) - Exchange in one step from the return dialog: return and new bill post together; only the difference is money. Needs the return right
 - [x] **8.9** Discount management (retail, 4) - Limits by role (none by default), measured against the standard or special price; a manager approves one bill from their own login
 - [x] **8.10** Multiple POS terminals (retail, 1a) - Named terminals per branch; a shift is opened on one and the machine remembers it
-- [ ] **8.11** Offline billing support (retail, 7) - Missing. Needs ADR, see decision 5
+- [x] **8.11** Offline billing support (retail, 7) - ADR 0123: a connection lost while the page is open; walk-in, fully paid, simple sales are queued and billed on reconnect. Not across a reload. **Not tried by cutting a real network**; GST treatment needs an accountant
 - [x] **8.12** Shift management (retail, 1a) - The cash register session is the shift; every bill, return and advance of the cashier is stamped to it
 - [x] **8.13** Cashier-wise sales tracking (retail, 1a) - Retail > Cash register: bills, sales, returns handled and short or over per cashier
 

@@ -61,6 +61,22 @@ export class RegisterService {
   ) {}
 
   /** The user's open drawer with what should be in it now, or null. */
+  async assertOpen(tenant: TenantContext) {
+    const [open] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: retailRegisterSession.id })
+        .from(retailRegisterSession)
+        .where(
+          and(
+            eq(retailRegisterSession.openedBy, tenant.userId),
+            isNull(retailRegisterSession.closedAt),
+          ),
+        ),
+    );
+    if (!open)
+      throw new ConflictException('Open your cash register to use the drawer');
+  }
+
   async current(tenant: TenantContext) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db

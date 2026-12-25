@@ -663,9 +663,21 @@ export class BillsService {
         'Items of this bill were already returned: return the rest item by item',
       );
     const paidWith = await tx
-      .select({ modeId: retailBillPayment.modeId })
+      .select({
+        modeId: retailBillPayment.modeId,
+        kind: retailPaymentMode.kind,
+      })
       .from(retailBillPayment)
+      .innerJoin(
+        retailPaymentMode,
+        eq(retailPaymentMode.id, retailBillPayment.modeId),
+      )
       .where(eq(retailBillPayment.billId, id));
+    // Reversing it whole would put the netted value back on the clearing account for good.
+    if (paidWith.some((p) => p.kind === EXCHANGE_KIND))
+      throw new ConflictException(
+        'This bill came from an exchange: return its items instead',
+      );
     const returnSessionId = await this.register.claim(
       tx,
       tenant,
@@ -765,6 +777,20 @@ export class BillsService {
           paidMinor: by.get(r.id) ?? '0',
         })),
       };
+    });
+  }
+
+  /** Whether money for this bill went into the drawer. */
+  tookCash(tenant: TenantContext, billId: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const paid = await db
+        .select({ modeId: retailBillPayment.modeId })
+        .from(retailBillPayment)
+        .where(eq(retailBillPayment.billId, billId));
+      return this.register.hasCash(
+        db,
+        paid.map((p) => p.modeId),
+      );
     });
   }
 

@@ -54,8 +54,16 @@ export function PosCatalog({
     if (e.key !== "Enter" || !code) return;
     e.preventDefault();
     setQuery("");
-    // One item on screen is what the cashier sees; otherwise only an exact code, from the whole list.
-    if (filtered.length === 1) onPick(filtered[0]);
+    // An exact code in the list already loaded works without a connection; the server has the rest.
+    const wanted = code.toLowerCase();
+    const exact = items.find(
+      (it) =>
+        it.isActive !== false &&
+        (it.sku.toLowerCase() === wanted ||
+          (it.barcode ?? "").toLowerCase() === wanted),
+    );
+    if (exact) onPick(exact);
+    else if (filtered.length === 1) onPick(filtered[0]);
     else void onCode(code);
   }
 
