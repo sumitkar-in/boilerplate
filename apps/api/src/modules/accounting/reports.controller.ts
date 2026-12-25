@@ -8,6 +8,7 @@ import { TenantModuleController } from '../../core/common/decorators/tenant-modu
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   AgeingQueryDto,
+  BookQueryDto,
   BalanceSheetQueryDto,
   ByBranchQueryDto,
   ByCostCentreQueryDto,
@@ -16,6 +17,7 @@ import {
   LedgerReportQueryDto,
   TrialBalanceQueryDto,
 } from './dto/report-query.dto';
+import { BooksService } from './books.service';
 import { AgeingService } from './ageing.service';
 import { CostCentreReportsService } from './cost-centre-reports.service';
 import { CashFlowService } from './cash-flow.service';
@@ -45,6 +47,7 @@ function priced<T extends { currency: string | null }>(
 @TenantModuleController('accounting', 'accounting/reports')
 export class ReportsController {
   constructor(
+    private readonly books: BooksService,
     private readonly reports: ReportsService,
     private readonly ageing: AgeingService,
     private readonly byBranch: BranchReportsService,
@@ -60,6 +63,16 @@ export class ReportsController {
   })
   dayBook(@CurrentTenant() tenant: TenantContext, @Query() q: DayBookQueryDto) {
     return this.reports.dayBook(tenant, q);
+  }
+
+  @Get('books')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({ description: 'The ledgers of the cash book or bank book.' })
+  bookLedgers(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: BookQueryDto,
+  ) {
+    return this.books.ledgers(tenant, q.kind);
   }
 
   @Get('ledger')

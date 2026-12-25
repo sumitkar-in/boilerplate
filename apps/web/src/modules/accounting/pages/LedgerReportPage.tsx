@@ -10,6 +10,7 @@ import {
 } from "@boilerplate/ui-common";
 import {
   getLedgerReport,
+  listBookLedgers,
   listLedgerOptions,
   type LedgerLine,
   type LedgerReport,
@@ -21,10 +22,14 @@ import { RangeBar } from "../components/RangeBar";
 import { useLoad } from "../hooks";
 
 /** One ledger's lines with a running balance; opening and closing balances cover the whole range. */
-export function LedgerReportPage() {
+export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
   const { t } = useTranslation();
   const table = useServerTable(100);
-  const ledgers = useLoad(listLedgerOptions);
+  const loadLedgers = useCallback(
+    () => (book ? listBookLedgers(book) : listLedgerOptions()),
+    [book],
+  );
+  const ledgers = useLoad(loadLedgers);
   const [query] = useSearchParams();
   const [ledgerId, setLedgerId] = useState(query.get("ledgerId") ?? "");
   const [initial] = useState<Range>(() => ({
@@ -37,6 +42,9 @@ export function LedgerReportPage() {
   const [costCentreId, setCostCentreId] = useState(
     query.get("costCentreId") ?? undefined,
   );
+  // A book with one ledger opens on it.
+  const only = ledgers.data?.rows.length === 1 ? ledgers.data.rows[0].id : "";
+  if (book && only && !ledgerId) setLedgerId(only);
   const [report, setReport] = useState<LedgerReport | null>(null);
   const [error, setError] = useState("");
   const { page, pageSize, setPage } = table;
@@ -75,7 +83,9 @@ export function LedgerReportPage() {
   return (
     <section
       className="boilerplate-view-container"
-      aria-label={t("accounting.reports.ledgerReport")}
+      aria-label={t(
+        book ? `accounting.tabs.${book}-book` : "accounting.reports.ledgerReport",
+      )}
     >
       <div className="ui-page-body">
         <RangeBar

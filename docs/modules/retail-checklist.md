@@ -124,8 +124,8 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **7.5** Income and expense tracking (accounting, -) - A/invoices expenses, profit-loss
 - [x] **7.6** Journal entries (accounting, -) - A/vouchers
 - [x] **7.7** Contra entries (accounting, -) - A/voucher-types defaults contra voucher (A/rules/presets/voucher-types-default.ts)
-- [ ] **7.8** Cash book (accounting, 1b) - Partial: Ledger report on cash ledger; no dedicated page verified
-- [ ] **7.9** Bank book (accounting, 1b) - Partial: Ledger report on bank ledger; no dedicated page verified
+- [x] **7.8** Cash book (accounting, 1b) - Accounting > Cash book: ledgers under the cash group, with running balance, branch and date filters
+- [x] **7.9** Bank book (accounting, 1b) - Accounting > Bank book: ledgers under the bank group and linked bank accounts
 - [x] **7.10** Trial balance (accounting, -) - A/reports trial-balance
 - [x] **7.11** Profit and loss statement (accounting, -) - A/reports profit-loss
 - [x] **7.12** Balance sheet (accounting, -) - A/reports balance-sheet

@@ -1,5 +1,5 @@
 import { BranchFilter } from './branch-filter';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -77,6 +77,14 @@ export class DayBookQueryDto extends PageDto {
   @IsOptional()
   @IsUUID()
   voucherTypeId?: string;
+}
+
+export const BOOKS = ['cash', 'bank'] as const;
+
+export class BookQueryDto {
+  @ApiProperty({ enum: BOOKS })
+  @IsIn(BOOKS)
+  kind!: (typeof BOOKS)[number];
 }
 
 export class LedgerReportQueryDto extends PageDto {
