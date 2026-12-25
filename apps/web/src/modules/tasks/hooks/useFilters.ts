@@ -11,6 +11,11 @@ export type Filters = {
   type: TaskType | "";
   priority: TaskPriority | "";
   assigneeIds: string[];
+  sectionId: string;
+  componentId: string;
+  categoryId: string;
+  milestoneId: string;
+  releaseId: string;
   mine: boolean;
   overdue: boolean;
   archived: boolean;
@@ -22,6 +27,11 @@ const EMPTY: Filters = {
   type: "",
   priority: "",
   assigneeIds: [],
+  sectionId: "",
+  componentId: "",
+  categoryId: "",
+  milestoneId: "",
+  releaseId: "",
   mine: false,
   overdue: false,
   archived: false,
@@ -44,6 +54,7 @@ export function useFilters() {
 
   const { status, type, priority, assigneeIds, mine, overdue, archived } =
     filters;
+  const { sectionId, componentId, categoryId, milestoneId, releaseId } = filters;
   const query = useMemo(
     () => ({
       search: search || undefined,
@@ -54,8 +65,13 @@ export function useFilters() {
       mine: mine || undefined,
       overdue: overdue || undefined,
       archived: archived || undefined,
+      sectionId: sectionId || undefined,
+      componentId: componentId || undefined,
+      categoryId: categoryId || undefined,
+      milestoneId: milestoneId || undefined,
+      releaseId: releaseId || undefined,
     }),
-    [search, status, type, priority, assigneeIds, mine, overdue, archived],
+    [search, status, type, priority, assigneeIds, mine, overdue, archived, sectionId, componentId, categoryId, milestoneId, releaseId],
   );
 
   return {

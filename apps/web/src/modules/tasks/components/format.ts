@@ -18,3 +18,7 @@ export function saveBlob(blob: Blob, fileName: string) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+/** A project under its folder, so that a folder's projects read together. */
+export const projectLabel = (p: { name: string; folder: string }) =>
+  p.folder ? `${p.folder} / ${p.name}` : p.name;

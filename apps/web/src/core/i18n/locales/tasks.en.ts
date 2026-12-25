@@ -39,6 +39,21 @@ export const tasksEn = {
     restore: "Restore",
   },
   checklist: { title: "Checklist", item: "New item" },
+  grouping: {
+    title: "Groups and milestones",
+    type: "Kind",
+    name: "Name",
+    reached: "Mark reached",
+    reopen: "Reopen",
+    progress: "{{done}} of {{total}} done",
+    kind: {
+      section: "Section",
+      component: "Component",
+      category: "Category",
+      milestone: "Milestone",
+      release: "Release",
+    },
+  },
   reminders: {
     title: "My reminders",
     when: "Remind me on",
@@ -113,6 +128,7 @@ export const tasksEn = {
   project: {
     list: "Projects",
     new: "New project",
+    folder: "Folder",
     name: "Project name",
     code: "Project code",
     settings: "Project settings",

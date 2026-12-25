@@ -4,15 +4,15 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 17 in code, 26 partial, 36 missing, of 79.
+Totals: 20 in code, 26 partial, 33 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
-| Task and work item management | 8 | 1 | 2 |
-| Projects and organisation | 1 | 1 | 4 |
+| Task and work item management | 9 | 1 | 1 |
+| Projects and organisation | 2 | 1 | 3 |
 | Views | 0 | 3 | 1 |
 | Workflow | 3 | 0 | 3 |
-| Agile and planning | 2 | 2 | 3 |
+| Agile and planning | 3 | 2 | 2 |
 | Collaboration | 1 | 2 | 3 |
 | Notifications | 0 | 1 | 3 |
 | Time tracking | 1 | 1 | 2 |
@@ -33,7 +33,7 @@ Totals: 17 in code, 26 partial, 36 missing, of 79.
 - [x] **1.6** Start dates, due dates and reminders - A task cannot start after it is due. One email before the due date, and personal reminders at a chosen time (web).
 - [ ] **1.7** Recurring tasks and task templates
 - [x] **1.8** Dependencies (blocks, blocked by, relates to, duplicates) - A blocked task can still be completed.
-- [ ] **1.9** Milestones
+- [x] **1.9** Milestones - Per project, with a date, progress and reached mark.
 - [x] **1.10** Bulk editing - Status, priority, sprint, assignee and delete.
 - [x] **1.11** Unique task IDs - Per-project keys such as TASK-000001, never reused.
 
@@ -41,7 +41,7 @@ Totals: 17 in code, 26 partial, 36 missing, of 79.
 
 - [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing teams and portfolios.
 - [ ] **2.2** Project templates
-- [ ] **2.3** Sections, folders, components and categories - Only labels.
+- [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
 - [ ] **2.5** Project status updates and health indicators
 - [ ] **2.6** Cross-project tasks - A task belongs to one project.
@@ -68,7 +68,7 @@ Totals: 17 in code, 26 partial, 36 missing, of 79.
 - [x] **5.2** Sprint planning, start and completion - One active sprint per project; closing carries unfinished work over.
 - [x] **5.3** Story points and estimation - Story points and estimated minutes.
 - [~] **5.4** Epics and roadmaps - Has the epic type with subtasks. Missing roadmap.
-- [ ] **5.5** Release and version tracking
+- [x] **5.5** Release and version tracking - Releases per project with a date, progress and released mark; tasks are set and filtered by release.
 - [ ] **5.6** Capacity and workload planning
 - [ ] **5.7** Baselines and critical path
 

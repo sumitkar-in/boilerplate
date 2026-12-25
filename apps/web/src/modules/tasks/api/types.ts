@@ -3,6 +3,7 @@ import type {
   TaskLinkType,
   TaskPriority,
   TaskSprintStatus,
+  TaskGroupingKind,
   TaskProjectRole,
   TaskProjectVisibility,
   TaskStatus,
@@ -19,6 +20,7 @@ export type TaskProject = {
   archivedAt: string | null;
   starred: boolean;
   visibility: TaskProjectVisibility;
+  folder: string;
 };
 
 export type TaskProjectPerson = {
@@ -47,6 +49,11 @@ export type Task = {
   startDate: string | null;
   archivedAt: string | null;
   reporterId: string | null;
+  sectionId: string | null;
+  componentId: string | null;
+  categoryId: string | null;
+  milestoneId: string | null;
+  releaseId: string | null;
   dueDate: string | null;
   storyPoints: number | null;
   estimateMinutes: number | null;
@@ -136,6 +143,11 @@ export type TaskListParams = {
   search?: string;
   projectId?: string;
   sprintId?: string;
+  sectionId?: string;
+  componentId?: string;
+  categoryId?: string;
+  milestoneId?: string;
+  releaseId?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
   type?: TaskType;
@@ -170,4 +182,15 @@ export type TaskStatusRow = {
   wipLimit: number | null;
   allowedTo: string[] | null;
   requirements: TaskStatusRequirement[];
+};
+
+export type TaskGrouping = {
+  id: string;
+  projectId: string;
+  kind: TaskGroupingKind;
+  name: string;
+  dueDate: string | null;
+  doneAt: string | null;
+  total: number;
+  done: number;
 };

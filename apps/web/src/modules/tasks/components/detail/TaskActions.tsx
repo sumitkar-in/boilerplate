@@ -12,6 +12,7 @@ import {
   type TaskProject,
 } from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { projectLabel } from "../format";
 
 /** Copy, move, archive and delete. */
 export function TaskActions({
@@ -40,7 +41,7 @@ export function TaskActions({
         value={task.projectId}
         options={projects
           .filter((p) => !p.archivedAt || p.id === task.projectId)
-          .map((p) => ({ value: p.id, label: p.name }))}
+          .map((p) => ({ value: p.id, label: projectLabel(p) }))}
         onChange={(e) =>
           void run(
             () => updateTask(task.id, { projectId: e.target.value }),

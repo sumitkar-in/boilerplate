@@ -17,6 +17,7 @@ export const taskProject = pgTable(
     code: varchar('code', { length: 12 }).notNull().unique(),
     description: text('description').notNull().default(''),
     lastSequence: integer('last_sequence').notNull().default(0),
+    folder: varchar('folder', { length: 80 }).notNull().default(''),
     visibility: varchar('visibility', { length: 8 })
       .notNull()
       .default('open')

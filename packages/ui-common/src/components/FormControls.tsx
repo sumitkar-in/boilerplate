@@ -8,7 +8,9 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input: React.FC<InputProps> = ({ label, error, helperText, className = '', id, ...props }) => {
-  const inputId = id || (label ? `input-${label.replace(/\s+/g, '-').toLowerCase()}` : undefined);
+  // Unique per field: two fields may carry the same label.
+  const generatedId = React.useId();
+  const inputId = id || (label ? generatedId : undefined);
   return (
     <div className="ui-field">
       {label && (
@@ -34,7 +36,9 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 }
 
 export const Select: React.FC<SelectProps> = ({ label, error, options, className = '', id, ...props }) => {
-  const selectId = id || (label ? `select-${label.replace(/\s+/g, '-').toLowerCase()}` : undefined);
+  // Unique per field: two fields may carry the same label.
+  const generatedId = React.useId();
+  const selectId = id || (label ? generatedId : undefined);
   return (
     <div className="ui-field">
       {label && (
@@ -111,7 +115,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   disabled,
   onValueChange,
 }) => {
-  const selectId = id || (label ? `searchable-select-${label.replace(/\s+/g, '-').toLowerCase()}` : undefined);
+  // Unique per field: two fields may carry the same label.
+  const generatedId = React.useId();
+  const selectId = id || (label ? generatedId : undefined);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -267,7 +273,9 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 }
 
 export const Textarea: React.FC<TextareaProps> = ({ label, error, helperText, className = '', id, rows = 4, ...props }) => {
-  const textareaId = id || (label ? `textarea-${label.replace(/\s+/g, '-').toLowerCase()}` : undefined);
+  // Unique per field: two fields may carry the same label.
+  const generatedId = React.useId();
+  const textareaId = id || (label ? generatedId : undefined);
   return (
     <div className="ui-field">
       {label && (
@@ -292,7 +300,9 @@ export interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElemen
 }
 
 export const Checkbox: React.FC<CheckboxProps> = ({ label, className = '', id, ...props }) => {
-  const checkboxId = id || `checkbox-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  // Unique per field: two boxes may carry the same label.
+  const generatedId = React.useId();
+  const checkboxId = id || generatedId;
   return (
     <label htmlFor={checkboxId} className={`checkbox-row ${className}`.trim()}>
       <input id={checkboxId} type="checkbox" {...props} />
@@ -324,7 +334,9 @@ export const PillsInput: React.FC<PillsInputProps> = ({
   className = '',
   disabled,
 }) => {
-  const inputId = id || (label ? `pills-input-${label.replace(/\s+/g, '-').toLowerCase()}` : undefined);
+  // Unique per field: two fields may carry the same label.
+  const generatedId = React.useId();
+  const inputId = id || (label ? generatedId : undefined);
   const [inputValue, setInputValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
 

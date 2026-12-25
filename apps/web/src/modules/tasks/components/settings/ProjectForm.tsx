@@ -33,6 +33,7 @@ export function ProjectForm({
     code: project?.code ?? "",
     description: project?.description ?? "",
     visibility: project?.visibility ?? ("open" as const),
+    folder: project?.folder ?? "",
   });
   const change = (patch: Partial<typeof draft>) =>
     setDraft((d) => ({ ...d, ...patch }));
@@ -48,6 +49,12 @@ export function ProjectForm({
         label={t("tasks.project.code")}
         value={draft.code}
         onChange={(e) => change({ code: e.target.value.toUpperCase() })}
+      />
+      <Input
+        label={t("tasks.project.folder")}
+        value={draft.folder}
+        maxLength={80}
+        onChange={(e) => change({ folder: e.target.value })}
       />
       <Textarea
         label={t("tasks.fields.description")}

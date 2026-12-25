@@ -68,6 +68,7 @@ export class TaskProjectsService {
           code: dto.code,
           description: dto.description ?? '',
           visibility: dto.visibility,
+          folder: dto.folder,
           lastSequence: await highestSequence(db, dto.code),
         })
         .returning();
@@ -95,6 +96,7 @@ export class TaskProjectsService {
           code: dto.code,
           description: dto.description,
           visibility: dto.visibility,
+          folder: dto.folder,
           lastSequence: sql`greatest(${taskProject.lastSequence}, ${reused})`,
           updatedAt: new Date(),
         })

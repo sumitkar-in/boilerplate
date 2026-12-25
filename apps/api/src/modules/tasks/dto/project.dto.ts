@@ -40,6 +40,15 @@ export class CreateTaskProjectDto {
   @MaxLength(2000)
   description?: string;
 
+  @ApiPropertyOptional({
+    description: 'Projects of one folder are listed together',
+  })
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(80)
+  folder?: string;
+
   @ApiPropertyOptional({ enum: TASK_PROJECT_VISIBILITIES })
   @IsOptional()
   @IsIn(TASK_PROJECT_VISIBILITIES)

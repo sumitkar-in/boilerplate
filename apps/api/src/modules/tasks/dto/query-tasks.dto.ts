@@ -41,6 +41,31 @@ export class QueryTasksDto extends ListQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
+  sectionId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  componentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  milestoneId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  releaseId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
   parentId?: string;
 
   @ApiPropertyOptional()

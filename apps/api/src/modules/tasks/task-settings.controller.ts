@@ -32,6 +32,11 @@ const optionalUuid = new ParseUUIDPipe({ optional: true });
 /** Projects, sprints and custom fields, under the same `/tasks` prefix. */
 import { CreateTaskStatusDto, UpdateTaskStatusDto } from './dto/status.dto';
 import { SetTaskProjectMemberDto } from './dto/project.dto';
+import {
+  CreateTaskGroupingDto,
+  UpdateTaskGroupingDto,
+} from './dto/grouping.dto';
+import { TaskGroupingsService } from './task-groupings.service';
 import { TaskMembersService } from './task-members.service';
 import { TaskStatusesService } from './task-statuses.service';
 
@@ -40,6 +45,7 @@ export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
     private readonly members: TaskMembersService,
+    private readonly groupings: TaskGroupingsService,
     private readonly projects: TaskProjectsService,
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
@@ -255,5 +261,42 @@ export class TaskSettingsController {
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
     return this.members.remove(tenant, id, userId);
+  }
+
+  @Get('groupings')
+  @Permissions('modules:read')
+  listGroupings(
+    @CurrentTenant() tenant: TenantContext,
+    @Query('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.groupings.list(tenant, projectId);
+  }
+
+  @Post('groupings')
+  @Permissions('modules:update')
+  createGrouping(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: CreateTaskGroupingDto,
+  ) {
+    return this.groupings.create(tenant, dto);
+  }
+
+  @Patch('groupings/:id')
+  @Permissions('modules:update')
+  updateGrouping(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTaskGroupingDto,
+  ) {
+    return this.groupings.update(tenant, id, dto);
+  }
+
+  @Delete('groupings/:id')
+  @Permissions('modules:update')
+  removeGrouping(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.groupings.remove(tenant, id);
   }
 }

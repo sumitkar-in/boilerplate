@@ -94,3 +94,17 @@ export const TASK_PROJECT_ROLES = ['viewer', 'member', 'manager'] as const;
 export type TaskProjectRole = (typeof TASK_PROJECT_ROLES)[number];
 
 export const TASK_PROJECT_MEMBER_LIMIT = 500;
+
+/** Ways a project's tasks are grouped, and the task field that holds each. */
+export const TASK_GROUPING_FIELDS = {
+  section: 'sectionId',
+  component: 'componentId',
+  category: 'categoryId',
+  milestone: 'milestoneId',
+  release: 'releaseId',
+} as const;
+export type TaskGroupingKind = keyof typeof TASK_GROUPING_FIELDS;
+export const TASK_GROUPING_KINDS = Object.keys(TASK_GROUPING_FIELDS) as TaskGroupingKind[];
+/** Kinds that have a date to reach and can be marked reached. */
+export const TASK_DATED_GROUPINGS: readonly TaskGroupingKind[] = ['milestone', 'release'];
+export const TASK_GROUPING_LIMIT = 200;

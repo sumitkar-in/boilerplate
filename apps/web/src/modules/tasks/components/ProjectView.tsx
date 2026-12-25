@@ -5,6 +5,7 @@ import type { Task, TaskProject } from "../api";
 import { useBoard } from "../hooks/useBoard";
 import { useEmployees } from "../hooks/useEmployees";
 import type { FilterState } from "../hooks/useFilters";
+import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
 import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskList } from "../hooks/useTaskList";
 import type { Workspace } from "../hooks/useWorkspace";
@@ -34,6 +35,7 @@ export function ProjectView({
   statusVersion: unknown;
 }) {
   const { statuses } = useStatuses(project.id, statusVersion);
+  const { groupings } = useGroupings(project.id, statusVersion);
   // An empty status asks for the project's usual first one.
   const first =
     statuses.find((s) => s.key === "todo")?.key ?? statuses[0]?.key ?? "";
@@ -54,6 +56,7 @@ export function ProjectView({
 
   return (
     <StatusesContext.Provider value={statuses}>
+      <GroupingsContext.Provider value={groupings}>
       {workspace.view !== "sprints" && (
         <>
           <FilterBar state={filters} employees={employees} />
@@ -89,6 +92,7 @@ export function ProjectView({
         />
       )}
       <DeleteTaskDialog task={deleting} onClose={() => setDeleting(null)} onDeleted={reload} />
+    </GroupingsContext.Provider>
     </StatusesContext.Provider>
   );
 }

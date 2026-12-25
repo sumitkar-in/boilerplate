@@ -13,6 +13,7 @@ import { TaskSettingsController } from './task-settings.controller';
 import { TaskSprintsService } from './task-sprints.service';
 import { TaskChecklistService } from './task-checklist.service';
 import { TaskRemindersService } from './task-reminders.service';
+import { TaskGroupingsService } from './task-groupings.service';
 import { TaskMembersService } from './task-members.service';
 import { TaskStatusesService } from './task-statuses.service';
 import { TasksController } from './tasks.controller';
@@ -33,6 +34,7 @@ import { TasksService } from './tasks.service';
     TaskSprintsService,
     TaskStatusesService,
     TaskMembersService,
+    TaskGroupingsService,
     TaskRemindersService,
     TaskChecklistService,
     TaskFieldsService,

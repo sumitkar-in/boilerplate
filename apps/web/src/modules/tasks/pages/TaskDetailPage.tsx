@@ -14,6 +14,7 @@ import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
 import { useEmployees } from "../hooks/useEmployees";
+import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
 import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskDetail } from "../hooks/useTaskDetail";
 
@@ -24,6 +25,7 @@ export function TaskDetailPage() {
   const { task, error, sprints, reload, update } = useTaskDetail(taskKey);
   const { employees } = useEmployees();
   const { statuses } = useStatuses(task?.projectId);
+  const { groupings } = useGroupings(task?.projectId);
   const [deleting, setDeleting] = useState(false);
 
   if (error)
@@ -85,12 +87,14 @@ export function TaskDetailPage() {
           <Comments task={task} employees={employees} reload={reload} />
         </main>
         <StatusesContext.Provider value={statuses}>
+        <GroupingsContext.Provider value={groupings}>
         <Sidebar
           task={task}
           sprints={sprints}
           employees={employees}
           onChange={(patch) => void update(patch)}
         />
+        </GroupingsContext.Provider>
         </StatusesContext.Provider>
       </div>
       <DeleteTaskDialog

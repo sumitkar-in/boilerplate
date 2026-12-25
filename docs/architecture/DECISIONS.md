@@ -148,3 +148,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - A parent is never of a lower level than its child (goal, epic, then story/task/bug/request, then subtask); a task may still sit under a task, so existing data stays valid.
 - Archived tasks stay readable by link, but leave lists, boards, work-in-progress counts and due reminders. CSV export still includes them.
 - A clone starts at the workflow's beginning with its checklist unticked, and outside any sprint.
+
+## Tasks: groups, milestones and releases
+
+- Sections, components, categories, milestones and releases are one table with a kind; a task holds at most one of each.
+- A folder is a name on a project, not a record of its own: projects with the same name sit together.
+- Moving a task to another project drops its groups; removing a group keeps its tasks.
+- CSV import and export do not carry groups.

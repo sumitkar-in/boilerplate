@@ -9,6 +9,7 @@ import type {
   TaskDetail,
   TaskInput,
   TaskListParams,
+  TaskGrouping,
   TaskProject,
   TaskProjectPerson,
   TaskSprint,
@@ -52,6 +53,7 @@ export const saveProject = (
     code: string;
     description: string;
     visibility: TaskProject["visibility"];
+    folder: string;
   },
 ) =>
   id
@@ -174,3 +176,15 @@ export const setChecklistItem = (taskId: string, id: string, done: boolean) =>
   patch(`/tasks/${taskId}/checklist/${id}`, { done });
 export const removeChecklistItem = (taskId: string, id: string) =>
   remove(`/tasks/${taskId}/checklist/${id}`);
+
+export const listGroupings = (projectId: string) =>
+  apiFetch<TaskGrouping[]>(`/tasks/groupings?projectId=${projectId}`);
+export const createGrouping = (input: {
+  projectId: string;
+  kind: TaskGrouping["kind"];
+  name: string;
+  dueDate?: string;
+}) => post<TaskGrouping>("/tasks/groupings", input);
+export const updateGrouping = (id: string, input: { done?: boolean }) =>
+  patch<TaskGrouping>(`/tasks/groupings/${id}`, input);
+export const removeGrouping = (id: string) => remove(`/tasks/groupings/${id}`);

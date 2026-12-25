@@ -2,6 +2,8 @@ import {
   TASK_EVENTS,
   TASK_LIMITS,
   type TaskType,
+  TASK_GROUPING_FIELDS,
+  TASK_GROUPING_KINDS,
 } from '@boilerplate/contracts';
 import {
   BadRequestException,
@@ -58,6 +60,7 @@ import { taskSprint } from './entities/task-sprint';
 import { task } from './entities/task';
 import type { Caller } from './domain/access';
 import { mayHold } from './domain/hierarchy';
+import { taskGrouping } from './entities/task-grouping';
 import { taskChecklistItem } from './entities/task-checklist-item';
 import { hiddenProjectIds, requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
@@ -129,6 +132,10 @@ export class TasksService {
     );
     if (query.projectId) extra.push(eq(task.projectId, query.projectId));
     if (query.sprintId) extra.push(eq(task.sprintId, query.sprintId));
+    for (const field of Object.values(TASK_GROUPING_FIELDS)) {
+      const id = query[field];
+      if (id) extra.push(eq(task[field], id));
+    }
     if (query.parentId) extra.push(eq(task.parentId, query.parentId));
     if (query.status) extra.push(eq(task.status, query.status));
     if (query.priority) extra.push(eq(task.priority, query.priority));
@@ -160,6 +167,7 @@ export class TasksService {
     const project = await requireProject(tx, caller, dto.projectId, 'edit');
     if (project.archivedAt) throw new ConflictException('Project is archived');
     await this.assertSprint(tx, project.id, dto.sprintId ?? null);
+    await this.assertGroupings(tx, project.id, dto);
     await this.assertParent(
       tx,
       null,
@@ -320,6 +328,11 @@ export class TasksService {
           type: source.type,
           priority: source.priority,
           parentId: source.parentId,
+          sectionId: source.sectionId,
+          componentId: source.componentId,
+          categoryId: source.categoryId,
+          milestoneId: source.milestoneId,
+          releaseId: source.releaseId,
           labels: source.labels,
           storyPoints: source.storyPoints,
           estimateMinutes: source.estimateMinutes,
@@ -399,6 +412,7 @@ export class TasksService {
     if (sprintId) await this.assertSprint(tx, projectId, sprintId);
     const type = dto.type ?? before.type;
     const keptParent = parentId === undefined ? before.parentId : parentId;
+    await this.assertGroupings(tx, projectId, dto);
     if (parentId || (dto.type && keptParent))
       await this.assertParent(tx, id, projectId, keptParent, type);
     if (dto.type) await this.assertChildren(tx, id, type);
@@ -410,6 +424,10 @@ export class TasksService {
       sprintId,
       parentId,
     };
+    // Groups belong to one project, so a move leaves them behind.
+    if (moved)
+      for (const field of Object.values(TASK_GROUPING_FIELDS))
+        values[field] = dto[field] ?? null;
     this.assertDates(
       values.startDate === undefined ? before.startDate : values.startDate,
       values.dueDate === undefined ? before.dueDate : values.dueDate,
@@ -595,6 +613,11 @@ export class TasksService {
       status: dto.status,
       priority: dto.priority,
       sprintId: dto.sprintId,
+      sectionId: dto.sectionId,
+      componentId: dto.componentId,
+      categoryId: dto.categoryId,
+      milestoneId: dto.milestoneId,
+      releaseId: dto.releaseId,
       parentId: dto.parentId,
       storyPoints: dto.storyPoints,
       estimateMinutes: dto.estimateMinutes,
@@ -662,6 +685,29 @@ export class TasksService {
       .limit(1);
     if (assertFound(sprint, 'Task sprint').projectId !== projectId)
       throw new ConflictException('Sprint must belong to the task project');
+  }
+
+  private async assertGroupings(
+    tx: NodePgDatabase,
+    projectId: string,
+    dto: UpdateTaskDto,
+  ) {
+    for (const kind of TASK_GROUPING_KINDS) {
+      const id = dto[TASK_GROUPING_FIELDS[kind]];
+      if (!id) continue;
+      const [found] = await tx
+        .select({ id: taskGrouping.id })
+        .from(taskGrouping)
+        .where(
+          and(
+            eq(taskGrouping.id, id),
+            eq(taskGrouping.projectId, projectId),
+            eq(taskGrouping.kind, kind),
+          ),
+        );
+      if (!found)
+        throw new ConflictException(`That ${kind} is not in this project`);
+    }
   }
 
   private async assertParent(
