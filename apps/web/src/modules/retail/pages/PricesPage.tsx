@@ -17,6 +17,7 @@ import {
 import { customerRefs, itemRefs } from "../api/refs";
 import { moneyColumn, textColumn } from "../components/billColumns";
 import { CustomerHistory } from "../components/CustomerHistory";
+import { PriceCsv } from "../components/PriceCsv";
 import { PriceModal } from "../components/PriceModal";
 
 export function PricesPage() {
@@ -87,13 +88,14 @@ export function PricesPage() {
   return (
     <>
       <div className="flex flex-col gap-3 p-4">
-        {canConfigure && (
-          <div>
+        <div className="flex gap-2">
+          {canConfigure && (
             <Button variant="primary" onClick={() => setAdding(true)}>
               {t("retail.prices.add")}
             </Button>
-          </div>
-        )}
+          )}
+          <PriceCsv onImported={changed} />
+        </div>
         <CustomerHistory<Price>
           // A new or removed price reads the list again.
           key={version}

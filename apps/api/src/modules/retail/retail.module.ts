@@ -1,3 +1,7 @@
+import { BullModule } from '@nestjs/bullmq';
+import { PriceCsvController } from './price-csv.controller';
+import { PriceCsvService } from './price-csv.service';
+import { PRICE_CSV_QUEUE } from './jobs/price-csv.types';
 import { BillFieldsService } from './bill-fields.service';
 import { EmployeesModule } from '../employees';
 import { DashboardService } from './dashboard.service';
@@ -55,6 +59,7 @@ import { RetailSettingsService } from './settings.service';
 @Module({
   imports: [
     ConfigModule.forFeature(reportConfig),
+    BullModule.registerQueue({ name: PRICE_CSV_QUEUE }),
     NumberingModule,
     AccountingModule,
     InventoryModule,
@@ -78,10 +83,12 @@ import { RetailSettingsService } from './settings.service';
     PaymentsController,
     RegisterController,
     PricesController,
+    PriceCsvController,
   ],
   providers: [
     RetailSettingsService,
     BillFieldsService,
+    PriceCsvService,
     BillsService,
     CustomersService,
     PricesService,
@@ -110,6 +117,7 @@ import { RetailSettingsService } from './settings.service';
     PurchaseReturnsService,
   ],
   exports: [
+    PricesService,
     RetailSettingsService,
     BillsService,
     PurchasesService,

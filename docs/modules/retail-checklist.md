@@ -233,7 +233,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **14.7** Terms and conditions (core, 3) - Separate terms for invoice, till receipt, and quotations and orders
 - [ ] **14.8** Digital signature (core, 3) - Signature picture and signatory name print on the invoice. Cryptographic PDF signing not built: blocked, needs a signing certificate
 - [x] **14.9** Company logo and branding (core, 3) - Logo and colour on every PDF; logo on the till receipt PDF can be switched off (thermal ESC/POS prints text only)
-- [ ] **14.10** Data import and export (core, 1b) - Partial: CSV in accounting, inventory, CRM; none in retail
+- [x] **14.10** Data import and export (core, 1b) - Special prices import and export as CSV (worker); items and stock in Inventory, parties and journals in Accounting; every report exports
 - [ ] **14.11** Automated backups (ops, ops) - Missing. Operations task, not a retail feature
 - [ ] **14.12** Data restore (ops, ops) - Missing. Operations task
 - [ ] **14.13** Multi-currency support (accounting, 7) - Missing. Needs ADR, see decision 5

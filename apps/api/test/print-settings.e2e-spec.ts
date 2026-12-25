@@ -1,3 +1,15 @@
+import type { Type } from '@nestjs/common';
+import { BranchAccessService } from '../src/core/org';
+import { PartiesService } from '../src/modules/accounting';
+import { InventoryPort } from '../src/modules/inventory';
+import { PricesService } from '../src/modules/retail';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import { PriceCsvProcessor } from '../src/modules/retail/jobs/price-csv.processor';
+import {
+  PRICE_CSV_QUEUE,
+  type PriceCsvJob,
+} from '../src/modules/retail/jobs/price-csv.types';
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -177,5 +189,45 @@ describe('Print settings (e2e)', () => {
     expect(kept.invoiceSnapshot.fields).toEqual([
       { label: 'Vehicle', value: 'KA01' },
     ]);
+  });
+
+  it('imports special prices from CSV through the worker job and exports them again', async () => {
+    const sku = (await get(`/inventory/items/${item}`).expect(200)).body
+      .sku as string;
+    const run = async (csv: string | undefined) => {
+      const { jobId } = (
+        await post(
+          csv === undefined
+            ? '/retail/price-csv/export'
+            : '/retail/price-csv/import',
+          csv === undefined ? {} : { csv },
+        ).expect(202)
+      ).body as { jobId: string };
+      const job = await app
+        .get<Queue<PriceCsvJob>>(getQueueToken(PRICE_CSV_QUEUE))
+        .getJob(jobId);
+      const port = <T>(type: Type<T>) => app.get(type, { strict: false });
+      return new PriceCsvProcessor(
+        port(PricesService),
+        port(PartiesService),
+        port(InventoryPort),
+        port(BranchAccessService),
+      ).process(job!);
+    };
+    await post('/accounting/parties', {
+      code: 'P-CSV',
+      name: 'Csv buyer',
+      kind: 'customer',
+    }).expect(201);
+    const imported = await run(
+      `sku,customerCode,priceMinor,validFrom\n${sku},P-CSV,450,${DATE}\nNOPE,P-CSV,450,${DATE}\n${sku},P-CSV,abc,${DATE}`,
+    );
+    expect(imported).toMatchObject({
+      imported: 1,
+      errors: [{ row: 3 }, { row: 4 }],
+    });
+    const out = (await run(undefined)) as { csv: string; rows: number };
+    expect(out.rows).toBe(1);
+    expect(out.csv).toContain(`${sku},P-CSV`);
   });
 });

@@ -1761,6 +1761,9 @@ export const en = {
         adminDiscountLimitBp: "Admin discount limit (%)",
       },
       prices: {
+        export: "Export CSV",
+        import: "Import CSV",
+        imported: "{{count}} prices added.",
         title: "Special prices",
         empty: "No special prices yet",
         add: "Add price",

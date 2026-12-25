@@ -75,3 +75,22 @@ export const createPrice = (body: PriceBody) =>
   apiFetch("/retail/prices", { method: "POST", body });
 export const removePrice = (id: string) =>
   apiFetch(`/retail/prices/${id}`, { method: "DELETE" });
+
+export type PriceCsvStatus = {
+  state: string;
+  failedReason?: string;
+  result?: {
+    csv?: string;
+    imported?: number;
+    errors?: Array<{ row: number; message: string }>;
+  };
+};
+export const startPriceExport = () =>
+  apiFetch<{ jobId: string }>("/retail/price-csv/export", { method: "POST" });
+export const startPriceImport = (csv: string) =>
+  apiFetch<{ jobId: string }>("/retail/price-csv/import", {
+    method: "POST",
+    body: { csv },
+  });
+export const priceCsvStatus = (jobId: string) =>
+  apiFetch<PriceCsvStatus>(`/retail/price-csv/${jobId}`);
