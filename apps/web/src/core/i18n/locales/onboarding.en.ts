@@ -96,8 +96,11 @@ export const onboardingEn = {
   numberKinds: {
     tax_id: "PAN / tax number",
     national_id: "Aadhaar / national ID",
-    social_security: "UAN / social security",
+    provident_fund: "PF number",
+    uan: "UAN",
+    insurance: "Insurance number",
     bank_account: "Bank account",
+    bank_code: "Bank code (IFSC)",
   },
   addressKinds: { current: "Current", permanent: "Permanent" },
   relationships: {
