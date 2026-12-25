@@ -29,6 +29,7 @@ export const hrProfile = pgTable('hr_profiles', {
   employeeId: uuid('employee_id').notNull(),
   employeeCode: varchar('employee_code', { length: 32 }).notNull(),
   type: varchar('type', { length: 16 }).notNull().default('permanent'),
+  workTime: varchar('work_time', { length: 12 }).notNull().default('full_time'),
   designation: varchar('designation', { length: 255 }),
   designationId: uuid('designation_id'),
   gradeId: uuid('grade_id'),
@@ -61,7 +62,9 @@ export const hrIdentifier = pgTable('hr_identifiers', {
 export const hrEmploymentHistory = pgTable('hr_employment_history', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
-  event: varchar('event', { length: 8 }).notNull(),
+  event: varchar('event', { length: 12 }).notNull(),
+  changes:
+    jsonb('changes').$type<Record<string, { from: unknown; to: unknown }>>(),
   eventDate: date('event_date', { mode: 'string' }).notNull(),
   linkedEmployeeId: uuid('linked_employee_id'),
   remarks: varchar('remarks', { length: 500 }),

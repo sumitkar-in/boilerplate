@@ -250,3 +250,20 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] As an employee: payslip and statement download, declare, add a proof. As admin: read proofs, verify, reopen, add a perquisite and a deposit, run page.
 - Found and fixed: inline data loaders refetched in an endless loop (11 places, including the run page); dialogs wiped typed values when their parent redrew (shared `SchemaFormModal`); dropdowns without a blank choice looked filled but were empty.
 - The same blank-choice pattern may exist in older dialogs outside payroll; not checked.
+
+## Core HRMS (section 1), from 2026-12-25
+
+- [x] 1.7, 1.8, 1.25: qualifications, earlier jobs and HR notes (migration 0014). Notes have their own permission (`people:notes`), which only admins hold.
+- [x] 1.23: already built (UAN is its own kind, values sealed). Tenants with values stored before encryption must run `POST /people/identifiers/seal` once.
+- [x] 1.13, 1.9, 1.16, 1.17: work time, transfers and promotions, status, history (migration 0015). Decisions:
+  - Work time is its own column, so contractors can be part time and probation still follows the employment type.
+  - Department and manager edits made on the employee screen are written to the HR history too.
+  - A transfer does not change pay. Approved payslips keep the branch and department they were computed with; a draft run of an earlier month computed after a transfer uses the new ones.
+  - Suspension is recorded and shown, and does not change pay. Stopping or reducing pay is still done in payroll.
+  - The reason for a change is kept with the change, not in the history, which members can read.
+  - Due changes are applied hourly by the worker (`PEOPLE_JOB_CHANGES_CRON`).
+- [x] 1.22: a replacement bank account or code waits for approval (migration 0016). Decisions:
+  - The first entry applies directly; only a replacement waits. Account and code changed together become one request.
+  - Without an approval chain, any admin other than the requester and the employee decides, not the line manager.
+  - A company with a single admin cannot replace bank details until it adds a second one.
+  - Payroll pays to the current details until approval.

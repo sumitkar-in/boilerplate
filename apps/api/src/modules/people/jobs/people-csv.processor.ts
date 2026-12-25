@@ -23,6 +23,7 @@ const EXPORT_HEADER = [
   'Name',
   'Email',
   'Type',
+  'Work Time',
   'Designation',
   'Joining Date',
   'Leaving Date',
@@ -77,10 +78,11 @@ export class PeopleCsvProcessor extends WorkerHost {
           r.name,
           email,
           r.type,
+          r.workTime,
           r.designation ?? '',
           r.joiningDate,
           r.leavingDate ?? '',
-          r.isActive ? 'active' : 'left',
+          r.status,
         ]);
       }
       await job.updateProgress(
@@ -114,6 +116,7 @@ export class PeopleCsvProcessor extends WorkerHost {
       );
     const header = parsed[0].map((c) => c.trim().toLowerCase());
     const col = (name: string) => header.indexOf(name);
+    const iWork = col('work time');
     const [iEmail, iType, iDesig, iJoin] = [
       col('email'),
       col('type'),
@@ -157,6 +160,9 @@ export class PeopleCsvProcessor extends WorkerHost {
           joiningDate: row[iJoin]?.trim(),
           type: (iType >= 0 && row[iType]?.trim()
             ? row[iType].trim()
+            : undefined) as never,
+          workTime: (iWork >= 0 && row[iWork]?.trim()
+            ? row[iWork].trim()
             : undefined) as never,
           designation:
             iDesig >= 0 ? row[iDesig]?.trim() || undefined : undefined,

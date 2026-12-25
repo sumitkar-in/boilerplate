@@ -48,6 +48,40 @@ describe('People (e2e)', () => {
     await app.close();
   });
 
+  it('keeps qualifications, earlier jobs and notes', async () => {
+    const e = await employee();
+    const base = `/people/profiles/${e}`;
+    const del = (url: string) => auth(api().delete(`/api/v1${url}`));
+    const q = await post(`${base}/qualifications`, {
+      qualification: 'B.Com',
+      institution: 'Pune University',
+      completedYear: 2018,
+    }).expect(201);
+    await post(`${base}/experience`, {
+      employer: 'Acme',
+      title: 'Clerk',
+      fromDate: '2020-01-01',
+      toDate: '2019-01-01',
+    }).expect(400);
+    await post(`${base}/experience`, {
+      employer: 'Acme',
+      title: 'Clerk',
+      fromDate: '2019-01-01',
+    }).expect(201);
+    await post(`${base}/notes`, { note: 'Prefers the early shift' }).expect(
+      201,
+    );
+    const background = (await get(`${base}/background`).expect(200)).body;
+    expect(background.qualifications).toHaveLength(1);
+    expect(background.experience).toHaveLength(1);
+    expect(background).not.toHaveProperty('notes');
+    expect((await get(`${base}/notes`).expect(200)).body).toHaveLength(1);
+    await del(`${base}/qualifications/${q.body.id}`).expect(200);
+    await del(`${base}/qualifications/${q.body.id}`).expect(404);
+    // Records about an employee stop the employee from being deleted.
+    await del(`/employees/${e}`).expect(409);
+  });
+
   it('gives each profile the next gapless code and a join entry', async () => {
     const a = await employee();
     const b = await employee();

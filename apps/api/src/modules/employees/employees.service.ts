@@ -38,10 +38,27 @@ const listConfig: ListQueryConfig = {
 
 export type ReportingListener = (tenant: TenantContext) => Promise<unknown>;
 
+export type PlacementChanges = Record<string, { from: unknown; to: unknown }>;
+export type PlacementListener = (
+  tx: NodePgDatabase,
+  tenant: TenantContext,
+  employeeId: string,
+  changes: PlacementChanges,
+) => Promise<void>;
+type Placement = { departmentId?: string | null; managerId?: string | null };
+
 export type DeletionGuard = (
   tenant: TenantContext,
   employeeId: string,
 ) => Promise<string | null>;
+
+function placementDiff(before: Placement, after: Placement): PlacementChanges {
+  const changes: PlacementChanges = {};
+  for (const key of ['departmentId', 'managerId'] as const)
+    if (before[key] !== after[key])
+      changes[key] = { from: before[key], to: after[key] };
+  return changes;
+}
 
 @Injectable()
 export class EmployeesService {
@@ -205,37 +222,48 @@ export class EmployeesService {
       // doesn't wipe the row's other custom values.
       patch.customFields = sql`${employee.customFields} || ${JSON.stringify(clean)}::jsonb`;
     }
-    const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
-      const [current] = await db
-        .select({ managerId: employee.managerId })
-        .from(employee)
-        .where(eq(employee.id, id))
-        .limit(1);
+    const row = await this.tenantDb.withTenantDb(tenant, (conn) =>
+      conn.transaction(async (db) => {
+        const [current] = await db
+          .select({
+            managerId: employee.managerId,
+            departmentId: employee.departmentId,
+          })
+          .from(employee)
+          .where(eq(employee.id, id))
+          .limit(1);
 
-      this.assertMayAssignManager(
-        tenant,
-        current?.managerId ?? null,
-        dto.managerId,
-      );
+        this.assertMayAssignManager(
+          tenant,
+          current?.managerId ?? null,
+          dto.managerId,
+        );
 
-      const [updatedRow] = await db
-        .update(employee)
-        .set(patch)
-        .where(eq(employee.id, id))
-        .returning();
+        const [updatedRow] = await db
+          .update(employee)
+          .set(patch)
+          .where(eq(employee.id, id))
+          .returning();
 
-      const oldManagerId = current?.managerId ?? null;
-      const newManagerId =
-        dto.managerId === undefined ? oldManagerId : (dto.managerId ?? null);
-      if (oldManagerId !== newManagerId) {
-        await db.insert(employeeManagerHistory).values({
-          employeeId: id,
-          oldManagerId,
-          newManagerId,
-        });
-      }
-      return updatedRow;
-    });
+        const oldManagerId = current?.managerId ?? null;
+        const newManagerId =
+          dto.managerId === undefined ? oldManagerId : (dto.managerId ?? null);
+        if (oldManagerId !== newManagerId) {
+          await db.insert(employeeManagerHistory).values({
+            employeeId: id,
+            oldManagerId,
+            newManagerId,
+          });
+        }
+        if (current && updatedRow) {
+          const changes = placementDiff(current, updatedRow);
+          if (Object.keys(changes).length)
+            for (const changed of this.placementListeners)
+              await changed(db, tenant, id, changes);
+        }
+        return updatedRow;
+      }),
+    );
     if (dto.managerId !== undefined)
       for (const changed of this.reportingListeners) await changed(tenant);
     return assertFound(row, 'Employee');
@@ -290,6 +318,58 @@ export class EmployeesService {
       )
       select id from line where id <> ${employeeId} order by depth`);
     return result.rows.map((r) => r.id as string);
+  }
+
+  private readonly placementListeners: PlacementListener[] = [];
+
+  /** Told, inside the same transaction, when a department or manager is edited. */
+  onPlacementChange(listener: PlacementListener) {
+    this.placementListeners.push(listener);
+  }
+
+  /** The checks `update` makes, for a module that will move somebody later through `place`. */
+  async assertPlacement(
+    tenant: TenantContext,
+    employeeId: string,
+    placement: Placement,
+  ) {
+    const current = await this.findOne(tenant, employeeId);
+    await this.assertDepartmentExists(tenant, placement.departmentId);
+    await this.assertManagerExists(tenant, placement.managerId, employeeId);
+    this.assertMayAssignManager(tenant, current.managerId, placement.managerId);
+  }
+
+  /** Moves an employee inside the caller's transaction, after `assertPlacement`. Listeners are not told. */
+  async place(tx: NodePgDatabase, employeeId: string, placement: Placement) {
+    const [current] = await tx
+      .select({
+        managerId: employee.managerId,
+        departmentId: employee.departmentId,
+      })
+      .from(employee)
+      .where(eq(employee.id, employeeId))
+      .for('update');
+    assertFound(current, 'Employee');
+    const patch = Object.fromEntries(
+      Object.entries(placement).filter(([, v]) => v !== undefined),
+    );
+    if (!Object.keys(patch).length) return {};
+    const [after] = await tx
+      .update(employee)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(employee.id, employeeId))
+      .returning();
+    if (current.managerId !== after.managerId)
+      await tx.insert(employeeManagerHistory).values({
+        employeeId,
+        oldManagerId: current.managerId,
+        newManagerId: after.managerId,
+      });
+    return placementDiff(current, after);
+  }
+
+  async notifyReportingChange(tenant: TenantContext) {
+    for (const changed of this.reportingListeners) await changed(tenant);
   }
 
   private readonly reportingListeners: ReportingListener[] = [];
