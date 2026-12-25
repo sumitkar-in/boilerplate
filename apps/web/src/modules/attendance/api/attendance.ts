@@ -66,8 +66,8 @@ export type Day = {
 };
 export type Punch = { id: string; punchedAt: string; source: string };
 
-export const punchNow = () =>
-  apiFetch<Punch>("/attendance/me/punches", { method: "POST", body: {} });
+export const punchNow = (body: object = {}) =>
+  apiFetch<Punch>("/attendance/me/punches", { method: "POST", body });
 export const myPunches = () => apiFetch<Punch[]>("/attendance/me/punches");
 export const listDays = (
   scope: "me" | "team" | "all",
@@ -147,3 +147,40 @@ export const generateRoster = (body: object) =>
   apiFetch<unknown>("/attendance/roster/generate", { method: "POST", body });
 /** Colleagues to swap with; empty when the caller may not list people. */
 export const colleagues = () => rows("/employees").catch(() => [] as Named[]);
+
+export type TodayPerson = {
+  employeeId: string;
+  employeeName: string;
+  state: "in" | "out" | "leave" | "not_in";
+};
+export type SummaryRow = {
+  employeeId: string;
+  employeeName: string;
+  departmentId: string | null;
+  present: number;
+  halfDay: number;
+  absent: number;
+  leave: number;
+  lateDays: number;
+  overtimeMinutes: number;
+};
+export const today = () =>
+  apiFetch<{ date: string; people: TodayPerson[] }>("/attendance/dashboard");
+export const summary = (from: string, to: string) =>
+  apiFetch<SummaryRow[]>(`/attendance/reports/summary?from=${from}&to=${to}`);
+export const departments = () =>
+  rows("/departments").catch(() => [] as Named[]);
+
+export const updateSettings = (body: object) =>
+  apiFetch<unknown>("/attendance/settings", { method: "PATCH", body });
+export const addGeofence = (body: object) =>
+  apiFetch<unknown>("/attendance/geofences", { method: "POST", body });
+export const punchCode = () =>
+  apiFetch<{ code: string; validForSeconds: number }>("/attendance/punch-code");
+export const myConsent = () =>
+  apiFetch<{ consented: boolean }>("/attendance/me/location-consent");
+export const setConsent = (agree: boolean) =>
+  apiFetch<unknown>("/attendance/me/location-consent", {
+    method: agree ? "POST" : "DELETE",
+    ...(agree && { body: {} }),
+  });

@@ -11,6 +11,8 @@ import { PeriodsController } from './periods.controller';
 import { AttendancePeriodsService } from './periods.service';
 import { CaptureController } from './capture.controller';
 import { CaptureService } from './capture.service';
+import { ReportsController } from './reports.controller';
+import { AttendanceReportsService } from './reports.service';
 import { AttendanceDayOff } from './day-off';
 import { RosterController } from './roster.controller';
 import { ShiftRosterService } from './roster.service';
@@ -38,6 +40,7 @@ import { ShiftsService } from './shifts.service';
     RequestsController,
     PeriodsController,
     CaptureController,
+    ReportsController,
     RosterController,
   ],
   providers: [
@@ -45,6 +48,7 @@ import { ShiftsService } from './shifts.service';
     AttendanceSettingsService,
     AttendanceDaysService,
     PunchesService,
+    AttendanceReportsService,
     CaptureService,
     ShiftRosterService,
     AttendanceDayOff,

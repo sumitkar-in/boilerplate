@@ -416,4 +416,33 @@ describe('Attendance (e2e)', () => {
       expect.objectContaining({ shift: 'Night', needed: 2, planned: 1 }),
     ]);
   });
+
+  it('shows today, a range summary and the trail', async () => {
+    const today = (await send('get', '/attendance/dashboard').expect(200)).body;
+    expect(today.people.some((p: { state: string }) => p.state === 'in')).toBe(
+      true,
+    );
+    const range = 'from=2024-01-08&to=2024-01-11';
+    const summary = (
+      await send('get', `/attendance/reports/summary?${range}`).expect(200)
+    ).body;
+    expect(
+      summary.find((r: { employeeId: string }) => r.employeeId === employeeId),
+    ).toMatchObject({
+      present: 1,
+      missingPunch: 2,
+      absent: 0,
+      lateDays: 1,
+    });
+    const trail = (
+      await send(
+        'get',
+        `/attendance/reports/audit?${range}&employeeId=${employeeId}`,
+      ).expect(200)
+    ).body;
+    expect(trail.punches.length).toBeGreaterThan(0);
+    expect(trail.periods.map((p: { action: string }) => p.action)).toContain(
+      'reopen',
+    );
+  });
 });

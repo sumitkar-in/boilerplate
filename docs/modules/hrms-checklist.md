@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 150 in code, 94 partial, 341 missing.
+Totals: 153 in code, 100 partial, 332 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -129,15 +129,15 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **5.1** Daily attendance tracking (attendance, H3) - computed days; nightly worker job
 - [x] **5.2** Manual attendance entry (attendance, H3) - administrator adds a punch
-- [ ] **5.3** Biometric attendance integration (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.4** Face recognition attendance (attendance, H3) - Missing. pending plan decision 6.
+- [ ] **5.3** Biometric attendance integration (attendance, H3) - Partial: authenticated batch intake by employee code; no vendor connector
+- [ ] **5.4** Face recognition attendance (attendance, H3) - Partial: same intake; no face-device connector
 - [ ] **5.5** Mobile app attendance (attendance, H3) - Missing.
-- [ ] **5.6** GPS-based attendance (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.7** Geofencing-based attendance (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.8** QR code attendance (attendance, H3) - Missing.
+- [x] **5.6** GPS-based attendance (attendance, H3) - location kept with consent, off by default
+- [x] **5.7** Geofencing-based attendance (attendance, H3) - geofences, optionally required
+- [ ] **5.8** QR code attendance (attendance, H3) - Partial: rotating code typed at punch; no QR image or camera scan
 - [x] **5.9** Web-based attendance (attendance, H3) - punch from the web
-- [ ] **5.10** IP-based attendance restrictions (attendance, H3) - Missing.
-- [ ] **5.11** RFID attendance (attendance, H3) - Missing. pending plan decision 6.
+- [x] **5.10** IP-based attendance restrictions (attendance, H3) - allow-list of addresses and ranges
+- [ ] **5.11** RFID attendance (attendance, H3) - Partial: same intake; no card-reader connector
 - [x] **5.12** Punch-in and punch-out (attendance, H3) - punch in and out
 - [x] **5.13** Multiple punch entries (attendance, H3) - punches pair up
 - [x] **5.14** First-in and last-out calculation (attendance, H3) - first in and last out
@@ -640,10 +640,10 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 25. Integrations & Hardware Support
 
-- [ ] **25.1** Biometric attendance devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.3.
+- [ ] **25.1** Biometric attendance devices (attendance, H3) - Partial: generic punch intake; no vendor connector
 - [ ] **25.2** ZKTeco integration (integrations, H9) - Missing.
 - [ ] **25.3** eSSL integration (integrations, H9) - Missing.
-- [ ] **25.4** RFID devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.11.
+- [ ] **25.4** RFID devices (attendance, H3) - Partial: generic punch intake; no vendor connector
 - [ ] **25.5** Face recognition devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
 - [ ] **25.6** GPS attendance integration (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
 - [ ] **25.7** WhatsApp Business API (integrations, H9) - Missing.

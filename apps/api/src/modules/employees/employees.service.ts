@@ -72,6 +72,26 @@ export class EmployeesService {
     return rows.map((r) => r.id);
   }
 
+  /** Name and department by id, for reports that group by department. */
+  async placementsOf(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    ids: readonly string[],
+  ) {
+    if (!ids.length)
+      return new Map<string, { name: string; departmentId: string | null }>();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          id: employee.id,
+          name: employee.name,
+          departmentId: employee.departmentId,
+        })
+        .from(employee)
+        .where(inArray(employee.id, [...ids])),
+    );
+    return new Map(rows.map((r) => [r.id, r]));
+  }
+
   async namesOf(tenant: TenantContext, ids: readonly string[]) {
     if (ids.length === 0) return new Map<string, string>();
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
