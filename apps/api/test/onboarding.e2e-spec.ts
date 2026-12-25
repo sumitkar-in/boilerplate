@@ -152,6 +152,24 @@ describe('Onboarding (e2e)', () => {
     expect(JSON.stringify((await identifiers()).body)).toContain('234F');
   });
 
+  it('leaves a replacement of bank details to a second approval', async () => {
+    const enter = async (value: string) => {
+      const { id } = (
+        await me('post', '/identifier-requests', {
+          kind: 'bank_account',
+          value,
+        }).expect(201)
+      ).body as { id: string };
+      return (
+        await hr('post', `/identifier-requests/${id}/decision`, {
+          decision: 'approved',
+        }).expect(201)
+      ).body.status as string;
+    };
+    expect(await enter('123456789012')).toBe('approved');
+    expect(await enter('999999999999')).toBe('forwarded');
+  });
+
   it('takes a document from the new hire and records HR checking it', async () => {
     await call(hire, 'post', '/onboarding/me/documents')
       .field('category', 'identity')

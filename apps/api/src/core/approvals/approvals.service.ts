@@ -33,6 +33,8 @@ export type Submission = {
   context?: Context;
   /** Holders of this may decide without being an assigned approver. */
   overridePermission?: string;
+  /** Who decides when the tenant has set up no chain, where the reporting line is not the right answer. */
+  fallbackSteps?: Step[];
 };
 
 type Request = typeof approvalRequest.$inferSelect;
@@ -79,7 +81,10 @@ export class ApprovalsService {
         subjectUserId: input.subjectUserId,
         requestedBy: tenant.userId,
         chainId: chain?.id,
-        steps: stepsFor(chain, context),
+        steps:
+          !chain?.steps.length && input.fallbackSteps
+            ? input.fallbackSteps
+            : stepsFor(chain, context),
         overridePermission: input.overridePermission,
       })
       .returning();

@@ -25,6 +25,7 @@ export function CategoriesPage() {
     return {
       i18n: "inventory.categories",
       resource,
+      csv: "categories",
       columns: [
         textColumn("code", t("inventory.code"), (r) => r.code),
         textColumn("name", t("inventory.name"), (r) => r.name),

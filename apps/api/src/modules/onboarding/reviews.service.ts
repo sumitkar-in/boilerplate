@@ -188,6 +188,7 @@ export class ReviewsService {
 
   async decide(tenant: TenantContext, id: string, dto: ReviewDto) {
     const found = await this.waiting(tenant, id);
+    let status: string = dto.decision;
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         // Claims the row: a second decision or a newer request finds nothing.
@@ -209,18 +210,25 @@ export class ReviewsService {
         if (!claimed)
           throw new ConflictException('This request has already moved on');
         // A failure here rolls the claim back.
-        if (dto.decision === 'approved')
-          await this.identifiers.set(tenant, found.employeeId, {
-            kind: found.kind as SetIdentifierDto['kind'],
-            value: this.identifiers.open(
-              tenant,
-              found.employeeId,
-              found.kind,
-              found.value,
-            ),
-          });
+        if (dto.decision !== 'approved') return;
+        const saved = await this.identifiers.set(tenant, found.employeeId, {
+          kind: found.kind as SetIdentifierDto['kind'],
+          value: this.identifiers.open(
+            tenant,
+            found.employeeId,
+            found.kind,
+            found.value,
+          ),
+        });
+        // People holds a replacement of bank details for a second person.
+        if (!saved.pending) return;
+        status = 'forwarded';
+        await tx
+          .update(onbIdentifierRequest)
+          .set({ status })
+          .where(eq(onbIdentifierRequest.id, id));
       }),
     );
-    return { id, status: dto.decision };
+    return { id, status };
   }
 }

@@ -92,6 +92,7 @@ export const onboardingEn = {
     approved: "Approved",
     rejected: "Rejected",
     superseded: "Replaced",
+    forwarded: "Sent for a second approval",
   },
   numberKinds: {
     tax_id: "PAN / tax number",

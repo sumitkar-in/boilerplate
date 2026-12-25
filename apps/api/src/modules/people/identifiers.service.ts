@@ -4,6 +4,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
+import { BankChangesService, isBankKind } from './bank-changes.service';
 import {
   HrRuleError,
   maskIdentifier,
@@ -31,6 +32,7 @@ export class IdentifiersService {
     private readonly rules: RulesService,
     private readonly employees: EmployeesService,
     private readonly pii: PiiService,
+    private readonly bank: BankChangesService,
   ) {}
 
   /** Masked by default; the controller only passes `reveal` for callers with the reveal permission. */
@@ -151,6 +153,16 @@ export class IdentifiersService {
             throw new BadRequestException(e.message);
           throw e;
         }
+        if (
+          isBankKind(dto.kind) &&
+          (await this.bank.hold(tx, tenant, employeeId, dto.kind, value))
+        )
+          return {
+            kind: dto.kind,
+            value: maskIdentifier(value, rule.visible),
+            warnings: [] as HrWarning[],
+            pending: true,
+          };
         const stored = {
           value: this.pii.seal(
             { tenantId: tenant.tenantId, employeeId, kind: dto.kind },
@@ -209,6 +221,7 @@ export class IdentifiersService {
           kind: dto.kind,
           value: maskIdentifier(value, rule.visible),
           warnings,
+          pending: false,
         };
       }),
     );

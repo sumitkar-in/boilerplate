@@ -3,17 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  isNotNull,
-  isNull,
-  lte,
-  type SQL,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte, type SQL } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -29,6 +19,9 @@ import {
   validateRejoin,
 } from './domain/hr';
 import { addMonths } from './domain/probation';
+import { employmentStatus } from './domain/status';
+import { statusWhere } from './status-filter';
+import { SuspensionsService } from './suspensions.service';
 import type {
   CreateProfileDto,
   ProfileQueryDto,
@@ -51,6 +44,14 @@ const listConfig: ListQueryConfig = {
 };
 
 const SERIES = 'people.employee';
+const TRACKED = [
+  'type',
+  'workTime',
+  'designation',
+  'designationId',
+  'gradeId',
+  'branchId',
+] as const;
 const asRule = <T>(fn: () => T): T => {
   try {
     return fn();
@@ -70,13 +71,15 @@ export class ProfilesService {
     private readonly employees: EmployeesService,
     private readonly branches: BranchesService,
     private readonly masters: MastersService,
+    private readonly suspensions: SuspensionsService,
   ) {}
 
   async findAll(tenant: TenantContext, q: ProfileQueryDto) {
     const extra: SQL[] = [];
     if (q.type) extra.push(eq(hrProfile.type, q.type));
-    if (q.status === 'active') extra.push(isNull(hrProfile.leavingDate));
-    if (q.status === 'left') extra.push(isNotNull(hrProfile.leavingDate));
+    const today = await this.clock.today(tenant);
+    if (q.status) extra.push(...statusWhere(q.status, today));
+    if (q.workTime) extra.push(eq(hrProfile.workTime, q.workTime));
     if (q.joinedFrom) extra.push(gte(hrProfile.joiningDate, q.joinedFrom));
     if (q.joinedTo) extra.push(lte(hrProfile.joiningDate, q.joinedTo));
     if (q.probationDueBy)
@@ -88,9 +91,18 @@ export class ProfilesService {
     const page = await this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(db, hrProfile, q, listConfig, extra),
     );
+    const suspended = await this.suspensions.of(
+      tenant,
+      page.rows.map((r) => r.employeeId),
+    );
     const rows = await Promise.all(
       page.rows.map(async (r) => ({
         ...r,
+        status: employmentStatus(
+          r,
+          suspended.filter((s) => s.employeeId === r.employeeId),
+          today,
+        ),
         name: (await this.employees.findOne(tenant, r.employeeId)).name,
       })),
     );
@@ -108,6 +120,11 @@ export class ProfilesService {
     assertFound(row, 'Profile');
     return {
       ...row,
+      status: employmentStatus(
+        row,
+        await this.suspensions.of(tenant, [employeeId]),
+        await this.clock.today(tenant),
+      ),
       name: (await this.employees.findOne(tenant, employeeId)).name,
     };
   }
@@ -217,6 +234,18 @@ export class ProfilesService {
                 : null,
             })
             .where(eq(hrStint.id, latest.id));
+        const changes: Record<string, { from: unknown; to: unknown }> = {};
+        for (const key of TRACKED)
+          if (cur[key] !== row[key])
+            changes[key] = { from: cur[key], to: row[key] };
+        if (Object.keys(changes).length)
+          await tx.insert(hrEmploymentHistory).values({
+            employeeId,
+            event: 'change',
+            eventDate: today,
+            changes,
+            createdBy: tenant.userId,
+          });
         if (leaving && leaving !== cur.leavingDate)
           await tx.insert(hrEmploymentHistory).values({
             employeeId,
