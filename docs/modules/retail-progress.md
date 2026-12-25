@@ -35,7 +35,7 @@ Open rows are the unticked ones below.
 
 ## Phase D - Integrations
 
-- [ ] 13.10 REST API and webhooks
+- [x] 13.10 REST API and webhooks
 - [ ] 13.4 Razorpay and payment gateways - blocked: credentials
 - [ ] 13.5 Tally integration
 - [ ] 13.6 Accounting software integration

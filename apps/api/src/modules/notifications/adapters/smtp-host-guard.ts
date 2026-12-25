@@ -31,9 +31,10 @@ export function isBlockedAddress(address: string): boolean {
     const lower = address.toLowerCase();
     const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
     if (mapped) return isBlockedAddress(mapped[1]);
+    // Anything else starting "::" (including a mapped address written in hex) or a NAT64 wrapper is refused.
     return (
-      lower === '::' ||
-      lower === '::1' ||
+      lower.startsWith('::') ||
+      lower.startsWith('64:ff9b:') ||
       lower.startsWith('fc') ||
       lower.startsWith('fd') ||
       /^fe[89ab]/.test(lower) ||

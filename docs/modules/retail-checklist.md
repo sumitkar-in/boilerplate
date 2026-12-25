@@ -219,7 +219,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Missing. Same work as E-invoicing
 - [ ] **13.8** E-way bill APIs (accounting, 3) - Missing. Same work as E-way bill
 - [ ] **13.9** Shopify and WooCommerce (core, 6) - Missing
-- [ ] **13.10** REST API and webhooks (core, 6) - Partial: REST with OpenAPI; outbound webhook job in notifications; no API keys or tenant subscriptions
+- [x] **13.10** REST API and webhooks (core, 6) - REST with OpenAPI; company API keys (ADR 0127); signed outbound webhooks for listed events with retries and a delivery log (Settings > Webhooks; needs Notifications). No inbound webhooks yet: they come with the integration that needs them
 - [ ] **13.11** Third-party CRM integration (crm, 6) - Missing
 
 ## 14. Settings & Administration

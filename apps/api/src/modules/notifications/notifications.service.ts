@@ -107,33 +107,4 @@ export class NotificationsService {
 
     return logId;
   }
-
-  async sendWebhook(
-    tenant: TenantContext,
-    recipient: string,
-    payload: unknown,
-  ) {
-    let logId = '';
-    await this.tenantDb.withTenantDb(tenant, async (db) => {
-      const [inserted] = await db
-        .insert(notificationLogs)
-        .values({
-          type: 'webhook',
-          recipient,
-          payload,
-        })
-        .returning({ id: notificationLogs.id });
-      logId = inserted.id;
-    });
-
-    await this.queue.add('webhook', {
-      type: 'webhook',
-      tenant,
-      logId,
-      recipient,
-      payload,
-    });
-
-    return logId;
-  }
 }

@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { ConfigModule } from '@nestjs/config';
+import { webhookConfig } from '../../core/config/webhook.config';
+import { WEBHOOK_QUEUE } from './jobs/webhooks.types';
+import { WebhookEventsHandler } from './webhook-events.handler';
+import { WebhooksController } from './webhooks.controller';
+import { WebhooksService } from './webhooks.service';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { ApprovalReminderHandler } from './approval-reminder.handler';
 import { NotificationsController } from './notifications.controller';
@@ -21,9 +27,11 @@ const CHANNEL_ADAPTERS = [EmailChannel];
 @Module({
   imports: [
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
+    BullModule.registerQueue({ name: WEBHOOK_QUEUE }),
+    ConfigModule.forFeature(webhookConfig),
     TenantsModule,
   ],
-  controllers: [NotificationsController, SmtpController],
+  controllers: [NotificationsController, SmtpController, WebhooksController],
   providers: [
     NotificationsService,
     SmtpConfigService,
@@ -36,10 +44,17 @@ const CHANNEL_ADAPTERS = [EmailChannel];
     },
     ChannelRegistry,
     ApprovalReminderHandler,
+    WebhooksService,
+    WebhookEventsHandler,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Other modules access this module's data through NotificationsService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
-  exports: [NotificationsService, EmailAdapterFactory, ChannelRegistry],
+  exports: [
+    NotificationsService,
+    EmailAdapterFactory,
+    ChannelRegistry,
+    WebhooksService,
+  ],
 })
 export class NotificationsModule {}

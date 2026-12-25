@@ -2903,7 +2903,21 @@ export const en = {
       verifyButton: "Verify",
       invalidCode: "Invalid code",
     },
-    apiKeys: {
+    webhooks: {
+    title: "Webhooks",
+    hint: "Sends chosen events to your own system as signed requests. Needs Notifications. The address must be https and public.",
+    url: "Address",
+    add: "Add webhook",
+    once: "Copy the signing secret now. It is not shown again:",
+    enabled: "On",
+    deliveries: "Deliveries",
+    noDeliveries: "Nothing has been sent yet",
+    resend: "Send again",
+    remove: "Remove webhook",
+    failed: "Something went wrong",
+    status: { pending: "Waiting", delivered: "Delivered", failed: "Failed" },
+  },
+  apiKeys: {
     title: "API keys",
     hint: "Lets another system call the API. A key acts as you, limited to the permissions you tick that you still hold.",
     name: "Key name",
