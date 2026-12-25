@@ -242,12 +242,15 @@ export class ReportExportService {
       balance: m(b.minor),
       side: b.side,
     });
+    const filtered = !!(q.kind || q.find || q.side || q.reversed === 'hide');
     return {
       title: `Ledger ${head.ledger.code} ${head.ledger.name}`,
       columns: [
         col('date', 'Date'),
         col('number', 'Number'),
         col('narration', 'Particulars'),
+        col('counter', 'Other accounts'),
+        col('reference', 'Reference'),
         amount('debit', 'Debit'),
         amount('credit', 'Credit'),
         amount('balance', 'Balance'),
@@ -259,10 +262,22 @@ export class ReportExportService {
           date: r.voucherDate,
           number: r.number,
           narration: r.narration,
+          counter: r.counter,
+          reference: r.reference,
           debit: m(r.debitMinor),
           credit: m(r.creditMinor),
           ...balance(r.balance),
         })),
+        // The closing row is of the whole period, so a filtered file also totals what it lists.
+        ...(filtered
+          ? [
+              {
+                narration: 'Listed lines',
+                debit: m(head.matchedDebitMinor),
+                credit: m(head.matchedCreditMinor),
+              },
+            ]
+          : []),
         {
           narration: 'Closing balance',
           debit: m(head.periodDebitMinor),

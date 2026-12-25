@@ -145,6 +145,20 @@ describe('Accounting report exports (e2e)', () => {
     expect(text[2]).toContain("'=HYPERLINK");
   });
 
+  it('exports only the ledger lines the screen filters leave', async () => {
+    const lines = async (query: Record<string, unknown>) =>
+      (await run('ledger', { ledgerId: cashLedger, ...query })).content
+        .toString('utf8')
+        .split(/\r?\n/)
+        .filter((l) => l.includes('123.45') && !l.includes('Closing balance'));
+    expect((await lines({})).length).toBeGreaterThan(0);
+    // The only postings here are debits to cash.
+    expect(await lines({ side: 'credit' })).toEqual([]);
+    expect(await lines({ find: 'no-such-number' })).toEqual([]);
+    const file = await run('ledger', { ledgerId: cashLedger, side: 'debit' });
+    expect(file.content.toString('utf8')).toContain('Listed lines');
+  });
+
   it('keeps a branch-limited requester to their branches', async () => {
     const branch = (
       await post('/org/branches', { code: 'X', name: 'X' }).expect(201)

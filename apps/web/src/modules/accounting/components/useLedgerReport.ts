@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   getLedgerReport,
@@ -6,6 +6,8 @@ import {
   type LedgerReport,
   type Range,
 } from "../api";
+
+const TYPING_PAUSE_MS = 300;
 
 type Query = Range & LedgerFilters & { costCentreId?: string };
 
@@ -21,25 +23,28 @@ export function useLedgerReport(
   const [error, setError] = useState("");
   // The query object is new on every render; its content is what matters.
   const key = JSON.stringify(query);
+  // Only the newest request may set the rows: a slow earlier one would show another filter's lines.
+  const latest = useRef(0);
 
   const load = useCallback(async () => {
     if (!ledgerId) return;
+    const mine = ++latest.current;
     try {
       setError("");
-      setReport(
-        await getLedgerReport({
-          ...(JSON.parse(key) as Query),
-          ledgerId,
-          limit: pageSize,
-          offset: page * pageSize,
-        }),
-      );
+      const next = await getLedgerReport({
+        ...(JSON.parse(key) as Query),
+        ledgerId,
+        limit: pageSize,
+        offset: page * pageSize,
+      });
+      if (mine === latest.current) setReport(next);
     } catch (e) {
+      if (mine !== latest.current) return;
       setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
     }
   }, [ledgerId, key, page, pageSize, t]);
   useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
+    const timer = setTimeout(() => void load(), TYPING_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [load]);
 

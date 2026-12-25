@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { VOUCHER_DRAFT_KINDS } from "@boilerplate/contracts";
+import { VOUCHER_KINDS } from "@boilerplate/contracts";
 import { Input, Select } from "@boilerplate/ui-common";
 import type { LedgerFilters } from "../api";
 
@@ -23,7 +23,7 @@ export function LedgerFilterBar({ value, onChange }: Props) {
         value={value.kind ?? ""}
         options={[
           { value: "", label: t("accounting.ledgerFilters.all") },
-          ...VOUCHER_DRAFT_KINDS.map((k) => ({
+          ...VOUCHER_KINDS.map((k) => ({
             value: k,
             label: t(`accounting.voucherTypes.kinds.${k}`),
           })),

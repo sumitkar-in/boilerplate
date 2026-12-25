@@ -1,11 +1,9 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { VOUCHER_LIST_STATUSES } from "@boilerplate/contracts";
 import {
   AdvancedDataTable,
   ErrorState,
-  Select,
   useAsyncData,
   useServerTable,
 } from "@boilerplate/ui-common";
@@ -13,6 +11,7 @@ import type { Range } from "../api";
 import { listAllVouchers, type VoucherListRow } from "../api/voucherList";
 import { ExportButtons } from "../components/ExportButtons";
 import { RangeBar } from "../components/RangeBar";
+import { VoucherListFilters } from "../components/voucher/VoucherListFilters";
 import { voucherListColumns } from "../components/voucher/voucherListColumns";
 import { useCanConfigure } from "../hooks";
 
@@ -23,6 +22,7 @@ export function VoucherListPage() {
   const canReverse = useCanConfigure();
   const table = useServerTable();
   const [status, setStatus] = useState("");
+  const [kind, setKind] = useState("");
   const [range, setRange] = useState<Range>({});
   const { search } = table.query;
   const { limit, offset } = table.query;
@@ -32,10 +32,11 @@ export function VoucherListPage() {
         ...range,
         search,
         status: status || undefined,
+        kind: kind || undefined,
         limit,
         offset,
       }),
-    [range, search, status, limit, offset],
+    [range, search, status, kind, limit, offset],
   );
   const { data, loading, error, reload } = useAsyncData(
     load,
@@ -55,24 +56,23 @@ export function VoucherListPage() {
           }}
         />
         <div className="flex flex-wrap items-end justify-between gap-2 px-4 py-2">
-          <Select
-            label={t("accounting.drafts.status")}
-            value={status}
-            options={[
-              { value: "", label: t("accounting.voucherList.anyStatus") },
-              ...VOUCHER_LIST_STATUSES.map((s) => ({
-                value: s,
-                label: t(`accounting.voucherList.statuses.${s}`),
-              })),
-            ]}
-            onChange={(e) => {
+          <VoucherListFilters
+            status={status}
+            kind={kind}
+            onChange={(next) => {
               table.setPage(0);
-              setStatus(e.target.value);
+              setStatus(next.status);
+              setKind(next.kind);
             }}
           />
           <ExportButtons
             resource="voucher-list"
-            query={{ ...range, search, status: status || undefined }}
+            query={{
+              ...range,
+              search,
+              status: status || undefined,
+              kind: kind || undefined,
+            }}
           />
         </div>
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
