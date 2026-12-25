@@ -9,3 +9,17 @@ export const LEAVE_ROLE_PERMISSIONS = {
   member: ["leave:holidays:read", "leave:types:read"],
   viewer: ["leave:holidays:read", "leave:types:read"],
 } as const;
+
+/** Leave amounts are integers in thousandths of a day, so fractional accrual (1.25 a month) is exact. */
+export const LEAVE_UNITS_PER_DAY = 1000;
+
+export const LEAVE_ENTRY_KINDS = [
+  "allocation",
+  "accrual",
+  "carry_forward",
+  "expiry",
+  "encashment",
+  "taken",
+  "reversal",
+] as const;
+export type LeaveEntryKind = (typeof LEAVE_ENTRY_KINDS)[number];

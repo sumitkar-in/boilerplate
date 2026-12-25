@@ -77,7 +77,7 @@ describe('Leave (e2e)', () => {
       employeeId,
       leaveTypeId: typeId,
       leaveYear: 2030,
-      halfDays: 8,
+      units: 4000,
     }).expect(201);
     await send('post', '/leave/holidays', {
       holidayDate: '2030-06-04',
@@ -85,7 +85,7 @@ describe('Leave (e2e)', () => {
     }).expect(201);
 
     const created = await apply().expect(201);
-    expect(created.body).toMatchObject({ halfDays: 4, status: 'pending' });
+    expect(created.body).toMatchObject({ units: 2000, status: 'pending' });
     await apply({ toDate: '2030-06-03', halfDay: true }).expect(409);
 
     // Nobody decides their own leave, not even the owner.
@@ -118,7 +118,7 @@ describe('Leave (e2e)', () => {
       employeeId: boss.body.id,
       leaveTypeId: typeId,
       leaveYear: 2030,
-      halfDays: 4,
+      units: 2000,
     }).expect(201);
     // Borrow the report's identity to apply, then take the owner's back.
     await link(employeeId, null);
@@ -139,9 +139,9 @@ describe('Leave (e2e)', () => {
           200,
         )
       ).body[0].balance;
-    expect(await left()).toBe(2);
+    expect(await left()).toBe(1000);
     await send('post', `/leave/requests/${asked.body.id}/cancel`).expect(200);
-    expect(await left()).toBe(4);
+    expect(await left()).toBe(2000);
   });
 
   it('keeps the balance year of the request', async () => {

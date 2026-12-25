@@ -11,7 +11,7 @@ export type LeaveRequest = {
   leaveTypeId: string;
   fromDate: string;
   toDate: string;
-  halfDays: number;
+  units: number;
   status: LeaveRequestStatus;
   reason: string | null;
 };

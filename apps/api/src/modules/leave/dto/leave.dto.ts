@@ -19,9 +19,13 @@ import {
 } from 'class-validator';
 import {
   LEAVE_REQUEST_STATUSES,
+  LEAVE_UNITS_PER_DAY,
   type LeaveRequestStatus,
 } from '@boilerplate/contracts';
 import { ListQueryDto } from '../../../core/common/query/list-query.dto';
+
+// One allocation may not exceed a year of days either way.
+const MAX_UNITS = 366 * LEAVE_UNITS_PER_DAY;
 
 export class LeaveSettingsDto {
   @ApiPropertyOptional({ description: 'Weekdays off, 0 = Sunday' })
@@ -62,12 +66,14 @@ export class AllocateDto {
   @ApiProperty() @IsUUID() employeeId!: string;
   @ApiProperty() @IsUUID() leaveTypeId!: string;
   @ApiProperty() @IsInt() @Min(2000) @Max(2200) leaveYear!: number;
-  @ApiProperty({ description: 'Half-days; negative takes leave away' })
+  @ApiProperty({
+    description: 'Thousandths of a day; negative takes leave away',
+  })
   @IsInt()
   @NotEquals(0)
-  @Min(-732)
-  @Max(732)
-  halfDays!: number;
+  @Min(-MAX_UNITS)
+  @Max(MAX_UNITS)
+  units!: number;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

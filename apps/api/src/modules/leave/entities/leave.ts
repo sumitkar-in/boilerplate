@@ -8,12 +8,15 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import type { LeaveRequestStatus } from '@boilerplate/contracts';
+import type {
+  LeaveEntryKind,
+  LeaveRequestStatus,
+} from '@boilerplate/contracts';
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time('created_at').notNull().defaultNow();
 
-export const leaveSettings = pgTable('leave_settings', {
+export const leaveSettings = pgTable('hr_leave_settings', {
   id: boolean('id').primaryKey().default(true),
   // Weekdays off, 0 = Sunday.
   weeklyOff: jsonb('weekly_off').notNull().default([0]).$type<number[]>(),
@@ -21,7 +24,7 @@ export const leaveSettings = pgTable('leave_settings', {
   updatedAt: time('updated_at').notNull().defaultNow(),
 });
 
-export const leaveHoliday = pgTable('leave_holidays', {
+export const leaveHoliday = pgTable('hr_holidays', {
   id: uuid('id').primaryKey().defaultRandom(),
   holidayDate: date('holiday_date', { mode: 'string' }).notNull(),
   name: varchar('name', { length: 128 }).notNull(),
@@ -30,7 +33,7 @@ export const leaveHoliday = pgTable('leave_holidays', {
   createdAt: createdAt(),
 });
 
-export const leaveType = pgTable('leave_types', {
+export const leaveType = pgTable('hr_leave_types', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: varchar('name', { length: 128 }).notNull(),
   isPaid: boolean('is_paid').notNull().default(true),
@@ -41,13 +44,13 @@ export const leaveType = pgTable('leave_types', {
   createdAt: createdAt(),
 });
 
-export const leaveRequest = pgTable('leave_requests', {
+export const leaveRequest = pgTable('hr_leave_requests', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
   leaveTypeId: uuid('leave_type_id').notNull(),
   fromDate: date('from_date', { mode: 'string' }).notNull(),
   toDate: date('to_date', { mode: 'string' }).notNull(),
-  halfDays: integer('half_days').notNull(),
+  units: integer('units').notNull(),
   leaveYear: integer('leave_year').notNull(),
   reason: varchar('reason', { length: 500 }),
   status: varchar('status', { length: 16 })
@@ -60,15 +63,14 @@ export const leaveRequest = pgTable('leave_requests', {
   createdAt: createdAt(),
 });
 
-export const leaveEntry = pgTable('leave_entries', {
+export const leaveEntry = pgTable('hr_leave_entries', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
   leaveTypeId: uuid('leave_type_id').notNull(),
   leaveYear: integer('leave_year').notNull(),
-  halfDays: integer('half_days').notNull(),
-  kind: varchar('kind', { length: 16 })
-    .notNull()
-    .$type<'allocation' | 'taken' | 'reversal'>(),
+  units: integer('units').notNull(),
+  kind: varchar('kind', { length: 16 }).notNull().$type<LeaveEntryKind>(),
+  periodKey: varchar('period_key', { length: 16 }),
   requestId: uuid('request_id'),
   note: varchar('note', { length: 500 }),
   createdBy: uuid('created_by').notNull(),

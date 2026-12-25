@@ -14,7 +14,7 @@ import { EmployeesService } from '../employees';
 import { UserLinksService } from '../people';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
-  countHalfDays,
+  countLeaveUnits,
   leaveYearOf,
   LeaveRuleError,
 } from './domain/leave-days';
@@ -140,7 +140,7 @@ export class LeaveRequestsService {
         const year = leaveYearOf(dto.fromDate, settings.yearStartMonth);
         if (leaveYearOf(dto.toDate, settings.yearStartMonth) !== year)
           throw new BadRequestException('Apply separately for each leave year');
-        const halfDays = await this.count(tx, dto, settings.weeklyOff, type);
+        const units = await this.count(tx, dto, settings.weeklyOff, type);
         await this.assertNoOverlap(tx, employeeId, dto);
         if (!type.allowNegative) {
           const { available } = await this.balanceOf(
@@ -149,7 +149,7 @@ export class LeaveRequestsService {
             type.id,
             year,
           );
-          if (halfDays > available)
+          if (units > available)
             throw new ConflictException('Not enough leave balance');
         }
         const [row] = await tx
@@ -159,7 +159,7 @@ export class LeaveRequestsService {
             leaveTypeId: type.id,
             fromDate: dto.fromDate,
             toDate: dto.toDate,
-            halfDays,
+            units,
             leaveYear: year,
             reason: dto.reason,
           })
@@ -194,7 +194,7 @@ export class LeaveRequestsService {
           .returning();
         if (!row) throw new ConflictException('Already decided');
         if (decision === 'approved')
-          await this.post(tx, row, 'taken', -row.halfDays, tenant.userId);
+          await this.post(tx, row, 'taken', -row.units, tenant.userId);
         return row;
       }),
     );
@@ -228,7 +228,7 @@ export class LeaveRequestsService {
           .where(eq(leaveRequest.id, id))
           .returning();
         if (current.status === 'approved')
-          await this.post(tx, row, 'reversal', row.halfDays, tenant.userId);
+          await this.post(tx, row, 'reversal', row.units, tenant.userId);
         return row;
       }),
     );
@@ -277,7 +277,7 @@ export class LeaveRequestsService {
         ),
       );
     try {
-      return countHalfDays(
+      return countLeaveUnits(
         dto.fromDate,
         dto.toDate,
         dto.halfDay ?? false,
@@ -319,7 +319,7 @@ export class LeaveRequestsService {
   ) {
     const [entries] = await db
       .select({
-        total: sql<number>`coalesce(sum(${leaveEntry.halfDays}), 0)::int`,
+        total: sql<number>`coalesce(sum(${leaveEntry.units}), 0)::int`,
       })
       .from(leaveEntry)
       .where(
@@ -331,7 +331,7 @@ export class LeaveRequestsService {
       );
     const [waiting] = await db
       .select({
-        total: sql<number>`coalesce(sum(${leaveRequest.halfDays}), 0)::int`,
+        total: sql<number>`coalesce(sum(${leaveRequest.units}), 0)::int`,
       })
       .from(leaveRequest)
       .where(
@@ -353,14 +353,14 @@ export class LeaveRequestsService {
     tx: NodePgDatabase,
     request: typeof leaveRequest.$inferSelect,
     kind: 'taken' | 'reversal',
-    halfDays: number,
+    units: number,
     userId: string,
   ) {
     await tx.insert(leaveEntry).values({
       employeeId: request.employeeId,
       leaveTypeId: request.leaveTypeId,
       leaveYear: request.leaveYear,
-      halfDays,
+      units,
       kind,
       requestId: request.id,
       createdBy: userId,
