@@ -55,6 +55,10 @@ export interface OvertimeRule {
 export interface ShiftAllowanceRule {
   perDayMinor: Record<string, string>;
 }
+/** Leave paid out: the full-month wage over `divisorDays`, for each day encashed. */
+export interface EncashmentRule {
+  divisorDays: number;
+}
 export interface TdsRegime {
   slabs: Slab[];
   standardDeductionMinor: string;
@@ -146,6 +150,11 @@ export const RULE_PRESETS: Array<{
       holidayBp: 20000,
     } satisfies OvertimeRule,
     source: 'planning default: overtime at twice the ordinary rate',
+  },
+  {
+    key: 'leave_encashment',
+    value: { divisorDays: 30 } satisfies EncashmentRule,
+    source: 'planning default: a day of leave is a thirtieth of the wage',
   },
   {
     key: 'tds',

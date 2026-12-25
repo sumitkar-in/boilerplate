@@ -23,6 +23,7 @@ import { type ComponentKind } from './domain/engine';
 import {
   OVERTIME_CODE,
   SHIFT_ALLOWANCE_CODE,
+  ENCASHMENT_CODE,
   WAGE_TAG,
   type EngineInput,
 } from './domain/engine';
@@ -30,6 +31,7 @@ import { journalLines } from './domain/journal';
 import type { PrepareRunDto, RunActionDto } from './dto/payroll.dto';
 import {
   prAdjustment,
+  prEncashmentPayment,
   prLoanRecovery,
   prComponent,
   prPayslip,
@@ -78,7 +80,7 @@ const lastDayOf = (month: string) => {
 };
 
 /** A month's payroll: prepared as a draft, approved by someone else (which posts one journal), then locked. */
-import { UnpaidLeaveService } from '../leave';
+import { LeaveAccrualService, UnpaidLeaveService } from '../leave';
 import { AttendancePeriodsService } from '../attendance';
 import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 
@@ -86,6 +88,7 @@ import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 export class RunsService {
   constructor(
     private readonly leave: UnpaidLeaveService,
+    private readonly accrual: LeaveAccrualService,
     private readonly attendance: AttendancePeriodsService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: PayrollSettingsService,
@@ -270,6 +273,9 @@ export class RunsService {
       tenant,
       dto,
     );
+    const recorded = tenant.enabledFeatures.has('leave')
+      ? await this.accrual.encashments(tenant, lastDay)
+      : [];
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {
@@ -317,6 +323,9 @@ export class RunsService {
               ),
             );
           await db.delete(prPayslip).where(eq(prPayslip.runId, existing.id));
+          await db
+            .delete(prEncashmentPayment)
+            .where(eq(prEncashmentPayment.runId, existing.id));
           await db
             .update(prAdjustment)
             .set({ appliedRunId: null })
@@ -422,6 +431,12 @@ export class RunsService {
         let cur: string | undefined;
         let totals = { gross: 0n, net: 0n, employer: 0n };
         let written = 0;
+        const held = new Set(
+          (await db.select().from(prEncashmentPayment)).map(
+            (p) => p.leaveEntryId,
+          ),
+        );
+        const encashments = recorded.filter((e) => !held.has(e.id));
         const ctx: SlipContext = {
           tenant,
           month: dto.month,
@@ -439,6 +454,7 @@ export class RunsService {
           overtime,
           shiftDays,
           quantity,
+          encashments,
         };
         for (const r of roster) {
           const made = await this.slips.build(db, ctx, r);
@@ -446,7 +462,8 @@ export class RunsService {
             skipped.push({ employeeId: r.employeeId, reason: made.skip });
             continue;
           }
-          const { assignment, slip, lines, sums, recoveries, mine } = made;
+          const { assignment, slip, lines, sums, recoveries, mine, owed } =
+            made;
           if (cur && cur !== assignment.currency)
             throw new BadRequestException('One run pays in one currency');
           cur = assignment.currency;
@@ -479,7 +496,9 @@ export class RunsService {
               return { expense: null, payable: s.loanRecoveryLedgerId };
             // Overtime is more of the wage, so it posts where the wage does.
             const c = comps.find((x) =>
-              code === OVERTIME_CODE || code === SHIFT_ALLOWANCE_CODE
+              code === OVERTIME_CODE ||
+              code === SHIFT_ALLOWANCE_CODE ||
+              code === ENCASHMENT_CODE
                 ? x.kind === 'earning' && x.tags.includes(WAGE_TAG)
                 : x.code === code,
             );
@@ -515,6 +534,15 @@ export class RunsService {
                 loanAccountNo: x.accountNo,
                 amountMinor: x.amountMinor,
                 currency: assignment.currency,
+              })),
+            );
+          if (owed.length)
+            await db.insert(prEncashmentPayment).values(
+              owed.map((e) => ({
+                leaveEntryId: e.id,
+                runId: run.id,
+                employeeId: r.employeeId,
+                units: e.units,
               })),
             );
           if (mine.length)

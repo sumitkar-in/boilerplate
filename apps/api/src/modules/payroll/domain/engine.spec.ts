@@ -2,6 +2,7 @@ import type { CurrencyCode } from '../../../core/money';
 import {
   RULE_PRESETS,
   type BonusRule,
+  type EncashmentRule,
   type EsiRule,
   type GratuityRule,
   type LwfRule,
@@ -27,6 +28,7 @@ const rules = {
   gratuity: r<GratuityRule>('gratuity'),
   tds: r<TdsRule>('tds'),
   overtime: r<OvertimeRule>('overtime'),
+  encashment: r<EncashmentRule>('leave_encashment'),
 };
 const c = (
   over: Partial<ComponentDef> & Pick<ComponentDef, 'code' | 'kind' | 'calc'>,
@@ -157,6 +159,12 @@ describe('calculatePayslip', () => {
     expect(() => calculatePayslip(base({ payBasis: 'daily' }))).toThrow(
       /attendance/,
     );
+  });
+  it('pays encashed leave at the full wage, outside the annual projection', () => {
+    const p = calculatePayslip(base({ unpaidDays: 15, encashedUnits: 6000 }));
+    // 50,000.00 / 30 x 6 days.
+    expect(line(p, 'ENCASHMENT')).toBe(1_000_000n);
+    expect(p.grossMinor).toBe(4_500_000n);
   });
   it('pays a shift allowance for each day on an allowed shift', () => {
     const p = calculatePayslip(

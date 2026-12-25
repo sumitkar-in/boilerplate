@@ -92,6 +92,14 @@ export const prAssignment = pgTable('pr_assignments', {
   createdAt: stamp(),
 });
 
+export const prEncashmentPayment = pgTable('pr_encashment_payments', {
+  leaveEntryId: uuid('leave_entry_id').primaryKey(),
+  runId: uuid('run_id').notNull(),
+  employeeId: uuid('employee_id').notNull(),
+  units: integer('units').notNull(),
+  createdAt: stamp(),
+});
+
 export const prAssignmentValue = pgTable('pr_assignment_values', {
   id: uuid('id').primaryKey().defaultRandom(),
   assignmentId: uuid('assignment_id').notNull(),

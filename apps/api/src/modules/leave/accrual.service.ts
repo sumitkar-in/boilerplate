@@ -296,4 +296,24 @@ export class LeaveAccrualService {
       .returning({ id: leaveEntry.id });
     return inserted.length;
   }
+
+  /** Encashments recorded up to a date, for whoever pays them. `units` is positive. */
+  async encashments(tenant: Pick<TenantContext, 'schemaName'>, upTo: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          id: leaveEntry.id,
+          employeeId: leaveEntry.employeeId,
+          units: leaveEntry.units,
+        })
+        .from(leaveEntry)
+        .where(
+          and(
+            eq(leaveEntry.kind, 'encashment'),
+            lt(leaveEntry.createdAt, new Date(Date.parse(upTo) + 86_400_000)),
+          ),
+        ),
+    );
+    return rows.map((r) => ({ ...r, units: -r.units }));
+  }
 }
