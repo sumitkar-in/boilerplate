@@ -10,7 +10,13 @@ import {
 import { listHolidays, listTypes, removeHoliday } from "../api/leave";
 import { SetupForm, type SetupFormKind } from "../components/SetupForm";
 
-const FORMS: SetupFormKind[] = ["addType", "addHoliday", "allocate"];
+const FORMS: SetupFormKind[] = [
+  "addType",
+  "addPolicy",
+  "addHoliday",
+  "allocate",
+  "encash",
+];
 
 export function SetupPage() {
   const { t } = useTranslation();

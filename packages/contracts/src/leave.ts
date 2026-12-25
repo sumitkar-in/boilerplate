@@ -23,3 +23,6 @@ export const LEAVE_ENTRY_KINDS = [
   "reversal",
 ] as const;
 export type LeaveEntryKind = (typeof LEAVE_ENTRY_KINDS)[number];
+
+export const LEAVE_ACCRUAL_KINDS = ["monthly", "yearly"] as const;
+export type LeaveAccrualKind = (typeof LEAVE_ACCRUAL_KINDS)[number];

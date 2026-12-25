@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 78 in code, 103 partial, 404 missing.
+Totals: 82 in code, 103 partial, 400 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -209,11 +209,11 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **7.13** Restricted holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
 - [ ] **7.14** Optional holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
 - [x] **7.15** Leave balance management (leave, H2) - `api/leave/requests.service.ts`.
-- [ ] **7.16** Leave accrual rules (leave, H2) - Missing.
-- [ ] **7.17** Monthly and annual leave allocation (leave, H2) - Partial: manual yearly allocation; no monthly or automatic allocation. `api/leave/requests.service.ts`.
-- [ ] **7.18** Leave carry-forward (leave, H2) - Missing.
-- [ ] **7.19** Leave encashment (leave, H2) - Missing.
-- [ ] **7.20** Leave expiry (leave, H2) - Missing.
+- [x] **7.16** Leave accrual rules (leave, H2) - monthly or yearly accrual policies, dated; nightly worker job
+- [x] **7.17** Monthly and annual leave allocation (leave, H2) - policy-driven accrual plus manual allocation
+- [x] **7.18** Leave carry-forward (leave, H2) - year-end close with a cap
+- [ ] **7.19** Leave encashment (leave, H2) - Partial: days can be encashed within the policy cap; not yet priced into payroll
+- [x] **7.20** Leave expiry (leave, H2) - carried leave lapses after the policy months; excess over the cap lapses at close
 - [x] **7.21** Negative leave balance rules (leave, H2) - `api/leave/requests.service.ts`. per leave type.
 - [x] **7.22** Half-day leave (leave, H2) - `api/leave/requests.service.ts`.
 - [ ] **7.23** Short leave (leave, H2) - Missing.

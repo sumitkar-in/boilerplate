@@ -31,7 +31,7 @@ import {
   leaveRequest,
   leaveType,
 } from './entities/leave';
-import { LEAVE_SUBJECT, postEntry } from './ledger';
+import { LEAVE_SUBJECT, lockEmployeeLeave, postEntry } from './ledger';
 import { LeaveSetupService } from './setup.service';
 
 const listConfig: ListQueryConfig = {
@@ -132,7 +132,7 @@ export class LeaveRequestsService {
     const person = await this.employees.findOne(tenant, employeeId);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        await this.lock(tx, employeeId);
+        await lockEmployeeLeave(tx, employeeId);
         const [type] = await tx
           .select()
           .from(leaveType)
@@ -239,13 +239,6 @@ export class LeaveRequestsService {
       db.select().from(leaveRequest).where(eq(leaveRequest.id, id)),
     );
     return assertFound(row, 'Leave request');
-  }
-
-  /** Serialises one employee's applications, so two cannot both spend the same balance. */
-  private async lock(tx: NodePgDatabase, employeeId: string) {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(current_schema() || ':leave:' || ${employeeId}, 0))`,
-    );
   }
 
   private async count(

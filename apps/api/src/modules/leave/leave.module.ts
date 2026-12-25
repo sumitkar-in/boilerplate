@@ -8,16 +8,27 @@ import { LeaveAdminController } from './leave-admin.controller';
 import { LeaveSelfController } from './leave-self.controller';
 import { LeaveRequestsService } from './requests.service';
 import { LeaveSetupService } from './setup.service';
+import { LeaveAccrualController } from './accrual.controller';
+import { LeaveAccrualService } from './accrual.service';
+import { LeavePoliciesService } from './policies.service';
 
 @Module({
   imports: [EmployeesModule, PeopleModule, TenantsModule],
-  controllers: [LeaveAdminController, LeaveSelfController],
+  controllers: [
+    LeaveAdminController,
+    LeaveSelfController,
+    LeaveAccrualController,
+  ],
+  // The accrual job itself (cron/) is registered by WorkerModule, never in the API process.
   providers: [
     LeaveApprovalOutcome,
     LeaveGuards,
     LeaveSetupService,
     LeaveRequestsService,
+    LeavePoliciesService,
+    LeaveAccrualService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
+  exports: [LeaveAccrualService],
 })
 export class LeaveModule {}

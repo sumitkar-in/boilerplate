@@ -22,6 +22,11 @@ import {
   ApprovalRemindersCron,
   ApprovalRemindersProcessor,
 } from './core/approvals/reminders.cron';
+import {
+  LEAVE_ACCRUAL_QUEUE,
+  LeaveAccrualCron,
+} from './modules/leave/cron/leave-accrual.cron';
+import { LeaveAccrualCronProcessor } from './modules/leave/cron/leave-accrual-cron.processor';
 import { LedgerVerifyCron } from './modules/accounting/cron/ledger-verify.cron';
 import { LedgerVerifyCronProcessor } from './modules/accounting/cron/ledger-verify-cron.processor';
 import { LEDGER_VERIFY_QUEUE } from './modules/accounting/cron/ledger-verify.types';
@@ -130,6 +135,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: NOTES_SWEEP_QUEUE }),
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     BullModule.registerQueue({ name: LEDGER_VERIFY_QUEUE }),
+    BullModule.registerQueue({ name: LEAVE_ACCRUAL_QUEUE }),
     BullModule.registerQueue({ name: APPROVAL_REMINDERS_QUEUE }),
     RetailModule,
     SalesModule,
@@ -144,6 +150,8 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     NotificationsProcessor,
     TenantSweepService,
     LedgerVerifyCron,
+    LeaveAccrualCron,
+    LeaveAccrualCronProcessor,
     ApprovalRemindersCron,
     ApprovalRemindersProcessor,
     LedgerVerifyCronProcessor,

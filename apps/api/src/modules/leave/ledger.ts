@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { leaveEntry, type leaveRequest } from './entities/leave';
 
@@ -20,4 +21,14 @@ export async function postEntry(
     requestId: request.id,
     createdBy: userId,
   });
+}
+
+/** Serialises changes to one employee's balances, so two cannot both spend the same leave. */
+export async function lockEmployeeLeave(
+  tx: NodePgDatabase,
+  employeeId: string,
+) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(current_schema() || ':leave:' || ${employeeId}, 0))`,
+  );
 }

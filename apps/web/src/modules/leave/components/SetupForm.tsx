@@ -1,16 +1,22 @@
-import { LEAVE_UNITS_PER_DAY } from "@boilerplate/contracts";
+import {
+  LEAVE_ACCRUAL_KINDS,
+  LEAVE_UNITS_PER_DAY,
+} from "@boilerplate/contracts";
 import { useTranslation } from "react-i18next";
 import { useAsyncData, type SchemaFieldSpec } from "@boilerplate/ui-common";
 import {
   addHoliday,
+  addPolicy,
   addType,
+  encash,
   allEmployees,
   allocate,
   type LeaveType,
 } from "../api/leave";
 import { FormModal } from "./FormModal";
 
-export type SetupFormKind = "addType" | "addHoliday" | "allocate";
+export type SetupFormKind =
+  "addType" | "addHoliday" | "allocate" | "addPolicy" | "encash";
 
 type Props = {
   kind: SetupFormKind;
@@ -37,6 +43,24 @@ export function SetupForm({ kind, types, onClose, onDone }: Props) {
     type: "checkbox",
   });
 
+  const number = (key: string, required = false): SchemaFieldSpec => ({
+    key,
+    label: label(key),
+    type: "number",
+    required,
+  });
+  const select = (
+    key: string,
+    title: string,
+    rows: { value: string; label: string }[],
+  ): SchemaFieldSpec => ({
+    key,
+    label: title,
+    type: "select",
+    required: true,
+    options: rows,
+  });
+
   const fields: Record<SetupFormKind, SchemaFieldSpec[]> = {
     addType: [
       { key: "name", label: label("name"), required: true },
@@ -55,36 +79,62 @@ export function SetupForm({ kind, types, onClose, onDone }: Props) {
       check("isOptional"),
     ],
     allocate: [
+      select("employeeId", t("leave.employee"), options(employees ?? [])),
+      select("leaveTypeId", t("leave.type"), options(types)),
+      { ...number("leaveYear", true), label: label("year") },
+      number("days", true),
+      { key: "note", label: label("note") },
+    ],
+    addPolicy: [
+      select("leaveTypeId", t("leave.type"), options(types)),
       {
-        key: "employeeId",
-        label: t("leave.employee"),
-        type: "select",
+        key: "effectiveFrom",
+        label: label("effectiveFrom"),
         required: true,
-        options: options(employees ?? []),
+        placeholder: "YYYY-MM-DD",
       },
-      {
-        key: "leaveTypeId",
-        label: t("leave.type"),
-        type: "select",
-        required: true,
-        options: options(types),
-      },
-      {
-        key: "leaveYear",
-        label: label("year"),
-        type: "number",
-        required: true,
-      },
-      { key: "days", label: label("days"), type: "number", required: true },
+      select(
+        "accrual",
+        label("accrual"),
+        LEAVE_ACCRUAL_KINDS.map((k) => ({ value: k, label: label(k) })),
+      ),
+      number("annualDays", true),
+      number("carryForwardDays"),
+      number("carryForwardExpiryMonths"),
+      number("encashDays"),
+    ],
+    encash: [
+      select("employeeId", t("leave.employee"), options(employees ?? [])),
+      select("leaveTypeId", t("leave.type"), options(types)),
+      { ...number("leaveYear", true), label: label("year") },
+      { ...number("days", true), label: label("encashedDays") },
       { key: "note", label: label("note") },
     ],
   };
+  // Entered in days; stored in leave units.
+  const units = (days: unknown) =>
+    Math.round(Number(days ?? 0) * LEAVE_UNITS_PER_DAY);
   const submit = {
     addType,
     addHoliday,
-    // Entered in days; stored in leave units.
     allocate: ({ days, ...rest }: Record<string, unknown>) =>
-      allocate({ ...rest, units: Math.round(Number(days) * LEAVE_UNITS_PER_DAY) }),
+      allocate({ ...rest, units: units(days) }),
+    encash: ({ days, ...rest }: Record<string, unknown>) =>
+      encash({ ...rest, units: units(days) }),
+    addPolicy: ({
+      annualDays,
+      carryForwardDays,
+      encashDays,
+      carryForwardExpiryMonths,
+      ...rest
+    }: Record<string, unknown>) =>
+      addPolicy({
+        ...rest,
+        annualUnits: units(annualDays),
+        carryForwardMaxUnits: units(carryForwardDays),
+        encashMaxUnits: units(encashDays),
+        carryForwardExpiryMonths: carryForwardExpiryMonths || undefined,
+      }),
   };
 
   return (
