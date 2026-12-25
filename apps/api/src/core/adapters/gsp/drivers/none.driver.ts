@@ -9,4 +9,5 @@ export const noneGsp: GspProvider = {
   enabled: false,
   generateIrn: unset,
   generateEwayBill: unset,
+  cancelIrn: unset,
 };

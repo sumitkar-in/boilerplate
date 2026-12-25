@@ -49,7 +49,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **2.8** GST sales and purchase reports (accounting, 3) - Done: Accounting > GST returns, registers with CSV
 - [x] **2.9** GSTR-1 report generation (accounting, 3) - Done: B2B, B2CL, B2CS, exports, notes, HSN summary as CSV (not the portal JSON)
 - [x] **2.10** GSTR-3B summary (accounting, 3) - Done: summary boxes with CSV; advances and outward reverse charge not included
-- [ ] **2.11** E-invoicing integration (accounting, 3) - Partial: INV-01 JSON download and provider port with a test driver; no real provider, no IRN cancel
+- [ ] **2.11** E-invoicing integration (accounting, 3) - Partial: INV-01 JSON download, provider port with a test driver, IRN cancel within the portal window; no real provider (needs a GSP account)
 - [ ] **2.12** E-way bill generation (accounting, 3) - Partial: provider port and test driver; not tried with a real provider; no portal bulk-upload file (its official schema was not verified); consumer (B2C) goods that need an e-way bill are not offered
 - [x] **2.13** Export and SEZ billing support (accounting, 3) - Done: supply type on party, LUT in tax settings, SEZ and export without tax under LUT
 

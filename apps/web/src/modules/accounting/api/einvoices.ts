@@ -36,3 +36,11 @@ export const submitEinvoice = (
     method: "POST",
     body,
   });
+export const cancelIrn = (
+  voucherId: string,
+  body: { reasonCode: string; remarks: string },
+) =>
+  apiFetch(`/accounting/einvoices/${voucherId}/cancel`, {
+    method: "POST",
+    body,
+  });

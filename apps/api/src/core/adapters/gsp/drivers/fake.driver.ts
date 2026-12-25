@@ -18,4 +18,5 @@ export const fakeGsp: GspProvider = {
       reference: `TEST-${digest(bill).slice(0, 12)}`,
       validUpto: '',
     }),
+  cancelIrn: () => Promise.resolve(),
 };

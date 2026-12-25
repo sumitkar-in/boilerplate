@@ -12,6 +12,7 @@ import {
 import { listEinvoices, type EinvoiceRow } from "../api/einvoices";
 import { einvoiceColumns } from "../components/tax/einvoiceColumns";
 import { EwayBillModal } from "../components/tax/EwayBillModal";
+import { CancelIrnModal } from "../components/tax/CancelIrnModal";
 import { useEinvoiceActions } from "../components/tax/useEinvoiceActions";
 
 /** E-invoices and e-way bills for our sales: download the file, or send it when a provider is set up. */
@@ -28,7 +29,8 @@ export function EinvoicesPage() {
     load,
     t("accounting.loadFailed"),
   );
-  const { download, send } = useEinvoiceActions(reload);
+  const { download, send, cancel } = useEinvoiceActions(reload);
+  const [cancelling, setCancelling] = useState<EinvoiceRow | null>(null);
   const [moving, setMoving] = useState<EinvoiceRow | null>(null);
   const canSend = canWrite && data?.providerEnabled;
 
@@ -37,10 +39,20 @@ export function EinvoicesPage() {
       <Button size="sm" variant="secondary" onClick={() => void download(r)}>
         <Download size={14} aria-hidden /> JSON
       </Button>
-      {canSend && r.einvoiceStatus !== "generated" && (
+      {canSend &&
+        r.einvoiceStatus !== "generated" &&
+        r.einvoiceStatus !== "cancelled" && (
         <Button size="sm" onClick={() => void send(r, { type: "einvoice" })}>
           <Send size={14} aria-hidden /> {t("accounting.einvoice.send")}
         </Button>
+      )}
+      {canSend && r.einvoiceStatus === "generated" && (
+        <Button size="sm" variant="ghost" onClick={() => setCancelling(r)}>
+          {t("accounting.einvoice.cancelIrn")}
+        </Button>
+      )}
+      {r.einvoiceStatus === "cancelled" && (
+        <span className="text-xs">{t("accounting.einvoice.cancelled")}</span>
       )}
       {canSend && r.ewaybillStatus !== "generated" && (
         <Button size="sm" variant="secondary" onClick={() => setMoving(r)}>
@@ -76,6 +88,16 @@ export function EinvoicesPage() {
           onPageSizeChange: table.setPageSize,
         }}
       />
+      {cancelling && (
+        <CancelIrnModal
+          documentNo={cancelling.documentNo ?? ""}
+          onClose={() => setCancelling(null)}
+          onSend={(reasonCode, remarks) => {
+            void cancel(cancelling, reasonCode, remarks);
+            setCancelling(null);
+          }}
+        />
+      )}
       {moving && (
         <EwayBillModal
           onClose={() => setMoving(null)}
