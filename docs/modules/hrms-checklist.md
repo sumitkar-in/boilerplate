@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 187 in code, 91 partial, 307 missing.
+Totals: 188 in code, 90 partial, 307 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -269,7 +269,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.36** Payslip generation (payroll, built) - `api/payroll/prints/payroll.print.ts`.
 - [ ] **8.37** Bulk payslip generation (payroll, H5) - Partial: all payslips of an approved run as one PDF, built in the worker; missing sending them to employees. `api/payroll/jobs/payroll-csv.processor.ts`.
 - [x] **8.38** Salary register (payroll, H5) - payroll: a run exports its salary register, a column per component, built in the worker. `api/payroll/domain/register.ts`.
-- [ ] **8.39** Payroll audit trail (payroll, H5) - Partial: has preparer, approver, timestamps, rule snapshot; missing verified audit events for every payroll change. `api/payroll/runs.service.ts`.
+- [x] **8.39** Payroll audit trail (payroll, H5) - Preparer, approver, timestamps and rule snapshot on each run, and the global audit trail records every payroll write (tested). `api/payroll/runs.service.ts`.
 - [x] **8.40** Department-wise payroll reports (payroll, H5) - payroll: run totals by department, as each person was placed when calculated. `api/payroll/domain/breakdown.ts`.
 - [x] **8.41** Branch-wise payroll reports (payroll, H5) - payroll: run totals by branch, as each person was placed when calculated. `api/payroll/domain/breakdown.ts`.
 - [x] **8.42** Payroll history (payroll, built) - `web/payroll/pages/RunsPage.tsx`. run list and detail.

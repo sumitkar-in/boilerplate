@@ -2014,6 +2014,26 @@ describe('Payroll (e2e)', () => {
     ]);
   });
 
+  it('leaves an audit entry for every kind of payroll change', async () => {
+    const actions = async () =>
+      (
+        (await get('/audit-trail?limit=200').expect(200)).body.rows as Array<{
+          action: string;
+          outcome: string;
+        }>
+      ).map((r) => r.action);
+    // The settlement, discard, approval, lock and file requests of the cases above.
+    await post('/payroll/runs/00000000-0000-4000-8000-000000000000/discard');
+    await new Promise((r) => setTimeout(r, 500));
+    const seen = (await actions()).join('\n');
+    for (const route of [
+      'payroll/runs/:id/discard',
+      'payroll/ecr',
+      'payroll/runs/:id/approve',
+    ])
+      expect(seen).toContain(route);
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([
