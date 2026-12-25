@@ -20,6 +20,7 @@ import {
   type InventoryCsvExportResult,
   type InventoryCsvImportResult,
   type InventoryCsvJobData,
+  type InventoryCsvTenant,
 } from './inventory-csv.types';
 
 const BOM = String.fromCharCode(0xfeff);
@@ -39,6 +40,15 @@ const cell = (v: unknown): string => {
 };
 
 /** Worker-only consumer (registered in WorkerModule, never in the API process). */
+/** The caller's rights and the company's features as they were when the job was queued. */
+function contextOf(t: InventoryCsvTenant): TenantContext {
+  return {
+    ...t,
+    permissions: new Set(t.permissions),
+    enabledFeatures: new Set(t.enabledFeatures),
+  };
+}
+
 @Processor(INVENTORY_CSV_QUEUE, { concurrency: L.concurrency })
 export class InventoryCsvProcessor extends WorkerHost {
   private readonly logger = new Logger(InventoryCsvProcessor.name);
@@ -71,7 +81,7 @@ export class InventoryCsvProcessor extends WorkerHost {
     job: Job<InventoryCsvJobData>,
   ): Promise<InventoryCsvExportResult> {
     const { resource, query } = data;
-    const tenant = data.tenant as unknown as TenantContext;
+    const tenant = contextOf(data.tenant);
     const columns = INVENTORY_CSV_COLUMNS[resource].export;
     const rows: string[][] = [[...columns]];
 
@@ -133,7 +143,7 @@ export class InventoryCsvProcessor extends WorkerHost {
     job: Job<InventoryCsvJobData>,
   ): Promise<InventoryCsvImportResult> {
     const { resource, csv } = data;
-    const tenant = data.tenant as unknown as TenantContext;
+    const tenant = contextOf(data.tenant);
     const parsed = parseCsv(csv);
     const errors: Array<{ row: number; message: string }> = [];
     let imported = 0;
