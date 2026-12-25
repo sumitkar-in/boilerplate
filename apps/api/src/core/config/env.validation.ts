@@ -112,6 +112,19 @@ export class EnvSchema {
   @IsOptional()
   ATTACHMENT_MAX_PER_RECORD?: number;
 
+  /** Limits on saved list views; defaults are in saved-views.config.ts. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  SAVED_VIEWS_MAX_PER_LIST?: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  SAVED_VIEWS_MAX_STATE_CHARS?: number;
+
   /** When the worker asks providers about unpaid payment links. */
   @IsString()
   @IsOptional()

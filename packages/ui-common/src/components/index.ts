@@ -24,6 +24,8 @@ export * from './IdentifierControls';
 export * from './ImpersonationBanner';
 export * from './PageMotion';
 export * from './PdfButton';
+export * from './SavedViewsMenu';
+export * from './BulkActionBar';
 export * from './ServerListPage';
 export * from './LoadingEmptyStates';
 export * from './Modal';

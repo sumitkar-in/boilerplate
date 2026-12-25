@@ -24,6 +24,7 @@ import { DatabaseModule } from './core/database/database.module';
 import { EventsModule } from './core/events/events.module';
 import { ApprovalsModule } from './core/approvals';
 import { NumberingModule } from './core/numbering/numbering.module';
+import { SavedViewsModule } from './core/saved-views/saved-views.module';
 import { OrgModule } from './core/org';
 import { PdfModule } from './core/pdf';
 import { FeatureFlagsModule } from './core/feature-flags/feature-flags.module';
@@ -116,6 +117,7 @@ const nestLensEnabled =
     ApprovalsModule,
     NumberingModule,
     OrgModule,
+    SavedViewsModule,
     PdfModule,
     RedisModule,
     ThrottlerModule.forRootAsync({

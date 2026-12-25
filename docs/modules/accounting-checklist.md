@@ -9,10 +9,10 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **F-0** Menu grouped into the spec's sections
 - [x] **F-1** Voucher drafts (ADR 0128)
 - [x] **F-2** Voucher approval, for journal, payment, receipt and contra
-- [~] **F-3** Attachments on drafts and vouchers done. Pending: comments, activity timeline
-- [~] **F-4** CSV and PDF export of day book, ledger, trial balance, P&L, balance sheet, cash flow, ageing and bills. Pending: exports of the other lists
+- [x] **F-3** Attachments, comments and history on drafts and vouchers
+- [x] **F-4** CSV, Excel and PDF export of reports, bills, voucher types, tax codes, bank accounts and drafts (chart export comes with COA-1, voucher list export with VM-1)
 - [x] **F-5** Excel export and import
-- [ ] **F-6** Saved views and bulk actions (moved to after Phase 1)
+- [x] **F-6** Saved views (`core/saved-views`) and bulk actions, first used on the drafts list
 
 ## Phase 1: ledger core (P0)
 

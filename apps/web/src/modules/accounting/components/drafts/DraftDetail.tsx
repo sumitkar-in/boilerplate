@@ -9,6 +9,7 @@ import {
 } from "@boilerplate/ui-common";
 import { listLedgers } from "../../api/documents";
 import { getDraft, getDraftApproval } from "../../api/drafts";
+import { ActivityPanel } from "../ActivityPanel";
 import { AttachmentsPanel } from "../AttachmentsPanel";
 import { DraftActions } from "./DraftActions";
 import { DraftLines } from "./DraftLines";
@@ -16,7 +17,7 @@ import { DRAFT_TONE, isEditable } from "./draftStatus";
 
 type Props = { id: string; onClose: () => void; onChanged: () => void };
 
-/** One draft: its lines, documents, approval history and actions. */
+/** One draft: its lines, documents, history, comments and actions. */
 export function DraftDetail({ id, onClose, onChanged }: Props) {
   const { t } = useTranslation();
   const load = useCallback(
@@ -63,17 +64,11 @@ export function DraftDetail({ id, onClose, onChanged }: Props) {
               canAdd={draft.status !== "cancelled"}
               canRemove={isEditable(draft.status)}
             />
-            {!!draft.history?.length && (
-              <ul className="text-sm text-[var(--text-muted)]">
-                {draft.history.map((h, i) => (
-                  <li key={i}>
-                    {new Date(h.createdAt).toLocaleString()} ·{" "}
-                    {t(`accounting.drafts.history.${h.action}`, h.action)}
-                    {h.note ? ` · ${h.note}` : ""}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ActivityPanel
+              key={`${draft.status}:${draft.updatedAt}`}
+              subjectType="voucher-draft"
+              subjectId={draft.id}
+            />
             <DraftActions
               draft={draft}
               needsApproval={data.approval.kinds.includes(draft.kind)}

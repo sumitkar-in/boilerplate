@@ -22,6 +22,7 @@ import { TaxCodeFormModal } from "../components/tax/TaxCodeFormModal";
 import { taxCodeColumns } from "../components/tax/taxCodeColumns";
 import { TaxRatesModal } from "../components/tax/TaxRatesModal";
 import { TaxSetupPanel } from "../components/tax/TaxSetupPanel";
+import { ExportButtons } from "../components/ExportButtons";
 
 /** Tax codes with their dated rates, like the other lists; settings and ledgers sit in a collapsed panel. */
 export function TaxPage() {
@@ -84,6 +85,12 @@ export function TaxPage() {
               </Button>
             </div>
           )}
+          <div className="px-4">
+            <ExportButtons
+              resource="tax-codes"
+              query={{ search: table.query.search }}
+            />
+          </div>
           <AdvancedDataTable<TaxCode>
             data={codes.data?.rows ?? []}
             columns={taxCodeColumns(t, {

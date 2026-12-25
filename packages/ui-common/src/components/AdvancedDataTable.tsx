@@ -111,7 +111,19 @@ export interface AdvancedDataTableProps<T> {
   // the caller refetches on page/pageSize changes.
   pagination?: AdvancedTablePagination;
   onCellEdit?: (row: T, column: AdvancedTableColumn<T>, value: string) => void | Promise<void>;
+  // Tick boxes for bulk actions, off unless given. Only rows on screen can be ticked, and the header box
+  // ticks or clears those.
+  selection?: AdvancedTableSelection<T>;
 }
+
+export type AdvancedTableSelection<T> = {
+  selected: string[];
+  onChange: (keys: string[]) => void;
+  /** Rows that cannot be ticked. */
+  isSelectable?: (row: T) => boolean;
+  selectAllLabel: string;
+  selectRowLabel: string;
+};
 
 export type AdvancedTableSort = { key: string; direction: AdvancedTableSortDirection };
 
@@ -147,6 +159,7 @@ export function AdvancedDataTable<T>({
   exportFileName,
   pagination,
   onCellEdit,
+  selection,
 }: AdvancedDataTableProps<T>): React.ReactElement {
   const [internalFilters, setInternalFilters] = useState<Record<string, AdvancedTableFilter>>({});
   const [internalDynamicFilters, setInternalDynamicFilters] = useState<AdvancedTableDynamicFilter[]>([]);
@@ -243,6 +256,13 @@ export function AdvancedDataTable<T>({
     isSortControlled,
     sort,
   ]);
+
+  const selectable = selection
+    ? filteredRows.filter((row) => selection.isSelectable?.(row) ?? true).map(rowKey)
+    : [];
+  const ticked = new Set(selection?.selected ?? []);
+  const allTicked = selectable.length > 0 && selectable.every((key) => ticked.has(key));
+  const span = columns.length + (selection ? 1 : 0);
 
   function getUniqueValues(column: AdvancedTableColumn<T>) {
     if (isFilterControlled) return filterValueOptions?.[column.key] ?? [];
@@ -452,6 +472,17 @@ export function AdvancedDataTable<T>({
         <table className="advanced-table">
           <thead>
             <tr>
+              {selection && (
+                <th style={{ width: '40px' }}>
+                  <input
+                    type="checkbox"
+                    aria-label={selection.selectAllLabel}
+                    checked={allTicked}
+                    disabled={selectable.length === 0}
+                    onChange={() => selection.onChange(allTicked ? [] : selectable)}
+                  />
+                </th>
+              )}
               {columns.map((column) => (
                 <th key={column.key} style={{ width: column.width, textAlign: column.align || 'left' }}>
                   {column.isAction ? null : (
@@ -481,15 +512,32 @@ export function AdvancedDataTable<T>({
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={columns.length} className="advanced-table__state">{loadingMessage}</td>
+                <td colSpan={span} className="advanced-table__state">{loadingMessage}</td>
               </tr>
             ) : filteredRows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="advanced-table__state">{emptyMessage}</td>
+                <td colSpan={span} className="advanced-table__state">{emptyMessage}</td>
               </tr>
             ) : (
               filteredRows.map((row) => (
                 <tr key={rowKey(row)}>
+                  {selection && (
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={selection.selectRowLabel}
+                        checked={ticked.has(rowKey(row))}
+                        disabled={!selectable.includes(rowKey(row))}
+                        onChange={(event) =>
+                          selection.onChange(
+                            event.target.checked
+                              ? [...selection.selected, rowKey(row)]
+                              : selection.selected.filter((key) => key !== rowKey(row)),
+                          )
+                        }
+                      />
+                    </td>
+                  )}
                   {columns.map((column) => (
                     <td key={column.key} style={{ textAlign: column.align || 'left' }}>
                       {column.editable && onCellEdit ? (

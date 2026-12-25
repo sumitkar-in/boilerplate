@@ -23,6 +23,7 @@ export const ACCOUNTING_RESOURCES = [
   'cost-centres',
   'voucher-drafts',
   'attachments',
+  'comments',
 ] as const;
 export type AccountingResource = (typeof ACCOUNTING_RESOURCES)[number];
 
@@ -51,6 +52,7 @@ export const ACCOUNTING_ROLE_PERMISSIONS = {
     accountingPermission('voucher-drafts', 'delete'),
     accountingPermission('attachments', 'create'),
     accountingPermission('attachments', 'delete'),
+    accountingPermission('comments', 'create'),
     accountingPermission('parties', 'create'),
     accountingPermission('parties', 'update'),
   ],
@@ -169,3 +171,19 @@ export const ATTACHMENT_SUBJECTS = ['voucher', 'voucher-draft'] as const;
 export type AttachmentSubject = (typeof ATTACHMENT_SUBJECTS)[number];
 export const ATTACHMENT_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'] as const;
 export type AttachmentMimeType = (typeof ATTACHMENT_MIME_TYPES)[number];
+
+/** Actions on many drafts at once; each draft is handled on its own and reports its own outcome. */
+export const VOUCHER_DRAFT_BULK_ACTIONS = ['submit', 'post', 'cancel'] as const;
+export type VoucherDraftBulkAction = (typeof VOUCHER_DRAFT_BULK_ACTIONS)[number];
+/** The most records one bulk action takes. */
+export const BULK_MAX_ITEMS = 100;
+
+export const COMMENT_MAX_CHARS = 2000;
+
+/** One thing that happened to a voucher or draft. `type` is `comment`, `attachment`, `created`, `posted`, `reversed` or `approval:<action>`. */
+export type ActivityEntry = {
+  type: string;
+  at: Date;
+  actorName: string | null;
+  text?: string;
+};

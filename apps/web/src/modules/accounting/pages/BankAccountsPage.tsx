@@ -22,6 +22,7 @@ import { bankAccountColumns } from "../components/bank/bankAccountColumns";
 import { useBranches } from "../components/branches/useBranches";
 import { usePagedList } from "../components/receivables/usePagedList";
 import { useCanConfigure } from "../hooks";
+import { ExportButtons } from "../components/ExportButtons";
 
 const NO_FILTERS = {} as const;
 
@@ -74,6 +75,12 @@ export function BankAccountsPage() {
       aria-label={t("accounting.bank.title")}
     >
       <div className="ui-page-body">
+        <div className="px-4 py-2">
+          <ExportButtons
+            resource="bank-accounts"
+            query={{ search: table.query.search }}
+          />
+        </div>
         <AdvancedDataTable<BankAccount>
           data={data?.rows ?? []}
           columns={bankAccountColumns(

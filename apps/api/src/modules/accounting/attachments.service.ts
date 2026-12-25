@@ -14,11 +14,10 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService, type BranchScope } from '../../core/org';
 import { StorageService } from '../../core/storage/storage.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { scopeCondition } from './branch-scope';
 import { attachmentName, sniffAttachment } from './domain/attachment';
 import { acAttachment } from './entities/attachment';
-import { acVoucher } from './entities/voucher';
 import { acVoucherDraft } from './entities/voucher-draft';
+import { recordSubject } from './record-subject';
 import { isEditable } from './voucher-drafts.service';
 
 export interface UploadedDocument {
@@ -46,7 +45,7 @@ export class AccountingAttachmentsService {
   async list(tenant: TenantContext, type: AttachmentSubject, id: string) {
     const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await this.subject(db, type, id, scope);
+      await recordSubject(db, type, id, scope);
       const own = and(
         eq(acAttachment.subjectType, type),
         eq(acAttachment.subjectId, id),
@@ -128,7 +127,7 @@ export class AccountingAttachmentsService {
     const scope = await this.access.scope(tenant);
     const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const found = await this.find(db, id);
-      await this.subject(db, found.subjectType, found.subjectId, scope);
+      await recordSubject(db, found.subjectType, found.subjectId, scope);
       return found;
     });
     const { buffer } = await this.storage.getFileBuffer(row.storageKey);
@@ -141,7 +140,7 @@ export class AccountingAttachmentsService {
     const key = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const row = await this.find(tx, id);
-        const subject = await this.subject(
+        const subject = await recordSubject(
           tx,
           row.subjectType,
           row.subjectId,
@@ -171,46 +170,13 @@ export class AccountingAttachmentsService {
     return assertFound(row, 'Attachment');
   }
 
-  /** The record a file belongs to, within the caller's branches, locked against status changes. */
-  private async subject(
-    db: NodePgDatabase,
-    type: AttachmentSubject,
-    id: string,
-    scope: BranchScope,
-  ) {
-    if (type === 'voucher') {
-      const [voucher] = await db
-        .select({ id: acVoucher.id })
-        .from(acVoucher)
-        .where(
-          and(eq(acVoucher.id, id), scopeCondition(acVoucher.branchId, scope)),
-        );
-      assertFound(voucher, 'Voucher');
-      return { status: undefined, createdBy: undefined };
-    }
-    const [draft] = await db
-      .select({
-        status: acVoucherDraft.status,
-        createdBy: acVoucherDraft.createdBy,
-      })
-      .from(acVoucherDraft)
-      .where(
-        and(
-          eq(acVoucherDraft.id, id),
-          scopeCondition(acVoucherDraft.branchId, scope),
-        ),
-      )
-      .for('share');
-    return assertFound(draft, 'Voucher draft');
-  }
-
   private async assertRoom(
     db: NodePgDatabase,
     type: AttachmentSubject,
     id: string,
     scope: BranchScope,
   ) {
-    const subject = await this.subject(db, type, id, scope);
+    const subject = await recordSubject(db, type, id, scope);
     if (subject.status === 'cancelled')
       throw new ConflictException('A cancelled draft takes no documents');
     const [{ n }] = await db

@@ -195,6 +195,21 @@ describe('Accounting report exports (e2e)', () => {
         .expect(404);
   });
 
+  it('exports the setup lists and drafts with only the named fields', async () => {
+    for (const [resource, heading] of [
+      ['voucher-types', 'Code,Name,Kind,Active'],
+      ['tax-codes', 'Code,Name,Kind,Rate class,Active'],
+      ['bank-accounts', 'Code,Name,Type,Bank,IFSC,Account ends'],
+      ['voucher-drafts', 'Date,Type,Status,Narration,Amount'],
+    ]) {
+      const file = await run(resource);
+      expect(file.content.toString('utf8').split(/\r?\n/)[0]).toContain(
+        heading,
+      );
+      await post('/accounting/csv/export', { resource }).expect(201);
+    }
+  });
+
   it('accepts a report export request and refuses an unknown format', async () => {
     await post('/accounting/csv/export', {
       resource: 'trial-balance',
