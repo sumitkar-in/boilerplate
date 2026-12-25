@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { inArray } from 'drizzle-orm';
-import { ORG_BRANCH_ACCESS_BYPASS } from '@boilerplate/contracts';
+import { formatMoney, ORG_BRANCH_ACCESS_BYPASS } from '@boilerplate/contracts';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -9,11 +9,17 @@ import { retailSettings, retailSupplierReminder } from './entities/retail';
 import { RetailSettingsService } from './settings.service';
 import { SuppliersService } from './suppliers.service';
 
-/** The most bills one run reads; the rest are picked up by the next run. */
+/** How many bills are read, and at most listed in one mail, at a time. */
 const BATCH = 500;
 
-const money = (minor: string, currency: string) =>
-  `${currency} ${(BigInt(minor) / 100n).toString()}.${(BigInt(minor) % 100n).toString().padStart(2, '0')}`;
+type DueBill = {
+  id: string;
+  partyName: string;
+  billNo: string;
+  dueDate: string | null;
+  currency: string;
+  outstandingMinor: string;
+};
 
 /** Mails the shop's own people the supplier bills that are due or nearly due. Nothing goes to suppliers. */
 @Injectable()
@@ -60,19 +66,25 @@ export class SupplierRemindersService {
       ...tenant,
       permissions: new Set([ORG_BRANCH_ACCESS_BYPASS]),
     };
-    const { rows } = await this.suppliers.dues(everyBranch, {
-      limit: BATCH,
-      offset: 0,
-    });
-    const due = rows as unknown as Array<{
-      id: string;
-      partyName: string;
-      billNo: string;
-      dueDate: string | null;
-      currency: string;
-      outstandingMinor: string;
-    }>;
-    const soon = due.filter((b) => b.dueDate !== null && b.dueDate <= until);
+    // Bills come soonest due first, undated last: read on until one is not yet due.
+    let reported = 0;
+    for (let offset = 0; ; offset += BATCH) {
+      const { rows } = await this.suppliers.dues(everyBranch, {
+        limit: BATCH,
+        offset,
+      });
+      const page = rows as unknown as DueBill[];
+      const soon = page.filter((b) => b.dueDate !== null && b.dueDate <= until);
+      reported += await this.mail(tenant, recipients, soon);
+      if (page.length < BATCH || soon.length < page.length) return reported;
+    }
+  }
+
+  private async mail(
+    tenant: TenantContext,
+    recipients: string[],
+    soon: DueBill[],
+  ): Promise<number> {
     if (soon.length === 0) return 0;
     const sent = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
@@ -91,7 +103,7 @@ export class SupplierRemindersService {
     const body = fresh
       .map(
         (b) =>
-          `${b.partyName}, bill ${b.billNo}: ${money(b.outstandingMinor, b.currency)} due ${b.dueDate}`,
+          `${b.partyName}, bill ${b.billNo}: ${formatMoney(b.outstandingMinor, b.currency, 'en-IN')} due ${b.dueDate}`,
       )
       .join('\n');
     for (const to of recipients)

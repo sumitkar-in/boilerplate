@@ -60,6 +60,7 @@ export function useCounter(
   const [partyId, setPartyId] = useState("");
   const [inclusive, setInclusive] = useState(false);
   const [paid, setPaid] = useState<Record<string, string>>({});
+  const [references, setReferences] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<BillPreview | null>(null);
   const [saving, setSaving] = useState(false);
   const [extras, setExtras] = useState<BillExtras>(NO_EXTRAS);
@@ -122,12 +123,17 @@ export function useCounter(
         lines: toBillLines(cart),
         payments: Object.entries(paid)
           .filter(([, v]) => BigInt(v || "0") > 0n)
-          .map(([modeId, amountMinor]) => ({ modeId, amountMinor })),
+          .map(([modeId, amountMinor]) => ({
+            modeId,
+            amountMinor,
+            ...(references[modeId] ? { reference: references[modeId] } : {}),
+          })),
       };
       const bill = await createBill({ ...body, idempotencyKey: keyFor(body) });
       setCart([]);
       setPartyId("");
       setPaid({});
+      setReferences({});
       setPreview(null);
       setExtras(NO_EXTRAS);
       showToast(t("retail.counter.posted", { number: bill.number }), "success");
@@ -150,6 +156,8 @@ export function useCounter(
     setInclusive,
     paid,
     setPaid,
+    references,
+    setReferences,
     preview,
     balance,
     saving,

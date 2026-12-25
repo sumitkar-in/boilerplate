@@ -9,6 +9,7 @@ import {
 } from "@boilerplate/ui-common";
 import type { Ref } from "../../api/refs";
 import type { BillPreview, PaymentMode } from "../../api/retail";
+import { ModeExtras } from "./ModeExtras";
 
 type Props = {
   currency: string;
@@ -19,6 +20,8 @@ type Props = {
   customers: Ref[];
   partyId: string;
   paid: Record<string, string>;
+  references: Record<string, string>;
+  onReferences: (references: Record<string, string>) => void;
   balance: bigint;
   inclusive: boolean;
   canPost: boolean;
@@ -126,24 +129,42 @@ export function PaymentPanel(p: Props) {
       {p.modes
         .filter((m) => m.isActive)
         .map((m) => (
-          <div key={m.id} className="flex items-end gap-2">
-            <div className="flex-1">
-              <MoneyInput
-                label={m.name}
-                currency={p.currency}
-                value={p.paid[m.id] ?? "0"}
-                onChange={(v) => p.onPaid({ ...p.paid, [m.id]: v })}
-              />
+          <div key={m.id} className="flex flex-col gap-1">
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <MoneyInput
+                  label={m.name}
+                  currency={p.currency}
+                  value={p.paid[m.id] ?? "0"}
+                  onChange={(v) => p.onPaid({ ...p.paid, [m.id]: v })}
+                />
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-[36px] shrink-0"
+                disabled={!p.preview}
+                onClick={() => p.onPaid({ [m.id]: total })}
+              >
+                {t("retail.counter.full")}
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-[36px] shrink-0"
-              disabled={!p.preview}
-              onClick={() => p.onPaid({ [m.id]: total })}
-            >
-              {t("retail.counter.full")}
-            </Button>
+            <ModeExtras
+              mode={m}
+              amountMinor={
+                BigInt(p.paid[m.id] || "0") > 0n
+                  ? p.paid[m.id]
+                  : p.balance.toString()
+              }
+              reference={p.references[m.id] ?? ""}
+              onReference={(v) =>
+                p.onReferences({ ...p.references, [m.id]: v })
+              }
+              onReceived={(amount, reference) => {
+                p.onPaid({ ...p.paid, [m.id]: amount });
+                p.onReferences({ ...p.references, [m.id]: reference });
+              }}
+            />
           </div>
         ))}
       {row(t("retail.counter.balance"), p.balance.toString())}

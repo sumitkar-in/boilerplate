@@ -1120,4 +1120,46 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(await reminders.run(ctx, '2030-01-01')).toBe(0);
     mail.mockRestore();
   });
+
+  it('makes a UPI QR for a UPI mode and keeps the payment reference', async () => {
+    const modes = (await get('/retail/payment-modes').expect(200)).body;
+    const card = modes[0];
+    expect(card.kind).toBe('other');
+    await patch(`/retail/payment-modes/${card.id}`, {
+      upiVpa: 'shop@okbank',
+      upiPayeeName: 'Shop',
+    }).expect(400);
+    await post('/retail/payment-modes', {
+      code: 'UPI',
+      name: 'UPI',
+      kind: 'upi',
+      ledgerId: card.ledgerId,
+      upiVpa: 'not a vpa',
+      upiPayeeName: 'Shop',
+    }).expect(400);
+    const upi = (
+      await post('/retail/payment-modes', {
+        code: 'UPI',
+        name: 'UPI',
+        kind: 'upi',
+        ledgerId: card.ledgerId,
+        upiVpa: 'shop@okbank',
+        upiPayeeName: 'My Shop',
+      }).expect(201)
+    ).body;
+    const intent = (
+      await post('/retail/payments/upi-intent', {
+        modeId: upi.id,
+        amountMinor: '12345',
+      }).expect(201)
+    ).body;
+    expect(intent.uri).toContain(
+      'pa=shop@okbank&pn=My%20Shop&am=123.45&cu=INR',
+    );
+    expect(intent.qr).toMatch(/^data:image\/png;base64,/);
+    await post('/retail/payments/upi-intent', {
+      modeId: card.id,
+      amountMinor: '100',
+    }).expect(409);
+  });
 });

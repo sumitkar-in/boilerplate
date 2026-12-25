@@ -76,6 +76,7 @@ export const addAdvance = (body: {
   advanceDate: string;
   partyId: string;
   modeId: string;
+  reference?: string;
   amountMinor: string;
   idempotencyKey: string;
 }) => apiFetch<Advance>("/retail/advances", { method: "POST", body });

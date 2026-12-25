@@ -77,6 +77,8 @@ export function CounterPage() {
           customers={customers ?? []}
           partyId={counter.partyId}
           paid={counter.paid}
+          references={counter.references}
+          onReferences={counter.setReferences}
           balance={counter.balance}
           inclusive={counter.inclusive}
           canPost={counter.canPost && Boolean(activeWarehouseId)}

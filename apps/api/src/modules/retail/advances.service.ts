@@ -137,6 +137,7 @@ export class AdvancesService {
             amountMinor: amount,
             voucherId: voucher.voucher.id,
             note: dto.note,
+            reference: dto.reference,
             idempotencyKey: dto.idempotencyKey,
             requestHash: hash,
             createdBy: tenant.userId,

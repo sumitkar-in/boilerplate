@@ -126,6 +126,12 @@ export class AdvanceDto {
   @IsMoneyMinor()
   amountMinor!: string;
 
+  @ApiPropertyOptional({ description: 'UTR, card slip or transaction id.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reference?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()

@@ -69,11 +69,27 @@ export const retailSettings = pgTable('retail_settings', {
   updatedAt: stamp('updated_at'),
 });
 
+export const PAYMENT_MODE_KINDS = [
+  'cash',
+  'card',
+  'upi',
+  'bank',
+  'gateway',
+  'other',
+] as const;
+export type PaymentModeKind = (typeof PAYMENT_MODE_KINDS)[number];
+
 export const retailPaymentMode = pgTable('retail_payment_modes', {
   id: uuid('id').primaryKey().defaultRandom(),
   code: varchar('code', { length: 32 }).notNull(),
   name: varchar('name', { length: 255 }).notNull(),
   ledgerId: uuid('ledger_id').notNull(),
+  kind: varchar('kind', { length: 16 })
+    .$type<PaymentModeKind>()
+    .notNull()
+    .default('other'),
+  upiVpa: varchar('upi_vpa', { length: 100 }),
+  upiPayeeName: varchar('upi_payee_name', { length: 100 }),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: stamp('created_at'),
   updatedAt: stamp('updated_at'),
@@ -137,6 +153,7 @@ export const retailBillPayment = pgTable('retail_bill_payments', {
   billId: uuid('bill_id').notNull(),
   modeId: uuid('mode_id').notNull(),
   amountMinor: big('amount_minor').notNull(),
+  reference: varchar('reference', { length: 64 }),
 });
 
 export const retailPurchase = pgTable('retail_purchases', {
@@ -233,6 +250,7 @@ export const retailReturnPayment = pgTable('retail_return_payments', {
   returnId: uuid('return_id').notNull(),
   modeId: uuid('mode_id').notNull(),
   amountMinor: big('amount_minor').notNull(),
+  reference: varchar('reference', { length: 64 }),
 });
 
 export const retailSupplierReminder = pgTable('retail_supplier_reminders', {

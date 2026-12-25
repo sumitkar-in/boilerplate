@@ -459,6 +459,7 @@ export class BillsService {
           billId,
           modeId: p.modeId,
           amountMinor: BigInt(p.amountMinor),
+          reference: p.reference,
         })),
       );
     }
@@ -723,6 +724,7 @@ export class BillsService {
           modeId: retailBillPayment.modeId,
           name: retailPaymentMode.name,
           amountMinor: retailBillPayment.amountMinor,
+          reference: retailBillPayment.reference,
         })
         .from(retailBillPayment)
         .innerJoin(

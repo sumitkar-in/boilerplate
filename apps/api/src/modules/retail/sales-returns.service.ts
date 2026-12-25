@@ -295,6 +295,7 @@ export class SalesReturnsService {
               returnId: id,
               modeId: r.modeId,
               amountMinor: BigInt(r.amountMinor),
+              reference: r.reference,
             })),
           );
         return row;

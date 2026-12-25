@@ -1,3 +1,5 @@
+import { PaymentsController } from './payments.controller';
+import { UpiService } from './upi.service';
 import { SupplierRemindersService } from './supplier-reminders.service';
 import { SuppliersController } from './suppliers.controller';
 import { SuppliersService } from './suppliers.service';
@@ -47,6 +49,7 @@ import { RetailSettingsService } from './settings.service';
     RetailController,
     CustomersController,
     SuppliersController,
+    PaymentsController,
     PricesController,
   ],
   providers: [
@@ -55,6 +58,7 @@ import { RetailSettingsService } from './settings.service';
     CustomersService,
     PricesService,
     SuppliersService,
+    UpiService,
     SupplierRemindersService,
     LoyaltyService,
     BillingService,

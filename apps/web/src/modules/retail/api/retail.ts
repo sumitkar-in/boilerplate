@@ -217,7 +217,19 @@ export type PaymentMode = {
   name: string;
   ledgerId: string;
   isActive: boolean;
+  kind: PaymentModeKind;
+  upiVpa: string | null;
+  upiPayeeName: string | null;
 };
+export const PAYMENT_MODE_KINDS = [
+  "cash",
+  "card",
+  "upi",
+  "bank",
+  "gateway",
+  "other",
+] as const;
+export type PaymentModeKind = (typeof PAYMENT_MODE_KINDS)[number];
 export type DayReport = {
   date: string;
   currency: string | null;
@@ -238,6 +250,7 @@ export const createMode = (body: {
   code: string;
   name: string;
   ledgerId: string;
+  kind: PaymentModeKind;
 }) => apiFetch<PaymentMode>("/retail/payment-modes", { method: "POST", body });
 export const updateMode = (id: string, body: Partial<PaymentMode>) =>
   apiFetch<PaymentMode>(`/retail/payment-modes/${id}`, {
