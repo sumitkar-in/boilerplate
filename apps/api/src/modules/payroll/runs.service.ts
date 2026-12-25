@@ -581,6 +581,8 @@ export class RunsService {
             : [],
         );
         const baseline = new Map<string, Baseline>();
+        // A correction belongs to the company that paid what it corrects, whatever has been edited since.
+        const paidAs = new Map<string, string | null>();
         if (kind !== 'regular') {
           const paid = await db
             .select({ slip: prPayslip })
@@ -604,6 +606,11 @@ export class RunsService {
                 )
             : [];
           for (const { slip } of paid) {
+            paidAs.set(slip.employeeId, slip.entityId);
+            branches.set(
+              slip.employeeId,
+              (slip.inputs.branchId as string | null | undefined) ?? null,
+            );
             const b = baseline.get(slip.employeeId) ?? {
               lines: new Map<string, BaselineLine>(),
               gross: 0n,
@@ -718,8 +725,10 @@ export class RunsService {
             .values({
               runId: run.id,
               employeeId: r.employeeId,
-              entityId:
-                ctx.entities.get(ctx.branches.get(r.employeeId) ?? '') ?? null,
+              entityId: paidAs.has(r.employeeId)
+                ? paidAs.get(r.employeeId)
+                : (ctx.entities.get(ctx.branches.get(r.employeeId) ?? '') ??
+                  null),
               employeeCode: r.employeeCode,
               employeeName: names.get(r.employeeId) ?? '',
               currency: assignment.currency,

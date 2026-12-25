@@ -16,6 +16,8 @@ describe('Payroll for several companies (e2e)', () => {
   let tenant: TestTenant;
   let token: string;
   let basic: string;
+  let salaryLedger: string;
+  let payable: string;
   let structureId: string;
   let second: string;
   let branch: string;
@@ -73,7 +75,7 @@ describe('Payroll for several companies (e2e)', () => {
       structureId,
       effectiveFrom: '2026-01-01',
       currency: 'INR',
-      values: [{ componentId: basic, amountMinor: '5000000' }],
+      values: [{ componentId: basic, amountMinor: '30000000' }],
     }).expect(201);
     await put(`/people/profiles/${id}/identifiers`, {
       kind: 'tax_id',
@@ -88,7 +90,11 @@ describe('Payroll for several companies (e2e)', () => {
     }).expect(201);
     return made as {
       id: string;
-      payslips: Array<{ employeeId: string; entityId: string | null }>;
+      payslips: Array<{
+        employeeId: string;
+        entityId: string | null;
+        tdsMinor: string;
+      }>;
     };
   };
 
@@ -105,6 +111,18 @@ describe('Payroll for several companies (e2e)', () => {
     );
     await post('/payroll/rules/install').expect(201);
     const salary = await ledger('SALEXP', 'expense', 'Operating Expenses');
+    salaryLedger = salary;
+    payable = await ledger('TDSPAY', 'liability', 'Current Liabilities');
+    const tds = (
+      await post('/payroll/components', {
+        code: 'TDS',
+        name: 'Tax',
+        kind: 'deduction',
+        calc: 'statutory',
+        statutory: 'tds',
+        payableLedgerId: payable,
+      }).expect(201)
+    ).body.id;
     await put('/payroll/settings', {
       netPayableLedgerId: await ledger(
         'NETPAY',
@@ -131,7 +149,7 @@ describe('Payroll for several companies (e2e)', () => {
       await post('/payroll/structures', {
         code: 'STD',
         name: 'Standard',
-        componentIds: [basic],
+        componentIds: [basic, tds],
       }).expect(201)
     ).body.id;
     second = (
@@ -184,6 +202,39 @@ describe('Payroll for several companies (e2e)', () => {
     await put(`/payroll/companies/${second}/tan`, { tan: 'SECT12345B' }).expect(
       200,
     );
+    const withheld = (made: typeof april, id?: string) =>
+      String(
+        made.payslips
+          .filter((p) => !id || p.employeeId === id)
+          .reduce((t, p) => t + BigInt(p.tdsMinor), 0n),
+      );
+    const deposit = (
+      serial: string,
+      months: Array<[string, string]>,
+      entityId?: string,
+    ) =>
+      post('/payroll/challans', {
+        entityId,
+        bsrCode: '1234567',
+        serial,
+        depositedOn: '2026-07-05',
+        amountMinor: String(months.reduce((t, [, m]) => t + BigInt(m), 0n)),
+        currency: 'INR',
+        allocations: months.map(([month, amountMinor]) => ({
+          month,
+          amountMinor,
+        })),
+      }).expect(201);
+    expect(BigInt(withheld(may, moves))).toBeGreaterThan(0n);
+    await deposit('1', [
+      ['2026-04', withheld(april)],
+      ['2026-05', withheld(may, stays)],
+    ]);
+    // The main company's deposit does nothing for the second one.
+    await expect(returns.file(context, 2026, 1, second)).rejects.toThrow(
+      /Deposits do not match/,
+    );
+    await deposit('2', [['2026-05', withheld(may, moves)]], second);
     const theirs = await returns.file(context, 2026, 1, second);
     const text = theirs.rows.map((r) => r.join(',')).join('\n');
     expect(theirs.employees).toBe(1);
@@ -196,5 +247,28 @@ describe('Payroll for several companies (e2e)', () => {
     await expect(
       app.get(EcrService, { strict: false }).file(context, '2026-04', second),
     ).rejects.toThrow(/No approved provident fund/);
+
+    // A branch edited afterwards does not move a correction of April to the other company.
+    await as(token, 'patch', `/people/profiles/${stays}`)
+      .send({ branchId: branch })
+      .expect(200);
+    await post('/payroll/adjustments', {
+      employeeId: stays,
+      kind: 'arrear',
+      amountMinor: '100000',
+      currency: 'INR',
+      reason: 'Missed',
+      month: '2026-04',
+      expenseLedgerId: salaryLedger,
+      payableLedgerId: payable,
+    }).expect(201);
+    const fix = (
+      await post('/payroll/runs', {
+        month: '2026-04',
+        supplementary: true,
+        employeeIds: [stays],
+      }).expect(201)
+    ).body;
+    expect(fix.payslips[0].entityId).toBeNull();
   });
 });
