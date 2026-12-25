@@ -275,3 +275,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `GET accounting/activity` reads the history of a voucher or draft from the records themselves (draft, approval steps, files, comments, posting, reversal). `POST accounting/activity/comments` adds a comment; a comment is never edited or removed.
 - `POST accounting/voucher-drafts/bulk` submits, posts or cancels up to 100 drafts, one at a time, and reports each.
 - `saved-views` (core) keeps a person's own list views. Limits: `SAVED_VIEWS_MAX_PER_LIST`, `SAVED_VIEWS_MAX_STATE_CHARS`.
+
+### Ledger controls, voucher list and general ledger
+
+- A ledger can be deactivated, can require a cost centre or branch, and can take an opening balance or be merged into another (`POST accounting/ledgers/:id/opening-balance`, `/merge`). Both post through the posting service without draft approval.
+- `PUT accounting/groups/order` orders sibling groups. `ac_settings.backdate_days` (`PUT accounting/settings/backdating`) limits how far back a manual voucher or draft may be dated.
+- `GET accounting/vouchers/list` lists vouchers and unposted drafts together; drafts appear only to users who may read drafts.
+- `GET accounting/reports/ledger` filters by `kind`, `find`, `side` and `reversed`. Filters narrow the lines listed; the running, opening and closing balances stay those of the whole ledger.

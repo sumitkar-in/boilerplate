@@ -16,12 +16,12 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Phase 1: ledger core (P0)
 
-- [ ] **COA-1** Active flag, description, applicability flags, balance columns, duplicate, chart CSV (page 2)
-- [ ] **COA-2** Opening balance per ledger, merge as transfer and deactivate (page 2)
-- [ ] **COA-3** Account groups tab, ordering, statement mapping (page 3)
-- [~] **GL-1** General ledger (page 4). Done: CSV, Excel, PDF. Pending: more filters, counter ledger, source drill-down, reversed toggle, period comparison
-- [~] **JV-1** Journal entries (page 5). Done: draft, submit, approve, post, history, attachments. Pending: reference number, duplicate, reverse button, bulk import into drafts, backdating window
-- [~] **VM-1** Voucher list (page 6). Done: drafts list with edit and cancel. Pending: one list of all vouchers, reverse, bulk export, audit history, adjustment and opening types, print template settings
+- [x] **COA-1** Active flag, description, applicability flags, balance columns, duplicate, chart CSV (page 2). The GST and TDS flags are recorded only; posting does not enforce them
+- [x] **COA-2** Opening balance per ledger, merge as transfer and deactivate (page 2). Merge needs all-branch access
+- [~] **COA-3** Account groups tab, ordering, statement mapping (page 3). Done: tab, ordering, schedule line. Pending: statements do not yet group by schedule line
+- [x] **GL-1** General ledger (page 4): type, number or reference, Dr/Cr and reversed filters, other accounts, files and history, previous period, filtered export
+- [x] **JV-1** Journal entries (page 5): reference, duplicate, bulk import into drafts, backdating window; reverse is on the voucher list
+- [~] **VM-1** Voucher list (page 6). Done: one list of vouchers and drafts, filters, export, history and files, print, reverse, open draft. Pending: adjustment and opening voucher types, print template settings
 - [~] **TB-1** Trial balance (page 7). Done: CSV, Excel. Pending: group subtotals, previous year, cost centre filter, zero-balance toggle
 - [ ] **D-1** Dashboard figures, API (page 1)
 - [ ] **D-2** Dashboard screen (page 1)
