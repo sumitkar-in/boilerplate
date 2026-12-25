@@ -13,6 +13,7 @@ import {
   type EsiRule,
   type GratuityExitRule,
   type GratuityRule,
+  type EsiPeriodRule,
   type SettlementDeadlineRule,
   type LwfRule,
   type StatutoryCounts,
@@ -71,6 +72,7 @@ export interface Rules {
   gratuity?: GratuityRule;
   gratuityExit?: GratuityExitRule;
   settlementDeadline?: SettlementDeadlineRule;
+  esiPeriod?: EsiPeriodRule;
   tds?: TdsRule;
   overtime?: OvertimeRule;
   encashment?: EncashmentRule;
@@ -88,6 +90,8 @@ export interface EngineInput {
   daysInMonth: number;
   /** Days of the month inside an employment stint (People `activeDays`). */
   activeDays: number;
+  /** Contributed to ESI earlier in this contribution period. */
+  esiCovered?: boolean;
   /** Unpaid leave entered on the run. */
   unpaidDays: number;
   rules: Rules;
@@ -391,6 +395,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
           cur,
           mode,
           gross + extra('esiEligibility'),
+          input.esiCovered,
         );
         [amount, warn] = [s.amountMinor, s.warning];
         break;

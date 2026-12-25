@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 183 in code, 94 partial, 308 missing.
+Totals: 184 in code, 93 partial, 308 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -283,7 +283,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Partial: has EDLI and administration charge components per person; missing the establishment minimum charge. `api/payroll/domain/statutory.ts`.
 - [ ] **9.6** UAN management (payroll, H5) - Partial: has PF number field; missing UAN. `api/people/rules/presets.ts`.
 - [ ] **9.7** ECR preparation (payroll, H5) - Missing.
-- [ ] **9.8** ESIC calculation (payroll, H5) - Partial: has ESI with wage ceiling, unverified; missing contribution periods. `api/payroll/domain/statutory.ts`.
+- [x] **9.8** ESIC calculation (payroll, H5) - ESI with wage ceiling and contribution periods, from dated unverified rules. `api/payroll/slip.service.ts`.
 - [x] **9.9** Employee and employer ESIC contributions (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
 - [ ] **9.10** ESIC IP number management (payroll, H5) - Partial: has insurance number identifier; missing ESIC-specific label and export. `api/people/identifiers.service.ts`.
 - [x] **9.11** Professional Tax calculation (payroll, built) - `api/payroll/domain/statutory.ts`.

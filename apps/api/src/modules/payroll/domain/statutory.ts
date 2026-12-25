@@ -95,8 +95,10 @@ export function esi(
   mode: RoundingMode,
   /** Pay that decides coverage, when it differs from the pay contributions are worked on. */
   eligibilityMinor: bigint = grossMinor,
+  /** Already covered in this contribution period, so the ceiling no longer takes them out. */
+  covered = false,
 ): Statutory {
-  if (eligibilityMinor > BigInt(rule.grossCeilingMinor))
+  if (!covered && eligibilityMinor > BigInt(rule.grossCeilingMinor))
     return { amountMinor: 0n, warning: 'ESI_NOT_ELIGIBLE' };
   // ESI rounds up to the next whole unit in practice; the mode is the tenant's choice.
   return {
@@ -184,4 +186,13 @@ export function gratuityAccrual(
     ),
     mode,
   ).minor;
+}
+
+/** The first month, `YYYY-MM`, of the contribution period a month falls in. */
+export function contributionPeriodStart(month: string, startMonths: number[]) {
+  const [year, m] = month.split('-').map(Number);
+  const sorted = [...startMonths].sort((a, b) => a - b);
+  const earlier = sorted.filter((s) => s <= m).at(-1);
+  const [y, start] = earlier ? [year, earlier] : [year - 1, sorted.at(-1)!];
+  return `${y}-${String(start).padStart(2, '0')}`;
 }

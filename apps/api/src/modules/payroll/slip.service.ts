@@ -4,10 +4,13 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { and, eq, gt, gte, inArray, lt } from 'drizzle-orm';
 import {
   prAdjustment,
   prComponent,
   prPayslip,
+  prRun,
+  prRunLine,
   prStructureLine,
   prAssignment,
   prAssignmentValue,
@@ -28,6 +31,7 @@ import { PayrollRuleError } from './domain/formula';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
 import { serviceYears } from './domain/exit';
+import { contributionPeriodStart } from './domain/statutory';
 import type { PayLine, Rules } from './domain/engine';
 import type { RoundingMode } from '../../core/money';
 import { exitGratuity } from './gratuity-exit';
@@ -199,6 +203,13 @@ export class SlipService {
     const mineYtd = prior.filter((p) => p.slip.employeeId === r.employeeId);
     const owed = encashments.filter((e) => e.employeeId === r.employeeId);
     const b = baseline.get(r.employeeId);
+    const esiCovered = await this.coveredByEsi(
+      db,
+      r.employeeId,
+      ctx.month,
+      comps,
+      rules,
+    );
     const calc = (extra: Adjustment[]) =>
       named(ctx.names.get(r.employeeId) ?? r.employeeId, () =>
         calculatePayslip({
@@ -209,6 +220,7 @@ export class SlipService {
             values.map((v) => [byId.get(v.componentId)!.code, v.amountMinor]),
           ),
           month: ctx.month,
+          esiCovered,
           daysInMonth: r.daysInMonth,
           activeDays: r.activeDays,
           unpaidDays: unpaid.get(r.employeeId) ?? 0,
@@ -381,6 +393,40 @@ export class SlipService {
       owed,
       snapshot,
     };
+  }
+
+  /** Whether ESI was contributed for them earlier in the contribution period this month belongs to. */
+  private async coveredByEsi(
+    db: NodePgDatabase,
+    employeeId: string,
+    month: string,
+    components: (typeof prComponent.$inferSelect)[],
+    rules: Rules,
+  ) {
+    const codes = components
+      .filter((c) => c.statutory?.startsWith('esi_'))
+      .map((c) => c.code);
+    if (!codes.length || !rules.esiPeriod) return false;
+    const [paid] = await db
+      .select({ id: prRunLine.id })
+      .from(prRunLine)
+      .innerJoin(prPayslip, eq(prPayslip.id, prRunLine.payslipId))
+      .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+      .where(
+        and(
+          eq(prPayslip.employeeId, employeeId),
+          inArray(prRun.status, ['approved', 'locked']),
+          inArray(prRunLine.componentCode, codes),
+          gt(prRunLine.amountMinor, 0n),
+          gte(
+            prRun.month,
+            contributionPeriodStart(month, rules.esiPeriod.startMonths),
+          ),
+          lt(prRun.month, month),
+        ),
+      )
+      .limit(1);
+    return !!paid;
   }
 
   /** The gratuity lines of a settlement, worked on the full month's wage as payroll itself would work it out. */
