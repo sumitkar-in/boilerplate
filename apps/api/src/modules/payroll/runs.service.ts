@@ -42,6 +42,7 @@ import {
   type BaselineLine,
   type SlipContext,
 } from './slip.service';
+import { HoldsService } from './holds.service';
 import { PayrollSettingsService } from './payroll-settings.service';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
@@ -96,6 +97,7 @@ export class RunsService {
     private readonly loans: AccountsService,
     private readonly lifecycle: LifecycleService,
     private readonly flags: FeatureFlagsService,
+    private readonly holds: HoldsService,
     private readonly slips: SlipService,
   ) {}
 
@@ -837,11 +839,17 @@ export class RunsService {
    * Net pay per employee with bank details, for the payment file. Only an approved or locked run pays out, and
    * nobody is left out silently: a missing bank account stops the file and names the people.
    */
-  async paymentRows(tenant: TenantContext, runId: string) {
+  /** Who to pay: everyone never held, or, for a batch, the people released into it. */
+  async paymentRows(tenant: TenantContext, runId: string, batch?: string) {
     const run = await this.get(tenant, runId);
     if (run.status === 'draft')
       throw new ConflictException('Approve the run before paying it');
-    const due = run.payslips.filter((p) => BigInt(p.netMinor) > 0n);
+    const holds = await this.holds.of(tenant, runId);
+    const due = run.payslips.filter(
+      (p) =>
+        BigInt(p.netMinor) > 0n &&
+        (batch ? holds.get(p.id)?.paymentBatch === batch : !holds.has(p.id)),
+    );
     const bank = await this.roster.bankDetails(
       tenant,
       due.map((p) => p.employeeId),

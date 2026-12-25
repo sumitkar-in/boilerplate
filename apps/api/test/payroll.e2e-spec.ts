@@ -719,4 +719,25 @@ describe('Payroll (e2e)', () => {
       )?.amountMinor,
     ).toBe('134615');
   });
+
+  it('holds pay out of the bank file and releases it into one batch only', async () => {
+    const [april] = (await get('/payroll/runs').expect(200)).body.rows.filter(
+      (r: { month: string; kind: string }) =>
+        r.month === '2026-04' && r.kind === 'regular',
+    ) as Array<{ id: string }>;
+    const person = `/payroll/runs/${april.id}/payslips/${full}`;
+    await post(`${person}/release`, { reason: 'x' }).expect(409);
+    await post(`${person}/hold`, { reason: 'Documents missing' }).expect(201);
+    const released = () =>
+      post(`/payroll/runs/${april.id}/payment-file/released`);
+    await released().expect(409);
+    await post(`${person}/release`, { reason: 'Received' }).expect(200);
+    await released().expect(201);
+    await released().expect(409);
+    const detail = (await get(`/payroll/runs/${april.id}`).expect(200)).body;
+    expect(
+      detail.payslips.find((p: { employeeId: string }) => p.employeeId === full)
+        .hold.paymentBatch,
+    ).toBeTruthy();
+  });
 });

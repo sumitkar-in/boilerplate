@@ -118,6 +118,10 @@ export class SettleEncashmentDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) note!: string;
 }
 
+export class HoldDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
+}
+
 export class RuleDto {
   @ApiProperty({ example: 'pt.WB' }) @IsString() @MaxLength(32) key!: string;
   @ApiProperty() value!: unknown;

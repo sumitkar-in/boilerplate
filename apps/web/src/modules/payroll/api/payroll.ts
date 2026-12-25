@@ -62,6 +62,7 @@ export type PaySlip = {
   netMinor: string;
   warnings: Array<{ code: string; message: string }>;
   lines: PayLine[];
+  hold: { reason: string; releasedAt: string | null } | null;
 };
 export type LoanRecovery = {
   id: string;
@@ -210,3 +211,8 @@ export type RunSummary = {
 };
 export const getRunSummary = (id: string) =>
   apiFetch<RunSummary>(`/payroll/runs/${id}/summary`);
+
+export const holdPay = (runId: string, employeeId: string, reason: string) =>
+  post(`/payroll/runs/${runId}/payslips/${employeeId}/hold`, { reason });
+export const releasePay = (runId: string, employeeId: string, reason: string) =>
+  post(`/payroll/runs/${runId}/payslips/${employeeId}/release`, { reason });

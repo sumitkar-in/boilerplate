@@ -27,8 +27,8 @@ export class PayrollCsvService {
   ) {}
 
   /** Checks the run can be paid first, so a missing bank account fails here, not in a background job nobody watches. */
-  async enqueue(tenant: TenantContext, runId: string) {
-    await this.runs.paymentRows(tenant, runId);
+  async enqueue(tenant: TenantContext, runId: string, batch?: string) {
+    await this.runs.paymentRows(tenant, runId, batch);
     const job = await this.queue.add(
       'payment-file',
       {
@@ -38,6 +38,7 @@ export class PayrollCsvService {
           schemaName: tenant.schemaName,
         },
         runId,
+        batch,
       },
       { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
     );

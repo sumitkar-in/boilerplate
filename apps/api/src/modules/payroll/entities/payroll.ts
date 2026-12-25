@@ -102,6 +102,17 @@ export const prEncashmentPayment = pgTable('pr_encashment_payments', {
   createdAt: stamp(),
 });
 
+export const prPayslipHold = pgTable('pr_payslip_holds', {
+  payslipId: uuid('payslip_id').primaryKey(),
+  reason: varchar('reason', { length: 500 }).notNull(),
+  heldBy: uuid('held_by').notNull(),
+  heldAt: timestamp('held_at', { withTimezone: true }).notNull().defaultNow(),
+  releaseNote: varchar('release_note', { length: 500 }),
+  releasedBy: uuid('released_by'),
+  releasedAt: timestamp('released_at', { withTimezone: true }),
+  paymentBatch: uuid('payment_batch'),
+});
+
 export const prAssignmentValue = pgTable('pr_assignment_values', {
   id: uuid('id').primaryKey().defaultRandom(),
   assignmentId: uuid('assignment_id').notNull(),

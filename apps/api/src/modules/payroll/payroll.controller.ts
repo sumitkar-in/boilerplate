@@ -27,6 +27,7 @@ import {
   CreateStructureDto,
   PrepareRunDto,
   RuleDto,
+  HoldDto,
   SettleEncashmentDto,
   RunActionDto,
   UpdateComponentDto,
@@ -39,6 +40,8 @@ import { PayrollRulesService } from './rules.service';
 import { RunsService } from './runs.service';
 import { StructuresService } from './structures.service';
 
+import { HoldsService } from './holds.service';
+
 @TenantModuleController('payroll', 'payroll')
 export class PayrollController {
   constructor(
@@ -48,6 +51,7 @@ export class PayrollController {
     private readonly structures: StructuresService,
     private readonly adjustments: AdjustmentsService,
     private readonly runs: RunsService,
+    private readonly holds: HoldsService,
     private readonly csv: PayrollCsvService,
     private readonly pdf: PdfService,
   ) {}
@@ -190,11 +194,19 @@ export class PayrollController {
 
   @Get('runs/:id')
   @Permissions('payroll:runs:read')
-  getRun(
+  async getRun(
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.runs.get(t, id);
+    const run = await this.runs.get(t, id);
+    const holds = await this.holds.of(t, id);
+    return {
+      ...run,
+      payslips: run.payslips.map((p) => ({
+        ...p,
+        hold: holds.get(p.id) ?? null,
+      })),
+    };
   }
 
   @Post('runs')
@@ -272,6 +284,40 @@ export class PayrollController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.csv.enqueue(t, id);
+  }
+
+  @Post('runs/:id/payslips/:employeeId/hold')
+  @Permissions('payroll:runs:approve')
+  hold(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Body() dto: HoldDto,
+  ) {
+    return this.holds.hold(t, id, employeeId, dto.reason);
+  }
+
+  @Post('runs/:id/payslips/:employeeId/release')
+  @HttpCode(200)
+  @Permissions('payroll:runs:approve')
+  release(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Body() dto: HoldDto,
+  ) {
+    return this.holds.release(t, id, employeeId, dto.reason);
+  }
+
+  /** The bank file for pay released from hold. A payslip goes into one such file only. */
+  @Post('runs/:id/payment-file/released')
+  @Permissions('payroll:runs:export')
+  async releasedPaymentFile(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const batch = await this.holds.claimReleased(t, id);
+    return this.csv.enqueue(t, id, batch);
   }
 
   @Get('jobs/:jobId')

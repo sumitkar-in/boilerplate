@@ -9,6 +9,7 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { getRun, payslipPdf, type PaySlip } from "../api/payroll";
+import { HoldButton } from "../components/HoldButton";
 import { col } from "../components/col";
 import { money, saveBlob } from "../components/money";
 import { RunActions } from "../components/RunActions";
@@ -53,6 +54,17 @@ export function RunDetailPage() {
     col<PaySlip>("warn", t("payroll.runs.warnings"), (r) =>
       r.warnings.map((w) => t(`payroll.warnings.${w.code}`, w.code)).join(", "),
     ),
+    {
+      key: "hold",
+      title: "",
+      filterable: false,
+      sortable: false,
+      getValue: () => "",
+      render: (r: PaySlip) =>
+        canConfigure && run.status !== "draft" ? (
+          <HoldButton runId={id} slip={r} onDone={() => void reload()} />
+        ) : null,
+    },
     {
       key: "pdf",
       title: "",

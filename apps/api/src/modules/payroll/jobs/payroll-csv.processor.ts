@@ -40,7 +40,11 @@ export class PayrollCsvProcessor extends WorkerHost {
     // Never log the rows: they hold bank account numbers.
     this.logger.log(`Building payment file for job ${job.id}`);
     const tenant = job.data.tenant as unknown as TenantContext;
-    const file = await this.runs.paymentRows(tenant, job.data.runId);
+    const file = await this.runs.paymentRows(
+      tenant,
+      job.data.runId,
+      job.data.batch,
+    );
     const rows = [
       HEADER,
       ...file.rows.map((r) => [

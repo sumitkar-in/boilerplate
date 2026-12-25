@@ -1318,6 +1318,11 @@ export const en = {
         pick: "Pick at least one component",
         unknown: "A component code is not defined",
       },
+      holds: {
+        hold: "Hold pay",
+        release: "Release pay",
+        released: "Released",
+      },
       adjustments: {
         title: "Arrears and recoveries",
         empty: "None",

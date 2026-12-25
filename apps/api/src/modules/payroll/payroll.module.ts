@@ -13,6 +13,7 @@ import { ComponentsService } from './components.service';
 import { PayrollController } from './payroll.controller';
 import { PayrollSettingsService } from './payroll-settings.service';
 import { PayrollRulesService } from './rules.service';
+import { HoldsService } from './holds.service';
 import { RunsService } from './runs.service';
 import { SlipService } from './slip.service';
 import { StructuresService } from './structures.service';
@@ -35,6 +36,7 @@ import { StructuresService } from './structures.service';
     StructuresService,
     AdjustmentsService,
     RunsService,
+    HoldsService,
     SlipService,
     PayrollCsvService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
