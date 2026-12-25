@@ -13,6 +13,9 @@ export const hrAttendanceRequest = pgTable('hr_attendance_requests', {
   toDate: date('to_date', { mode: 'string' }).notNull(),
   inAt: time('in_at'),
   outAt: time('out_at'),
+  shiftId: uuid('shift_id'),
+  withEmployeeId: uuid('with_employee_id'),
+  withShiftId: uuid('with_shift_id'),
   reason: varchar('reason', { length: 500 }).notNull(),
   status: varchar('status', { length: 12 })
     .notNull()

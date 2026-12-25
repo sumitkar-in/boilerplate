@@ -9,6 +9,9 @@ import { ATTENDANCE_DAYS_QUEUE } from './cron/attendance-days.cron';
 import { AttendanceLocksService } from './locks.service';
 import { PeriodsController } from './periods.controller';
 import { AttendancePeriodsService } from './periods.service';
+import { AttendanceDayOff } from './day-off';
+import { RosterController } from './roster.controller';
+import { ShiftRosterService } from './roster.service';
 import { RequestsController } from './requests.controller';
 import { AttendanceRequestsService } from './requests.service';
 import { DaysController } from './days.controller';
@@ -32,12 +35,15 @@ import { ShiftsService } from './shifts.service';
     DaysController,
     RequestsController,
     PeriodsController,
+    RosterController,
   ],
   providers: [
     ShiftsService,
     AttendanceSettingsService,
     AttendanceDaysService,
     PunchesService,
+    ShiftRosterService,
+    AttendanceDayOff,
     AttendanceLocksService,
     AttendancePeriodsService,
     AttendanceRequestsService,

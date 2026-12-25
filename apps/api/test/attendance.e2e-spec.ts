@@ -313,4 +313,47 @@ describe('Attendance (e2e)', () => {
       punchedAt: '2024-01-11T09:00:00Z',
     }).expect(201);
   });
+
+  it('rosters a rotation over assignments and reports shortages', async () => {
+    const shifts = (await send('get', '/attendance/shifts').expect(200)).body;
+    const id = (name: string) =>
+      shifts.find((x: { name: string }) => x.name === name).id as string;
+    const rotation = (
+      await send('post', '/attendance/rotations', {
+        name: 'Two on one off',
+        pattern: [id('General'), id('Night'), null],
+      }).expect(201)
+    ).body.id;
+    // Night then General the next morning is fine here: the night ends at 06:00 and General starts at 09:00.
+    await send('post', '/attendance/roster/generate', {
+      rotationId: rotation,
+      employeeIds: [employeeId],
+      from: '2031-03-03',
+      to: '2031-03-06',
+    }).expect(200);
+    const plan = (
+      await send(
+        'get',
+        `/attendance/roster?from=2031-03-03&to=2031-03-06&employeeId=${employeeId}`,
+      ).expect(200)
+    ).body;
+    expect(plan.map((p: { shiftId: string | null }) => p.shiftId)).toEqual([
+      id('General'),
+      id('Night'),
+      null,
+      id('General'),
+    ]);
+    await send('patch', `/attendance/shifts/${id('Night')}`, {
+      minStaff: 2,
+    }).expect(200);
+    const short = (
+      await send(
+        'get',
+        '/attendance/roster/shortages?from=2031-03-04&to=2031-03-04',
+      ).expect(200)
+    ).body;
+    expect(short).toEqual([
+      expect.objectContaining({ shift: 'Night', needed: 2, planned: 1 }),
+    ]);
+  });
 });

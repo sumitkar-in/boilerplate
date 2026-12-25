@@ -10,6 +10,7 @@ import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { UserLinksService } from '../people';
 import { datesBetween } from './days.service';
+import { ShiftRosterService } from './roster.service';
 import { AttendanceLocksService } from './locks.service';
 import type { AttendanceRequestDto } from './dto/attendance.dto';
 import { hrAttendanceRequest } from './entities/request';
@@ -27,6 +28,7 @@ export class AttendanceRequestsService {
     private readonly approvals: ApprovalsService,
     private readonly clock: TenantClock,
     private readonly locks: AttendanceLocksService,
+    private readonly plan: ShiftRosterService,
   ) {}
 
   async mine(tenant: TenantContext) {
@@ -43,7 +45,10 @@ export class AttendanceRequestsService {
 
   async apply(tenant: TenantContext, dto: AttendanceRequestDto) {
     const me = await this.links.self(tenant);
-    const values = await this.checked(tenant, dto);
+    const values = {
+      ...(await this.checked(tenant, dto)),
+      ...(await this.shiftDetails(tenant, me.id, dto)),
+    };
     await this.locks.assertOpen(tenant, values.fromDate, values.toDate);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
@@ -81,6 +86,33 @@ export class AttendanceRequestsService {
     );
   }
 
+  /** The shifts a change or swap is about, fixed when it is asked so approval applies what was seen. */
+  private async shiftDetails(
+    tenant: TenantContext,
+    employeeId: string,
+    dto: AttendanceRequestDto,
+  ) {
+    if (dto.kind === 'shift_change') {
+      if (!dto.shiftId) throw new BadRequestException('Choose the shift');
+      return { shiftId: dto.shiftId };
+    }
+    if (dto.kind !== 'shift_swap') return {};
+    if (!dto.withEmployeeId || dto.withEmployeeId === employeeId)
+      throw new BadRequestException('Choose a colleague to swap with');
+    const [mine, theirs] = await this.plan.resolve(
+      tenant,
+      [employeeId, dto.withEmployeeId],
+      [dto.fromDate],
+    );
+    if (mine.shiftId === theirs.shiftId)
+      throw new BadRequestException('You already have the same shift that day');
+    return {
+      shiftId: theirs.shiftId,
+      withEmployeeId: dto.withEmployeeId,
+      withShiftId: mine.shiftId,
+    };
+  }
+
   private async checked(tenant: TenantContext, dto: AttendanceRequestDto) {
     const toDate = dto.toDate ?? dto.fromDate;
     const length = datesBetween(dto.fromDate, toDate).length;
@@ -92,6 +124,8 @@ export class AttendanceRequestsService {
       toDate,
       reason: dto.reason,
     };
+    if (dto.kind.startsWith('shift_') && toDate !== dto.fromDate)
+      throw new BadRequestException('A shift change is for one date');
     if (dto.kind !== 'regularisation') return base;
     const inAt = dto.inAt ? new Date(dto.inAt) : null;
     const outAt = dto.outAt ? new Date(dto.outAt) : null;

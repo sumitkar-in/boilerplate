@@ -18,6 +18,7 @@ import { LeaveOverviewService } from './overview.service';
 
 import { UnpaidLeaveService } from './unpaid.service';
 
+import { DayOffRegistry } from './day-off.registry';
 import { LeaveCalendarService } from './calendar.service';
 
 @Module({
@@ -40,8 +41,14 @@ import { LeaveCalendarService } from './calendar.service';
     CompOffService,
     UnpaidLeaveService,
     LeaveCalendarService,
+    DayOffRegistry,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
-  exports: [LeaveAccrualService, UnpaidLeaveService, LeaveCalendarService],
+  exports: [
+    LeaveAccrualService,
+    UnpaidLeaveService,
+    LeaveCalendarService,
+    DayOffRegistry,
+  ],
 })
 export class LeaveModule {}

@@ -1,7 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { APPROVAL_DECIDED_EVENT } from '@boilerplate/contracts';
 import { EventRegistry } from '../../core/events/event-registry.service';
 import type {
@@ -14,6 +14,7 @@ import {
   RECALCULATE_JOB,
 } from './cron/attendance-days.cron';
 import { hrPunch } from './entities/attendance';
+import { hrRosterDay } from './entities/roster';
 import { hrAttendanceRequest } from './entities/request';
 import { ATTENDANCE_SUBJECT } from './requests.service';
 
@@ -63,7 +64,10 @@ export class AttendanceApprovalOutcome implements OnModuleInit {
         ),
       )
       .returning();
-    if (!row || outcome !== 'approved' || row.kind !== 'regularisation') return;
+    if (!row || outcome !== 'approved') return;
+    if (row.kind === 'shift_change' || row.kind === 'shift_swap')
+      return this.applyShift(tx, row);
+    if (row.kind !== 'regularisation') return;
     const punches = [row.inAt, row.outAt]
       .filter((at): at is Date => !!at)
       .map((punchedAt, i) => ({
@@ -75,6 +79,22 @@ export class AttendanceApprovalOutcome implements OnModuleInit {
         createdBy: event.actorId,
       }));
     await tx.insert(hrPunch).values(punches).onConflictDoNothing();
+  }
+
+  private async applyShift(
+    tx: EventHandlerContext['tx'],
+    row: typeof hrAttendanceRequest.$inferSelect,
+  ) {
+    const rows = [{ employeeId: row.employeeId, shiftId: row.shiftId }];
+    if (row.withEmployeeId)
+      rows.push({ employeeId: row.withEmployeeId, shiftId: row.withShiftId });
+    await tx
+      .insert(hrRosterDay)
+      .values(rows.map((r) => ({ ...r, workDate: row.fromDate })))
+      .onConflictDoUpdate({
+        target: [hrRosterDay.employeeId, hrRosterDay.workDate],
+        set: { shiftId: sql`excluded.shift_id` },
+      });
   }
 
   private async rebuild(

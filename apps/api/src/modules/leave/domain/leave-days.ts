@@ -2,7 +2,12 @@ import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 
 export class LeaveRuleError extends Error {}
 
-export type Calendar = { weeklyOff: number[]; holidays: ReadonlySet<string> };
+export type Calendar = {
+  weeklyOff: number[];
+  holidays: ReadonlySet<string>;
+  /** One person's own plan where it differs: true is a day off. */
+  overrides?: ReadonlyMap<string, boolean>;
+};
 
 const DAY_MS = 86_400_000;
 const time = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
@@ -13,9 +18,14 @@ export function leaveYearOf(iso: string, startMonth: number): number {
   return month >= startMonth ? year : year - 1;
 }
 
-export const isWorkingDay = (date: string, calendar: Calendar): boolean =>
-  !calendar.weeklyOff.includes(new Date(time(date)).getUTCDay()) &&
-  !calendar.holidays.has(date);
+export const isWorkingDay = (date: string, calendar: Calendar): boolean => {
+  const planned = calendar.overrides?.get(date);
+  if (planned !== undefined) return !planned;
+  return (
+    !calendar.weeklyOff.includes(new Date(time(date)).getUTCDay()) &&
+    !calendar.holidays.has(date)
+  );
+};
 
 /** Leave taken in hours on one working day, as a part of the standard day. */
 export function hourUnits(hours: number, dayMinutes: number): number {
@@ -37,8 +47,7 @@ export function countLeaveUnits(
   if (halfDay && from !== to)
     throw new LeaveRuleError('A half day must start and end on the same date');
   const isOff = (at: number) =>
-    calendar.weeklyOff.includes(new Date(at).getUTCDay()) ||
-    calendar.holidays.has(new Date(at).toISOString().slice(0, 10));
+    !isWorkingDay(new Date(at).toISOString().slice(0, 10), calendar);
   // Non-working days at either end never count, even under the sandwich rule.
   let first = time(from);
   let last = time(to);

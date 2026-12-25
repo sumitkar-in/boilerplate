@@ -1,30 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import {
-  and,
-  asc,
-  between,
-  eq,
-  gte,
-  inArray,
-  lt,
-  lte,
-  ne,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, between, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { dateInZone } from '../../core/tenants/date-in-zone';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TenantsService } from '../../core/tenants/tenants.service';
-import { EmployeesService } from '../employees';
 import { LeaveCalendarService } from '../leave';
 import { RosterService } from '../people';
 import { computeDay, workDateOf, type ShiftWindow } from './domain/day';
-import { resolveAssignment, type Placement } from './domain/shift';
 import { zonedInstant } from './domain/zoned';
 import { hrAttendanceDay, hrPunch } from './entities/attendance';
 import { hrAttendanceRequest } from './entities/request';
-import { hrShift, hrShiftAssignment } from './entities/shift';
+import { hrShift } from './entities/shift';
 import { AttendanceLocksService } from './locks.service';
+import { ShiftRosterService } from './roster.service';
 import { AttendanceSettingsService } from './settings.service';
 
 export type TenantRef = Pick<TenantContext, 'tenantId' | 'schemaName'>;
@@ -39,17 +27,31 @@ export function datesBetween(from: string, to: string): string[] {
   return out;
 }
 
+/** Stands in for the shift on a rostered day off, so work done then is still counted. */
+const dayOffWindow = (date: string): ShiftWindow => ({
+  date,
+  start: 0,
+  end: 0,
+  breakMinutes: 0,
+  graceInMinutes: 0,
+  graceOutMinutes: 0,
+  fullDayMinutes: 0,
+  halfDayMinutes: 0,
+  overtimeAfterMinutes: 0,
+  isFlexible: true,
+});
+
 /** Rebuilds attendance days from punches, shifts, holidays and approved leave. */
 @Injectable()
 export class AttendanceDaysService {
   constructor(
     private readonly tenantDb: TenantDbService,
-    private readonly employees: EmployeesService,
     private readonly roster: RosterService,
     private readonly leave: LeaveCalendarService,
     private readonly tenants: TenantsService,
     private readonly settings: AttendanceSettingsService,
     private readonly locks: AttendanceLocksService,
+    private readonly shiftPlan: ShiftRosterService,
   ) {}
 
   async recalculate(
@@ -75,15 +77,15 @@ export class AttendanceDaysService {
     ]);
     let days = 0;
     for (const employeeId of employeeIds) {
-      const placement = await this.placement(tenant, employeeId);
+      const around = datesBetween(shiftDate(from, -1), shiftDate(to, 1));
+      const planned = await this.shiftPlan.resolve(
+        tenant,
+        [employeeId],
+        around,
+      );
       const rows = await this.tenantDb.withTenantDb(tenant, async (db) => {
         // A day either side, so night shifts and early punches are placed correctly.
-        const windows = await this.windows(
-          db,
-          placement,
-          datesBetween(shiftDate(from, -1), shiftDate(to, 1)),
-          zone,
-        );
+        const windows = await this.windows(db, planned, zone);
         const shifts = [...windows.values()].map((w) => w.window);
         const punches = await db
           .select()
@@ -120,6 +122,7 @@ export class AttendanceDaysService {
         );
         return wanted.map((date) => {
           const found = windows.get(date);
+          const plan = planned.find((p) => p.workDate === date);
           const employed =
             !stints ||
             stints.some(
@@ -132,13 +135,19 @@ export class AttendanceDaysService {
           const duty = duties.get(`${employeeId}:${date}`) ?? null;
           const result = computeDay({
             onDuty: !!duty,
-            shift: found?.window ?? null,
+            shift:
+              found?.window ?? (plan?.rostered ? dayOffWindow(date) : null),
             punches: byDate.get(date) ?? [],
+            // A rostered shift makes a weekly off a working day; a rostered day off makes any day one.
             offDay: calendar.holidays.has(date)
               ? 'holiday'
-              : calendar.weeklyOff.includes(new Date(date).getUTCDay())
-                ? 'weekly_off'
-                : null,
+              : plan?.rostered
+                ? plan.shiftId
+                  ? null
+                  : 'weekly_off'
+                : calendar.weeklyOff.includes(new Date(date).getUTCDay())
+                  ? 'weekly_off'
+                  : null,
             leaveUnits: leave.get(employeeId)?.get(date)?.units ?? 0,
             tracked:
               employed &&
@@ -172,7 +181,11 @@ export class AttendanceDaysService {
         .where(
           and(
             eq(hrAttendanceRequest.status, 'approved'),
-            ne(hrAttendanceRequest.kind, 'regularisation'),
+            inArray(hrAttendanceRequest.kind, [
+              'on_duty',
+              'work_from_home',
+              'outdoor',
+            ]),
             lte(hrAttendanceRequest.fromDate, to),
             gte(hrAttendanceRequest.toDate, from),
           ),
@@ -219,33 +232,17 @@ export class AttendanceDaysService {
     );
   }
 
-  private async placement(
-    tenant: TenantRef,
-    employeeId: string,
-  ): Promise<Placement> {
-    const context = tenant as TenantContext;
-    const person = await this.employees.findOne(context, employeeId);
-    return {
-      employeeId,
-      departmentId: person.departmentId,
-      branchId: await this.roster.branchOf(tenant, employeeId),
-    };
-  }
-
   private async windows(
     db: Parameters<Parameters<TenantDbService['withTenantDb']>[1]>[0],
-    placement: Placement,
-    dates: string[],
+    planned: { workDate: string; shiftId: string | null }[],
     zone: string | undefined,
   ) {
-    const assignments = await db.select().from(hrShiftAssignment);
     const shifts = new Map(
       (await db.select().from(hrShift)).map((s) => [s.id, s]),
     );
     const found = new Map<string, { shiftId: string; window: ShiftWindow }>();
-    for (const date of dates) {
-      const assignment = resolveAssignment(assignments, placement, date);
-      const shift = assignment && shifts.get(assignment.shiftId);
+    for (const { workDate: date, shiftId } of planned) {
+      const shift = shiftId ? shifts.get(shiftId) : undefined;
       if (!shift) continue;
       const { segments } = shift;
       found.set(date, {

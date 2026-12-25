@@ -92,6 +92,8 @@ export class AttendanceRequestDto {
   @IsOptional()
   @IsISO8601({ strict: true })
   outAt?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() shiftId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() withEmployeeId?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }
 

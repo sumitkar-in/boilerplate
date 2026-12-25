@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 137 in code, 94 partial, 354 missing.
+Totals: 140 in code, 93 partial, 352 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -251,7 +251,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.18** Commission calculation (payroll, H5) - Missing.
 - [ ] **8.19** Overtime payment (payroll, H5) - Missing. no overtime source.
 - [ ] **8.20** Night shift allowance (payroll, H5) - Missing.
-- [ ] **8.21** Attendance-based salary calculation (payroll, H5) - Partial: has active days from stints plus manual unpaid days; missing attendance feed. `api/payroll/runs.service.ts`.
+- [x] **8.21** Attendance-based salary calculation (payroll, H5) - payroll pays from the locked attendance month
 - [x] **8.22** Leave without pay calculation (payroll, H5) - run reads approved unpaid leave; typed days override it
 - [x] **8.23** Arrear calculation (payroll, built) - `api/payroll/adjustments.service.ts`. manual arrear adjustments.
 - [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
@@ -318,12 +318,12 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **10.4** Update personal information (people, H4) - Missing.
 - [ ] **10.5** Update contact details (people, H4) - Missing.
 - [ ] **10.6** Update bank details with approval (people, H4) - Missing.
-- [ ] **10.7** View attendance records (people, H4) - Missing.
+- [x] **10.7** View attendance records (people, H4) - own month
 - [ ] **10.8** View punch-in/punch-out history (people, H4) - Missing.
 - [x] **10.9** View leave balances (people, H4) - `api/leave/requests.service.ts`.
 - [x] **10.10** Apply for leave (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **10.11** Track leave approvals (people, H4) - `api/leave/requests.service.ts`.
-- [ ] **10.12** Request attendance correction (people, H4) - Missing.
+- [x] **10.12** Request attendance correction (people, H4) - correct-punches request
 - [x] **10.13** Apply for regularisation (attendance, H3) - own month
 - [ ] **10.14** View salary slips (people, H4) - Missing. payslip PDF route is admin only.
 - [ ] **10.15** Download salary slips (people, H4) - Missing.
