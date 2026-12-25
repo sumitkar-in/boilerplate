@@ -10,6 +10,7 @@ import type {
   TaskInput,
   TaskListParams,
   TaskProject,
+  TaskProjectPerson,
   TaskSprint,
   TaskStatusRow,
 } from "./types";
@@ -46,7 +47,12 @@ export const bulkDeleteTasks = (ids: string[]) =>
 export const listProjects = () => apiFetch<TaskProject[]>("/tasks/projects");
 export const saveProject = (
   id: string | null,
-  input: { name: string; code: string; description: string },
+  input: {
+    name: string;
+    code: string;
+    description: string;
+    visibility: TaskProject["visibility"];
+  },
 ) =>
   id
     ? patch<TaskProject>(`/tasks/projects/${id}`, input)
@@ -140,3 +146,13 @@ export const changeStatus = (
 ) => patch<TaskStatusRow>(`/tasks/statuses/${id}`, input);
 export const removeStatus = (id: string, moveTo?: string) =>
   remove(`/tasks/statuses/${id}${moveTo ? `?moveTo=${moveTo}` : ""}`);
+
+export const listProjectPeople = (projectId: string) =>
+  apiFetch<TaskProjectPerson[]>(`/tasks/projects/${projectId}/members`);
+export const setProjectMember = (
+  projectId: string,
+  userId: string,
+  role: NonNullable<TaskProjectPerson["role"]>,
+) => put(`/tasks/projects/${projectId}/members`, { userId, role });
+export const removeProjectMember = (projectId: string, userId: string) =>
+  remove(`/tasks/projects/${projectId}/members/${userId}`);

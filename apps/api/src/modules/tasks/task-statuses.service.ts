@@ -15,7 +15,7 @@ import type {
 } from './dto/status.dto';
 import { taskStatus, taskStatusHistory } from './entities/task-status';
 import { task } from './entities/task';
-import { requireProject } from './task-lookups';
+import { hiddenProjectIds, requireProject } from './task-lookups';
 
 export type TaskStatusRow = typeof taskStatus.$inferSelect;
 
@@ -43,14 +43,15 @@ export class TaskStatusesService {
   constructor(private readonly tenantDb: TenantDbService) {}
 
   list(tenant: TenantContext, projectId: string) {
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      statusesOf(db, projectId),
-    );
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const hidden = await hiddenProjectIds(db, tenant);
+      return hidden.includes(projectId) ? [] : statusesOf(db, projectId);
+    });
   }
 
   create(tenant: TenantContext, dto: CreateTaskStatusDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, dto.projectId);
+      await requireProject(db, tenant, dto.projectId, 'manage');
       const all = await statusesOf(db, dto.projectId);
       if (all.length >= TASK_STATUS_LIMITS.perProject)
         throw new ConflictException(
@@ -74,6 +75,7 @@ export class TaskStatusesService {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const before = await this.require(tx, id);
+        await requireProject(tx, tenant, before.projectId, 'manage');
         const all = await statusesOf(tx, before.projectId);
         const category = dto.category ?? before.category;
         this.assertEnds(all.map((s) => (s.id === id ? { category } : s)));
@@ -117,6 +119,7 @@ export class TaskStatusesService {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const gone = await this.require(tx, id);
+        await requireProject(tx, tenant, gone.projectId, 'manage');
         const rest = (await statusesOf(tx, gone.projectId)).filter(
           (s) => s.id !== id,
         );

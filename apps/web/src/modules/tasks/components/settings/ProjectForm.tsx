@@ -1,4 +1,11 @@
-import { Button, ConfirmDialog, Input, Textarea } from "@boilerplate/ui-common";
+import { TASK_PROJECT_VISIBILITIES } from "@boilerplate/contracts";
+import {
+  Button,
+  ConfirmDialog,
+  Input,
+  Select,
+  Textarea,
+} from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -25,6 +32,7 @@ export function ProjectForm({
     name: project?.name ?? "",
     code: project?.code ?? "",
     description: project?.description ?? "",
+    visibility: project?.visibility ?? ("open" as const),
   });
   const change = (patch: Partial<typeof draft>) =>
     setDraft((d) => ({ ...d, ...patch }));
@@ -46,6 +54,17 @@ export function ProjectForm({
         value={draft.description}
         rows={2}
         onChange={(e) => change({ description: e.target.value })}
+      />
+      <Select
+        label={t("tasks.access.visibility")}
+        value={draft.visibility}
+        options={TASK_PROJECT_VISIBILITIES.map((value) => ({
+          value,
+          label: t(`tasks.access.${value}`),
+        }))}
+        onChange={(e) =>
+          change({ visibility: e.target.value as TaskProject["visibility"] })
+        }
       />
       <div className="flex flex-wrap gap-2">
         <Button

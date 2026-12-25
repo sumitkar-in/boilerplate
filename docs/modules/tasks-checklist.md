@@ -120,7 +120,7 @@ Totals: 12 in code, 31 partial, 36 missing, of 79.
 
 ## 12. Users, security and administration
 
-- [~] **12.1** Roles and permissions at workspace, project and task level - Tenant roles apply to all tasks. Missing project and task level.
+- [~] **12.1** Roles and permissions at workspace, project and task level - Tenant roles, plus private projects with viewer, member and manager. Missing permissions on a single task.
 - [~] **12.2** Single sign-on and two-factor authentication - Has two-factor. Missing single sign-on.
 - [~] **12.3** User provisioning and groups - Has invites, user creation and roles. Missing SCIM and groups.
 - [x] **12.4** Audit logs - Platform audit trail and task history.

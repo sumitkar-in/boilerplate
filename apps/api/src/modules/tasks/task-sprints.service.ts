@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, ne, isNull } from 'drizzle-orm';
+import { and, asc, eq, ne, isNull, notInArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -16,7 +16,8 @@ import type {
 } from './dto/sprint.dto';
 import { taskSprint } from './entities/task-sprint';
 import { task } from './entities/task';
-import { requireProject } from './task-lookups';
+import type { AccessLevel, Caller } from './domain/access';
+import { hiddenProjectIds, requireProject } from './task-lookups';
 
 const toDate = (value: string | null | undefined) =>
   value === undefined ? undefined : value ? new Date(value) : null;
@@ -26,18 +27,26 @@ export class TaskSprintsService {
   constructor(private readonly tenantDb: TenantDbService) {}
 
   list(tenant: TenantContext, projectId?: string) {
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      db
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const hidden = await hiddenProjectIds(db, tenant);
+      return db
         .select()
         .from(taskSprint)
-        .where(projectId ? eq(taskSprint.projectId, projectId) : undefined)
-        .orderBy(asc(taskSprint.createdAt)),
-    );
+        .where(
+          and(
+            projectId ? eq(taskSprint.projectId, projectId) : undefined,
+            hidden.length
+              ? notInArray(taskSprint.projectId, hidden)
+              : undefined,
+          ),
+        )
+        .orderBy(asc(taskSprint.createdAt));
+    });
   }
 
   create(tenant: TenantContext, dto: CreateTaskSprintDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, dto.projectId);
+      await requireProject(db, tenant, dto.projectId, 'edit');
       const startDate = toDate(dto.startDate) ?? null;
       const endDate = toDate(dto.endDate) ?? null;
       this.assertDates(startDate, endDate);
@@ -60,7 +69,7 @@ export class TaskSprintsService {
 
   update(tenant: TenantContext, id: string, dto: UpdateTaskSprintDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const before = await this.require(db, id);
+      const before = await this.require(db, tenant, id, 'edit');
       const startDate = toDate(dto.startDate);
       const endDate = toDate(dto.endDate);
       this.assertDates(
@@ -89,12 +98,12 @@ export class TaskSprintsService {
   close(tenant: TenantContext, id: string, dto: CloseTaskSprintDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const sprint = await this.require(tx, id);
+        const sprint = await this.require(tx, tenant, id, 'edit');
         if (sprint.status === 'closed')
           throw new ConflictException('Sprint is already closed');
         const target = dto.carryOverSprintId ?? null;
         if (target) {
-          const next = await this.require(tx, target);
+          const next = await this.require(tx, tenant, target, 'edit');
           if (
             next.id === id ||
             next.projectId !== sprint.projectId ||
@@ -121,7 +130,7 @@ export class TaskSprintsService {
 
   remove(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await this.require(db, id);
+      await this.require(db, tenant, id, 'edit');
       // tasks.sprint_id is ON DELETE SET NULL, so the move to the backlog is part of the same statement.
       await db.delete(taskSprint).where(eq(taskSprint.id, id));
       return { ok: true as const };
@@ -131,7 +140,7 @@ export class TaskSprintsService {
   /** Points remaining per day. Tasks carried out of a closed sprint no longer count towards it. */
   burndown(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const sprint = await this.require(db, id);
+      const sprint = await this.require(db, tenant, id, 'view');
       if (!sprint.startDate || !sprint.endDate)
         throw new BadRequestException('Set sprint start and end dates first');
       const tasks = await db
@@ -145,13 +154,19 @@ export class TaskSprintsService {
     });
   }
 
-  private async require(db: NodePgDatabase, id: string) {
+  private async require(
+    db: NodePgDatabase,
+    caller: Caller,
+    id: string,
+    need: AccessLevel,
+  ) {
     const [row] = await db
       .select()
       .from(taskSprint)
       .where(eq(taskSprint.id, id))
       .limit(1);
     if (!row) throw new NotFoundException('Task sprint not found');
+    await requireProject(db, caller, row.projectId, need);
     return row;
   }
 

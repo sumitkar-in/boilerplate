@@ -13,6 +13,7 @@ import {
   lt,
   max,
   ne,
+  notInArray,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -48,7 +49,8 @@ import { taskCustomField } from './entities/task-custom-field';
 import { taskProject } from './entities/task-project';
 import { taskSprint } from './entities/task-sprint';
 import { task } from './entities/task';
-import { requireProject, requireTask } from './task-lookups';
+import type { Caller } from './domain/access';
+import { hiddenProjectIds, requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
 import { statusesOf, type TaskStatusRow } from './task-statuses.service';
 
@@ -106,10 +108,12 @@ export class TasksService {
 
   async conditions(
     db: NodePgDatabase,
-    tenant: Pick<TenantContext, 'userId'>,
+    tenant: Caller,
     query: Partial<QueryTasksDto>,
   ): Promise<SQL[]> {
     const extra: SQL[] = [];
+    const hidden = await hiddenProjectIds(db, tenant);
+    if (hidden.length) extra.push(notInArray(task.projectId, hidden));
     if (query.projectId) extra.push(eq(task.projectId, query.projectId));
     if (query.sprintId) extra.push(eq(task.sprintId, query.sprintId));
     if (query.parentId) extra.push(eq(task.parentId, query.parentId));
@@ -133,13 +137,14 @@ export class TasksService {
 
   create(tenant: TenantContext, dto: CreateTaskDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction((tx) => this.insert(tx, tenant.userId, dto)),
+      db.transaction((tx) => this.insert(tx, tenant, dto)),
     );
   }
 
   /** Inserts one task inside the caller's transaction. Also used by the CSV import. */
-  async insert(tx: NodePgDatabase, userId: string, dto: CreateTaskDto) {
-    const project = await requireProject(tx, dto.projectId);
+  async insert(tx: NodePgDatabase, caller: Caller, dto: CreateTaskDto) {
+    const { userId } = caller;
+    const project = await requireProject(tx, caller, dto.projectId, 'edit');
     if (project.archivedAt) throw new ConflictException('Project is archived');
     await this.assertSprint(tx, project.id, dto.sprintId ?? null);
     await this.assertParent(tx, null, project.id, dto.parentId ?? null);
@@ -201,15 +206,14 @@ export class TasksService {
 
   update(tenant: TenantContext, id: string, dto: UpdateTaskDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction((tx) => this.apply(tx, tenant.userId, id, dto)),
+      db.transaction((tx) => this.apply(tx, tenant, id, dto)),
     );
   }
 
   bulkUpdate(tenant: TenantContext, { ids, ...patch }: BulkUpdateTasksDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        for (const id of unique(ids))
-          await this.apply(tx, tenant.userId, id, patch);
+        for (const id of unique(ids)) await this.apply(tx, tenant, id, patch);
         return { updated: unique(ids).length };
       }),
     );
@@ -230,7 +234,7 @@ export class TasksService {
           : [];
         const at = (key?: string) =>
           rows.find((row) => row.id === key)?.position;
-        const row = await this.apply(tx, tenant.userId, id, {
+        const row = await this.apply(tx, tenant, id, {
           status: dto.status,
         });
         if (!neighbours.length) return row;
@@ -245,30 +249,48 @@ export class TasksService {
   }
 
   async remove(tenant: TenantContext, id: string) {
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.delete(task).where(eq(task.id, id)).returning({ id: task.id }),
-    );
-    assertFound(row, 'Task');
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, id, 'edit');
+      await db.delete(task).where(eq(task.id, id));
+    });
     return { ok: true };
   }
 
   async bulkRemove(tenant: TenantContext, ids: string[]) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.delete(task).where(inArray(task.id, ids)).returning({ id: task.id }),
+      db.transaction(async (tx) => {
+        const hidden = await hiddenProjectIds(tx, tenant);
+        const found = await tx
+          .select({ id: task.id, projectId: task.projectId })
+          .from(task)
+          .where(inArray(task.id, ids));
+        const mine = found.filter((t) => !hidden.includes(t.projectId));
+        for (const projectId of unique(mine.map((t) => t.projectId)))
+          await requireProject(tx, tenant, projectId, 'edit');
+        if (mine.length)
+          await tx.delete(task).where(
+            inArray(
+              task.id,
+              mine.map((t) => t.id),
+            ),
+          );
+        return mine;
+      }),
     );
     return { deleted: rows.length };
   }
 
   private async apply(
     tx: NodePgDatabase,
-    userId: string,
+    caller: Caller,
     id: string,
     dto: UpdateTaskDto,
   ): Promise<TaskRow> {
-    const before = await requireTask(tx, id);
+    const { userId } = caller;
+    const before = await requireTask(tx, caller, id, 'edit');
     const projectId = dto.projectId ?? before.projectId;
     const moved = projectId !== before.projectId;
-    if (moved) await requireProject(tx, projectId);
+    if (moved) await requireProject(tx, caller, projectId, 'edit');
     // Sprints and parents belong to one project, so a move drops them unless the request names new ones.
     const sprintId =
       dto.sprintId !== undefined ? dto.sprintId : moved ? null : undefined;

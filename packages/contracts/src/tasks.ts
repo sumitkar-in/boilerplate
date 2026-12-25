@@ -74,3 +74,12 @@ export const TASK_LIMITS = {
   storyPoints: 1_000,
   minutes: 1_000_000,
 } as const;
+
+/** An open project is for everyone with access to Tasks; a private one for its members, owners and admins. */
+export const TASK_PROJECT_VISIBILITIES = ['open', 'private'] as const;
+export type TaskProjectVisibility = (typeof TASK_PROJECT_VISIBILITIES)[number];
+
+export const TASK_PROJECT_ROLES = ['viewer', 'member', 'manager'] as const;
+export type TaskProjectRole = (typeof TASK_PROJECT_ROLES)[number];
+
+export const TASK_PROJECT_MEMBER_LIMIT = 500;

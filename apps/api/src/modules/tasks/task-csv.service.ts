@@ -69,7 +69,12 @@ export class TaskCsvService {
 
   private async ownedJob(tenant: TenantContext, jobId: string) {
     const job = await this.queue.getJob(jobId);
-    if (!job || job.data.tenant.tenantId !== tenant.tenantId)
+    // The file holds what its requester may see, so only they may read it.
+    if (
+      !job ||
+      job.data.tenant.tenantId !== tenant.tenantId ||
+      job.data.tenant.userId !== tenant.userId
+    )
       throw new NotFoundException('Job not found');
     return job;
   }
@@ -81,5 +86,7 @@ function toJobTenant(tenant: TenantContext): TaskCsvTenant {
     tenantSlug: tenant.tenantSlug,
     schemaName: tenant.schemaName,
     userId: tenant.userId,
+    role: tenant.role,
+    isSuperAdmin: tenant.isSuperAdmin,
   };
 }

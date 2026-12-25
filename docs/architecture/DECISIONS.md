@@ -128,3 +128,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - Tasks keep the status key as text, so keys never change once made; renaming changes the name only.
 - A task moved to another project keeps its status key when that project has it, else takes the first status of the same category. Transition lists do not apply to such a move.
 - Status history starts at migration time: earlier changes were not recorded in a queryable form, so cycle time is only meaningful from then on.
+
+## Tasks: private projects
+
+- Projects stay open unless made private, so nothing anyone sees today is taken away.
+- In a private project a non-member gets "not found", never "forbidden", so its existence is not given away.
+- Owners and admins see every project: a private project must not become unreachable when its manager leaves.
+- A CSV export can only be downloaded by the person who asked for it, since it holds what they may see.

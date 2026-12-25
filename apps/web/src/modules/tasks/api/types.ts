@@ -3,6 +3,8 @@ import type {
   TaskLinkType,
   TaskPriority,
   TaskSprintStatus,
+  TaskProjectRole,
+  TaskProjectVisibility,
   TaskStatus,
   TaskStatusCategory,
   TaskStatusRequirement,
@@ -16,6 +18,14 @@ export type TaskProject = {
   description: string;
   archivedAt: string | null;
   starred: boolean;
+  visibility: TaskProjectVisibility;
+};
+
+export type TaskProjectPerson = {
+  userId: string;
+  name: string | null;
+  email: string;
+  role: TaskProjectRole | null;
 };
 
 export type Task = {

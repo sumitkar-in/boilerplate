@@ -1,3 +1,4 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TASK_EVENTS, TASK_LIMITS } from '@boilerplate/contracts';
 import {
   BadRequestException,
@@ -55,7 +56,7 @@ export class TaskCollabService {
   addComment(tenant: TenantContext, taskId: string, dto: TaskCommentDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        await requireTask(tx, taskId);
+        await requireTask(tx, tenant, taskId, 'edit');
         const [comment] = await tx
           .insert(taskComment)
           .values({
@@ -89,6 +90,7 @@ export class TaskCollabService {
     dto: TaskCommentDto,
   ) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, taskId, 'edit');
       const own = await this.ownComment(db, tenant, taskId, commentId);
       const [row] = await db
         .update(taskComment)
@@ -105,6 +107,7 @@ export class TaskCollabService {
 
   removeComment(tenant: TenantContext, taskId: string, commentId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, taskId, 'edit');
       await this.ownComment(db, tenant, taskId, commentId);
       await db.delete(taskComment).where(eq(taskComment.id, commentId));
       return { ok: true as const };
@@ -113,8 +116,8 @@ export class TaskCollabService {
 
   addLink(tenant: TenantContext, sourceId: string, dto: TaskLinkDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireTask(db, sourceId);
-      await requireTask(db, dto.targetTaskId);
+      await requireTask(db, tenant, sourceId, 'edit');
+      await requireTask(db, tenant, dto.targetTaskId);
       if (sourceId === dto.targetTaskId)
         throw new BadRequestException('A task cannot link to itself');
       if (dto.type === 'blocks') {
@@ -143,6 +146,7 @@ export class TaskCollabService {
 
   removeLink(tenant: TenantContext, taskId: string, linkId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, taskId, 'edit');
       const [row] = await db
         .delete(taskLink)
         .where(
@@ -162,7 +166,7 @@ export class TaskCollabService {
 
   addTimeLog(tenant: TenantContext, taskId: string, dto: TaskTimeLogDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireTask(db, taskId);
+      await requireTask(db, tenant, taskId, 'edit');
       const [row] = await db
         .insert(taskTimeLog)
         .values({
@@ -179,6 +183,7 @@ export class TaskCollabService {
 
   removeTimeLog(tenant: TenantContext, taskId: string, logId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, taskId, 'edit');
       const [row] = await db
         .delete(taskTimeLog)
         .where(
@@ -204,7 +209,9 @@ export class TaskCollabService {
       throw new BadRequestException('File is too large');
     if (!ALLOWED_TYPES.has(file.mimetype))
       throw new BadRequestException('This file type is not allowed');
-    await this.tenantDb.withTenantDb(tenant, (db) => requireTask(db, taskId));
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      requireTask(db, tenant, taskId, 'edit'),
+    );
     const fileName = file.originalname.replace(/[^\w. ()-]+/g, '_').slice(-200);
     // The storage path never contains the user's file name.
     const { key } = await this.storage.uploadFile({
@@ -231,7 +238,7 @@ export class TaskCollabService {
   }
 
   async download(tenant: TenantContext, taskId: string, attachmentId: string) {
-    const row = await this.attachment(tenant, taskId, attachmentId);
+    const row = await this.attachment(tenant, taskId, attachmentId, 'view');
     const { buffer } = await this.storage.getFileBuffer(row.storageKey);
     return { buffer, fileName: row.fileName, contentType: row.contentType };
   }
@@ -241,7 +248,7 @@ export class TaskCollabService {
     taskId: string,
     attachmentId: string,
   ) {
-    const row = await this.attachment(tenant, taskId, attachmentId);
+    const row = await this.attachment(tenant, taskId, attachmentId, 'edit');
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db.delete(taskAttachment).where(eq(taskAttachment.id, row.id)),
     );
@@ -249,21 +256,15 @@ export class TaskCollabService {
     return { ok: true as const };
   }
 
-  listAttachments(tenant: TenantContext, taskId: string) {
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select()
-        .from(taskAttachment)
-        .where(eq(taskAttachment.taskId, taskId))
-        .orderBy(asc(taskAttachment.createdAt)),
-    );
-  }
-
   private async attachment(
     tenant: TenantContext,
     taskId: string,
     attachmentId: string,
+    need: 'view' | 'edit',
   ) {
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      requireTask(db, tenant, taskId, need),
+    );
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select()
@@ -281,7 +282,7 @@ export class TaskCollabService {
   }
 
   private async ownComment(
-    db: Parameters<typeof requireTask>[0],
+    db: NodePgDatabase,
     tenant: TenantContext,
     taskId: string,
     commentId: string,

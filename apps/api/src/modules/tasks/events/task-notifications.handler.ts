@@ -10,6 +10,8 @@ import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.s
 import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { taskComment } from '../entities/task-comment';
+import { taskProject } from '../entities/task-project';
+import { taskProjectMember } from '../entities/task-project-member';
 import { task } from '../entities/task';
 import { TaskPeopleService } from '../task-people.service';
 
@@ -44,6 +46,23 @@ export class TaskNotificationsHandler implements OnModuleInit {
         featureKey: TASKS_FEATURE_KEY,
         handle: (event, ctx) => this.handle(event, ctx),
       });
+  }
+
+  /** For a private project, only its members' addresses; null when anyone may be told. */
+  private async allowedEmails(ctx: EventHandlerContext, projectId: string) {
+    const [project] = await ctx.tx
+      .select({ visibility: taskProject.visibility })
+      .from(taskProject)
+      .where(eq(taskProject.id, projectId));
+    if (project?.visibility !== 'private') return null;
+    const members = await ctx.tx
+      .select({ userId: taskProjectMember.userId })
+      .from(taskProjectMember)
+      .where(eq(taskProjectMember.projectId, projectId));
+    const emails = await Promise.all(
+      members.map((m) => this.people.userEmail(m.userId)),
+    );
+    return new Set(emails.filter((e): e is string => !!e));
   }
 
   async handle(event: EventEnvelope, ctx: EventHandlerContext) {
@@ -81,6 +100,7 @@ export class TaskNotificationsHandler implements OnModuleInit {
         ]),
       ),
     );
+    const allowed = await this.allowedEmails(ctx, row.projectId);
     const actor = event.actorId
       ? await this.people.userEmail(event.actorId)
       : null;
@@ -91,7 +111,7 @@ export class TaskNotificationsHandler implements OnModuleInit {
     const subject = `[${row.taskKey}] ${subjectFor(event.type)}: ${row.title}`;
     const body = comment ? comment.body : subject;
     for (const email of new Set(emails)) {
-      if (email !== actor)
+      if (email !== actor && (!allowed || allowed.has(email)))
         await this.notifications.sendEmail(tenant, email, subject, body);
     }
   }

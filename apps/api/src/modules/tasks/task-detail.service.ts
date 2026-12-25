@@ -1,5 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  notInArray,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -8,6 +17,7 @@ import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
 import { taskComment } from './entities/task-comment';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
+import { hiddenProjectIds, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
 
 /** Assembles everything the task page shows. */
@@ -30,6 +40,11 @@ export class TaskDetailService {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [found] = await db.select().from(task).where(where).limit(1);
       if (!found) throw new NotFoundException('Task not found');
+      await requireTask(db, tenant, found.id);
+      const hidden = await hiddenProjectIds(db, tenant);
+      const seen = hidden.length
+        ? notInArray(task.projectId, hidden)
+        : undefined;
       // One client per tenant scope, so the queries run one after another.
       const comments = await db
         .select()
@@ -76,11 +91,11 @@ export class TaskDetailService {
         })),
         timeLogs: timeLogs.map((t) => ({ ...t, userName: nameOf(t.userId) })),
         attachments,
-        links: await this.links(db, found.id),
+        links: await this.links(db, found.id, seen),
         subtasks: await db
           .select(summaryColumns)
           .from(task)
-          .where(eq(task.parentId, found.id))
+          .where(and(eq(task.parentId, found.id), seen))
           .orderBy(asc(task.createdAt)),
         customFieldDefinitions: await db
           .select()
@@ -91,7 +106,7 @@ export class TaskDetailService {
     });
   }
 
-  private async links(db: NodePgDatabase, taskId: string) {
+  private async links(db: NodePgDatabase, taskId: string, seen?: SQL) {
     const links = await db
       .select()
       .from(taskLink)
@@ -106,15 +121,21 @@ export class TaskDetailService {
       .select(summaryColumns)
       .from(task)
       .where(
-        inArray(
-          task.id,
-          links.map((l) =>
-            l.sourceTaskId === taskId ? l.targetTaskId : l.sourceTaskId,
+        and(
+          inArray(
+            task.id,
+            links.map((l) =>
+              l.sourceTaskId === taskId ? l.targetTaskId : l.sourceTaskId,
+            ),
           ),
+          seen,
         ),
       );
     const byId = new Map(others.map((row) => [row.id, row]));
-    return links.map((link) => {
+    const visible = links.filter((l) =>
+      byId.has(l.sourceTaskId === taskId ? l.targetTaskId : l.sourceTaskId),
+    );
+    return visible.map((link) => {
       const outgoing = link.sourceTaskId === taskId;
       return {
         id: link.id,

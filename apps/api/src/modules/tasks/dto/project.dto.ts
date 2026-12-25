@@ -1,11 +1,19 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
+  IsIn,
   IsNotEmpty,
+  IsUUID,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
 } from 'class-validator';
+import {
+  TASK_PROJECT_ROLES,
+  TASK_PROJECT_VISIBILITIES,
+  type TaskProjectRole,
+  type TaskProjectVisibility,
+} from '@boilerplate/contracts';
 import { Trim } from './trim';
 
 export class CreateTaskProjectDto {
@@ -31,6 +39,21 @@ export class CreateTaskProjectDto {
   @IsString()
   @MaxLength(2000)
   description?: string;
+
+  @ApiPropertyOptional({ enum: TASK_PROJECT_VISIBILITIES })
+  @IsOptional()
+  @IsIn(TASK_PROJECT_VISIBILITIES)
+  visibility?: TaskProjectVisibility;
 }
 
 export class UpdateTaskProjectDto extends PartialType(CreateTaskProjectDto) {}
+
+export class SetTaskProjectMemberDto {
+  @ApiProperty()
+  @IsUUID()
+  userId!: string;
+
+  @ApiProperty({ enum: TASK_PROJECT_ROLES })
+  @IsIn(TASK_PROJECT_ROLES)
+  role!: TaskProjectRole;
+}

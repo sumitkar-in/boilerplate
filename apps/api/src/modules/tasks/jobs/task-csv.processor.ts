@@ -1,6 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, and, notInArray } from 'drizzle-orm';
 import { parseCsv, toCsv } from '../../../core/common/csv';
 import { TenantDbService } from '../../../core/database/tenant-db.service';
 import { StorageService } from '../../../core/storage/storage.service';
@@ -19,6 +19,8 @@ import {
 const MAX_REPORTED_ERRORS = 50;
 
 /** Worker-only consumer of the task CSV queue. */
+import { hiddenProjectIds } from '../task-lookups';
+
 @Processor(TASK_CSV_QUEUE, { concurrency: 2 })
 export class TaskCsvProcessor extends WorkerHost {
   constructor(
@@ -46,10 +48,16 @@ export class TaskCsvProcessor extends WorkerHost {
         .select({ id: employee.id, email: employee.email })
         .from(employee);
       const emails = new Map(people.map((p) => [p.id, p.email]));
+      const hidden = await hiddenProjectIds(db, tenant);
       const found = await db
         .select()
         .from(task)
-        .where(projectId ? eq(task.projectId, projectId) : undefined)
+        .where(
+          and(
+            projectId ? eq(task.projectId, projectId) : undefined,
+            hidden.length ? notInArray(task.projectId, hidden) : undefined,
+          ),
+        )
         .orderBy(asc(task.createdAt));
       return found.map((row) => [
         row.taskKey,
@@ -107,7 +115,7 @@ export class TaskCsvProcessor extends WorkerHost {
           if (assigneeEmail && !assignee)
             throw new Error('No employee has that assignee email');
           await db.transaction((tx) =>
-            this.tasks.insert(tx, tenant.userId, {
+            this.tasks.insert(tx, tenant, {
               ...row,
               projectId,
               primaryAssigneeId: assignee,

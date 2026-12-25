@@ -31,6 +31,15 @@ export const tasksEn = {
   importSummary: "{{created}} created, {{skipped}} skipped",
   csvTimeout: "The CSV job did not finish",
   view: { board: "Board", list: "List", sprints: "Sprints" },
+  access: {
+    visibility: "Who can see this project",
+    open: "Everyone with access to Tasks",
+    private: "Only its members",
+    members: "Members",
+    hint: "Owners and admins can always see every project.",
+    noAccess: "No access",
+    roles: { viewer: "Can view", member: "Can edit", manager: "Manages" },
+  },
   statuses: {
     title: "Statuses",
     new: "New status",
