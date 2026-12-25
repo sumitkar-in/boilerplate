@@ -46,7 +46,10 @@ export function RetailLayout() {
     {
       id: "reports",
       label: t("retail.tabs.reports"),
-      items: [{ id: "reports", label: t("retail.tabs.reports") }],
+      items: (["reports", "insights"] as const).map((tab) => ({
+        id: tab,
+        label: t(`retail.tabs.${tab}`),
+      })),
     },
     ...(canConfigure
       ? [

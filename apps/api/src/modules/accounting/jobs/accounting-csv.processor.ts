@@ -28,6 +28,8 @@ import { tableRows, type ExportTable } from '../domain/export-table';
 import { toPdf } from '../prints/export.print';
 import { toXlsx, xlsxRows } from '../domain/xlsx';
 import { ReportExportService } from '../report-export.service';
+import type { TenantContext } from '../../../core/tenants/tenant-context';
+import { TallyExportService } from '../tally-export.service';
 import { GstReturnsService } from '../gst-returns.service';
 import {
   EinvoiceService,
@@ -54,6 +56,7 @@ export class AccountingCsvProcessor extends WorkerHost {
     private readonly einvoices: EinvoiceService,
     private readonly reports: ReportExportService,
     private readonly pdf: PdfService,
+    private readonly tally: TallyExportService,
   ) {
     super();
   }
@@ -98,6 +101,7 @@ export class AccountingCsvProcessor extends WorkerHost {
   ): Promise<AccountingCsvExportResult> {
     const { resource, format = 'csv' } = job.data;
     const tenant = fromJobTenant(job.data.tenant);
+    if (resource === 'tally') return this.exportTally(job, tenant);
     const table = isReport(resource)
       ? await this.reports.table(tenant, resource, job.data.query)
       : await this.listTable(job, resource);
@@ -153,6 +157,22 @@ export class AccountingCsvProcessor extends WorkerHost {
       columns: columns.map((c) => ({ key: c, header: c })),
       rows,
     };
+  }
+
+  private async exportTally(
+    job: Job<AccountingCsvExportJobData>,
+    tenant: TenantContext,
+  ): Promise<AccountingCsvExportResult> {
+    const { xml, vouchers } = await this.tally.build(tenant, job.data.query);
+    const fileName = `tally-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.xml`;
+    const uploaded = await this.storage.uploadFile({
+      tenantId: job.data.tenant.tenantId,
+      path: `exports/${fileName}`,
+      content: Buffer.from(xml, 'utf8'),
+      contentType: 'application/xml',
+    });
+    await job.updateProgress(100);
+    return { key: uploaded.key, fileName, rowCount: vouchers };
   }
 
   /** Each row goes through the same create path as the API, so sub-ledgers and settings apply. */

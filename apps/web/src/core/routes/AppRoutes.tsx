@@ -11,6 +11,8 @@ import { MembersSettingsPage } from "../pages/MembersSettingsPage";
 import { MenuOrderPage } from "../pages/MenuOrderPage";
 import { RolesSettingsPage } from "../pages/RolesSettingsPage";
 import { SecuritySettingsPage } from "../pages/SecuritySettingsPage";
+import { WebhooksSection } from "../pages/settings/WebhooksSection";
+import { ApiKeysSection } from "../pages/settings/ApiKeysSection";
 import { AccessPolicySection } from "../pages/settings/AccessPolicySection";
 import { BrandingSection } from "../pages/settings/BrandingSection";
 import { AuditTrailSection } from "../pages/settings/AuditTrailSection";
@@ -124,6 +126,8 @@ export function AppRoutes() {
                     },
                     { path: "access-policy", element: <AccessPolicySection /> },
                     { path: "integrations", element: <IntegrationsSection /> },
+                    { path: "api-keys", element: <ApiKeysSection /> },
+                    { path: "webhooks", element: <WebhooksSection /> },
                     { path: "data", element: <DataSection /> },
                   ],
                 },

@@ -35,9 +35,9 @@ Open rows are the unticked ones below.
 
 ## Phase D - Integrations
 
-- [ ] 13.10 REST API and webhooks
+- [x] 13.10 REST API and webhooks
 - [ ] 13.4 Razorpay and payment gateways - blocked: credentials
-- [ ] 13.5 Tally integration
+- [ ] 13.5 Tally integration - export file built; needs an import into a real TallyPrime
 - [ ] 13.6 Accounting software integration
 - [ ] 13.9 Shopify and WooCommerce
 - [ ] 13.11 Third-party CRM integration
@@ -47,14 +47,14 @@ Open rows are the unticked ones below.
 ## Phase E - Currency and operations
 
 - [ ] 14.13 Multi-currency support
-- [ ] 14.11 Automated backups
-- [ ] 14.12 Data restore
+- [x] 14.11 Automated backups
+- [x] 14.12 Data restore
 
 ## Phase F - Analytics, AI and mobile
 
-- [ ] 15.5 Demand forecasting
-- [ ] 15.6 Smart inventory recommendations
-- [ ] 15.7 Fraud and unusual transaction detection
+- [x] 15.5 Demand forecasting
+- [x] 15.6 Smart inventory recommendations
+- [x] 15.7 Fraud and unusual transaction detection
 - [ ] 15.1 AI-powered sales analytics
 - [ ] 15.8 AI business insights
 - [ ] 15.9 Natural language report generation

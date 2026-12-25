@@ -63,6 +63,7 @@ import { EMPLOYEE_CSV_QUEUE } from './modules/employees/jobs/employee-csv.types'
 import { NotesSweepProcessor } from './modules/notes/jobs/notes-sweep.processor';
 import { NOTES_SWEEP_QUEUE } from './modules/notes/jobs/notes-sweep.types';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { WebhooksProcessor } from './modules/notifications/jobs/webhooks.processor';
 import { NotificationsProcessor } from './modules/notifications/jobs/notifications.processor';
 import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.types';
 import { TaskReminderCron } from './modules/tasks/cron/task-reminder.cron';
@@ -169,6 +170,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     AuditLogService,
     NotesSweepProcessor,
     NotificationsProcessor,
+    WebhooksProcessor,
     TenantSweepService,
     LedgerVerifyCron,
     LeaveAccrualCron,

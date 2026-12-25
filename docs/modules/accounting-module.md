@@ -129,7 +129,7 @@ A thin layer over the posting engine, with no tables of its own: it checks the d
 - **Not here yet:** tax lines (T-178), quantity times rate (a rounding point), item masters, drafts or editable invoices (a new mutable table, needs its own spec), credit and debit notes. Use a reversal then a new invoice to correct one.
 
 ## Drafts, approval, documents and export (Phase 0)
-- Drafts (`ac_voucher_drafts`, ADR 0127): journal, payment, receipt and contra are saved, edited by their creator and posted once through the posting service. Status: draft, submitted, rejected, failed, posted, cancelled. A failed draft can be edited and submitted again.
+- Drafts (`ac_voucher_drafts`, ADR 0128): journal, payment, receipt and contra are saved, edited by their creator and posted once through the posting service. Status: draft, submitted, rejected, failed, posted, cancelled. A failed draft can be edited and submitted again.
 - Approval: ticked kinds in Settings must be approved by someone other than the creator, through core approvals. Direct posting of those kinds is refused; while any kind is ticked, voucher types that cannot be drafted are refused on the direct route too. Removing a tick needs a second person. The worker posts after approval.
 - Not covered by approval: other modules' postings, reversals, opening balances and year close. A business with one admin cannot approve their own drafts.
 - Documents (`ac_attachments`): PDF, PNG or JPEG, checked by content. Files on a posted voucher cannot be removed. Limits: `ATTACHMENT_MAX_BYTES` (5 MB), `ATTACHMENT_MAX_PER_RECORD` (10).

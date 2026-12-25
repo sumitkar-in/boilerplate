@@ -1,4 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { UsersModule } from '../users/users.module';
+import { MemberAccessService } from './member-access.service';
 import { AuditLogService } from '../common/audit-log.service';
 import { AuditLogsController } from '../common/audit-logs.controller';
 import { AdminTenantsController } from './admin-tenants.controller';
@@ -12,10 +14,12 @@ import { TenantClock } from './tenant-clock';
 import { TenantsService } from './tenants.service';
 
 @Module({
+  imports: [UsersModule],
   controllers: [TenantsController, AdminTenantsController, AuditLogsController],
   providers: [
     TenantsService,
     MembershipsService,
+    MemberAccessService,
     TenantRolesService,
     MenuPreferencesService,
     TenantProvisioningService,
@@ -25,6 +29,7 @@ import { TenantsService } from './tenants.service';
   exports: [
     TenantsService,
     MembershipsService,
+    MemberAccessService,
     TenantRolesService,
     MenuPreferencesService,
     TenantProvisioningService,

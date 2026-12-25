@@ -60,7 +60,7 @@ const LIST_CONFIG: ListQueryConfig = {
 };
 
 /**
- * Vouchers that are not posted yet (ADR 0127). Nothing here touches a balance: posting goes through
+ * Vouchers that are not posted yet (ADR 0128). Nothing here touches a balance: posting goes through
  * PostingService, once, with a key derived from the draft. Only the creator edits or submits a draft, so
  * nobody can change someone else's entry and then approve it.
  */

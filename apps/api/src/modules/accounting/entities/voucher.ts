@@ -68,7 +68,7 @@ export const acSettings = pgTable('ac_settings', {
     .$type<VoucherDraftKind[]>()
     .notNull()
     .default([]),
-  /** A removal of kinds waiting for a second person (ADR 0127). */
+  /** A removal of kinds waiting for a second person (ADR 0128). */
   draftApprovalPending: jsonb('draft_approval_pending').$type<{
     requestId: string;
     subjectId: string;

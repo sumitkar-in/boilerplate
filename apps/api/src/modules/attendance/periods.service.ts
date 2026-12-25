@@ -1,9 +1,19 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { and, between, desc, eq, inArray, lte, gte } from 'drizzle-orm';
+import {
+  and,
+  between,
+  desc,
+  eq,
+  inArray,
+  lte,
+  gte,
+  notInArray,
+} from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { groupBy } from '../../core/common/group-by';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -18,6 +28,7 @@ import { hrShift } from './entities/shift';
 import { hrAttendanceDay } from './entities/attendance';
 import {
   hrAttendancePeriod,
+  hrAttendancePersonLock,
   hrAttendancePeriodLog,
   hrAttendanceSummary,
 } from './entities/period';
@@ -56,16 +67,45 @@ export class AttendancePeriodsService {
     month: string,
     acceptMissingPunches = false,
     acceptUnpaidOvertime = false,
+    /** Set to freeze one person's days up to the day they leave, ahead of the month. */
+    person?: { employeeId: string; upTo: string },
   ) {
-    const { first, last, days } = monthDates(month);
+    const { first, last: monthEnd, days } = monthDates(month);
+    const last = person?.upTo ?? monthEnd;
     if ((await this.clock.today(tenant)) <= last)
-      throw new BadRequestException('Lock a month after it has ended');
+      throw new BadRequestException(
+        person
+          ? 'Lock after their last day'
+          : 'Lock a month after it has ended',
+      );
     if (await this.summaries(tenant, month))
       throw new ConflictException(`${month} is already locked`);
-    const ids = await this.employees.allIds(tenant);
+    const employment = await this.roster.employment(tenant);
+    const leftOn = (id: string) => employment.get(id)?.at(-1)?.leftOn;
+    if (person) {
+      if (leftOn(person.employeeId) !== person.upTo)
+        throw new ConflictException('That is not their leaving date');
+      if (person.upTo.slice(0, 7) !== month)
+        throw new BadRequestException('Their leaving date is in another month');
+    } else {
+      // A lock left behind by an exit that was cancelled or moved would cut their month short.
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        db.transaction(async (tx) => {
+          const locks = await tx
+            .select()
+            .from(hrAttendancePersonLock)
+            .where(eq(hrAttendancePersonLock.month, month));
+          for (const l of locks)
+            if (leftOn(l.employeeId) !== l.upTo)
+              await this.thaw(tx, month, l.employeeId);
+        }),
+      );
+    }
+    const ids = person
+      ? [person.employeeId]
+      : await this.employees.allIds(tenant);
     await this.days.recalculate(tenant, ids, first, last);
     const unpaid = await this.unpaidLeave.forMonth(tenant, month);
-    const employment = await this.roster.employment(tenant);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [waiting] = await tx
@@ -74,6 +114,9 @@ export class AttendancePeriodsService {
           .where(
             and(
               eq(hrAttendanceRequest.status, 'pending'),
+              person
+                ? eq(hrAttendanceRequest.employeeId, person.employeeId)
+                : undefined,
               lte(hrAttendanceRequest.fromDate, last),
               gte(hrAttendanceRequest.toDate, first),
             ),
@@ -83,14 +126,41 @@ export class AttendancePeriodsService {
           throw new ConflictException(
             'Decide the waiting attendance requests first',
           );
-        if (await this.leaveCalendar.hasPending(tx, first, last))
+        if (
+          await this.leaveCalendar.hasPending(
+            tx,
+            first,
+            last,
+            person?.employeeId,
+          )
+        )
           throw new ConflictException(
             'Decide the waiting leave requests first',
           );
-        const rows = await tx
-          .select()
-          .from(hrAttendanceDay)
-          .where(between(hrAttendanceDay.workDate, first, last));
+        // Someone frozen on their own keeps what was taken then; the month neither checks nor redoes them.
+        const already = new Set(
+          person
+            ? []
+            : (
+                await tx
+                  .select()
+                  .from(hrAttendancePersonLock)
+                  .where(eq(hrAttendancePersonLock.month, month))
+              ).map((l) => l.employeeId),
+        );
+        const rows = (
+          await tx
+            .select()
+            .from(hrAttendanceDay)
+            .where(
+              and(
+                between(hrAttendanceDay.workDate, first, last),
+                person
+                  ? eq(hrAttendanceDay.employeeId, person.employeeId)
+                  : undefined,
+              ),
+            )
+        ).filter((r) => !already.has(r.employeeId));
         if (rows.some((r) => r.status === 'pending'))
           throw new ConflictException('A shift of the month is still running');
         const missing = rows.filter((r) => r.status === 'missing_punch');
@@ -129,10 +199,12 @@ export class AttendancePeriodsService {
           asked.filter((r) => r.status === 'approved'),
           (r) => r.employeeId,
         );
-        const [period] = await tx
-          .insert(hrAttendancePeriod)
-          .values({ month, lockedBy: tenant.userId })
-          .returning();
+        const [period] = person
+          ? await this.freezePerson(tx, tenant, month, person)
+          : await tx
+              .insert(hrAttendancePeriod)
+              .values({ month, lockedBy: tenant.userId })
+              .returning();
         // Days outside employment are not part of anyone's month.
         const employed = rows.filter(
           (r) =>
@@ -169,12 +241,130 @@ export class AttendancePeriodsService {
         );
         if (summaries.length)
           await tx.insert(hrAttendanceSummary).values(summaries);
-        await tx
-          .insert(hrAttendancePeriodLog)
-          .values({ month, action: 'lock', actorId: tenant.userId });
+        await tx.insert(hrAttendancePeriodLog).values({
+          month,
+          action: 'lock',
+          reason: person && `${person.employeeId} to ${person.upTo}`,
+          actorId: tenant.userId,
+        });
         return period;
       }),
     );
+  }
+
+  private async thaw(tx: NodePgDatabase, month: string, employeeId: string) {
+    await tx
+      .delete(hrAttendanceSummary)
+      .where(
+        and(
+          eq(hrAttendanceSummary.month, month),
+          eq(hrAttendanceSummary.employeeId, employeeId),
+        ),
+      );
+    return tx
+      .delete(hrAttendancePersonLock)
+      .where(
+        and(
+          eq(hrAttendancePersonLock.employeeId, employeeId),
+          eq(hrAttendancePersonLock.month, month),
+        ),
+      )
+      .returning();
+  }
+
+  /** Undoes one person's freeze, to correct a mistake before they are settled. */
+  reopenPerson(
+    tenant: TenantContext,
+    month: string,
+    employeeId: string,
+    reason: string,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [period] = await tx
+          .select()
+          .from(hrAttendancePeriod)
+          .where(eq(hrAttendancePeriod.month, month));
+        if (period) throw new ConflictException(`Reopen ${month} first`);
+        const [row] = await this.thaw(tx, month, employeeId);
+        assertFound(row, 'Lock');
+        await tx.insert(hrAttendancePeriodLog).values({
+          month,
+          action: 'reopen',
+          reason: `${employeeId}: ${reason}`.slice(0, 500),
+          actorId: tenant.userId,
+        });
+        return { ok: true };
+      }),
+    );
+  }
+
+  /** Locking again, for a leaving date that moved, replaces what was frozen before. */
+  private async freezePerson(
+    tx: NodePgDatabase,
+    tenant: TenantContext,
+    month: string,
+    person: { employeeId: string; upTo: string },
+  ) {
+    await tx
+      .delete(hrAttendanceSummary)
+      .where(
+        and(
+          eq(hrAttendanceSummary.month, month),
+          eq(hrAttendanceSummary.employeeId, person.employeeId),
+        ),
+      );
+    const values = {
+      upTo: person.upTo,
+      lockedBy: tenant.userId,
+      lockedAt: new Date(),
+    };
+    return tx
+      .insert(hrAttendancePersonLock)
+      .values({ employeeId: person.employeeId, month, ...values })
+      .onConflictDoUpdate({
+        target: [
+          hrAttendancePersonLock.employeeId,
+          hrAttendancePersonLock.month,
+        ],
+        set: values,
+      })
+      .returning();
+  }
+
+  /** One person's frozen month and when it was taken, from their own lock or the month's. */
+  async summaryOf(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    month: string,
+    employeeId: string,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [own] = await db
+        .select()
+        .from(hrAttendancePersonLock)
+        .where(
+          and(
+            eq(hrAttendancePersonLock.employeeId, employeeId),
+            eq(hrAttendancePersonLock.month, month),
+          ),
+        );
+      const [period] = await db
+        .select()
+        .from(hrAttendancePeriod)
+        .where(eq(hrAttendancePeriod.month, month));
+      const lock = own ?? period;
+      if (!lock) return null;
+      const [row] = await db
+        .select()
+        .from(hrAttendanceSummary)
+        .where(
+          and(
+            eq(hrAttendanceSummary.month, month),
+            eq(hrAttendanceSummary.employeeId, employeeId),
+          ),
+        );
+      return { row, lockedAt: lock.lockedAt, upTo: own?.upTo ?? null };
+    });
   }
 
   /** For a mistake found before pay is settled. The reason stays on record. */
@@ -186,6 +376,18 @@ export class AttendancePeriodsService {
           .where(eq(hrAttendancePeriod.month, month))
           .returning();
         assertFound(row, 'Locked month');
+        const kept = tx
+          .select({ id: hrAttendancePersonLock.employeeId })
+          .from(hrAttendancePersonLock)
+          .where(eq(hrAttendancePersonLock.month, month));
+        await tx
+          .delete(hrAttendanceSummary)
+          .where(
+            and(
+              eq(hrAttendanceSummary.month, month),
+              notInArray(hrAttendanceSummary.employeeId, kept),
+            ),
+          );
         await tx.insert(hrAttendancePeriodLog).values({
           month,
           action: 'reopen',

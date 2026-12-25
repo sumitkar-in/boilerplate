@@ -1,4 +1,4 @@
--- Voucher drafts (ADR 0127). Posted vouchers stay append-only; everything editable lives here until it is
+-- Voucher drafts (ADR 0128). Posted vouchers stay append-only; everything editable lives here until it is
 -- posted through PostingService.
 CREATE TABLE IF NOT EXISTS ac_voucher_drafts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

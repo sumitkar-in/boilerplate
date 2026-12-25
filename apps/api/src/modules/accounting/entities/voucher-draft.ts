@@ -32,7 +32,7 @@ export interface VoucherDraftPayload {
   }>;
 }
 
-/** Editable until posted (ADR 0127); see migrations/0036_voucher_drafts.sql for the guards. */
+/** Editable until posted (ADR 0128); see migrations/0036_voucher_drafts.sql for the guards. */
 export const acVoucherDraft = pgTable('ac_voucher_drafts', {
   id: uuid('id').primaryKey().defaultRandom(),
   kind: varchar('kind', { length: 16 }).$type<VoucherDraftKind>().notNull(),

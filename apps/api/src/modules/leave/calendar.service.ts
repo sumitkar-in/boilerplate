@@ -110,13 +110,19 @@ export class LeaveCalendarService {
   }
 
   /** Whether any request touching the range still waits for a decision. */
-  async hasPending(db: NodePgDatabase, from: string, to: string) {
+  async hasPending(
+    db: NodePgDatabase,
+    from: string,
+    to: string,
+    employeeId?: string,
+  ) {
     const [row] = await db
       .select({ id: leaveRequest.id })
       .from(leaveRequest)
       .where(
         and(
           eq(leaveRequest.status, 'pending'),
+          employeeId ? eq(leaveRequest.employeeId, employeeId) : undefined,
           lte(leaveRequest.fromDate, to),
           gte(leaveRequest.toDate, from),
         ),

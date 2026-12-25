@@ -6,24 +6,23 @@ Status on 2026-12-25, branch `feat/accounting-phase0` (pushed, no pull request).
 
 | ID | Item | API and worker | Web screens |
 |---|---|---|---|
-| F-0 | Menu regrouped into the spec's sections | n/a | [x] |
-| F-1 | Voucher drafts (ADR 0127) | [x] | built, not checked in a browser |
-| F-2 | Voucher approval | [x] | built, not checked in a browser |
-| F-3 | Attachments on drafts and vouchers | [x] | built, not checked in a browser |
-| F-4 | CSV and PDF export of reports | [x] | [ ] |
-| F-5 | Excel export and import | [x] | Excel import built, export buttons not yet on reports |
-| F-6 | Saved views and bulk actions | [ ] moved to after Phase 1 | [ ] |
+| F-0 | Menu regrouped into the spec's sections | n/a | done |
+| F-1 | Voucher drafts (ADR 0128) | done | built, not checked in a browser |
+| F-2 | Voucher approval | done | built, not checked in a browser |
+| F-3 | Attachments on drafts and vouchers | done | built, not checked in a browser |
+| F-4 | CSV and PDF export of reports | done | built, not checked in a browser |
+| F-5 | Excel export and import | done | built, not checked in a browser |
+| F-6 | Saved views and bulk actions | moved to after Phase 1 | |
 
-### Still to do before Phase 0 is finished
+### Checks
 
-- [x] Web: drafts, voucher entry, approval settings, attachments on drafts, Excel import (typechecked only)
-- [ ] Web: export buttons on reports, attachments on posted vouchers
-- [ ] k6 flow for drafts, Grafana panels
-- [ ] Module documentation
-- [ ] `pnpm lint`, `pnpm build`, all API tests, all accounting e2e tests
-- [ ] Worker boot check
+- [x] `main` merged (core migrations renumbered to 0032 and 0033, ADR to 0128)
+- [x] `pnpm lint` (warnings only) and `pnpm build`
+- [x] API unit tests (946) and end-to-end tests (616)
+- [x] Worker starts
+- [x] k6 draft flow, Grafana panel and module notes written
+- [ ] Run the k6 scenario and look at the Grafana panel
 - [ ] Check the new screens in a browser
-- [ ] Check migration and ADR numbers against `feat/hrms` before merging
 
 ## Later phases
 

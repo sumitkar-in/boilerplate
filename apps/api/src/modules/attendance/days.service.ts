@@ -88,6 +88,7 @@ export class AttendanceDaysService {
     ]);
     let days = 0;
     for (const employeeId of employeeIds) {
+      const frozen = await this.locks.personLocks(tenant, employeeId);
       const around = datesBetween(shiftDate(from, -1), shiftDate(to, 1));
       const planned = await this.shiftPlan.resolve(
         tenant,
@@ -131,7 +132,11 @@ export class AttendanceDaysService {
         const wanted = datesBetween(from, to).filter(
           (d) => d <= today && !locked.has(d.slice(0, 7)),
         );
-        return wanted.map((date) => {
+        const open = wanted.filter((d) => {
+          const upTo = frozen.get(d.slice(0, 7));
+          return !upTo || d > upTo;
+        });
+        return open.map((date) => {
           const found = windows.get(date);
           const plan = planned.find((p) => p.workDate === date);
           const employed =

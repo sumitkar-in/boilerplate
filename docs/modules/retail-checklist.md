@@ -214,12 +214,12 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **13.2** SMS gateway (notifications, 6) - Missing
 - [x] **13.3** Email services (notifications, -) - SMTP adapters (ADR 0107)
 - [ ] **13.4** Razorpay and payment gateways (retail, 6) - Same adapter as 6.3 (Razorpay, PayU). Blocked: credentials, not tried with a real account
-- [ ] **13.5** Tally integration (accounting, 6) - Missing
-- [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export only
+- [ ] **13.5** Tally integration (accounting, 6) - Partial: Day book > Export for Tally writes an XML file of the ledgers, groups and vouchers in a date range. **Not imported into a real TallyPrime**; no import from Tally and no live sync
+- [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export, and the Tally file of 13.5; no live connection to any accounting package
 - [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Missing. Same work as E-invoicing
 - [ ] **13.8** E-way bill APIs (accounting, 3) - Missing. Same work as E-way bill
 - [ ] **13.9** Shopify and WooCommerce (core, 6) - Missing
-- [ ] **13.10** REST API and webhooks (core, 6) - Partial: REST with OpenAPI; outbound webhook job in notifications; no API keys or tenant subscriptions
+- [x] **13.10** REST API and webhooks (core, 6) - REST with OpenAPI; company API keys (ADR 0127); signed outbound webhooks for listed events with retries and a delivery log (Settings > Webhooks; needs Notifications). No inbound webhooks yet: they come with the integration that needs them
 - [ ] **13.11** Third-party CRM integration (crm, 6) - Missing
 
 ## 14. Settings & Administration
@@ -234,8 +234,8 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **14.8** Digital signature (core, 3) - Signature picture and signatory name print on the invoice. Cryptographic PDF signing not built: blocked, needs a signing certificate
 - [x] **14.9** Company logo and branding (core, 3) - Logo and colour on every PDF; logo on the till receipt PDF can be switched off (thermal ESC/POS prints text only)
 - [x] **14.10** Data import and export (core, 1b) - Special prices import and export as CSV (worker); items and stock in Inventory, parties and journals in Accounting; every report exports
-- [ ] **14.11** Automated backups (ops, ops) - Missing. Operations task, not a retail feature
-- [ ] **14.12** Data restore (ops, ops) - Missing. Operations task
+- [x] **14.11** Automated backups (ops, ops) - `scripts/database/backup.sh`, run daily by the optional `backup` compose service: database and local uploads, checksummed, old ones pruned. On the same machine, unencrypted; S3 files not included
+- [x] **14.12** Data restore (ops, ops) - `scripts/database/restore.sh` restores into a new database only (README). Tried once on the development database. Whole database, not one company
 - [ ] **14.13** Multi-currency support (accounting, 7) - Missing. Needs ADR, see decision 5
 
 ## 15. Advanced Features
@@ -244,9 +244,9 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **15.2** AI invoice data extraction (ai, 7) - Missing
 - [ ] **15.3** OCR-based purchase bill scanning (ai, 7) - Missing
 - [ ] **15.4** Automated expense categorisation (ai, 7) - Missing
-- [ ] **15.5** Demand forecasting (ai, 7) - Missing
-- [ ] **15.6** Smart inventory recommendations (ai, 7) - Missing
-- [ ] **15.7** Fraud and unusual transaction detection (ai, 7) - Missing
+- [x] **15.5** Demand forecasting (ai, 7) - Retail > Insights: weekly sales rate per item from recent weeks, newer weeks weighing more. A statistical estimate, no AI model and no seasonality
+- [x] **15.6** Smart inventory recommendations (ai, 7) - Retail > Insights: days of stock left, what to reorder and how much, what is not selling
+- [x] **15.7** Fraud and unusual transaction detection (ai, 7) - Retail > Insights, for approvers: large discounts, outsized and repeated bills, same-day returns, cashiers with many returns. Fixed rules that flag for review, not an AI model
 - [ ] **15.8** AI business insights (ai, 7) - Missing
 - [ ] **15.9** Natural language report generation (ai, 7) - Partial: BPQL and knowledge bot exist; no retail link
 - [ ] **15.10** Mobile application (mobile, 7) - Partial: Expo app exists; no retail module

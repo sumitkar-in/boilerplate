@@ -17,6 +17,8 @@ export type TenantContext = {
   /** The refresh-token family behind this access token; absent on tokens issued before it was recorded. */
   sessionId?: string;
   enrollmentOnly?: boolean;
+  /** Set when the request came with an API key, not a signed-in session (ADR 0127). */
+  apiKeyId?: string;
   // Platform-wide — true regardless of which tenant this request is
   // scoped to. See core/auth/auth.service.ts (resolveRole) and
   // core/common/guards/super-admin.guard.ts.

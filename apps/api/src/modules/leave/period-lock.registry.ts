@@ -7,6 +7,7 @@ export type PeriodLock = (
   db: NodePgDatabase,
   from: string,
   to: string,
+  employeeId: string,
 ) => Promise<string[]>;
 
 /** Lets whoever freezes a month (attendance) stop leave changing inside it, without Leave knowing about them. */
@@ -23,13 +24,14 @@ export class PeriodLockRegistry {
     tenant: TenantContext,
     from: string,
     to: string,
+    employeeId: string,
   ) {
     for (const [feature, locked] of this.locks) {
       if (!tenant.enabledFeatures?.has(feature)) continue;
-      const months = await locked(db, from, to);
+      const months = await locked(db, from, to, employeeId);
       if (months.length)
         throw new ConflictException(
-          `Attendance for ${months.join(', ')} is locked`,
+          `Attendance for ${[...new Set(months)].join(', ')} is locked`,
         );
     }
   }

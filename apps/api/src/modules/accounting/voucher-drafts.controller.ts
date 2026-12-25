@@ -17,7 +17,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { VoucherDraftDto } from './dto/voucher-draft.dto';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
-/** Unposted vouchers (ADR 0127). There is no delete: a draft is cancelled. */
+/** Unposted vouchers (ADR 0128). There is no delete: a draft is cancelled. */
 @TenantModuleController('accounting', 'accounting/voucher-drafts')
 export class VoucherDraftsController {
   constructor(private readonly drafts: VoucherDraftsService) {}

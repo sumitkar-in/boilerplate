@@ -99,7 +99,12 @@ export class AccountingCsvController {
   ) {
     const { buffer, fileName } = await this.csv.download(tenant, jobId);
     const format = fileName.split('.').pop() as AccountingExportFormat;
-    res.setHeader('Content-Type', ACCOUNTING_EXPORT_TYPES[format]);
+    res.setHeader(
+      'Content-Type',
+      fileName.endsWith('.xml')
+        ? 'application/xml; charset=utf-8'
+        : ACCOUNTING_EXPORT_TYPES[format],
+    );
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.send(buffer);
   }

@@ -140,7 +140,13 @@ export class LeaveRequestsService {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await lockEmployeeLeave(tx, employeeId);
-        await this.periods.assertOpen(tx, tenant, dto.fromDate, dto.toDate);
+        await this.periods.assertOpen(
+          tx,
+          tenant,
+          dto.fromDate,
+          dto.toDate,
+          employeeId,
+        );
         const [type] = await tx
           .select()
           .from(leaveType)
@@ -212,7 +218,13 @@ export class LeaveRequestsService {
   ) {
     const request = await this.find(tenant, id);
     await this.tenantDb.withTenantDb(tenant, (db) =>
-      this.periods.assertOpen(db, tenant, request.fromDate, request.toDate),
+      this.periods.assertOpen(
+        db,
+        tenant,
+        request.fromDate,
+        request.toDate,
+        request.employeeId,
+      ),
     );
     const open = await this.approvals.openFor(tenant, LEAVE_SUBJECT, id);
     if (!open) throw new ConflictException('Already decided');
@@ -246,6 +258,7 @@ export class LeaveRequestsService {
           tenant,
           current.fromDate,
           current.toDate,
+          current.employeeId,
         );
         const [row] = await tx
           .update(leaveRequest)

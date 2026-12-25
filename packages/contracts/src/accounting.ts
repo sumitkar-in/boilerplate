@@ -145,7 +145,7 @@ export type LockRequestKind = (typeof LOCK_REQUEST_KINDS)[number];
 export const LOCK_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
 export type LockRequestStatus = (typeof LOCK_REQUEST_STATUSES)[number];
 
-/** Manual voucher kinds that can be saved as a draft and put through approval (ADR 0127). */
+/** Manual voucher kinds that can be saved as a draft and put through approval (ADR 0128). */
 export const VOUCHER_DRAFT_KINDS = ['journal', 'payment', 'receipt', 'contra'] as const;
 export type VoucherDraftKind = (typeof VOUCHER_DRAFT_KINDS)[number];
 

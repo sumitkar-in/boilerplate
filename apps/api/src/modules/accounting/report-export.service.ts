@@ -1,3 +1,4 @@
+import type { ListResponse } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -61,7 +62,7 @@ async function all<T>(
   page: (
     limit: number,
     offset: number,
-  ) => Promise<{ rows: T[]; total: number }>,
+  ) => Promise<Pick<ListResponse<T>, 'rows' | 'total'>>,
 ): Promise<T[]> {
   const { reportPageSize, maxReportRows } = ACCOUNTING_CSV_LIMITS;
   const rows: T[] = [];

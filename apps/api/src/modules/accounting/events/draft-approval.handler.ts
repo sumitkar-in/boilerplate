@@ -23,7 +23,7 @@ type Outcome = {
   outcome: 'approved' | 'rejected';
 };
 
-/** Posts an approved voucher draft, exactly once, and applies approved settings changes (ADR 0127). */
+/** Posts an approved voucher draft, exactly once, and applies approved settings changes (ADR 0128). */
 @Injectable()
 export class DraftApprovalHandler implements OnModuleInit {
   constructor(

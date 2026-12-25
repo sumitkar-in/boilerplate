@@ -17,7 +17,7 @@ import { acVoucherType } from './entities/voucher-type';
 const APPROVE_SETTINGS = 'accounting:periods:approve';
 
 /**
- * Which manual voucher kinds need approval (ADR 0127). Turning approval on applies at once; turning it off
+ * Which manual voucher kinds need approval (ADR 0128). Turning approval on applies at once; turning it off
  * needs a second person, or one administrator could switch the check off and act alone.
  */
 @Injectable()
