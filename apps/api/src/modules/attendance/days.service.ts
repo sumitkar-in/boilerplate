@@ -66,7 +66,7 @@ export class AttendanceDaysService {
       .general.timezone;
     const [calendar, leave, employment, settings] = await Promise.all([
       this.leave.calendar(tenant),
-      this.leave.approvedDays(tenant, from, to),
+      this.leave.approvedDays(tenant, from, to, new Set(['attendance'])),
       this.roster.employment(tenant),
       this.settings.get(tenant),
     ]);
@@ -161,6 +161,8 @@ export class AttendanceDaysService {
             workDate: date,
             shiftId: found?.shiftId ?? null,
             duty,
+            unpaidLeaveUnits:
+              leave.get(employeeId)?.get(date)?.unpaidUnits ?? 0,
             firstIn: result.firstIn === null ? null : new Date(result.firstIn),
             lastOut: result.lastOut === null ? null : new Date(result.lastOut),
             computedAt: now,
@@ -170,6 +172,30 @@ export class AttendanceDaysService {
       days += await this.save(tenant, rows);
     }
     return { days };
+  }
+
+  /** The work date a punch counts towards: a night shift's early hours belong to the day before. */
+  async workDateFor(tenant: TenantRef, employeeId: string, at: Date) {
+    const zone = (await this.tenants.getSettings(tenant.tenantId))?.settings
+      .general.timezone;
+    const date = dateInZone(at, zone);
+    const settings = await this.settings.get(tenant);
+    const planned = await this.shiftPlan.resolve(
+      tenant,
+      [employeeId],
+      [shiftDate(date, -1), date, shiftDate(date, 1)],
+    );
+    const windows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.windows(db, planned, zone),
+    );
+    return (
+      workDateOf(
+        at.getTime(),
+        [...windows.values()].map((w) => w.window),
+        settings.windowBeforeMinutes,
+        settings.windowAfterMinutes,
+      ) ?? date
+    );
   }
 
   /** Approved away-from-office days, keyed `employee:date`. */
@@ -284,6 +310,7 @@ export class AttendanceDaysService {
             absentUnits: excluded('absent_units'),
             computedAt: excluded('computed_at'),
             duty: excluded('duty'),
+            unpaidLeaveUnits: excluded('unpaid_leave_units'),
           },
         }),
     );

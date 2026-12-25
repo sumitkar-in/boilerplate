@@ -61,6 +61,7 @@ export const hrAttendanceDay = pgTable(
     absentUnits: integer('absent_units').notNull().default(0),
     computedAt: time('computed_at').notNull().defaultNow(),
     duty: varchar('duty', { length: 16 }),
+    unpaidLeaveUnits: integer('unpaid_leave_units').notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.employeeId, t.workDate] })],
 );

@@ -10,7 +10,8 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
-import { UnpaidLeaveService } from '../leave';
+import { LeaveCalendarService, UnpaidLeaveService } from '../leave';
+import { RosterService } from '../people';
 import { AttendanceDaysService } from './days.service';
 import { summarise } from './domain/summary';
 import { hrAttendanceDay } from './entities/attendance';
@@ -35,6 +36,8 @@ export class AttendancePeriodsService {
     private readonly days: AttendanceDaysService,
     private readonly unpaidLeave: UnpaidLeaveService,
     private readonly clock: TenantClock,
+    private readonly leaveCalendar: LeaveCalendarService,
+    private readonly roster: RosterService,
   ) {}
 
   list(tenant: TenantContext) {
@@ -60,6 +63,7 @@ export class AttendancePeriodsService {
     const ids = await this.employees.allIds(tenant);
     await this.days.recalculate(tenant, ids, first, last);
     const unpaid = await this.unpaidLeave.forMonth(tenant, month);
+    const employment = await this.roster.employment(tenant);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [waiting] = await tx
@@ -77,10 +81,16 @@ export class AttendancePeriodsService {
           throw new ConflictException(
             'Decide the waiting attendance requests first',
           );
+        if (await this.leaveCalendar.hasPending(tx, first, last))
+          throw new ConflictException(
+            'Decide the waiting leave requests first',
+          );
         const rows = await tx
           .select()
           .from(hrAttendanceDay)
           .where(between(hrAttendanceDay.workDate, first, last));
+        if (rows.some((r) => r.status === 'pending'))
+          throw new ConflictException('A shift of the month is still running');
         const missing = rows.filter((r) => r.status === 'missing_punch');
         if (missing.length && !acceptMissingPunches)
           throw new ConflictException(
@@ -90,11 +100,26 @@ export class AttendancePeriodsService {
           .insert(hrAttendancePeriod)
           .values({ month, lockedBy: tenant.userId })
           .returning();
-        const summaries = [...groupBy(rows, (r) => r.employeeId)].map(
+        // Days outside employment are not part of anyone's month.
+        const employed = rows.filter(
+          (r) =>
+            employment
+              .get(r.employeeId)
+              ?.some(
+                (s) =>
+                  s.joinedOn <= r.workDate &&
+                  (!s.leftOn || r.workDate <= s.leftOn),
+              ) ?? true,
+        );
+        const summaries = [...groupBy(employed, (r) => r.employeeId)].map(
           ([employeeId, own]) => ({
             month,
             employeeId,
-            ...summarise(own, unpaid.get(employeeId) ?? 0, days),
+            ...summarise(own, days),
+            // With nothing tracked there is no working day to judge by, so Leave's own month rule applies.
+            ...(own.every((d) => d.status === 'not_tracked') && {
+              unpaidUnits: unpaid.get(employeeId) ?? 0,
+            }),
           }),
         );
         if (summaries.length)
@@ -125,6 +150,17 @@ export class AttendancePeriodsService {
         return { ok: true };
       }),
     );
+  }
+
+  /** When the month was locked, or null while it is open. */
+  async lockedAt(tenant: Pick<TenantContext, 'schemaName'>, month: string) {
+    const [period] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ lockedAt: hrAttendancePeriod.lockedAt })
+        .from(hrAttendancePeriod)
+        .where(eq(hrAttendancePeriod.month, month)),
+    );
+    return period?.lockedAt ?? null;
   }
 
   /** The frozen month by employee, or null while it is still open. Payroll reads this and nothing else. */

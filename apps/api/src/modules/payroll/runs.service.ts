@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { LOANS_FEATURE_KEY, PAYROLL_EVENTS } from '@boilerplate/contracts';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
-import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -682,6 +682,7 @@ export class RunsService {
             totalNetMinor: totals.net,
             totalEmployerMinor: totals.employer,
             preparedBy: tenant.userId,
+            preparedAt: sql`now()`,
           })
           .where(eq(prRun.id, run.id));
         return run.id;
@@ -691,7 +692,22 @@ export class RunsService {
   }
 
   /** Posts one journal for the whole run and freezes it. The preparer cannot approve while that rule is on. */
+  /** With Attendance on, the draft must have been worked out from the month as it is locked now. */
+  private async assertFresh(tenant: TenantContext, id: string) {
+    if (!tenant.enabledFeatures.has('attendance')) return;
+    const [run] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(prRun).where(eq(prRun.id, id)),
+    );
+    if (run?.status !== 'draft') return;
+    const lockedAt = await this.attendance.lockedAt(tenant, run.month);
+    if (!lockedAt || lockedAt > run.preparedAt)
+      throw new ConflictException(
+        `Attendance for ${run.month} changed: lock it and prepare the run again`,
+      );
+  }
+
   async approve(tenant: TenantContext, id: string, dto: RunActionDto) {
+    await this.assertFresh(tenant, id);
     const posted = await this.postRun(tenant, id, dto);
     // Loan instalments withheld from pay are repaid after the payroll journal is safely committed. A failure here
     // does not undo the approval; the rows stay unapplied and `applyRecoveries` retries them.
