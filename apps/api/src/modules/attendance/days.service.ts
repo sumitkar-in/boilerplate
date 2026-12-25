@@ -65,6 +65,16 @@ export class AttendanceDaysService {
     private readonly shiftPlan: ShiftRosterService,
   ) {}
 
+  /** The instants those dates start and end at in the company's time zone. */
+  async instants(tenant: TenantRef, from: string, to: string) {
+    const zone = (await this.tenants.getSettings(tenant.tenantId))?.settings
+      .general.timezone;
+    return [
+      new Date(zonedInstant(from, 0, zone)),
+      new Date(zonedInstant(shiftDate(to, 1), 0, zone)),
+    ] as const;
+  }
+
   async recalculate(
     tenant: TenantRef,
     employeeIds: string[],

@@ -22,9 +22,12 @@ import {
   DateRangeDto,
   RangeListDto,
   ManualPunchDto,
+  PunchRangeDto,
   SelfPunchDto,
 } from './dto/attendance.dto';
 import { PunchesService } from './punches.service';
+import { ShiftRosterService } from './roster.service';
+import { ShiftsService } from './shifts.service';
 import { AttendanceSettingsService } from './settings.service';
 
 const OWN = "Acts only on the employee linked to the caller's login";
@@ -53,6 +56,8 @@ export class DaysController {
     private readonly employees: EmployeesService,
     private readonly links: UserLinksService,
     private readonly capture: CaptureService,
+    private readonly roster: ShiftRosterService,
+    private readonly shifts: ShiftsService,
   ) {}
 
   @Get('settings')
@@ -94,9 +99,36 @@ export class DaysController {
 
   @Get('me/punches')
   @SharedAccess(OWN)
-  async myPunches(@CurrentTenant() t: TenantContext) {
+  async myPunches(
+    @CurrentTenant() t: TenantContext,
+    @Query() q: PunchRangeDto,
+  ) {
     const me = await this.links.self(t);
-    return this.punches.recent(t, me.id, RECENT_PUNCHES);
+    if (!q.from && !q.to) return this.punches.recent(t, me.id, RECENT_PUNCHES);
+    const { from, to } = checked({ from: q.from ?? '', to: q.to ?? '' });
+    return this.punches.between(t, me.id, from, to);
+  }
+
+  /** What you are due to work, rostered days and days off included. */
+  @Get('me/roster')
+  @SharedAccess(OWN)
+  async myRoster(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
+    const { from, to } = checked(q);
+    const me = await this.links.self(t);
+    const [plan, shifts] = await Promise.all([
+      this.roster.plan(t, [me.id], datesBetween(from, to)),
+      this.shifts.list(t),
+    ]);
+    const byId = new Map(shifts.map((s) => [s.id, s]));
+    return plan.map((day) => {
+      const shift = day.shiftId ? byId.get(day.shiftId) : undefined;
+      return {
+        date: day.workDate,
+        off: day.off,
+        shiftName: day.off ? null : (shift?.name ?? null),
+        segments: day.off ? [] : (shift?.segments ?? []),
+      };
+    });
   }
 
   @Get('me/days')

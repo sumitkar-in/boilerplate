@@ -232,6 +232,16 @@ const pageParams = ({ search, limit, offset }: ServerTableQuery) =>
     ...(search && { search }),
   }).toString();
 
+export type RosterDay = {
+  date: string;
+  off: boolean;
+  shiftName: string | null;
+  segments: { start: number; end: number }[];
+};
+export const punchHistory = (from: string, to: string) =>
+  apiFetch<Punch[]>(`/attendance/me/punches?from=${from}&to=${to}`);
+export const myRoster = (from: string, to: string) =>
+  apiFetch<RosterDay[]>(`/attendance/me/roster?from=${from}&to=${to}`);
 export type AuditPunch = {
   id: string;
   employeeName: string;
