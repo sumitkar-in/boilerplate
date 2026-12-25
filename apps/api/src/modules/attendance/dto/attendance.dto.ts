@@ -1,3 +1,4 @@
+import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -67,6 +68,14 @@ export class DateRangeDto {
   @ApiProperty() @IsDateString({ strict: true }) from!: string;
   @ApiProperty() @IsDateString({ strict: true }) to!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() employeeId?: string;
+}
+
+/** A paged list over a date range, searched by employee name and narrowed by department. */
+export class RangeListDto extends ListQueryDto {
+  @ApiProperty() @IsDateString({ strict: true }) from!: string;
+  @ApiProperty() @IsDateString({ strict: true }) to!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() employeeId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() departmentId?: string;
 }
 
 export class AttendanceSettingsDto {
@@ -141,6 +150,12 @@ export class AttendanceRequestDto {
   @IsISO8601({ strict: true })
   outAt?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() shiftId?: string;
+  @ApiPropertyOptional({ description: 'Overtime asked to be paid' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  minutes?: number;
   @ApiPropertyOptional() @IsOptional() @IsUUID() withEmployeeId?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }
@@ -153,6 +168,10 @@ export class LockPeriodDto {
   @IsOptional()
   @IsBoolean()
   acceptMissingPunches?: boolean;
+  @ApiPropertyOptional({ description: 'Leave unrequested overtime unpaid' })
+  @IsOptional()
+  @IsBoolean()
+  acceptUnpaidOvertime?: boolean;
 }
 
 export class ReopenPeriodDto {
@@ -175,11 +194,17 @@ export class ImportPunchDto {
   @ApiProperty({ description: "The device's own id for this punch" })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(120)
+  @MaxLength(79)
   externalId!: string;
 }
 
 export class ImportPunchesDto {
+  @ApiProperty({ description: 'Which device the batch was read from' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  deviceId!: string;
+
   @ApiProperty({ type: [ImportPunchDto] })
   @IsArray()
   @ArrayMinSize(1)

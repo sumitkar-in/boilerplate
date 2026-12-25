@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAsyncData } from "@boilerplate/ui-common";
+import { useAsyncData, type ServerTableQuery } from "@boilerplate/ui-common";
 import { departments, summary, today } from "../api/attendance";
+import { ServerListPage } from "../../../core/components/ServerListPage";
+import { summaryColumns } from "../columns";
 import { MonthPicker } from "../components/MonthPicker";
-import { SummaryTable } from "../components/SummaryTable";
 import { monthRange } from "../month";
 
 const STATES = ["in", "out", "leave", "not_in"] as const;
@@ -16,14 +17,11 @@ export function ReportsPage() {
   const { from, to, label } = monthRange(offset);
   const failed = t("attendance.failed");
   const now = useAsyncData(today, failed);
-  const rows = useAsyncData(
-    useCallback(() => summary(from, to), [from, to]),
-    failed,
+  const load = useCallback(
+    (q: ServerTableQuery) => summary(from, to, departmentId, q),
+    [from, to, departmentId],
   );
   const teams = useAsyncData(departments, failed);
-  const shown = (rows.data ?? []).filter(
-    (r) => !departmentId || r.departmentId === departmentId,
-  );
 
   return (
     <>
@@ -47,7 +45,16 @@ export function ReportsPage() {
           </option>
         ))}
       </select>
-      <SummaryTable rows={shown} />
+      <ServerListPage
+        key={`${from}:${departmentId}`}
+        title={t("attendance.tabs.reports")}
+        emptyMessage={t("attendance.noDays")}
+        searchPlaceholder={t("attendance.searchPeople")}
+        loadFailed={failed}
+        load={load}
+        columns={summaryColumns(t)}
+        rowKey={(r) => r.employeeId}
+      />
     </>
   );
 }

@@ -21,6 +21,9 @@ export const attendanceEn = {
     leave: "Leave",
     lateDays: "Late days",
   },
+  searchPeople: "Search by name",
+  previous: "Previous",
+  next: "Next",
   shortages: "Short-staffed",
   rosterForms: {
     set: "Set roster",
@@ -48,6 +51,7 @@ export const attendanceEn = {
     outdoor: "Outdoor duty",
     shift_change: "Change my shift",
     shift_swap: "Swap shifts",
+    overtime: "Overtime",
   },
   requestStatuses: {
     pending: "Waiting",
@@ -92,6 +96,8 @@ export const attendanceEn = {
     branch: "Branch",
   },
   fields: {
+    minutes: "Overtime minutes",
+    acceptUnpaidOvertime: "Leave unrequested overtime unpaid",
     allowedIps: "Allowed networks (comma separated; empty for any)",
     locationCapture: "Keep punch locations",
     geofenceRequired: "Require a work location",

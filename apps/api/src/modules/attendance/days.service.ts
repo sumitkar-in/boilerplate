@@ -1,5 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, between, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  between,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  sql,
+  desc,
+} from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { dateInZone } from '../../core/tenants/date-in-zone';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -243,6 +254,35 @@ export class AttendanceDaysService {
           asc(hrAttendanceDay.employeeId),
         ),
     );
+  }
+
+  /** One page of computed days, newest first. */
+  page(
+    tenant: TenantRef,
+    employeeIds: string[],
+    from: string,
+    to: string,
+    limit: number,
+    offset: number,
+  ) {
+    if (!employeeIds.length) return Promise.resolve({ rows: [], total: 0 });
+    const where = and(
+      inArray(hrAttendanceDay.employeeId, employeeIds),
+      between(hrAttendanceDay.workDate, from, to),
+    );
+    return this.tenantDb.withTenantDb(tenant, async (db) => ({
+      rows: await db
+        .select()
+        .from(hrAttendanceDay)
+        .where(where)
+        .orderBy(
+          desc(hrAttendanceDay.workDate),
+          asc(hrAttendanceDay.employeeId),
+        )
+        .limit(limit)
+        .offset(offset),
+      total: await db.$count(hrAttendanceDay, where),
+    }));
   }
 
   /** The dates an instant could belong to: its own and the one before. */

@@ -19,7 +19,12 @@ export class PeriodsController {
   @Post('periods')
   @Permissions('attendance:periods:create')
   lock(@CurrentTenant() t: TenantContext, @Body() dto: LockPeriodDto) {
-    return this.periods.lock(t, dto.month, dto.acceptMissingPunches);
+    return this.periods.lock(
+      t,
+      dto.month,
+      dto.acceptMissingPunches,
+      dto.acceptUnpaidOvertime,
+    );
   }
 
   @Post('periods/:month/reopen')

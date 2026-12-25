@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, useToast } from "@boilerplate/ui-common";
-import { addGeofence, punchCode, updateSettings } from "../api/attendance";
+import {
+  addGeofence,
+  captureRules,
+  punchCode,
+  updateSettings,
+} from "../api/attendance";
 import { FormModal } from "./FormModal";
 
 /** Where punches may come from: networks, work locations and the code shown at the door. */
@@ -9,6 +14,7 @@ export function CaptureSettings() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [form, setForm] = useState<"rules" | "fence" | null>(null);
+  const [current, setCurrent] = useState<Record<string, string>>({});
   const [code, setCode] = useState("");
   const label = (key: string) => t(`attendance.fields.${key}`);
   const text = (key: string, type?: "number" | "checkbox") => ({
@@ -16,6 +22,25 @@ export function CaptureSettings() {
     label: label(key),
     type,
   });
+
+  // Saving sends every field, so the form must start from what is in force.
+  async function openRules() {
+    try {
+      const rules = await captureRules();
+      setCurrent({
+        allowedIps: rules.allowedIps.join(", "),
+        locationCapture: String(rules.locationCapture),
+        geofenceRequired: String(rules.geofenceRequired),
+        locationRetentionDays: String(rules.locationRetentionDays),
+      });
+      setForm("rules");
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("attendance.failed"),
+        "error",
+      );
+    }
+  }
 
   async function showCode() {
     try {
@@ -30,7 +55,7 @@ export function CaptureSettings() {
 
   return (
     <div className="mb-3 flex items-center gap-2">
-      <Button size="sm" onClick={() => setForm("rules")}>
+      <Button size="sm" onClick={() => void openRules()}>
         {t("attendance.captureRules")}
       </Button>
       <Button size="sm" onClick={() => setForm("fence")}>
@@ -43,6 +68,7 @@ export function CaptureSettings() {
       {form === "rules" && (
         <FormModal
           title={t("attendance.captureRules")}
+          initial={current}
           fields={[
             text("allowedIps"),
             text("locationCapture", "checkbox"),

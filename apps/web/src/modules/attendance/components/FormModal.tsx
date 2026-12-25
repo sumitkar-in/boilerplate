@@ -9,17 +9,25 @@ import {
 type Props = {
   title: string;
   fields: SchemaFieldSpec[];
+  initial?: Record<string, string>;
   onSubmit: (values: Record<string, unknown>) => Promise<unknown>;
   onClose: () => void;
   onDone: () => void;
 };
 
 /** A schema form that saves, reports the outcome and closes. */
-export function FormModal({ title, fields, onSubmit, onClose, onDone }: Props) {
+export function FormModal({
+  title,
+  fields,
+  onSubmit,
+  onClose,
+  onDone,
+  initial,
+}: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
-  const [seed] = useState<Record<string, string>>(() => ({}));
+  const [seed] = useState<Record<string, string>>(() => initial ?? {});
 
   async function submit(values: Record<string, unknown>) {
     setSaving(true);

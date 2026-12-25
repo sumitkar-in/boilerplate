@@ -49,6 +49,11 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - H2 browser pass (owner and member): presets, policy, encashment, comp-off claim and approval, calendar, reports. A local tenant needs `scripts/database/migrate-module.js leave` to pick up the new leave migrations.
 - H3.1: attendance requires People and Leave (there is no feature-dependency mechanism; enable all three). Shift precedence is employee, department, branch, default, then the latest start.
 - Capture controls: a location is used and kept only when the company turns capture on and the person has agreed; purged by the nightly job. Device batches are imported by a signed-in caller; there is no public device route. No biometric template is stored.
+- H5 overtime pricing: wage (components tagged basic, unprorated) over divisorDays x hoursPerDay, multiplier per day type, in the dated `overtime` rule (unverified). It does not move PF, ESI or the professional-tax base; an adviser must confirm. It posts to the wage component's ledgers. Overtime and arrears are taxed once, not annualised. Existing tenants must run "install rules" again to get the rule.
+- H5 shift allowance: dated rule `shift_allowance` = {perDayMinor: {shiftId: amount}}; no default, no screen yet.
+- H5: overtime is paid only when asked for and approved (request kind `overtime`); locking refuses days with unrequested overtime unless told to leave it unpaid.
+- H3 review fixes: one definition of which dates a leave request takes; unpaid leave is stored per day and the month summary uses days only; leave cannot change in a locked month; a payroll draft older than the lock cannot be approved; device punch ids are per device.
+- Phase order after H3 is H5, H1b, H4, H6, H7, H8, H9. Public careers pages, candidate links and webhooks need the user's sign-off before they are built.
 - A locked month is never recalculated and takes no punches or requests; it can be reopened with a reason that is kept. Locking refuses waiting requests, and missing punches unless accepted (they are then paid).
 - With Attendance on, payroll refuses to prepare an unlocked month and reads unpaid days only from the lock; Leave is not added on top. Overtime is snapshotted but not yet priced.
 - A rostered day overrides assignments and the company weekly off, for attendance and for counting leave.

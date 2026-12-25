@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { eq, inArray, sql, and, asc, ilike } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -90,6 +90,34 @@ export class EmployeesService {
         .where(inArray(employee.id, [...ids])),
     );
     return new Map(rows.map((r) => [r.id, r]));
+  }
+
+  /** Employees by name or department, in name order. Lists in other modules page over these. */
+  matching(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    filter: { ids?: string[]; search?: string; departmentId?: string },
+  ) {
+    if (filter.ids && !filter.ids.length) return Promise.resolve([]);
+    const term = filter.search?.replace(/[\\%_]/g, '\\$&');
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          id: employee.id,
+          name: employee.name,
+          departmentId: employee.departmentId,
+        })
+        .from(employee)
+        .where(
+          and(
+            filter.ids ? inArray(employee.id, filter.ids) : undefined,
+            term ? ilike(employee.name, `%${term}%`) : undefined,
+            filter.departmentId
+              ? eq(employee.departmentId, filter.departmentId)
+              : undefined,
+          ),
+        )
+        .orderBy(asc(employee.name), asc(employee.id)),
+    );
   }
 
   async namesOf(tenant: TenantContext, ids: readonly string[]) {

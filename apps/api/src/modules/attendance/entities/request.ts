@@ -1,4 +1,11 @@
-import { date, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  date,
+  integer,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import type { AttendanceRequestKind } from '@boilerplate/contracts';
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
@@ -11,6 +18,7 @@ export const hrAttendanceRequest = pgTable('hr_attendance_requests', {
     .$type<AttendanceRequestKind>(),
   fromDate: date('from_date', { mode: 'string' }).notNull(),
   toDate: date('to_date', { mode: 'string' }).notNull(),
+  minutes: integer('minutes'),
   inAt: time('in_at'),
   outAt: time('out_at'),
   shiftId: uuid('shift_id'),

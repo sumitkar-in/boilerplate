@@ -1,6 +1,11 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useAccess, useAsyncData } from "@boilerplate/ui-common";
+import {
+  Button,
+  useAccess,
+  useAsyncData,
+  useServerTable,
+} from "@boilerplate/ui-common";
 import {
   colleagues,
   listRotations,
@@ -10,6 +15,7 @@ import {
 } from "../api/attendance";
 import { MonthPicker } from "../components/MonthPicker";
 import { RosterForm, type RosterFormKind } from "../components/RosterForm";
+import { RosterPager } from "../components/RosterPager";
 import { RosterGrid } from "../components/RosterGrid";
 import { weekDates } from "../week";
 
@@ -23,8 +29,9 @@ export function RosterPage() {
   const dates = weekDates(offset);
   const [from, to] = [dates[0], dates[6]];
   const failed = t("attendance.failed");
+  const table = useServerTable();
   const plan = useAsyncData(
-    useCallback(() => roster(from, to), [from, to]),
+    useCallback(() => roster(from, to, table.query), [from, to, table.query]),
     failed,
   );
   const short = useAsyncData(
@@ -54,9 +61,10 @@ export function RosterPage() {
       />
       <RosterGrid
         dates={dates}
-        plan={plan.data ?? []}
+        rows={plan.data?.rows ?? []}
         shifts={shifts.data ?? []}
       />
+      <RosterPager table={table} total={plan.data?.total ?? 0} />
       {!!short.data?.length && (
         <>
           <h3>{t("attendance.shortages")}</h3>

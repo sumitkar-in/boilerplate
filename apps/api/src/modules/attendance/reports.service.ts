@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, between, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, between, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
+import { TenantsService } from '../../core/tenants/tenants.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import type { RangeListDto } from './dto/attendance.dto';
 import { EmployeesService } from '../employees';
 import { LeaveCalendarService } from '../leave';
 import { hrAttendanceDay, hrPunch } from './entities/attendance';
+import { zonedInstant } from './domain/zoned';
 import { hrAttendancePeriodLog } from './entities/period';
 
 const DAY_MS = 86_400_000;
@@ -18,6 +21,7 @@ export class AttendanceReportsService {
     private readonly employees: EmployeesService,
     private readonly leave: LeaveCalendarService,
     private readonly clock: TenantClock,
+    private readonly tenants: TenantsService,
   ) {}
 
   /** Who is in today, who is on leave and who has not punched yet. Read straight from punches, so it is live. */
@@ -25,7 +29,9 @@ export class AttendanceReportsService {
     const date = await this.clock.today(tenant);
     const ids = await this.employees.allIds(tenant);
     const away = await this.leave.approvedDays(tenant, date, date);
-    const since = new Date(Date.parse(date));
+    const zone = (await this.tenants.getSettings(tenant.tenantId))?.settings
+      .general.timezone;
+    const since = new Date(zonedInstant(date, 0, zone));
     const punches = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select({ employeeId: hrPunch.employeeId })
@@ -54,64 +60,90 @@ export class AttendanceReportsService {
     return { date, people };
   }
 
-  /** Totals per person, with their department, over a range of computed days. */
-  async summary(tenant: TenantContext, from: string, to: string) {
+  /** Totals per person over a range of computed days, a page of people at a time. */
+  async summary(tenant: TenantContext, q: RangeListDto) {
     const of = (status: string) =>
       sql<number>`count(*) filter (where ${hrAttendanceDay.status} = ${status})::int`;
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select({
-          employeeId: hrAttendanceDay.employeeId,
-          present: of('present'),
-          halfDay: of('half_day'),
-          absent: of('absent'),
-          leave: of('leave'),
-          missingPunch: of('missing_punch'),
-          lateDays: sql<number>`count(*) filter (where ${hrAttendanceDay.lateMinutes} > 0)::int`,
-          workedMinutes: sql<number>`sum(${hrAttendanceDay.workedMinutes})::int`,
-          overtimeMinutes: sql<number>`sum(${hrAttendanceDay.overtimeMinutes})::int`,
-        })
-        .from(hrAttendanceDay)
-        .where(between(hrAttendanceDay.workDate, from, to))
-        .groupBy(hrAttendanceDay.employeeId)
-        .orderBy(asc(hrAttendanceDay.employeeId)),
-    );
-    const people = await this.employees.placementsOf(
-      tenant,
-      rows.map((r) => r.employeeId),
-    );
-    return rows.map((r) => ({
-      ...r,
-      employeeName: people.get(r.employeeId)?.name ?? '',
-      departmentId: people.get(r.employeeId)?.departmentId ?? null,
-    }));
+    const people = await this.employees.matching(tenant, {
+      ids: q.employeeId ? [q.employeeId] : undefined,
+      search: q.search,
+      departmentId: q.departmentId,
+    });
+    const { limit = 50, offset = 0 } = q;
+    const shown = people.slice(offset, offset + limit);
+    const totals = shown.length
+      ? await this.tenantDb.withTenantDb(tenant, (db) =>
+          db
+            .select({
+              employeeId: hrAttendanceDay.employeeId,
+              present: of('present'),
+              halfDay: of('half_day'),
+              absent: of('absent'),
+              leave: of('leave'),
+              missingPunch: of('missing_punch'),
+              lateDays: sql<number>`count(*) filter (where ${hrAttendanceDay.lateMinutes} > 0)::int`,
+              workedMinutes: sql<number>`sum(${hrAttendanceDay.workedMinutes})::int`,
+              overtimeMinutes: sql<number>`sum(${hrAttendanceDay.overtimeMinutes})::int`,
+            })
+            .from(hrAttendanceDay)
+            .where(
+              and(
+                between(hrAttendanceDay.workDate, q.from, q.to),
+                inArray(
+                  hrAttendanceDay.employeeId,
+                  shown.map((p) => p.id),
+                ),
+              ),
+            )
+            .groupBy(hrAttendanceDay.employeeId),
+        )
+      : [];
+    const byId = new Map(totals.map((r) => [r.employeeId, r]));
+    return {
+      rows: shown.map((p) => ({
+        employeeId: p.id,
+        employeeName: p.name,
+        departmentId: p.departmentId,
+        present: 0,
+        halfDay: 0,
+        absent: 0,
+        leave: 0,
+        missingPunch: 0,
+        lateDays: 0,
+        workedMinutes: 0,
+        overtimeMinutes: 0,
+        ...byId.get(p.id),
+      })),
+      total: people.length,
+      limit,
+      offset,
+    };
   }
 
   /** The trail: every punch with where it came from and who entered it, and every lock and reopening. */
-  async audit(
-    tenant: TenantContext,
-    employeeId: string | undefined,
-    from: string,
-    to: string,
-  ) {
+  async audit(tenant: TenantContext, q: RangeListDto) {
+    const { limit = 50, offset = 0 } = q;
+    const where = and(
+      gte(hrPunch.punchedAt, new Date(Date.parse(q.from))),
+      lt(hrPunch.punchedAt, new Date(Date.parse(q.to) + DAY_MS)),
+      q.employeeId ? eq(hrPunch.employeeId, q.employeeId) : undefined,
+    );
     return this.tenantDb.withTenantDb(tenant, async (db) => ({
-      punches: await db
+      rows: await db
         .select()
         .from(hrPunch)
-        .where(
-          and(
-            gte(hrPunch.punchedAt, new Date(Date.parse(from))),
-            lt(hrPunch.punchedAt, new Date(Date.parse(to) + DAY_MS)),
-            employeeId ? eq(hrPunch.employeeId, employeeId) : undefined,
-          ),
-        )
+        .where(where)
         .orderBy(desc(hrPunch.punchedAt))
-        .limit(500),
+        .limit(limit)
+        .offset(offset),
+      total: await db.$count(hrPunch, where),
+      limit,
+      offset,
       periods: await db
         .select()
         .from(hrAttendancePeriodLog)
         .orderBy(desc(hrAttendancePeriodLog.createdAt))
-        .limit(50),
+        .limit(limit),
     }));
   }
 }

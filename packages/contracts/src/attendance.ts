@@ -39,5 +39,6 @@ export const ATTENDANCE_REQUEST_KINDS = [
   "outdoor",
   "shift_change",
   "shift_swap",
+  "overtime",
 ] as const;
 export type AttendanceRequestKind = (typeof ATTENDANCE_REQUEST_KINDS)[number];

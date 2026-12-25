@@ -135,13 +135,14 @@ describe('Attendance (e2e)', () => {
         `/attendance/days?from=2024-01-08&to=2024-01-11&employeeId=${employeeId}`,
       ).expect(200)
     ).body;
-    expect(days.map((d: { status: string }) => d.status)).toEqual([
-      'present',
-      'holiday',
-      'missing_punch',
+    expect(days.total).toBe(4);
+    expect(days.rows.map((d: { status: string }) => d.status)).toEqual([
       'absent',
+      'missing_punch',
+      'holiday',
+      'present',
     ]);
-    expect(days[0]).toMatchObject({
+    expect(days.rows[3]).toMatchObject({
       lateMinutes: 30,
       workedMinutes: 570,
       employeeName: 'Shift Worker',
@@ -246,6 +247,7 @@ describe('Attendance (e2e)', () => {
       .send({ source: 'qr', code })
       .expect(201);
     const batch = {
+      deviceId: 'gate-1',
       punches: [
         {
           employeeCode: 'NOBODY',
@@ -257,7 +259,7 @@ describe('Attendance (e2e)', () => {
     expect(
       (await send('post', '/attendance/punches/import', batch).expect(200))
         .body,
-    ).toEqual({ added: 0, unknown: ['NOBODY'] });
+    ).toEqual({ added: 0, unknown: ['NOBODY'], locked: 0 });
     const worked = (
       await send('get', `/people/profiles/${worker.id}`).expect(200)
     ).body.employeeCode as string;
@@ -271,7 +273,7 @@ describe('Attendance (e2e)', () => {
     const today = punched.body.punchedAt.slice(0, 10) as string;
     const range = `from=${today}&to=${today}`;
     const ids = async (who: { token: string }) =>
-      (await as(who, 'get', `/team/days?${range}`).expect(200)).body.map(
+      (await as(who, 'get', `/team/days?${range}`).expect(200)).body.rows.map(
         (d: { employeeId: string }) => d.employeeId,
       );
     expect(await ids(boss)).toContain(worker.id);
@@ -286,6 +288,9 @@ describe('Attendance (e2e)', () => {
       reason: 'Forgot to punch',
     };
     await ask({ ...correction, inAt: '2024-04-01T09:00:00Z' }).expect(400);
+    const overtime = { kind: 'overtime', fromDate: '2024-03-04', reason: 'x' };
+    await ask(overtime).expect(400);
+    await ask({ ...overtime, minutes: 45 }).expect(201);
     const asked = await ask(correction).expect(201);
     await ask(correction).expect(409);
     await ask({
@@ -395,6 +400,29 @@ describe('Attendance (e2e)', () => {
     }).expect(201);
   });
 
+  it('does not lock overtime away without being told to', async () => {
+    const general = (
+      await send('get', '/attendance/shifts').expect(200)
+    ).body.find((x: { name: string }) => x.name === 'General');
+    await send('patch', `/attendance/shifts/${general.id}`, {
+      overtimeAfterMinutes: 30,
+    }).expect(200);
+    for (const punchedAt of ['2024-02-05T09:00:00Z', '2024-02-05T22:00:00Z'])
+      await send('post', '/attendance/punches', {
+        employeeId,
+        punchedAt,
+      }).expect(201);
+    const lock = (body: object) =>
+      send('post', '/attendance/periods', {
+        month: '2024-02',
+        acceptMissingPunches: true,
+        ...body,
+      });
+    const refused = await lock({}).expect(409);
+    expect(refused.body.message).toMatch(/overtime/);
+    await lock({ acceptUnpaidOvertime: true }).expect(201);
+  });
+
   it('rosters a rotation over assignments and reports shortages', async () => {
     const shifts = (await send('get', '/attendance/shifts').expect(200)).body;
     const id = (name: string) =>
@@ -418,12 +446,9 @@ describe('Attendance (e2e)', () => {
         `/attendance/roster?from=2031-03-03&to=2031-03-06&employeeId=${employeeId}`,
       ).expect(200)
     ).body;
-    expect(plan.map((p: { shiftId: string | null }) => p.shiftId)).toEqual([
-      id('General'),
-      id('Night'),
-      null,
-      id('General'),
-    ]);
+    expect(
+      plan.rows[0].days.map((p: { shiftId: string | null }) => p.shiftId),
+    ).toEqual([id('General'), id('Night'), null, id('General')]);
     await send('patch', `/attendance/shifts/${id('Night')}`, {
       minStaff: 2,
     }).expect(200);
@@ -448,7 +473,9 @@ describe('Attendance (e2e)', () => {
       await send('get', `/attendance/reports/summary?${range}`).expect(200)
     ).body;
     expect(
-      summary.find((r: { employeeId: string }) => r.employeeId === employeeId),
+      summary.rows.find(
+        (r: { employeeId: string }) => r.employeeId === employeeId,
+      ),
     ).toMatchObject({
       present: 1,
       missingPunch: 2,
@@ -461,7 +488,7 @@ describe('Attendance (e2e)', () => {
         `/attendance/reports/audit?${range}&employeeId=${employeeId}`,
       ).expect(200)
     ).body;
-    expect(trail.punches.length).toBeGreaterThan(0);
+    expect(trail.rows.length).toBeGreaterThan(0);
     expect(trail.periods.map((p: { action: string }) => p.action)).toContain(
       'reopen',
     );

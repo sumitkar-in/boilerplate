@@ -20,6 +20,7 @@ import { AttendanceDaysService, datesBetween } from './days.service';
 import {
   AttendanceSettingsDto,
   DateRangeDto,
+  RangeListDto,
   ManualPunchDto,
   SelfPunchDto,
 } from './dto/attendance.dto';
@@ -108,11 +109,9 @@ export class DaysController {
 
   @Get('team/days')
   @SharedAccess("Lists only the caller's reporting line")
-  async teamDays(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
-    const { from, to } = checked(q);
+  async teamDays(@CurrentTenant() t: TenantContext, @Query() q: RangeListDto) {
     const me = await this.links.self(t);
-    const team = await this.employees.reportIds(t, me.id);
-    return this.named(t, await this.days.list(t, team, from, to));
+    return this.dayPage(t, q, await this.employees.reportIds(t, me.id));
   }
 
   @Post('punches')
@@ -132,10 +131,37 @@ export class DaysController {
 
   @Get('days')
   @Permissions('attendance:days:read')
-  async all(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
+  all(@CurrentTenant() t: TenantContext, @Query() q: RangeListDto) {
+    return this.dayPage(t, q);
+  }
+
+  private async dayPage(t: TenantContext, q: RangeListDto, within?: string[]) {
     const { from, to } = checked(q);
-    const ids = q.employeeId ? [q.employeeId] : await this.everyone(t);
-    return this.named(t, await this.days.list(t, ids, from, to));
+    const one = q.employeeId ? [q.employeeId] : undefined;
+    const people = await this.employees.matching(t, {
+      ids: within ?? one,
+      search: q.search,
+      departmentId: q.departmentId,
+    });
+    const { limit = 50, offset = 0 } = q;
+    const page = await this.days.page(
+      t,
+      people.map((p) => p.id),
+      from,
+      to,
+      limit,
+      offset,
+    );
+    const names = new Map(people.map((p) => [p.id, p.name]));
+    return {
+      rows: page.rows.map((r) => ({
+        ...r,
+        employeeName: names.get(r.employeeId) ?? '',
+      })),
+      total: page.total,
+      limit,
+      offset,
+    };
   }
 
   @Post('days/recalculate')
@@ -152,18 +178,5 @@ export class DaysController {
 
   private everyone(t: TenantContext) {
     return this.employees.allIds(t);
-  }
-
-  private async named<T extends { employeeId: string }>(
-    t: TenantContext,
-    rows: T[],
-  ) {
-    const names = await this.employees.namesOf(t, [
-      ...new Set(rows.map((r) => r.employeeId)),
-    ]);
-    return rows.map((r) => ({
-      ...r,
-      employeeName: names.get(r.employeeId) ?? '',
-    }));
   }
 }

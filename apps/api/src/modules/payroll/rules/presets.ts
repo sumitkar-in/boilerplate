@@ -43,6 +43,18 @@ export interface GratuityRule {
   minYears: number;
   capMinor: string;
 }
+/** Overtime pay: the full-month wage over `divisorDays` x `hoursPerDay`, times the multiplier for the day. */
+export interface OvertimeRule {
+  divisorDays: number;
+  hoursPerDay: number;
+  workingBp: number;
+  weeklyOffBp: number;
+  holidayBp: number;
+}
+/** Extra pay for each day worked on a shift, by shift id. There is no default: each company sets its own. */
+export interface ShiftAllowanceRule {
+  perDayMinor: Record<string, string>;
+}
 export interface TdsRegime {
   slabs: Slab[];
   standardDeductionMinor: string;
@@ -123,6 +135,17 @@ export const RULE_PRESETS: Array<{
       capMinor: '200000000',
     } satisfies GratuityRule,
     source: 'planning default: gratuity',
+  },
+  {
+    key: 'overtime',
+    value: {
+      divisorDays: 26,
+      hoursPerDay: 8,
+      workingBp: 20000,
+      weeklyOffBp: 20000,
+      holidayBp: 20000,
+    } satisfies OvertimeRule,
+    source: 'planning default: overtime at twice the ordinary rate',
   },
   {
     key: 'tds',

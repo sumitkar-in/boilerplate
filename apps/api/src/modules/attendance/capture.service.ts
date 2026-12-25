@@ -69,7 +69,13 @@ export class CaptureService {
           (f) => f.isActive && distanceMetres(f, usable) <= f.radiusMetres,
         )
       : undefined;
-    if (rules.locationCapture && rules.geofenceRequired && !inside)
+    // A valid door code already places the person there, so declining to share a location does not stop them.
+    if (
+      rules.locationCapture &&
+      rules.geofenceRequired &&
+      !inside &&
+      dto.source !== 'qr'
+    )
       throw new ForbiddenException(
         'Punch from a work location with location sharing on, or ask for a correction',
       );
