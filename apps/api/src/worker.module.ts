@@ -17,6 +17,11 @@ import { AuditLogService } from './core/common/audit-log.service';
 import { StorageModule } from './core/storage/storage.module';
 import { OrgModule } from './core/org';
 import { AccountingModule } from './modules/accounting';
+import {
+  APPROVAL_REMINDERS_QUEUE,
+  ApprovalRemindersCron,
+  ApprovalRemindersProcessor,
+} from './core/approvals/reminders.cron';
 import { LedgerVerifyCron } from './modules/accounting/cron/ledger-verify.cron';
 import { LedgerVerifyCronProcessor } from './modules/accounting/cron/ledger-verify-cron.processor';
 import { LEDGER_VERIFY_QUEUE } from './modules/accounting/cron/ledger-verify.types';
@@ -125,6 +130,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: NOTES_SWEEP_QUEUE }),
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     BullModule.registerQueue({ name: LEDGER_VERIFY_QUEUE }),
+    BullModule.registerQueue({ name: APPROVAL_REMINDERS_QUEUE }),
     RetailModule,
     SalesModule,
   ],
@@ -138,6 +144,8 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     NotificationsProcessor,
     TenantSweepService,
     LedgerVerifyCron,
+    ApprovalRemindersCron,
+    ApprovalRemindersProcessor,
     LedgerVerifyCronProcessor,
     InventoryCsvProcessor,
     PeopleCsvProcessor,

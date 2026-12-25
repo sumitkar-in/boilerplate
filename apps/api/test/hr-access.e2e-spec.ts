@@ -71,6 +71,9 @@ describe('HR access (e2e)', () => {
     await send(member, 'get', '/people/me').expect(404);
     await send(member, 'put', link, { userId: memberId }).expect(403);
     await send(owner, 'put', link, { userId: memberId }).expect(200);
+    const stored = await send(owner, 'get', link).expect(200);
+    expect(stored.body.userId).toBe(memberId);
+    await send(member, 'get', link).expect(403);
     const me = await send(member, 'get', '/people/me').expect(200);
     expect(me.body.id).toBe(mine.body.id);
     await send(owner, 'put', link, {

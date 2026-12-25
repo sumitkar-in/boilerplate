@@ -99,13 +99,11 @@ export class LeaveRequestsService {
 
   /** Balance per type for one leave year (the current one by default), with what is still awaiting approval. */
   async balances(tenant: TenantContext, employeeId: string, year?: number) {
+    const today = await this.clock.today(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const leaveYear =
         year ??
-        leaveYearOf(
-          await this.clock.today(tenant),
-          (await this.setup.readSettings(db)).yearStartMonth,
-        );
+        leaveYearOf(today, (await this.setup.readSettings(db)).yearStartMonth);
       const types = await db.select().from(leaveType).orderBy(leaveType.name);
       return Promise.all(
         types.map(async (type) => ({
@@ -130,6 +128,8 @@ export class LeaveRequestsService {
   }
 
   async apply(tenant: TenantContext, employeeId: string, dto: ApplyLeaveDto) {
+    // Read before the transaction: a second connection inside it could deadlock the pool.
+    const person = await this.employees.findOne(tenant, employeeId);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await this.lock(tx, employeeId);
@@ -167,10 +167,7 @@ export class LeaveRequestsService {
             reason: dto.reason,
           })
           .returning();
-        const person = await this.employees.findOne(tenant, employeeId);
-        const [subjectUserId] = await this.links.userIdsFor(tenant, [
-          employeeId,
-        ]);
+        const [subjectUserId] = await this.links.userIdsFor(tx, [employeeId]);
         await this.approvals.submit(tx, tenant, {
           subject: LEAVE_SUBJECT,
           subjectId: row.id,

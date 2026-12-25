@@ -17,6 +17,15 @@ export class SelfController {
     return this.links.self(t);
   }
 
+  @Get('profiles/:employeeId/user-link')
+  @Permissions('tenant:members:read')
+  async link(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) id: string,
+  ) {
+    return { userId: await this.links.userIdFor(t, id) };
+  }
+
   @Put('profiles/:employeeId/user-link')
   @Permissions('tenant:members:update')
   setLink(

@@ -1,5 +1,10 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { ApproversService, type ApprovalTenant } from '../../core/approvals';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import {
+  ApprovalsService,
+  ApproversService,
+  type ApprovalTenant,
+} from '../../core/approvals';
 import { EmployeesService } from '../employees';
 import { UserLinksService } from './user-links.service';
 
@@ -10,30 +15,36 @@ export class PeopleApprovers implements OnModuleInit {
     private readonly approvers: ApproversService,
     private readonly employees: EmployeesService,
     private readonly links: UserLinksService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   onModuleInit() {
-    this.approvers.register('reporting_line', async (tenant, employeeId) =>
-      this.logins(tenant, await this.above(tenant, employeeId)),
+    this.approvers.register('reporting_line', async (db, tenant, employeeId) =>
+      this.logins(
+        db,
+        tenant,
+        await this.employees.managerChain(db, employeeId),
+      ),
     );
     this.approvers.register(
       'reporting_manager',
-      async (tenant, employeeId, rule) => {
-        const line = await this.above(tenant, employeeId);
-        return this.logins(
-          tenant,
-          line.slice((rule.level ?? 1) - 1, rule.level ?? 1),
-        );
+      async (db, tenant, employeeId, rule) => {
+        const line = await this.employees.managerChain(db, employeeId);
+        const level = rule.level ?? 1;
+        return this.logins(db, tenant, line.slice(level - 1, level));
       },
+    );
+    this.employees.onReportingChange((tenant) =>
+      this.approvals.reassignOpen(tenant),
     );
   }
 
-  private above(tenant: ApprovalTenant, employeeId: string) {
-    return this.employees.managerChain(tenant, employeeId);
-  }
-
-  private logins(tenant: ApprovalTenant, employeeIds: string[]) {
+  private logins(
+    db: NodePgDatabase,
+    tenant: ApprovalTenant,
+    employeeIds: string[],
+  ) {
     if (!tenant.enabledFeatures.has('people')) return Promise.resolve([]);
-    return this.links.userIdsFor(tenant, employeeIds);
+    return this.links.userIdsFor(db, employeeIds);
   }
 }

@@ -45,6 +45,11 @@ export class EnvSchema {
   @IsOptional()
   ACCOUNTING_VERIFY_CRON = '0 2 * * *';
 
+  /** When the worker looks for approvals due a reminder or an escalation. */
+  @IsOptional()
+  @IsString()
+  APPROVALS_SWEEP_CRON = '0 * * * *';
+
   /** When the inventory stock verifier runs (cron, server time). */
   @IsString()
   @IsOptional()
