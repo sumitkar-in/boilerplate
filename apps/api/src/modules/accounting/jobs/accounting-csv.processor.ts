@@ -12,6 +12,7 @@ import {
   ACCOUNTING_CSV_COLUMNS,
   ACCOUNTING_CSV_LIMITS,
   ACCOUNTING_CSV_QUEUE,
+  ACCOUNTING_EXPORT_TYPES,
   ACCOUNTING_REPORT_RESOURCES,
   type AccountingCsvResource,
   type AccountingReportResource,
@@ -25,6 +26,7 @@ import { fromJobTenant } from './job-tenant';
 import { PdfService } from '../../../core/pdf';
 import { tableRows, type ExportTable } from '../domain/export-table';
 import { toPdf } from '../prints/export.print';
+import { toXlsx, xlsxRows } from '../domain/xlsx';
 import { ReportExportService } from '../report-export.service';
 import { GstReturnsService } from '../gst-returns.service';
 import {
@@ -99,17 +101,18 @@ export class AccountingCsvProcessor extends WorkerHost {
     const table = isReport(resource)
       ? await this.reports.table(tenant, resource, job.data.query)
       : await this.listTable(job, resource);
-    const content =
-      format === 'pdf'
-        ? await this.pdf.render(tenant, toPdf(table))
-        : Buffer.from(`${BOM}${toCsv(tableRows(table))}`, 'utf8');
+    const content = {
+      csv: () => Buffer.from(`${BOM}${toCsv(tableRows(table))}`, 'utf8'),
+      xlsx: () => toXlsx(table),
+      pdf: () => this.pdf.render(tenant, toPdf(table)),
+    }[format];
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
     const fileName = `accounting-${resource}-${stamp}.${format}`;
     const uploaded = await this.storage.uploadFile({
       tenantId: job.data.tenant.tenantId,
       path: `exports/${fileName}`,
-      content,
-      contentType: format === 'pdf' ? 'application/pdf' : 'text/csv',
+      content: await content(),
+      contentType: ACCOUNTING_EXPORT_TYPES[format],
     });
     await job.updateProgress(100);
     return { key: uploaded.key, fileName, rowCount: table.rows.length };
@@ -156,9 +159,14 @@ export class AccountingCsvProcessor extends WorkerHost {
   private async import(
     job: Job<AccountingCsvImportJobData>,
   ): Promise<AccountingCsvImportResult> {
-    const { resource, csv } = job.data;
+    const { resource, csv, xlsx } = job.data;
     const tenant = fromJobTenant(job.data.tenant);
-    const [header, ...body] = parseCsv(csv);
+    const [header, ...body] = xlsx
+      ? await xlsxRows(Buffer.from(xlsx, 'base64'), {
+          maxRows: L.maxImportRows,
+          maxUnpackedBytes: L.maxXlsxUnpackedBytes,
+        })
+      : parseCsv(csv ?? '');
     const result: AccountingCsvImportResult = {
       rowsRead: body.length,
       created: 0,
@@ -166,9 +174,9 @@ export class AccountingCsvProcessor extends WorkerHost {
       skipped: 0,
       errors: [],
     };
-    if (!header) throw new Error('CSV is empty');
+    if (!header) throw new Error('The file is empty');
     if (body.length > L.maxImportRows)
-      throw new Error(`CSV has more than ${L.maxImportRows} rows`);
+      throw new Error(`The file has more than ${L.maxImportRows} rows`);
     const columns = ACCOUNTING_CSV_COLUMNS[resource].import;
     const keys = header.map((h) =>
       columns.find((c) => c.toLowerCase() === h.trim().toLowerCase()),

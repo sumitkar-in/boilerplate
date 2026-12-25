@@ -123,12 +123,17 @@ describe('Accounting report exports (e2e)', () => {
     ['bills', {}],
   ];
 
-  it.each(resources)('writes %s as CSV and PDF', async (resource, query) => {
-    const csv = await run(resource, query);
-    expect(csv.fileName).toMatch(/\.csv$/);
-    const pdf = await run(resource, query, 'pdf');
-    expect(pdf.content.subarray(0, 5).toString()).toBe('%PDF-');
-  });
+  it.each(resources)(
+    'writes %s as CSV, Excel and PDF',
+    async (resource, query) => {
+      const csv = await run(resource, query);
+      expect(csv.fileName).toMatch(/\.csv$/);
+      const xlsx = await run(resource, query, 'xlsx');
+      expect(xlsx.content.subarray(0, 2).toString()).toBe('PK');
+      const pdf = await run(resource, query, 'pdf');
+      expect(pdf.content.subarray(0, 5).toString()).toBe('%PDF-');
+    },
+  );
 
   it('writes a ledger with decimal money, and defuses formulas', async () => {
     const text = (await run('ledger', { ledgerId: cashLedger })).content

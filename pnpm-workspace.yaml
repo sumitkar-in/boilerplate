@@ -19,6 +19,7 @@ overrides:
   "browserslist@<=4.28.6": ">=4.28.7"
   "minimatch@<11.0.10": ">=11.0.10"
   "glob@<=14.0.5": ">=14.0.6"
+  "unzipper@<=0.12.4": ">=0.12.5"
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.2'
   - '@expo/fingerprint@0.20.1'

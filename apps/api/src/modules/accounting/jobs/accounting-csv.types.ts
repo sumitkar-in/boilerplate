@@ -15,8 +15,13 @@ export const ACCOUNTING_REPORT_RESOURCES = [
 export type AccountingReportResource =
   (typeof ACCOUNTING_REPORT_RESOURCES)[number];
 
-export const ACCOUNTING_EXPORT_FORMATS = ['csv', 'pdf'] as const;
+export const ACCOUNTING_EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
 export type AccountingExportFormat = (typeof ACCOUNTING_EXPORT_FORMATS)[number];
+export const ACCOUNTING_EXPORT_TYPES: Record<AccountingExportFormat, string> = {
+  csv: 'text/csv; charset=utf-8',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pdf: 'application/pdf',
+};
 
 export const ACCOUNTING_CSV_RESOURCES = [
   'parties',
@@ -50,6 +55,7 @@ export const ACCOUNTING_CSV_LIMITS = {
   concurrency: 2,
   reportPageSize: 200,
   maxReportRows: 100_000,
+  maxXlsxUnpackedBytes: 100 * 1024 * 1024,
 } as const;
 
 /** CSV column <-> field. Headers are the field keys, matched case-insensitively. Opening balances are not imported. */
@@ -129,7 +135,9 @@ export type AccountingCsvExportJobData = {
 export type AccountingCsvImportJobData = {
   tenant: AccountingCsvTenant;
   resource: AccountingCsvResource;
-  csv: string;
+  /** One of the two: CSV text, or an .xlsx file in base64. */
+  csv?: string;
+  xlsx?: string;
 };
 /** A bank statement import; `resource` is there for the job status response. */
 export type BankStatementJobData = {

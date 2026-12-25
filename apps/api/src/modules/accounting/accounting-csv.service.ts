@@ -75,12 +75,12 @@ export class AccountingCsvService {
   async enqueueImport(
     t: TenantContext,
     resource: AccountingCsvResource,
-    csv: string,
+    file: { csv: string } | { xlsx: string },
   ) {
     this.require(t, resource, 'create');
     const job = await this.queue.add(
       'import',
-      { tenant: toJobTenant(t), resource, csv },
+      { tenant: toJobTenant(t), resource, ...file },
       { removeOnComplete: retention, removeOnFail: retention },
     );
     return { jobId: String(job.id) };

@@ -51,3 +51,9 @@ export class ImportAccountingCsvDto {
   @MaxLength(ACCOUNTING_CSV_LIMITS.maxCsvChars)
   csv!: string;
 }
+
+export class ImportAccountingFileDto {
+  @ApiProperty({ enum: ACCOUNTING_CSV_IMPORTABLE })
+  @IsIn([...ACCOUNTING_CSV_IMPORTABLE])
+  resource!: AccountingCsvResource;
+}
