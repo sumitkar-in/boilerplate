@@ -4,6 +4,8 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { eq, inArray } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { ApprovalsService } from '../../core/approvals';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { MembershipsService } from '../../core/tenants/memberships.service';
@@ -18,6 +20,7 @@ export class UserLinksService {
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
     private readonly memberships: MembershipsService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   /** The employee a login is, or undefined. */
@@ -31,19 +34,21 @@ export class UserLinksService {
   }
 
   /** Logins of those employees, in the order given; employees without one are left out. */
-  async userIdsFor(
-    tenant: Pick<TenantContext, 'schemaName'>,
-    employeeIds: string[],
-  ) {
+  async userIdsFor(db: NodePgDatabase, employeeIds: string[]) {
     if (!employeeIds.length) return [];
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select()
-        .from(hrUserLink)
-        .where(inArray(hrUserLink.employeeId, employeeIds)),
-    );
+    const rows = await db
+      .select()
+      .from(hrUserLink)
+      .where(inArray(hrUserLink.employeeId, employeeIds));
     const byEmployee = new Map(rows.map((r) => [r.employeeId, r.userId]));
     return employeeIds.flatMap((id) => byEmployee.get(id) ?? []);
+  }
+
+  async userIdFor(tenant: TenantContext, employeeId: string) {
+    const [userId] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.userIdsFor(db, [employeeId]),
+    );
+    return userId ?? null;
   }
 
   /** The caller's own employee record; no link means no self-service. */
@@ -61,7 +66,7 @@ export class UserLinksService {
       !(await this.memberships.getMembership(tenant.tenantId, userId))
     )
       throw new BadRequestException('That user is not a member of this tenant');
-    return this.tenantDb.withTenantDb(tenant, (db) =>
+    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await tx
           .delete(hrUserLink)
@@ -73,5 +78,7 @@ export class UserLinksService {
         return { employeeId, userId };
       }),
     );
+    await this.approvals.reassignOpen(tenant);
+    return result;
   }
 }

@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { APPROVAL_DECIDED_EVENT } from '@boilerplate/contracts';
 import { assertFound, listAndCount } from '../common/crud/crud.helpers';
@@ -231,6 +231,54 @@ export class ApprovalsService {
     });
   }
 
+  /** Brings the stored approvers of one open request in line with the organisation as it is now. */
+  async refresh(tx: NodePgDatabase, tenant: ApprovalTenant, request: Request) {
+    await tx
+      .delete(approvalAssignee)
+      .where(
+        and(
+          eq(approvalAssignee.requestId, request.id),
+          eq(approvalAssignee.step, request.currentStep),
+          eq(approvalAssignee.escalated, false),
+        ),
+      );
+    await this.assign(tx, tenant, request);
+  }
+
+  /** Call after a reporting line, login link or role changes, so inboxes show the right people. */
+  reassignOpen(tenant: ApprovalTenant) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const open = await tx
+          .select()
+          .from(approvalRequest)
+          .where(eq(approvalRequest.status, 'pending'))
+          .for('update');
+        for (const request of open) await this.refresh(tx, tenant, request);
+      }),
+    );
+  }
+
+  /** What an event handler needs to know about a request, read in its own transaction. */
+  async summary(tx: NodePgDatabase, id: string) {
+    const [request] = await tx
+      .select({ title: approvalRequest.title })
+      .from(approvalRequest)
+      .where(eq(approvalRequest.id, id));
+    const [last] = await tx
+      .select({ note: approvalAction.note })
+      .from(approvalAction)
+      .where(
+        and(
+          eq(approvalAction.requestId, id),
+          inArray(approvalAction.action, ['approve', 'reject']),
+        ),
+      )
+      .orderBy(desc(approvalAction.step))
+      .limit(1);
+    return { title: request?.title, note: last?.note ?? null };
+  }
+
   /** Adds the logins a rule resolves to as approvers of the request's current step. */
   async assign(
     tx: NodePgDatabase,
@@ -240,7 +288,7 @@ export class ApprovalsService {
   ) {
     const rule = escalation ?? request.steps[request.currentStep].approver;
     const users = (
-      await this.approvers.resolve(tenant, rule, request.subjectEmployeeId)
+      await this.approvers.resolve(tx, tenant, rule, request.subjectEmployeeId)
     ).filter((u) => u !== request.requestedBy && u !== request.subjectUserId);
     if (users.length)
       await tx
@@ -268,6 +316,7 @@ export class ApprovalsService {
       throw new ForbiddenException('You cannot decide your own request');
     if (this.overrides(tenant, request)) return;
     const current = await this.approvers.resolve(
+      tx,
       tenant,
       request.steps[request.currentStep].approver,
       request.subjectEmployeeId,

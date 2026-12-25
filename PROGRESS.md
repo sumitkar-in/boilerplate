@@ -44,9 +44,13 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - H0.1 (reworked to ADR 0114): no login is ever linked automatically; an administrator uses `PUT /people/profiles/:employeeId/user-link`.
 - H1.3/H1.4: personal data and documents use their own permissions (`people:personal:*`, `people:documents:*`), admin-only by default. Document files are stored unencrypted by the app; use storage-level encryption.
 - H2: a new `leave` module (as the checklist assigns), no ADR written yet for the boundary. Leave is counted in whole half-days. Half days are one date only; a request may not cross a leave year. Approval is by the reporting manager or a `leave:*` administrator, never one's own. No presets are seeded.
-- Web screens have type-check, lint and build checks only; none was exercised in a browser.
+- Browser pass (25 Dec 2026, owner and member): visitor check-in, check-out and pre-register; linking a login; applying and approving leave. It found and fixed hidden visit actions and a Setup tab shown to members. HR documents, masters and leave setup forms were not clicked through.
 
 - A1: the engine publishes `approvals.request.decided`; the owning module applies it in the worker, so a record shows its old status for a moment. The inbox is immediately correct. The person who files a request can never decide it, even when filing for someone else.
+
+- An approval reaches the leave record at the worker's next sweep (`EVENTS_RELAY_SWEEP_MS`, 30 s by default), so it reads Pending until then.
+- `main` already holds parts of this work, so released migrations are never edited; upgrades go in new files.
+- Seen, not from this work: the dashboard calls BPQL and retail reports for tenants without them (403, 500); `scripts/database/create-tenant.js` cannot resolve `bcrypt` from the repo root.
 
 ## Review fixes (advisor)
 
@@ -62,7 +66,7 @@ Each line lists the checklist items still open in that area; an item is ticked i
 ### Approval engine first (ADR 0116)
 
 - [x] A1 `core/approvals`: versioned chains, approver rules, conditions, append-only actions, no self-approval (21.1-21.6, 21.17)
-- [ ] A2 Move leave onto it; reminders and escalation (21.7, 21.13-21.15, 7.29)
+- [x] A2 Move leave onto it; reminders and escalation (21.7, 21.13-21.15, 7.29)
 
 ### H2
 

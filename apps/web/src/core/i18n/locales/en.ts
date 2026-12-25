@@ -1013,6 +1013,14 @@ export const en = {
         edit: "Edit",
         add: "Add",
       },
+      account: {
+        title: "Login account",
+        linked: "Linked to {{login}}",
+        notLinked: "No login is linked, so this person cannot use self-service.",
+        search: "Search members",
+        choose: "Link a login…",
+        remove: "Remove link",
+      },
       personal: {
         title: "Personal details",
         forms: {

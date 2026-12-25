@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { ApproverType } from '@boilerplate/contracts';
-import { CORE_DB, type CoreDb } from '../database/database.providers';
 import { tenantMemberships } from '../database/schema/core-schema';
 import type { TenantContext } from '../tenants/tenant-context';
 import type { ApproverRule } from './domain/chain';
@@ -11,7 +11,9 @@ export type ApprovalTenant = Pick<
   'tenantId' | 'tenantSlug' | 'schemaName' | 'enabledFeatures'
 >;
 
+/** Resolvers read through the caller's connection: taking a second one inside a transaction can deadlock. */
 export type ApproverResolver = (
+  db: NodePgDatabase,
   tenant: ApprovalTenant,
   subjectEmployeeId: string,
   rule: ApproverRule,
@@ -25,27 +27,30 @@ export type ApproverResolver = (
 export class ApproversService {
   private readonly resolvers = new Map<ApproverType, ApproverResolver>();
 
-  constructor(@Inject(CORE_DB) private readonly db: CoreDb) {}
-
   register(type: ApproverType, resolver: ApproverResolver) {
     this.resolvers.set(type, resolver);
   }
 
   async resolve(
+    db: NodePgDatabase,
     tenant: ApprovalTenant,
     rule: ApproverRule,
     subjectEmployeeId: string | null,
   ): Promise<string[]> {
     if (rule.type === 'user') return rule.userId ? [rule.userId] : [];
-    if (rule.type === 'role') return this.withRole(tenant, rule.roleKey);
+    if (rule.type === 'role') return this.withRole(db, tenant, rule.roleKey);
     const resolver = this.resolvers.get(rule.type);
     if (!resolver || !subjectEmployeeId) return [];
-    return resolver(tenant, subjectEmployeeId, rule);
+    return resolver(db, tenant, subjectEmployeeId, rule);
   }
 
-  private async withRole(tenant: ApprovalTenant, roleKey?: string) {
+  private async withRole(
+    db: NodePgDatabase,
+    tenant: ApprovalTenant,
+    roleKey?: string,
+  ) {
     if (!roleKey) return [];
-    const rows = await this.db
+    const rows = await db
       .select({ userId: tenantMemberships.userId })
       .from(tenantMemberships)
       .where(
