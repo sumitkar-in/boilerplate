@@ -1,13 +1,22 @@
-import type { RouteObject } from 'react-router-dom';
-import { LeavePage } from './pages/LeavePage';
+import { Navigate, type RouteObject } from "react-router-dom";
+import { LeaveLayout } from "./components/LeaveLayout";
+import { ApprovalsPage } from "./pages/ApprovalsPage";
+import { MyLeavePage } from "./pages/MyLeavePage";
+import { SetupPage } from "./pages/SetupPage";
 
-// This module's own routes, lazy-loaded by apps/web/src/core/module-loader.ts
-// — only fetched once the tenant has "leave" enabled.
-// See: skills/frontend-module/SKILL.md
-const routes: RouteObject[] = [{ index: true, element: <LeavePage /> }];
+// Lazy-loaded by core/module-loader.ts, only once the tenant has "leave" enabled.
+const routes: RouteObject[] = [
+  {
+    element: <LeaveLayout />,
+    children: [
+      { index: true, element: <Navigate to="mine" replace /> },
+      { path: "mine", element: <MyLeavePage /> },
+      { path: "approvals", element: <ApprovalsPage /> },
+      { path: "setup", element: <SetupPage /> },
+    ],
+  },
+];
 
-// Re-exported alongside the routes so the shell's module-loader can read
-// nav metadata from the same lazy import — see core/routes/useModuleRoutes.ts.
-export { moduleConfig } from './module.config';
+export { moduleConfig } from "./module.config";
 
 export default routes;

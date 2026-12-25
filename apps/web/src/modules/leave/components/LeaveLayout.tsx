@@ -1,0 +1,27 @@
+import { useTranslation } from "react-i18next";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ModuleMenuBar, PageShell } from "@boilerplate/ui-common";
+
+const TABS = ["mine", "approvals", "setup"] as const;
+
+export function LeaveLayout() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const active = TABS.find((tab) => pathname.endsWith(`/${tab}`)) ?? TABS[0];
+  return (
+    <PageShell label={t("leave.title")}>
+      <ModuleMenuBar
+        ariaLabel={t("leave.title")}
+        activeId={active}
+        onSelect={(tab) => navigate(`/leave/${tab}`)}
+        groups={TABS.map((tab) => ({
+          id: tab,
+          label: t(`leave.tabs.${tab}`),
+          items: [{ id: tab, label: t(`leave.tabs.${tab}`) }],
+        }))}
+      />
+      <Outlet />
+    </PageShell>
+  );
+}
