@@ -29,6 +29,8 @@ function hashToken(token: string): string {
  * already-revoked token (reuse of a stolen/rotated-away token) revokes the
  * whole family — a theft response.
  */
+import { clientInfo } from './client-info';
+
 @Injectable()
 export class RefreshTokensService {
   constructor(
@@ -55,6 +57,7 @@ export class RefreshTokensService {
       tokenHash: hashToken(token),
       familyId: family,
       expiresAt,
+      ...clientInfo(),
     });
     return { token, expiresAt, familyId: family };
   }

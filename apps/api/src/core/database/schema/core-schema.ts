@@ -202,6 +202,8 @@ export const refreshTokens = pgTable('refresh_tokens', {
   impersonationRole: tenantRoleEnum('impersonation_role'),
   // sha256 hex of the raw opaque refresh token — the raw value is only
   // ever seen by the client, never persisted.
+  ip: text('ip'),
+  userAgent: text('user_agent'),
   tokenHash: text('token_hash').notNull(),
   // groups a rotation chain; reusing an already-revoked token in the same
   // family revokes the whole family (theft/reuse detection).

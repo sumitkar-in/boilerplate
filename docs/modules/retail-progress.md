@@ -1,15 +1,15 @@
 # Retail checklist: progress
 
 Source: [retail-checklist.md](retail-checklist.md) (ids match). Accounting and HRMS plans are out of scope.
-One branch per line, merged into `main` when build, lint, unit, full e2e and audit pass. Decisions: [DECISIONS.md](../architecture/DECISIONS.md).
-Open: 46 rows.
+Committed straight to `main`; pushed when build, lint, unit, full e2e, mobile type check and audit pass. Decisions: [DECISIONS.md](../architecture/DECISIONS.md).
+Open rows are the unticked ones below.
 
 ## Phase A - Access and control
 
 - [x] 11.3 Admin, manager and cashier roles
 - [x] 11.5 Activity logs
 - [x] 11.8 User login history
-- [ ] 11.9 Session management
+- [x] 11.9 Session management
 - [ ] 11.6 Invoice approval workflow
 
 ## Phase B - Documents and settings

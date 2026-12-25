@@ -421,7 +421,7 @@ describe('AuthService', () => {
         undefined,
         undefined,
         'owner',
-        { sessionType: 'platform' },
+        { sessionType: 'platform', sessionId: 'fam-1' },
       );
     });
 
@@ -459,7 +459,11 @@ describe('AuthService', () => {
         't1',
         'acme',
         'viewer',
-        { sessionType: 'impersonation', impersonatedBy: 'admin-1' },
+        {
+          sessionType: 'impersonation',
+          impersonatedBy: 'admin-1',
+          sessionId: 'fam-1',
+        },
       );
     });
   });

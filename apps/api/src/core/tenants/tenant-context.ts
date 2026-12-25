@@ -14,6 +14,8 @@ export type TenantContext = {
   enabledFeatures: Set<string>;
   sessionType: 'tenant' | 'platform' | 'impersonation';
   impersonatedBy?: string;
+  /** The refresh-token family behind this access token; absent on tokens issued before it was recorded. */
+  sessionId?: string;
   enrollmentOnly?: boolean;
   // Platform-wide — true regardless of which tenant this request is
   // scoped to. See core/auth/auth.service.ts (resolveRole) and

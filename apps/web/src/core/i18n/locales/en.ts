@@ -2726,6 +2726,17 @@ export const en = {
       createFailed: "Could not create role",
       deleteFailed: "Could not delete role",
     },
+    sessions: {
+      title: "Where you are signed in",
+      note: "A session you sign out stops working within minutes, when its current access runs out.",
+      current: "This device",
+      end: "Sign out",
+      endOthers: "Sign out everywhere else",
+      signedIn: "signed in {{when}}",
+      lastUsed: "last active {{when}}",
+      support: "support access",
+      unknownDevice: "Unknown device",
+    },
     signIns: {
       title: "Sign-in history",
       empty: "No sign-ins recorded yet",

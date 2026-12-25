@@ -88,6 +88,7 @@ export class AuthContextMiddleware implements NestMiddleware {
         enabledFeatures: new Set(),
         isSuperAdmin: true,
         sessionType: 'platform',
+        sessionId: payload.sid,
       };
     }
 
@@ -133,6 +134,7 @@ export class AuthContextMiddleware implements NestMiddleware {
       await this.featureFlagsService.getEnabledFeatureKeys(payload.tenantId);
 
     return {
+      sessionId: payload.sid,
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
       schemaName: tenant.schemaName,

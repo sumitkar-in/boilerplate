@@ -193,7 +193,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
 - [x] **11.7** Audit trail (core, -) - C/audit list, verify, export
 - [x] **11.8** User login history (core, 5) - Settings, Security: your own sign-ins and refusals; owners and admins see the workspace; login_events
-- [ ] **11.9** Session management (core, 5) - Partial: Refresh and revoke tokens (C/auth); no session list screen
+- [x] **11.9** Session management (core, 5) - Settings, Security: list of signed-in sessions, sign one or all others out
 
 ## 12. Notifications & Automation
 

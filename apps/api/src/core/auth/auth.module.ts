@@ -10,6 +10,8 @@ import { AuthController } from './auth.controller';
 import { ClientInfoMiddleware } from './client-info';
 import { LoginHistoryController } from './login-history.controller';
 import { LoginHistoryService } from './login-history.service';
+import { SessionsController } from './sessions.controller';
+import { SessionsService } from './sessions.service';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { ImpersonationService } from './impersonation.service';
@@ -30,7 +32,7 @@ import { TwoFactorService } from './two-factor.service';
     UsersModule,
     TenantsModule,
   ],
-  controllers: [AuthController, LoginHistoryController],
+  controllers: [AuthController, LoginHistoryController, SessionsController],
   providers: [
     AuthService,
     TokenService,
@@ -40,6 +42,7 @@ import { TwoFactorService } from './two-factor.service';
     AuthContextMiddleware,
     RefreshTokensService,
     LoginHistoryService,
+    SessionsService,
     TwoFactorService,
     AuditLogService,
     // Global default guard — every route requires a valid access token

@@ -10,6 +10,7 @@ export type AuthTokens = { accessToken: string; refreshToken: string };
 export type SessionOptions = {
   sessionType?: 'tenant' | 'platform' | 'impersonation';
   impersonatedBy?: string;
+  sessionId?: string;
 };
 
 /**
@@ -40,6 +41,7 @@ export class TokenService {
       sessionType: options.sessionType ?? 'tenant',
       impersonatedBy: options.impersonatedBy,
       purpose: 'access',
+      sid: options.sessionId,
     };
     // Seconds, not a duration string — avoids fighting @nestjs/jwt's
     // StringValue literal-type for `expiresIn` when the value comes from env.
@@ -55,18 +57,11 @@ export class TokenService {
     role: TenantRole,
     options: SessionOptions = {},
   ): Promise<AuthTokens> {
-    const accessToken = await this.issueAccessToken(
-      user.id,
-      tenantId ?? undefined,
-      tenantSlug,
-      role,
-      options,
-    );
     const impersonation =
       options.sessionType === 'impersonation' && options.impersonatedBy
         ? { impersonatedBy: options.impersonatedBy, role }
         : undefined;
-    const { token: refreshToken } = impersonation
+    const { token: refreshToken, familyId } = impersonation
       ? await this.refreshTokensService.issue(
           user.id,
           tenantId,
@@ -74,6 +69,13 @@ export class TokenService {
           impersonation,
         )
       : await this.refreshTokensService.issue(user.id, tenantId);
+    const accessToken = await this.issueAccessToken(
+      user.id,
+      tenantId ?? undefined,
+      tenantSlug,
+      role,
+      { ...options, sessionId: familyId },
+    );
     return { accessToken, refreshToken };
   }
 }

@@ -202,7 +202,7 @@ export class AuthService {
         undefined,
         undefined,
         'owner',
-        { sessionType: 'platform' },
+        { sessionType: 'platform', sessionId: rotated.familyId },
       );
       return { accessToken, refreshToken: rotated.token };
     }
@@ -228,8 +228,9 @@ export class AuthService {
         ? {
             sessionType: 'impersonation',
             impersonatedBy: rotated.impersonatedBy,
+            sessionId: rotated.familyId,
           }
-        : { sessionType: 'tenant' },
+        : { sessionType: 'tenant', sessionId: rotated.familyId },
     );
     return { accessToken, refreshToken: rotated.token };
   }
