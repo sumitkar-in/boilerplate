@@ -2,9 +2,8 @@ import type { CurrencyCode } from '../../../core/money';
 import { RULE_PRESETS, type TaxReliefRule } from '../rules/presets';
 import { deductions, rentRelief } from './reliefs';
 
-const rule = RULE_PRESETS.find(
-  (r) => r.key === 'tax_reliefs' && r.effectiveFrom,
-)!.value as TaxReliefRule;
+const rule = RULE_PRESETS.filter((r) => r.key === 'tax_reliefs').at(-1)!
+  .value as TaxReliefRule;
 const month = {
   allowanceMinor: 2_000_000n,
   wageMinor: 4_000_000n,
@@ -23,6 +22,7 @@ describe('tax reliefs', () => {
       );
     expect(of({})).toBe(2_000_000n);
     expect(of({ city: 'Nagpur' })).toBe(1_600_000n);
+    expect(of({ city: ' bangalore ' })).toBe(2_000_000n);
     expect(of({ rentMinor: 1_000_000n })).toBe(600_000n);
     expect(of({ rentMinor: 300_000n })).toBe(0n);
   });
@@ -33,5 +33,13 @@ describe('tax reliefs', () => {
       ['HEALTH_SELF', 9_000_000n],
     ]);
     expect(deductions(rule, claims, 6_000_000n)).toBe(17_500_000n);
+  });
+
+  it('caps both health lines for parents together', () => {
+    const claims = new Map([
+      ['HEALTH_PARENTS', 2_500_000n],
+      ['HEALTH_PARENTS_SENIOR', 5_000_000n],
+    ]);
+    expect(deductions(rule, claims, 0n)).toBe(5_000_000n);
   });
 });
