@@ -44,6 +44,8 @@ export class ApprovalRemindersService {
           .where(eq(approvalRequest.id, id))
           .for('update');
         if (request?.status !== 'pending') return false;
+        // Also catches changes nothing reported, such as a role given to somebody else.
+        await this.approvals.refresh(tx, tenant, request);
         const done = await tx
           .select({ action: approvalAction.action })
           .from(approvalAction)
@@ -82,7 +84,7 @@ export class ApprovalRemindersService {
         });
         await this.events.publish(tx, {
           type: APPROVAL_REMINDER_EVENT,
-          payload: { requestId: id, title: request.title, userIds: users },
+          payload: { requestId: id, userIds: users },
         });
         return true;
       }),

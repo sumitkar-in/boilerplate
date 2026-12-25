@@ -13,6 +13,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { UsersService } from '../../core/users/users.service';
 import { MembershipsService } from '../../core/tenants/memberships.service';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { canAssignManagers } from './manager-rights';
 import { DepartmentsService } from '../departments/departments.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
@@ -35,6 +36,8 @@ const listConfig: ListQueryConfig = {
   customFieldsColumn: employee.customFields,
   defaultSort: { field: 'createdAt', direction: 'desc' },
 };
+
+export type ReportingListener = (tenant: TenantContext) => Promise<unknown>;
 
 export type DeletionGuard = (
   tenant: TenantContext,
@@ -182,6 +185,8 @@ export class EmployeesService {
       }
       return updatedRow;
     });
+    if (dto.managerId !== undefined)
+      for (const changed of this.reportingListeners) await changed(tenant);
     return assertFound(row, 'Employee');
   }
 
@@ -221,24 +226,26 @@ export class EmployeesService {
     return result.rows.map((r) => r.id as string);
   }
 
-  /** Everyone above this employee, nearest first. Safe on cycles. */
-  async managerChain(
-    tenant: Pick<TenantContext, 'schemaName'>,
-    employeeId: string,
-  ) {
-    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.execute(sql`
-        with recursive line(id, depth, seen) as (
-          select manager_id, 1, array[id] from employees
-           where id = ${employeeId} and manager_id is not null
-          union all
-          select e.manager_id, l.depth + 1, l.seen || e.id
-            from employees e join line l on e.id = l.id
-           where e.manager_id is not null and not e.manager_id = any(l.seen || e.id)
-        )
-        select id from line where id <> ${employeeId} order by depth`),
-    );
+  /** Everyone above this employee, nearest first. Safe on cycles. Reads through the caller's connection. */
+  async managerChain(db: NodePgDatabase, employeeId: string) {
+    const result = await db.execute(sql`
+      with recursive line(id, depth, seen) as (
+        select manager_id, 1, array[id] from employees
+         where id = ${employeeId} and manager_id is not null
+        union all
+        select e.manager_id, l.depth + 1, l.seen || e.id
+          from employees e join line l on e.id = l.id
+         where e.manager_id is not null and not e.manager_id = any(l.seen || e.id)
+      )
+      select id from line where id <> ${employeeId} order by depth`);
     return result.rows.map((r) => r.id as string);
+  }
+
+  private readonly reportingListeners: ReportingListener[] = [];
+
+  /** For modules that keep something derived from who reports to whom. */
+  onReportingChange(listener: ReportingListener) {
+    this.reportingListeners.push(listener);
   }
 
   /** Who reports to whom decides who may approve what, so changing it needs member administration rights. */

@@ -33,7 +33,7 @@ describe('Approvals (e2e)', () => {
     ).body.accessToken as string;
   const send = (
     token: string,
-    method: 'get' | 'post' | 'put' | 'delete',
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
     path: string,
     body?: object,
   ) =>
@@ -216,6 +216,25 @@ describe('Approvals (e2e)', () => {
     ).expect(200);
     await drainEvents(app, tenant);
     expect(await statusOf(leaveId)).toBe('approved');
+  });
+
+  it('follows a change of manager in the inbox', async () => {
+    await send(owner, 'post', '/approvals/chains', {
+      subject: 'leave.request',
+      name: 'Two levels',
+      steps: [{ approver: { type: 'reporting_manager', level: 1 } }],
+    }).expect(201);
+    const leaveId = await askLeave();
+    expect(await open(manager, leaveId)).toBeDefined();
+    const move = (managerId: string) =>
+      send(owner, 'patch', `/employees/${report.employeeId}`, {
+        managerId,
+      }).expect(200);
+    await move(stranger.employeeId);
+    expect(await open(manager, leaveId)).toBeUndefined();
+    expect(await open(stranger, leaveId)).toBeDefined();
+    await move(manager.employeeId);
+    await send(owner, 'delete', `/employees/${report.employeeId}`).expect(409);
   });
 
   it('drops the request when the leave is withdrawn', async () => {
