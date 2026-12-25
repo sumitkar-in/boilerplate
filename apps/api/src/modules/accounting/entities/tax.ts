@@ -36,7 +36,7 @@ export const acTaxRate = pgTable('ac_tax_rates', {
 
 export const acPartyTaxProfile = pgTable('ac_party_tax_profiles', {
   partyId: uuid('party_id').primaryKey(),
-  jurisdictionCode: varchar('jurisdiction_code', { length: 32 }).notNull(),
+  jurisdictionCode: varchar('jurisdiction_code', { length: 32 }),
   isConsumer: boolean('is_consumer').notNull().default(false),
   /** 'regular', 'sez' or 'overseas': the last two are treated as supplies between states. */
   supplyType: varchar('supply_type', { length: 10 })
@@ -115,6 +115,7 @@ export const acTaxLine = pgTable('ac_tax_lines', {
 
 /** One posted document as a GST return sees it. Append-only, like the voucher it belongs to. */
 export const acTaxDocument = pgTable('ac_tax_documents', {
+  documentNo: varchar('document_no', { length: 64 }),
   voucherId: uuid('voucher_id').primaryKey(),
   kind: varchar('kind', { length: 16 }).notNull(),
   documentDate: date('document_date', { mode: 'string' }).notNull(),

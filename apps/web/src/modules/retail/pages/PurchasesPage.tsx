@@ -84,17 +84,15 @@ export function PurchasesPage() {
                 {t("retail.purchases.receive")}
               </Button>
             )}
-            {canConfigure &&
-              r.status !== "open" &&
-              !r.fullyReturned && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setReturning({ id: r.id, reload })}
-                >
-                  {t("retail.bills.return")}
-                </Button>
-              )}
+            {canConfigure && r.status !== "open" && !r.fullyReturned && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setReturning({ id: r.id, reload })}
+              >
+                {t("retail.bills.return")}
+              </Button>
+            )}
           </div>
         )}
       />

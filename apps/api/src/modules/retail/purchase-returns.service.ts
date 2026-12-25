@@ -207,6 +207,7 @@ export class PurchaseReturnsService {
                 taxLines,
                 taxDocument: await this.documents.describe(tenant, {
                   kind: 'purchase_return',
+                  documentNo: formatted,
                   date: dto.returnDate,
                   partyId: purchase.partyId,
                   branchId: purchase.branchId ?? undefined,

@@ -3,6 +3,8 @@ import { validate } from 'class-validator';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
 import type { CostCentresService } from '../cost-centres.service';
 import { CreateCostCentreDto } from '../dto/create-cost-centre.dto';
+import { GstReportDto, type GstReport } from '../dto/gst-report.dto';
+import type { GstReturnsService } from '../gst-returns.service';
 import { CreatePartyDto } from '../dto/create-party.dto';
 import { CreateHsnCodeDto, CreateUqcDto } from '../dto/tax-master.dto';
 import type { HsnCodesService, UqcService } from '../tax-masters.service';
@@ -25,6 +27,16 @@ export interface CsvSource {
     raw: Record<string, string>,
   ): Promise<'created' | 'existing'>;
 }
+
+const gst = (service: GstReturnsService, report: GstReport): CsvSource => ({
+  async page(tenant, query, limit, offset) {
+    // The query was stored from a request body, so it is validated here like one.
+    const q = await valid(GstReportDto, { ...query, report });
+    const { rows } = await service.report(tenant, q);
+    return { rows: rows.slice(offset, offset + limit), matched: rows.length };
+  },
+  save: () => Promise.reject(new Error('A GST report cannot be imported')),
+});
 
 async function valid<T extends object>(
   type: new () => T,
@@ -154,6 +166,7 @@ export function csvSource(
     costCentres: CostCentresService;
     hsnCodes: HsnCodesService;
     uqc: UqcService;
+    gstReturns: GstReturnsService;
   },
 ): CsvSource {
   switch (resource) {
@@ -165,5 +178,13 @@ export function csvSource(
       return hsnCodes(services.hsnCodes);
     case 'uqc':
       return uqc(services.uqc);
+    case 'gst-sales-register':
+      return gst(services.gstReturns, 'sales-register');
+    case 'gst-purchase-register':
+      return gst(services.gstReturns, 'purchase-register');
+    case 'gst-gstr1':
+      return gst(services.gstReturns, 'gstr1');
+    case 'gst-gstr3b':
+      return gst(services.gstReturns, 'gstr3b');
   }
 }

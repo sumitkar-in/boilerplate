@@ -5,7 +5,7 @@ import type { CreditTreatment, TaxDirection, TaxTreatment } from './tax-plan';
 export class TaxPolicyError extends Error {}
 
 export const ledgerMapKey = (
-  direction: TaxDirection,
+  direction: TaxDirection | 'reverse',
   component: string,
   treatment: TaxTreatment,
 ): string => `${direction}\u0000${component}\u0000${treatment}`;

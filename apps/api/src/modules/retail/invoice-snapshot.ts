@@ -60,3 +60,23 @@ export class InvoiceSnapshotService {
     };
   }
 }
+
+/** The snapshot with the registration and place of supply that the return will report. */
+export function printedParties(
+  snapshot: InvoiceSnapshot,
+  doc: {
+    sellerGstin: string | null;
+    placeOfSupply: string | null;
+    supplyCategory: string;
+  },
+): InvoiceSnapshot {
+  return {
+    ...snapshot,
+    seller: {
+      ...snapshot.seller,
+      gstin: doc.sellerGstin ?? snapshot.seller.gstin,
+    },
+    placeOfSupply: doc.placeOfSupply ?? snapshot.placeOfSupply,
+    supplyCategory: doc.supplyCategory,
+  };
+}

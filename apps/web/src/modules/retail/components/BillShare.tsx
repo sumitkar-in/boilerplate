@@ -6,7 +6,13 @@ import { getBill } from "../api/retail";
 import { ShareDialog } from "./ShareDialog";
 
 /** Share one bill, with the buyer's address and number as they stood on it. */
-export function BillShare({ id, onClose }: { id: string; onClose: () => void }) {
+export function BillShare({
+  id,
+  onClose,
+}: {
+  id: string;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const load = useCallback(() => getBill(id), [id]);
   const { data: bill } = useAsyncData(load, t("retail.failed"));

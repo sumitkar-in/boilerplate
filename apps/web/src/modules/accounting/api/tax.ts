@@ -131,7 +131,7 @@ export const getPartyTaxProfile = (partyId: string) =>
   apiFetch<PartyTaxProfile>(`/accounting/parties/${partyId}/tax-profile`);
 export const putPartyTaxProfile = (
   partyId: string,
-  b: { jurisdictionCode: string; supplyType?: SupplyType },
+  b: { jurisdictionCode?: string; supplyType?: SupplyType },
 ) =>
   apiFetch<PartyTaxProfile>(`/accounting/parties/${partyId}/tax-profile`, {
     method: "PUT",

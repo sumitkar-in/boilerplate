@@ -40,6 +40,11 @@ import {
   type TaxDocumentDraft,
 } from './tax-documents.service';
 import { TaxService } from './tax.service';
+import { BranchAccessService } from '../../core/org';
+import {
+  WithholdingService,
+  type WithholdingPlan,
+} from './withholding.service';
 import { dueDateFromCreditDays } from './domain/credit';
 import { PartyCreditService, warningToApi } from './party-credit.service';
 import { postResultToApi } from './vouchers.service';
@@ -87,6 +92,8 @@ export class InvoicesService {
     private readonly taxes: TaxService,
     private readonly documents: TaxDocumentsService,
     private readonly credit: PartyCreditService,
+    private readonly withholding: WithholdingService,
+    private readonly access: BranchAccessService,
   ) {}
 
   /** Registered by InventoryModule on init so accounting stays free of an inventory dependency. */
@@ -118,16 +125,17 @@ export class InvoicesService {
       tenant,
       dto,
       ctx.typeId,
-      () =>
+      (extra) =>
         salesInvoiceLines({
           partyLedgerId: ctx.partyLedgerId!,
           items: tax.items,
-          tax: tax.ledgerLines,
+          tax: [...(tax.ledgerLines ?? []), ...extra],
           dueDate,
         }),
       tax.taxLines,
       undefined,
       tax.document,
+      this.withhold(dto, 'tcs', [...tax.items, ...(tax.ledgerLines ?? [])]),
     );
     return {
       ...posted,
@@ -305,7 +313,7 @@ export class InvoicesService {
       tenant,
       dto,
       ctx.typeId,
-      () =>
+      (extra) =>
         purchaseInvoiceLines({
           partyLedgerId: ctx.partyLedgerId!,
           billNo: dto.billNo,
@@ -314,12 +322,14 @@ export class InvoicesService {
             (i) => !stockClearingLedgerId || i.minor > 0n,
           ),
           tax: tax.ledgerLines,
-          selfAssessed: tax.selfAssessed,
+          // Tax deducted is owed to the government, so the vendor is owed that much less.
+          selfAssessed: [...(tax.selfAssessed ?? []), ...extra],
           dueDate,
         }),
       tax.taxLines,
       tx,
       tax.document,
+      this.withhold(dto, 'tds', tax.items),
     );
   }
 
@@ -353,14 +363,14 @@ export class InvoicesService {
       tenant,
       dto,
       ctx.typeId,
-      () =>
+      (extra) =>
         onCredit
           ? purchaseInvoiceLines({
               partyLedgerId: ctx.partyLedgerId!,
               billNo: dto.billNo!,
               items: tax.items,
               tax: tax.ledgerLines,
-              selfAssessed: tax.selfAssessed,
+              selfAssessed: [...(tax.selfAssessed ?? []), ...extra],
               dueDate: dto.dueDate,
             })
           : paidExpenseLines({
@@ -370,6 +380,9 @@ export class InvoicesService {
               selfAssessed: tax.selfAssessed,
             }),
       tax.taxLines,
+      undefined,
+      tax.document,
+      this.withhold(dto, 'tds', tax.items),
     );
   }
 
@@ -422,6 +435,7 @@ export class InvoicesService {
       );
     const document = await this.documents.describe(tenant, {
       kind: docKind,
+      documentNo: 'billNo' in dto ? (dto.billNo as string) : undefined,
       date: dto.date,
       partyId: dto.partyId,
       branchId: dto.branchId,
@@ -479,19 +493,21 @@ export class InvoicesService {
       idempotencyKey: string;
     },
     voucherTypeId: string,
-    build: () => DraftLine[],
+    build: (extra: ItemInput[]) => DraftLine[],
     taxLines?: TaxLineDraft[],
     tx?: NodePgDatabase,
     taxDocument?: TaxDocumentDraft,
+    withhold?: (db: NodePgDatabase) => Promise<WithholdingPlan>,
   ) {
-    let lines: DraftLine[];
-    try {
-      lines = build();
-    } catch (e) {
-      if (e instanceof InvoiceRuleError)
-        throw new BadRequestException(e.message);
-      throw e;
-    }
+    const linesFor = (extra: ItemInput[]) => {
+      try {
+        return build(extra);
+      } catch (e) {
+        if (e instanceof InvoiceRuleError)
+          throw new BadRequestException(e.message);
+        throw e;
+      }
+    };
     const input = {
       voucherTypeId,
       voucherDate: dto.date,
@@ -501,16 +517,72 @@ export class InvoicesService {
       taxLines,
       taxDocument,
       idempotencyKey: dto.idempotencyKey,
-      lines,
     };
-    return postResultToApi(
-      tx
-        ? await this.posting.postWithin(tx, {
-            ...input,
-            actorId: tenant.userId,
-          })
-        : await this.posting.post(tenant, input),
+    if (!withhold) {
+      const plain = { ...input, lines: linesFor([]) };
+      return postResultToApi(
+        tx
+          ? await this.posting.postWithin(tx, {
+              ...plain,
+              actorId: tenant.userId,
+            })
+          : await this.posting.post(tenant, plain),
+      );
+    }
+    // The tax depends on the year's total, so it is worked out in the transaction that posts it.
+    await this.access.assertCanPost(tenant, dto.branchId);
+    const run = async (db: NodePgDatabase) => {
+      const plan = await withhold(db);
+      const extra =
+        plan.amountMinor > 0n
+          ? [
+              {
+                ledgerId: plan.ledgerId,
+                minor: plan.amountMinor,
+                narration: plan.narration,
+              },
+            ]
+          : [];
+      return this.posting.postWithin(db, {
+        ...input,
+        lines: linesFor(extra),
+        actorId: tenant.userId,
+        afterPost: (t, voucher) => this.withholding.record(t, voucher.id, plan),
+      });
+    };
+    if (tx) return postResultToApi(await run(tx));
+    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(run),
     );
+    await this.posting.auditPosted(tenant, result);
+    return postResultToApi(result);
+  }
+
+  /** The withholding to work out for this document, when a section was chosen. */
+  private withhold(
+    dto: {
+      withholdingSection?: string;
+      partyId?: string;
+      date: string;
+      currency: string;
+      idempotencyKey: string;
+    },
+    kind: 'tds' | 'tcs',
+    base: ItemInput[],
+  ) {
+    const { withholdingSection, partyId } = dto;
+    if (!withholdingSection) return undefined;
+    if (!partyId) throw new BadRequestException('TDS and TCS need a party');
+    return (db: NodePgDatabase) =>
+      this.withholding.plan(db, {
+        sectionCode: withholdingSection,
+        kind,
+        partyId,
+        date: dto.date,
+        currency: dto.currency,
+        baseMinor: base.reduce((sum, i) => sum + i.minor, 0n),
+        idempotencyKey: dto.idempotencyKey,
+      });
   }
 
   /** Reads and checks what the document refers to: the voucher type, the party and every ledger. */

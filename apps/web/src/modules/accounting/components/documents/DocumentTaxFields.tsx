@@ -4,6 +4,7 @@ import { Checkbox, Select, useAsyncData } from "@boilerplate/ui-common";
 import { listTaxCodes } from "../../api/tax";
 import type { DocKind } from "../../api/documents";
 import { PlaceOfSupply } from "./PlaceOfSupply";
+import { ItemGstFields } from "./ItemGstFields";
 import { TaxPreview } from "./TaxPreview";
 import { useTaxPreview } from "./useTaxPreview";
 import { isBuying, type useDocumentForm } from "./useDocumentForm";
@@ -55,6 +56,7 @@ export function DocumentTaxFields({ kind, form: f, currency }: Props) {
           />
         ))}
       </div>
+      {f.hasTax && <ItemGstFields form={f} />}
       {f.hasTax && showPlace && <PlaceOfSupply kind={kind} form={f} />}
       {f.hasTax && (
         <div className="flex flex-wrap items-end gap-4">

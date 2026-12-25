@@ -1,3 +1,4 @@
+import { isGstin } from '../../core/common/gstin';
 import { acHsnCode } from './entities/tax-master';
 import {
   BadRequestException,
@@ -48,6 +49,7 @@ import {
   assertDisjoint,
   creditFor,
   ledgerFor,
+  ledgerMapKey,
   NATURE_FOR_TREATMENT,
   TaxPolicyError,
 } from './domain/tax-policy';
@@ -391,19 +393,20 @@ export class TaxService implements OnModuleInit {
         .from(acParty)
         .where(eq(acParty.id, partyId));
       assertFound(p, 'Party');
-      await this.assertRegion(db, dto.jurisdictionCode);
+      if (dto.jurisdictionCode)
+        await this.assertRegion(db, dto.jurisdictionCode);
       return db
         .insert(acPartyTaxProfile)
         .values({
           partyId,
-          jurisdictionCode: dto.jurisdictionCode,
+          jurisdictionCode: dto.jurisdictionCode ?? null,
           isConsumer: dto.isConsumer ?? false,
           supplyType: dto.supplyType,
         })
         .onConflictDoUpdate({
           target: acPartyTaxProfile.partyId,
           set: {
-            jurisdictionCode: dto.jurisdictionCode,
+            jurisdictionCode: dto.jurisdictionCode ?? null,
             isConsumer: dto.isConsumer ?? false,
             ...(dto.supplyType && { supplyType: dto.supplyType }),
             updatedAt: new Date(),
@@ -594,9 +597,20 @@ export class TaxService implements OnModuleInit {
       // Zero-rated under a letter of undertaking: nothing is charged.
       if (isUntaxed(category)) return null;
       if (a.partyId && !counterparty) {
-        if (profile) counterparty = profile.jurisdictionCode;
-        else if (isSales) counterparty = own;
-        else {
+        if (profile)
+          counterparty =
+            profile.jurisdictionCode ??
+            (profile.supplyType === 'overseas' ? own : undefined);
+        else if (isSales) {
+          // A registered buyer's state is the start of its GSTIN; without one it is taken to be local.
+          const [party] = await db
+            .select({ taxId: acParty.taxId })
+            .from(acParty)
+            .where(eq(acParty.id, a.partyId));
+          counterparty = isGstin(party?.taxId)
+            ? party.taxId!.trim().slice(0, 2)
+            : own;
+        } else {
           throw new BadRequestException(
             'The party has no tax profile: set its jurisdiction first',
           );
@@ -705,7 +719,12 @@ export class TaxService implements OnModuleInit {
         }
       };
       const totals = totalsByComponent(plan.taxLines);
+      // Its own ledger when one is mapped for reverse charge, else where output tax is owed.
+      const owed = (component: string): string =>
+        ledgerMap.get(ledgerMapKey('reverse', component, 'payable')) ??
+        this.mapped(ledgerMap, 'output', component, 'payable');
       const used = totals.map((t) => ledgerId(t.component, t.treatment));
+      if (a.reverseCharge) used.push(...totals.map((t) => owed(t.component)));
       try {
         assertDisjoint(used, a.itemLedgerIds ?? []);
       } catch (e) {
@@ -713,10 +732,6 @@ export class TaxService implements OnModuleInit {
           throw new BadRequestException(e.message);
         throw e;
       }
-      // Its own ledger when one is mapped for reverse charge, else where output tax is owed.
-      const owed = (component: string): string =>
-        ledgerMap.get(`reverse\u0000${component}\u0000payable`) ??
-        this.mapped(ledgerMap, 'output', component, 'payable');
       return {
         ...(a.reverseCharge && {
           selfAssessed: totals

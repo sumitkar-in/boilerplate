@@ -65,10 +65,8 @@ export const addDraft = (body: {
   replacesBillId?: string;
   bill: BillPreviewBody & { branchId?: string };
 }) => apiFetch<Draft>("/retail/drafts", { method: "POST", body });
-export const saveDraft = (
-  id: string,
-  body: Parameters<typeof addDraft>[0],
-) => apiFetch<Draft>(`/retail/drafts/${id}`, { method: "PUT", body });
+export const saveDraft = (id: string, body: Parameters<typeof addDraft>[0]) =>
+  apiFetch<Draft>(`/retail/drafts/${id}`, { method: "PUT", body });
 export const removeDraft = (id: string) =>
   apiFetch(`/retail/drafts/${id}`, { method: "DELETE" });
 
@@ -86,8 +84,7 @@ export const openBills = (id: string) =>
 export const applyAdvance = (
   id: string,
   body: { billId: string; amountMinor: string; idempotencyKey: string },
-) =>
-  apiFetch(`/retail/advances/${id}/apply`, { method: "POST", body });
+) => apiFetch(`/retail/advances/${id}/apply`, { method: "POST", body });
 
 export const emailBill = (id: string, to: string) =>
   apiFetch(`/retail/bills/${id}/email`, { method: "POST", body: { to } });

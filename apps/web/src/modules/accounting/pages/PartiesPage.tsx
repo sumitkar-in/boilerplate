@@ -70,9 +70,9 @@ export function PartiesPage() {
       const saved = form?.party
         ? await updateParty(form.party.id, input)
         : await createParty(input);
-      if (canConfigure && jurisdiction) {
+      if (canConfigure && (jurisdiction || supplyType !== "regular")) {
         await putPartyTaxProfile(saved.id, {
-          jurisdictionCode: jurisdiction,
+          ...(jurisdiction && { jurisdictionCode: jurisdiction }),
           supplyType,
         });
       }
@@ -124,7 +124,13 @@ export function PartiesPage() {
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => setForm({ party: null, jurisdiction: "", supplyType: "regular" })}
+                  onClick={() =>
+                    setForm({
+                      party: null,
+                      jurisdiction: "",
+                      supplyType: "regular",
+                    })
+                  }
                 >
                   <Plus size={14} aria-hidden="true" />
                   {t("accounting.parties.create")}

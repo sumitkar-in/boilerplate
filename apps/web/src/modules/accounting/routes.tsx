@@ -20,6 +20,9 @@ import { CashFlowPage } from "./pages/CashFlowPage";
 import { PeriodsPage } from "./pages/PeriodsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TaxPage } from "./pages/TaxPage";
+import { EinvoicesPage } from "./pages/EinvoicesPage";
+import { WithholdingPage } from "./pages/WithholdingPage";
+import { GstReturnsPage } from "./pages/GstReturnsPage";
 import { VoucherTypesPage } from "./pages/VoucherTypesPage";
 
 // Lazy-loaded by core/module-loader.ts, only once the tenant has "accounting" enabled.
@@ -38,6 +41,9 @@ const routes: RouteObject[] = [
       { path: "ageing", element: <AgeingPage /> },
       { path: "voucher-types", element: <VoucherTypesPage /> },
       { path: "tax", element: <TaxPage /> },
+      { path: "einvoices", element: <EinvoicesPage /> },
+      { path: "withholding", element: <WithholdingPage /> },
+      { path: "gst-returns", element: <GstReturnsPage /> },
       { path: "periods", element: <PeriodsPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "day-book", element: <DayBookPage /> },

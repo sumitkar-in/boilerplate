@@ -49,8 +49,10 @@ export function invoicePdf(
   });
   const snap = bill.invoiceSnapshot as InvoiceSnapshot | null;
   const taxed = BigInt(bill.taxMinor) > 0n;
+  const endorsement = supplyEndorsement(snap?.supplyCategory);
   const title =
-    layout.invoiceTitle || (taxed ? 'Tax invoice' : 'Bill of supply');
+    layout.invoiceTitle ||
+    (taxed || endorsement ? 'Tax invoice' : 'Bill of supply');
   const discount = (l: InvoicePrint['lines'][number]) =>
     BigInt(l.discountMinor) + BigInt(l.billDiscountMinor);
   const showDiscount =
@@ -77,7 +79,6 @@ export function invoicePdf(
       : []),
     { key: 'amount', header: 'Amount', weight: 2, align: 'right' },
   ];
-  const endorsement = supplyEndorsement(snap?.supplyCategory);
   const rate = (lineNo: number) =>
     (bill.taxLines ?? [])
       .filter((t) => t.itemNo === lineNo)
@@ -103,7 +104,7 @@ export function invoicePdf(
         ]
       : [{ label: 'Billed to', value: 'Walk-in customer' }]),
     // A counter sale is never under reverse charge, and the invoice has to say so.
-    ...(taxed ? [{ label: 'Reverse charge', value: 'No' }] : []),
+    ...(taxed || endorsement ? [{ label: 'Reverse charge', value: 'No' }] : []),
   ];
   return {
     title,

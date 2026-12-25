@@ -1,0 +1,221 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
+import { listAndCount } from '../../core/common/crud/crud.helpers';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import { BranchAccessService } from '../../core/org';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { acVoucher } from './entities/voucher';
+import { liableBase, withheld, yearStart } from './domain/withholding';
+import type { InstallWithholdingDto } from './dto/withholding.dto';
+import { acLedger } from './entities/ledger';
+import { acParty } from './entities/party';
+import {
+  acWithholdingEntry,
+  acWithholdingSection,
+} from './entities/withholding';
+import {
+  WITHHOLDING_PRESETS,
+  WITHHOLDING_YEAR_START_MONTH,
+} from './rules/presets/withholding-in';
+
+export interface WithholdingPlan {
+  kind: 'tds' | 'tcs';
+  ledgerId: string;
+  narration: string;
+  amountMinor: bigint;
+  entry: Omit<typeof acWithholdingEntry.$inferInsert, 'voucherId'>;
+}
+
+const ENTRY_LIST: ListQueryConfig = {
+  fields: {
+    entryDate: acWithholdingEntry.entryDate,
+    sectionCode: acWithholdingEntry.sectionCode,
+    kind: acWithholdingEntry.kind,
+  },
+  searchFields: ['sectionCode'],
+  defaultSort: { field: 'entryDate', direction: 'desc' },
+};
+
+/** TDS and TCS: which section applies on a date, what the year already holds, and what to post. */
+@Injectable()
+export class WithholdingService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly access: BranchAccessService,
+  ) {}
+
+  listSections(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, async (db) =>
+      (
+        await db
+          .select()
+          .from(acWithholdingSection)
+          .orderBy(
+            asc(acWithholdingSection.code),
+            desc(acWithholdingSection.effectiveFrom),
+          )
+      ).map((s) => ({
+        ...s,
+        singleThresholdMinor: s.singleThresholdMinor?.toString() ?? null,
+        annualThresholdMinor: s.annualThresholdMinor?.toString() ?? null,
+      })),
+    );
+  }
+
+  /** Adds the sample sections; safe to run again, and never changes a row that exists. */
+  install(tenant: TenantContext, dto: InstallWithholdingDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      for (const id of [dto.tdsLedgerId, dto.tcsLedgerId]) {
+        const [ledger] = await db
+          .select({ id: acLedger.id })
+          .from(acLedger)
+          .where(eq(acLedger.id, id));
+        if (!ledger) throw new BadRequestException('Ledger not found');
+      }
+      const added = await db
+        .insert(acWithholdingSection)
+        .values(
+          WITHHOLDING_PRESETS.map((p) => ({
+            ...p,
+            currency: 'INR',
+            ledgerId: p.kind === 'tds' ? dto.tdsLedgerId : dto.tcsLedgerId,
+            singleThresholdMinor: p.singleThresholdMinor
+              ? BigInt(p.singleThresholdMinor)
+              : null,
+            annualThresholdMinor: p.annualThresholdMinor
+              ? BigInt(p.annualThresholdMinor)
+              : null,
+          })),
+        )
+        .onConflictDoNothing()
+        .returning({ id: acWithholdingSection.id });
+      return { added: added.length };
+    });
+  }
+
+  async listEntries(tenant: TenantContext, q: ListQueryDto) {
+    const scope = await this.access.scope(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const page = await listAndCount(db, acWithholdingEntry, q, ENTRY_LIST, [
+        sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acWithholdingEntry.voucherId})`,
+        ...(scope === null
+          ? []
+          : [
+              inArray(
+                acWithholdingEntry.voucherId,
+                db
+                  .select({ id: acVoucher.id })
+                  .from(acVoucher)
+                  .where(inArray(acVoucher.branchId, [...scope])),
+              ),
+            ]),
+      ]);
+      const names = new Map(
+        (
+          await db.select({ id: acParty.id, name: acParty.name }).from(acParty)
+        ).map((p) => [p.id, p.name]),
+      );
+      return {
+        ...page,
+        rows: page.rows.map((e) => ({
+          ...e,
+          party: names.get(e.partyId) ?? '',
+          baseMinor: e.baseMinor.toString(),
+          liableBaseMinor: e.liableBaseMinor.toString(),
+          amountMinor: e.amountMinor.toString(),
+        })),
+      };
+    });
+  }
+
+  /**
+   * Works out the tax inside the posting transaction. The party and section are locked until it commits, so
+   * two bills posted at once cannot both slip under the yearly limit.
+   */
+  async plan(
+    tx: NodePgDatabase,
+    a: {
+      sectionCode: string;
+      kind: 'tds' | 'tcs';
+      partyId: string;
+      date: string;
+      currency: string;
+      baseMinor: bigint;
+      /** The voucher of this same request, when it is being replayed. */
+      idempotencyKey: string;
+    },
+  ): Promise<WithholdingPlan> {
+    const [section] = await tx
+      .select()
+      .from(acWithholdingSection)
+      .where(
+        and(
+          eq(acWithholdingSection.code, a.sectionCode),
+          eq(acWithholdingSection.isActive, true),
+          lte(acWithholdingSection.effectiveFrom, a.date),
+        ),
+      )
+      .orderBy(desc(acWithholdingSection.effectiveFrom))
+      .limit(1);
+    if (!section || section.kind !== a.kind)
+      throw new BadRequestException(
+        `No ${a.kind.toUpperCase()} section ${a.sectionCode} applies on ${a.date}`,
+      );
+    if (section.currency !== a.currency)
+      throw new BadRequestException(
+        `Section ${a.sectionCode} is set in ${section.currency}`,
+      );
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ${a.partyId} || ${a.sectionCode}, 0))`,
+    );
+    const year = yearStart(a.date, WITHHOLDING_YEAR_START_MONTH);
+    // Cancelled documents and this request itself do not count.
+    const [sums] = await tx
+      .select({
+        base: sql<string>`coalesce(sum(${acWithholdingEntry.baseMinor}), 0)::text`,
+        taxed: sql<string>`coalesce(sum(${acWithholdingEntry.liableBaseMinor}), 0)::text`,
+      })
+      .from(acWithholdingEntry)
+      .where(
+        and(
+          eq(acWithholdingEntry.partyId, a.partyId),
+          eq(acWithholdingEntry.sectionCode, a.sectionCode),
+          eq(acWithholdingEntry.yearStart, year),
+          sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acWithholdingEntry.voucherId})`,
+          sql`NOT EXISTS (SELECT 1 FROM ac_vouchers v WHERE v.id = ${acWithholdingEntry.voucherId} AND v.idempotency_key = ${a.idempotencyKey})`,
+        ),
+      );
+    const due = liableBase(
+      section,
+      a.baseMinor,
+      BigInt(sums.base),
+      BigInt(sums.taxed),
+    );
+    const amountMinor = withheld(due, section.rateBp, a.currency);
+    return {
+      kind: a.kind,
+      ledgerId: section.ledgerId,
+      narration: `${a.kind.toUpperCase()} ${section.code}`,
+      amountMinor,
+      entry: {
+        partyId: a.partyId,
+        sectionCode: section.code,
+        kind: a.kind,
+        entryDate: a.date,
+        yearStart: year,
+        baseMinor: a.baseMinor,
+        rateBp: section.rateBp,
+        liableBaseMinor: due,
+        amountMinor,
+        currency: a.currency,
+      },
+    };
+  }
+
+  async record(tx: NodePgDatabase, voucherId: string, plan: WithholdingPlan) {
+    await tx.insert(acWithholdingEntry).values({ ...plan.entry, voucherId });
+  }
+}

@@ -11,6 +11,7 @@ export type StockLevel = {
   item: string;
   warehouseId: string;
   warehouse: string;
+  branchId: string | null;
   quantity: string;
   unit: string;
   valueMinor: string;
@@ -32,9 +33,9 @@ export type CountSheet = {
 };
 export type BranchRef = { id: string; name: string };
 
-export const listStockOnHand = (q: ServerTableQuery) =>
+export const listStockOnHand = (q: ServerTableQuery, branchId?: string) =>
   apiFetch<ListResult<StockLevel> & { totalValueMinor: string }>(
-    `/inventory/reports/stock-on-hand${buildQueryString({ limit: q.limit, offset: q.offset })}`,
+    `/inventory/reports/stock-on-hand${buildQueryString({ limit: q.limit, offset: q.offset })}${branchId ? `&branchId=${encodeURIComponent(branchId)}` : ""}`,
   );
 export const listStockDocuments = (q: ServerTableQuery) =>
   apiFetch<ListResult<StockDocument>>(

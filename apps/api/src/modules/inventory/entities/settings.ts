@@ -4,6 +4,8 @@ import {
   integer,
   jsonb,
   pgTable,
+  text,
+  uuid,
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -25,7 +27,17 @@ export const ivSettings = pgTable('iv_settings', {
   documentPrefixes: jsonb('document_prefixes')
     .$type<Record<string, string>>()
     .notNull(),
+  lowStockAlerts: boolean('low_stock_alerts').notNull().default(false),
+  /** Email addresses, comma separated. */
+  lowStockRecipients: text('low_stock_recipients').notNull().default(''),
   updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const ivLowStockAlert = pgTable('iv_low_stock_alerts', {
+  itemId: uuid('item_id').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
 });

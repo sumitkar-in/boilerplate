@@ -20,9 +20,14 @@ import { formatQuantity } from './domain/quantity';
 import { ivItem } from './entities/item';
 import { ivDocument, ivStockLevel, ivStockMove } from './entities/stock';
 import { ivTransfer } from './entities/transfer';
+import { lowStock } from './low-stock.query';
 import { ivUom } from './entities/uom';
 import { ivWarehouse } from './entities/warehouse';
 import { warehouseInScope } from './stock-access';
+
+/** The stock held in one branch's warehouses. */
+const ofBranch = (branchId: string | undefined): SQL[] =>
+  branchId ? warehouseInScope(ivStockLevel.warehouseId, [branchId]) : [];
 
 /** Reads of the stock ledger, limited to the branches the user may see. */
 @Injectable()
@@ -105,6 +110,7 @@ export class StockQueryService {
       sql`(${ivStockLevel.qtyOnHand} <> 0 OR ${ivStockLevel.valueMinor} <> 0)`,
       q.itemId ? eq(ivStockLevel.itemId, q.itemId) : undefined,
       q.warehouseId ? eq(ivStockLevel.warehouseId, q.warehouseId) : undefined,
+      ...ofBranch(q.branchId),
       ...warehouseInScope(ivStockLevel.warehouseId, scope),
     );
     return this.tenantDb.withTenantDb(tenant, async (db) => {
@@ -115,6 +121,7 @@ export class StockQueryService {
           item: ivItem.name,
           warehouseId: ivStockLevel.warehouseId,
           warehouse: ivWarehouse.name,
+          branchId: ivWarehouse.branchId,
           qty: ivStockLevel.qtyOnHand,
           value: ivStockLevel.valueMinor,
           currency: ivStockLevel.currency,
@@ -281,7 +288,12 @@ export class StockQueryService {
   /** INV-6: items at or below their configured reorder level. */
   async reorder(
     tenant: TenantContext,
-    q: { warehouseId?: string; limit?: number; offset?: number },
+    q: {
+      warehouseId?: string;
+      branchId?: string;
+      limit?: number;
+      offset?: number;
+    },
   ) {
     const limit = Math.min(Math.max(q.limit ?? 50, 1), 200);
     const offset = Math.max(q.offset ?? 0, 0);
@@ -289,46 +301,10 @@ export class StockQueryService {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const levelFilter = and(
         q.warehouseId ? eq(ivStockLevel.warehouseId, q.warehouseId) : undefined,
+        ...ofBranch(q.branchId),
         ...warehouseInScope(ivStockLevel.warehouseId, scope),
       );
-      const items = await db
-        .select({
-          itemId: ivItem.id,
-          sku: ivItem.sku,
-          item: ivItem.name,
-          reorderLevel: ivItem.reorderLevel,
-          reorderQty: ivItem.reorderQty,
-          scale: ivUom.qtyScale,
-          unit: ivUom.code,
-        })
-        .from(ivItem)
-        .innerJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
-        .where(
-          and(
-            eq(ivItem.isActive, true),
-            eq(ivItem.isStocked, true),
-            sql`${ivItem.reorderLevel} IS NOT NULL`,
-          ),
-        )
-        .orderBy(asc(ivItem.name));
-
-      const stocks = await db
-        .select({
-          itemId: ivStockLevel.itemId,
-          qty: sql<string>`coalesce(sum(${ivStockLevel.qtyOnHand}), 0)::text`,
-        })
-        .from(ivStockLevel)
-        .where(levelFilter)
-        .groupBy(ivStockLevel.itemId);
-      const stockMap = new Map(stocks.map((s) => [s.itemId, BigInt(s.qty)]));
-
-      const low = items
-        .map((it) => {
-          const onHand = stockMap.get(it.itemId) ?? 0n;
-          const level = BigInt(it.reorderLevel ?? '0');
-          return { ...it, onHand, level };
-        })
-        .filter((it) => it.onHand <= it.level);
+      const low = await lowStock(db, levelFilter);
 
       const page = low.slice(offset, offset + limit);
       return {

@@ -18,6 +18,7 @@ import {
   Min,
   ValidateNested,
   IsDateString,
+  ValidateIf,
 } from 'class-validator';
 import { CURRENCY_EXPONENTS } from '@boilerplate/contracts';
 
@@ -280,10 +281,14 @@ export class TaxLedgerMapDto {
 }
 
 export class PartyTaxProfileDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Not needed for a party outside India.' })
+  @ValidateIf(
+    (o: PartyTaxProfileDto) =>
+      o.supplyType !== 'overseas' || o.jurisdictionCode !== undefined,
+  )
   @IsString()
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_/-]{0,31}$/)
-  jurisdictionCode!: string;
+  jurisdictionCode?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

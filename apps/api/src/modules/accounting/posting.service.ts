@@ -65,6 +65,8 @@ export interface PostVoucherInput {
   taxLines?: readonly TaxLineDraft[];
   /** What a tax return needs to know about the document; written with the voucher. */
   taxDocument?: TaxDocumentDraft;
+  /** Runs in the posting transaction once a new voucher exists, not on a replay. */
+  afterPost?: (tx: NodePgDatabase, voucher: PostedVoucher) => Promise<void>;
   actorId?: string;
 }
 
@@ -110,23 +112,32 @@ export class PostingService {
         }),
       ),
     );
-    if (!result.replayed) {
-      // Core audit store is a different database transaction, so it is written after commit; the outbox event
-      // inside the transaction is the record that is atomic with the voucher. Ids only, never amounts.
-      await this.audit.log({
-        tenantId: tenant.tenantId,
-        userId: tenant.userId,
-        action: input.reversalOfId
-          ? 'accounting.voucher.reversed'
-          : 'accounting.voucher.posted',
-        metadata: {
-          voucherId: result.voucher.id,
-          number: result.voucher.number,
-          reversalOfId: input.reversalOfId,
-        },
-      });
-    }
+    await this.auditPosted(tenant, result, input.reversalOfId);
     return result;
+  }
+
+  /**
+   * Records who posted. The audit store is another database transaction, so call this after the commit; the
+   * outbox event inside the transaction is the record that is atomic with the voucher. Ids only, never amounts.
+   */
+  async auditPosted(
+    tenant: TenantContext,
+    result: PostResult,
+    reversalOfId?: string,
+  ): Promise<void> {
+    if (result.replayed) return;
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: reversalOfId
+        ? 'accounting.voucher.reversed'
+        : 'accounting.voucher.posted',
+      metadata: {
+        voucherId: result.voucher.id,
+        number: result.voucher.number,
+        reversalOfId,
+      },
+    });
   }
 
   /** Reverses a posted voucher by posting the same lines on opposite sides. A reversal cannot be reversed. */
@@ -300,6 +311,7 @@ export class PostingService {
     const { items, ...head } = doc;
     await tx.insert(acTaxDocument).values({
       ...head,
+      documentNo: head.documentNo ?? voucher.number,
       voucherId: voucher.id,
       documentDate: voucher.voucherDate,
       currency: voucher.currency,
@@ -492,6 +504,7 @@ export class PostingService {
     if (shares.length) await tx.insert(acLineCostCentre).values(shares);
     if (input.taxDocument)
       await this.writeTaxDocument(tx, voucher, input.taxDocument);
+    await input.afterPost?.(tx, voucher);
     if (input.taxLines?.length) {
       await tx.insert(acTaxLine).values(
         input.taxLines.map((t) => ({

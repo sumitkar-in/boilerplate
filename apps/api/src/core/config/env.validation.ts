@@ -52,6 +52,11 @@ export class EnvSchema {
   @IsString()
   SALES_RECURRING_CRON = '0 */6 * * *';
 
+  /** When the worker mails newly low stock. */
+  @IsString()
+  @IsOptional()
+  LOW_STOCK_CRON = '0 7 * * *';
+
   /** Daily task due reminders, and how far ahead of the due date they are sent. */
   @IsString()
   @IsOptional()
@@ -167,6 +172,11 @@ export class EnvSchema {
   @IsIn(['local', 's3'])
   @IsOptional()
   STORAGE_DRIVER = 'local';
+
+  /** E-invoice and e-way bill provider. 'fake' is for development only. */
+  @IsIn(['none', 'fake'])
+  @IsOptional()
+  GSP_DRIVER = 'none';
 
   @IsString()
   @IsOptional()

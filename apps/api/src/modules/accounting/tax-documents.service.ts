@@ -27,6 +27,8 @@ export interface TaxDocumentItemDraft {
 
 export interface TaxDocumentDraft {
   kind: TaxDocumentKind;
+  /** The number on the document; the voucher's own number when not given. */
+  documentNo?: string;
   partyId?: string;
   sellerGstin: string | null;
   buyerGstin: string | null;
@@ -76,6 +78,7 @@ export class TaxDocumentsService {
     tenant: TenantContext,
     a: {
       kind: TaxDocumentKind;
+      documentNo?: string;
       date: string;
       partyId?: string;
       branchId?: string;
@@ -109,7 +112,11 @@ export class TaxDocumentsService {
           ? party.taxId!.trim().toUpperCase()
           : null,
         placeOfSupply:
-          a.counterpartyJurisdiction ?? own?.jurisdictionCode ?? home ?? null,
+          a.counterpartyJurisdiction ??
+          own?.jurisdictionCode ??
+          (isGstin(party?.taxId) ? party.taxId!.trim().slice(0, 2) : null) ??
+          (own?.supplyType === 'overseas' ? null : home) ??
+          null,
         supplyCategory: supplyCategory(
           (own?.supplyType as SupplyType | undefined) ?? 'regular',
           sale,
@@ -124,6 +131,7 @@ export class TaxDocumentsService {
     });
     return {
       kind: a.kind,
+      documentNo: a.documentNo,
       partyId: a.partyId,
       originalVoucherId: a.originalVoucherId,
       reverseCharge: a.reverseCharge ?? false,

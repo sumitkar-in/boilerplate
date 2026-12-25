@@ -4,7 +4,11 @@ import { Button, Input, Select } from "@boilerplate/ui-common";
 import { addCoupon } from "../api/billing";
 
 /** A coupon takes a percentage, or a fixed amount, off the whole bill. */
-export function CouponForm({ run }: { run: (job: Promise<unknown>) => unknown }) {
+export function CouponForm({
+  run,
+}: {
+  run: (job: Promise<unknown>) => unknown;
+}) {
   const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [kind, setKind] = useState<"percent" | "amount">("percent");

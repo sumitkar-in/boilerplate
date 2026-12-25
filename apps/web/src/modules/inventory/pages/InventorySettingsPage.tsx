@@ -20,6 +20,7 @@ import {
   setLotSettings,
   updateLotField,
 } from "../api/lots";
+import { LowStockCard } from "../components/LowStockCard";
 
 export function InventorySettingsPage() {
   const { t } = useTranslation();
@@ -115,6 +116,8 @@ export function InventorySettingsPage() {
           )}
         </div>
       </Card>
+
+      <LowStockCard canConfigure={canConfigure} />
 
       <Card title={t("inventory.settings.lotFieldsTitle")}>
         <div className="flex flex-col gap-3">

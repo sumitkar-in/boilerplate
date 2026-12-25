@@ -44,6 +44,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
   const [narration, setNarration] = useState("");
   const [priceInclusive, setPriceInclusive] = useState(false);
   const [reverseCharge, setReverseCharge] = useState(false);
+  const [withholdingSection, setWithholdingSection] = useState("");
   const [counterpartyJurisdiction, setCounterpartyJurisdiction] = useState("");
   const [branchId, setBranchId] = useState("");
   const [items, setItems] = useState<FormItem[]>(() => [blankItem()]);
@@ -86,12 +87,24 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     ...(narration.trim() && { narration: narration.trim() }),
     ...(branchId && { branchId }),
     items: items.map(
-      ({ ledgerId, amountMinor, narration: n, taxCodeId, costCentreId }) => ({
+      ({
+        ledgerId,
+        amountMinor,
+        narration: n,
+        taxCodeId,
+        costCentreId,
+        hsnCode,
+        unitCode,
+        quantity,
+      }) => ({
         ledgerId,
         amountMinor,
         ...(n?.trim() && { narration: n.trim() }),
         ...(taxCodeId && { taxCodeId }),
         ...(costCentreId && { costCentreId }),
+        ...(hsnCode?.trim() && { hsnCode: hsnCode.trim() }),
+        ...(unitCode?.trim() && { unitCode: unitCode.trim().toUpperCase() }),
+        ...(quantity?.trim() && { quantity: quantity.trim() }),
       }),
     ),
     ...(isReturn &&
@@ -117,6 +130,7 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     ...(dueDate &&
       (kind === "sales" || kind === "purchase" || onCredit) && { dueDate }),
     ...(needsParty && { partyId }),
+    ...(needsParty && withholdingSection && { withholdingSection }),
     ...(onCredit && { billNo: billNo.trim() }),
     ...(kind === "expense" && paidMode === "now" && { paidFromLedgerId }),
   });
@@ -140,6 +154,8 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     setBillNo("");
     setNarration("");
     setPriceInclusive(false);
+    setReverseCharge(false);
+    setWithholdingSection("");
     setCounterpartyJurisdiction("");
     setItems([blankItem()]);
     setStockItems([]);
@@ -166,6 +182,8 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     setPriceInclusive,
     reverseCharge,
     setReverseCharge,
+    withholdingSection,
+    setWithholdingSection,
     counterpartyJurisdiction,
     setCounterpartyJurisdiction,
     hasTax,

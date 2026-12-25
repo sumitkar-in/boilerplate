@@ -40,32 +40,32 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 2. GST & Tax Management
 
 - [x] **2.1** CGST, SGST and IGST calculation (accounting, -) - A tax engine and presets; counter shows Central and State split; between-state IGST preset in A/rules/presets/gst-sample.ts, not tried in retail UI
-- [ ] **2.2** GSTIN validation (accounting, 3) - Partial: Pattern check on company profile (C/org/domain/company-profile.ts); party GSTIN check not found
+- [x] **2.2** GSTIN validation (accounting, 3) - Done: check digit on party, branch and company GSTIN; state match where set
 - [x] **2.3** HSN/SAC code management (accounting, -) - A/tax-masters.controller.ts
 - [x] **2.4** GST rate management (accounting, -) - A/tax.controller.ts tax-rates, retire; dated rates
-- [ ] **2.5** Reverse charge mechanism (accounting, 3) - Missing. Designed in docs/modules/TAX.md; no code found
-- [ ] **2.6** TDS and TCS calculation (accounting, 3) - Missing. Only payroll has TDS
-- [ ] **2.7** GST-compliant invoice generation (retail, 3) - Partial: Needs field-level review with adviser
-- [ ] **2.8** GST sales and purchase reports (accounting, 3) - Partial: A/tax.controller.ts tax/lines; no GST register report
-- [ ] **2.9** GSTR-1 report generation (accounting, 3) - Missing
-- [ ] **2.10** GSTR-3B summary (accounting, 3) - Missing
-- [ ] **2.11** E-invoicing integration (accounting, 3) - Missing. Needs provider credentials
-- [ ] **2.12** E-way bill generation (accounting, 3) - Missing. No e-way field or generation found
-- [ ] **2.13** Export and SEZ billing support (accounting, 3) - Missing
+- [x] **2.5** Reverse charge mechanism (accounting, 3) - Done: purchases, expenses and debit notes; own liability ledger optional. Outward reverse charge not built
+- [x] **2.6** TDS and TCS calculation (accounting, 3) - Done: income-tax TDS on purchases and expenses on credit, TCS on sales; sample rates unverified. Counter bills and retail purchases carry no TDS/TCS
+- [x] **2.7** GST-compliant invoice generation (retail, 3) - Done: rate per line, reverse charge statement, endorsement, 16-character numbers on counter bills; adviser review pending
+- [x] **2.8** GST sales and purchase reports (accounting, 3) - Done: Accounting > GST returns, registers with CSV
+- [x] **2.9** GSTR-1 report generation (accounting, 3) - Done: B2B, B2CL, B2CS, exports, notes, HSN summary as CSV (not the portal JSON)
+- [x] **2.10** GSTR-3B summary (accounting, 3) - Done: summary boxes with CSV; advances and outward reverse charge not included
+- [ ] **2.11** E-invoicing integration (accounting, 3) - Partial: INV-01 JSON download and provider port with a test driver; no real provider, no IRN cancel
+- [ ] **2.12** E-way bill generation (accounting, 3) - Partial: provider port and test driver; not tried with a real provider; no portal bulk-upload file (its official schema was not verified); consumer (B2C) goods that need an e-way bill are not offered
+- [x] **2.13** Export and SEZ billing support (accounting, 3) - Done: supply type on party, LUT in tax settings, SEZ and export without tax under LUT
 
 ## 3. Product & Inventory Management
 
-- [ ] **3.1** Product and service catalogue (inventory, 3) - Partial: I/items.controller.ts holds goods; service items not verified
-- [ ] **3.2** Product categories and subcategories (inventory, 4) - Partial: I/categories.controller.ts; nesting not verified
+- [x] **3.1** Product and service catalogue (inventory, 3) - Goods and service items; a service sells at the counter with no stock move. Buying a service is booked as an expense in Accounting, not as a retail purchase
+- [x] **3.2** Product categories and subcategories (inventory, 4) - Parent picker in the category form, cycles refused (`test/inventory-masters`). The item list does not yet roll subcategories up under a parent filter
 - [x] **3.3** SKU and barcode management (inventory, -) - I/entities/item.ts barcode; searched in I/items.service.ts
 - [x] **3.4** Stock tracking (inventory, -) - I/stock.service.ts
 - [x] **3.5** Multiple units of measurement (inventory, -) - I/uoms.controller.ts
 - [x] **3.6** Batch and serial number tracking (inventory, -) - I/lots.controller.ts, ADR 0103
 - [x] **3.7** Expiry date management (inventory, -) - I/reports near-expiry
 - [x] **3.8** Warehouse management (inventory, -) - I/warehouses.controller.ts
-- [ ] **3.9** Multiple store/branch inventory (inventory, 1b) - Partial: Warehouses and branches exist; retail limited to the user's branches; no per-branch stock views in retail
+- [x] **3.9** Multiple store/branch inventory (inventory, 1b) - Stock on hand shows the branch and filters by it, within the user's branches; also under Retail
 - [x] **3.10** Stock transfer between branches (inventory, -) - I/transfers.controller.ts
-- [ ] **3.11** Low-stock alerts (notifications, 5) - Partial: Reorder report (I/reports reorder); no alert
+- [x] **3.11** Low-stock alerts (notifications, 5) - Daily worker job (`LOW_STOCK_CRON`) mails newly low items once, again after recovery; on/off and recipients in Inventory settings. Needs the Notifications module; levels are per item across all branches
 - [x] **3.12** Stock adjustment (inventory, -) - I/documents adjustments, counts
 - [x] **3.13** Purchase and stock inward management (retail, -) - R/purchases, R/grns
 - [x] **3.14** Sales return and purchase return (retail, -) - R/sales-returns, R/purchase-returns

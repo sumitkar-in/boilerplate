@@ -193,6 +193,7 @@ export class SalesReturnsService {
                 taxLines,
                 taxDocument: await this.documents.describe(tenant, {
                   kind: 'sales_return',
+                  documentNo: formatted,
                   date: dto.returnDate,
                   partyId: bill.partyId ?? undefined,
                   branchId: bill.branchId ?? undefined,

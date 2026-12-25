@@ -54,7 +54,11 @@ import {
   retailCoupon,
   retailSeries,
 } from './entities/billing';
-import { InvoiceSnapshotService } from './invoice-snapshot';
+import {
+  InvoiceSnapshotService,
+  printedParties,
+  type InvoiceSnapshot,
+} from './invoice-snapshot';
 
 const hashOf = (v: unknown) =>
   createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -164,7 +168,7 @@ export class BillsService {
     dto: CreateBillDto,
     hash: string,
     calc: Calc,
-    snapshot: object,
+    snapshot: InvoiceSnapshot,
   ) {
     const [prior] = await tx
       .select()
@@ -251,6 +255,7 @@ export class BillsService {
     );
     const taxDocument = await this.documents.describe(tenant, {
       kind: 'sales',
+      documentNo: formatted,
       date: dto.billDate,
       partyId: dto.partyId,
       branchId: dto.branchId,
@@ -393,8 +398,7 @@ export class BillsService {
         seriesId: dto.seriesId,
         replacesBillId: dto.replacesBillId,
         invoiceSnapshot: {
-          ...snapshot,
-          supplyCategory: taxDocument.supplyCategory,
+          ...printedParties(snapshot, taxDocument),
         },
       })
       .returning();

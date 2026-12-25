@@ -32,7 +32,9 @@ export function AdvanceModal({ onClose, onDone }: Props) {
     new Date().toLocaleDateString("en-CA"),
   );
   const [saving, setSaving] = useState(false);
-  const pick = (list: Array<{ id: string; name: string }> | null | undefined) => [
+  const pick = (
+    list: Array<{ id: string; name: string }> | null | undefined,
+  ) => [
     { value: "", label: t("retail.choose") },
     ...(list ?? []).map((x) => ({ value: x.id, label: x.name })),
   ];

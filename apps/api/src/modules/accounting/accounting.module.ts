@@ -39,6 +39,13 @@ import { PartiesController } from './parties.controller';
 import { TaxController } from './tax.controller';
 import { TaxDocumentsService } from './tax-documents.service';
 import { TaxService } from './tax.service';
+import { WithholdingController } from './withholding.controller';
+import { WithholdingService } from './withholding.service';
+import { EinvoiceController } from './einvoice.controller';
+import { EinvoiceService } from './einvoice.service';
+import { TenantsModule } from '../../core/tenants/tenants.module';
+import { GspModule } from '../../core/adapters/gsp/gsp.module';
+import { GstReturnsService } from './gst-returns.service';
 import { CostCentreReportsService } from './cost-centre-reports.service';
 import { BankMatchingService } from './bank-matching.service';
 import { BankReconciliationReportService } from './bank-reconciliation-report.service';
@@ -65,6 +72,8 @@ import { BankAccountsService } from './bank-accounts.service';
   // Accounting reaches CRM only through its public surface (CrmService) to link a converted lead's account.
   // The CSV consumer (jobs/accounting-csv.processor.ts) is registered by WorkerModule; the API only enqueues.
   imports: [
+    GspModule,
+    TenantsModule,
     CrmModule,
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
   ],
@@ -74,6 +83,8 @@ import { BankAccountsService } from './bank-accounts.service';
     CostCentresController,
     AccountingCsvController,
     TaxController,
+    WithholdingController,
+    EinvoiceController,
     TaxCodesController,
     PartiesController,
     ChartController,
@@ -98,6 +109,9 @@ import { BankAccountsService } from './bank-accounts.service';
     CrmLeadConvertedHandler,
     TaxService,
     TaxDocumentsService,
+    GstReturnsService,
+    WithholdingService,
+    EinvoiceService,
     TaxCodesService,
     PartiesService,
     PartyDetailsService,
@@ -148,6 +162,8 @@ import { BankAccountsService } from './bank-accounts.service';
     BankStatementsService,
     InvoicesService,
     TaxService,
+    GstReturnsService,
+    EinvoiceService,
     TaxDocumentsService,
   ],
 })

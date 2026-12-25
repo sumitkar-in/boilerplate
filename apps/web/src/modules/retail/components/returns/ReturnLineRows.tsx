@@ -18,7 +18,9 @@ export function ReturnLineRows({ line, entries, ...p }: Props) {
   const { t } = useTranslation();
   const rows = entries.length ? entries : [{ quantity: "" }];
   const byLot =
-    p.lotWarehouseId !== undefined && !!line.tracking && line.tracking !== "none";
+    p.lotWarehouseId !== undefined &&
+    !!line.tracking &&
+    line.tracking !== "none";
   const edit = (at: number, patch: Partial<Entry>) =>
     p.onChange(rows.map((r, i) => (i === at ? { ...r, ...patch } : r)));
   return (

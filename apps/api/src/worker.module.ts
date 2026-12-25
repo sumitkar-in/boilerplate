@@ -58,6 +58,9 @@ import { SalesModule } from './modules/sales';
 import { RecurringInvoicesCron } from './modules/sales/cron/recurring-invoices.cron';
 import { RecurringInvoicesProcessor } from './modules/sales/cron/recurring-invoices.processor';
 import { SALES_RECURRING_QUEUE } from './modules/sales/cron/recurring.types';
+import { LowStockCron } from './modules/inventory/cron/low-stock.cron';
+import { LowStockProcessor } from './modules/inventory/cron/low-stock.processor';
+import { LOW_STOCK_QUEUE } from './modules/inventory/cron/low-stock.types';
 
 /**
  * Root module of the background worker process (worker.main.ts / the
@@ -98,6 +101,7 @@ import { SALES_RECURRING_QUEUE } from './modules/sales/cron/recurring.types';
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
     BullModule.registerQueue({ name: TASK_REMINDER_QUEUE }),
     BullModule.registerQueue({ name: SALES_RECURRING_QUEUE }),
+    BullModule.registerQueue({ name: LOW_STOCK_QUEUE }),
     BullModule.registerQueue({ name: EMPLOYEE_CSV_QUEUE }),
     BullModule.registerQueue({ name: CRM_CSV_QUEUE }),
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
@@ -133,6 +137,8 @@ import { SALES_RECURRING_QUEUE } from './modules/sales/cron/recurring.types';
     TaskReminderProcessor,
     RecurringInvoicesCron,
     RecurringInvoicesProcessor,
+    LowStockCron,
+    LowStockProcessor,
   ],
 })
 export class WorkerModule {}

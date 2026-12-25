@@ -1,11 +1,7 @@
 import { apiFetch } from "../../../core/api-client";
 
 export type DocKind =
-  | "sales"
-  | "sales_return"
-  | "purchase"
-  | "purchase_return"
-  | "expense";
+  "sales" | "sales_return" | "purchase" | "purchase_return" | "expense";
 export type LedgerOption = {
   id: string;
   code: string;
@@ -23,6 +19,10 @@ export type PartyOption = {
   payableLedgerId: string | null;
 };
 export type DocItem = {
+  /** What the goods or service is, for GST returns and e-invoices. */
+  hsnCode?: string;
+  unitCode?: string;
+  quantity?: string;
   ledgerId: string;
   amountMinor: string;
   narration?: string;
@@ -49,6 +49,7 @@ export type DocInput = {
   paidFromLedgerId?: string;
   priceInclusive?: boolean;
   reverseCharge?: boolean;
+  withholdingSection?: string;
   counterpartyJurisdiction?: string;
   branchId?: string;
 };

@@ -34,8 +34,7 @@ export function ReturnModal({ kind, id, onClose, onDone }: Props) {
   // What to hand back: the return, up to the money still refundable. The server checks it again.
   const total = BigInt(r.totals?.totalMinor ?? "0");
   const cap = BigInt(r.source?.refundableMinor ?? "0");
-  const refund =
-    modeId === ON_ACCOUNT ? 0n : total < cap ? total : cap;
+  const refund = modeId === ON_ACCOUNT ? 0n : total < cap ? total : cap;
 
   async function post() {
     const extra = sales

@@ -1,14 +1,28 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MoneyDisplay } from "@boilerplate/ui-common";
+import {
+  MoneyDisplay,
+  Select,
+  useAsyncData,
+  type ServerTableQuery,
+} from "@boilerplate/ui-common";
 import { PdfButton } from "../../../core/components/PdfButton";
-import { listStockOnHand, type StockLevel } from "../api/stock";
+import { listBranchRefs, listStockOnHand, type StockLevel } from "../api/stock";
 import { StockReconciliation } from "../components/StockReconciliation";
 import { StockListPage } from "../components/StockListPage";
 import { textColumn } from "../components/masterColumns";
 
 export function StockOnHandPage() {
   const { t } = useTranslation();
+  const [branchId, setBranchId] = useState("");
+  const { data: branches } = useAsyncData(
+    useCallback(() => listBranchRefs(), []),
+    t("inventory.loadFailed"),
+  );
+  const load = useCallback(
+    (q: ServerTableQuery) => listStockOnHand(q, branchId),
+    [branchId],
+  );
   const columns = useMemo(
     () => [
       textColumn<StockLevel>("sku", t("inventory.items.sku"), (r) => r.sku),
@@ -17,6 +31,11 @@ export function StockOnHandPage() {
         "warehouse",
         t("inventory.stock.warehouse"),
         (r) => r.warehouse,
+      ),
+      textColumn<StockLevel>(
+        "branch",
+        t("inventory.stock.branch"),
+        (r) => branches?.find((b) => b.id === r.branchId)?.name ?? "",
       ),
       textColumn<StockLevel>(
         "qty",
@@ -34,16 +53,38 @@ export function StockOnHandPage() {
         ),
       },
     ],
-    [t],
+    [t, branches],
   );
   return (
     <StockListPage<StockLevel>
+      // A new filter starts again from the first page.
+      key={branchId}
       i18n="inventory.stock"
-      load={listStockOnHand}
+      load={load}
       columns={columns}
       rowKey={(r) => `${r.itemId}:${r.warehouseId}`}
       searchable={false}
-      toolbar={() => <PdfButton path="/inventory/reports/stock-on-hand/pdf" />}
+      toolbar={() => (
+        <>
+          {(branches?.length ?? 0) > 0 && (
+            <Select
+              aria-label={t("inventory.stock.branch")}
+              value={branchId}
+              options={[
+                { value: "", label: t("inventory.stock.allBranches") },
+                ...(branches ?? []).map((b) => ({
+                  value: b.id,
+                  label: b.name,
+                })),
+              ]}
+              onChange={(e) => setBranchId(e.target.value)}
+            />
+          )}
+          <PdfButton
+            path={`/inventory/reports/stock-on-hand/pdf${branchId ? `?branchId=${branchId}` : ""}`}
+          />
+        </>
+      )}
       footer={<StockReconciliation />}
     />
   );
