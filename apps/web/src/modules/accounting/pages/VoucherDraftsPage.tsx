@@ -19,6 +19,7 @@ import { DraftBulkBar } from "../components/drafts/DraftBulkBar";
 import { DraftDetail } from "../components/drafts/DraftDetail";
 import { DRAFT_TONE } from "../components/drafts/draftStatus";
 import { usePagedList } from "../components/receivables/usePagedList";
+import { ExportButtons } from "../components/ExportButtons";
 
 /** Vouchers not posted yet, and those that went through approval. Nothing here is in the books. */
 export function VoucherDraftsPage() {
@@ -92,6 +93,12 @@ export function VoucherDraftsPage() {
                 setStatus(e.target.value);
               }}
             />
+        </div>
+        <div className="px-4 pb-2">
+          <ExportButtons
+            resource="voucher-drafts"
+            query={{ filters: filters.filters }}
+          />
         </div>
         <DraftBulkBar
           selected={selected}

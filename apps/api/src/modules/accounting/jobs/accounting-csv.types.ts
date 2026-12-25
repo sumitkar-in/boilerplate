@@ -11,6 +11,11 @@ export const ACCOUNTING_REPORT_RESOURCES = [
   'cash-flow',
   'ageing',
   'bills',
+  // Setup lists and drafts
+  'voucher-types',
+  'tax-codes',
+  'bank-accounts',
+  'voucher-drafts',
 ] as const;
 export type AccountingReportResource =
   (typeof ACCOUNTING_REPORT_RESOURCES)[number];
@@ -119,6 +124,10 @@ export const ACCOUNTING_CSV_PERMISSION: Record<
   'cash-flow': 'reports',
   ageing: 'reports',
   bills: 'bills',
+  'voucher-types': 'voucher-types',
+  'tax-codes': 'tax-codes',
+  'bank-accounts': 'bank-accounts',
+  'voucher-drafts': 'voucher-drafts',
   tally: 'vouchers',
 };
 

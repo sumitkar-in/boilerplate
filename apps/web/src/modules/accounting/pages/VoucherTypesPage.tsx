@@ -9,6 +9,7 @@ import {
   VoucherFormHost,
   type VoucherForm,
 } from "../components/voucher/VoucherFormHost";
+import { ExportButtons } from "../components/ExportButtons";
 
 const ALL = { limit: 200, sortBy: "code", sortDir: "asc" } as const;
 
@@ -84,6 +85,7 @@ export function VoucherTypesPage() {
           </Button>
         </div>
       )}
+      <ExportButtons resource="voucher-types" query={{}} />
       <VoucherTypesTable
         types={types.data?.rows ?? []}
         series={series.data?.rows ?? []}

@@ -2,7 +2,12 @@ import type { ListResponse } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { BankAccountsService } from './bank-accounts.service';
+import { TaxCodesService } from './tax-codes.service';
+import { draftToApi, VoucherDraftsService } from './voucher-drafts.service';
+import { VoucherTypesService } from './voucher-types.service';
 import { AgeingService } from './ageing.service';
 import { BillsService } from './bills.service';
 import { CashFlowService } from './cash-flow.service';
@@ -98,6 +103,10 @@ export class ReportExportService {
     private readonly ageing: AgeingService,
     private readonly bills: BillsService,
     private readonly cashFlow: CashFlowService,
+    private readonly voucherTypes: VoucherTypesService,
+    private readonly taxCodes: TaxCodesService,
+    private readonly bankAccounts: BankAccountsService,
+    private readonly drafts: VoucherDraftsService,
   ) {}
 
   async table(
@@ -137,6 +146,42 @@ export class ReportExportService {
         return this.aged(tenant, await valid(AgeingQueryDto, query));
       case 'bills':
         return this.billList(tenant, await valid(BillsQueryDto, query));
+      case 'voucher-types':
+        return this.list(
+          'Voucher types',
+          await valid(ListQueryDto, query),
+          (q) => this.voucherTypes.findAll(tenant, q),
+          { code: 'Code', name: 'Name', kind: 'Kind', isActive: 'Active' },
+        );
+      case 'tax-codes':
+        return this.list(
+          'Tax codes',
+          await valid(ListQueryDto, query),
+          (q) => this.taxCodes.findAll(tenant, q),
+          {
+            code: 'Code',
+            name: 'Name',
+            kind: 'Kind',
+            rateClass: 'Rate class',
+            isActive: 'Active',
+          },
+        );
+      case 'bank-accounts':
+        return this.list(
+          'Bank accounts',
+          await valid(ListQueryDto, query),
+          (q) => this.bankAccounts.findAll(tenant, q),
+          {
+            code: 'Code',
+            name: 'Name',
+            accountType: 'Type',
+            bankName: 'Bank',
+            ifsc: 'IFSC',
+            accountLast4: 'Account ends',
+          },
+        );
+      case 'voucher-drafts':
+        return this.draftList(tenant, await valid(ListQueryDto, query));
     }
   }
 
@@ -363,6 +408,59 @@ export class ReportExportService {
           status: b.status,
         };
       }),
+    };
+  }
+
+  /** A list as its screen reads it, with only the named fields written. */
+  private async list(
+    title: string,
+    q: ListQueryDto,
+    page: (
+      q: ListQueryDto,
+    ) => Promise<Pick<ListResponse<unknown>, 'rows' | 'total'>>,
+    fields: Record<string, string>,
+  ): Promise<ExportTable> {
+    const rows = await all((limit, offset) => page({ ...q, limit, offset }));
+    return {
+      title,
+      columns: Object.entries(fields).map(([key, header]) => col(key, header)),
+      rows: rows.map((row) =>
+        Object.fromEntries(
+          Object.keys(fields).map((key) => {
+            const value = (row as Record<string, unknown>)[key];
+            if (typeof value === 'boolean') return [key, value ? 'Yes' : 'No'];
+            return [key, typeof value === 'string' ? value : null];
+          }),
+        ),
+      ),
+    };
+  }
+
+  private async draftList(
+    tenant: TenantContext,
+    q: ListQueryDto,
+  ): Promise<ExportTable> {
+    const rows = await all((limit, offset) =>
+      this.drafts.findAll(tenant, { ...q, limit, offset }),
+    );
+    return {
+      title: 'Voucher drafts',
+      columns: [
+        col('date', 'Date'),
+        col('kind', 'Type'),
+        col('status', 'Status'),
+        col('narration', 'Narration'),
+        amount('total', 'Amount'),
+      ],
+      rows: (rows as unknown as Array<ReturnType<typeof draftToApi>>).map(
+        (d) => ({
+          date: d.voucherDate,
+          kind: d.kind,
+          status: d.status,
+          narration: d.payload?.narration ?? null,
+          total: money(d.currency)(d.totalMinor),
+        }),
+      ),
     };
   }
 
