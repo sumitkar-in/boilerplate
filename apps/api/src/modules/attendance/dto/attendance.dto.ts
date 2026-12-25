@@ -150,6 +150,12 @@ export class AttendanceRequestDto {
   @IsISO8601({ strict: true })
   outAt?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() shiftId?: string;
+  @ApiPropertyOptional({ description: 'Overtime asked to be paid' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  minutes?: number;
   @ApiPropertyOptional() @IsOptional() @IsUUID() withEmployeeId?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }
@@ -162,6 +168,10 @@ export class LockPeriodDto {
   @IsOptional()
   @IsBoolean()
   acceptMissingPunches?: boolean;
+  @ApiPropertyOptional({ description: 'Leave unrequested overtime unpaid' })
+  @IsOptional()
+  @IsBoolean()
+  acceptUnpaidOvertime?: boolean;
 }
 
 export class ReopenPeriodDto {

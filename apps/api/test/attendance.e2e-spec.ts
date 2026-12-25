@@ -288,6 +288,9 @@ describe('Attendance (e2e)', () => {
       reason: 'Forgot to punch',
     };
     await ask({ ...correction, inAt: '2024-04-01T09:00:00Z' }).expect(400);
+    const overtime = { kind: 'overtime', fromDate: '2024-03-04', reason: 'x' };
+    await ask(overtime).expect(400);
+    await ask({ ...overtime, minutes: 45 }).expect(201);
     const asked = await ask(correction).expect(201);
     await ask(correction).expect(409);
     await ask({
@@ -395,6 +398,29 @@ describe('Attendance (e2e)', () => {
       employeeId,
       punchedAt: '2024-01-11T09:00:00Z',
     }).expect(201);
+  });
+
+  it('does not lock overtime away without being told to', async () => {
+    const general = (
+      await send('get', '/attendance/shifts').expect(200)
+    ).body.find((x: { name: string }) => x.name === 'General');
+    await send('patch', `/attendance/shifts/${general.id}`, {
+      overtimeAfterMinutes: 30,
+    }).expect(200);
+    for (const punchedAt of ['2024-02-05T09:00:00Z', '2024-02-05T22:00:00Z'])
+      await send('post', '/attendance/punches', {
+        employeeId,
+        punchedAt,
+      }).expect(201);
+    const lock = (body: object) =>
+      send('post', '/attendance/periods', {
+        month: '2024-02',
+        acceptMissingPunches: true,
+        ...body,
+      });
+    const refused = await lock({}).expect(409);
+    expect(refused.body.message).toMatch(/overtime/);
+    await lock({ acceptUnpaidOvertime: true }).expect(201);
   });
 
   it('rosters a rotation over assignments and reports shortages', async () => {

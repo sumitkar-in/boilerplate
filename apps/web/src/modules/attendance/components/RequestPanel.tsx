@@ -79,6 +79,7 @@ export function RequestPanel() {
               type: "select",
               options: choices(people.data),
             },
+            { key: "minutes", label: label("minutes"), type: "number" },
             { key: "in", label: label("in"), placeholder: "HH:MM" },
             { key: "out", label: label("out"), placeholder: "HH:MM" },
             {
@@ -97,6 +98,7 @@ export function RequestPanel() {
               outAt: toInstant(v.fromDate, v.out, v.in),
               reason: v.reason,
               shiftId: v.shiftId || undefined,
+              minutes: v.minutes ? Number(v.minutes) : undefined,
               withEmployeeId: v.withEmployeeId || undefined,
             })
           }

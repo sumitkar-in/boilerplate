@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 160 in code, 102 partial, 323 missing.
+Totals: 160 in code, 103 partial, 322 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -347,7 +347,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **11.2** Team leave calendar (leave, H2) - team calendar screen (month list)
 - [x] **11.3** Employee leave approvals (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **11.4** Attendance correction approvals (attendance, H3) - reporting line, or everyone for administrators
-- [ ] **11.5** Overtime approvals (people, H4) - Missing.
+- [x] **11.5** Overtime approvals (people, H4) - overtime is asked for and approved per day; the locked month carries only approved minutes
 - [ ] **11.6** Shift assignment (people, H4) - Missing.
 - [ ] **11.7** Shift change approvals (people, H4) - Missing.
 - [ ] **11.8** Team performance monitoring (people, H4) - Missing.

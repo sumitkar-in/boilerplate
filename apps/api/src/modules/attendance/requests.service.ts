@@ -133,6 +133,7 @@ export class AttendanceRequestsService {
   private async detail(
     tenant: TenantContext,
     values: {
+      minutes?: number;
       inAt?: Date | null;
       outAt?: Date | null;
       shiftId?: string | null;
@@ -148,6 +149,7 @@ export class AttendanceRequestsService {
       timeZone: zone || 'UTC',
     });
     const parts: string[] = [];
+    if (values.minutes) parts.push(`${values.minutes} minutes`);
     if (values.inAt) parts.push(`in ${clock.format(values.inAt)}`);
     if (values.outAt) parts.push(`out ${clock.format(values.outAt)}`);
     const shift = async (id?: string | null) => {
@@ -212,6 +214,15 @@ export class AttendanceRequestsService {
     };
     if (dto.kind.startsWith('shift_') && toDate !== dto.fromDate)
       throw new BadRequestException('A shift change is for one date');
+    if (dto.kind === 'overtime') {
+      if (toDate !== dto.fromDate || !dto.minutes)
+        throw new BadRequestException(
+          'Overtime is for one date and needs the minutes',
+        );
+      if (dto.fromDate > (await this.clock.today(tenant)))
+        throw new BadRequestException('That day has not happened yet');
+      return { ...base, minutes: dto.minutes };
+    }
     if (dto.kind !== 'regularisation') return base;
     const inAt = dto.inAt ? new Date(dto.inAt) : null;
     const outAt = dto.outAt ? new Date(dto.outAt) : null;

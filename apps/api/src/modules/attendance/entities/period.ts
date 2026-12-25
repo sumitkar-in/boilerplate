@@ -1,5 +1,6 @@
 import {
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   timestamp,
@@ -24,6 +25,14 @@ export const hrAttendanceSummary = pgTable(
     unpaidUnits: integer('unpaid_units').notNull(),
     overtimeMinutes: integer('overtime_minutes').notNull(),
     presentDays: integer('present_days').notNull(),
+    otWorkingMinutes: integer('ot_working_minutes').notNull().default(0),
+    otWeeklyOffMinutes: integer('ot_weekly_off_minutes').notNull().default(0),
+    otHolidayMinutes: integer('ot_holiday_minutes').notNull().default(0),
+    workedMinutes: integer('worked_minutes').notNull().default(0),
+    shiftDays: jsonb('shift_days')
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
   },
   (t) => [primaryKey({ columns: [t.month, t.employeeId] })],
 );

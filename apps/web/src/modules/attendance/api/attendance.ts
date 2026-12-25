@@ -110,10 +110,14 @@ export const decide = (id: string, decision: "approve" | "reject") =>
     body: {},
   });
 
-export const lockMonth = (month: string, acceptMissingPunches: boolean) =>
+export const lockMonth = (
+  month: string,
+  acceptMissingPunches: boolean,
+  acceptUnpaidOvertime: boolean,
+) =>
   apiFetch<unknown>("/attendance/periods", {
     method: "POST",
-    body: { month, acceptMissingPunches },
+    body: { month, acceptMissingPunches, acceptUnpaidOvertime },
   });
 
 export type PlanDay = {

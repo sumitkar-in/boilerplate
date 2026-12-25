@@ -33,9 +33,18 @@ export function TeamForm({ kind, onPunch, ...rest }: Props) {
             label: label("acceptMissingPunches"),
             type: "checkbox",
           },
+          {
+            key: "acceptUnpaidOvertime",
+            label: label("acceptUnpaidOvertime"),
+            type: "checkbox",
+          },
         ]}
         onSubmit={(v) =>
-          lockMonth(String(v.month), Boolean(v.acceptMissingPunches))
+          lockMonth(
+            String(v.month),
+            Boolean(v.acceptMissingPunches),
+            Boolean(v.acceptUnpaidOvertime),
+          )
         }
         {...rest}
       />

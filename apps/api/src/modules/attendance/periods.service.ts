@@ -54,6 +54,7 @@ export class AttendancePeriodsService {
     tenant: TenantContext,
     month: string,
     acceptMissingPunches = false,
+    acceptUnpaidOvertime = false,
   ) {
     const { first, last, days } = monthDates(month);
     if ((await this.clock.today(tenant)) <= last)
@@ -96,6 +97,31 @@ export class AttendancePeriodsService {
           throw new ConflictException(
             `${missing.length} days have a missing punch`,
           );
+        const asked = await tx
+          .select()
+          .from(hrAttendanceRequest)
+          .where(
+            and(
+              eq(hrAttendanceRequest.kind, 'overtime'),
+              between(hrAttendanceRequest.fromDate, first, last),
+            ),
+          );
+        const decided = new Set(
+          asked.map((r) => `${r.employeeId}:${r.fromDate}`),
+        );
+        const unasked = rows.filter(
+          (r) =>
+            r.overtimeMinutes > 0 &&
+            !decided.has(`${r.employeeId}:${r.workDate}`),
+        );
+        if (unasked.length && !acceptUnpaidOvertime)
+          throw new ConflictException(
+            `${unasked.length} days have overtime nobody asked to be paid`,
+          );
+        const approved = groupBy(
+          asked.filter((r) => r.status === 'approved'),
+          (r) => r.employeeId,
+        );
         const [period] = await tx
           .insert(hrAttendancePeriod)
           .values({ month, lockedBy: tenant.userId })
@@ -115,7 +141,16 @@ export class AttendancePeriodsService {
           ([employeeId, own]) => ({
             month,
             employeeId,
-            ...summarise(own, days),
+            ...summarise(
+              own,
+              days,
+              new Map(
+                (approved.get(employeeId) ?? []).map((r) => [
+                  r.fromDate,
+                  r.minutes ?? 0,
+                ]),
+              ),
+            ),
             // With nothing tracked there is no working day to judge by, so Leave's own month rule applies.
             ...(own.every((d) => d.status === 'not_tracked') && {
               unpaidUnits: unpaid.get(employeeId) ?? 0,
