@@ -49,7 +49,7 @@
     "ioredis": "^6.2.0",
     "nestjs-pino": "^5.3.2",
     "nestlens": "^0.21.4",
-    "nodemailer": "^10.6.11",
+    "nodemailer": "11.1.0",
     "otplib": "^13.6.0",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
@@ -65,9 +65,9 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
-    "@nestjs/cli": "^12.0.15",
-    "@nestjs/schematics": "^12.0.17",
-    "@nestjs/testing": "^12.7.2",
+    "@nestjs/cli": "^12.1.0",
+    "@nestjs/schematics": "^12.1.0",
+    "@nestjs/testing": "^12.7.6",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
@@ -83,18 +83,18 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jest": "^30.5.2",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.3",
     "source-map-support": "^0.5.21",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
-    "ts-loader": "^9.6.2",
+    "ts-loader": "^10.0.0",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   },
   "jest": {
     "moduleFileExtensions": [
