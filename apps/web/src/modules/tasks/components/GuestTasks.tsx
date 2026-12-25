@@ -1,8 +1,11 @@
+import { Button } from "@boilerplate/ui-common";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { listProjects, listTasks, type Task, type TaskProject } from "../api";
 import { useAction } from "../hooks/useAction";
+
+const PAGE = 50;
 
 /** What a guest sees: the tasks of the projects they were added to, and nothing to set up. */
 export function GuestTasks() {
@@ -10,13 +13,23 @@ export function GuestTasks() {
   const run = useAction();
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     void run(async () => {
       setProjects(await listProjects());
-      setTasks((await listTasks({ limit: 100, offset: 0 })).rows);
+      const page = await listTasks({ limit: PAGE, offset: 0 });
+      setTasks(page.rows);
+      setTotal(page.total);
     });
   }, [run]);
+
+  const more = () =>
+    void run(async () => {
+      const page = await listTasks({ limit: PAGE, offset: tasks?.length ?? 0 });
+      setTasks((shown) => [...(shown ?? []), ...page.rows]);
+      setTotal(page.total);
+    });
 
   if (!tasks) return <section aria-busy="true" />;
   return (
@@ -39,6 +52,11 @@ export function GuestTasks() {
           </section>
         );
       })}
+      {tasks.length < total && (
+        <Button variant="outline" size="sm" onClick={more}>
+          {t("tasks.loadMore")}
+        </Button>
+      )}
     </section>
   );
 }
