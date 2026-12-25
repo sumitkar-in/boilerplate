@@ -446,4 +446,32 @@ describe('Retail: line discounts and item-by-item returns (e2e)', () => {
     expect(text).toContain(two);
     await get(`/retail/bills/${sold.id}/invoice`).expect(200);
   });
+  it('records who did what in retail, failures included, without the values sent', async () => {
+    const trail = async (query: string) =>
+      (await get(`/audit-trail?limit=200&${query}`).expect(200)).body
+        .rows as Array<Record<string, unknown>>;
+    await post('/retail/bills', {
+      billDate: '2026-12-11',
+      idempotencyKey: randomUUID(),
+      lines: [],
+    }).expect(400);
+    // Entries are written after the response, so give them a moment.
+    let bills: Array<Record<string, unknown>> = [];
+    for (let i = 0; i < 50; i += 1) {
+      bills = await trail('entity=retail/bills');
+      if (bills.some((b) => b.outcome === 'error')) break;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    const made = bills.find((b) => b.outcome === 'success')!;
+    expect(made).toMatchObject({ action: expect.stringContaining('POST') });
+    expect(made.userId).toBeTruthy();
+    expect(bills.some((b) => b.outcome === 'error')).toBe(true);
+    expect(JSON.stringify(bills)).not.toContain('unitPriceMinor":"');
+    for (const entity of [
+      'retail/purchases',
+      'retail/sales-returns',
+      'retail/purchase-returns',
+    ])
+      expect((await trail(`entity=${entity}`)).length).toBeGreaterThan(0);
+  });
 });

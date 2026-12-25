@@ -7,7 +7,7 @@ Open: 46 rows.
 ## Phase A - Access and control
 
 - [x] 11.3 Admin, manager and cashier roles
-- [ ] 11.5 Activity logs
+- [x] 11.5 Activity logs
 - [ ] 11.8 User login history
 - [ ] 11.9 Session management
 - [ ] 11.6 Invoice approval workflow

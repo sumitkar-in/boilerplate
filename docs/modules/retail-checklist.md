@@ -189,7 +189,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **11.2** Custom user roles (core, -) - C/rbac tenant roles
 - [x] **11.3** Admin, manager and cashier roles (core, -) - Seeded Cashier preset; assign it in Settings > Members. Admin covers the manager role
 - [x] **11.4** Permission-based modules (core, -) - Feature flags and permissions
-- [ ] **11.5** Activity logs (core, 1b) - Partial: Audit log written by posting service; retail actions not verified
+- [x] **11.5** Activity logs (core, 1b) - Audit trail records every signed-in write with outcome and field names; retail verified (retail-returns e2e); Settings, Audit trail
 - [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
 - [x] **11.7** Audit trail (core, -) - C/audit list, verify, export
 - [ ] **11.8** User login history (core, 5) - Missing. Not found
