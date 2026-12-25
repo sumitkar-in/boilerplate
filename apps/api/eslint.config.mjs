@@ -19,6 +19,7 @@ const ALL_MODULES = [
   'accounting',
   'people',
   'payroll',
+  'leave',
 ];
 // Business modules: other modules are reachable only through their index.ts
 // (public service/types) or domain events, never their internals. See docs/FOLDER-STRUCTURE.md.
