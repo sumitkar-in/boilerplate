@@ -4,6 +4,7 @@ import { leaveEntry, type leaveRequest } from './entities/leave';
 
 /** Name of leave requests in the approval engine. */
 export const LEAVE_SUBJECT = 'leave.request';
+export const COMP_OFF_SUBJECT = 'leave.comp-off';
 
 export async function postEntry(
   tx: NodePgDatabase,

@@ -21,6 +21,8 @@ export const leaveSettings = pgTable('hr_leave_settings', {
   // Weekdays off, 0 = Sunday.
   weeklyOff: jsonb('weekly_off').notNull().default([0]).$type<number[]>(),
   yearStartMonth: integer('year_start_month').notNull().default(4),
+  // Length of a working day, for leave taken in hours.
+  dayMinutes: integer('day_minutes').notNull().default(480),
   updatedAt: time('updated_at').notNull().defaultNow(),
 });
 
@@ -43,6 +45,9 @@ export const leaveType = pgTable('hr_leave_types', {
   // The "sandwich" rule: weekly offs and holidays inside the range are counted.
   countNonWorking: boolean('count_non_working').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true),
+  allowHours: boolean('allow_hours').notNull().default(false),
+  // The type that worked weekly offs and holidays are credited to.
+  isCompOff: boolean('is_comp_off').notNull().default(false),
   createdAt: createdAt(),
 });
 

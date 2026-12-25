@@ -6,14 +6,15 @@ import {
   useAccess,
 } from "@boilerplate/ui-common";
 
-const TABS = ["mine", "approvals", "setup"] as const;
+const TABS = ["mine", "approvals", "calendar", "reports", "setup"] as const;
+const ADMIN_TABS = new Set<string>(["reports", "setup"]);
 
 export function LeaveLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { canConfigure } = useAccess();
-  const shown = TABS.filter((tab) => tab !== "setup" || canConfigure);
+  const shown = TABS.filter((tab) => !ADMIN_TABS.has(tab) || canConfigure);
   const active = TABS.find((tab) => pathname.endsWith(`/${tab}`)) ?? TABS[0];
   return (
     <PageShell label={t("leave.title")}>

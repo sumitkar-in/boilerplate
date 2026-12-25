@@ -9,6 +9,7 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -28,6 +29,13 @@ import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 const MAX_UNITS = 366 * LEAVE_UNITS_PER_DAY;
 
 export class LeaveSettingsDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(60)
+  @Max(1440)
+  dayMinutes?: number;
+
   @ApiPropertyOptional({ description: 'Weekdays off, 0 = Sunday' })
   @IsOptional()
   @IsArray()
@@ -47,6 +55,30 @@ export class LeaveSettingsDto {
   yearStartMonth?: number;
 }
 
+export class CompOffDto {
+  @ApiProperty() @IsDateString({ strict: true }) workedOn!: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() halfDay?: boolean;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
+export class CalendarQueryDto {
+  @ApiProperty() @IsDateString({ strict: true }) from!: string;
+  @ApiProperty() @IsDateString({ strict: true }) to!: string;
+}
+
+export class BalanceReportDto extends ListQueryDto {
+  @ApiProperty()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(2200)
+  year!: number;
+}
+
 export class HolidayDto {
   @ApiProperty() @IsDateString({ strict: true }) holidayDate!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(128) name!: string;
@@ -59,6 +91,8 @@ export class LeaveTypeDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() allowNegative?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() countNonWorking?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() allowHours?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isCompOff?: boolean;
 }
 export class UpdateLeaveTypeDto extends PartialType(LeaveTypeDto) {}
 
@@ -86,6 +120,12 @@ export class ApplyLeaveDto {
   @ApiProperty() @IsDateString({ strict: true }) fromDate!: string;
   @ApiProperty() @IsDateString({ strict: true }) toDate!: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() halfDay?: boolean;
+  @ApiPropertyOptional({ description: 'Short leave on one date' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.25)
+  @Max(24)
+  hours?: number;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

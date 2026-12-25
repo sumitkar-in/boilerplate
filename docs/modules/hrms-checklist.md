@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 82 in code, 103 partial, 400 missing.
+Totals: 96 in code, 94 partial, 395 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -195,17 +195,17 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 7. Leave Management
 
 - [x] **7.1** Leave type configuration (leave, H2) - `api/leave/setup.service.ts`.
-- [ ] **7.2** Casual leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
-- [ ] **7.3** Sick leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
-- [ ] **7.4** Earned leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
-- [ ] **7.5** Privilege leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
-- [ ] **7.6** Paid leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [x] **7.2** Casual leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
+- [x] **7.3** Sick leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
+- [x] **7.4** Earned leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
+- [x] **7.5** Privilege leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
+- [x] **7.6** Paid leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [ ] **7.7** Unpaid leave / LOP (leave, H2) - Partial: unpaid leave types; not yet fed to payroll. `api/leave/requests.service.ts`.
-- [ ] **7.8** Maternity leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
-- [ ] **7.9** Paternity leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
-- [ ] **7.10** Bereavement leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
-- [ ] **7.11** Compensatory off (leave, H2) - Missing.
-- [ ] **7.12** Marriage leave (leave, H2) - Partial: can be created as a leave type; no preset or type-specific rules. `api/leave/setup.service.ts`.
+- [x] **7.8** Maternity leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
+- [x] **7.9** Paternity leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
+- [x] **7.10** Bereavement leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
+- [x] **7.11** Compensatory off (leave, H2) - claim for a worked weekly off or holiday, approved, then credited
+- [x] **7.12** Marriage leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [ ] **7.13** Restricted holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
 - [ ] **7.14** Optional holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
 - [x] **7.15** Leave balance management (leave, H2) - `api/leave/requests.service.ts`.
@@ -216,17 +216,17 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.20** Leave expiry (leave, H2) - carried leave lapses after the policy months; excess over the cap lapses at close
 - [x] **7.21** Negative leave balance rules (leave, H2) - `api/leave/requests.service.ts`. per leave type.
 - [x] **7.22** Half-day leave (leave, H2) - `api/leave/requests.service.ts`.
-- [ ] **7.23** Short leave (leave, H2) - Missing.
-- [ ] **7.24** Hourly leave (leave, H2) - Missing.
+- [x] **7.23** Short leave (leave, H2) - `hours` on a type that allows it
+- [x] **7.24** Hourly leave (leave, H2) - hours as a part of the configured standard day
 - [x] **7.25** Sandwich leave policy (leave, H2) - `api/leave/domain/leave-days.ts`. per leave type.
 - [x] **7.26** Leave application (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.27** Leave cancellation (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.28** Leave approval workflow (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.29** Multi-level leave approvals (leave, H2) - approval chains with several steps
-- [ ] **7.30** Team leave calendar (leave, H2) - Partial: managers get a team request list, not a calendar. `api/leave/requests.service.ts`.
+- [x] **7.30** Team leave calendar (leave, H2) - team calendar screen (month list)
 - [ ] **7.31** Leave conflict detection (leave, H2) - Partial: overlaps with the employee own leave are refused; no team-level conflict check
 - [x] **7.32** Holiday calendar integration (leave, H2) - `api/leave/setup.service.ts`.
-- [ ] **7.33** Leave reports (leave, H2) - Missing.
+- [ ] **7.33** Leave reports (leave, H2) - Partial: balance report by type; no export
 - [ ] **7.34** Automatic attendance adjustment (leave, H2) - Missing.
 
 ## 8. Payroll Management
@@ -344,7 +344,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 11. Manager Self-Service (MSS)
 
 - [ ] **11.1** Team attendance dashboard (people, H4) - Missing.
-- [ ] **11.2** Team leave calendar (leave, H2) - Missing. Same as 7.30.
+- [x] **11.2** Team leave calendar (leave, H2) - team calendar screen (month list)
 - [x] **11.3** Employee leave approvals (leave, H2) - `api/leave/requests.service.ts`.
 - [ ] **11.4** Attendance correction approvals (attendance, H3) - Missing. Same as 5.30.
 - [ ] **11.5** Overtime approvals (people, H4) - Missing.

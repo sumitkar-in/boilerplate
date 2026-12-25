@@ -67,6 +67,8 @@ export function SetupForm({ kind, types, onClose, onDone }: Props) {
       check("isPaid"),
       check("allowNegative"),
       check("countNonWorking"),
+      check("allowHours"),
+      check("isCompOff"),
     ],
     addHoliday: [
       {

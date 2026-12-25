@@ -11,18 +11,26 @@ import {
 import { decidePending, listPending, type PendingApproval } from "../api/leave";
 
 /** Leave waiting for the signed-in person, from the shared approval engine. */
-export function PendingTable({ onDecided }: { onDecided: () => void }) {
+type Props = {
+  subject: "leave.request" | "leave.comp-off";
+  onDecided?: () => void;
+};
+
+export function PendingTable({ subject, onDecided }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const table = useServerTable();
-  const load = useCallback(() => listPending(table.query), [table.query]);
+  const load = useCallback(
+    () => listPending(subject, table.query),
+    [subject, table.query],
+  );
   const { data, loading, reload } = useAsyncData(load, t("leave.loadFailed"));
 
   async function act(id: string, decision: "approve" | "reject") {
     try {
       await decidePending(id, decision);
       showToast(t("leave.saved"), "success");
-      onDecided();
+      onDecided?.();
     } catch (e) {
       showToast(
         e instanceof Error ? e.message : t("leave.actionFailed"),
@@ -35,7 +43,7 @@ export function PendingTable({ onDecided }: { onDecided: () => void }) {
   const columns: AdvancedTableColumn<PendingApproval>[] = [
     {
       key: "title",
-      title: t("leave.request"),
+      title: t(`leave.subjects.${subject.split(".")[1]}`),
       getValue: (r) => r.title,
       filterable: false,
       sortable: false,

@@ -17,6 +17,8 @@ import { UserLinksService } from '../people';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
   countLeaveUnits,
+  hourUnits,
+  isWorkingDay,
   leaveYearOf,
   LeaveRuleError,
 } from './domain/leave-days';
@@ -143,7 +145,7 @@ export class LeaveRequestsService {
         const year = leaveYearOf(dto.fromDate, settings.yearStartMonth);
         if (leaveYearOf(dto.toDate, settings.yearStartMonth) !== year)
           throw new BadRequestException('Apply separately for each leave year');
-        const units = await this.count(tx, dto, settings.weeklyOff, type);
+        const units = await this.count(tx, dto, settings, type);
         await this.assertNoOverlap(tx, employeeId, dto);
         if (!type.allowNegative) {
           const { available } = await this.balanceOf(
@@ -244,7 +246,7 @@ export class LeaveRequestsService {
   private async count(
     tx: NodePgDatabase,
     dto: ApplyLeaveDto,
-    weeklyOff: number[],
+    { weeklyOff, dayMinutes }: { weeklyOff: number[]; dayMinutes: number },
     type: typeof leaveType.$inferSelect,
   ) {
     const rows = await tx
@@ -257,12 +259,25 @@ export class LeaveRequestsService {
           lte(leaveHoliday.holidayDate, dto.toDate),
         ),
       );
+    const calendar = {
+      weeklyOff,
+      holidays: new Set(rows.map((r) => r.holidayDate)),
+    };
     try {
+      if (dto.hours !== undefined) {
+        if (!type.allowHours)
+          throw new LeaveRuleError('That leave type is not taken in hours');
+        if (dto.fromDate !== dto.toDate || dto.halfDay)
+          throw new LeaveRuleError('Hourly leave is for one date');
+        if (!isWorkingDay(dto.fromDate, calendar))
+          throw new LeaveRuleError('That is not a working day');
+        return hourUnits(dto.hours, dayMinutes);
+      }
       return countLeaveUnits(
         dto.fromDate,
         dto.toDate,
         dto.halfDay ?? false,
-        { weeklyOff, holidays: new Set(rows.map((r) => r.holidayDate)) },
+        calendar,
         type.countNonWorking,
       );
     } catch (e) {

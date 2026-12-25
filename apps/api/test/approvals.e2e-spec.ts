@@ -237,6 +237,61 @@ describe('Approvals (e2e)', () => {
     await send(owner, 'delete', `/employees/${report.employeeId}`).expect(409);
   });
 
+  it('credits comp-off once approved, and shows the team calendar', async () => {
+    await send(owner, 'post', '/leave/types/seed-default').expect(201);
+    const claim = (workedOn: string) =>
+      send(report.token, 'post', '/leave/me/comp-offs', { workedOn });
+    // 2026-12-07 was a Monday, 2026-12-06 a Sunday.
+    await claim('2026-12-07').expect(400);
+    const sunday = await claim('2026-12-06').expect(201);
+    await claim('2026-12-06').expect(409);
+    const pending = await open(manager, sunday.body.id);
+    await send(
+      manager.token,
+      'post',
+      `/approvals/requests/${pending!.id}/approve`,
+      {},
+    ).expect(200);
+    await drainEvents(app, tenant);
+    const balances = await send(
+      report.token,
+      'get',
+      '/leave/me/balances?year=2026',
+    ).expect(200);
+    expect(
+      balances.body.find((b: { name: string }) => b.name === 'Compensatory off')
+        .balance,
+    ).toBe(1000);
+
+    const view = (who: Person) =>
+      send(
+        who.token,
+        'get',
+        '/leave/team/calendar?from=2031-01-01&to=2031-02-28',
+      ).expect(200);
+    const names = async (who: Person) =>
+      (await view(who)).body.leave.map(
+        (l: { employeeName: string }) => l.employeeName,
+      );
+    expect(await names(manager)).toContain('report');
+    expect(await names(report)).toEqual([]);
+    const report2026 = await send(
+      owner,
+      'get',
+      '/leave/reports/balances?year=2026',
+    ).expect(200);
+    expect(report2026.body.rows[0]).toMatchObject({
+      employeeName: 'report',
+      granted: 1000,
+      balance: 1000,
+    });
+    await send(
+      manager.token,
+      'get',
+      '/leave/reports/balances?year=2026',
+    ).expect(403);
+  });
+
   it('drops the request when the leave is withdrawn', async () => {
     const leaveId = await askLeave();
     expect(await open(manager, leaveId)).toBeDefined();

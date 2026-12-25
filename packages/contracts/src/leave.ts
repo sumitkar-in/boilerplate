@@ -26,3 +26,19 @@ export type LeaveEntryKind = (typeof LEAVE_ENTRY_KINDS)[number];
 
 export const LEAVE_ACCRUAL_KINDS = ["monthly", "yearly"] as const;
 export type LeaveAccrualKind = (typeof LEAVE_ACCRUAL_KINDS)[number];
+
+/** Starting types a tenant can add in one step. No day counts: those come from the tenant's own policy. */
+export const LEAVE_TYPE_PRESETS = [
+  { name: "Casual leave" },
+  { name: "Sick leave" },
+  { name: "Earned leave" },
+  { name: "Privilege leave" },
+  { name: "Paid leave" },
+  { name: "Unpaid leave", isPaid: false, allowNegative: true },
+  { name: "Maternity leave", countNonWorking: true },
+  { name: "Paternity leave" },
+  { name: "Bereavement leave" },
+  { name: "Marriage leave" },
+  { name: "Compensatory off", isCompOff: true },
+  { name: "Short leave", allowHours: true },
+] as const;

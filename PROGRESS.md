@@ -72,7 +72,7 @@ Each line lists the checklist items still open in that area; an item is ticked i
 ### H2
 
 - [ ] H2 §7 Leave: 7.2-14, 7.16-20, 7.23-24, 7.29-30, 7.33-34
-- [ ] H2 §11 Manager self-service: 11.2
+- [x] H2 §11 Manager self-service: 11.2
 - [ ] H2 §19 Exit and settlement: 19.11
 - [ ] H2 §26 Mobile: 26.8
 
