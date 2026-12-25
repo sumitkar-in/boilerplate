@@ -100,6 +100,33 @@ export class PartyCreditService {
     return creditToApi(partyId, saved);
   }
 
+  /**
+   * What the customer owes now and may owe at most. `lock` holds the party's row to the end of the caller's
+   * transaction, so two credit sales cannot both pass the same limit.
+   */
+  async standing(db: Db, partyId: string, lock = false) {
+    const query = db
+      .select({ ledgerId: acParty.receivableLedgerId })
+      .from(acParty)
+      .where(eq(acParty.id, partyId));
+    const [party] = lock ? await query.for('update') : await query;
+    assertFound(party, 'Party');
+    const credit = await this.row(db, partyId);
+    const [sum] = party.ledgerId
+      ? await db
+          .select({
+            net: sql<string>`coalesce(sum(${acVoucherLine.debitMinor} - ${acVoucherLine.creditMinor}), 0)`,
+          })
+          .from(acVoucherLine)
+          .where(eq(acVoucherLine.ledgerId, party.ledgerId))
+      : [];
+    return {
+      outstandingMinor: BigInt(sum?.net ?? '0'),
+      limitMinor: credit?.creditLimitMinor ?? null,
+      limitCurrency: credit?.currency ?? null,
+    };
+  }
+
   /** The party's credit days, or null when it has none. */
   async creditDays(db: Db, partyId: string): Promise<number | null> {
     return (await this.row(db, partyId))?.creditDays ?? null;

@@ -40,6 +40,17 @@ export const retailSettings = pgTable('retail_settings', {
   advancePrefix: varchar('advance_prefix', { length: 12 })
     .notNull()
     .default('ADV-'),
+  creditLimitAction: varchar('credit_limit_action', { length: 8 })
+    .$type<'warn' | 'block'>()
+    .notNull()
+    .default('warn'),
+  loyaltyEnabled: boolean('loyalty_enabled').notNull().default(false),
+  loyaltyEarnPerMinor: big('loyalty_earn_per_minor').notNull().default(10000n),
+  loyaltyPointValueMinor: big('loyalty_point_value_minor')
+    .notNull()
+    .default(100n),
+  loyaltyMinRedeem: integer('loyalty_min_redeem').notNull().default(1),
+  loyaltyExpiryDays: integer('loyalty_expiry_days'),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),
@@ -81,6 +92,8 @@ export const retailBill = pgTable('retail_bills', {
   returnVoucherId: uuid('return_voucher_id'),
   returnStockDocumentId: uuid('return_stock_document_id'),
   priceInclusive: boolean('price_inclusive').notNull().default(false),
+  redeemedPoints: integer('redeemed_points').notNull().default(0),
+  redeemedMinor: big('redeemed_minor').notNull().default(0n),
   billDiscountMinor: big('bill_discount_minor').notNull().default(0n),
   couponCode: varchar('coupon_code', { length: 32 }),
   seriesId: uuid('series_id'),

@@ -48,7 +48,11 @@ export function BillOptions({ counter, currency }: Props) {
         // A coupon on the old bill comes back as a plain discount: its use is already counted.
         setExtras((e) => ({
           ...e,
-          billDiscountMinor: bill.billDiscountMinor,
+          // Points come back with the old bill, so they are spent again, not kept as a plain discount.
+          billDiscountMinor: (
+            BigInt(bill.billDiscountMinor) - BigInt(bill.redeemedMinor)
+          ).toString(),
+          redeemPoints: bill.redeemedPoints ? String(bill.redeemedPoints) : "",
           replacesBillId: bill.id,
         }));
         setParams({}, { replace: true });

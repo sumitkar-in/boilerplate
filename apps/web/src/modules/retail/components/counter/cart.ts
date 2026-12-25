@@ -12,6 +12,9 @@ export type CartLine = {
   unitPriceMinor: string;
   discountMinor?: string;
   taxCodeId: string;
+  /** The item's own price; a customer's special price replaces it only while `autoPrice` holds. */
+  listPriceMinor?: string;
+  autoPrice?: boolean;
 };
 
 /** Adds an item to the cart; the same item again adds one to its quantity instead of a second row. */
@@ -35,6 +38,8 @@ export function addToCart(cart: CartLine[], item: ItemRef): CartLine[] {
       unitPriceMinor: item.salePriceMinor ?? "0",
       discountMinor: "0",
       taxCodeId: item.taxCodeId ?? "",
+      listPriceMinor: item.salePriceMinor ?? "0",
+      autoPrice: true,
     },
   ];
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
@@ -8,6 +8,7 @@ import {
   type Bill,
   type BillPreview,
 } from "../../api/retail";
+import { useCustomerPrices } from "./useCustomerPrices";
 import { cartReady, toBillLines, type CartLine } from "./cart";
 
 /** What a bill carries besides its lines and payments. */
@@ -17,6 +18,8 @@ export type BillExtras = {
   seriesId: string;
   draftId: string;
   replacesBillId: string;
+  shipToId: string;
+  redeemPoints: string;
 };
 const NO_EXTRAS: BillExtras = {
   billDiscountMinor: "0",
@@ -24,6 +27,8 @@ const NO_EXTRAS: BillExtras = {
   seriesId: "",
   draftId: "",
   replacesBillId: "",
+  shipToId: "",
+  redeemPoints: "",
 };
 
 /** The optional fields, leaving out what was not filled in. */
@@ -32,6 +37,9 @@ const priced = (e: BillExtras) => ({
     ? { billDiscountMinor: e.billDiscountMinor }
     : {}),
   ...(e.couponCode.trim() ? { couponCode: e.couponCode.trim() } : {}),
+  ...(Number(e.redeemPoints) > 0
+    ? { redeemPoints: Math.floor(Number(e.redeemPoints)) }
+    : {}),
 });
 
 /** Wait this long after the last change before asking the server for the totals. */
@@ -55,6 +63,12 @@ export function useCounter(
   const [preview, setPreview] = useState<BillPreview | null>(null);
   const [saving, setSaving] = useState(false);
   const [extras, setExtras] = useState<BillExtras>(NO_EXTRAS);
+  useCustomerPrices(cart, setCart, partyId, today());
+  // An address and points belong to one customer: another customer starts without them.
+  const changeParty = useCallback((id: string) => {
+    setPartyId(id);
+    setExtras((e) => ({ ...e, shipToId: "", redeemPoints: "" }));
+  }, []);
 
   useEffect(() => {
     if (!cartReady(cart)) {
@@ -99,6 +113,7 @@ export function useCounter(
         ...(branchId ? { branchId } : {}),
         ...(partyId ? { partyId } : {}),
         ...priced(extras),
+        ...(extras.shipToId ? { shipToId: extras.shipToId } : {}),
         ...(extras.seriesId ? { seriesId: extras.seriesId } : {}),
         ...(extras.draftId ? { draftId: extras.draftId } : {}),
         ...(extras.replacesBillId
@@ -116,6 +131,8 @@ export function useCounter(
       setPreview(null);
       setExtras(NO_EXTRAS);
       showToast(t("retail.counter.posted", { number: bill.number }), "success");
+      if (bill.warnings?.length)
+        showToast(t("retail.counter.overLimit"), "error");
       onPosted(bill);
     } catch (e) {
       showToast(e instanceof Error ? e.message : t("retail.failed"), "error");
@@ -128,7 +145,7 @@ export function useCounter(
     cart,
     setCart,
     partyId,
-    setPartyId,
+    setPartyId: changeParty,
     inclusive,
     setInclusive,
     paid,

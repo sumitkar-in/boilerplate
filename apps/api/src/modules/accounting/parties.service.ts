@@ -1,3 +1,4 @@
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import {
   BadRequestException,
   ConflictException,
@@ -8,7 +9,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PartyControlKind } from '@boilerplate/contracts';
 import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
 import { gstinProblem } from '../../core/common/gstin';
-import { assertFound } from '../../core/common/crud/crud.helpers';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -53,6 +54,28 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
     });
   }
 
+  /** Parties that can be sold to. */
+  customers(tenant: TenantContext, query: ListQueryDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(
+        db,
+        acParty,
+        query,
+        {
+          fields: {
+            name: acParty.name,
+            code: acParty.code,
+            phone: acParty.phone,
+            email: acParty.email,
+          },
+          searchFields: ['name', 'code', 'email', 'phone'],
+          defaultSort: { field: 'name', direction: 'asc' },
+        },
+        [inArray(acParty.kind, ['customer', 'both'])],
+      ),
+    );
+  }
+
   /** Creates the party and its sub-ledger(s) in one transaction. Needs the default chart (or its trade groups). */
   override createFromDto(tenant: TenantContext, dto: CreatePartyDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
@@ -75,6 +98,8 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
       if (e instanceof PartyRuleError) throw new BadRequestException(e.message);
       throw e;
     }
+    const wrong = gstinProblem(dto.taxId);
+    if (wrong) throw new BadRequestException(wrong);
     const need = ledgersFor(dto.kind);
     const makeLedger = async (kind: PartyControlKind) => {
       const control = await this.settings.partyControl(tx, kind);
@@ -237,8 +262,6 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
             current.payableLedgerId,
           ].filter((v): v is string => v !== null);
           if (ids.length > 0) {
-            const idProblem = gstinProblem(dto.taxId);
-            if (idProblem) throw new BadRequestException(idProblem);
             await tx
               .update(acLedger)
               .set({ name: ledgerName(name), updatedAt: new Date() })

@@ -862,4 +862,190 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(await alerts.run(ctx)).toBe(1);
     mail.mockRestore();
   });
+
+  it('refuses a new party with a wrong GSTIN check digit', async () => {
+    await post('/accounting/parties', {
+      code: 'BAD-GST',
+      name: 'Typo',
+      kind: 'customer',
+      taxId: '29ABCDE1234F1Z0',
+    }).expect(400);
+  });
+
+  it('warns or refuses a credit sale past the limit, and shows the customer', async () => {
+    const buyer = (
+      await post('/accounting/parties', {
+        code: 'LIM-1',
+        name: 'Limited',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id as string;
+    await put(`/accounting/parties/${buyer}/credit`, {
+      creditLimitMinor: '1500',
+    }).expect(200);
+    const sale = (key: string, amount: string) =>
+      post('/retail/bills', {
+        billDate: new Date().toISOString().slice(0, 10),
+        partyId: buyer,
+        branchId: a,
+        lines: [line(item, amount, { taxCodeId: null })],
+        idempotencyKey: key,
+      });
+    const first = await sale('limit-first-0001', '1000').expect(201);
+    expect(first.body.warnings).toEqual([]);
+    const over = await sale('limit-over-00001', '1000').expect(201);
+    expect(over.body.warnings).toHaveLength(1);
+
+    await put('/retail/settings', { creditLimitAction: 'block' }).expect(200);
+    await sale('limit-blocked-001', '10').expect(409);
+    // A repeat of a bill already made is answered, not judged again.
+    await sale('limit-over-00001', '1000').expect(201);
+
+    const standing = (
+      await get(`/retail/customers/${buyer}/standing`).expect(200)
+    ).body;
+    expect(standing).toMatchObject({
+      outstandingMinor: '2000',
+      creditLimitMinor: '1500',
+    });
+    const bills = (await get(`/retail/customers/${buyer}/bills`).expect(200))
+      .body;
+    expect(bills.total).toBe(2);
+    await get(`/retail/customers/${buyer}/receipts`).expect(200);
+    // A bill of branch B is not in a branch A member's view of the customer.
+    await post('/retail/bills', {
+      billDate: new Date().toISOString().slice(0, 10),
+      partyId: buyer,
+      branchId: b,
+      lines: [line(item, '10', { taxCodeId: null })],
+      payments: [{ modeId: cash, amountMinor: '10' }],
+      idempotencyKey: 'limit-branchb-01',
+    }).expect(201);
+    const seen = await get(`/retail/customers/${buyer}/bills`, member).expect(
+      200,
+    );
+    expect(seen.body.total).toBe(2);
+    const list = (await get('/retail/customers?search=Limited').expect(200))
+      .body;
+    expect(list.total).toBe(1);
+    await put('/retail/settings', { creditLimitAction: 'warn' }).expect(200);
+  });
+
+  it('keeps addresses, groups and special prices for a customer', async () => {
+    const party = async (code: string, name: string) =>
+      (
+        await post('/accounting/parties', {
+          code,
+          name,
+          kind: 'customer',
+        }).expect(201)
+      ).body.id as string;
+    const ann = await party('ADR-1', 'Ann');
+    const bob = await party('ADR-2', 'Bob');
+    const ship = (
+      await post(`/retail/customers/${ann}/addresses`, {
+        label: 'Godown',
+        address: '4 Mill Road',
+      }).expect(201)
+    ).body.id as string;
+    const sale = (key: string, partyId: string) =>
+      post('/retail/bills', {
+        billDate: new Date().toISOString().slice(0, 10),
+        partyId,
+        shipToId: ship,
+        branchId: a,
+        lines: [line(item, '100', { taxCodeId: null })],
+        payments: [{ modeId: cash, amountMinor: '100' }],
+        idempotencyKey: key,
+      });
+    const sent = await sale('ship-to-ann-001', ann).expect(201);
+    expect(sent.body.invoiceSnapshot.buyer.shipTo).toContain('4 Mill Road');
+    // Another customer's address is not accepted.
+    await sale('ship-to-bob-001', bob).expect(400);
+
+    const group = (
+      await post('/retail/customers/groups', { name: 'Trade' }).expect(201)
+    ).body.id as string;
+    await put(`/retail/customers/${ann}/group`, { groupId: group }).expect(200);
+    const price = (who: object, priceMinor: string) =>
+      post('/retail/prices', {
+        itemId: item,
+        validFrom: '2026-01-01',
+        priceMinor,
+        ...who,
+      });
+    await price({ groupId: group }, '90').expect(201);
+    await price({}, '1').expect(400);
+    const mine = async () =>
+      (
+        await get(
+          `/retail/customers/${ann}/prices?itemIds=${item},${sample}&date=2026-12-01`,
+        ).expect(200)
+      ).body.prices;
+    expect(await mine()).toEqual({ [item]: '90' });
+    await price({ partyId: ann }, '80').expect(201);
+    expect(await mine()).toEqual({ [item]: '80' });
+    await price({ partyId: ann }, '70').expect(409);
+  });
+
+  it('earns, redeems and takes back loyalty points', async () => {
+    const who = (
+      await post('/accounting/parties', {
+        code: 'LOY-1',
+        name: 'Loyal',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id as string;
+    await put('/retail/settings', {
+      loyaltyEnabled: true,
+      loyaltyEarnPerMinor: '100',
+      loyaltyPointValueMinor: '10',
+    }).expect(200);
+    const today = new Date().toISOString().slice(0, 10);
+    const sale = (key: string, paid: string, more: object = {}) =>
+      post('/retail/bills', {
+        billDate: today,
+        partyId: who,
+        branchId: a,
+        lines: [line(item, '500', { taxCodeId: null, quantity: '2' })],
+        payments: [{ modeId: cash, amountMinor: paid }],
+        idempotencyKey: key,
+        ...more,
+      });
+    const points = async () =>
+      (await get(`/retail/customers/${who}/standing`).expect(200)).body
+        .points as number;
+
+    const first = (await sale('loyal-first-001', '1000').expect(201)).body;
+    expect(await points()).toBe(10);
+    await sale('loyal-toomany-1', '890', { redeemPoints: 11 }).expect(400);
+    // 10 points take 100 off, so 900 is paid and 9 points are earned.
+    const spent = (
+      await sale('loyal-second-01', '900', { redeemPoints: 10 }).expect(201)
+    ).body;
+    expect(spent).toMatchObject({ redeemedPoints: 10, redeemedMinor: '100' });
+    // Reissued, the same points are given back and spent again: no free discount, nothing lost.
+    const second = (
+      await sale('loyal-again-001', '900', {
+        redeemPoints: 10,
+        replacesBillId: spent.id,
+      }).expect(201)
+    ).body;
+    expect(second.totalMinor).toBe('900');
+    expect(await points()).toBe(9);
+
+    // Half of the second bill comes back: half of what it earned and spent.
+    await post(`/retail/sales-returns/source/${second.id}`, {
+      ...returning(1),
+      refunds: [{ modeId: cash, amountMinor: '450' }],
+    }).expect(201);
+    expect(await points()).toBe(10);
+    await post(`/retail/bills/${first.id}/return`, {
+      returnDate: today,
+      reason: 'all back',
+      idempotencyKey: 'loyal-back-0001',
+    }).expect(200);
+    expect(await points()).toBe(0);
+    await put('/retail/settings', { loyaltyEnabled: false }).expect(200);
+  });
 });

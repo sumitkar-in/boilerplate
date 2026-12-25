@@ -1,3 +1,8 @@
+import { LoyaltyService } from './loyalty.service';
+import { PricesController } from './prices.controller';
+import { PricesService } from './prices.service';
+import { CustomersController } from './customers.controller';
+import { CustomersService } from './customers.service';
 import { Module } from '@nestjs/common';
 import { NumberingModule } from '../../core/numbering';
 import { AccountingModule } from '../accounting';
@@ -37,10 +42,15 @@ import { RetailSettingsService } from './settings.service';
     SalesReturnsController,
     PurchaseReturnsController,
     RetailController,
+    CustomersController,
+    PricesController,
   ],
   providers: [
     RetailSettingsService,
     BillsService,
+    CustomersService,
+    PricesService,
+    LoyaltyService,
     BillingService,
     AdvancesService,
     InvoiceSnapshotService,

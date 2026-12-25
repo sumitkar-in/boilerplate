@@ -65,6 +65,7 @@ export function HeldBills({
         ...e,
         billDiscountMinor: bill.billDiscountMinor ?? "0",
         couponCode: bill.couponCode ?? "",
+        redeemPoints: bill.redeemPoints ? String(bill.redeemPoints) : "",
         draftId: draft.id,
         replacesBillId: draft.replacesBillId ?? "",
       }));

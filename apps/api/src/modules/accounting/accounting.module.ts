@@ -1,3 +1,4 @@
+import { PartyExtrasService } from './party-extras.service';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { CrmModule } from '../crm';
@@ -116,6 +117,7 @@ import { BankAccountsService } from './bank-accounts.service';
     PartiesService,
     PartyDetailsService,
     PartyCreditService,
+    PartyExtrasService,
     PartyOpeningService,
     AccountingCsvService,
     BranchReportsService,
@@ -155,6 +157,8 @@ import { BankAccountsService } from './bank-accounts.service';
     PostingService,
     AllocationsService,
     PartiesService,
+    PartyCreditService,
+    PartyExtrasService,
     CostCentresService,
     HsnCodesService,
     UqcService,

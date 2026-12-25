@@ -79,6 +79,12 @@ export class BillPaymentDto {
 }
 
 export class BillPreviewDto {
+  @ApiPropertyOptional({ description: 'Loyalty points to take off this bill.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  redeemPoints?: number;
+
   @ApiProperty({ example: '2026-12-13' })
   @IsDateString()
   billDate!: string;
@@ -121,6 +127,11 @@ export class BillPreviewDto {
 }
 
 export class CreateBillDto extends BillPreviewDto {
+  @ApiPropertyOptional({ description: "One of the customer's addresses." })
+  @IsOptional()
+  @IsUUID()
+  shipToId?: string;
+
   @ApiPropertyOptional({ description: 'Defaults to the retail settings.' })
   @IsOptional()
   @IsUUID()
@@ -299,6 +310,42 @@ export class CreateGrnDto extends KeyDto {
 }
 
 export class UpdateRetailSettingsDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  loyaltyEnabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Spend, in minor units, for one point.' })
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,11}$/)
+  loyaltyEarnPerMinor?: string;
+
+  @ApiPropertyOptional({ description: 'What one point takes off a bill.' })
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,11}$/)
+  loyaltyPointValueMinor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  loyaltyMinRedeem?: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'null: points do not lapse.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  loyaltyExpiryDays?: number | null;
+
+  @ApiPropertyOptional({ enum: ['warn', 'block'] })
+  @IsOptional()
+  @IsIn(['warn', 'block'])
+  creditLimitAction?: 'warn' | 'block';
+
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsUUID()
