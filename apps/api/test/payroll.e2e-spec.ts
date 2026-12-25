@@ -2213,6 +2213,7 @@ describe('Payroll (e2e)', () => {
     ).body as Array<{ id: string }>;
     await post(`/payroll/declarations/${mine.id}/verify`, {
       items: [{ code: 'SAVINGS', approvedMinor: '15000000' }],
+      rent: [],
     }).expect(ok(403));
     await declare({
       regime: 'old',
@@ -2233,6 +2234,167 @@ describe('Payroll (e2e)', () => {
     const after = (await get('/payroll/me/payslips').expect(ok(200))).body;
     expect(after.map((p: { month: string }) => p.month)).toEqual(['2022-07']);
     await get(`/payroll/me/payslips/${run.id}/pdf`).expect(200);
+    await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
+      ok(200),
+    );
+  });
+
+  it('gives rent relief through a run, verifies with a second person and holds corrections to it', async () => {
+    const byCode = async (code: string) =>
+      (
+        (await get('/payroll/components').expect(ok(200))).body as Array<{
+          id: string;
+          code: string;
+        }>
+      ).find((c) => c.code === code)!.id;
+    const make = async (body: object) =>
+      (await post('/payroll/components', body).expect(ok(201))).body
+        .id as string;
+    const hra = await make({
+      code: 'HRA_T',
+      name: 'Rent allowance',
+      kind: 'earning',
+      calc: 'formula',
+      formula: 'BASIC * 0.4',
+      tags: ['hra'],
+      countsInGross: true,
+      taxable: true,
+      expenseLedgerId: (
+        (await get('/payroll/components').expect(ok(200))).body as Array<{
+          code: string;
+          expenseLedgerId: string;
+        }>
+      ).find((c) => c.code === 'BASIC')!.expenseLedgerId,
+    });
+    const structure = (
+      await post('/payroll/structures', {
+        code: 'RENTED',
+        name: 'Rented',
+        componentIds: [comp.BASIC, hra, comp.PF_EE, await byCode('TDS_T')],
+      }).expect(ok(201))
+    ).body.id as string;
+    const person = await worker(
+      '2023-07',
+      () => structure,
+      '20000000',
+      '2023-07-01',
+    );
+    const [prepared] = (await get('/payroll/runs').expect(200)).body.rows as [
+      { preparedBy: string },
+    ];
+    await put(`/people/profiles/${person}/user-link`, {
+      userId: prepared.preparedBy,
+    }).expect(ok(200));
+    const slipIn = async (runId: string) =>
+      (
+        (await get(`/payroll/runs/${runId}`).expect(ok(200))).body
+          .payslips as Array<{
+          employeeId: string;
+          lines: { componentCode: string; amountMinor: string }[];
+          inputs: { tax: { regime: string; reliefsMinor: string } };
+        }>
+      ).find((p) => p.employeeId === person)!;
+    const taxOf = async (id: string) =>
+      Number(
+        (await slipIn(id)).lines.find((l) => l.componentCode === 'TDS_T')!
+          .amountMinor,
+      );
+    const declare = (body: object) =>
+      put('/payroll/me/declaration', {
+        year: 2023,
+        regime: 'old',
+        items: [],
+        rent: [],
+        submit: true,
+        ...body,
+      });
+    const prepare = async () => {
+      const again = (
+        await post('/payroll/runs', { month: '2023-07' }).expect(ok(201))
+      ).body as { id: string };
+      return again.id;
+    };
+    await declare({}).expect(ok(200));
+    const bare = await taxOf(await prepare());
+    const rent = {
+      fromMonth: '2023-07',
+      toMonth: '2024-03',
+      monthlyRentMinor: '6000000',
+      city: 'Bombay',
+      landlordPan: 'ABCDE1234F',
+    };
+    const saved = (
+      await declare({
+        rent: [rent],
+        previousIncomeMinor: '30000000',
+        previousTdsMinor: '1000000',
+      }).expect(ok(200))
+    ).body as { id: string; rent: { id: string; hasLandlordPan: boolean }[] };
+    expect(saved.rent[0].hasLandlordPan).toBe(true);
+    // Editing without sending the number again keeps it.
+    const { landlordPan: _, ...noPan } = rent;
+    const edited = (
+      await declare({
+        rent: [{ ...noPan, id: saved.rent[0].id }],
+        previousIncomeMinor: '30000000',
+        previousTdsMinor: '1000000',
+      }).expect(ok(200))
+    ).body as { rent: { id: string; hasLandlordPan: boolean }[] };
+    expect(edited.rent[0]).toMatchObject({
+      id: saved.rent[0].id,
+      hasLandlordPan: true,
+    });
+    const rented = await taxOf(await prepare());
+    expect(rented).not.toBe(bare);
+
+    // Someone else verifies; every claim needs a decision.
+    await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
+      ok(200),
+    );
+    const verify = (body: object) =>
+      post(`/payroll/declarations/${saved.id}/verify`, body);
+    await verify({ items: [], rent: [] }).expect(ok(400));
+    await verify({
+      items: [],
+      rent: [{ id: saved.rent[0].id, approvedMinor: '6000000' }],
+      previousIncomeMinor: '30000000',
+      previousTdsMinor: '1000000',
+    }).expect(ok(200));
+    await put(`/people/profiles/${person}/user-link`, {
+      userId: prepared.preparedBy,
+    }).expect(ok(200));
+    await declare({}).expect(ok(409));
+    expect(await taxOf(await prepare())).toBe(rented);
+
+    // A correction keeps what the month was taxed with, whatever is declared since.
+    const first = await approveMonth('2023-07');
+    const before = (await slipIn(first.id)).inputs.tax;
+    await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
+      ok(200),
+    );
+    await post(`/payroll/declarations/${saved.id}/reopen`).expect(ok(200));
+    await put(`/people/profiles/${person}/user-link`, {
+      userId: prepared.preparedBy,
+    }).expect(ok(200));
+    await declare({ regime: 'new' }).expect(ok(200));
+    await post('/payroll/adjustments', {
+      employeeId: person,
+      month: '2023-07',
+      kind: 'arrear',
+      currency: 'INR',
+      reason: 'Missed pay',
+      amountMinor: '1000000',
+      expenseLedgerId: netPay,
+      payableLedgerId: netPay,
+    }).expect(ok(201));
+    const fix = (
+      await post('/payroll/runs', {
+        month: '2023-07',
+        supplementary: true,
+        employeeIds: [person],
+      }).expect(ok(201))
+    ).body as { id: string };
+    expect((await slipIn(fix.id)).inputs.tax).toEqual(before);
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
       ok(200),
     );

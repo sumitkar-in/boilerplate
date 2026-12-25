@@ -10,6 +10,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -27,6 +28,12 @@ export class DeclaredItemDto {
 }
 
 export class RentPeriodDto {
+  @ApiPropertyOptional({
+    description: 'A period held already: keeps its landlord number',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
   @ApiProperty() @Matches(MONTH) fromMonth!: string;
   @ApiProperty() @Matches(MONTH) toMonth!: string;
   @ApiProperty() @Matches(AMOUNT) monthlyRentMinor!: string;
@@ -83,6 +90,11 @@ export class ApprovedItemDto {
   @ApiProperty() @Matches(AMOUNT) approvedMinor!: string;
 }
 
+export class ApprovedRentDto {
+  @ApiProperty() @IsUUID() id!: string;
+  @ApiProperty() @Matches(AMOUNT) approvedMinor!: string;
+}
+
 export class VerifyDeclarationDto {
   @ApiProperty({ type: [ApprovedItemDto] })
   @IsArray()
@@ -90,4 +102,20 @@ export class VerifyDeclarationDto {
   @ValidateNested({ each: true })
   @Type(() => ApprovedItemDto)
   items!: ApprovedItemDto[];
+
+  @ApiProperty({ type: [ApprovedRentDto] })
+  @IsArray()
+  @ArrayMaxSize(MAX_ROWS)
+  @ValidateNested({ each: true })
+  @Type(() => ApprovedRentDto)
+  rent!: ApprovedRentDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(AMOUNT)
+  previousIncomeMinor?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(AMOUNT)
+  previousTdsMinor?: string;
 }

@@ -102,6 +102,16 @@ export class DeclarationsController {
     return this.declarations.of(t, id, year || undefined);
   }
 
+  @Post('declarations/:id/reopen')
+  @HttpCode(200)
+  @Permissions('payroll:declarations:update')
+  reopen(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.declarations.reopen(t, id);
+  }
+
   @Post('declarations/:id/verify')
   @HttpCode(200)
   @Permissions('payroll:declarations:update')

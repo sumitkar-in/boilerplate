@@ -31,7 +31,8 @@ export function rentRelief(
   return months.reduce((total, m) => {
     const over = m.rentMinor - share(m.wageMinor, rule.rentOverPayBp);
     if (over <= 0n || m.allowanceMinor <= 0n) return total;
-    const city = rule.cities.includes(m.city.trim().toUpperCase());
+    const named = m.city.trim().toUpperCase();
+    const city = rule.cities.includes(rule.aliases?.[named] ?? named);
     return (
       total +
       least(

@@ -39,6 +39,8 @@ export interface TaxReliefRule {
     cityBp: number;
     otherBp: number;
     cities: string[];
+    /** Other spellings of those cities. */
+    aliases?: Record<string, string>;
     /** A year's rent above this needs the landlord's tax number. */
     landlordPanAboveMinor: string;
   };
@@ -78,6 +80,64 @@ const reliefs = (section: Record<string, string>, cities: string[]) =>
   }) satisfies TaxReliefRule;
 
 const METRO = ['MUMBAI', 'DELHI', 'KOLKATA', 'CHENNAI'];
+
+/** The health limits as they are shared, and the other spellings of the cities. Released rows are not edited. */
+const tightened = (rule: ReturnType<typeof reliefs>): TaxReliefRule => ({
+  ...rule,
+  items: rule.items.flatMap((item): TaxReliefRule['items'] => {
+    if (item.code === 'HEALTH_SELF')
+      return [
+        { ...item, group: 'health_self' },
+        {
+          code: 'HEALTH_SELF_SENIOR',
+          label: `${item.label}, self aged 60 or over`,
+          limitMinor: '5000000',
+          group: 'health_self',
+        },
+      ];
+    return item.code.startsWith('HEALTH_PARENTS')
+      ? [{ ...item, group: 'health_parents' }]
+      : [item];
+  }),
+  groups: {
+    ...rule.groups,
+    health_self: { limitMinor: '5000000' },
+    health_parents: { limitMinor: '5000000' },
+  },
+  hra: {
+    ...rule.hra,
+    aliases: {
+      'NEW DELHI': 'DELHI',
+      BOMBAY: 'MUMBAI',
+      CALCUTTA: 'KOLKATA',
+      MADRAS: 'CHENNAI',
+      BANGALORE: 'BENGALURU',
+    },
+  },
+});
+
+const TIGHTENED_PATHS = ['items', 'groups', 'hra.aliases'];
+
+const RELIEFS_1961 = reliefs(
+  {
+    savings: 'Section 80C',
+    pension: 'Section 80CCD(1B)',
+    health: 'Section 80D',
+    homeLoan: 'Section 24(b) home loan interest',
+    educationLoan: 'Section 80E',
+  },
+  METRO,
+);
+const RELIEFS_2025 = reliefs(
+  {
+    savings: 'Section 123 (was 80C)',
+    pension: 'Section 124 (was 80CCD(1B))',
+    health: 'Section 126 (was 80D)',
+    homeLoan: 'Home loan interest',
+    educationLoan: 'Section 129 (was 80E)',
+  },
+  [...METRO, 'BENGALURU', 'HYDERABAD', 'PUNE', 'AHMEDABAD'],
+);
 
 /** Provident fund money is paid in whole units of the currency. */
 export interface PfRoundingRule {
@@ -355,31 +415,27 @@ export const RULE_PRESETS: Array<{
   },
   {
     key: 'tax_reliefs',
-    value: reliefs(
-      {
-        savings: 'Section 80C',
-        pension: 'Section 80CCD(1B)',
-        health: 'Section 80D',
-        homeLoan: 'Section 24(b) home loan interest',
-        educationLoan: 'Section 80E',
-      },
-      METRO,
-    ),
+    value: RELIEFS_1961,
+    source: 'planning default: Income-tax Act 1961 deductions',
+  },
+  {
+    key: 'tax_reliefs',
+    effectiveFrom: '2000-01-02',
+    value: tightened(RELIEFS_1961),
+    changes: TIGHTENED_PATHS,
     source: 'planning default: Income-tax Act 1961 deductions',
   },
   {
     key: 'tax_reliefs',
     effectiveFrom: '2026-04-01',
-    value: reliefs(
-      {
-        savings: 'Section 123 (was 80C)',
-        pension: 'Section 124 (was 80CCD(1B))',
-        health: 'Section 126 (was 80D)',
-        homeLoan: 'Home loan interest',
-        educationLoan: 'Section 129 (was 80E)',
-      },
-      [...METRO, 'BENGALURU', 'HYDERABAD', 'PUNE', 'AHMEDABAD'],
-    ),
+    value: RELIEFS_2025,
+    source: 'Income-tax Act 2025 labels and city list from secondary sources',
+  },
+  {
+    key: 'tax_reliefs',
+    effectiveFrom: '2026-04-02',
+    value: tightened(RELIEFS_2025),
+    changes: TIGHTENED_PATHS,
     source: 'Income-tax Act 2025 labels and city list from secondary sources',
   },
   {
