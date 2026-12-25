@@ -5,7 +5,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomBytes } from 'crypto';
 import { eq, inArray, sql, and, asc, ilike } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -180,18 +179,14 @@ export class EmployeesService {
 
     // Auto-provision a system user for the employee
     try {
-      let user = await this.usersService.findByEmail(dto.email);
-      if (!user) {
-        // Generate a random password for new users
-        // Since this is auto-provisioned, they will likely use "Forgot Password" or SSO
-        // For local auth, setting a default that is complex enough to pass validation
-        const defaultPassword = `Auto${randomBytes(12).toString('base64url')}A1!`;
-        user = await this.usersService.createWithPassword({
+      // No password and only an invited membership: nobody can sign in to this tenant as them
+      // until they accept an invite and choose a password themselves.
+      const user =
+        (await this.usersService.findByEmail(dto.email)) ??
+        (await this.usersService.create({
           email: dto.email,
           fullName: dto.name,
-          password: defaultPassword,
-        });
-      }
+        }));
 
       // An existing membership is left alone: provisioning must never change somebody's role.
       if (
@@ -201,7 +196,7 @@ export class EmployeesService {
           tenantId: tenant.tenantId,
           userId: user.id,
           role: 'member',
-          status: 'active',
+          status: 'invited',
         });
       }
     } catch (err) {

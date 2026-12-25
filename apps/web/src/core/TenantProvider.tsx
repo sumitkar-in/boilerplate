@@ -156,9 +156,9 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   );
 
   const verifyTwoFactor = useCallback(
-    async (partialToken: string, code: string) => {
+    async (partialToken: string, code: string, tenantSlug?: string) => {
       const result = await api.apiVerifyTwoFactorLogin(partialToken, code);
-      const slug = api.getTenantSlug() ?? "";
+      const slug = tenantSlug ?? api.getTenantSlug() ?? "";
       api.setSession({
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
