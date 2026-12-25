@@ -1,5 +1,6 @@
 import { aiConfig } from './ai.config';
 import { appConfig } from './app.config';
+import { savedViewsConfig } from './saved-views.config';
 import { attachmentsConfig } from './attachments.config';
 import { auditConfig } from './audit.config';
 import { authConfig } from './auth.config';
@@ -16,6 +17,7 @@ import { tenantConfig } from './tenant.config';
 export * from './ai.config';
 export * from './app.config';
 export * from './attachments.config';
+export * from './saved-views.config';
 export * from './audit.config';
 export * from './auth.config';
 export * from './database.config';
@@ -35,6 +37,7 @@ export const configLoaders = [
   aiConfig,
   appConfig,
   attachmentsConfig,
+  savedViewsConfig,
   auditConfig,
   authConfig,
   databaseConfig,
