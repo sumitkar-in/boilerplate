@@ -221,6 +221,18 @@ export class EnvSchema {
   @IsOptional()
   REFRESH_TOKEN_TTL_DAYS = 30;
 
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  INVITE_PASSWORD_ATTEMPTS = 5;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  INVITE_PASSWORD_WINDOW_SECONDS = 900;
+
   @IsString()
   @IsOptional()
   TENANT_BASE_DOMAIN?: string;

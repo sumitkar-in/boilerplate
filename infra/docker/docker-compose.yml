@@ -93,6 +93,8 @@ services:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/app_db
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
+      INVITE_PASSWORD_ATTEMPTS: ${INVITE_PASSWORD_ATTEMPTS:-5}
+      INVITE_PASSWORD_WINDOW_SECONDS: ${INVITE_PASSWORD_WINDOW_SECONDS:-900}
       MFA_KEYS: ${MFA_KEYS:-}
       # Seals stored secrets (SMTP, webhooks, shops, HubSpot); the platform's own mail server.
       SMTP_SECRET_KEYS: ${SMTP_SECRET_KEYS:-}
