@@ -141,11 +141,9 @@ describe('Task dates, reporter, requests and reminders (e2e)', () => {
       { isEnabled: () => Promise.resolve(true) } as never,
       tenantDb,
       {
-        publish: async (
-          _tx: unknown,
-          e: { type: string; payload: unknown },
-        ) => {
+        publish: (_tx: unknown, e: { type: string; payload: unknown }) => {
           published.push(e);
+          return Promise.resolve();
         },
       } as never,
       app.get(ConfigService),
