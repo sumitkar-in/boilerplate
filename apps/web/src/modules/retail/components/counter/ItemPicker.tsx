@@ -12,9 +12,12 @@ const SEARCH_DELAY_MS = 250;
  */
 export function ItemPicker({
   onPick,
+  onCode,
   stockedOnly = false,
 }: {
   onPick: (item: ItemRef) => void;
+  /** Exact barcode or SKU typed or scanned and followed by Enter. */
+  onCode?: (code: string) => Promise<unknown>;
   stockedOnly?: boolean;
 }) {
   const { t } = useTranslation();
@@ -44,10 +47,15 @@ export function ItemPicker({
   return (
     <div
       onKeyDown={(e) => {
-        if (e.key === "Enter" && found[0]) {
-          e.preventDefault();
-          pick(found[0]);
-        }
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const code = text.trim();
+        if (onCode && code) {
+          // A scanner's Enter arrives before the search does: ask for the exact code.
+          if (found.length === 1) return pick(found[0]);
+          setText("");
+          void onCode(code);
+        } else if (found[0]) pick(found[0]);
       }}
     >
       <SearchBar

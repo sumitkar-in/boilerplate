@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Pause, Play, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button, useAsyncData, useToast } from "@boilerplate/ui-common";
+import { Button, Input, useAsyncData, useToast } from "@boilerplate/ui-common";
 import {
   addDraft,
   listDrafts,
@@ -21,33 +22,22 @@ export function HeldBills({
   const { t } = useTranslation();
   const { showToast } = useToast();
   const { data: drafts, reload } = useAsyncData(listDrafts, t("retail.failed"));
+  const [name, setName] = useState("");
   const fail = (e: unknown) =>
     showToast(e instanceof Error ? e.message : t("retail.failed"), "error");
-
-  function clear() {
-    counter.setCart([]);
-    counter.setPartyId("");
-    counter.setPaid({});
-    counter.setExtras((e) => ({
-      ...e,
-      billDiscountMinor: "0",
-      couponCode: "",
-      draftId: "",
-      replacesBillId: "",
-    }));
-  }
 
   async function hold() {
     try {
       const body = {
-        label: new Date().toLocaleTimeString(),
+        label: name.trim() || new Date().toLocaleTimeString(),
         replacesBillId: counter.extras.replacesBillId || undefined,
         bill: counter.draftBody(),
       };
       // A bill already held is saved over its earlier copy, so a failed save keeps that copy.
       const { draftId } = counter.extras;
       await (draftId ? saveDraft(draftId, body) : addDraft(body));
-      clear();
+      counter.reset();
+      setName("");
       showToast(t("retail.pos.billHeld"), "info");
       void reload();
     } catch (e) {
@@ -56,9 +46,14 @@ export function HeldBills({
   }
 
   async function resume(draft: Draft) {
+    // Resuming over a bill in progress would throw it away.
+    if (counter.cart.length > 0)
+      return showToast(t("retail.pos.holdFirst"), "error");
     try {
       const bill = draft.payload;
-      counter.setCart(restoreCart(bill.lines, await itemRefs()));
+      const items = await itemRefs();
+      counter.reset();
+      counter.setCart(restoreCart(bill.lines, items));
       counter.setPartyId(bill.partyId ?? "");
       counter.setInclusive(Boolean(bill.priceInclusive));
       counter.setExtras((e) => ({
@@ -67,6 +62,8 @@ export function HeldBills({
         couponCode: bill.couponCode ?? "",
         redeemPoints: bill.redeemPoints ? String(bill.redeemPoints) : "",
         draftId: draft.id,
+        shipToId: bill.shipToId ?? "",
+        seriesId: bill.seriesId ?? "",
         replacesBillId: draft.replacesBillId ?? "",
       }));
     } catch (e) {
@@ -76,6 +73,14 @@ export function HeldBills({
 
   return (
     <div className="flex flex-col gap-2">
+      {counter.cart.length > 0 && (
+        <Input
+          label={t("retail.pos.holdName")}
+          value={name}
+          maxLength={100}
+          onChange={(e) => setName(e.target.value)}
+        />
+      )}
       <Button
         size="sm"
         variant="outline"

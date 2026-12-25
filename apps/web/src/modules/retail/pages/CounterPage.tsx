@@ -7,7 +7,7 @@ import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
 import { CartTable } from "../components/counter/CartTable";
 import { CustomerModal } from "../components/counter/CustomerModal";
-import { addToCart } from "../components/counter/cart";
+import { useAddItem } from "../components/counter/useAddItem";
 import { ItemPicker } from "../components/counter/ItemPicker";
 import { PaymentPanel } from "../components/counter/PaymentPanel";
 import { useCounter } from "../components/counter/useCounter";
@@ -41,20 +41,14 @@ export function CounterPage() {
     activeWarehouseId,
     branchId,
   );
+  const { add, addCode } = useAddItem(counter);
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
       <section
         className="flex flex-col gap-3"
         aria-label={t("retail.counter.title")}
       >
-        <ItemPicker
-          onPick={(item) => {
-            if (counter.cart.length === 0 && item.priceIncludesTax) {
-              counter.setInclusive(true);
-            }
-            counter.setCart(addToCart(counter.cart, item));
-          }}
-        />
+        <ItemPicker onPick={add} onCode={addCode} />
         <CartTable
           cart={counter.cart}
           currency={currency}

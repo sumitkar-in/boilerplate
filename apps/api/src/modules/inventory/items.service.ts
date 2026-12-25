@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { ItemTracking } from '@boilerplate/contracts';
-import { and, count, desc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
@@ -144,6 +144,28 @@ export class ItemsService extends TenantCrudService<typeof ivItem> {
       effectiveFrom: conv.effectiveFrom ?? todayIso(),
       changedBy: tenant.userId ?? null,
     });
+  }
+
+  /** Exact match only: a scanned code must never pick a look-alike. A barcode wins over a like SKU. */
+  async byCode(tenant: TenantContext, code: string) {
+    const wanted = code.trim().toLowerCase();
+    if (!wanted || wanted.length > 64) return { item: null };
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(ivItem)
+        .where(
+          or(
+            sql`lower(${ivItem.barcode}) = ${wanted}`,
+            sql`lower(${ivItem.sku}) = ${wanted}`,
+          ),
+        )
+        .limit(10),
+    );
+    const active = rows.filter((r) => r.isActive);
+    const found =
+      active.find((r) => r.barcode?.toLowerCase() === wanted) ?? active[0];
+    return { item: found ? await this.findOne(tenant, found.id) : null };
   }
 
   override async findAll(tenant: TenantContext, query: ListQueryDto = {}) {

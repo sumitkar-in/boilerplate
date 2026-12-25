@@ -26,7 +26,12 @@ export type Draft = {
   id: string;
   label: string;
   replacesBillId: string | null;
-  payload: BillPreviewBody & { branchId?: string };
+  payload: DraftBill;
+};
+type DraftBill = BillPreviewBody & {
+  branchId?: string;
+  shipToId?: string;
+  seriesId?: string;
 };
 export type Advance = {
   id: string;
@@ -63,7 +68,7 @@ export const listDrafts = () =>
 export const addDraft = (body: {
   label: string;
   replacesBillId?: string;
-  bill: BillPreviewBody & { branchId?: string };
+  bill: DraftBill;
 }) => apiFetch<Draft>("/retail/drafts", { method: "POST", body });
 export const saveDraft = (id: string, body: Parameters<typeof addDraft>[0]) =>
   apiFetch<Draft>(`/retail/drafts/${id}`, { method: "PUT", body });

@@ -103,6 +103,16 @@ export function useCounter(
   );
   const balance = total - received;
 
+  /** Empties the counter for the next customer: nothing of the last one stays. */
+  const reset = useCallback(() => {
+    setCart([]);
+    setPartyId("");
+    setPaid({});
+    setReferences({});
+    setPreview(null);
+    setExtras(NO_EXTRAS);
+  }, []);
+
   async function post() {
     if (!preview) return;
     setSaving(true);
@@ -130,12 +140,7 @@ export function useCounter(
           })),
       };
       const bill = await createBill({ ...body, idempotencyKey: keyFor(body) });
-      setCart([]);
-      setPartyId("");
-      setPaid({});
-      setReferences({});
-      setPreview(null);
-      setExtras(NO_EXTRAS);
+      reset();
       showToast(t("retail.counter.posted", { number: bill.number }), "success");
       if (bill.warnings?.length)
         showToast(t("retail.counter.overLimit"), "error");
@@ -163,6 +168,7 @@ export function useCounter(
     saving,
     extras,
     setExtras,
+    reset,
     /** Everything on screen, ready to hold as a draft. */
     draftBody: () => ({
       billDate: today(),
@@ -170,6 +176,8 @@ export function useCounter(
       ...(partyId ? { partyId } : {}),
       ...(branchId ? { branchId } : {}),
       ...priced(extras),
+      ...(extras.shipToId ? { shipToId: extras.shipToId } : {}),
+      ...(extras.seriesId ? { seriesId: extras.seriesId } : {}),
       lines: toBillLines(cart),
     }),
     canPost:

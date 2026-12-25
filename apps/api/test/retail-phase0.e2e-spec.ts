@@ -1444,4 +1444,30 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect((await check(trial.id)).status).toBe('test');
     expect(await due(two.id)).toBe(trial.amountMinor);
   });
+
+  it('finds an item by its exact code only, and keeps a held bill whole', async () => {
+    const rows = (await get('/inventory/items?limit=1').expect(200)).body.rows;
+    const sku = rows[0].sku as string;
+    const hit = (
+      await get(`/inventory/items/by-code?code=${sku.toLowerCase()}`).expect(
+        200,
+      )
+    ).body.item;
+    expect(hit.id).toBe(rows[0].id);
+    const miss = (
+      await get(`/inventory/items/by-code?code=${sku.slice(0, -1)}`).expect(200)
+    ).body.item;
+    expect(miss).toBeNull();
+    const held = (
+      await post('/retail/drafts', {
+        label: 'Parked',
+        bill: {
+          billDate: DATE,
+          seriesId: randomUUID(),
+          lines: [line(item, '10', { taxCodeId: null })],
+        },
+      }).expect(201)
+    ).body;
+    expect(held.payload.seriesId).toBeDefined();
+  });
 });

@@ -136,12 +136,12 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 8. Point of Sale (POS)
 
 - [x] **8.1** Fast billing interface (retail, -) - W/pages/CounterPage.tsx, PosPage.tsx
-- [ ] **8.2** Barcode scanner support (retail, 1b) - Partial: Keyboard-wedge scan into search; not tested with hardware
+- [x] **8.2** Barcode scanner support (retail, 1b) - A scan adds the exact barcode or SKU on the counter and POS, with or without the search box focused. **Not tried with a real scanner**
 - [ ] **8.3** Thermal printer integration (retail, 1b) - Partial: Narrow receipt PDF; no direct ESC/POS
 - [ ] **8.4** Cash drawer integration (retail, 1b) - Missing. Needs hardware choice
 - [x] **8.5** Multiple payment options (retail, -) - See section 6
-- [ ] **8.6** Hold and resume bills (retail, 1a) - Partial: Browser localStorage only (W/pages/PosPage.tsx); lost on another device; POS screen only
-- [ ] **8.7** Park orders (retail, 1a) - Partial: Same feature as hold and resume
+- [x] **8.6** Hold and resume bills (retail, 1a) - Held on the server, on both billing screens, with an optional name
+- [x] **8.7** Park orders (retail, 1a) - Same feature as hold and resume
 - [ ] **8.8** Refunds and exchanges (retail, 1b) - Partial: Refunds done; exchange in one step missing
 - [ ] **8.9** Discount management (retail, 4) - Partial: See section 1; no limits or approval
 - [ ] **8.10** Multiple POS terminals (retail, 1a) - Missing. No terminal identity

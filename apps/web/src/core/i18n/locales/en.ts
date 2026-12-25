@@ -1710,6 +1710,7 @@ export const en = {
         received: "Received",
       },
       counter: {
+        unknownCode: "No item has the code {{code}}",
         title: "Counter",
         search: "Search or scan an item (name, code or barcode)",
         emptyCart: "Search for an item to start a bill",
@@ -1735,6 +1736,8 @@ export const en = {
         customerTaxId: "GSTIN / Tax ID",
       },
       pos: {
+        holdName: "Name for the held bill (optional)",
+        holdFirst: "Hold or clear the current bill first",
         scanOrSearch: "Scan barcode, SKU or search product...",
         allCategories: "All",
         noMatchingItems: "No matching items",
