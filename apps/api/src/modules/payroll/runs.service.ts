@@ -305,7 +305,7 @@ export class RunsService {
     tenant: TenantContext,
     dto: PrepareRunDto,
     /** Set to settle one person who is leaving instead. */
-    exit?: { employeeId: string; leftOn: string },
+    exit?: { employeeId: string; joinedOn: string; leftOn: string },
   ) {
     const kind = exit
       ? 'settlement'
@@ -501,9 +501,11 @@ export class RunsService {
             };
             let arrears = 0n;
             let recoveries = 0n;
+            let reversed = 0n;
             for (const l of paidLines.filter((x) => x.payslipId === slip.id)) {
               if (l.source === 'one_off') {
                 if (l.kind === 'earning') arrears += l.amountMinor;
+                else if (l.kind === 'employer') reversed += l.amountMinor;
                 else recoveries += l.amountMinor;
                 continue;
               }
@@ -518,7 +520,7 @@ export class RunsService {
             }
             b.gross += slip.grossMinor - arrears;
             b.deductions += slip.deductionsMinor - recoveries;
-            b.employer += slip.employerMinor;
+            b.employer += slip.employerMinor - reversed;
             b.taxable += slip.taxableMinor - slip.oneOffTaxableMinor;
             b.oneOffTaxable += slip.oneOffTaxableMinor;
             b.tds += slip.tdsMinor;
@@ -561,6 +563,7 @@ export class RunsService {
           month: dto.month,
           lastDay,
           kind,
+          exit,
           settings: s,
           components: comps,
           structureLines: structLines,
@@ -737,7 +740,7 @@ export class RunsService {
     return this.prepare(
       tenant,
       { month: stint.leftOn.slice(0, 7), employeeIds: [employeeId] },
-      { employeeId, leftOn: stint.leftOn },
+      { employeeId, joinedOn: stint.joinedOn, leftOn: stint.leftOn },
     );
   }
 

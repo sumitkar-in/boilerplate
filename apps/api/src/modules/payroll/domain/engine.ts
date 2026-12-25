@@ -11,6 +11,7 @@ import {
   SHIFT_ALLOWANCE_COUNTS,
   type BonusRule,
   type EsiRule,
+  type GratuityExitRule,
   type GratuityRule,
   type LwfRule,
   type StatutoryCounts,
@@ -67,6 +68,7 @@ export interface Rules {
   lwf?: LwfRule;
   bonus?: BonusRule;
   gratuity?: GratuityRule;
+  gratuityExit?: GratuityExitRule;
   tds?: TdsRule;
   overtime?: OvertimeRule;
   encashment?: EncashmentRule;

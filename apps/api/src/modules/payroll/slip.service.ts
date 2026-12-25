@@ -14,6 +14,7 @@ import type { PayrollSettingsService } from './payroll-settings.service';
 import { currency } from '../../core/money';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
+  WAGE_TAG,
   calculatePayslip,
   type Adjustment,
   type ComponentDef,
@@ -24,6 +25,7 @@ import {
 import { PayrollRuleError } from './domain/formula';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
+import { exitGratuity } from './gratuity-exit';
 
 /** How each adjustment kind shows on a payslip. */
 export const ADJUSTMENT_LINE: Record<
@@ -95,6 +97,8 @@ export interface SlipContext {
   month: string;
   lastDay: string;
   kind: 'regular' | 'supplementary' | 'settlement';
+  /** The employment a settlement closes. */
+  exit?: { joinedOn: string; leftOn: string };
   settings: Awaited<ReturnType<PayrollSettingsService['read']>>;
   components: (typeof prComponent.$inferSelect)[];
   structureLines: (typeof prStructureLine.$inferSelect)[];
@@ -321,6 +325,38 @@ export class SlipService {
       };
       if (lines.every((l) => l.amountMinor === 0n)) {
         return { skip: 'NO_CHANGE' as const };
+      }
+    }
+    if (ctx.exit) {
+      const accrual = comp.find((c) => c.statutory === 'gratuity');
+      if (accrual) {
+        const extra = await exitGratuity(db, {
+          employeeId: r.employeeId,
+          ...ctx.exit,
+          wageMinor: comp
+            .filter((c) => c.kind === 'earning' && c.tags.includes(WAGE_TAG))
+            .reduce(
+              (t, c) =>
+                t +
+                (values.find((v) => v.componentId === c.id)?.amountMinor ?? 0n),
+              0n,
+            ),
+          currency: currency(assignment.currency),
+          mode: s.roundingMode,
+          rules,
+          accrual,
+          lines,
+        });
+        const total = (of: 'earning' | 'employer') =>
+          extra
+            .filter((l) => l.kind === of)
+            .reduce((t, l) => t + l.amountMinor, 0n);
+        lines = [...lines, ...extra];
+        sums = {
+          ...sums,
+          gross: sums.gross + total('earning'),
+          employer: sums.employer + total('employer'),
+        };
       }
     }
     return {

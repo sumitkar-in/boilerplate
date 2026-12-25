@@ -301,7 +301,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **9.23** Form 12BA (payroll, H5) - Missing.
 - [ ] **9.24** Form 24Q data preparation (payroll, H5) - Missing.
 - [x] **9.25** Labour welfare fund (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
-- [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly gratuity accrual; missing payout on exit. `api/payroll/domain/statutory.ts`.
+- [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly accrual and payment on exit after the minimum service; missing the waiver on death or disablement and fixed-term eligibility. `api/payroll/gratuity-exit.ts`.
 - [ ] **9.27** Bonus compliance (payroll, H5) - Partial: has bonus accrual; missing payment register, due date. `api/payroll/domain/statutory.ts`.
 - [ ] **9.28** Minimum wage compliance (payroll, H5) - Missing.
 - [ ] **9.29** State-wise minimum wage configuration (payroll, H5) - Missing.
@@ -516,7 +516,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **19.12** Salary payable calculation (exit, H7) - Partial: has proration by active days; missing final settlement calculation. `api/payroll/domain/engine.ts`.
 - [ ] **19.13** Pending reimbursement settlement (exit, H7) - Missing.
 - [ ] **19.14** Loan and advance recovery (exit, H7) - Partial: has loan instalment recovery in regular runs; missing recovery of the whole balance on exit. `api/payroll/runs.service.ts`.
-- [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: has monthly gratuity accrual; missing payout on exit. `api/payroll/domain/statutory.ts`. Same as 9.26.
+- [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: same as 9.26: paid in the final settlement; missing death, disablement and fixed-term cases. `api/payroll/gratuity-exit.ts`.
 - [ ] **19.16** Notice period deduction (exit, H7) - Missing.
 - [ ] **19.17** Full and final settlement (payroll, H5) - Missing. gratuityDue exists but has no caller. Same as 8.27.
 - [ ] **19.18** Final payslip (exit, H7) - Missing.

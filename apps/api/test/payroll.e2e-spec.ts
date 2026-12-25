@@ -1203,6 +1203,71 @@ describe('Payroll (e2e)', () => {
     expect(BigInt(account.outstandingMinor)).toBe(6_000_000n - taken);
   });
 
+  it('pays gratuity on exit out of what was accrued, or reverses it', async () => {
+    const expense = await ledger('GRATEXP', 'expense', 'Operating Expenses');
+    const owed = await ledger('GRATPAY', 'liability', 'Current Liabilities');
+    const accrual = (
+      await post('/payroll/components', {
+        code: 'GRAT_ACC',
+        name: 'Gratuity accrual',
+        kind: 'employer',
+        calc: 'statutory',
+        statutory: 'gratuity',
+        expenseLedgerId: expense,
+        payableLedgerId: owed,
+      }).expect(201)
+    ).body.id as string;
+    const withGratuity = (
+      await post('/payroll/structures', {
+        code: 'GRAT',
+        name: 'With gratuity',
+        componentIds: [comp.BASIC, accrual],
+      }).expect(201)
+    ).body.id as string;
+    const settle = async (joiningDate: string) => {
+      const id = await employee();
+      await post('/people/profiles', { employeeId: id, joiningDate }).expect(
+        201,
+      );
+      await post(`/people/profiles/${id}/payroll-status`, {
+        status: 'payroll',
+        effectiveMonth: '2025-09',
+      }).expect(201);
+      await post(`/payroll/employees/${id}/assignments`, {
+        structureId: withGratuity,
+        effectiveFrom: '2025-04-01',
+        currency: 'INR',
+        values: [{ componentId: comp.BASIC, amountMinor: '2600000' }],
+      }).expect(201);
+      await patch(`/people/profiles/${id}`, {
+        leavingDate: '2025-09-30',
+      }).expect(200);
+      const run = (
+        await post('/payroll/settlements', { employeeId: id }).expect(201)
+      ).body;
+      await post(`/payroll/runs/${run.id}/approve`, {
+        idempotencyKey: `grat-${id}`,
+      }).expect((r) => {
+        if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+      });
+      return run.payslips[0] as {
+        lines: Array<{ componentCode: string; amountMinor: string }>;
+      };
+    };
+    const before = await balance(expense);
+    const long = await settle('2019-04-01'); // six and a half years
+    const paid = long.lines
+      .filter((l) => l.componentCode === 'GRATUITY')
+      .reduce((t, l) => t + BigInt(l.amountMinor), 0n);
+    expect(paid).toBe(9_000_000n); // 26,000 x 15/26 x 6
+    expect(await balance(owed)).toBe(0n);
+    expect((await balance(expense)) - before).toBe(9_000_000n);
+    const short = await settle('2024-04-01');
+    expect(short.lines.map((l) => l.componentCode)).not.toContain('GRATUITY');
+    expect(await balance(owed)).toBe(0n);
+    expect((await balance(expense)) - before).toBe(9_000_000n);
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

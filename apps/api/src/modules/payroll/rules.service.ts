@@ -104,6 +104,7 @@ export class PayrollRulesService {
         lwf: val('lwf'),
         bonus: val('bonus'),
         gratuity: val('gratuity'),
+        gratuityExit: val('gratuity_exit'),
         tds: val('tds'),
         overtime: val('overtime'),
         encashment: val('leave_encashment'),
