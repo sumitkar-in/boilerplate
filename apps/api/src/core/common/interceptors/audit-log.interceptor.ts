@@ -30,7 +30,9 @@ export function entityOf(path: string): string | undefined {
 
 /** The record's id from the route, when there is one. */
 export function entityIdOf(params: unknown): string | undefined {
-  const id = (params as Record<string, unknown> | undefined)?.id;
+  const named = params as Record<string, unknown> | undefined;
+  // Routes about one person often name them by `employeeId` alone.
+  const id = named?.id ?? named?.employeeId;
   return typeof id === 'string' ? id : undefined;
 }
 

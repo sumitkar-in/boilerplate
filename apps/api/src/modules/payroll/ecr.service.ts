@@ -41,17 +41,14 @@ export class EcrService {
           ? await db
               .select({ line: prRunLine, statutory: prComponent.statutory })
               .from(prRunLine)
-              .innerJoin(
+              .leftJoin(
                 prComponent,
                 eq(prComponent.code, prRunLine.componentCode),
               )
               .where(
-                and(
-                  inArray(
-                    prRunLine.payslipId,
-                    slips.map((s) => s.slip.id),
-                  ),
-                  inArray(prComponent.statutory, Object.keys(PARTS)),
+                inArray(
+                  prRunLine.payslipId,
+                  slips.map((s) => s.slip.id),
                 ),
               )
           : [];
@@ -63,53 +60,52 @@ export class EcrService {
       slips.map((s) => [s.slip.id, s.slip.employeeId]),
     );
     const paid = new Map<string, Record<string, bigint>>();
+    // The month's regular pay: one-off payments such as gratuity are not wages of the month.
+    const gross = new Map<string, bigint>();
     for (const { line, statutory } of lines) {
       const id = employeeOf.get(line.payslipId)!;
-      const sums = paid.get(id) ?? {};
+      if (line.source === 'component' && line.kind === 'earning')
+        gross.set(id, (gross.get(id) ?? 0n) + line.amountMinor);
       const part = PARTS[statutory as keyof typeof PARTS];
+      if (!part) continue;
+      const sums = paid.get(id) ?? {};
       sums[part] = (sums[part] ?? 0n) + line.amountMinor;
       paid.set(id, sums);
     }
     // A later run of the month works the whole month again, so its wages replace the earlier ones; its
     // amounts are only the difference.
     const latest = new Map(slips.map((s) => [s.slip.employeeId, s.slip]));
-    const gross = new Map<string, bigint>();
-    for (const { slip } of slips)
-      gross.set(
-        slip.employeeId,
-        (gross.get(slip.employeeId) ?? 0n) + slip.grossMinor,
-      );
+    const wagesOf = (id: string) =>
+      (latest.get(id)!.inputs as { pfWages?: Wages }).pfWages;
+    // A member with nothing paid in the month is still reported, with the days that had no wage.
+    const ids = [...latest.keys()].filter(
+      (id) => wagesOf(id) || paid.get(id)?.employeeMinor,
+    );
+    const uans = await this.identifiers.valuesOf(tenant, 'uan', ids);
 
     const members: EcrMember[] = [];
     const noUan: string[] = [];
     const noWages: string[] = [];
-    for (const [id, sums] of paid) {
-      if (!sums.employeeMinor) continue;
+    for (const id of ids) {
       const slip = latest.get(id)!;
-      const wages = (slip.inputs as { pfWages?: Wages }).pfWages;
-      if (!wages) {
-        noWages.push(slip.employeeName);
-        continue;
-      }
-      const uan = (await this.identifiers.list(tenant, id, true)).find(
-        (i) => i.kind === 'uan',
-      )?.value;
-      if (!uan) {
-        noUan.push(slip.employeeName);
-        continue;
-      }
-      members.push({
-        uan,
-        name: slip.employeeName,
-        grossMinor: gross.get(id)!,
-        epfWageMinor: BigInt(wages.epfMinor),
-        epsWageMinor: BigInt(wages.epsMinor),
-        edliWageMinor: BigInt(wages.edliMinor),
-        employeeMinor: sums.employeeMinor,
-        pensionMinor: sums.pensionMinor ?? 0n,
-        employerMinor: sums.employerMinor ?? 0n,
-        ncpDays: slip.unpaidDays,
-      });
+      const sums = paid.get(id) ?? {};
+      const wages = wagesOf(id);
+      const uan = uans.get(id);
+      if (!wages) noWages.push(slip.employeeName);
+      else if (!uan) noUan.push(slip.employeeName);
+      else
+        members.push({
+          uan,
+          name: slip.employeeName,
+          grossMinor: gross.get(id) ?? 0n,
+          epfWageMinor: BigInt(wages.epfMinor),
+          epsWageMinor: BigInt(wages.epsMinor),
+          edliWageMinor: BigInt(wages.edliMinor),
+          employeeMinor: sums.employeeMinor ?? 0n,
+          pensionMinor: sums.pensionMinor ?? 0n,
+          employerMinor: sums.employerMinor ?? 0n,
+          ncpDays: slip.unpaidDays,
+        });
     }
     const named = (who: string[]) =>
       `${who.slice(0, 10).join(', ')}${who.length > 10 ? ` and ${who.length - 10} more` : ''}`;

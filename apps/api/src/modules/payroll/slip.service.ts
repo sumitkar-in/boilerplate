@@ -36,6 +36,16 @@ import type { PayLine, Rules } from './domain/engine';
 import type { RoundingMode } from '../../core/money';
 import { exitGratuity } from './gratuity-exit';
 
+const RULE_USERS = [
+  {
+    name: 'provident fund',
+    rules: /^(pf|eps|pf_rounding)$/,
+    components: /^(pf|eps|edli)_/,
+  },
+  { name: 'insurance', rules: /^esi/, components: /^esi_/ },
+  { name: 'income tax', rules: /^tds/, components: /^tds$/ },
+];
+
 /** Days of a month before a date that fall inside an employment stint, out of all the month's employed days. */
 function daysBefore(
   stints: { joinedOn: string; leftOn: string | null }[],
@@ -401,14 +411,17 @@ export class SlipService {
     }
     if (kind !== 'regular' && lines.every((l) => l.amountMinor === 0n))
       return { skip: 'NO_CHANGE' as const };
-    if (
-      (outdated.length || !rules.pfRounding) &&
-      comp.some((c) => /^(pf|eps|edli)_/.test(c.statutory ?? ''))
-    )
+    // Each rule that is behind matters only to someone whose pay it works on.
+    const behind = [...outdated, ...(rules.pfRounding ? [] : ['pf_rounding'])];
+    const stale = RULE_USERS.filter(
+      (u) =>
+        behind.some((k) => u.rules.test(k)) &&
+        comp.some((c) => u.components.test(c.statutory ?? '')),
+    ).map((u) => u.name);
+    if (stale.length)
       slip.warnings.push({
         code: 'RULES_OUTDATED',
-        message:
-          'The provident fund rules are older than the law: install the payroll rules',
+        message: `The ${stale.join(' and ')} rules are older than the law: install the payroll rules`,
       });
     return {
       assignment,

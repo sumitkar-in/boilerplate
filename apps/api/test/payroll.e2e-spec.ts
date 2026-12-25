@@ -2034,6 +2034,102 @@ describe('Payroll (e2e)', () => {
       expect(seen).toContain(route);
   });
 
+  it('files a corrected month: wages from the last run, contributions summed, nobody left out', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'attendance', false);
+    await flags.setEnabled(tenant.tenantId, 'leave', false);
+    const db = app.get(TenantDbService, { strict: false });
+    const part = async (code: string, statutory: string) =>
+      (
+        await post('/payroll/components', {
+          code,
+          name: code,
+          kind: 'employer',
+          calc: 'statutory',
+          statutory,
+          expenseLedgerId: netPay,
+          payableLedgerId: netPay,
+        }).expect(ok(201))
+      ).body.id as string;
+    const structure = (
+      await post('/payroll/structures', {
+        code: 'PFEPS',
+        name: 'With pension',
+        componentIds: [
+          comp.BASIC,
+          comp.PF_EE,
+          comp.PF_ER,
+          await part('EPS_T', 'eps_employer'),
+        ],
+      }).expect(ok(201))
+    ).body.id as string;
+    const person = await worker(
+      '2026-12',
+      () => structure,
+      '3000000',
+      '2026-12-01',
+    );
+    await put(`/people/profiles/${person}/identifiers`, {
+      kind: 'uan',
+      value: '200900000001',
+    }).expect(ok(200));
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`delete from pr_rule_packs where effective_from = '2026-09-17'`,
+      ),
+    );
+    await leaves(person, '2026-12-25');
+    const first = (
+      await post('/payroll/settlements', { employeeId: person }).expect(ok(201))
+    ).body;
+    await post(`/payroll/runs/${first.id}/approve`, {
+      idempotencyKey: 'ecr-a',
+    }).expect(ok(201));
+    await post('/payroll/rules/install').expect(201);
+    await post('/payroll/adjustments', {
+      employeeId: person,
+      kind: 'arrear',
+      amountMinor: '10000',
+      currency: 'INR',
+      reason: 'Late claim',
+      month: '2026-12',
+      expenseLedgerId: netPay,
+      payableLedgerId: netPay,
+    }).expect(201);
+    await leaves(person, '2026-12-24');
+    const second = (
+      await post('/payroll/settlements', { employeeId: person }).expect(ok(201))
+    ).body;
+    await post(`/payroll/runs/${second.id}/approve`, {
+      idempotencyKey: 'ecr-b',
+    }).expect(ok(201));
+    // Others were paid in December by earlier cases: the file needs everyone's number.
+    const others = await db.withTenantDb(tenant, (tx) =>
+      tx.execute<{ employee_id: string }>(
+        sql`select distinct p.employee_id from pr_payslips p join pr_runs r on r.id = p.run_id where r.month = '2026-12' and r.status <> 'draft' and p.employee_id <> ${person}`,
+      ),
+    );
+    for (const [i, o] of others.rows.entries())
+      await put(`/people/profiles/${o.employee_id}/identifiers`, {
+        kind: 'uan',
+        value: String(300900000000 + i),
+      });
+    const file = await app
+      .get(EcrService, { strict: false })
+      .file(tenant, '2026-12');
+    const fields = file.content
+      .split('\r\n')
+      .find((l) => l.startsWith('200900000001'))!
+      .split('#~#');
+    // 24 of 31 days of 30,000 is 23,225.81: under the new ceiling, so the wages are the pay itself.
+    expect(fields[3]).toBe(fields[4]);
+    expect(Number(fields[4])).toBeGreaterThan(15_000);
+    const [ee, pension, employer] = fields.slice(6, 9).map(Number);
+    expect(ee).toBe(Math.round(Number(fields[3]) * 0.12));
+    expect(pension + employer).toBe(ee);
+    expect(pension).toBe(Math.round(Number(fields[4]) * 0.0833));
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

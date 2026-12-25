@@ -1302,7 +1302,7 @@ export const en = {
         ESI_NOT_ELIGIBLE: "Not eligible for ESI",
         BONUS_NOT_ELIGIBLE: "Not eligible for bonus",
         NEGATIVE_NET: "Deductions exceed gross pay",
-        RULES_OUTDATED: "The statutory rules are older than the law: install payroll rules",
+        RULES_OUTDATED: "Statutory rules are older than the law: install payroll rules",
         LOAN_SHORTFALL: "Loan balance not fully recovered",
         GRATUITY_NOT_SET_UP: "Gratuity is due but not in their structure",
       },
