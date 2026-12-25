@@ -13,6 +13,9 @@ export type PaymentFileJobData = {
   batch: string;
 };
 
+/** The salary register of one run. */
+export type RegisterJobData = { tenant: CsvJobTenant; runId: string };
+
 export type PaymentFileResult = {
   /** Storage key only: the file is fetched through the authenticated download route. */
   key: string;

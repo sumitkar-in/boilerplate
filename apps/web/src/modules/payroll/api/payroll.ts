@@ -208,6 +208,8 @@ export const allPayees = () =>
   ).then((r) => r.rows);
 
 export type RunSummary = {
+  byDepartment: Breakdown[];
+  byBranch: Breakdown[];
   employees: number;
   components: Array<{
     code: string;
@@ -254,3 +256,15 @@ export const recalculate = (from: string, employeeIds: string[]) =>
     from,
     employeeIds,
   });
+export const salaryRegister = (runId: string) =>
+  fileFrom(`/payroll/runs/${runId}/register`);
+export type Breakdown = {
+  id: string | null;
+  people: number;
+  grossMinor: string;
+  deductionsMinor: string;
+  netMinor: string;
+  employerMinor: string;
+};
+export const listBranches = () =>
+  apiFetch<ListResult<{ id: string; name: string }>>("/org/branches?limit=200");

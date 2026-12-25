@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { AdvancedDataTable, useAsyncData } from "@boilerplate/ui-common";
 import { getRunSummary, type RunSummary as Summary } from "../api/payroll";
 import { col } from "./col";
+import { RunBreakdown } from "./RunBreakdown";
 import { money } from "./money";
 
 type Row = Summary["components"][number];
@@ -43,6 +44,11 @@ export function RunSummary({
         columns={columns}
         rowKey={(r) => r.code}
         emptyMessage={t("payroll.runs.empty")}
+      />
+      <RunBreakdown
+        byDepartment={data.byDepartment}
+        byBranch={data.byBranch}
+        currency={currency}
       />
     </div>
   );

@@ -6,6 +6,7 @@ import {
   approveRun,
   lockRun,
   paymentFile,
+  salaryRegister,
   type PayRunDetail,
 } from "../api/payroll";
 import { correctPastMonths } from "./correctPastMonths";
@@ -102,6 +103,21 @@ export function RunActions({
             {t("payroll.runs.retryRecoveries")}
           </Button>
         )}
+      <Button
+        disabled={busy}
+        onClick={() =>
+          void go(
+            async () =>
+              saveBlob(
+                await salaryRegister(run.id),
+                `register-${run.month}.csv`,
+              ),
+            "payroll.runs.fileReady",
+          )
+        }
+      >
+        {t("payroll.runs.register")}
+      </Button>
       {run.status !== "draft" && (
         <Button
           disabled={busy}

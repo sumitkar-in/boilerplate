@@ -1034,6 +1034,21 @@ describe('Payroll (e2e)', () => {
     expect(tds(stays)).toBeGreaterThan(tds(leaves));
   });
 
+  it('breaks a run down and queues its salary register', async () => {
+    const [run] = (await get('/payroll/runs').expect(200)).body.rows as Array<{
+      id: string;
+      totalNetMinor: string;
+    }>;
+    const summary = (await get(`/payroll/runs/${run.id}/summary`).expect(200))
+      .body as { byDepartment: Array<{ netMinor: string }> };
+    expect(
+      summary.byDepartment
+        .reduce((t, r) => t + BigInt(r.netMinor), 0n)
+        .toString(),
+    ).toBe(run.totalNetMinor);
+    await post(`/payroll/runs/${run.id}/register`).expect(201);
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

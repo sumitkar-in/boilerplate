@@ -80,6 +80,16 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - [x] R3 Leave tables are `hr_*`; amounts in thousandths of a day; accrual, carry-forward, expiry and encashment entry kinds with a once-per-period key
 - [x] R4 `hr_employee_documents` with its own, audited download right (ADR 0117); `hrms` web folder and contracts removed (ADR 0119); worker boots. ADR 0105 HR-01 marked superseded
 
+## Next: final settlement (8.27, 9.26, 19.15, 19.17), design agreed with the advisor, not started
+
+- Run kind `settlement`: one person, one per employment stint; an ordinary payslip, so holds and bank files work. No approved regular run needed; nets what was already paid for the month.
+- No double pay either way: regular prepare skips a settled person; approval refuses if another run paid them since the draft, or the leaving date changed; earlier months must be approved first.
+- A per-person attendance lock up to the leaving date, kept by the later company lock.
+- Leave: an idempotent exit encashment in Leave's service, reversed if the exit is cancelled.
+- Gratuity from the person's approved lines, never the ledger balance; loans by payoff figure capped at net; all unapplied adjustments; negative net posts as owed by the employee.
+- Check current law first: settlement deadline, gratuity service and cap, tax-exempt limits. Dated, unverified rules.
+- Before ECR (9.7): whole-rupee rounding and pension-scheme exclusion.
+
 ## Remaining tasks (generated from the checklist, in build order)
 
 Each line lists the checklist items still open in that area; an item is ticked in the checklist only when it is really built.
@@ -115,8 +125,8 @@ Each line lists the checklist items still open in that area; an item is ticked i
 ### H5
 
 - [ ] H5 §6 Shifts and rosters: 6.19
-- [ ] H5 §8 Payroll: 8.2-4, 8.16-22, 8.27-28, 8.30-31, 8.37-41
-- [ ] H5 §9 Statutory: 9.3-8, 9.10, 9.12, 9.16-24, 9.26-33
+- [ ] H5 §8 Payroll: 8.2-4, 8.16-22, 8.27-28, 8.30, 8.37, 8.39
+- [ ] H5 §9 Statutory: 9.4-8, 9.10, 9.12, 9.16-24, 9.26-33
 - [ ] H5 §12 Expenses: 12.17
 - [ ] H5 §19 Exit and settlement: 19.15, 19.17
 - [ ] H5 §22 Reports: 22.15

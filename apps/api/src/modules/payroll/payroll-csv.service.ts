@@ -11,6 +11,7 @@ import {
   PAYROLL_CSV_QUEUE,
   type PaymentFileJobData,
   type PaymentFileResult,
+  type RegisterJobData,
 } from './jobs/payroll-csv.types';
 import { PaymentsService } from './payments.service';
 
@@ -21,7 +22,7 @@ const JOB_RETENTION = { age: 24 * 60 * 60 };
 export class PayrollCsvService {
   constructor(
     @InjectQueue(PAYROLL_CSV_QUEUE)
-    private readonly queue: Queue<PaymentFileJobData>,
+    private readonly queue: Queue<PaymentFileJobData | RegisterJobData>,
     private readonly storage: StorageService,
     private readonly payments: PaymentsService,
   ) {}
@@ -35,23 +36,35 @@ export class PayrollCsvService {
     );
   }
 
+  /** The salary register as a file, built in the worker like every export. */
+  async register(tenant: TenantContext, runId: string) {
+    return this.add('salary-register', tenant, { runId });
+  }
+
   /** Builds an earlier batch's file again: after a failed or expired job, or for another copy. */
   async rebuild(tenant: TenantContext, runId: string, batchId: string) {
     await this.payments.rows(tenant, runId, batchId);
     return this.queueFile(tenant, runId, batchId);
   }
 
-  private async queueFile(tenant: TenantContext, runId: string, batch: string) {
+  private queueFile(tenant: TenantContext, runId: string, batch: string) {
+    return this.add('payment-file', tenant, { runId, batch });
+  }
+
+  private async add(
+    name: 'payment-file' | 'salary-register',
+    tenant: TenantContext,
+    data: { runId: string; batch?: string },
+  ) {
     const job = await this.queue.add(
-      'payment-file',
+      name,
       {
         tenant: {
           tenantId: tenant.tenantId,
           tenantSlug: tenant.tenantSlug,
           schemaName: tenant.schemaName,
         },
-        runId,
-        batch,
+        ...data,
       },
       { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
     );

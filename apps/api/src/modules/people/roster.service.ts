@@ -65,6 +65,24 @@ export class RosterService {
     return row?.gradeId ?? null;
   }
 
+  /** The branch on each person's HR profile. */
+  async branchesOf(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeIds: string[],
+  ): Promise<Map<string, string | null>> {
+    if (!employeeIds.length) return new Map();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          employeeId: hrProfile.employeeId,
+          branchId: hrProfile.branchId,
+        })
+        .from(hrProfile)
+        .where(inArray(hrProfile.employeeId, employeeIds)),
+    );
+    return new Map(rows.map((r) => [r.employeeId, r.branchId]));
+  }
+
   /** Employee ids for the codes a device knows people by. */
   async idsByCode(
     tenant: Pick<TenantContext, 'schemaName'>,

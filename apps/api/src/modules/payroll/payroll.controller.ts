@@ -365,6 +365,15 @@ export class PayrollController {
     return this.csv.rebuild(t, id, batchId);
   }
 
+  @Post('runs/:id/register')
+  @Permissions('payroll:runs:export')
+  register(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.csv.register(t, id);
+  }
+
   @Get('jobs/:jobId')
   @Permissions('payroll:runs:export')
   jobStatus(@CurrentTenant() t: TenantContext, @Param('jobId') jobId: string) {

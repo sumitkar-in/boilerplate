@@ -20,6 +20,7 @@ import { EmployeesService } from '../employees';
 import { AccountsService, LifecycleService } from '../loans';
 import { RosterService } from '../people';
 import { AdjustmentsService } from './adjustments.service';
+import { breakdown } from './domain/breakdown';
 import { type ComponentKind } from './domain/engine';
 import { WAGE_TAG, type EngineInput } from './domain/engine';
 import { journalLines } from './domain/journal';
@@ -249,6 +250,8 @@ export class RunsService {
       currency: run.currency,
       employees: run.payslips.length,
       components: rows.map((r) => ({ ...r, amount: r.amount.toString() })),
+      byDepartment: breakdown(run.payslips, 'departmentId'),
+      byBranch: breakdown(run.payslips, 'branchId'),
       tieOut: {
         earningsMinor: earnings.toString(),
         deductionsMinor: deductions.toString(),
@@ -343,6 +346,10 @@ export class RunsService {
           roster.map((r) => r.employeeId),
         )),
       ].map(([id, p]) => [id, p.departmentId]),
+    );
+    const branches = await this.roster.branchesOf(
+      tenant,
+      roster.map((r) => r.employeeId),
     );
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
@@ -528,6 +535,7 @@ export class RunsService {
           encashments,
           names,
           departments,
+          branches,
         };
         for (const r of roster) {
           const made = await this.slips.build(db, ctx, r);
