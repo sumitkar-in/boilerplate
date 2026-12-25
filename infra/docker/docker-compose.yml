@@ -87,6 +87,8 @@ services:
     environment:
       # nginx is the one proxy in front of the API; login throttling needs the real client address.
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      VISITOR_BADGE_PREFIX: ${VISITOR_BADGE_PREFIX:-V-}
+      VISITOR_BADGE_PADDING: ${VISITOR_BADGE_PADDING:-4}
       NODE_ENV: production
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/app_db
       REDIS_URL: redis://redis:6379
