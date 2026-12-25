@@ -58,4 +58,4 @@ Not started.
 - [x] R1 Link per ADR 0114; only member administrators set reporting managers (API and CSV); provisioning no longer changes an existing role; employees with HR records cannot be deleted
 - [x] R2 Leave role grants for existing tenants (core 0026); rejoin clears probation; dates follow the tenant time zone in People and Leave (org company profile still uses UTC)
 - [x] R3 Leave tables are `hr_*`; amounts in thousandths of a day; accrual, carry-forward, expiry and encashment entry kinds with a once-per-period key
-- [ ] R4 Documents table per ADR 0117, audited download; remove `hrms` leftovers (ADR 0119); boot the worker
+- [x] R4 `hr_employee_documents` with its own, audited download right (ADR 0117); `hrms` web folder and contracts removed (ADR 0119); worker boots. ADR 0105 HR-01 marked superseded

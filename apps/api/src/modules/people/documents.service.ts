@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, getTableColumns, lte } from 'drizzle-orm';
 import { HR_DOCUMENT_MIME_TYPES } from '@boilerplate/contracts';
+import { AuditLogService } from '../../core/common/audit-log.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { StorageService } from '../../core/storage/storage.service';
@@ -30,6 +31,7 @@ export class DocumentsService {
     private readonly storage: StorageService,
     private readonly employees: EmployeesService,
     private readonly settings: PeopleSettingsService,
+    private readonly audit: AuditLogService,
   ) {}
 
   async list(tenant: TenantContext, employeeId: string) {
@@ -93,6 +95,14 @@ export class DocumentsService {
     );
     const found = assertFound(row, 'Document');
     const { buffer } = await this.storage.getFileBuffer(found.storageKey);
+    await this.audit.logDurably({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'people.document.download',
+      entity: 'hr_employee_documents',
+      entityId: id,
+      metadata: { employeeId },
+    });
     return { buffer, fileName: found.fileName, mimeType: found.mimeType };
   }
 

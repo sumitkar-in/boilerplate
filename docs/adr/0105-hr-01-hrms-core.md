@@ -1,6 +1,6 @@
 # ADR 0105 — HR-01: HRMS core profile, identifiers and histories
 
-- Status: proposed
+- Status: superseded by ADR 0105 PE-01 (see ADR 0119)
 - Alignment with boilerplate: Adopted
 - Date: 2026-12-13
 - Deciders: Sumit
