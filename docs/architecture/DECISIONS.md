@@ -187,3 +187,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: tasks shown in other projects
 
 - **Question:** what may the other project do? **Advice:** view only; home keeps key, status, fields and edit rights; publishing from a private project needs its manager. **Chosen:** as advised, listed under "From other projects". **Why:** its status keys need not match the other board, and view only is the narrowest.
+
+## Tasks: links when privacy changes
+
+- **Question:** what happens to "shown in" links when a task becomes private? **Advice:** drop them. **Chosen:** removed when the home project turns private or the task moves into a private one. **Why:** otherwise a link made while it was open keeps showing it.

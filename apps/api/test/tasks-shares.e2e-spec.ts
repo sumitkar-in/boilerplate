@@ -141,4 +141,29 @@ describe('Tasks shown in other projects (e2e)', () => {
       (await http(owner, 'get', `/tasks/${taskId}/projects`).expect(200)).body,
     ).toEqual([]);
   });
+
+  it('ends every link when the home project turns private or the task moves into one', async () => {
+    const open = (
+      await http(owner, 'post', '/tasks/projects')
+        .send({ name: 'Open', code: 'OPL' })
+        .expect(201)
+    ).body.id;
+    const row = (
+      await http(owner, 'post', '/tasks')
+        .send({ projectId: open, title: 'Linked' })
+        .expect(201)
+    ).body.id;
+    const links = async () =>
+      (await http(owner, 'get', `/tasks/${row}/projects`).expect(200)).body;
+    await http(owner, 'put', `/tasks/${row}/projects/${other}`).expect(200);
+    await http(owner, 'patch', `/tasks/projects/${open}`)
+      .send({ visibility: 'private' })
+      .expect(200);
+    expect(await links()).toEqual([]);
+    await http(owner, 'put', `/tasks/${row}/projects/${other}`).expect(200);
+    await http(owner, 'patch', `/tasks/${row}`)
+      .send({ projectId: home })
+      .expect(200);
+    expect(await links()).toEqual([]);
+  });
 });

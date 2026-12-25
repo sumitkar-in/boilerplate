@@ -431,7 +431,9 @@ export class TasksService {
     const before = await requireTask(tx, caller, id, 'edit');
     const projectId = dto.projectId ?? before.projectId;
     const moved = projectId !== before.projectId;
-    if (moved) await requireProject(tx, caller, projectId, 'edit');
+    const target = moved
+      ? await requireProject(tx, caller, projectId, 'edit')
+      : null;
     // Sprints and parents belong to one project, so a move drops them unless the request names new ones.
     const sprintId =
       dto.sprintId !== undefined ? dto.sprintId : moved ? null : undefined;
@@ -452,14 +454,16 @@ export class TasksService {
         .update(task)
         .set({ parentId: null, updatedAt: sql`now()` })
         .where(eq(task.parentId, id));
-    // Its new home need not also show it.
-    if (moved)
+    // Its new home need not also show it, and a private one shows it nowhere else.
+    if (target)
       await tx
         .delete(taskProjectLink)
         .where(
           and(
             eq(taskProjectLink.taskId, id),
-            eq(taskProjectLink.projectId, projectId),
+            target.visibility === 'private'
+              ? undefined
+              : eq(taskProjectLink.projectId, projectId),
           ),
         );
     const values: TaskValues = {
