@@ -8,3 +8,26 @@ export const ATTENDANCE_ROLE_PERMISSIONS = {
   member: ["attendance:shifts:read"],
   viewer: ["attendance:shifts:read"],
 } as const;
+
+export const ATTENDANCE_STATUSES = [
+  "present",
+  "half_day",
+  "absent",
+  "leave",
+  "holiday",
+  "weekly_off",
+  "missing_punch",
+  "not_tracked",
+  "pending",
+] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+/** How a punch was made. */
+export const PUNCH_SELF_SOURCES = ["web", "mobile"] as const;
+export type PunchSource =
+  | (typeof PUNCH_SELF_SOURCES)[number]
+  | "qr"
+  | "device"
+  | "manual"
+  | "import"
+  | "correction";

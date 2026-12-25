@@ -1,0 +1,152 @@
+import {
+  BadRequestException,
+  Body,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
+import { Permissions } from '../../core/common/decorators/permissions.decorator';
+import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
+import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { EmployeesService } from '../employees';
+import { UserLinksService } from '../people';
+import { AttendanceDaysService, datesBetween } from './days.service';
+import {
+  AttendanceSettingsDto,
+  DateRangeDto,
+  ManualPunchDto,
+  SelfPunchDto,
+} from './dto/attendance.dto';
+import { PunchesService } from './punches.service';
+import { AttendanceSettingsService } from './settings.service';
+
+const OWN = "Acts only on the employee linked to the caller's login";
+// Two months: the longest range one request may read or rebuild.
+const MAX_DAYS = 62;
+const RECENT_PUNCHES = 20;
+
+function checked({ from, to }: DateRangeDto) {
+  const length = datesBetween(from, to).length;
+  if (!length || length > MAX_DAYS)
+    throw new BadRequestException('Ask for at most two months at a time');
+  return { from, to };
+}
+
+@TenantModuleController('attendance')
+export class DaysController {
+  constructor(
+    private readonly days: AttendanceDaysService,
+    private readonly punches: PunchesService,
+    private readonly settings: AttendanceSettingsService,
+    private readonly employees: EmployeesService,
+    private readonly links: UserLinksService,
+  ) {}
+
+  @Get('settings')
+  @Permissions('attendance:settings:read')
+  getSettings(@CurrentTenant() t: TenantContext) {
+    return this.settings.get(t);
+  }
+
+  @Patch('settings')
+  @Permissions('attendance:settings:update')
+  updateSettings(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: AttendanceSettingsDto,
+  ) {
+    return this.settings.update(t, dto);
+  }
+
+  /** The time is the server's: a person cannot choose when they punched. */
+  @Post('me/punches')
+  @SharedAccess(OWN)
+  async punch(@CurrentTenant() t: TenantContext, @Body() dto: SelfPunchDto) {
+    const me = await this.links.self(t);
+    return this.punches.record(t, {
+      employeeId: me.id,
+      punchedAt: new Date(),
+      source: dto.source ?? 'web',
+      note: dto.note,
+    });
+  }
+
+  @Get('me/punches')
+  @SharedAccess(OWN)
+  async myPunches(@CurrentTenant() t: TenantContext) {
+    const me = await this.links.self(t);
+    return this.punches.recent(t, me.id, RECENT_PUNCHES);
+  }
+
+  @Get('me/days')
+  @SharedAccess(OWN)
+  async myDays(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
+    const { from, to } = checked(q);
+    const me = await this.links.self(t);
+    return this.days.list(t, [me.id], from, to);
+  }
+
+  @Get('team/days')
+  @SharedAccess("Lists only the caller's reporting line")
+  async teamDays(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
+    const { from, to } = checked(q);
+    const me = await this.links.self(t);
+    const team = await this.employees.reportIds(t, me.id);
+    return this.named(t, await this.days.list(t, team, from, to));
+  }
+
+  @Post('punches')
+  @Permissions('attendance:punches:create')
+  async manual(@CurrentTenant() t: TenantContext, @Body() dto: ManualPunchDto) {
+    await this.employees.findOne(t, dto.employeeId);
+    const punchedAt = new Date(dto.punchedAt);
+    if (punchedAt > new Date())
+      throw new BadRequestException('A punch cannot be in the future');
+    return this.punches.record(t, {
+      employeeId: dto.employeeId,
+      punchedAt,
+      source: 'manual',
+      note: dto.note,
+    });
+  }
+
+  @Get('days')
+  @Permissions('attendance:days:read')
+  async all(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
+    const { from, to } = checked(q);
+    const ids = q.employeeId ? [q.employeeId] : await this.everyone(t);
+    return this.named(t, await this.days.list(t, ids, from, to));
+  }
+
+  @Post('days/recalculate')
+  @HttpCode(200)
+  @Permissions('attendance:days:update')
+  async recalculate(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: DateRangeDto,
+  ) {
+    const { from, to } = checked(dto);
+    const ids = dto.employeeId ? [dto.employeeId] : await this.everyone(t);
+    return this.days.recalculate(t, ids, from, to);
+  }
+
+  private everyone(t: TenantContext) {
+    return this.employees.allIds(t);
+  }
+
+  private async named<T extends { employeeId: string }>(
+    t: TenantContext,
+    rows: T[],
+  ) {
+    const names = await this.employees.namesOf(t, [
+      ...new Set(rows.map((r) => r.employeeId)),
+    ]);
+    return rows.map((r) => ({
+      ...r,
+      employeeName: names.get(r.employeeId) ?? '',
+    }));
+  }
+}

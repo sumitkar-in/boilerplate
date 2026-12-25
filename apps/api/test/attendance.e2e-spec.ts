@@ -1,6 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { sql } from 'drizzle-orm';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -94,5 +96,58 @@ describe('Attendance (e2e)', () => {
     expect(await on('2030-03-01')).toBe('General');
     // No employee record is linked to the owner's login.
     await send('get', '/attendance/me/shift').expect(404);
+  });
+
+  it('computes days from punches, holidays and leave, and never changes a punch', async () => {
+    // The default shift above is 09:00 to 18:00 in UTC; 7 to 11 January 2030 is Monday to Friday.
+    await send('patch', '/attendance/settings', {
+      trackingFrom: '2020-01-01',
+    }).expect(200);
+    await send('post', '/attendance/shift-assignments', {
+      shiftId: (await send('get', '/attendance/shifts').expect(200)).body.find(
+        (x: { name: string }) => x.name === 'General',
+      ).id,
+      targetType: 'employee',
+      targetId: employeeId,
+      fromDate: '2024-01-01',
+      toDate: '2024-12-31',
+    }).expect(201);
+    await send('post', '/leave/holidays', {
+      holidayDate: '2024-01-09',
+      name: 'Founders day',
+    }).expect(201);
+    const punch = (punchedAt: string) =>
+      send('post', '/attendance/punches', { employeeId, punchedAt });
+    await punch('2024-01-08T09:30:00Z').expect(201);
+    await punch('2024-01-08T09:30:20Z').expect(409);
+    await punch('2024-01-08T19:00:00Z').expect(201);
+    await punch('2024-01-10T09:00:00Z').expect(201);
+    await send('post', '/attendance/days/recalculate', {
+      from: '2024-01-08',
+      to: '2024-01-11',
+      employeeId,
+    }).expect(200);
+    const days = (
+      await send(
+        'get',
+        `/attendance/days?from=2024-01-08&to=2024-01-11&employeeId=${employeeId}`,
+      ).expect(200)
+    ).body;
+    expect(days.map((d: { status: string }) => d.status)).toEqual([
+      'present',
+      'holiday',
+      'missing_punch',
+      'absent',
+    ]);
+    expect(days[0]).toMatchObject({
+      lateMinutes: 30,
+      workedMinutes: 570,
+      employeeName: 'Shift Worker',
+    });
+    await expect(
+      app
+        .get(TenantDbService, { strict: false })
+        .withTenantDb(tenant, (db) => db.execute(sql`delete from hr_punches`)),
+    ).rejects.toThrow();
   });
 });

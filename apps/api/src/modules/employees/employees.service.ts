@@ -64,6 +64,14 @@ export class EmployeesService {
   }
 
   /** Names of many employees in one query, keyed by id; an id that does not exist is simply absent. */
+  /** Every employee id, for jobs and reports that cover the whole company. */
+  async allIds(tenant: Pick<TenantContext, 'schemaName'>) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select({ id: employee.id }).from(employee),
+    );
+    return rows.map((r) => r.id);
+  }
+
   async namesOf(tenant: TenantContext, ids: readonly string[]) {
     if (ids.length === 0) return new Map<string, string>();
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
