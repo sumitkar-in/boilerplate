@@ -10,6 +10,8 @@ import {
   Query,
   Res,
   HttpCode,
+  DefaultValuePipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -398,8 +400,14 @@ export class PayrollController {
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('accept-language') lang: string | undefined,
+    @Query('part', new DefaultValuePipe(1), ParseIntPipe) part: number,
   ) {
-    return this.csv.payslips(t, id, this.pdf.localeFor(lang));
+    return this.csv.payslips(
+      t,
+      id,
+      this.pdf.localeFor(lang),
+      Math.max(1, part),
+    );
   }
 
   @Get('jobs/:jobId')

@@ -18,6 +18,9 @@ export type PayslipsJobData = {
   tenant: CsvJobTenant;
   runId: string;
   locale: string;
+  /** Which file of how many, from 1. */
+  part: number;
+  size: number;
 };
 
 /** The salary register of one run. */

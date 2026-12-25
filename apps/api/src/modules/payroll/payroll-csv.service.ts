@@ -13,6 +13,7 @@ import {
   type PaymentFileResult,
   type RegisterJobData,
 } from './jobs/payroll-csv.types';
+import { PayslipPages } from './prints/payslip-pages';
 import { PaymentsService } from './payments.service';
 import { RunsService } from './runs.service';
 
@@ -27,6 +28,7 @@ export class PayrollCsvService {
     private readonly storage: StorageService,
     private readonly payments: PaymentsService,
     private readonly runs: RunsService,
+    private readonly pdf: PayslipPages,
   ) {}
 
   /** Claims who is to be paid first, so a missing bank account fails here and not in a job nobody watches. */
@@ -44,11 +46,25 @@ export class PayrollCsvService {
   }
 
   /** Payslips are issued only once a run is approved. */
-  async payslips(tenant: TenantContext, runId: string, locale: string) {
+  async payslips(
+    tenant: TenantContext,
+    runId: string,
+    locale: string,
+    part: number,
+  ) {
     const run = await this.runs.get(tenant, runId);
     if (run.status === 'draft')
       throw new BadRequestException('Approve the run before issuing payslips');
-    return this.add('payslips', tenant, { runId, locale });
+    const size = this.pdf.payslipsPerFile;
+    const parts = Math.max(1, Math.ceil(run.payslips.length / size));
+    if (part > parts) throw new BadRequestException(`There are ${parts} files`);
+    const { jobId } = await this.add('payslips', tenant, {
+      runId,
+      locale,
+      part,
+      size,
+    });
+    return { jobId, parts };
   }
 
   /** Builds an earlier batch's file again: after a failed or expired job, or for another copy. */
@@ -64,7 +80,13 @@ export class PayrollCsvService {
   private async add(
     name: 'payment-file' | 'salary-register' | 'payslips',
     tenant: TenantContext,
-    data: { runId: string; batch?: string; locale?: string },
+    data: {
+      runId: string;
+      batch?: string;
+      locale?: string;
+      part?: number;
+      size?: number;
+    },
   ) {
     const job = await this.queue.add(
       name,

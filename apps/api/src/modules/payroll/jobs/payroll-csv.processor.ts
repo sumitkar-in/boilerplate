@@ -87,25 +87,30 @@ export class PayrollCsvProcessor extends WorkerHost {
 
   private async payslips(job: Job<PaymentFileJobData>) {
     const tenant = job.data.tenant as unknown as TenantContext;
-    const { runId, locale } = job.data as unknown as PayslipsJobData;
+    const { runId, locale, part, size } =
+      job.data as unknown as PayslipsJobData;
     const run = await this.runs.get(tenant, runId);
     const doc = payslipBookPdf(
       run.month,
-      run.payslips.map((p) => ({
+      run.payslips.slice((part - 1) * size, part * size).map((p) => ({
         ...p,
         month: run.month,
         currency: run.currency,
       })),
       locale,
     );
-    const fileName = `payslips-${run.month}-${runId.slice(0, 8)}.pdf`;
+    const fileName = `payslips-${run.month}-${runId.slice(0, 8)}-${part}.pdf`;
     const uploaded = await this.storage.uploadFile({
       tenantId: job.data.tenant.tenantId,
       path: `exports/${fileName}`,
       content: await this.pdf.render(tenant, doc),
       contentType: 'application/pdf',
     });
-    return { key: uploaded.key, fileName, rowCount: run.payslips.length };
+    return {
+      key: uploaded.key,
+      fileName,
+      rowCount: doc.blocks.filter((b) => b.type === 'pageBreak').length + 1,
+    };
   }
 
   private async upload(

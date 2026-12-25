@@ -136,9 +136,8 @@ export function RunActions({
           onClick={() =>
             void go(
               async () =>
-                saveBlob(
-                  await allPayslips(run.id),
-                  `payslips-${run.month}.pdf`,
+                (await allPayslips(run.id)).forEach((file, i) =>
+                  saveBlob(file, `payslips-${run.month}-${i + 1}.pdf`),
                 ),
               "payroll.runs.fileReady",
             )
