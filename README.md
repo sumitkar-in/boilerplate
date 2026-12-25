@@ -106,7 +106,7 @@ Key environment variables:
 |----------|---------|
 | `JWT_SECRET` | Signs access tokens. Required in production. |
 | `MFA_KEYS` | `key-id:64-hex` list that seals authenticator seeds. Supports rotation. |
-| `SMTP_SECRET_KEYS` | Same format. Seals tenant SMTP passwords, webhook signing secrets and online shop secrets; without it those cannot be saved. Must differ from `MFA_KEYS`. |
+| `SMTP_SECRET_KEYS` | Same format. Seals tenant SMTP passwords, webhook signing secrets, online shop secrets and the HubSpot token; without it those cannot be saved. Must differ from `MFA_KEYS`. |
 | `MAIL_*` | Platform mail server used when a tenant has no SMTP of its own. Empty `MAIL_HOST` captures mail in memory. |
 | `SMTP_ALLOW_PLAIN` | Allows unencrypted tenant SMTP. Development only. |
 | `TRUST_PROXY_HOPS` | Proxies in front of the API, for correct client addresses (1 behind the bundled Nginx). |

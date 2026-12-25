@@ -19,6 +19,7 @@ describe('Retail: customers sent to HubSpot (e2e)', () => {
   let otherToken: string;
   let calls: Array<{ auth: string; emails: string[] }>;
   let answer: number;
+  let refuse: string;
 
   const as = (r: request.Test, t = tenant, tk = token) =>
     r.set('x-tenant-id', t.slug).set('Authorization', `Bearer ${tk}`);
@@ -74,6 +75,7 @@ describe('Retail: customers sent to HubSpot (e2e)', () => {
   beforeEach(() => {
     calls = [];
     answer = 200;
+    refuse = '';
     jest.spyOn(global, 'fetch').mockImplementation((_url, init) => {
       const body = JSON.parse(init!.body as string) as {
         inputs: Array<{ id: string }>;
@@ -82,7 +84,10 @@ describe('Retail: customers sent to HubSpot (e2e)', () => {
         auth: (init!.headers as Record<string, string>).authorization,
         emails: body.inputs.map((i) => i.id),
       });
-      return Promise.resolve(new Response('{}', { status: answer }));
+      const bad = body.inputs.some((i) => i.id === refuse);
+      return Promise.resolve(
+        new Response('{}', { status: bad ? 400 : answer }),
+      );
     });
   });
   afterEach(() => jest.restoreAllMocks());
@@ -115,15 +120,29 @@ describe('Retail: customers sent to HubSpot (e2e)', () => {
     expect(calls[0].emails).toEqual(['three@buyer.test']);
   });
 
-  it('records a refusal and sends the same customers again', async () => {
+  it('records a failed call and sends the same customers again', async () => {
     await customer('C4', { email: 'four@buyer.test' });
-    answer = 207;
+    answer = 429;
     await run();
-    expect((await status()).lastError).toBe('HubSpot answered 207');
+    expect((await status()).lastError).toBe('HubSpot answered 429');
     answer = 200;
     calls = [];
     expect(await run()).toBe(1);
     expect((await status()).lastError).toBeNull();
+  });
+
+  it('skips the customer HubSpot refuses and sends the others', async () => {
+    const bad = (await customer('C5', { email: 'bad@buyer.test' })).body
+      .id as string;
+    await customer('C6', { email: 'six@buyer.test' });
+    refuse = 'bad@buyer.test';
+    expect(await run()).toBe(1);
+    const { lastError } = await status();
+    expect(lastError).toContain(bad);
+    expect(lastError).not.toContain('bad@buyer.test');
+    // The others are done with; only a change sends the refused one again.
+    refuse = '';
+    expect(await run()).toBe(0);
   });
 
   it('keeps each tenant to its own connection', async () => {

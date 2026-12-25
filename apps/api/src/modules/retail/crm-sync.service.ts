@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { SecretCipher } from '../../core/common/crypto/secret-cipher';
 import { hubspotSettings } from '../../core/config/hubspot.config';
 import { mailConfig } from '../../core/config/mail.config';
@@ -16,6 +16,8 @@ import { PartiesService } from '../accounting';
 import { upsertBody, type CrmCustomer } from './domain/hubspot';
 import type { SaveCrmSyncDto } from './dto/crm-sync.dto';
 import { retailCrmSync } from './entities/crm-sync';
+
+type Customer = CrmCustomer & { id: string };
 
 /** Sends customers to the company's HubSpot account, one way (ADR 0131). */
 @Injectable()
@@ -88,39 +90,52 @@ export class CrmSyncService {
     const since =
       row.syncedThrough && new Date(row.syncedThrough.getTime() - overlapMs);
     let sent = 0;
+    const refused: string[] = [];
     let error: string | null = null;
     try {
       const token = this.cipher.open(tenant.tenantId, row.tokenEnc);
       let after: string | null = null;
       for (;;) {
-        const page: Array<CrmCustomer & { id: string }> =
-          await this.parties.customersChanged(tenant, since, after, batchSize);
+        const page: Customer[] = await this.parties.customersChanged(
+          tenant,
+          since,
+          after,
+          batchSize,
+        );
         if (page.length === 0) break;
-        sent += await this.send(token, page);
+        const out = await this.send(token, page);
+        sent += out.sent;
+        refused.push(...out.refused);
         after = page[page.length - 1].id;
       }
     } catch (e) {
       error = (e instanceof Error ? e.message : 'unknown error').slice(0, 500);
     }
+    // One customer HubSpot will not take must not hold back the rest; correcting it sends it again. When none
+    // was accepted, the fault is more likely the request than the customers, so all are tried again.
+    const stalled = error !== null || (sent === 0 && refused.length > 1);
+    if (!error && refused.length)
+      error = `HubSpot refused ${refused.length} customer(s): ${refused.join(', ')}`;
     await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.update(retailCrmSync).set({
-        lastRunAt: started,
-        lastSent: sent,
-        lastError: error,
-        ...(error ? {} : { syncedThrough: started }),
-      }),
+      db
+        .update(retailCrmSync)
+        .set({
+          lastRunAt: started,
+          lastSent: sent,
+          lastError: error?.slice(0, 500) ?? null,
+          ...(stalled ? {} : { syncedThrough: started }),
+        })
+        // A token replaced while this ran belongs to an account that still needs everyone.
+        .where(eq(retailCrmSync.tokenEnc, row.tokenEnc)),
     );
     return sent;
   }
 
-  private async now(tenant: TenantContext) {
-    const { rows } = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.execute<{ now: string }>(sql`SELECT now() AS now`),
-    );
-    return new Date(rows[0].now);
-  }
-
-  private async send(token: string, customers: CrmCustomer[]) {
+  /** A refused batch is halved until the customers at fault stand alone. Only their ids are kept. */
+  private async send(
+    token: string,
+    customers: Customer[],
+  ): Promise<{ sent: number; refused: string[] }> {
     const { baseUrl, timeoutMs } = hubspotSettings();
     const body = upsertBody(customers);
     const res = await fetch(`${baseUrl}/crm/v3/objects/contacts/batch/upsert`, {
@@ -132,10 +147,26 @@ export class CrmSyncService {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
-    // The reply names customers, so only its status is kept. 207 means some were refused.
-    if (!res.ok || res.status === 207)
+    // The reply names customers, so only its status is read. 207 means some were refused.
+    if (res.ok && res.status !== 207)
+      return { sent: body.inputs.length, refused: [] };
+    if (res.status !== 207 && res.status !== 400)
       throw new Error(`HubSpot answered ${res.status}`);
-    return body.inputs.length;
+    if (customers.length === 1) return { sent: 0, refused: [customers[0].id] };
+    const half = Math.ceil(customers.length / 2);
+    const first = await this.send(token, customers.slice(0, half));
+    const rest = await this.send(token, customers.slice(half));
+    return {
+      sent: first.sent + rest.sent,
+      refused: [...first.refused, ...rest.refused],
+    };
+  }
+
+  private async now(tenant: TenantContext) {
+    const { rows } = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.execute<{ now: string }>(sql`SELECT now() AS now`),
+    );
+    return new Date(rows[0].now);
   }
 
   private async row(tenant: TenantContext) {

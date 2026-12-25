@@ -2392,7 +2392,7 @@ export const en = {
       },
       crm: {
         title: "HubSpot",
-        help: "Sends customers who have an email address to HubSpot contacts, matched by email. One way: nothing is read back. Use a HubSpot service key with contact write access.",
+        help: "Sends customers who have an email address to HubSpot contacts, matched by email. One way: nothing is read back, and the name and phone of an existing contact may be overwritten. Use a HubSpot service key with contact write access.",
         token: "Service key or private app token",
         newToken: "New token (sends every customer again)",
         enable: "Switch on",
