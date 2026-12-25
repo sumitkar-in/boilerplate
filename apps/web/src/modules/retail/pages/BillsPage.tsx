@@ -18,16 +18,15 @@ import { ReturnModal } from "../components/returns/ReturnModal";
 import { BillShare } from "../components/BillShare";
 import { PaymentLinkModal } from "../components/PaymentLinkModal";
 
+type Returning = { bill: Bill; reload: () => unknown } | null;
+
 export function BillsPage() {
   const { t } = useTranslation();
   const { canConfigure } = useAccess();
   const navigate = useNavigate();
   const [sharing, setSharing] = useState("");
   const [collecting, setCollecting] = useState("");
-  const [returning, setReturning] = useState<{
-    bill: Bill;
-    reload: () => unknown;
-  } | null>(null);
+  const [returning, setReturning] = useState<Returning>(null);
   const branch = useBranchFilter<Bill>();
   const [cashierId, setCashierId] = useState("");
   const load = useCallback(

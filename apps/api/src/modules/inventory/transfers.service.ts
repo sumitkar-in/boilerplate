@@ -529,6 +529,8 @@ export class TransfersService {
     );
     const name = (wid: string) => names.find((n) => n.id === wid)?.name ?? '';
     return {
+      // Both ends are of one company (ADR 0125), so the source names it.
+      branchId: t.fromBranchId,
       ...t,
       fromWarehouse: name(t.fromWarehouseId),
       toWarehouse: name(t.toWarehouseId),
