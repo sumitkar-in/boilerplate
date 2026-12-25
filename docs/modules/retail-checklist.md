@@ -249,6 +249,6 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **15.7** Fraud and unusual transaction detection (ai, 7) - Retail > Insights, for approvers: large discounts, outsized and repeated bills, same-day returns, cashiers with many returns. Fixed rules that flag for review, not an AI model
 - [x] **15.8** AI business insights (ai, 7) - The same summary, with the demand, reorder and unusual-bill views of 15.5-15.7. The model only words figures; it advises nothing of its own
 - [x] **15.9** Natural language report generation (ai, 7) - Retail > Insights > Ask for a report: a local model picks the report, grouping and period; the report runs with the reader's own rights. Needs `AI_ENABLED`. In a five-question trial `gemma2` got all right, `qwen3:0.6b` three
-- [ ] **15.10** Mobile application (mobile, 7) - Partial: Expo app exists; no retail module
+- [x] **15.10** Mobile application (mobile, 7) - Expo app, Retail: walk-in sale paid in full by cash, card or bank, item search and barcode scan, today's figures and recent bills. No customers, discounts, returns or batch and serial items. English only. Android bundle builds; **not run on a device or emulator**
 - [x] **15.11** Cloud-based access (core, -) - Web app, container deployment
-- [ ] **15.12** Offline-first synchronisation (mobile, 7) - Missing. Same decision as offline billing
+- [x] **15.12** Offline-first synchronisation (mobile, 7) - Mobile keeps the item list and unsent sales on the device and sends them when the server answers (ADR 0123 rules). The app must have been opened while connected; reports and bill history need a connection. Not tried on a device

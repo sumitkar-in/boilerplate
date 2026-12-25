@@ -61,8 +61,8 @@ Open rows are the unticked ones below.
 - [x] 15.2 AI invoice data extraction
 - [x] 15.3 OCR-based purchase bill scanning
 - [x] 15.4 Automated expense categorisation
-- [ ] 15.10 Mobile application
-- [ ] 15.12 Offline-first synchronisation
+- [x] 15.10 Mobile application
+- [x] 15.12 Offline-first synchronisation
 
 ## Blocked or waiting
 
