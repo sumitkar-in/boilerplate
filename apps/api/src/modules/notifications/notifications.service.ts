@@ -8,6 +8,8 @@ import {
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { notificationLogs } from './entities/notification-logs';
+import type { ChannelMessage, NotificationChannel } from './adapters/channel';
+import { ChannelRegistry } from './adapters/channel.registry';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -29,6 +31,7 @@ export class NotificationsService {
     @InjectQueue(NOTIFICATIONS_QUEUE)
     private readonly queue: Queue<NotificationJobPayload>,
     private readonly tenantDb: TenantDbService,
+    private readonly channels: ChannelRegistry,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto) {
@@ -43,19 +46,35 @@ export class NotificationsService {
       throw new ConflictException('Turn on Notifications to send email');
   }
 
-  async sendEmail(
+  sendEmail(
     tenant: TenantContext,
     recipient: string,
     subject: string,
     body: string,
-    attachments: Array<{ filename: string; content: Buffer }> = [],
+    attachments: ChannelMessage['attachments'] = [],
   ) {
+    return this.send(tenant, 'email', {
+      to: recipient,
+      subject,
+      body,
+      attachments,
+    });
+  }
+
+  /** Queues a message on any channel; refused before anything is logged when the channel has no adapter. */
+  async send(
+    tenant: TenantContext,
+    channel: NotificationChannel,
+    message: ChannelMessage,
+  ) {
+    this.channels.get(channel);
+    const { to: recipient, subject, body, attachments = [] } = message;
     let logId = '';
     await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [inserted] = await db
         .insert(notificationLogs)
         .values({
-          type: 'email',
+          type: channel,
           recipient,
           subject,
           payload: { subject, body },
@@ -65,9 +84,9 @@ export class NotificationsService {
     });
 
     await this.queue.add(
-      'email',
+      channel,
       {
-        type: 'email',
+        type: channel,
         tenant,
         logId,
         recipient,

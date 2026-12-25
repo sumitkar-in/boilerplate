@@ -1,7 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
-import { EmailAdapterFactory } from '../adapters/email-adapter.factory';
+import { ChannelRegistry } from '../adapters/channel.registry';
 import {
   NOTIFICATIONS_QUEUE,
   NotificationJobPayload,
@@ -15,7 +15,7 @@ export class NotificationsProcessor extends WorkerHost {
   constructor(
     private readonly logger: PinoLogger,
     private readonly tenantDb: TenantDbService,
-    private readonly emailAdapters: EmailAdapterFactory,
+    private readonly channels: ChannelRegistry,
   ) {
     super();
     this.logger.setContext(NotificationsProcessor.name);
@@ -28,15 +28,10 @@ export class NotificationsProcessor extends WorkerHost {
     const tenant = data.tenant;
 
     try {
-      if (data.type === 'email') {
-        await this.handleEmail(data);
-      } else if (data.type === 'webhook') {
+      if (data.type === 'webhook') {
         await this.handleWebhook(data);
       } else {
-        const typeStr = JSON.stringify(
-          (data as Record<string, unknown>).type ?? 'unknown',
-        );
-        throw new Error(`Unknown notification type: ${typeStr}`);
+        await this.handleMessage(data);
       }
 
       await this.tenantDb.withTenantDb(tenant, async (db) => {
@@ -67,21 +62,20 @@ export class NotificationsProcessor extends WorkerHost {
     }
   }
 
-  private async handleEmail(
-    data: import('./notifications.types').SendEmailJobData,
+  private async handleMessage(
+    data: import('./notifications.types').SendMessageJobData,
   ) {
-    const adapter = await this.emailAdapters.forTenant(data.tenant);
-    const result = await adapter.send({
+    const result = await this.channels.get(data.type).send(data.tenant, {
       to: data.recipient,
       subject: data.subject,
-      text: data.body,
+      body: data.body,
       attachments: data.attachments?.map((a) => ({
         filename: a.filename,
         content: Buffer.from(a.contentBase64, 'base64'),
       })),
     });
     this.logger.info(
-      `Email ${data.logId} sent via ${result.via} (message ${result.messageId ?? 'unknown'})`,
+      `${data.type} ${data.logId} sent via ${result.via} (message ${result.messageId ?? 'unknown'})`,
     );
   }
 
