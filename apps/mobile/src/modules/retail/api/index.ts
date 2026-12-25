@@ -15,6 +15,7 @@ export type PaymentMode = { id: string; name: string; isActive: boolean; kind: s
 export type BillBody = {
   billDate: string;
   priceInclusive: boolean;
+  branchId?: string;
   lines: Array<{ itemId: string; quantity: string; unitPriceMinor: string; taxCodeId?: string }>;
   payments: Array<{ modeId: string; amountMinor: string }>;
   idempotencyKey: string;
@@ -37,13 +38,47 @@ export type Day = {
   byMode: Array<{ modeId: string; name: string; amountMinor: string }>;
 };
 
-/** The server's largest page: the list kept on the device for searching without a connection. */
-const CATALOGUE = 500;
+/** The server's largest page. */
+const PAGE = 500;
+const SEARCH_PAGE = 20;
 
-export const listItems = () =>
-  apiFetch<{ rows: Item[] }>(`/inventory/items${buildQueryString({ limit: CATALOGUE, offset: 0 })}`).then(
-    (p) => p.rows.filter((i) => i.isActive !== false && (!i.tracking || i.tracking === 'none')),
-  );
+/** Batch and serial items are sold on the web, where the unit is chosen. */
+const sellable = (i: Item) => i.isActive !== false && (!i.tracking || i.tracking === 'none');
+
+const itemPage = (q: { limit: number; offset: number; search?: string }) =>
+  apiFetch<{ rows: Item[]; total: number }>(`/inventory/items${buildQueryString(q)}`);
+
+/** Every item, page by page: the copy kept on the device for selling without a connection. */
+export async function listItems(): Promise<Item[]> {
+  const all: Item[] = [];
+  for (;;) {
+    const page = await itemPage({ limit: PAGE, offset: all.length });
+    all.push(...page.rows);
+    if (!page.rows.length || all.length >= page.total) return all.filter(sellable);
+  }
+}
+export const searchItems = (search: string) =>
+  itemPage({ search, limit: SEARCH_PAGE, offset: 0 }).then((p) => p.rows.filter(sellable));
+
+export type Branch = { id: string; name: string; isActive: boolean };
+/** The branches this user may sell for, and whether one has to be chosen. */
+export async function myBranches() {
+  const [all, mine] = await Promise.all([
+    apiFetch<{ rows: Branch[] }>(`/org/branches${buildQueryString({ limit: PAGE })}`),
+    apiFetch<{ restricted: boolean; branchIds: string[] }>('/org/me/branches'),
+  ]);
+  return {
+    restricted: mine.restricted,
+    branches: all.rows.filter((b) => b.isActive && (!mine.restricted || mine.branchIds.includes(b.id))),
+  };
+}
+
+/** A branch's special prices for the items in the cart. */
+export const branchPrices = (branchId: string, itemIds: string[], date: string) =>
+  apiFetch<{ prices: Record<string, string> }>(
+    `/retail/prices/effective${buildQueryString({ branchId, itemIds: itemIds.join(','), date })}`,
+  ).then((p) => p.prices);
+
 export const listModes = () =>
   apiFetch<PaymentMode[]>('/retail/payment-modes').then((m) =>
     // Gateway and UPI payments need their own screens on the web.

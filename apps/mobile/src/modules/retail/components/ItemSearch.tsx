@@ -1,20 +1,38 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { NativeButton, NativeListCard } from '@boilerplate/ui-common/native';
 import { CodeScanner } from '../../inventory/components/CodeScanner';
-import type { Item } from '../api';
+import { searchItems, type Item } from '../api';
 import { styles } from './styles';
 
 const SHOWN = 8;
+const SEARCH_DELAY_MS = 300;
 
-/** Finds an item by name, code or barcode in the list kept on the device, so it works without a connection. */
+const matches = (i: Item, wanted: string) =>
+  [i.name, i.sku, i.barcode ?? ''].some((v) => v.toLowerCase().includes(wanted));
+
+/** Finds an item by name, code or barcode: on the server, or in the copy on the device without a connection. */
 export function ItemSearch({ items, onPick }: { items: Item[]; onPick: (item: Item) => void }) {
   const [text, setText] = useState('');
   const [scanning, setScanning] = useState(false);
   const wanted = text.trim().toLowerCase();
-  const found = wanted
-    ? items.filter((i) => [i.name, i.sku, i.barcode ?? ''].some((v) => v.toLowerCase().includes(wanted))).slice(0, SHOWN)
-    : [];
+  const [server, setServer] = useState<{ of: string; rows: Item[] } | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      searchItems(wanted).then(
+        (rows) => !stale && setServer({ of: wanted, rows }),
+        () => !stale && setServer(null),
+      );
+    }, SEARCH_DELAY_MS);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [wanted]);
+  const local = wanted ? items.filter((i) => matches(i, wanted)) : [];
+  const found = (server?.of === wanted ? server.rows : local).slice(0, SHOWN);
   const pick = (item: Item) => {
     onPick(item);
     setText('');

@@ -85,3 +85,21 @@ export async function flushSales<
     }
   }
 }
+
+/**
+ * Idempotency keys for one screen. The same content tried again keeps its key, so a lost answer cannot post
+ * twice. `done` must be called once it is posted or queued: the next sale may be identical and is a new one.
+ */
+export function createAttemptKeys(newKey: () => string) {
+  let last: { of: string; key: string } | null = null;
+  return {
+    keyFor(content: unknown): string {
+      const of = JSON.stringify(content);
+      if (last?.of !== of) last = { of, key: newKey() };
+      return last.key;
+    },
+    done() {
+      last = null;
+    },
+  };
+}

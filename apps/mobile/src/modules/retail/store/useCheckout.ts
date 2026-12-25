@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { isDroppedStatus, offlineSaleAmounts } from '@boilerplate/contracts';
+import { createAttemptKeys, isDroppedStatus, offlineSaleAmounts } from '@boilerplate/contracts';
 import { ApiError } from '@boilerplate/ui-common';
 import { createBill } from '../api';
 import { money } from '../components/money';
@@ -13,10 +13,10 @@ export function useCheckout(
   cart: ReturnType<typeof useCart>,
   inclusive: boolean,
   queue: (sale: Sale) => Promise<void>,
+  branchId: string,
 ) {
   const [saving, setSaving] = useState(false);
-  // The same sale tried again keeps its key, so it can never be billed twice.
-  const attempt = useRef({ of: '', key: '' });
+  const [keys] = useState(() => createAttemptKeys(newKey));
   const busy = useRef(false);
 
   async function pay(modeId: string) {
@@ -27,14 +27,14 @@ export function useCheckout(
     const sale = {
       billDate: today(),
       priceInclusive: inclusive,
+      ...(branchId ? { branchId } : {}),
       lines: billLines(cart.cart),
       payments: [{ modeId, amountMinor: totals.totalMinor }],
     };
-    const of = JSON.stringify(sale);
-    if (attempt.current.of !== of) attempt.current = { of, key: newKey() };
-    const body = { ...sale, idempotencyKey: attempt.current.key };
+    const body = { ...sale, idempotencyKey: keys.keyFor(sale) };
     try {
       const bill = await createBill(body);
+      keys.done();
       cart.clear();
       return { title: `Bill ${bill.number}`, message: money(bill.currency, bill.totalMinor) };
     } catch (e) {
@@ -48,6 +48,7 @@ export function useCheckout(
         totalMinor: totals.totalMinor,
         soldAt: new Date().toISOString(),
       });
+      keys.done();
       cart.clear();
       return { title: 'Kept on this device', message: 'It is billed when the connection is back. Not a tax invoice.' };
     } finally {

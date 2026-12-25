@@ -166,6 +166,7 @@ export function useCounter(
     const taken = body.payments.reduce((s, p) => s + BigInt(p.amountMinor), 0n);
     // Paid in full, at a total this screen can state without asking anyone.
     if (!local || taken !== BigInt(local.totalMinor)) return false;
+    keyFor.done();
     queueSale(outbox.key, {
       body,
       currency: local.currency,
@@ -215,6 +216,7 @@ export function useCounter(
       };
       sent = { ...body, idempotencyKey: keyFor(body) };
       const bill = await createBill(sent);
+      keyFor.done();
       reset();
       showToast(t("retail.counter.posted", { number: bill.number }), "success");
       if (bill.warnings?.length)

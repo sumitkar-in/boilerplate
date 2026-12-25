@@ -1,4 +1,5 @@
 import {
+  createAttemptKeys,
   flushSales,
   offlineSaleAmounts,
   type QueuedSale,
@@ -93,5 +94,18 @@ describe('totalling a sale without the server', () => {
     expect(offlineSaleAmounts([{ ...line, taxCodeId: 't' }], true)?.total).toBe(
       300n,
     );
+  });
+});
+
+describe('keys for posting a sale', () => {
+  it('keeps a key for a retry and takes a new one for the next sale', () => {
+    let n = 0;
+    const keys = createAttemptKeys(() => `k${(n += 1)}`);
+    const sale = { item: 'pen', quantity: '1' };
+    const first = keys.keyFor(sale);
+    expect(keys.keyFor({ ...sale })).toBe(first);
+    keys.done();
+    expect(keys.keyFor(sale)).not.toBe(first);
+    expect(keys.keyFor({ ...sale, quantity: '2' })).toBe('k3');
   });
 });

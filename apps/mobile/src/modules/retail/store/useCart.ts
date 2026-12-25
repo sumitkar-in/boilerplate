@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { isDroppedStatus, offlineSaleAmounts } from '@boilerplate/contracts';
 import { ApiError } from '@boilerplate/ui-common';
-import { previewBill, type BillBody, type Item, type Totals } from '../api';
+import { branchPrices, previewBill, type BillBody, type Item, type Totals } from '../api';
+import { load, save } from './storage';
 
 export type CartLine = {
   itemId: string;
@@ -25,10 +26,35 @@ export const billLines = (cart: CartLine[]): BillBody['lines'] =>
   }));
 
 /** The cart and its total: the server's, or one worked out on the device for a simple sale without a connection. */
-export function useCart(inclusive: boolean, currency: string) {
+export function useCart(inclusive: boolean, currency: string, branchId: string) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [totals, setTotals] = useState<(Totals & { offline?: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The branch's own prices; the last ones seen are used when the server cannot be asked.
+  const ids = cart.map((l) => l.itemId).sort().join(',');
+  useEffect(() => {
+    if (!branchId || !ids) return;
+    let stale = false;
+    const key = `retail.prices.${branchId}`;
+    void branchPrices(branchId, ids.split(','), today())
+      .then(async (prices) => {
+        await save(key, { ...(await load<Record<string, string>>(key, {})), ...prices });
+        return prices;
+      })
+      .catch(() => load<Record<string, string>>(key, {}))
+      .then((prices) => {
+        if (stale) return;
+        setCart((now) =>
+          now.some((l) => prices[l.itemId] && prices[l.itemId] !== l.unitPriceMinor)
+            ? now.map((l) => ({ ...l, unitPriceMinor: prices[l.itemId] ?? l.unitPriceMinor }))
+            : now,
+        );
+      });
+    return () => {
+      stale = true;
+    };
+  }, [branchId, ids]);
 
   useEffect(() => {
     let stale = false;
@@ -36,7 +62,12 @@ export function useCart(inclusive: boolean, currency: string) {
     setError(null);
     if (!cart.length || !cart.every((l) => QUANTITY.test(l.quantity))) return;
     const timer = setTimeout(() => {
-      previewBill({ billDate: today(), priceInclusive: inclusive, lines: billLines(cart) }).then(
+      previewBill({
+        billDate: today(),
+        priceInclusive: inclusive,
+        ...(branchId ? { branchId } : {}),
+        lines: billLines(cart),
+      }).then(
         (found) => !stale && setTotals(found),
         (e: unknown) => {
           if (stale) return;
@@ -54,7 +85,7 @@ export function useCart(inclusive: boolean, currency: string) {
       stale = true;
       clearTimeout(timer);
     };
-  }, [cart, inclusive, currency]);
+  }, [cart, inclusive, currency, branchId]);
 
   const add = (item: Item) =>
     setCart((now) =>

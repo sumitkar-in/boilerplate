@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useTenant } from '@boilerplate/ui-common';
 import { NativeButton, NativeErrorText } from '@boilerplate/ui-common/native';
+import { BranchPicker } from '../components/BranchPicker';
 import { CartLines } from '../components/CartLines';
 import { ItemSearch } from '../components/ItemSearch';
 import { money } from '../components/money';
@@ -14,24 +16,29 @@ import { useCatalogue } from '../store/useCatalogue';
 import { useCheckout } from '../store/useCheckout';
 import { useOutbox } from '../store/useOutbox';
 
-const SHOP_KEY = 'retail.shop';
-type Shop = { currency: string; inclusive: boolean };
+type Shop = { currency: string; inclusive: boolean; branchId: string };
+const NEW_SHOP: Shop = { currency: '', inclusive: false, branchId: '' };
 
 /** A walk-in sale paid in full: search or scan, then take the money by one mode. */
 export function SellScreen({ navigation }: NativeStackScreenProps<RetailStack, 'Sell'>) {
-  const [shop, setShop] = useState<Shop>({ currency: '', inclusive: false });
-  const { items, modes, stale } = useCatalogue();
+  const { tenantId, user } = useTenant();
+  const shopKey = `retail.shop.${tenantId}.${user?.userId}`;
+  const [shop, setShop] = useState<Shop>(NEW_SHOP);
+  const { items, modes, branches, restricted, stale } = useCatalogue();
   const outbox = useOutbox();
-  const cart = useCart(shop.inclusive, shop.currency);
-  const checkout = useCheckout(cart, shop.inclusive, outbox.queue);
+  // A user limited to one branch has nothing to choose.
+  const only = restricted && branches.length === 1 ? branches[0].id : '';
+  const branchId = only || (branches.some((b) => b.id === shop.branchId) ? shop.branchId : '');
+  const cart = useCart(shop.inclusive, shop.currency, branchId);
+  const checkout = useCheckout(cart, shop.inclusive, outbox.queue, branchId);
 
   useEffect(() => {
-    void load<Shop>(SHOP_KEY, { currency: '', inclusive: false }).then(setShop);
-  }, []);
+    void load<Shop>(shopKey, NEW_SHOP).then(setShop);
+  }, [shopKey]);
   const change = (patch: Partial<Shop>) =>
     setShop((now) => {
       const next = { ...now, ...patch };
-      void save(SHOP_KEY, next);
+      void save(shopKey, next);
       return next;
     });
   // Remembered for totalling a sale when the server cannot be asked.
@@ -50,6 +57,12 @@ export function SellScreen({ navigation }: NativeStackScreenProps<RetailStack, '
       <NativeButton label="Today and bills" size="sm" onPress={() => navigation.navigate('Bills')} />
       <Outbox sales={outbox.sales} onRetry={(id) => void outbox.retry(id)} onDrop={(id) => void outbox.drop(id)} />
       {stale && <Text style={styles.note}>No connection: using the items saved on this device.</Text>}
+      <BranchPicker
+        branches={branches}
+        value={branchId}
+        required={restricted}
+        onChange={(id) => change({ branchId: id })}
+      />
       <ItemSearch items={items} onPick={cart.add} />
       <CartLines cart={cart.cart} currency={shop.currency} onQuantity={cart.setQuantity} onRemove={cart.remove} />
       <View style={styles.row}>
@@ -57,7 +70,7 @@ export function SellScreen({ navigation }: NativeStackScreenProps<RetailStack, '
         <Text style={styles.text}>Prices include tax</Text>
       </View>
       {cart.error && <NativeErrorText message={cart.error} />}
-      {cart.totals && (
+      {cart.totals && (!restricted || branchId) && (
         <View style={styles.stack}>
           <Text style={styles.total}>{money(cart.totals.currency, cart.totals.totalMinor)}</Text>
           {cart.totals.offline && <Text style={styles.note}>Totalled on this device. It is billed when sent.</Text>}
