@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTenant } from '@boilerplate/ui-common';
 import { getEnabledModules } from '../module-loader';
+import { HomeScreen, screenName } from '../screens/HomeScreen';
 import { EnrollmentScreen } from '../screens/EnrollmentScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 
@@ -61,7 +62,12 @@ export function AppNavigator() {
       {enabledModules.length === 0 ? (
         <Stack.Screen name="Dashboard" component={EmptyShellScreen} />
       ) : (
-        enabledModules.map((mod) => {
+        <>
+          {/* One screen per module below; without a menu only the first could be reached. */}
+          <Stack.Screen name="Home">
+            {() => <HomeScreen modules={enabledModules.map((m) => m.key)} />}
+          </Stack.Screen>
+          {enabledModules.map((mod) => {
           // React Navigation requires a synchronous Component component or lazy wrapper
           const LazyComponent = React.lazy(mod.load);
           const SuspenseWrapper = () => (
@@ -72,11 +78,12 @@ export function AppNavigator() {
           return (
             <Stack.Screen
               key={mod.key}
-              name={mod.key.charAt(0).toUpperCase() + mod.key.slice(1)}
+              name={screenName(mod.key)}
               component={SuspenseWrapper}
             />
           );
-        })
+          })}
+        </>
       )}
     </Stack.Navigator>
   );
