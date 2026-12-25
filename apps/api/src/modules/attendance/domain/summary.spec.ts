@@ -26,6 +26,8 @@ describe('attendance month summary', () => {
       presentDays: 1,
       workedMinutes: 540,
       shiftDays: { general: 2 },
+      paidDayUnits: 1500,
+      regularMinutes: 480,
       otWorkingMinutes: 0,
     });
   });

@@ -9,6 +9,7 @@ import {
   Put,
   Query,
   Res,
+  HttpCode,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -26,6 +27,7 @@ import {
   CreateStructureDto,
   PrepareRunDto,
   RuleDto,
+  SettleEncashmentDto,
   RunActionDto,
   UpdateComponentDto,
   UpdatePayrollSettingsDto,
@@ -158,6 +160,17 @@ export class PayrollController {
     @Body() dto: CreateAdjustmentDto,
   ) {
     return this.adjustments.create(t, dto);
+  }
+
+  @Post('encashments/:leaveEntryId/settled')
+  @HttpCode(200)
+  @Permissions('payroll:adjustments:create')
+  settleEncashment(
+    @CurrentTenant() t: TenantContext,
+    @Param('leaveEntryId', ParseUUIDPipe) id: string,
+    @Body() dto: SettleEncashmentDto,
+  ) {
+    return this.adjustments.settleEncashment(t, id, dto.note);
   }
 
   @Get('runs')

@@ -43,6 +43,29 @@ export interface GratuityRule {
   minYears: number;
   capMinor: string;
 }
+/**
+ * Which statutory bases a computed earning enters. ESI has two: what contributions are worked on, and what decides
+ * whether someone is covered at all.
+ */
+export interface StatutoryCounts {
+  pf: boolean;
+  esiContribution: boolean;
+  esiEligibility: boolean;
+  pt: boolean;
+}
+export const OVERTIME_COUNTS: StatutoryCounts = {
+  pf: false,
+  esiContribution: true,
+  esiEligibility: false,
+  pt: true,
+};
+export const SHIFT_ALLOWANCE_COUNTS: StatutoryCounts = {
+  pf: false,
+  esiContribution: true,
+  esiEligibility: true,
+  pt: true,
+};
+
 /** Overtime pay: the full-month wage over `divisorDays` x `hoursPerDay`, times the multiplier for the day. */
 export interface OvertimeRule {
   divisorDays: number;
@@ -50,10 +73,18 @@ export interface OvertimeRule {
   workingBp: number;
   weeklyOffBp: number;
   holidayBp: number;
+  counts?: StatutoryCounts;
 }
 /** Extra pay for each day worked on a shift, by shift id. There is no default: each company sets its own. */
 export interface ShiftAllowanceRule {
   perDayMinor: Record<string, string>;
+  counts?: StatutoryCounts;
+}
+/** Leave paid out: the full-month wage over `divisorDays`, for each day encashed. */
+export interface EncashmentRule {
+  divisorDays: number;
+  /** Hours in a day, to value the leave of someone paid by the hour. */
+  hoursPerDay?: number;
 }
 export interface TdsRegime {
   slabs: Slab[];
@@ -144,8 +175,14 @@ export const RULE_PRESETS: Array<{
       workingBp: 20000,
       weeklyOffBp: 20000,
       holidayBp: 20000,
+      counts: OVERTIME_COUNTS,
     } satisfies OvertimeRule,
     source: 'planning default: overtime at twice the ordinary rate',
+  },
+  {
+    key: 'leave_encashment',
+    value: { divisorDays: 30, hoursPerDay: 8 } satisfies EncashmentRule,
+    source: 'planning default: a day of leave is a thirtieth of the wage',
   },
   {
     key: 'tds',

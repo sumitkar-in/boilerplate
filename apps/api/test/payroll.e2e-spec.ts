@@ -565,4 +565,71 @@ describe('Payroll (e2e)', () => {
     }).expect(409);
     expect(stale.body.message).toMatch(/prepare the run again/);
   });
+
+  it('pays a leave encashment once', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'attendance', false);
+    await post('/payroll/rules/install', {}).expect(201);
+    const type = (
+      await post('/leave/types', {
+        name: 'Earned',
+        allowNegative: true,
+      }).expect(201)
+    ).body.id;
+    await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute(
+          sql`insert into hr_leave_entries (employee_id, leave_type_id, leave_year, units, kind, created_at)
+            values (${full}, ${type}, 2026, -3000, 'encashment', '2026-10-10')`,
+        ),
+      );
+    const paid = (run: {
+      payslips: {
+        employeeId: string;
+        lines: { componentCode: string }[];
+      }[];
+    }) =>
+      run.payslips
+        .find((p) => p.employeeId === full)
+        ?.lines.some((l) => l.componentCode === 'ENCASHMENT') ?? false;
+    const first = (
+      await post('/payroll/runs', { month: '2026-10' }).expect(201)
+    ).body;
+    expect(paid(first)).toBe(true);
+    // Redoing the draft pays it in the redone draft, not twice.
+    const again = (
+      await post('/payroll/runs', { month: '2026-10' }).expect(201)
+    ).body;
+    expect(paid(again)).toBe(true);
+    const next = (await post('/payroll/runs', { month: '2026-11' }).expect(201))
+      .body;
+    expect(paid(next)).toBe(false);
+  });
+
+  it('pays an incentive once, taxed as one-off pay', async () => {
+    const ledger = (await get('/payroll/settings').expect(200)).body
+      .netPayableLedgerId as string;
+    await post('/payroll/adjustments', {
+      employeeId: full,
+      kind: 'incentive',
+      amountMinor: '100000',
+      currency: 'INR',
+      reason: 'Quarter target',
+      month: '2026-12',
+      expenseLedgerId: ledger,
+      payableLedgerId: ledger,
+    }).expect(201);
+    const run = (await post('/payroll/runs', { month: '2026-12' }).expect(201))
+      .body;
+    const slip = run.payslips.find(
+      (p: { employeeId: string }) => p.employeeId === full,
+    );
+    expect(
+      slip.lines.find(
+        (l: { componentCode: string }) => l.componentCode === 'INCENTIVE',
+      ),
+    ).toMatchObject({ amountMinor: '100000' });
+  });
 });

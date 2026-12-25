@@ -150,6 +150,13 @@ export class StructuresService {
           );
         if (prev && prev.currency !== cur)
           throw new BadRequestException('An employee is paid in one currency');
+        const basis = dto.payBasis ?? 'monthly';
+        const changed = !!prev && prev.payBasis !== basis;
+        // A change of basis would reprice the whole month it falls in.
+        if (changed && !dto.effectiveFrom.endsWith('-01'))
+          throw new BadRequestException(
+            'A change of pay basis starts on the first of a month',
+          );
         const sumFixed = (
           rows: Array<{ componentId: string; amountMinor: bigint }>,
         ) =>
@@ -173,9 +180,11 @@ export class StructuresService {
             structureId: dto.structureId,
             effectiveFrom: dto.effectiveFrom,
             previousId: prev?.id,
-            increaseMinor: sumFixed(next) - sumFixed(prevValues),
+            // A salary and a daily rate are not comparable.
+            increaseMinor: changed ? 0n : sumFixed(next) - sumFixed(prevValues),
             currency: cur,
             tdsRegime: dto.tdsRegime,
+            payBasis: dto.payBasis,
             ptState: dto.ptState?.toUpperCase(),
             createdBy: tenant.userId,
           })

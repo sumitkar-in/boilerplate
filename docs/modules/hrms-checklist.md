@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 162 in code, 104 partial, 319 missing.
+Totals: 167 in code, 102 partial, 316 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -212,7 +212,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.16** Leave accrual rules (leave, H2) - monthly or yearly accrual policies, dated; nightly worker job
 - [x] **7.17** Monthly and annual leave allocation (leave, H2) - policy-driven accrual plus manual allocation
 - [x] **7.18** Leave carry-forward (leave, H2) - year-end close with a cap
-- [ ] **7.19** Leave encashment (leave, H2) - Partial: days can be encashed within the policy cap; not yet priced into payroll
+- [x] **7.19** Leave encashment (leave, H2) - encashed leave is priced and paid once in payroll
 - [x] **7.20** Leave expiry (leave, H2) - carried leave lapses after the policy months; excess over the cap lapses at close
 - [x] **7.21** Negative leave balance rules (leave, H2) - `api/leave/requests.service.ts`. per leave type.
 - [x] **7.22** Half-day leave (leave, H2) - `api/leave/requests.service.ts`.
@@ -233,8 +233,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **8.1** Monthly payroll processing (payroll, built) - `api/payroll/runs.service.ts`.
 - [ ] **8.2** Weekly payroll processing (payroll, H5) - Missing.
-- [ ] **8.3** Daily wage payroll (payroll, H5) - Partial: has proration by active and unpaid days; missing daily wage pay type. `api/payroll/domain/engine.ts`.
-- [ ] **8.4** Hourly wage payroll (payroll, H5) - Missing.
+- [x] **8.3** Daily wage payroll (payroll, H5) - daily rate times days counted by the locked attendance month
+- [x] **8.4** Hourly wage payroll (payroll, H5) - hourly rate times ordinary hours from the locked attendance month
 - [x] **8.5** Salary structure configuration (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.6** Employee-wise salary structure (payroll, built) - `api/payroll/structures.service.ts`. append-only assignments.
 - [ ] **8.7** Grade-wise salary structure (payroll, H5) - Missing.
@@ -246,9 +246,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.13** Conveyance allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
 - [ ] **8.14** Medical allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
 - [ ] **8.15** Special allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.16** Performance incentives (payroll, H5) - Partial: has component or manual arrear; missing incentive input. `api/payroll/components.service.ts`.
-- [ ] **8.17** Bonus calculation (payroll, H5) - Partial: has monthly statutory bonus accrual; missing bonus payout run, performance bonus. `api/payroll/domain/statutory.ts`.
-- [ ] **8.18** Commission calculation (payroll, H5) - Missing.
+- [x] **8.16** Performance incentives (payroll, H5) - entered per person per month and paid once
+- [ ] **8.17** Bonus calculation (payroll, H5) - Partial: monthly accrual and a per-person payout; no bonus calculation run
+- [ ] **8.18** Commission calculation (payroll, H5) - Partial: commission is entered per person; not calculated from sales
 - [x] **8.19** Overtime payment (payroll, H5) - approved overtime priced at the full-month wage by a dated, unverified rule
 - [x] **8.20** Night shift allowance (payroll, H5) - per-shift, per-day amounts from the dated shift_allowance rule, paid on approved attendance
 - [x] **8.21** Attendance-based salary calculation (payroll, H5) - payroll pays from the locked attendance month
@@ -512,7 +512,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **19.8** Department-wise NOC (exit, H7) - Missing.
 - [ ] **19.9** IT asset recovery (exit, H7) - Missing.
 - [ ] **19.10** Access revocation checklist (exit, H7) - Missing.
-- [ ] **19.11** Leave encashment (leave, H2) - Missing. Same as 7.19.
+- [x] **19.11** Leave encashment (leave, H2) - encashed leave is priced and paid once in payroll
 - [ ] **19.12** Salary payable calculation (exit, H7) - Partial: has proration by active days; missing final settlement calculation. `api/payroll/domain/engine.ts`.
 - [ ] **19.13** Pending reimbursement settlement (exit, H7) - Missing.
 - [ ] **19.14** Loan and advance recovery (exit, H7) - Partial: has loan instalment recovery in regular runs; missing recovery of the whole balance on exit. `api/payroll/runs.service.ts`.

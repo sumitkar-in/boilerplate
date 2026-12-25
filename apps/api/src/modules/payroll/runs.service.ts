@@ -1,3 +1,4 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   BadRequestException,
   ConflictException,
@@ -20,16 +21,12 @@ import { AccountsService, LifecycleService } from '../loans';
 import { RosterService } from '../people';
 import { AdjustmentsService } from './adjustments.service';
 import { type ComponentKind } from './domain/engine';
-import {
-  OVERTIME_CODE,
-  SHIFT_ALLOWANCE_CODE,
-  WAGE_TAG,
-  type EngineInput,
-} from './domain/engine';
+import { WAGE_TAG, type EngineInput } from './domain/engine';
 import { journalLines } from './domain/journal';
 import type { PrepareRunDto, RunActionDto } from './dto/payroll.dto';
 import {
   prAdjustment,
+  prEncashmentPayment,
   prLoanRecovery,
   prComponent,
   prPayslip,
@@ -38,9 +35,6 @@ import {
   prStructureLine,
 } from './entities/payroll';
 import {
-  ADJUSTMENT_LINE,
-  DEDUCTION_ADJUSTMENTS,
-  EARNING_ADJUSTMENTS,
   LOAN_RECOVERY_CODE,
   SlipService,
   asRule,
@@ -53,6 +47,7 @@ import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
 
 const MONTHS_PER_YEAR = 12;
+const BONUS_LINE = 'BONUS_PAYOUT';
 const listConfig: ListQueryConfig = {
   fields: {
     month: prRun.month,
@@ -78,7 +73,7 @@ const lastDayOf = (month: string) => {
 };
 
 /** A month's payroll: prepared as a draft, approved by someone else (which posts one journal), then locked. */
-import { UnpaidLeaveService } from '../leave';
+import { LeaveAccrualService, UnpaidLeaveService } from '../leave';
 import { AttendancePeriodsService } from '../attendance';
 import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 
@@ -86,6 +81,7 @@ import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 export class RunsService {
   constructor(
     private readonly leave: UnpaidLeaveService,
+    private readonly accrual: LeaveAccrualService,
     private readonly attendance: AttendancePeriodsService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: PayrollSettingsService,
@@ -111,6 +107,7 @@ export class RunsService {
     const unpaid = new Map<string, number>();
     const overtime = new Map<string, NonNullable<EngineInput['overtime']>>();
     const shiftDays = new Map<string, Record<string, number>>();
+    const quantity = new Map<string, NonNullable<EngineInput['quantity']>>();
     if (tenant.enabledFeatures.has('attendance')) {
       const month = await this.attendance.summaries(tenant, dto.month);
       if (!month)
@@ -120,6 +117,11 @@ export class RunsService {
       for (const [id, row] of month) {
         unpaid.set(id, row.unpaidUnits / LEAVE_UNITS_PER_DAY);
         shiftDays.set(id, row.shiftDays);
+        quantity.set(id, {
+          paidDayUnits: row.paidDayUnits,
+          regularMinutes: row.regularMinutes,
+          untrackedDays: row.untrackedDays,
+        });
         overtime.set(id, {
           workingMinutes: row.otWorkingMinutes,
           weeklyOffMinutes: row.otWeeklyOffMinutes,
@@ -130,7 +132,66 @@ export class RunsService {
       for (const [id, units] of await this.leave.forMonth(tenant, dto.month))
         unpaid.set(id, units / LEAVE_UNITS_PER_DAY);
     for (const u of dto.unpaid ?? []) unpaid.set(u.employeeId, u.days);
-    return { unpaid, overtime, shiftDays };
+    return { unpaid, overtime, shiftDays, quantity };
+  }
+
+  /**
+   * A bonus is expensed month by month as it accrues. Paying it debits what is still owed on that ledger, and only
+   * a payout beyond it is charged as cost again.
+   */
+  private async clearAccruedBonus<
+    L extends {
+      code: string;
+      amountMinor: bigint;
+      expenseLedgerId?: string | null;
+      payableLedgerId?: string | null;
+    },
+  >(
+    db: NodePgDatabase,
+    employeeId: string,
+    comps: (typeof prComponent.$inferSelect)[],
+    lines: L[],
+    ledgerOf: (l: L) => { expense: string | null },
+  ): Promise<L[]> {
+    const accrual = comps.find((c) => c.statutory === 'bonus');
+    const owedOn = accrual?.payableLedgerId;
+    if (!owedOn || !lines.some((l) => l.code === BONUS_LINE)) return lines;
+    const paid = await db
+      .select({ line: prRunLine })
+      .from(prRunLine)
+      .innerJoin(prPayslip, eq(prPayslip.id, prRunLine.payslipId))
+      .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
+      .where(
+        and(
+          eq(prPayslip.employeeId, employeeId),
+          inArray(prRun.status, ['approved', 'locked']),
+        ),
+      );
+    let owed = paid.reduce((t, { line }) => {
+      if (line.componentCode === accrual.code) return t + line.amountMinor;
+      return line.componentCode === BONUS_LINE &&
+        line.expenseLedgerId === owedOn
+        ? t - line.amountMinor
+        : t;
+    }, 0n);
+    return lines.flatMap((l) => {
+      if (l.code !== BONUS_LINE || owed <= 0n) return [l];
+      const cleared = owed < l.amountMinor ? owed : l.amountMinor;
+      owed -= cleared;
+      const rest = l.amountMinor - cleared;
+      const fromAccrual = {
+        ...l,
+        amountMinor: cleared,
+        expenseLedgerId: owedOn,
+        payableLedgerId: l.payableLedgerId ?? owedOn,
+      };
+      return rest
+        ? [
+            fromAccrual,
+            { ...l, amountMinor: rest, expenseLedgerId: ledgerOf(l).expense },
+          ]
+        : [fromAccrual];
+    });
   }
 
   async list(tenant: TenantContext, query: ListQueryDto) {
@@ -261,7 +322,21 @@ export class RunsService {
       tenant,
       roster.map((r) => r.employeeId),
     );
-    const { unpaid, overtime, shiftDays } = await this.monthInputs(tenant, dto);
+    const { unpaid, overtime, shiftDays, quantity } = await this.monthInputs(
+      tenant,
+      dto,
+    );
+    const recorded = tenant.enabledFeatures.has('leave')
+      ? await this.accrual.encashments(tenant, lastDay)
+      : [];
+    const departments = new Map(
+      [
+        ...(await this.employees.placementsOf(
+          tenant,
+          roster.map((r) => r.employeeId),
+        )),
+      ].map(([id, p]) => [id, p.departmentId]),
+    );
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {
@@ -309,6 +384,9 @@ export class RunsService {
               ),
             );
           await db.delete(prPayslip).where(eq(prPayslip.runId, existing.id));
+          await db
+            .delete(prEncashmentPayment)
+            .where(eq(prEncashmentPayment.runId, existing.id));
           await db
             .update(prAdjustment)
             .set({ appliedRunId: null })
@@ -372,27 +450,30 @@ export class RunsService {
               employer: 0n,
               taxable: 0n,
               tds: 0n,
+              oneOffTaxable: 0n,
             };
             let arrears = 0n;
             let recoveries = 0n;
             for (const l of paidLines.filter((x) => x.payslipId === slip.id)) {
-              if (EARNING_ADJUSTMENTS.has(l.componentCode))
-                arrears += l.amountMinor;
-              else if (DEDUCTION_ADJUSTMENTS.has(l.componentCode))
-                recoveries += l.amountMinor;
-              else {
-                const had = b.lines.get(l.componentCode);
-                b.lines.set(l.componentCode, {
-                  amount: (had?.amount ?? 0n) + l.amountMinor,
-                  name: l.componentName,
-                  kind: l.kind as ComponentKind,
-                });
+              if (l.source === 'one_off') {
+                if (l.kind === 'earning') arrears += l.amountMinor;
+                else recoveries += l.amountMinor;
+                continue;
               }
+              const at = `${l.source}:${l.componentCode}`;
+              b.lines.set(at, {
+                code: l.componentCode,
+                source: l.source,
+                amount: (b.lines.get(at)?.amount ?? 0n) + l.amountMinor,
+                name: l.componentName,
+                kind: l.kind as ComponentKind,
+              });
             }
             b.gross += slip.grossMinor - arrears;
             b.deductions += slip.deductionsMinor - recoveries;
             b.employer += slip.employerMinor;
-            b.taxable += slip.taxableMinor - arrears;
+            b.taxable += slip.taxableMinor - slip.oneOffTaxableMinor;
+            b.oneOffTaxable += slip.oneOffTaxableMinor;
             b.tds += slip.tdsMinor;
             baseline.set(slip.employeeId, b);
           }
@@ -414,6 +495,12 @@ export class RunsService {
         let cur: string | undefined;
         let totals = { gross: 0n, net: 0n, employer: 0n };
         let written = 0;
+        const held = new Set(
+          (await db.select().from(prEncashmentPayment)).map(
+            (p) => p.leaveEntryId,
+          ),
+        );
+        const encashments = recorded.filter((e) => !held.has(e.id));
         const ctx: SlipContext = {
           tenant,
           month: dto.month,
@@ -430,6 +517,10 @@ export class RunsService {
           unpaid,
           overtime,
           shiftDays,
+          quantity,
+          encashments,
+          names,
+          departments,
         };
         for (const r of roster) {
           const made = await this.slips.build(db, ctx, r);
@@ -437,7 +528,8 @@ export class RunsService {
             skipped.push({ employeeId: r.employeeId, reason: made.skip });
             continue;
           }
-          const { assignment, slip, lines, sums, recoveries, mine } = made;
+          const { assignment, slip, lines, sums, recoveries, mine, owed } =
+            made;
           if (cur && cur !== assignment.currency)
             throw new BadRequestException('One run pays in one currency');
           cur = assignment.currency;
@@ -459,41 +551,56 @@ export class RunsService {
               employerMinor: sums.employer,
               netMinor: net,
               taxableMinor: sums.taxable,
+              oneOffTaxableMinor: slip.oneOffTaxableMinor,
+              inputs: made.inputs,
               tdsMinor: sums.tds,
               warnings: slip.warnings,
             })
             .returning({ id: prPayslip.id });
-          const adjByCode = (code: string) =>
-            mine.find((a) => ADJUSTMENT_LINE[a.kind].code === code);
-          const ledgerOf = (code: string) => {
-            if (code === LOAN_RECOVERY_CODE)
+          // Computed pay and encashment are more of the wage, so they post where this person's wage does.
+          const wageComponent = comps.find(
+            (x) =>
+              x.kind === 'earning' &&
+              x.tags.includes(WAGE_TAG) &&
+              made.componentIds.has(x.id),
+          );
+          const ledgerOf = (l: (typeof lines)[number]) => {
+            if (l.code === LOAN_RECOVERY_CODE)
               return { expense: null, payable: s.loanRecoveryLedgerId };
-            // Overtime is more of the wage, so it posts where the wage does.
-            const c = comps.find((x) =>
-              code === OVERTIME_CODE || code === SHIFT_ALLOWANCE_CODE
-                ? x.kind === 'earning' && x.tags.includes(WAGE_TAG)
-                : x.code === code,
-            );
-            if (c)
-              return { expense: c.expenseLedgerId, payable: c.payableLedgerId };
-            const a = adjByCode(code);
+            if (l.expenseLedgerId || l.payableLedgerId)
+              return {
+                expense: l.expenseLedgerId ?? null,
+                payable: l.payableLedgerId ?? null,
+              };
+            const c =
+              l.source === 'component'
+                ? comps.find((x) => x.code === l.code)
+                : wageComponent;
             return {
-              expense: a?.expenseLedgerId ?? null,
-              payable: a?.payableLedgerId ?? null,
+              expense: c?.expenseLedgerId ?? null,
+              payable: c?.payableLedgerId ?? null,
             };
           };
-          const shown = lines.filter((l) => l.amountMinor !== 0n);
+          const nonZero = lines.filter((l) => l.amountMinor !== 0n);
+          const shown = await this.clearAccruedBonus(
+            db,
+            r.employeeId,
+            comps,
+            nonZero,
+            ledgerOf,
+          );
           if (shown.length)
             await db.insert(prRunLine).values(
               shown.map((l) => ({
                 payslipId: row.id,
                 componentCode: l.code,
                 componentName: l.name,
+                source: l.source,
                 kind: l.kind,
                 amountMinor: l.amountMinor,
                 currency: assignment.currency,
-                expenseLedgerId: ledgerOf(l.code).expense,
-                payableLedgerId: ledgerOf(l.code).payable,
+                expenseLedgerId: ledgerOf(l).expense,
+                payableLedgerId: ledgerOf(l).payable,
               })),
             );
           if (recoveries.length)
@@ -506,6 +613,15 @@ export class RunsService {
                 loanAccountNo: x.accountNo,
                 amountMinor: x.amountMinor,
                 currency: assignment.currency,
+              })),
+            );
+          if (owed.length)
+            await db.insert(prEncashmentPayment).values(
+              owed.map((e) => ({
+                leaveEntryId: e.id,
+                runId: run.id,
+                employeeId: r.employeeId,
+                units: e.units,
               })),
             );
           if (mine.length)

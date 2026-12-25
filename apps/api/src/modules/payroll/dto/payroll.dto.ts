@@ -105,6 +105,17 @@ export class AssignDto {
   @IsString()
   @MaxLength(8)
   ptState?: string;
+  @ApiPropertyOptional({
+    enum: ['monthly', 'daily', 'hourly'],
+    description: 'For daily and hourly pay the amounts are rates.',
+  })
+  @IsOptional()
+  @IsIn(['monthly', 'daily', 'hourly'])
+  payBasis?: 'monthly' | 'daily' | 'hourly';
+}
+
+export class SettleEncashmentDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) note!: string;
 }
 
 export class RuleDto {
