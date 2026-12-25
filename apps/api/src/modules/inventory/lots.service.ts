@@ -328,6 +328,7 @@ export class LotsService {
         .select({
           lotId: ivLot.id,
           lotNo: ivLot.lotNo,
+          imei2: ivLot.imei2,
           expiryDate: ivLot.expiryDate,
           daysToExpiry: daysLeft,
           unitCostMinor: sql<string | null>`${ivLot.unitCostMinor}::text`,

@@ -1549,6 +1549,11 @@ export const en = {
       expired: "expired {{date}}",
       expires: "expires {{date}}",
       onHand: "{{qty}} on hand",
+      check: {
+        scan: "Scan a number ({{got}} of {{of}} chosen)",
+        unknown: "{{code}} is not in this list",
+        quantityOf: "Quantity from {{lot}}",
+      },
       scan: {
         imei: "Scan or paste IMEIs, one per line (second IMEI after a comma)",
         serial: "Scan or paste serial numbers, one per line",

@@ -153,6 +153,12 @@ export type TransferLine = {
   receivedQty: string;
   shortQty: string;
   inTransitQty: string;
+  lots: Array<{
+    lotId: string;
+    lotNo: string;
+    imei2: string | null;
+    inTransitQty: string;
+  }>;
 };
 export type TransferDetail = Transfer & { lines: TransferLine[] };
 
@@ -166,7 +172,11 @@ export const createTransfer = (body: {
   dispatchDate: string;
   narration?: string;
   idempotencyKey: string;
-  lines: Array<{ itemId: string; quantity: string }>;
+  lines: Array<{
+    itemId: string;
+    quantity: string;
+    lots?: Array<{ lotId: string; quantity: string }>;
+  }>;
 }) =>
   apiFetch<TransferDetail>("/inventory/transfers", { method: "POST", body });
 export const receiveTransfer = (
@@ -175,7 +185,12 @@ export const receiveTransfer = (
     receiptDate: string;
     reason?: string;
     idempotencyKey: string;
-    lines: Array<{ itemId: string; receivedQty: string; shortQty?: string }>;
+    lines: Array<{
+      itemId: string;
+      receivedQty: string;
+      shortQty?: string;
+      lots?: Array<{ lotId: string; receivedQty: string; shortQty?: string }>;
+    }>;
   },
 ) =>
   apiFetch<TransferDetail>(`/inventory/transfers/${id}/receive`, {

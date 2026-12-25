@@ -38,10 +38,19 @@ import {
   ivTransfer,
   ivTransferEvent,
   ivTransferLine,
+  ivTransferLot,
 } from './entities/transfer';
 import { ivUom } from './entities/uom';
 import { ivWarehouse } from './entities/warehouse';
-import { assertUntracked, stockItems } from './stock-access';
+import { stockItems } from './stock-access';
+import { lockLotLevels } from './stock-lots';
+import {
+  dispatchLots,
+  lotView,
+  lotsToSend,
+  receiveLots,
+  transferLots,
+} from './transfer-lots';
 import { levelKey, lockLevels } from './stock-levels';
 import { StockService, type Move } from './stock.service';
 
@@ -137,6 +146,7 @@ export class TransfersService {
         .innerJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
         .where(eq(ivTransferLine.transferId, id))
         .orderBy(asc(ivItem.name));
+      const lots = await transferLots(db, id);
       const events = await db
         .select({
           status: ivTransferEvent.status,
@@ -157,6 +167,9 @@ export class TransfersService {
           receivedQty: formatQuantity(received, scale),
           shortQty: formatQuantity(short, scale),
           inTransitQty: formatQuantity(sent - received - short, scale),
+          lots: lots
+            .filter((x) => x.itemId === l.itemId)
+            .map((x) => lotView(x, scale)),
         })),
         events,
       };
@@ -237,7 +250,17 @@ export class TransfersService {
     if (new Set(ids).size !== ids.length)
       throw new BadRequestException('An item appears twice: combine its lines');
     const items = await stockItems(tx, ids);
-    assertUntracked(items.values(), 'a transfer');
+    const chosen = new Map<string, Array<{ lotId: string; qty: bigint }>>();
+    for (const l of dto.lines) {
+      const item = items.get(l.itemId)!;
+      if (item.tracking === 'none') {
+        if (l.lots?.length)
+          throw new BadRequestException(`${item.name} is not tracked by lot`);
+        continue;
+      }
+      const sent = qty(l.quantity, item.scale, item.name);
+      chosen.set(l.itemId, await lotsToSend(tx, item, sent, l.lots));
+    }
     const settings = await this.stock.settings(tx);
     const transitId = await this.transitWarehouse(tx);
     const levels = await lockLevels(
@@ -248,11 +271,28 @@ export class TransfersService {
       ]),
       settings.currency,
     );
+    // Lot levels after item levels, the order every posting takes them in.
+    const lotLevels = await lockLotLevels(
+      tx,
+      [...chosen].flatMap(([itemId, lots]) =>
+        lots.flatMap(({ lotId }) => [
+          { lotId, itemId, warehouseId: from.id },
+          { lotId, itemId, warehouseId: transitId },
+        ]),
+      ),
+      settings.currency,
+    );
     const rounding = {
       currency: currency(settings.currency),
       mode: settings.roundingMode as RoundingMode,
     };
     const moves: Move[] = [];
+    const sentLots: Array<{
+      itemId: string;
+      lotId: string;
+      qty: bigint;
+      value: bigint;
+    }> = [];
     const lines = dto.lines.map((l) => {
       const item = items.get(l.itemId)!;
       const sent = qty(l.quantity, item.scale, item.name);
@@ -265,6 +305,21 @@ export class TransfersService {
       )!;
       if (level.qty < sent && !settings.allowNegative)
         throw new ConflictException(`Not enough stock of ${item.name}`);
+      const lots = chosen.get(l.itemId);
+      if (lots) {
+        const out = dispatchLots(
+          item,
+          lots,
+          lotLevels,
+          from.id,
+          transitId,
+          rounding,
+        );
+        moves.push(...out.flatMap((o) => o.moves));
+        sentLots.push(...out.map((o) => ({ ...o, itemId: l.itemId })));
+        const value = out.reduce((s, o) => s + o.value, 0n);
+        return { itemId: l.itemId, sent, value };
+      }
       const value = outValue(level, sent, rounding);
       moves.push(
         {
@@ -316,6 +371,16 @@ export class TransfersService {
         valueSentMinor: l.value,
       })),
     );
+    if (sentLots.length > 0)
+      await tx.insert(ivTransferLot).values(
+        sentLots.map((l) => ({
+          transferId,
+          itemId: l.itemId,
+          lotId: l.lotId,
+          qtySent: l.qty,
+          valueSentMinor: l.value,
+        })),
+      );
     await tx.insert(ivTransferEvent).values({
       transferId,
       status: 'dispatched',
@@ -364,7 +429,6 @@ export class TransfersService {
     if (new Set(ids).size !== ids.length)
       throw new BadRequestException('An item appears twice: combine its lines');
     const items = await stockItems(tx, ids);
-    assertUntracked(items.values(), 'a transfer');
     const settings = await this.stock.settings(tx);
     const transitId = await this.transitWarehouse(tx);
     await lockLevels(
@@ -379,6 +443,16 @@ export class TransfersService {
       currency: currency(settings.currency),
       mode: settings.roundingMode as RoundingMode,
     };
+    await lockLotLevels(
+      tx,
+      dto.lines.flatMap((l) =>
+        (l.lots ?? []).flatMap(({ lotId }) => [
+          { lotId, itemId: l.itemId, warehouseId: transitId },
+          { lotId, itemId: l.itemId, warehouseId: t.toWarehouseId },
+        ]),
+      ),
+      settings.currency,
+    );
     const moves: Move[] = [];
     let receivedTotal = 0n;
     let shortTotal = 0n;
@@ -390,28 +464,52 @@ export class TransfersService {
       const received = qty(l.receivedQty, item.scale, item.name);
       const short = qty(l.shortQty ?? '0', item.scale, item.name);
       let split: ReceiptSplit;
-      try {
-        split = receiptSplit(line, received, short, rounding);
-      } catch (e) {
-        if (e instanceof TransferRuleError)
-          throw new BadRequestException(`${item.name}: ${e.message}`);
-        throw e;
+      let lotMoves: Move[] | undefined;
+      if (item.tracking === 'none') {
+        if (l.lots?.length)
+          throw new BadRequestException(`${item.name} is not tracked by lot`);
+        try {
+          split = receiptSplit(line, received, short, rounding);
+        } catch (e) {
+          if (e instanceof TransferRuleError)
+            throw new BadRequestException(`${item.name}: ${e.message}`);
+          throw e;
+        }
+      } else {
+        const got = await receiveLots(
+          tx,
+          id,
+          item,
+          l.lots,
+          rounding,
+          transitId,
+          t.toWarehouseId,
+        );
+        if (got.received !== received || got.short !== short)
+          throw new BadRequestException(
+            `${item.name}: the units must add up to the line`,
+          );
+        split = got;
+        lotMoves = got.moves;
       }
       if (short > 0n && !dto.reason?.trim())
         throw new BadRequestException('Give the reason goods are short');
-      moves.push({
-        itemId: l.itemId,
-        warehouseId: transitId,
-        qtyDelta: -(received + short),
-        valueDeltaMinor: -split.releasedMinor,
-      });
-      if (received > 0n)
+      if (lotMoves) moves.push(...lotMoves);
+      else {
         moves.push({
           itemId: l.itemId,
-          warehouseId: t.toWarehouseId,
-          qtyDelta: received,
-          valueDeltaMinor: split.receivedMinor,
+          warehouseId: transitId,
+          qtyDelta: -(received + short),
+          valueDeltaMinor: -split.releasedMinor,
         });
+        if (received > 0n)
+          moves.push({
+            itemId: l.itemId,
+            warehouseId: t.toWarehouseId,
+            qtyDelta: received,
+            valueDeltaMinor: split.receivedMinor,
+          });
+      }
       receivedTotal += split.receivedMinor;
       shortTotal += split.shortMinor;
       Object.assign(line, {

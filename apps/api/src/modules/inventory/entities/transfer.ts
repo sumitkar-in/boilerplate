@@ -55,3 +55,22 @@ export const ivTransferEvent = pgTable('iv_transfer_events', {
   actor: uuid('actor'),
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const ivTransferLot = pgTable(
+  'iv_transfer_lots',
+  {
+    transferId: uuid('transfer_id').notNull(),
+    itemId: uuid('item_id').notNull(),
+    lotId: uuid('lot_id').notNull(),
+    qtySent: bigint('qty_sent', { mode: 'bigint' }).notNull(),
+    qtyReceived: bigint('qty_received', { mode: 'bigint' })
+      .notNull()
+      .default(0n),
+    qtyShort: bigint('qty_short', { mode: 'bigint' }).notNull().default(0n),
+    valueSentMinor: bigint('value_sent_minor', { mode: 'bigint' }).notNull(),
+    valueReleasedMinor: bigint('value_released_minor', { mode: 'bigint' })
+      .notNull()
+      .default(0n),
+  },
+  (t) => [primaryKey({ columns: [t.transferId, t.lotId] })],
+);

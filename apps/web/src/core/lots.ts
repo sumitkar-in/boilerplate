@@ -45,6 +45,7 @@ export type LotField = {
 export type AvailableLot = {
   lotId: string;
   lotNo: string;
+  imei2: string | null;
   expiryDate: string | null;
   daysToExpiry: number | null;
   expired: boolean;
@@ -73,3 +74,11 @@ export const parseUnits = (text: string) =>
     .map((line) => line.split(",").map((part) => part.trim()))
     .filter(([first]) => first)
     .map(([lotNo, imei2 = ""]) => ({ lotNo, imei2 }));
+
+/** The sum of the chosen quantities, as text the API takes. */
+export const chosenTotal = (value: Record<string, string>) =>
+  String(
+    Math.round(
+      Object.values(value).reduce((s, q) => s + (Number(q) || 0), 0) * 1000,
+    ) / 1000,
+  );

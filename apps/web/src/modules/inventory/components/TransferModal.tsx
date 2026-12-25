@@ -10,6 +10,7 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { warehouses } from "../api/masters";
+import { chosenTotal } from "../../../core/lots";
 import { TransferRows, type TransferRow } from "./TransferRows";
 import { createTransfer } from "../api/stock";
 
@@ -51,10 +52,14 @@ export function TransferModal({
         toWarehouseId: to,
         dispatchDate: date,
         narration: note.trim() || undefined,
-        lines: rows.map((r) => ({
-          itemId: r.itemId,
-          quantity: r.quantity.trim(),
-        })),
+        lines: rows.map((r) => {
+          const lots = Object.entries(r.lots ?? {}).map(
+            ([lotId, quantity]) => ({ lotId, quantity: quantity.trim() }),
+          );
+          return lots.length > 0
+            ? { itemId: r.itemId, quantity: chosenTotal(r.lots!), lots }
+            : { itemId: r.itemId, quantity: r.quantity.trim() };
+        }),
       };
       const body = JSON.stringify(fields);
       if (attempt.current?.body !== body)
@@ -97,7 +102,11 @@ export function TransferModal({
             label={t("inventory.transfers.from")}
             value={from}
             options={pick}
-            onValueChange={setFrom}
+            onValueChange={(id) => {
+              setFrom(id);
+              // Units belong to the warehouse they were picked from.
+              setRows((all) => all.map((r) => ({ ...r, lots: {} })));
+            }}
           />
           <SearchableSelect
             label={t("inventory.transfers.to")}
@@ -116,7 +125,7 @@ export function TransferModal({
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
-        <TransferRows rows={rows} onChange={setRows} />
+        <TransferRows rows={rows} from={from} onChange={setRows} />
       </div>
     </Modal>
   );

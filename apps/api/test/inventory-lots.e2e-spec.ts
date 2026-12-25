@@ -278,7 +278,7 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
     });
   });
 
-  it('fixes tracking once an item has had stock, and keeps transfers and counts away from lots', async () => {
+  it('fixes tracking once an item has had stock, and keeps counts away from lots', async () => {
     await patch(`/items/${batchItem}`, {
       tracking: 'none',
       hasExpiry: false,
@@ -478,5 +478,119 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
       ['Main store', '1'],
     ]);
     expect(history[0]).not.toHaveProperty('valueDeltaMinor');
+  });
+  it('moves named phones between warehouses, one arriving and one short, at their own cost', async () => {
+    const [kept, moved, lost] = [
+      '356303071111114',
+      '356303071111122',
+      '356303071111130',
+    ].map((no) => no);
+    const phone = (
+      await makeItem('Transfer phone', { tracking: 'imei' }).expect(201)
+    ).body.id;
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const far = (
+      await post('/warehouses', {
+        code: 'W3',
+        name: 'Far store',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    await post(
+      '/documents/receipts',
+      doc(
+        [
+          [kept, '100'],
+          [moved, '200'],
+          [lost, '301'],
+        ].map(([lotNo, unitCostMinor]) =>
+          line(phone, '1', { unitCostMinor, lot: { lotNo } }),
+        ),
+      ),
+    ).expect(201);
+    const [movedId, lostId] = [
+      await lotId(phone, moved),
+      await lotId(phone, lost),
+    ];
+    const send = (lines: object[]) =>
+      post('/transfers', {
+        fromWarehouseId: main,
+        toWarehouseId: far,
+        dispatchDate: '2026-12-02',
+        idempotencyKey: randomUUID(),
+        lines,
+      });
+    await send([{ itemId: phone, quantity: '2' }]).expect(400);
+    await send([
+      {
+        itemId: phone,
+        quantity: '2',
+        lots: [{ lotId: movedId, quantity: '1' }],
+      },
+    ]).expect(400);
+    const sent = (
+      await send([
+        {
+          itemId: phone,
+          quantity: '2',
+          lots: [movedId, lostId].map((id) => ({ lotId: id, quantity: '1' })),
+        },
+      ]).expect(201)
+    ).body;
+    expect(sent.lines[0].lots).toHaveLength(2);
+    // In transit is still somewhere: it cannot be received afresh or sent again.
+    await post(
+      '/documents/receipts',
+      doc([line(phone, '1', { unitCostMinor: '1', lot: { lotNo: moved } })]),
+    ).expect(409);
+    await send([
+      {
+        itemId: phone,
+        quantity: '1',
+        lots: [{ lotId: movedId, quantity: '1' }],
+      },
+    ]).expect(409);
+
+    const done = (
+      await post(`/transfers/${sent.id}/receive`, {
+        receiptDate: '2026-12-03',
+        reason: 'one missing',
+        idempotencyKey: randomUUID(),
+        lines: [
+          {
+            itemId: phone,
+            receivedQty: '1',
+            shortQty: '1',
+            lots: [
+              { lotId: movedId, receivedQty: '1' },
+              { lotId: lostId, receivedQty: '0', shortQty: '1' },
+            ],
+          },
+        ],
+      }).expect(200)
+    ).body;
+    expect(done.status).toBe('received');
+    const at = await q(
+      sql`SELECT w.name, t.lot_no, l.qty_on_hand, l.value_minor FROM iv_lot_levels l
+          JOIN iv_lots t ON t.id = l.lot_id JOIN iv_warehouses w ON w.id = l.warehouse_id
+          WHERE l.item_id = ${phone} AND l.qty_on_hand <> 0 ORDER BY t.lot_no`,
+    );
+    expect(at).toEqual([
+      expect.objectContaining({
+        name: 'Main store',
+        lot_no: kept,
+        value_minor: '100',
+      }),
+      expect.objectContaining({
+        name: 'Far store',
+        lot_no: moved,
+        value_minor: '200',
+      }),
+    ]);
+    const items = await q(
+      sql`SELECT coalesce(sum(qty_on_hand), 0) AS qty, coalesce(sum(value_minor), 0) AS value
+          FROM iv_stock_levels WHERE item_id = ${phone}`,
+    );
+    expect(items[0]).toMatchObject({ qty: '2', value: '300' });
   });
 });
