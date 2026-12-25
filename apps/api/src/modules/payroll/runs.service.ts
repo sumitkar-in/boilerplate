@@ -111,6 +111,7 @@ export class RunsService {
     const unpaid = new Map<string, number>();
     const overtime = new Map<string, NonNullable<EngineInput['overtime']>>();
     const shiftDays = new Map<string, Record<string, number>>();
+    const quantity = new Map<string, NonNullable<EngineInput['quantity']>>();
     if (tenant.enabledFeatures.has('attendance')) {
       const month = await this.attendance.summaries(tenant, dto.month);
       if (!month)
@@ -120,6 +121,10 @@ export class RunsService {
       for (const [id, row] of month) {
         unpaid.set(id, row.unpaidUnits / LEAVE_UNITS_PER_DAY);
         shiftDays.set(id, row.shiftDays);
+        quantity.set(id, {
+          paidDayUnits: row.paidDayUnits,
+          regularMinutes: row.regularMinutes,
+        });
         overtime.set(id, {
           workingMinutes: row.otWorkingMinutes,
           weeklyOffMinutes: row.otWeeklyOffMinutes,
@@ -130,7 +135,7 @@ export class RunsService {
       for (const [id, units] of await this.leave.forMonth(tenant, dto.month))
         unpaid.set(id, units / LEAVE_UNITS_PER_DAY);
     for (const u of dto.unpaid ?? []) unpaid.set(u.employeeId, u.days);
-    return { unpaid, overtime, shiftDays };
+    return { unpaid, overtime, shiftDays, quantity };
   }
 
   async list(tenant: TenantContext, query: ListQueryDto) {
@@ -261,7 +266,10 @@ export class RunsService {
       tenant,
       roster.map((r) => r.employeeId),
     );
-    const { unpaid, overtime, shiftDays } = await this.monthInputs(tenant, dto);
+    const { unpaid, overtime, shiftDays, quantity } = await this.monthInputs(
+      tenant,
+      dto,
+    );
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {
@@ -430,6 +438,7 @@ export class RunsService {
           unpaid,
           overtime,
           shiftDays,
+          quantity,
         };
         for (const r of roster) {
           const made = await this.slips.build(db, ctx, r);

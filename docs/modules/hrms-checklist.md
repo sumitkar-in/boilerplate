@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 162 in code, 104 partial, 319 missing.
+Totals: 164 in code, 103 partial, 318 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -233,8 +233,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **8.1** Monthly payroll processing (payroll, built) - `api/payroll/runs.service.ts`.
 - [ ] **8.2** Weekly payroll processing (payroll, H5) - Missing.
-- [ ] **8.3** Daily wage payroll (payroll, H5) - Partial: has proration by active and unpaid days; missing daily wage pay type. `api/payroll/domain/engine.ts`.
-- [ ] **8.4** Hourly wage payroll (payroll, H5) - Missing.
+- [x] **8.3** Daily wage payroll (payroll, H5) - daily rate times days counted by the locked attendance month
+- [x] **8.4** Hourly wage payroll (payroll, H5) - hourly rate times ordinary hours from the locked attendance month
 - [x] **8.5** Salary structure configuration (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.6** Employee-wise salary structure (payroll, built) - `api/payroll/structures.service.ts`. append-only assignments.
 - [ ] **8.7** Grade-wise salary structure (payroll, H5) - Missing.

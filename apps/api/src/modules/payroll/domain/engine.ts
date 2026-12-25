@@ -85,6 +85,9 @@ export interface EngineInput {
     weeklyOffMinutes: number;
     holidayMinutes: number;
   };
+  /** For a rate per day or per hour, what the locked attendance month counted. */
+  payBasis?: 'monthly' | 'daily' | 'hourly';
+  quantity?: { paidDayUnits: number; regularMinutes: number };
   /** Days worked on each shift. */
   shiftDays?: Record<string, number>;
   /** Arrears (extra pay) and recoveries (loan or advance instalments) entered for this month. */
@@ -144,12 +147,23 @@ export function calculatePayslip(input: EngineInput): Payslip {
   const { currency: cur, mode } = input;
   const monthNumber = Number(input.month.slice(5, 7));
   const worked = Math.min(input.activeDays, input.daysInMonth);
-  const payableDays = Math.max(0, worked - input.unpaidDays);
+  const basis = input.payBasis ?? 'monthly';
+  if (basis !== 'monthly' && !input.quantity)
+    throw new PayrollRuleError(
+      'Daily and hourly pay needs a locked attendance month',
+    );
+  const paidDays = (input.quantity?.paidDayUnits ?? 0) / 1000;
+  const payableDays =
+    basis === 'monthly' ? Math.max(0, worked - input.unpaidDays) : paidDays;
   // Days can be fractions (unpaid half days or hours), so the share is taken in thousandths.
-  const share = new Rational(
-    BigInt(Math.round(payableDays * 1000)),
-    BigInt(input.daysInMonth * 1000),
-  );
+  // What a fixed amount is multiplied by: the part of the month, or the days or hours worked.
+  const share =
+    basis === 'hourly'
+      ? new Rational(BigInt(input.quantity!.regularMinutes), 60n)
+      : new Rational(
+          BigInt(Math.round(payableDays * 1000)),
+          BigInt((basis === 'daily' ? 1 : input.daysInMonth) * 1000),
+        );
   const warnings: Payslip['warnings'] = [];
   const amounts = new Map<string, bigint>();
   const byCode = new Map(input.components.map((c) => [c.code, c]));
@@ -230,7 +244,13 @@ export function calculatePayslip(input: EngineInput): Payslip {
       BigInt(ot.workingMinutes) * BigInt(rule.workingBp) +
       BigInt(ot.weeklyOffMinutes) * BigInt(rule.weeklyOffBp) +
       BigInt(ot.holidayMinutes) * BigInt(rule.holidayBp);
-    const perMinute = BigInt(rule.divisorDays * rule.hoursPerDay) * 60n;
+    // How many minutes the rate covers.
+    const hours = {
+      monthly: rule.divisorDays * rule.hoursPerDay,
+      daily: rule.hoursPerDay,
+      hourly: 1,
+    }[basis];
+    const perMinute = BigInt(hours) * 60n;
     return round(
       mul(money(rate, cur), new Rational(weighted, perMinute * 10_000n)),
       mode,

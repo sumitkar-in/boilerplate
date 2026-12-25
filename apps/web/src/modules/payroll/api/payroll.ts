@@ -112,6 +112,7 @@ export type Assignment = {
   effectiveFrom: string;
   increaseMinor: string;
   currency: string;
+  payBasis: string;
 };
 
 const post = <T>(path: string, body: object = {}) =>

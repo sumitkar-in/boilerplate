@@ -176,6 +176,7 @@ export class StructuresService {
             increaseMinor: sumFixed(next) - sumFixed(prevValues),
             currency: cur,
             tdsRegime: dto.tdsRegime,
+            payBasis: dto.payBasis,
             ptState: dto.ptState?.toUpperCase(),
             createdBy: tenant.userId,
           })

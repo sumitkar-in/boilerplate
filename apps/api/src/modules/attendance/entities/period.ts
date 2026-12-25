@@ -29,6 +29,8 @@ export const hrAttendanceSummary = pgTable(
     otWeeklyOffMinutes: integer('ot_weekly_off_minutes').notNull().default(0),
     otHolidayMinutes: integer('ot_holiday_minutes').notNull().default(0),
     workedMinutes: integer('worked_minutes').notNull().default(0),
+    paidDayUnits: integer('paid_day_units').notNull().default(0),
+    regularMinutes: integer('regular_minutes').notNull().default(0),
     shiftDays: jsonb('shift_days')
       .$type<Record<string, number>>()
       .notNull()
