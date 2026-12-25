@@ -1,5 +1,6 @@
 import { PasswordInput } from "../components/PasswordInput";
 import { useState } from "react";
+import { LoginHistoryPanel } from "./settings/LoginHistoryPanel";
 import type { FormEvent } from "react";
 import {
   CheckCircle2,
@@ -183,6 +184,7 @@ export function SecuritySettingsPage() {
           />
         )}
       </div>
+      <LoginHistoryPanel />
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { LoginHistoryService } from './login-history.service';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AuditLogService } from '../common/audit-log.service';
@@ -25,6 +26,7 @@ export class TwoFactorAuthService {
     private readonly twoFactorService: TwoFactorService,
     private readonly tokenService: TokenService,
     private readonly auditLogService: AuditLogService,
+    private readonly loginHistory: LoginHistoryService,
   ) {}
 
   async verifyTwoFactorLogin(
@@ -50,7 +52,14 @@ export class TwoFactorAuthService {
     }
 
     const validCode = await this.twoFactorService.verifyLoginCode(user, code);
-    if (!validCode) throw new UnauthorizedException('Invalid two-factor code');
+    if (!validCode) {
+      await this.loginHistory.record(
+        user.id,
+        payload.tenantId ?? null,
+        'bad_code',
+      );
+      throw new UnauthorizedException('Invalid two-factor code');
+    }
 
     if (payload.sessionType === 'platform') {
       if (!user.isSuperAdmin) {
@@ -61,6 +70,7 @@ export class TwoFactorAuthService {
         userId: user.id,
         action: 'auth.super_admin_2fa_login',
       });
+      await this.loginHistory.record(user.id, null, 'success');
       return this.tokenService.issueFullSession(
         user,
         null,
@@ -89,6 +99,7 @@ export class TwoFactorAuthService {
       userId: user.id,
       action: 'auth.2fa_login',
     });
+    await this.loginHistory.record(user.id, tenant.id, 'success');
     return this.tokenService.issueFullSession(
       user,
       tenant.id,

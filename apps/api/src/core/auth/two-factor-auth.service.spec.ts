@@ -14,6 +14,7 @@ function createDeps() {
     }),
   };
   const auditLogService = { log: jest.fn().mockResolvedValue(undefined) };
+  const loginHistory = { record: jest.fn().mockResolvedValue(undefined) };
   return {
     jwtService,
     usersService,
@@ -22,6 +23,7 @@ function createDeps() {
     twoFactorService,
     tokenService,
     auditLogService,
+    loginHistory,
   };
 }
 
@@ -35,6 +37,7 @@ function makeService() {
     deps.twoFactorService as never,
     deps.tokenService as never,
     deps.auditLogService as never,
+    deps.loginHistory as never,
   );
   return { service, ...deps };
 }

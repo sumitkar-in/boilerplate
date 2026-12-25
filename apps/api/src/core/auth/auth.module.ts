@@ -7,6 +7,9 @@ import { TenantsModule } from '../tenants/tenants.module';
 import { UsersModule } from '../users/users.module';
 import { AuthContextMiddleware } from './auth-context.middleware';
 import { AuthController } from './auth.controller';
+import { ClientInfoMiddleware } from './client-info';
+import { LoginHistoryController } from './login-history.controller';
+import { LoginHistoryService } from './login-history.service';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { ImpersonationService } from './impersonation.service';
@@ -27,7 +30,7 @@ import { TwoFactorService } from './two-factor.service';
     UsersModule,
     TenantsModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, LoginHistoryController],
   providers: [
     AuthService,
     TokenService,
@@ -36,6 +39,7 @@ import { TwoFactorService } from './two-factor.service';
     ImpersonationService,
     AuthContextMiddleware,
     RefreshTokensService,
+    LoginHistoryService,
     TwoFactorService,
     AuditLogService,
     // Global default guard — every route requires a valid access token
@@ -47,6 +51,8 @@ import { TwoFactorService } from './two-factor.service';
 export class AuthModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     // '{*splat}' is the Express 5 / path-to-regexp v8 wildcard-all syntax.
-    consumer.apply(AuthContextMiddleware).forRoutes('{*splat}');
+    consumer
+      .apply(ClientInfoMiddleware, AuthContextMiddleware)
+      .forRoutes('{*splat}');
   }
 }

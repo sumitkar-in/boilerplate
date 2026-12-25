@@ -102,4 +102,4 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | RT-10 | Retail checklist: provider integrations are real drivers tested against mocked HTTP and stay unticked until tried with credentials | No sandbox accounts exist |
 | RT-11 | Tenant API keys (hashed) and signed inbound webhooks are approved; multi-currency is foreign documents on base-currency books; backups are a local folder, restored only into a new database | User sign-off, 2026-12-25 |
 | RT-12 | Cashier is a seeded role key that ranks as member; admin covers manager | No new rank to thread through guards |
-
+| RT-13 | Sign-in history keeps no unknown emails; a tenant sees only its own members; rows go with the user or tenant, no expiry yet | No stranger's address is stored or shown |

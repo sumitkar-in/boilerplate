@@ -6,6 +6,7 @@ import { MembershipsService } from '../tenants/memberships.service';
 import { TenantsService } from '../tenants/tenants.service';
 import type { TenantRole } from '../tenants/tenant-context';
 import { UsersService, type UserRecord } from '../users/users.service';
+import { LoginHistoryService } from './login-history.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { TokenService, type AuthTokens } from './token.service';
 import type { TwoFactorPendingPayload } from './jwt-payload';
@@ -35,6 +36,7 @@ export class AuthService {
     private readonly tokenService: TokenService,
     private readonly refreshTokensService: RefreshTokensService,
     private readonly auditLogService: AuditLogService,
+    private readonly loginHistory: LoginHistoryService,
     @Inject(authConfig.KEY) private readonly auth: AuthConfig,
   ) {}
 
@@ -68,7 +70,10 @@ export class AuthService {
       user,
       password,
     );
-    if (!validPassword) throw new UnauthorizedException('Invalid credentials');
+    if (!validPassword) {
+      await this.loginHistory.record(user.id, null, 'bad_password');
+      throw new UnauthorizedException('Invalid credentials');
+    }
 
     await this.auditLogService.log({
       tenantId: null,
@@ -95,6 +100,7 @@ export class AuthService {
       'owner',
       { sessionType: 'platform' },
     );
+    await this.loginHistory.record(user.id, null, 'success');
     return { twoFactorRequired: false, ...tokens };
   }
 
@@ -112,10 +118,20 @@ export class AuthService {
       user,
       password,
     );
-    if (!validPassword) throw new UnauthorizedException('Invalid credentials');
-
+    // The tenant sees an attempt only when the person belongs to it.
     const role = await this.resolveRole(user, tenantId);
-    if (!role) throw new UnauthorizedException('Invalid credentials');
+    if (!validPassword) {
+      await this.loginHistory.record(
+        user.id,
+        role ? tenantId : null,
+        'bad_password',
+      );
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    if (!role) {
+      await this.loginHistory.record(user.id, null, 'no_access');
+      throw new UnauthorizedException('Invalid credentials');
+    }
 
     await this.auditLogService.log({
       tenantId,
@@ -142,6 +158,7 @@ export class AuthService {
       tenantSlug,
       role,
     );
+    await this.loginHistory.record(user.id, tenantId, 'success');
     const twoFactorSetupRequired = await this.requiresTwoFactorSetup(
       tenantId,
       user,
