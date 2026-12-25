@@ -33,7 +33,18 @@ export function SettingsForm({
         roundingMode: v.roundingMode,
         tdsRegime: v.tdsRegime,
         fyStartMonth: Number(v.fyStartMonth),
+        proofCutoffMonth: v.proofCutoffMonth
+          ? Number(v.proofCutoffMonth)
+          : null,
         ptState: String(v.ptState).trim(),
+        employerTan:
+          String(v.employerTan ?? "")
+            .trim()
+            .toUpperCase() || undefined,
+        employerPan:
+          String(v.employerPan ?? "")
+            .trim()
+            .toUpperCase() || undefined,
         separateApprover: v.separateApprover === true,
         netPayableLedgerId: String(v.netPayableLedgerId ?? "") || undefined,
         loanRecoveryLedgerId: String(v.loanRecoveryLedgerId ?? "") || undefined,
@@ -61,7 +72,10 @@ export function SettingsForm({
         tdsRegime: settings.tdsRegime,
         fyStartMonth: String(settings.fyStartMonth),
         ptState: settings.ptState,
+        employerTan: settings.employerTan ?? "",
+        employerPan: settings.employerPan ?? "",
         separateApprover: String(settings.separateApprover),
+        proofCutoffMonth: String(settings.proofCutoffMonth ?? ""),
         netPayableLedgerId: settings.netPayableLedgerId,
         loanRecoveryLedgerId: settings.loanRecoveryLedgerId,
       }}
@@ -85,6 +99,13 @@ export function SettingsForm({
           label: t("payroll.settings.fyStartMonth"),
           type: "number",
           required: true,
+        },
+        { key: "employerTan", label: t("payroll.settings.employerTan") },
+        { key: "employerPan", label: t("payroll.settings.employerPan") },
+        {
+          key: "proofCutoffMonth",
+          label: t("payroll.settings.proofCutoffMonth"),
+          type: "number",
         },
         {
           key: "ptState",

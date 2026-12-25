@@ -222,3 +222,31 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] Text file from the month's approved runs: `#~#`, 11 fields, whole rupees, from published descriptions of EPFO's layout. Unverified until a file passes the portal.
 - Contributions are rounded to the rupee by the `pf_rounding` rule (install payroll rules on existing tenants). Payslips keep the EPF, EPS and EDLI wages; months prepared before that cannot be filed.
 - Not built: arrear (A-ECR) returns, revised returns, the establishment minimum administration charge.
+
+## Tax declarations (9.16, 9.18-9.21) and payslips to employees (8.37), 2026-12-25
+
+- [x] Declaration, verification and reopening; deductions applied in TDS; corrections reuse the first tax basis
+- [x] My payslips, my tax and verification screens; email when a payslip is ready
+- [x] 9.17 proof documents (kept as employee documents, category tax_proof)
+- Decisions: from the tenant's cut-off month (Settings) only approved amounts count; a verified declaration counts only what was approved. A correction keeps the regime, deductions and earlier-employer figures of the month's first approved slip. A salary hold delays payment, not the payslip.
+- Deduction rules are dated rows, unverified: the Income-tax Act 2025 section labels and the 2026 metro city list come from secondary sources. Existing tenants must install the payroll rules. Migration 0015 tags installed HRA components.
+- The new screens have not been tried in a browser.
+- Fixed: an earning can no longer be saved outside gross pay, which left the journal unbalanced. Payslips keep the regime used and the deductions by section; payslip emails are one worker job per run; a tax proof is removed only from its declaration.
+
+## Quarterly salary tax figures (9.24), 2026-12-25
+
+- [x] Deposits, month allocation, employer TAN and PAN, export from the worker, screen
+- Decisions: a month's regular run counts in its month; a correction or settlement counts when approved, so a filed quarter does not change. Export refuses unless deposits equal tax withheld month by month. CSV of figures, not the portal format.
+- Form 138 / section 392 and due dates come from secondary sources (dated rule `tds_return`).
+
+## Perquisites and the yearly statement (9.22, 9.23), 2026-12-25
+
+- [x] Perquisite records, tax without pay, statement PDF, screens
+- [ ] Official certificate and prescribed perquisite layout: left Partial (the certificate comes from the tax portal)
+- Decisions: the value is typed by the administrator, not valued by rules; it is taxed once in its month, not projected. It cannot be removed once that month is approved.
+
+## Browser pass over the payroll screens, 2026-12-25
+
+- [x] As an employee: payslip and statement download, declare, add a proof. As admin: read proofs, verify, reopen, add a perquisite and a deposit, run page.
+- Found and fixed: inline data loaders refetched in an endless loop (11 places, including the run page); dialogs wiped typed values when their parent redrew (shared `SchemaFormModal`); dropdowns without a blank choice looked filled but were empty.
+- The same blank-choice pattern may exist in older dialogs outside payroll; not checked.

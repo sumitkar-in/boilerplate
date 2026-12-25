@@ -32,7 +32,7 @@ describe('tax reliefs', () => {
       ['SAVINGS', 12_000_000n],
       ['HEALTH_SELF', 9_000_000n],
     ]);
-    expect(deductions(rule, claims, 6_000_000n)).toBe(17_500_000n);
+    expect(deductions(rule, claims, 6_000_000n).totalMinor).toBe(17_500_000n);
   });
 
   it('caps both health lines for parents together', () => {
@@ -40,6 +40,6 @@ describe('tax reliefs', () => {
       ['HEALTH_PARENTS', 2_500_000n],
       ['HEALTH_PARENTS_SENIOR', 5_000_000n],
     ]);
-    expect(deductions(rule, claims, 0n)).toBe(5_000_000n);
+    expect(deductions(rule, claims, 0n).totalMinor).toBe(5_000_000n);
   });
 });

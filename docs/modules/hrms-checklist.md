@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 188 in code, 90 partial, 307 missing.
+Totals: 195 in code, 92 partial, 298 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -267,7 +267,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.34** Payroll locking (payroll, built) - `api/payroll/runs.service.ts`.
 - [x] **8.35** Payroll reprocessing (payroll, built) - `api/payroll/runs.service.ts`. draft re-run; supplementary after approval.
 - [x] **8.36** Payslip generation (payroll, built) - `api/payroll/prints/payroll.print.ts`.
-- [ ] **8.37** Bulk payslip generation (payroll, H5) - Partial: all payslips of an approved run as one PDF, built in the worker; missing sending them to employees. `api/payroll/jobs/payroll-csv.processor.ts`.
+- [x] **8.37** Bulk payslip generation (payroll, H5) - Built: all payslips of an approved run as PDF files from the worker; approving a run emails each linked employee that theirs is ready (no amounts), and they download it under Payroll > My payslips. `api/payroll/payslip-notice.handler.ts`.
 - [x] **8.38** Salary register (payroll, H5) - payroll: a run exports its salary register, a column per component, built in the worker. `api/payroll/domain/register.ts`.
 - [x] **8.39** Payroll audit trail (payroll, H5) - Preparer, approver, timestamps and rule snapshot on each run, and the global audit trail records every payroll write (tested). `api/payroll/runs.service.ts`.
 - [x] **8.40** Department-wise payroll reports (payroll, H5) - payroll: run totals by department, as each person was placed when calculated. `api/payroll/domain/breakdown.ts`.
@@ -291,15 +291,15 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.13** TDS on salary calculation (payroll, built) - `api/payroll/domain/tds.ts`. projection, rebate, surcharge, cess.
 - [x] **9.14** Income tax regime selection (payroll, built) - `api/payroll/runs.service.ts`. regime per assignment.
 - [x] **9.15** Old and new tax regime (payroll, built) - `api/payroll/rules/presets.ts`. unverified preset.
-- [ ] **9.16** Employee investment declarations (payroll, H5) - Missing.
-- [ ] **9.17** Tax-saving investment proofs (payroll, H5) - Missing.
-- [ ] **9.18** HRA exemption calculation (payroll, H5) - Missing.
-- [ ] **9.19** Section 80C deductions (payroll, H5) - Missing.
-- [ ] **9.20** Section 80D deductions (payroll, H5) - Missing.
-- [ ] **9.21** Other eligible exemptions and deductions (payroll, H5) - Missing.
-- [ ] **9.22** Form 16 generation (payroll, H5) - Missing.
-- [ ] **9.23** Form 12BA (payroll, H5) - Missing.
-- [ ] **9.24** Form 24Q data preparation (payroll, H5) - Missing.
+- [x] **9.16** Employee investment declarations (payroll, H5) - Built: each employee declares regime, deductions, rent and earlier-employer figures per tax year; someone else decides every claim; a verified declaration is reopened before it changes. `api/payroll/declarations.service.ts`.
+- [x] **9.17** Tax-saving investment proofs (payroll, H5) - Built: employees attach files to each deduction, rent period or earlier-employer claim; the verifier opens them and approves amounts; a cut-off month counts only approved ones. `api/payroll/proofs.service.ts`.
+- [x] **9.18** HRA exemption calculation (payroll, H5) - Built: exempt house rent worked month by month from rent periods, city and the tagged allowance; old regime. Rules unverified. `api/payroll/domain/reliefs.ts`.
+- [x] **9.19** Section 80C deductions (payroll, H5) - Built: savings claims capped together with own provident fund; old regime. Limit unverified.
+- [x] **9.20** Section 80D deductions (payroll, H5) - Built: health premiums, self and parents, with senior limits; old regime. Limits unverified.
+- [ ] **9.21** Other eligible exemptions and deductions (payroll, H5) - Partial: extra pension, home loan interest, education loan and professional tax; missing leave travel and other exempt allowances, donations.
+- [ ] **9.22** Form 16 generation (payroll, H5) - Partial: an employer salary and tax statement PDF per person and tax year (earnings, deductions, perquisites, relief, taxable pay, tax withheld). The official certificate is issued through the tax portal and is not produced here. `api/payroll/statement.service.ts`.
+- [ ] **9.23** Form 12BA (payroll, H5) - Partial: benefits in kind are recorded with value and recovery, taxed without being paid, and listed in the yearly statement; missing the prescribed perquisite statement layout and valuation rules per kind. `api/payroll/perquisites.service.ts`.
+- [x] **9.24** Form 24Q data preparation (payroll, H5) - Built: deposits are recorded against months, and a quarter exports deductor, deposit and per-person figures (and the year per person in the last quarter) once deposits match tax withheld and every PAN is known. Figures to key or convert, not the portal file; form and section names unverified. `api/payroll/tds-return.service.ts`.
 - [x] **9.25** Labour welfare fund (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
 - [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly accrual and payment on exit after the minimum service; missing the waiver on death or disablement and fixed-term eligibility. `api/payroll/gratuity-exit.ts`.
 - [ ] **9.27** Bonus compliance (payroll, H5) - Partial: has bonus accrual; missing payment register, due date. `api/payroll/domain/statutory.ts`.

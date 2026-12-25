@@ -10,6 +10,8 @@ import type { App } from 'supertest/types';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
 import { drainEvents } from './utils/drain-events';
+import { TdsReturnService } from '../src/modules/payroll/tds-return.service';
+import { PayslipNoticeService } from '../src/modules/payroll/payslip-notice.service';
 import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
 import { createTestApp } from './utils/test-app';
 import {
@@ -78,6 +80,7 @@ describe('Payroll (e2e)', () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({
       features: [
+        'notifications',
         'payroll',
         'people',
         'employees',
@@ -1060,6 +1063,8 @@ describe('Payroll (e2e)', () => {
       app.get(RunsService, { strict: false }),
       app.get(PdfService, { strict: false }),
       app.get(EcrService, { strict: false }),
+      app.get(PayslipNoticeService, { strict: false }),
+      app.get(TdsReturnService, { strict: false }),
     );
     for (const name of ['salary-register', 'payslips']) {
       const made = await worker.process({
@@ -2231,6 +2236,22 @@ describe('Payroll (e2e)', () => {
     const before = (await get('/payroll/me/payslips').expect(ok(200))).body;
     expect(before).toEqual([]);
     const run = await approveMonth('2022-07');
+    // Told by email that it is there, with no amounts in the message.
+    // The worker tells them by email, once however often its job runs, with no amounts.
+    const told = () =>
+      app.get(PayslipNoticeService, { strict: false }).send(
+        {
+          tenantId: tenant.tenantId,
+          tenantSlug: tenant.slug,
+          schemaName: tenant.schemaName,
+        } as never,
+        run.id,
+        '2022-07',
+      );
+    expect(await told()).toEqual({ sent: 1 });
+    expect(await told()).toEqual({ sent: 0 });
+    const sent = (await get('/notifications?limit=100').expect(ok(200))).body;
+    expect(JSON.stringify(sent)).toContain('Your payslip for 2022-07');
     const after = (await get('/payroll/me/payslips').expect(ok(200))).body;
     expect(after.map((p: { month: string }) => p.month)).toEqual(['2022-07']);
     await get(`/payroll/me/payslips/${run.id}/pdf`).expect(200);
@@ -2315,7 +2336,9 @@ describe('Payroll (e2e)', () => {
       return again.id;
     };
     await declare({}).expect(ok(200));
+    // 2.8 lakh a month over 9 months, less own provident fund and the standard deduction, old regime.
     const bare = await taxOf(await prepare());
+    expect(bare).toBe(6_339_840);
     const rent = {
       fromMonth: '2023-07',
       toMonth: '2024-03',
@@ -2331,6 +2354,30 @@ describe('Payroll (e2e)', () => {
       }).expect(ok(200))
     ).body as { id: string; rent: { id: string; hasLandlordPan: boolean }[] };
     expect(saved.rent[0].hasLandlordPan).toBe(true);
+    // A proof behind the rent: the employee adds it, the verifier reads it.
+    const upload = (claim: string) =>
+      auth(api().post('/api/v1/payroll/me/declaration/proofs'))
+        .field('year', '2023')
+        .field('claim', claim)
+        .attach('file', Buffer.from('%PDF-1.4 receipt'), {
+          filename: 'receipt.pdf',
+          contentType: 'application/pdf',
+        });
+    await upload('HOME_LOAN').expect(ok(400));
+    const proofs = (await upload(saved.rent[0].id).expect(ok(201))).body as {
+      id: string;
+      claim: string;
+    }[];
+    expect(proofs).toHaveLength(1);
+    await get(`/payroll/declarations/proofs/${proofs[0].id}`).expect(200);
+    await get(`/payroll/me/declaration/proofs/${proofs[0].id}`).expect(200);
+    const [kept] = (
+      await get(`/people/profiles/${person}/documents`).expect(ok(200))
+    ).body as { id: string }[];
+    await auth(
+      api().delete(`/api/v1/people/profiles/${person}/documents/${kept.id}`),
+    ).expect(ok(400));
+
     // Editing without sending the number again keeps it.
     const { landlordPan: _, ...noPan } = rent;
     const edited = (
@@ -2345,7 +2392,8 @@ describe('Payroll (e2e)', () => {
       hasLandlordPan: true,
     });
     const rented = await taxOf(await prepare());
-    expect(rented).not.toBe(bare);
+    // Rent over a tenth of basic is 40,000 a month exempt; the earlier employer adds 3 lakh and 10,000 paid.
+    expect(rented).toBe(6_020_729);
 
     // Someone else verifies; every claim needs a decision.
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
@@ -2369,6 +2417,11 @@ describe('Payroll (e2e)', () => {
     // A correction keeps what the month was taxed with, whatever is declared since.
     const first = await approveMonth('2023-07');
     const before = (await slipIn(first.id)).inputs.tax;
+    // The next month counts July as paid and projects the rest: the same monthly tax.
+    const august = (
+      await post('/payroll/runs', { month: '2023-08' }).expect(ok(201))
+    ).body as { id: string };
+    expect(await taxOf(august.id)).toBe(6_020_729);
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
       ok(200),
     );
@@ -2395,9 +2448,106 @@ describe('Payroll (e2e)', () => {
       }).expect(ok(201))
     ).body as { id: string };
     expect((await slipIn(fix.id)).inputs.tax).toEqual(before);
+    // Only the arrear is taxed further: 10,000 at 30% and cess is 3,120, spread over the 9 months left.
+    expect(await taxOf(fix.id)).toBe(34_667);
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
       ok(200),
     );
+  });
+
+  it('gives a quarter of salary tax only when deposits match and every PAN is known', async () => {
+    const quarter = () =>
+      post('/payroll/tds-return', { year: 2023, quarter: 2 });
+    // August of the earlier case was only prepared, so the quarter holds July and its correction.
+    await quarter().expect(ok(409));
+    await put('/payroll/settings', {
+      employerTan: 'CALA12345B',
+      employerPan: 'ABCDE1234F',
+    }).expect(ok(200));
+    const short = await quarter().expect(409);
+    const months = [
+      ...(short.body.message as string).matchAll(
+        /(\d{4}-\d{2}) withheld ([\d.]+)/g,
+      ),
+    ];
+    expect(months.length).toBeGreaterThan(0);
+    for (const [i, [, month, tax]] of months.entries())
+      await post('/payroll/challans', {
+        bsrCode: '0001234',
+        serial: String(i + 1),
+        depositedOn: '2023-08-07',
+        amountMinor: tax.replace('.', ''),
+        currency: 'INR',
+        allocations: [{ month, amountMinor: tax.replace('.', '') }],
+      }).expect(ok(201));
+    const noPan = await quarter().expect(409);
+    expect(noPan.body.message).toMatch(/Record the PAN of/);
+  });
+
+  it('taxes a benefit in kind without paying it, and prints the year', async () => {
+    const tds = (
+      (await get('/payroll/components').expect(ok(200))).body as Array<{
+        id: string;
+        code: string;
+      }>
+    ).find((c) => c.code === 'TDS_T')!.id;
+    const structure = (
+      await post('/payroll/structures', {
+        code: 'BENEFIT',
+        name: 'With benefits',
+        componentIds: [comp.BASIC, tds],
+      }).expect(ok(201))
+    ).body.id as string;
+    const person = await worker(
+      '2023-11',
+      () => structure,
+      '60000000',
+      '2023-11-01',
+    );
+    const slip = async () => {
+      const run = (
+        await post('/payroll/runs', { month: '2023-11' }).expect(ok(201))
+      ).body as {
+        payslips: Array<{
+          employeeId: string;
+          grossMinor: string;
+          netMinor: string;
+          taxableMinor: string;
+          tdsMinor: string;
+        }>;
+      };
+      return run.payslips.find((p) => p.employeeId === person)!;
+    };
+    const before = await slip();
+    const benefit = {
+      employeeId: person,
+      month: '2023-11',
+      kind: 'car',
+      valueMinor: '6000000',
+      recoveredMinor: '1000000',
+      currency: 'INR',
+    };
+    await post('/payroll/perquisites', {
+      ...benefit,
+      recoveredMinor: '7000000',
+    }).expect(ok(400));
+    const added = (await post('/payroll/perquisites', benefit).expect(ok(201)))
+      .body as { id: string };
+    const after = await slip();
+    expect(after.grossMinor).toBe(before.grossMinor);
+    expect(BigInt(after.taxableMinor) - BigInt(before.taxableMinor)).toBe(
+      5_000_000n,
+    );
+    expect(BigInt(after.tdsMinor)).toBeGreaterThan(BigInt(before.tdsMinor));
+    expect(BigInt(after.netMinor) + BigInt(after.tdsMinor)).toBe(
+      BigInt(before.netMinor) + BigInt(before.tdsMinor),
+    );
+    await approveMonth('2023-11');
+    await auth(api().delete(`/api/v1/payroll/perquisites/${added.id}`)).expect(
+      ok(409),
+    );
+    await get(`/payroll/employees/${person}/statement?year=2023`).expect(200);
+    await get(`/payroll/employees/${person}/statement?year=2019`).expect(404);
   });
 
   it('adds the default earnings that are missing, once', async () => {

@@ -29,6 +29,8 @@ export const prSettings = pgTable('pr_settings', {
   netPayableLedgerId: uuid('net_payable_ledger_id'),
   loanRecoveryLedgerId: uuid('loan_recovery_ledger_id'),
   proofCutoffMonth: integer('proof_cutoff_month'),
+  employerTan: varchar('employer_tan', { length: 10 }),
+  employerPan: varchar('employer_pan', { length: 10 }),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -271,4 +273,9 @@ export const prLoanRecovery = pgTable('pr_loan_recoveries', {
   prepayMinor: bigint('prepay_minor', { mode: 'bigint' }).notNull().default(0n),
   currency: char('currency', { length: 3 }).notNull(),
   appliedAt: timestamp('applied_at', { withTimezone: true }),
+});
+
+export const prPayslipNotice = pgTable('pr_payslip_notices', {
+  payslipId: uuid('payslip_id').primaryKey(),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
 });

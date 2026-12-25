@@ -139,6 +139,16 @@ const RELIEFS_2025 = reliefs(
   [...METRO, 'BENGALURU', 'HYDERABAD', 'PUNE', 'AHMEDABAD'],
 );
 
+/** What the quarterly salary tax statement is called and when it is due. */
+export interface TdsReturnRule {
+  form: string;
+  section: string;
+  /** Month and day each quarter's statement is due, first quarter first. */
+  dueDates: string[];
+}
+
+const RETURN_DUE = ['07-31', '10-31', '01-31', '05-31'];
+
 /** Provident fund money is paid in whole units of the currency. */
 export interface PfRoundingRule {
   unitMinor: string;
@@ -437,6 +447,25 @@ export const RULE_PRESETS: Array<{
     value: tightened(RELIEFS_2025),
     changes: TIGHTENED_PATHS,
     source: 'Income-tax Act 2025 labels and city list from secondary sources',
+  },
+  {
+    key: 'tds_return',
+    value: {
+      form: '24Q',
+      section: '192',
+      dueDates: RETURN_DUE,
+    } satisfies TdsReturnRule,
+    source: 'planning default: Income-tax Act 1961',
+  },
+  {
+    key: 'tds_return',
+    effectiveFrom: '2026-04-01',
+    value: {
+      form: '138',
+      section: '392',
+      dueDates: RETURN_DUE,
+    } satisfies TdsReturnRule,
+    source: 'Income-tax Act 2025 form and section from secondary sources',
   },
   {
     key: 'pf_rounding',

@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { AdvancedDataTable, useAsyncData } from "@boilerplate/ui-common";
 import { getRunSummary, type RunSummary as Summary } from "../api/payroll";
@@ -17,7 +18,7 @@ export function RunSummary({
 }) {
   const { t, i18n } = useTranslation();
   const { data } = useAsyncData(
-    () => getRunSummary(runId),
+    useCallback(() => getRunSummary(runId), [runId]),
     t("payroll.loadFailed"),
   );
   if (!data) return null;

@@ -12,3 +12,16 @@ export const col = <T>(
   sortable: false,
   getValue: v,
 });
+
+/** A column that draws something, such as a button. */
+export const drawn = <T>(
+  key: string,
+  title: string,
+  render: (r: T) => React.ReactNode,
+): AdvancedTableColumn<T> => ({
+  key,
+  title,
+  filterable: false,
+  sortable: false,
+  render,
+});

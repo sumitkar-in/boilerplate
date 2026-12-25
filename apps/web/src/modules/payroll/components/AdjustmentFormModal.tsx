@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PAYROLL_ADJUSTMENT_KINDS } from "@boilerplate/contracts";
 import {
@@ -21,7 +21,7 @@ export function AdjustmentFormModal({
   const { showToast } = useToast();
   const failed = t("payroll.loadFailed");
   const { data } = useAsyncData(
-    () => Promise.all([allPayees(), allLedgers()]),
+    useCallback(() => Promise.all([allPayees(), allLedgers()]), []),
     failed,
   );
   const [saving, setSaving] = useState(false);
