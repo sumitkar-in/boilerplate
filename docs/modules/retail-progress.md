@@ -27,8 +27,8 @@ Open rows are the unticked ones below.
 - [ ] 12.2 Outstanding invoice reminders
 - [ ] 12.5 Invoice due-date alerts
 - [ ] 12.9 Automated payment receipts
-- [ ] 12.3 Automatic recurring billing (verify first: may already be built)
-- [ ] 12.4 Low-stock notifications (verify first: may already be built)
+- [x] 12.3 Automatic recurring billing (already built: 1.6)
+- [x] 12.4 Low-stock notifications (already built: 3.11)
 - [ ] 12.10 Scheduled reports
 - [ ] 12.6 + 13.1 WhatsApp notifications / WhatsApp Business API
 - [ ] 12.7 + 13.2 SMS notifications / SMS gateway
@@ -36,7 +36,7 @@ Open rows are the unticked ones below.
 ## Phase D - Integrations
 
 - [ ] 13.10 REST API and webhooks
-- [ ] 13.4 Razorpay and payment gateways (verify first: may already be built)
+- [ ] 13.4 Razorpay and payment gateways - blocked: credentials
 - [ ] 13.5 Tally integration
 - [ ] 13.6 Accounting software integration
 - [ ] 13.9 Shopify and WooCommerce
@@ -66,7 +66,7 @@ Open rows are the unticked ones below.
 
 ## Blocked or waiting
 
-- Nothing yet.
+- 13.4: drivers built (ADR 0122); needs a real Razorpay or PayU account.
 
 ## Added after the plan: serial and IMEI tracking (ADR 0126)
 

@@ -199,8 +199,8 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 - [ ] **12.1** Payment reminders (notifications, 5) - Missing
 - [ ] **12.2** Outstanding invoice reminders (notifications, 5) - Missing
-- [ ] **12.3** Automatic recurring billing (retail, 5) - Missing. Same as recurring invoices
-- [ ] **12.4** Low-stock notifications (notifications, 5) - Partial: Same as low-stock alerts
+- [x] **12.3** Automatic recurring billing (retail, 5) - Same feature as 1.6: Sales, Recurring, raised by the worker
+- [x] **12.4** Low-stock notifications (notifications, 5) - Same feature as 3.11: daily mail of newly low items; Inventory settings
 - [ ] **12.5** Invoice due-date alerts (notifications, 5) - Missing
 - [ ] **12.6** WhatsApp notifications (notifications, 5) - Missing. Needs provider account
 - [ ] **12.7** SMS notifications (notifications, 5) - Missing. Needs provider account
@@ -213,7 +213,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **13.1** WhatsApp Business API (notifications, 6) - Missing
 - [ ] **13.2** SMS gateway (notifications, 6) - Missing
 - [x] **13.3** Email services (notifications, -) - SMTP adapters (ADR 0107)
-- [ ] **13.4** Razorpay and payment gateways (retail, 6) - Missing. Same as payment gateway integration
+- [ ] **13.4** Razorpay and payment gateways (retail, 6) - Same adapter as 6.3 (Razorpay, PayU). Blocked: credentials, not tried with a real account
 - [ ] **13.5** Tally integration (accounting, 6) - Missing
 - [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export only
 - [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Missing. Same work as E-invoicing
