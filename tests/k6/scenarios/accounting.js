@@ -108,3 +108,40 @@ export function accountingTaxFlow(token, tenantId) {
   check(between, { 'between: integrated 18000': (p) => !!p && JSON.stringify(p).includes('18000') });
   makeRequest('GET', '/accounting/tax/lines?limit=20', null, h);
 }
+
+// Drafts and exports: save a draft, edit it, post it from the draft, then queue a report export.
+// Approval is left off, so the other posting flows keep working. Needs the posting flow's set-up.
+export function accountingDraftFlow(token, tenantId, index) {
+  const h = headers(token, tenantId);
+  const ledgers = jsonOrNull(makeRequest('GET', '/accounting/ledgers?search=SYS-&limit=50', null, h));
+  const find = (code) => ledgers && ledgers.rows && ledgers.rows.find((l) => l.code === code);
+  const debit = find('SYS-SUSPENSE');
+  const credit = find('SYS-ROUND-OFF');
+  const type = jsonOrNull(makeRequest('GET', '/accounting/voucher-types?search=JV', null, h));
+  const jv = type && type.rows && type.rows.find((t) => t.code === 'JV');
+  if (!debit || !credit || !jv) return;
+
+  const body = {
+    voucherTypeId: jv.id,
+    voucherDate: '2026-06-01',
+    currency: 'INR',
+    narration: `k6 draft ${index}-${__VU}-${__ITER}`,
+    lines: [
+      { ledgerId: debit.id, side: 'debit', minor: '500' },
+      { ledgerId: credit.id, side: 'credit', minor: '500' },
+    ],
+  };
+  const draft = jsonOrNull(makeRequest('POST', '/accounting/voucher-drafts', body, h));
+  check(draft, { 'draft saved': (d) => d && d.status === 'draft' });
+  if (!draft || !draft.id) return;
+  makeRequest('PUT', `/accounting/voucher-drafts/${draft.id}`, body, h);
+  makeRequest('GET', '/accounting/voucher-drafts?limit=20', null, h);
+  const posted = jsonOrNull(makeRequest('POST', `/accounting/voucher-drafts/${draft.id}/post`, null, h));
+  check(posted, { 'draft posted': (d) => d && d.status === 'posted' });
+  if (posted && posted.voucherId) {
+    makeRequest('GET', `/accounting/attachments?subjectType=voucher&subjectId=${posted.voucherId}`, null, h);
+  }
+  const job = jsonOrNull(makeRequest('POST', '/accounting/csv/export', { resource: 'trial-balance', format: 'xlsx' }, h));
+  check(job, { 'export queued': (j) => j && j.jobId });
+  if (job && job.jobId) makeRequest('GET', `/accounting/csv/jobs/${job.jobId}`, null, h);
+}
