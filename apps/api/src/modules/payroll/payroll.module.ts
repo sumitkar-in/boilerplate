@@ -1,3 +1,6 @@
+import { PerquisitesService } from './perquisites.service';
+import { StatementService } from './statement.service';
+import { StatementsController } from './statements.controller';
 import { TdsReturnController } from './tds-return.controller';
 import { TdsReturnService } from './tds-return.service';
 import { PayslipNoticeService } from './payslip-notice.service';
@@ -46,10 +49,17 @@ import { StructuresService } from './structures.service';
     NotificationsModule,
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
   ],
-  controllers: [PayrollController, DeclarationsController, TdsReturnController],
+  controllers: [
+    PayrollController,
+    DeclarationsController,
+    TdsReturnController,
+    StatementsController,
+  ],
   providers: [
     PayslipPages,
     DeclarationsService,
+    PerquisitesService,
+    StatementService,
     TdsReturnService,
     ProofsService,
     PayslipNoticeHandler,

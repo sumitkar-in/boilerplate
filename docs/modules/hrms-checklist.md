@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 195 in code, 90 partial, 300 missing.
+Totals: 195 in code, 92 partial, 298 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -297,8 +297,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.19** Section 80C deductions (payroll, H5) - Built: savings claims capped together with own provident fund; old regime. Limit unverified.
 - [x] **9.20** Section 80D deductions (payroll, H5) - Built: health premiums, self and parents, with senior limits; old regime. Limits unverified.
 - [ ] **9.21** Other eligible exemptions and deductions (payroll, H5) - Partial: extra pension, home loan interest, education loan and professional tax; missing leave travel and other exempt allowances, donations.
-- [ ] **9.22** Form 16 generation (payroll, H5) - Missing.
-- [ ] **9.23** Form 12BA (payroll, H5) - Missing.
+- [ ] **9.22** Form 16 generation (payroll, H5) - Partial: an employer salary and tax statement PDF per person and tax year (earnings, deductions, perquisites, relief, taxable pay, tax withheld). The official certificate is issued through the tax portal and is not produced here. `api/payroll/statement.service.ts`.
+- [ ] **9.23** Form 12BA (payroll, H5) - Partial: benefits in kind are recorded with value and recovery, taxed without being paid, and listed in the yearly statement; missing the prescribed perquisite statement layout and valuation rules per kind. `api/payroll/perquisites.service.ts`.
 - [x] **9.24** Form 24Q data preparation (payroll, H5) - Built: deposits are recorded against months, and a quarter exports deductor, deposit and per-person figures (and the year per person in the last quarter) once deposits match tax withheld and every PAN is known. Figures to key or convert, not the portal file; form and section names unverified. `api/payroll/tds-return.service.ts`.
 - [x] **9.25** Labour welfare fund (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
 - [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly accrual and payment on exit after the minimum service; missing the waiver on death or disablement and fixed-term eligibility. `api/payroll/gratuity-exit.ts`.

@@ -88,3 +88,16 @@ export const PAYROLL_EVENTS = {
   approved: "payroll.run.approved",
   locked: "payroll.run.locked",
 } as const;
+
+/** Benefits given other than in money, which are taxed as pay. */
+export const PAYROLL_PERQUISITE_KINDS = [
+  "accommodation",
+  "car",
+  "loan",
+  "meals",
+  "gifts",
+  "stock",
+  "club",
+  "utilities",
+  "other",
+] as const;

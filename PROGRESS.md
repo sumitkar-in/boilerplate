@@ -238,3 +238,9 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] Deposits, month allocation, employer TAN and PAN, export from the worker, screen
 - Decisions: a month's regular run counts in its month; a correction or settlement counts when approved, so a filed quarter does not change. Export refuses unless deposits equal tax withheld month by month. CSV of figures, not the portal format.
 - Form 138 / section 392 and due dates come from secondary sources (dated rule `tds_return`).
+
+## Perquisites and the yearly statement (9.22, 9.23), 2026-12-25
+
+- [x] Perquisite records, tax without pay, statement PDF, screens
+- [ ] Official certificate and prescribed perquisite layout: left Partial (the certificate comes from the tax portal)
+- Decisions: the value is typed by the administrator, not valued by rules; it is taxed once in its month, not projected. It cannot be removed once that month is approved.

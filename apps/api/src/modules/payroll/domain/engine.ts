@@ -130,6 +130,8 @@ export interface EngineInput {
   shiftDays?: Record<string, number>;
   /** Arrears (extra pay) and recoveries (loan or advance instalments) entered for this month. */
   adjustments?: Adjustment[];
+  /** Benefits in kind this month, less what was recovered: taxed, never paid. */
+  perquisiteMinor?: bigint;
   tds: {
     regime: 'new' | 'old';
     ytdTaxableMinor: bigint;
@@ -376,7 +378,12 @@ export function calculatePayslip(input: EngineInput): Payslip {
   // Pay that will not repeat every month is taxed once, not projected over the rest of the year.
   const allowance = shiftAllowancePay();
   const encashment = encashmentPay();
-  const oneOff = adjTotal('earning', true) + overtime + allowance + encashment;
+  const oneOff =
+    adjTotal('earning', true) +
+    overtime +
+    allowance +
+    encashment +
+    (input.perquisiteMinor ?? 0n);
   const taxableBefore = taxableRegular + oneOff;
   const extra = (base: keyof StatutoryCounts) =>
     ((input.rules.overtime?.counts ?? OVERTIME_COUNTS)[base] ? overtime : 0n) +

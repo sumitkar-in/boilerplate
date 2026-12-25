@@ -6,6 +6,7 @@ export const PAYROLL_TABS = [
   "components",
   "structures",
   "adjustments",
+  "perquisites",
   "declarations",
   "returns",
   "settings",

@@ -9,6 +9,7 @@ import {
 import { myPayslipPdf, myPayslips, type MyPayslip } from "../api/self";
 import { col, drawn } from "../components/col";
 import { money, saveBlob } from "../components/money";
+import { StatementDownload } from "../components/StatementDownload";
 
 export function MyPayPage() {
   const { t, i18n } = useTranslation();
@@ -47,6 +48,7 @@ export function MyPayPage() {
           columns={columns}
           rowKey={(r) => r.runId}
           emptyMessage={t("payroll.self.noPayslips")}
+          toolbarActions={<StatementDownload />}
         />
       </div>
     </section>

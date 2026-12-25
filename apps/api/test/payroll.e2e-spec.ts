@@ -2484,6 +2484,72 @@ describe('Payroll (e2e)', () => {
     expect(noPan.body.message).toMatch(/Record the PAN of/);
   });
 
+  it('taxes a benefit in kind without paying it, and prints the year', async () => {
+    const tds = (
+      (await get('/payroll/components').expect(ok(200))).body as Array<{
+        id: string;
+        code: string;
+      }>
+    ).find((c) => c.code === 'TDS_T')!.id;
+    const structure = (
+      await post('/payroll/structures', {
+        code: 'BENEFIT',
+        name: 'With benefits',
+        componentIds: [comp.BASIC, tds],
+      }).expect(ok(201))
+    ).body.id as string;
+    const person = await worker(
+      '2023-11',
+      () => structure,
+      '60000000',
+      '2023-11-01',
+    );
+    const slip = async () => {
+      const run = (
+        await post('/payroll/runs', { month: '2023-11' }).expect(ok(201))
+      ).body as {
+        payslips: Array<{
+          employeeId: string;
+          grossMinor: string;
+          netMinor: string;
+          taxableMinor: string;
+          tdsMinor: string;
+        }>;
+      };
+      return run.payslips.find((p) => p.employeeId === person)!;
+    };
+    const before = await slip();
+    const benefit = {
+      employeeId: person,
+      month: '2023-11',
+      kind: 'car',
+      valueMinor: '6000000',
+      recoveredMinor: '1000000',
+      currency: 'INR',
+    };
+    await post('/payroll/perquisites', {
+      ...benefit,
+      recoveredMinor: '7000000',
+    }).expect(ok(400));
+    const added = (await post('/payroll/perquisites', benefit).expect(ok(201)))
+      .body as { id: string };
+    const after = await slip();
+    expect(after.grossMinor).toBe(before.grossMinor);
+    expect(BigInt(after.taxableMinor) - BigInt(before.taxableMinor)).toBe(
+      5_000_000n,
+    );
+    expect(BigInt(after.tdsMinor)).toBeGreaterThan(BigInt(before.tdsMinor));
+    expect(BigInt(after.netMinor) + BigInt(after.tdsMinor)).toBe(
+      BigInt(before.netMinor) + BigInt(before.tdsMinor),
+    );
+    await approveMonth('2023-11');
+    await auth(api().delete(`/api/v1/payroll/perquisites/${added.id}`)).expect(
+      ok(409),
+    );
+    await get(`/payroll/employees/${person}/statement?year=2023`).expect(200);
+    await get(`/payroll/employees/${person}/statement?year=2019`).expect(404);
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

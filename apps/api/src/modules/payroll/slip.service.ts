@@ -1,3 +1,4 @@
+import { PerquisitesService } from './perquisites.service';
 import {
   ConflictException,
   BadRequestException,
@@ -201,6 +202,7 @@ export class SlipService {
     private readonly structures: StructuresService,
     private readonly rules: PayrollRulesService,
     private readonly declarations: DeclarationsService,
+    private readonly perquisites: PerquisitesService,
   ) {}
 
   async build(
@@ -282,6 +284,11 @@ export class SlipService {
       currency: currency(assignment.currency),
       mode: s.roundingMode,
     });
+    const perquisiteMinor = await this.perquisites.taxable(
+      db,
+      r.employeeId,
+      ctx.month,
+    );
     const calc = (extra: Adjustment[]) =>
       named(ctx.names.get(r.employeeId) ?? r.employeeId, () =>
         calculatePayslip({
@@ -305,6 +312,7 @@ export class SlipService {
           quantity: quantity.get(r.employeeId),
           rules,
           adjustments: [...adj, ...extra],
+          perquisiteMinor,
           tds: {
             regime: (tax.regime ?? assignment.tdsRegime ?? s.tdsRegime) as
               'new' | 'old',
