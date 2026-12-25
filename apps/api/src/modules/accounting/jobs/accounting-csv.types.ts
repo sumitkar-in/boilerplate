@@ -1,6 +1,28 @@
 import { gstReportColumns } from '../domain/gst-returns';
 export const ACCOUNTING_CSV_QUEUE = 'accounting-csv';
 
+/** Reports, exported through the same job (export only). */
+export const ACCOUNTING_REPORT_RESOURCES = [
+  'day-book',
+  'ledger',
+  'trial-balance',
+  'profit-loss',
+  'balance-sheet',
+  'cash-flow',
+  'ageing',
+  'bills',
+] as const;
+export type AccountingReportResource =
+  (typeof ACCOUNTING_REPORT_RESOURCES)[number];
+
+export const ACCOUNTING_EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
+export type AccountingExportFormat = (typeof ACCOUNTING_EXPORT_FORMATS)[number];
+export const ACCOUNTING_EXPORT_TYPES: Record<AccountingExportFormat, string> = {
+  csv: 'text/csv; charset=utf-8',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pdf: 'application/pdf',
+};
+
 export const ACCOUNTING_CSV_RESOURCES = [
   'parties',
   'cost-centres',
@@ -14,6 +36,8 @@ export const ACCOUNTING_CSV_RESOURCES = [
   'tally',
 ] as const;
 export type AccountingCsvResource = (typeof ACCOUNTING_CSV_RESOURCES)[number];
+export type AccountingExportResource =
+  AccountingCsvResource | AccountingReportResource;
 
 /** GST reports can be exported only; their columns come from the report itself. */
 export const ACCOUNTING_CSV_IMPORTABLE = [
@@ -32,6 +56,9 @@ export const ACCOUNTING_CSV_LIMITS = {
   maxCsvChars: 20 * 1024 * 1024,
   jobRetentionSeconds: 24 * 60 * 60,
   concurrency: 2,
+  reportPageSize: 200,
+  maxReportRows: 100_000,
+  maxXlsxUnpackedBytes: 100 * 1024 * 1024,
 } as const;
 
 /** CSV column <-> field. Headers are the field keys, matched case-insensitively. Opening balances are not imported. */
@@ -71,18 +98,28 @@ export const ACCOUNTING_CSV_COLUMNS: Record<
 };
 
 /** The permission resource a CSV resource is checked against; the tax masters follow the tax codes. */
-export const ACCOUNTING_CSV_PERMISSION: Record<AccountingCsvResource, string> =
-  {
-    parties: 'parties',
-    'cost-centres': 'cost-centres',
-    'hsn-codes': 'tax-codes',
-    uqc: 'tax-codes',
-    'gst-sales-register': 'tax-lines',
-    'gst-purchase-register': 'tax-lines',
-    'gst-gstr1': 'tax-lines',
-    'gst-gstr3b': 'tax-lines',
-    tally: 'vouchers',
-  };
+export const ACCOUNTING_CSV_PERMISSION: Record<
+  AccountingExportResource,
+  string
+> = {
+  parties: 'parties',
+  'cost-centres': 'cost-centres',
+  'hsn-codes': 'tax-codes',
+  uqc: 'tax-codes',
+  'gst-sales-register': 'tax-lines',
+  'gst-purchase-register': 'tax-lines',
+  'gst-gstr1': 'tax-lines',
+  'gst-gstr3b': 'tax-lines',
+  'day-book': 'reports',
+  ledger: 'reports',
+  'trial-balance': 'reports',
+  'profit-loss': 'reports',
+  'balance-sheet': 'reports',
+  'cash-flow': 'reports',
+  ageing: 'reports',
+  bills: 'bills',
+  tally: 'vouchers',
+};
 
 /** JSON-serialisable slice of TenantContext that a queued job carries. */
 export type AccountingCsvTenant = {
@@ -95,13 +132,17 @@ export type AccountingCsvTenant = {
 
 export type AccountingCsvExportJobData = {
   tenant: AccountingCsvTenant;
-  resource: AccountingCsvResource;
+  resource: AccountingExportResource;
   query: object;
+  /** Absent on jobs queued before formats existed: CSV. */
+  format?: AccountingExportFormat;
 };
 export type AccountingCsvImportJobData = {
   tenant: AccountingCsvTenant;
   resource: AccountingCsvResource;
-  csv: string;
+  /** One of the two: CSV text, or an .xlsx file in base64. */
+  csv?: string;
+  xlsx?: string;
 };
 /** A bank statement import; `resource` is there for the job status response. */
 export type BankStatementJobData = {

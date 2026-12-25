@@ -12,6 +12,7 @@ import {
 import { PdfButton } from "../../../core/components/PdfButton";
 import { getTrialBalance, type Range, type TrialBalance } from "../api";
 import { RangeBar } from "../components/RangeBar";
+import { ExportButtons } from "../components/ExportButtons";
 import { ledgerLink } from "../components/statements/ledgerLink";
 
 type Cols = Pick<
@@ -63,7 +64,12 @@ export function TrialBalancePage() {
       <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
         <RangeBar onApply={setRange} />
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <ExportButtons
+          resource="trial-balance"
+          query={range}
+          formats={["csv", "xlsx"]}
+        />
         <PdfButton
           path={`/accounting/reports/trial-balance/pdf${buildQueryString(range)}`}
         />

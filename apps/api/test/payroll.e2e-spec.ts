@@ -1611,6 +1611,9 @@ describe('Payroll (e2e)', () => {
       await post('/payroll/settlements', { employeeId: person }).expect(ok(201))
     ).body;
     expect(BigInt(run.loanRecoveries[0].amountMinor)).toBeGreaterThan(600_000n);
+    expect((await get(`/payroll/runs/${run.id}`).expect(200)).body.payBy).toBe(
+      '2025-06-02',
+    );
     const done = (
       await post(`/payroll/runs/${run.id}/approve`, {
         idempotencyKey: 'overdue',

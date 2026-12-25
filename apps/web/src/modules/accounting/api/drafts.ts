@@ -1,0 +1,98 @@
+import type {
+  AttachmentSubject,
+  VoucherDraftKind,
+  VoucherDraftStatus,
+} from "@boilerplate/contracts";
+import { buildQueryString } from "@boilerplate/ui-common";
+import { apiDownload, apiFetch } from "../../../core/api-client";
+import type { ListResult } from "../api";
+import type { VoucherInput } from "./vouchers";
+
+export type DraftInput = Omit<VoucherInput, "idempotencyKey">;
+export type VoucherDraft = {
+  id: string;
+  kind: VoucherDraftKind;
+  status: VoucherDraftStatus;
+  voucherDate: string;
+  currency: string;
+  totalMinor: string;
+  payload: DraftInput;
+  approvalRequestId: string | null;
+  voucherId: string | null;
+  failureReason: string | null;
+  isMine: boolean;
+  canDecide: boolean;
+  history?: Array<{ action: string; note: string | null; createdAt: string }>;
+};
+
+const BASE = "/accounting/voucher-drafts";
+
+export const listDrafts = (q: {
+  filters?: string;
+  limit: number;
+  offset: number;
+}) =>
+  apiFetch<ListResult<VoucherDraft>>(`${BASE}${buildQueryString(q)}`);
+export const getDraft = (id: string) =>
+  apiFetch<VoucherDraft>(`${BASE}/${id}`);
+export const saveDraft = (id: string | null, body: DraftInput) =>
+  apiFetch<VoucherDraft>(id ? `${BASE}/${id}` : BASE, {
+    method: id ? "PUT" : "POST",
+    body,
+  });
+export const draftAction = (id: string, action: "submit" | "post" | "cancel") =>
+  apiFetch<VoucherDraft>(`${BASE}/${id}/${action}`, { method: "POST" });
+export const decideRequest = (
+  requestId: string,
+  decision: "approve" | "reject",
+  note: string,
+) =>
+  apiFetch(`/approvals/requests/${requestId}/${decision}`, {
+    method: "POST",
+    body: note.trim() ? { note: note.trim() } : {},
+  });
+
+export type DraftApproval = {
+  kinds: VoucherDraftKind[];
+  pending: {
+    requestId: string;
+    kinds: VoucherDraftKind[];
+    canDecide: boolean;
+  } | null;
+};
+const APPROVAL = "/accounting/settings/draft-approval";
+export const getDraftApproval = () => apiFetch<DraftApproval>(APPROVAL);
+export const setDraftApproval = (kinds: VoucherDraftKind[]) =>
+  apiFetch<DraftApproval>(APPROVAL, { method: "PUT", body: { kinds } });
+
+export type Attachment = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  subjectType: AttachmentSubject;
+};
+const FILES = "/accounting/attachments";
+export const listAttachments = (
+  subjectType: AttachmentSubject,
+  subjectId: string,
+) =>
+  apiFetch<Attachment[]>(
+    `${FILES}${buildQueryString({ subjectType, subjectId })}`,
+  );
+export const addAttachment = (
+  subjectType: AttachmentSubject,
+  subjectId: string,
+  file: File,
+) => {
+  const body = new FormData();
+  body.append("file", file);
+  return apiFetch<Attachment>(
+    `${FILES}${buildQueryString({ subjectType, subjectId })}`,
+    { method: "POST", body },
+  );
+};
+export const removeAttachment = (id: string) =>
+  apiFetch(`${FILES}/${id}`, { method: "DELETE" });
+export const fetchAttachment = (id: string) =>
+  apiDownload(`${FILES}/${id}/download`);

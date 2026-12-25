@@ -10,6 +10,8 @@ import {
 } from "@boilerplate/ui-common";
 import { getDayBook, type DayBook, type DayBookRow, type Range } from "../api";
 import { useBranches } from "../components/branches/useBranches";
+import { ExportButtons } from "../components/ExportButtons";
+import { AttachmentsButton } from "../components/AttachmentsButton";
 import { RangeBar } from "../components/RangeBar";
 import { TallyButton } from "../components/TallyButton";
 
@@ -91,7 +93,10 @@ export function DayBookPage() {
       ...plain,
       getValue: () => "",
       render: (r) => (
-        <PdfButton path={`/accounting/vouchers/${r.id}/pdf`} variant="ghost" />
+        <div className="flex justify-end gap-1">
+          <AttachmentsButton voucherId={r.id} />
+          <PdfButton path={`/accounting/vouchers/${r.id}/pdf`} variant="ghost" />
+        </div>
       ),
     },
   ];
@@ -107,7 +112,8 @@ export function DayBookPage() {
             setRange(r);
           }}
         />
-        <div className="flex justify-end px-4 py-2">
+        <div className="flex flex-wrap justify-end gap-2 px-4 py-2">
+          <ExportButtons resource="day-book" query={range} />
           <TallyButton from={range.from} to={range.to} />
         </div>
         {error && <ErrorState title={error} onRetry={() => void load()} />}

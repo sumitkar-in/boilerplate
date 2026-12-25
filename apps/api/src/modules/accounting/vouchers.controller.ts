@@ -19,7 +19,9 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import { voucherPdf } from './prints/voucher.print';
 import { PostVoucherDto, ReverseVoucherDto } from './dto/post-voucher.dto';
+import { DraftApprovalService } from './draft-approval.service';
 import { PostingService } from './posting.service';
+import { toPostInput } from './voucher-input';
 import { postResultToApi, VouchersService } from './vouchers.service';
 
 const toApi = postResultToApi;
@@ -31,6 +33,7 @@ export class VouchersController {
     private readonly vouchers: VouchersService,
     private readonly posting: PostingService,
     private readonly pdf: PdfService,
+    private readonly approval: DraftApprovalService,
   ) {}
 
   @Get()
@@ -55,27 +58,9 @@ export class VouchersController {
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: PostVoucherDto,
   ) {
+    await this.approval.assertDirectPost(tenant, dto.voucherTypeId);
     return toApi(
-      await this.posting.post(tenant, {
-        voucherTypeId: dto.voucherTypeId,
-        seriesId: dto.seriesId,
-        voucherDate: dto.voucherDate,
-        currency: dto.currency,
-        narration: dto.narration,
-        branchId: dto.branchId,
-        idempotencyKey: dto.idempotencyKey,
-        lines: dto.lines.map((l) => ({
-          ledgerId: l.ledgerId,
-          side: l.side,
-          minor: BigInt(l.minor),
-          narration: l.narration,
-          bill: l.bill,
-          costCentres: l.costCentres?.map((c) => ({
-            costCentreId: c.costCentreId,
-            minor: BigInt(c.minor),
-          })),
-        })),
-      }),
+      await this.posting.post(tenant, toPostInput(dto, dto.idempotencyKey)),
     );
   }
 

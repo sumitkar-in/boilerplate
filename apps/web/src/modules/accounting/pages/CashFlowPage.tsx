@@ -7,6 +7,7 @@ import { RangeBar } from "../components/RangeBar";
 import { CashFlowClassesCard } from "../components/statements/CashFlowClassesCard";
 import { CashFlowTable } from "../components/statements/CashFlowTable";
 import { useReport } from "../components/statements/useReport";
+import { ExportButtons } from "../components/ExportButtons";
 import { useCanConfigure } from "../hooks";
 
 /** Where the period's cash came from and went. */
@@ -25,6 +26,7 @@ export function CashFlowPage() {
       <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
         <RangeBar onApply={setRange} />
       </div>
+      <ExportButtons resource="cash-flow" query={range} />
       {error && <ErrorState title={error} onRetry={() => void reload()} />}
       {data && !data.balanced && (
         <div>

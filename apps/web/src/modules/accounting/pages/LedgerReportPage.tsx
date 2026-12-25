@@ -19,6 +19,7 @@ import {
 import { BalanceCell } from "../components/BalanceCell";
 import { ledgerColumns } from "../components/ledgerColumns";
 import { RangeBar } from "../components/RangeBar";
+import { ExportButtons } from "../components/ExportButtons";
 import { useLoad } from "../hooks";
 
 /** One ledger's lines with a running balance; opening and closing balances cover the whole range. */
@@ -107,6 +108,14 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
             }}
           />
         </RangeBar>
+        {ledgerId && (
+          <div className="px-4 py-2">
+            <ExportButtons
+              resource="ledger"
+              query={{ ...range, costCentreId, ledgerId }}
+            />
+          </div>
+        )}
         {error && <ErrorState title={error} onRetry={() => void load()} />}
         {!ledgerId && !error && (
           <EmptyState title={t("accounting.reports.pickLedger")} />

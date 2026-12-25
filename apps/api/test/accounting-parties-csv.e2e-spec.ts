@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { Workbook } from 'exceljs';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { PartiesService } from '../src/modules/accounting/parties.service';
@@ -194,5 +195,20 @@ describe('Accounting parties CSV and filters (e2e)', () => {
       resource: 'other',
       csv: 'code',
     }).expect(400);
+  });
+
+  it('imports an Excel sheet through the same path, keeping zeros', async () => {
+    const book = new Workbook();
+    const sheet = book.addWorksheet('parties');
+    sheet.addRow(['code', 'name', 'kind']);
+    sheet.addRow(['007', 'Bond', 'customer']);
+    const xlsx = Buffer.from(await book.xlsx.writeBuffer()).toString('base64');
+    const result = (await processor.process(
+      job('import', { resource: 'parties', xlsx }),
+    )) as AccountingCsvImportResult;
+    expect(result).toMatchObject({ created: 1, skipped: 0 });
+    const found = (await get('/accounting/parties?search=Bond').expect(200))
+      .body;
+    expect(found.rows[0].code).toBe('007');
   });
 });

@@ -14,6 +14,7 @@ import { RangeBar } from "../components/RangeBar";
 import { ByCostCentreTable } from "../components/statements/ByCostCentreTable";
 import { ledgerLink } from "../components/statements/ledgerLink";
 import { SectionRows, TotalRow } from "../components/statements/SectionRows";
+import { ExportButtons } from "../components/ExportButtons";
 import { useReport } from "../components/statements/useReport";
 
 /** Value of the cost centre filter that shows one column per cost centre. */
@@ -77,7 +78,12 @@ export function ProfitLossPage() {
         </RangeBar>
       </div>
       {!split && (
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <ExportButtons
+            resource="profit-loss"
+            query={{ ...range, costCentreId: applied }}
+            formats={["csv", "xlsx"]}
+          />
           <PdfButton
             path={`/accounting/reports/profit-loss/pdf${buildQueryString({
               ...range,

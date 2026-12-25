@@ -1,9 +1,11 @@
+import type { VoucherDraftKind } from '@boilerplate/contracts';
 import {
   bigint,
   boolean,
   char,
   date,
   integer,
+  jsonb,
   pgTable,
   smallint,
   text,
@@ -61,6 +63,17 @@ export const acSettings = pgTable('ac_settings', {
   fiscalYearStartMonth: smallint('fiscal_year_start_month')
     .notNull()
     .default(1),
+  draftApprovalKinds: text('draft_approval_kinds')
+    .array()
+    .$type<VoucherDraftKind[]>()
+    .notNull()
+    .default([]),
+  /** A removal of kinds waiting for a second person (ADR 0128). */
+  draftApprovalPending: jsonb('draft_approval_pending').$type<{
+    requestId: string;
+    subjectId: string;
+    kinds: VoucherDraftKind[];
+  }>(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

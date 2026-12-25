@@ -105,6 +105,7 @@ export class PayrollRulesService {
         bonus: val('bonus'),
         gratuity: val('gratuity'),
         gratuityExit: val('gratuity_exit'),
+        settlementDeadline: val('settlement_deadline'),
         tds: val('tds'),
         overtime: val('overtime'),
         encashment: val('leave_encashment'),

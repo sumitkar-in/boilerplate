@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AsyncBoundary,
@@ -9,6 +9,7 @@ import {
 import { getAgeing, type Direction } from "../api/receivables";
 import { AgeingTable } from "../components/receivables/AgeingTable";
 import { BranchFilterSelect } from "../components/branches/BranchFilterSelect";
+import { ExportButtons } from "../components/ExportButtons";
 import { PartySelect } from "../components/receivables/PartySelect";
 
 /** Mirrors the server rule: up to 6 ascending whole numbers of days, each from 1 to 3650. */
@@ -29,17 +30,17 @@ export function AgeingPage() {
   const [branchId, setBranchId] = useState("");
   const [partyId, setPartyId] = useState("");
   const badEdges = edges.trim() !== "" && !validEdges(edges);
-  const load = useCallback(
-    () =>
-      getAgeing({
-        direction,
-        asOf: asOf || undefined,
-        branchId: branchId || undefined,
-        edges: edges.trim() && !badEdges ? edges.replace(/\s/g, "") : undefined,
-        partyId: partyId || undefined,
-      }),
+  const query = useMemo(
+    () => ({
+      direction,
+      asOf: asOf || undefined,
+      branchId: branchId || undefined,
+      edges: edges.trim() && !badEdges ? edges.replace(/\s/g, "") : undefined,
+      partyId: partyId || undefined,
+    }),
     [direction, asOf, edges, badEdges, partyId, branchId],
   );
+  const load = useCallback(() => getAgeing(query), [query]);
   const { data, loading, error, reload } = useAsyncData(
     load,
     t("accounting.loadFailed"),
@@ -86,6 +87,7 @@ export function AgeingPage() {
           onChange={setPartyId}
         />
       </div>
+      <ExportButtons resource="ageing" query={query} />
       <AsyncBoundary
         loading={loading && !data}
         error={error}
