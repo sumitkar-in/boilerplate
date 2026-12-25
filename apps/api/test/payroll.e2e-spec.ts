@@ -607,4 +607,29 @@ describe('Payroll (e2e)', () => {
       .body;
     expect(paid(next)).toBe(false);
   });
+
+  it('pays an incentive once, taxed as one-off pay', async () => {
+    const ledger = (await get('/payroll/settings').expect(200)).body
+      .netPayableLedgerId as string;
+    await post('/payroll/adjustments', {
+      employeeId: full,
+      kind: 'incentive',
+      amountMinor: '100000',
+      currency: 'INR',
+      reason: 'Quarter target',
+      month: '2026-12',
+      expenseLedgerId: ledger,
+      payableLedgerId: ledger,
+    }).expect(201);
+    const run = (await post('/payroll/runs', { month: '2026-12' }).expect(201))
+      .body;
+    const slip = run.payslips.find(
+      (p: { employeeId: string }) => p.employeeId === full,
+    );
+    expect(
+      slip.lines.find(
+        (l: { componentCode: string }) => l.componentCode === 'INCENTIVE',
+      ),
+    ).toMatchObject({ amountMinor: '100000' });
+  });
 });

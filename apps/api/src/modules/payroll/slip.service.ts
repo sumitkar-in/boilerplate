@@ -30,6 +30,9 @@ export const EARNING_ADJUSTMENTS = new Set([
   'ARREAR',
   'REIMBURSEMENT',
   'ENCASHMENT',
+  'INCENTIVE',
+  'COMMISSION',
+  'BONUS_PAYOUT',
 ]);
 /** How each adjustment kind shows on a payslip. */
 export const ADJUSTMENT_LINE: Record<
@@ -39,6 +42,9 @@ export const ADJUSTMENT_LINE: Record<
   arrear: { code: 'ARREAR', kind: 'earning' },
   reimbursement: { code: 'REIMBURSEMENT', kind: 'earning' },
   recovery: { code: 'RECOVERY', kind: 'deduction' },
+  incentive: { code: 'INCENTIVE', kind: 'earning' },
+  commission: { code: 'COMMISSION', kind: 'earning' },
+  bonus: { code: 'BONUS_PAYOUT', kind: 'earning' },
 };
 export const DEDUCTION_ADJUSTMENTS = new Set(['RECOVERY', 'LOAN_RECOVERY']);
 export const LOAN_RECOVERY_CODE = 'LOAN_RECOVERY';
