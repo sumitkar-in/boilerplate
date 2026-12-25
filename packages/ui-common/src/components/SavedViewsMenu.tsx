@@ -3,10 +3,10 @@ import { BookmarkPlus, Trash2 } from 'lucide-react';
 import { Button } from './Button';
 
 export interface SavedViewsMenuProps {
-  views: Array<{ id: string; name: string }>;
-  labels: { pick: string; name: string; save: string; remove: string };
+  views: Array<{ id: string; name: string; mine?: boolean }>;
+  labels: { pick: string; name: string; save: string; remove: string; share?: string };
   onApply: (id: string) => void;
-  onSave: (name: string) => void;
+  onSave: (name: string, shared: boolean) => void;
   onRemove: (id: string) => void;
 }
 
@@ -14,6 +14,7 @@ export interface SavedViewsMenuProps {
 export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, onApply, onSave, onRemove }) => {
   const [chosen, setChosen] = useState('');
   const [name, setName] = useState('');
+  const [shared, setShared] = useState(false);
   const current = views.find((v) => v.id === chosen);
 
   return (
@@ -34,7 +35,7 @@ export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, o
           </option>
         ))}
       </select>
-      {current && (
+      {current && current.mine !== false && (
         <Button size="sm" variant="ghost" aria-label={labels.remove} onClick={() => onRemove(current.id)}>
           <Trash2 size={14} aria-hidden="true" />
         </Button>
@@ -44,7 +45,7 @@ export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, o
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          onSave(name.trim());
+          onSave(name.trim(), shared);
           setName('');
         }}
       >
@@ -56,6 +57,12 @@ export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, o
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+        {labels.share && (
+          <label className="flex items-center gap-1 text-sm">
+            <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+            {labels.share}
+          </label>
+        )}
         <Button type="submit" size="sm" variant="outline" disabled={!name.trim()} aria-label={labels.save}>
           <BookmarkPlus size={14} aria-hidden="true" />
         </Button>

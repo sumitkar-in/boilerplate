@@ -162,3 +162,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - A repeating task is made by the worker (`TASKS_RECURRENCE_CRON`, hourly) with its creator's access, from the content saved when it was set up.
 - Occurrences are counted from the start date, so a month-end date does not drift; missed ones are skipped, not made all at once.
 - Dates are compared in UTC.
+
+## Tasks: views
+
+- Calendar, timeline and Gantt read dated tasks from one endpoint, capped at `TASK_SCHEDULE_LIMIT` with a notice when cut.
+- Charts are drawn with SVG, so no chart library is added.
+- Sharing a saved view is a platform feature: anyone may share their own; only the owner changes or removes it.

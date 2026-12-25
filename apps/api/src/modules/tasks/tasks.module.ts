@@ -14,6 +14,7 @@ import { TaskSprintsService } from './task-sprints.service';
 import { TaskChecklistService } from './task-checklist.service';
 import { TaskRemindersService } from './task-reminders.service';
 import { TaskRecurrencesService } from './task-recurrences.service';
+import { TaskScheduleService } from './task-schedule.service';
 import { TaskTemplatesService } from './task-templates.service';
 import { TaskGroupingsService } from './task-groupings.service';
 import { TaskMembersService } from './task-members.service';
@@ -38,6 +39,7 @@ import { TasksService } from './tasks.service';
     TaskMembersService,
     TaskGroupingsService,
     TaskTemplatesService,
+    TaskScheduleService,
     TaskRecurrencesService,
     TaskRemindersService,
     TaskChecklistService,

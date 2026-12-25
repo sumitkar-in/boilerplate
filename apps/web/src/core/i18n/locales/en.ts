@@ -1979,6 +1979,7 @@ export const en = {
     },
     common: {
       savedViews: {
+      share: "Share",
         pick: "Saved views",
         name: "View name",
         save: "Save this view",

@@ -87,6 +87,8 @@ const listConfig: ListQueryConfig = {
     storyPoints: task.storyPoints,
     position: task.position,
     dueDate: task.dueDate,
+    primaryAssigneeId: task.primaryAssigneeId,
+    sectionId: task.sectionId,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
   },

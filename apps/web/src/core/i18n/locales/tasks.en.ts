@@ -31,7 +31,7 @@ export const tasksEn = {
   exportCsv: "Export CSV",
   importSummary: "{{created}} created, {{skipped}} skipped",
   csvTimeout: "The CSV job did not finish",
-  view: { board: "Board", list: "List", sprints: "Sprints" },
+  view: { calendar: "Calendar", timeline: "Timeline", gantt: "Gantt", board: "Board", list: "List", sprints: "Sprints" },
   actions: {
     project: "Project",
     clone: "Clone",
@@ -78,6 +78,22 @@ export const tasksEn = {
     next: "next on {{date}}",
     pause: "Pause",
     resume: "Resume",
+  },
+  scope: { project: "Project", mine: "My tasks", roadmap: "Roadmap" },
+  groupBy: {
+    title: "Group by",
+    none: "Nothing",
+    primaryAssigneeId: "Assignee",
+    priority: "Priority",
+    type: "Type",
+    sectionId: "Section",
+  },
+  schedule: {
+    earlier: "Earlier",
+    later: "Later",
+    nothing: "No tasks have dates in this period.",
+    truncated: "Only the first tasks of this period are shown.",
+    noEpics: "No goals or epics yet.",
   },
   reminders: {
     title: "My reminders",

@@ -15,12 +15,15 @@ export function Board({
   onCreate,
   onOpen,
   onDelete,
+  lane,
 }: {
   board: ReturnType<typeof useBoard>;
   employeeById: Map<string, Employee>;
   onCreate: (status: TaskStatus) => void;
   onOpen: (task: Task) => void;
   onDelete: (task: Task) => void;
+  /** One row of a swimlane board: a column's limit is not this row's to show. */
+  lane?: boolean;
 }) {
   const { t } = useTranslation();
   const all = useContext(StatusesContext);
@@ -63,7 +66,7 @@ export function Board({
             }}
           >
             <h3 className="m-0 text-xs font-semibold">
-              {name} ({wipLimit ? `${total}/${wipLimit}` : total})
+              {name} ({wipLimit && !lane ? `${total}/${wipLimit}` : total})
             </h3>
             {rows.map((task, index) => (
               <BoardCard
