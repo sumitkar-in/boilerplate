@@ -26,7 +26,11 @@ import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
 
 /** Lines that come from adjustments, not components: a correction never nets them against the first run. */
-export const EARNING_ADJUSTMENTS = new Set(['ARREAR', 'REIMBURSEMENT']);
+export const EARNING_ADJUSTMENTS = new Set([
+  'ARREAR',
+  'REIMBURSEMENT',
+  'ENCASHMENT',
+]);
 /** How each adjustment kind shows on a payslip. */
 export const ADJUSTMENT_LINE: Record<
   string,
@@ -93,6 +97,8 @@ export interface SlipContext {
   overtime: Map<string, NonNullable<EngineInput['overtime']>>;
   shiftDays: Map<string, Record<string, number>>;
   quantity: Map<string, NonNullable<EngineInput['quantity']>>;
+  /** Encashments nobody has been paid for yet. */
+  encashments: { id: string; employeeId: string; units: number }[];
 }
 
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
@@ -123,6 +129,7 @@ export class SlipService {
       overtime,
       shiftDays,
       quantity,
+      encashments,
     } = ctx;
     const found = await this.structures.inForce(db, r.employeeId, lastDay);
     if (!found) {
@@ -151,6 +158,7 @@ export class SlipService {
       taxable: a.taxable,
     }));
     const mineYtd = prior.filter((p) => p.slip.employeeId === r.employeeId);
+    const owed = encashments.filter((e) => e.employeeId === r.employeeId);
     const calc = (extra: Adjustment[]) =>
       asRule(() =>
         calculatePayslip({
@@ -167,6 +175,7 @@ export class SlipService {
           overtime: overtime.get(r.employeeId),
           shiftDays: shiftDays.get(r.employeeId),
           payBasis: assignment.payBasis,
+          encashedUnits: owed.reduce((t, e) => t + e.units, 0),
           quantity: quantity.get(r.employeeId),
           rules,
           adjustments: [...adj, ...extra],
@@ -270,6 +279,7 @@ export class SlipService {
       sums,
       recoveries,
       mine,
+      owed,
       snapshot,
     };
   }

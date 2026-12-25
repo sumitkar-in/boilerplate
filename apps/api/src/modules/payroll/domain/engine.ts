@@ -12,6 +12,7 @@ import type {
   GratuityRule,
   LwfRule,
   OvertimeRule,
+  EncashmentRule,
   ShiftAllowanceRule,
   PfRule,
   Slab,
@@ -62,6 +63,7 @@ export interface Rules {
   gratuity?: GratuityRule;
   tds?: TdsRule;
   overtime?: OvertimeRule;
+  encashment?: EncashmentRule;
   shiftAllowance?: ShiftAllowanceRule;
 }
 
@@ -88,6 +90,8 @@ export interface EngineInput {
   /** For a rate per day or per hour, what the locked attendance month counted. */
   payBasis?: 'monthly' | 'daily' | 'hourly';
   quantity?: { paidDayUnits: number; regularMinutes: number };
+  /** Leave encashed and not yet paid, in thousandths of a day. */
+  encashedUnits?: number;
   /** Days worked on each shift. */
   shiftDays?: Record<string, number>;
   /** Arrears (extra pay) and recoveries (loan or advance instalments) entered for this month. */
@@ -130,6 +134,7 @@ export interface Payslip {
 /** The tag a component carries when it is part of the wage statutory contributions are worked on. */
 export const WAGE_TAG = 'basic';
 export const OVERTIME_CODE = 'OVERTIME';
+export const ENCASHMENT_CODE = 'ENCASHMENT';
 export const SHIFT_ALLOWANCE_CODE = 'SHIFT_ALLOWANCE';
 
 const need = <T>(rule: T | undefined, name: string): T => {
@@ -230,16 +235,36 @@ export function calculatePayslip(input: EngineInput): Payslip {
     }
     return total;
   }
+  /** The wage for a whole month, or one day's or hour's rate: never cut for days missed. */
+  function fullWage(): bigint {
+    const full = evaluateAll(new Rational(1n), new Map());
+    return input.components
+      .filter((c) => c.tags.includes(WAGE_TAG) && c.kind === 'earning')
+      .reduce((t, c) => t + (full.get(c.code) ?? 0n), 0n);
+  }
+  function encashmentPay(): bigint {
+    if (!input.encashedUnits) return 0n;
+    if (basis === 'hourly')
+      throw new PayrollRuleError(
+        'Leave of an hourly worker cannot be valued by the day',
+      );
+    const rule = need(input.rules.encashment, 'leave encashment');
+    const divisor = basis === 'daily' ? 1 : rule.divisorDays;
+    return round(
+      mul(
+        money(fullWage(), cur),
+        new Rational(BigInt(input.encashedUnits), BigInt(divisor) * 1000n),
+      ),
+      mode,
+    ).minor;
+  }
   function overtimePay(): bigint {
     const ot = input.overtime;
     if (!ot) return 0n;
     const minutes = ot.workingMinutes + ot.weeklyOffMinutes + ot.holidayMinutes;
     if (!minutes) return 0n;
     const rule = need(input.rules.overtime, 'overtime');
-    const full = evaluateAll(new Rational(1n), new Map());
-    const rate = input.components
-      .filter((c) => c.tags.includes(WAGE_TAG) && c.kind === 'earning')
-      .reduce((t, c) => t + (full.get(c.code) ?? 0n), 0n);
+    const rate = fullWage();
     const weighted =
       BigInt(ot.workingMinutes) * BigInt(rule.workingBp) +
       BigInt(ot.weeklyOffMinutes) * BigInt(rule.weeklyOffBp) +
@@ -264,7 +289,8 @@ export function calculatePayslip(input: EngineInput): Payslip {
   const overtime = overtimePay();
   // Pay that will not repeat every month is taxed once, not projected over the rest of the year.
   const allowance = shiftAllowancePay();
-  const oneOff = adjTotal('earning', true) + overtime + allowance;
+  const encashment = encashmentPay();
+  const oneOff = adjTotal('earning', true) + overtime + allowance + encashment;
   const taxableBefore = taxableRegular + oneOff;
 
   for (const c of input.components.filter((x) => x.calc === 'statutory')) {
@@ -384,12 +410,22 @@ export function calculatePayslip(input: EngineInput): Payslip {
       taxable: true,
       countsInGross: true,
     });
+  if (encashment)
+    lines.push({
+      code: ENCASHMENT_CODE,
+      name: 'Leave encashment',
+      kind: 'earning',
+      amountMinor: encashment,
+      taxable: true,
+      countsInGross: true,
+    });
   const total = (k: ComponentKind, only?: (l: PayLine) => boolean) =>
     lines
       .filter((l) => l.kind === k && (only ? only(l) : true))
       .reduce((s, l) => s + l.amountMinor, 0n);
   const deductions = total('deduction');
-  const grossPaid = gross + adjTotal('earning') + overtime + allowance;
+  const grossPaid =
+    gross + adjTotal('earning') + overtime + allowance + encashment;
   const net = grossPaid - deductions;
   if (net < 0n)
     warnings.push({

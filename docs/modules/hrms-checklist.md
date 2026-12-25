@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 164 in code, 103 partial, 318 missing.
+Totals: 166 in code, 102 partial, 317 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -212,7 +212,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.16** Leave accrual rules (leave, H2) - monthly or yearly accrual policies, dated; nightly worker job
 - [x] **7.17** Monthly and annual leave allocation (leave, H2) - policy-driven accrual plus manual allocation
 - [x] **7.18** Leave carry-forward (leave, H2) - year-end close with a cap
-- [ ] **7.19** Leave encashment (leave, H2) - Partial: days can be encashed within the policy cap; not yet priced into payroll
+- [x] **7.19** Leave encashment (leave, H2) - encashed leave is priced and paid once in payroll
 - [x] **7.20** Leave expiry (leave, H2) - carried leave lapses after the policy months; excess over the cap lapses at close
 - [x] **7.21** Negative leave balance rules (leave, H2) - `api/leave/requests.service.ts`. per leave type.
 - [x] **7.22** Half-day leave (leave, H2) - `api/leave/requests.service.ts`.
@@ -512,7 +512,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **19.8** Department-wise NOC (exit, H7) - Missing.
 - [ ] **19.9** IT asset recovery (exit, H7) - Missing.
 - [ ] **19.10** Access revocation checklist (exit, H7) - Missing.
-- [ ] **19.11** Leave encashment (leave, H2) - Missing. Same as 7.19.
+- [x] **19.11** Leave encashment (leave, H2) - encashed leave is priced and paid once in payroll
 - [ ] **19.12** Salary payable calculation (exit, H7) - Partial: has proration by active days; missing final settlement calculation. `api/payroll/domain/engine.ts`.
 - [ ] **19.13** Pending reimbursement settlement (exit, H7) - Missing.
 - [ ] **19.14** Loan and advance recovery (exit, H7) - Partial: has loan instalment recovery in regular runs; missing recovery of the whole balance on exit. `api/payroll/runs.service.ts`.
