@@ -1,22 +1,13 @@
 import { TASK_SCHEDULE_LIMIT } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
-import {
-  and,
-  asc,
-  eq,
-  inArray,
-  isNull,
-  notInArray,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { ScheduleQueryDto } from './dto/schedule.dto';
 import { task } from './entities/task';
 import { taskLink } from './entities/task-collab';
 import { taskProject } from './entities/task-project';
-import { hiddenProjectIds } from './task-lookups';
+import { visibleTasks } from './task-visibility';
 
 /** Dated work, for the calendar, timeline, Gantt chart and roadmap. */
 @Injectable()
@@ -26,10 +17,7 @@ export class TaskScheduleService {
   /** Tasks whose start-to-due span touches the range, with what blocks each. */
   schedule(tenant: TenantContext, query: ScheduleQueryDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const hidden = await hiddenProjectIds(db, tenant);
-      const seen: SQL | undefined = hidden.length
-        ? notInArray(task.projectId, hidden)
-        : undefined;
+      const seen = visibleTasks(tenant);
       const begins = sql`coalesce(${task.startDate}, ${task.dueDate})::date`;
       const ends = sql`coalesce(${task.dueDate}, ${task.startDate})::date`;
       const rows = await db
@@ -85,7 +73,6 @@ export class TaskScheduleService {
   /** Goals and epics across the projects the caller can see, with how far their children have got. */
   roadmap(tenant: TenantContext) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const hidden = await hiddenProjectIds(db, tenant);
       const items = await db
         .select({
           id: task.id,
@@ -104,7 +91,7 @@ export class TaskScheduleService {
             inArray(task.type, ['goal', 'epic']),
             isNull(task.archivedAt),
             isNull(taskProject.archivedAt),
-            hidden.length ? notInArray(task.projectId, hidden) : undefined,
+            visibleTasks(tenant),
           ),
         )
         .orderBy(asc(task.dueDate), asc(task.taskKey))
@@ -124,7 +111,13 @@ export class TaskScheduleService {
               >`max(coalesce(${task.dueDate}, ${task.startDate}))`,
             })
             .from(task)
-            .where(and(inArray(task.parentId, ids), isNull(task.archivedAt)))
+            .where(
+              and(
+                inArray(task.parentId, ids),
+                isNull(task.archivedAt),
+                visibleTasks(tenant),
+              ),
+            )
             .groupBy(task.parentId)
         : [];
       const byParent = new Map(children.map((c) => [c.parentId, c]));

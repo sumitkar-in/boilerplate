@@ -50,6 +50,10 @@ export class TaskTemplatesService {
   fromTask(tenant: TenantContext, taskId: string, name: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const source = await requireTask(db, tenant, taskId, 'manage');
+      if (source.restricted)
+        throw new ConflictException(
+          'A restricted task cannot be offered to everyone as a template',
+        );
       return this.save(db, 'task', name, await contentOf(db, source));
     });
   }

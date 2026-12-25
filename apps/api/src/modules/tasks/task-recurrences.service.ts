@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -32,6 +33,9 @@ export class TaskRecurrencesService {
       throw new BadRequestException('Start today or later');
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const source = await requireTask(db, tenant, taskId, 'edit');
+      // A repeat keeps only the content, not who may see it.
+      if (source.restricted)
+        throw new ConflictException('A restricted task cannot be repeated');
       const [row] = await db
         .insert(taskRecurrence)
         .values({

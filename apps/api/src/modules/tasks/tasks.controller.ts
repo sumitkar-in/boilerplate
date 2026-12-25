@@ -26,6 +26,8 @@ import {
   TaskTimeLogDto,
 } from './dto/collab.dto';
 import { ChecklistItemDto, UpdateChecklistItemDto } from './dto/checklist.dto';
+import { SetTaskAccessDto } from './dto/access.dto';
+import { TaskAccessService } from './task-access.service';
 import { TaskChecklistService } from './task-checklist.service';
 import { TaskRemindersService } from './task-reminders.service';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -62,6 +64,7 @@ export class TasksController {
     private readonly details: TaskDetailService,
     private readonly collab: TaskCollabService,
     private readonly csv: TaskCsvService,
+    private readonly access: TaskAccessService,
     private readonly checklist: TaskChecklistService,
     private readonly reminders: TaskRemindersService,
   ) {}
@@ -373,5 +376,24 @@ export class TasksController {
     @Param('itemId', ParseUUIDPipe) itemId: string,
   ) {
     return this.checklist.remove(tenant, id, itemId);
+  }
+
+  @Get(':id/access')
+  @Permissions('modules:update')
+  getAccess(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.access.get(tenant, id);
+  }
+
+  @Put(':id/access')
+  @Permissions('modules:update')
+  setAccess(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetTaskAccessDto,
+  ) {
+    return this.access.set(tenant, id, dto);
   }
 }

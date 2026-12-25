@@ -9,6 +9,7 @@ import {
   type Caller,
 } from './domain/access';
 import { task } from './entities/task';
+import { visibleTasks } from './task-visibility';
 import { taskProjectMember } from './entities/task-project-member';
 import { taskProject } from './entities/task-project';
 
@@ -49,7 +50,11 @@ export async function requireTask(
   id: string,
   need: AccessLevel = 'view',
 ) {
-  const [row] = await db.select().from(task).where(eq(task.id, id)).limit(1);
+  const [row] = await db
+    .select()
+    .from(task)
+    .where(and(eq(task.id, id), visibleTasks(caller)))
+    .limit(1);
   if (!row) throw new NotFoundException('Task not found');
   try {
     await requireProject(db, caller, row.projectId, need);

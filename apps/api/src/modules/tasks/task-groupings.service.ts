@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type {
@@ -13,6 +13,7 @@ import type {
 } from './dto/grouping.dto';
 import { task } from './entities/task';
 import { taskGrouping } from './entities/task-grouping';
+import { visibleTasks } from './task-visibility';
 import { requireProject } from './task-lookups';
 
 /** Sections, components, categories, milestones and releases of a project, with how far each has got. */
@@ -40,7 +41,11 @@ export class TaskGroupingsService {
         })
         .from(task)
         .where(
-          sql`${eq(task.projectId, projectId)} and ${isNull(task.archivedAt)}`,
+          and(
+            eq(task.projectId, projectId),
+            isNull(task.archivedAt),
+            visibleTasks(tenant),
+          ),
         )
         .groupBy(
           task.sectionId,

@@ -11,6 +11,7 @@ import { TaskActions } from "../components/detail/TaskActions";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
 import { ReuseTask } from "../components/detail/ReuseTask";
+import { Restriction } from "../components/detail/Restriction";
 import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
@@ -83,6 +84,7 @@ export function TaskDetailPage() {
           <Checklist task={task} reload={reload} />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
+          <Restriction taskId={task.id} />
           <Reminders taskId={task.id} />
           <ReuseTask taskId={task.id} />
           <TimeLogs task={task} reload={reload} />
