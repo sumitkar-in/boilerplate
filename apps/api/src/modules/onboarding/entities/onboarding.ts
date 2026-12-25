@@ -64,6 +64,7 @@ export const onbTask = pgTable('onb_tasks', {
   assigneeUserId: uuid('assignee_user_id'),
   dueOn: date('due_on', { mode: 'string' }).notNull(),
   startsAt: at('starts_at'),
+  calendarEventId: uuid('calendar_event_id'),
   status: word<OnboardingTaskStatus>('status').notNull().default('pending'),
   completedAt: at('completed_at'),
   completedBy: uuid('completed_by'),

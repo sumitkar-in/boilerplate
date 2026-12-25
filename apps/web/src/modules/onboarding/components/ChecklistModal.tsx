@@ -36,7 +36,8 @@ export function ChecklistModal({
         isRequired: s.isRequired,
       })) ?? [blank],
   );
-  const ready = name.trim() && steps.length && steps.every((s) => s.title.trim());
+  const ready =
+    name.trim() && steps.length && steps.every((s) => s.title.trim());
 
   async function submit() {
     const body = { name, description: template?.description, tasks: steps };
@@ -56,7 +57,11 @@ export function ChecklistModal({
           <Button variant="secondary" onClick={onClose}>
             {t("onboarding.cancel")}
           </Button>
-          <Button variant="primary" disabled={!ready} onClick={() => void submit()}>
+          <Button
+            variant="primary"
+            disabled={!ready}
+            onClick={() => void submit()}
+          >
             {t("onboarding.save")}
           </Button>
         </>
@@ -87,7 +92,11 @@ export function ChecklistModal({
           </Button>
         </div>
       ))}
-      <Button variant="ghost" size="sm" onClick={() => setSteps([...steps, blank])}>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setSteps([...steps, blank])}
+      >
         <Plus size={14} aria-hidden="true" />
         {t("onboarding.addStep")}
       </Button>

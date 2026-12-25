@@ -25,7 +25,13 @@ export function LetterTemplates({ open }: { open: (form: FormSpec) => void }) {
     title: t("onboarding.letters.template"),
     initial: row && { kind: row.kind, name: row.name, body: row.body },
     fields: [
-      choice(t, "kind", t("onboarding.fields.kind"), ONBOARDING_LETTER_KINDS, "onboarding.letterKinds"),
+      choice(
+        t,
+        "kind",
+        t("onboarding.fields.kind"),
+        ONBOARDING_LETTER_KINDS,
+        "onboarding.letterKinds",
+      ),
       field("name", t("onboarding.fields.name"), { required: true }),
       field("body", t("onboarding.fields.body"), {
         type: "textarea",

@@ -12,7 +12,10 @@ export function JourneyPage() {
   const act = useAct();
   const { id = "" } = useParams();
   const load = useCallback(() => getJourney(id), [id]);
-  const { data, reload, error } = useAsyncData(load, t("onboarding.loadFailed"));
+  const { data, reload, error } = useAsyncData(
+    load,
+    t("onboarding.loadFailed"),
+  );
   const [link, setLink] = useState<string | null>(null);
   if (!data) return <p>{error}</p>;
   const refresh = () => void reload();
@@ -53,6 +56,7 @@ export function JourneyPage() {
       <JourneyTasks
         tasks={data.tasks}
         journeyStatus={data.status}
+        joinerUserId={data.access.userId}
         onChanged={refresh}
       />
       <JourneyFiles employeeId={data.employeeId} />

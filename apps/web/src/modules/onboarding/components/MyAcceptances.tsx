@@ -2,10 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button, useAsyncData, useTenant } from "@boilerplate/ui-common";
-import {
-  acceptPolicy,
-  myPolicies,
-} from "../api/onboarding";
+import { acceptPolicy, myPolicies } from "../api/onboarding";
 import { field } from "./fields";
 import { FormModal, type FormSpec } from "./FormModal";
 import { Line, Section } from "./Section";

@@ -29,7 +29,13 @@ export function ReviewsPage() {
   const decide = (row: NumberRequest): FormSpec => ({
     title: `${row.employeeName} · ${t(`onboarding.numberKinds.${row.kind}`)}`,
     fields: [
-      choice(t, "decision", t("onboarding.decision"), ONBOARDING_REVIEW_DECISIONS, "onboarding.decisions"),
+      choice(
+        t,
+        "decision",
+        t("onboarding.decision"),
+        ONBOARDING_REVIEW_DECISIONS,
+        "onboarding.decisions",
+      ),
       field("reason", t("onboarding.reason"), { maxLength: 500 }),
     ],
     submit: (body) => decideNumber(row.id, body),
@@ -74,7 +80,11 @@ export function ReviewsPage() {
             key: "actions",
             title: "",
             render: (r) => (
-              <Button size="sm" variant="secondary" onClick={() => setForm(decide(r))}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setForm(decide(r))}
+              >
                 {t("onboarding.check")}
               </Button>
             ),

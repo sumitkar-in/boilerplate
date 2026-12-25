@@ -192,6 +192,9 @@ export class JourneysService {
         const late = journey.status === 'completed' && !found.isRequired;
         if (journey.status !== 'active' && !late)
           throw new ConflictException(`This onboarding is ${journey.status}`);
+        // A time kept in the calendar changes there too, through the session.
+        if (dto.startsAt !== undefined && found.calendarEventId)
+          throw new ConflictException('Change the session instead');
         const done = dto.status && dto.status !== 'pending';
         const [row] = await tx
           .update(onbTask)
