@@ -60,6 +60,7 @@ import { task } from './entities/task';
 import type { Caller } from './domain/access';
 import type { TaskContent } from './domain/template';
 import { mayHold } from './domain/hierarchy';
+import { taskProjectLink } from './entities/task-project-link';
 import { inheritRestriction } from './task-restrictions';
 import { visibleTasks } from './task-visibility';
 import { taskGrouping } from './entities/task-grouping';
@@ -451,6 +452,16 @@ export class TasksService {
         .update(task)
         .set({ parentId: null, updatedAt: sql`now()` })
         .where(eq(task.parentId, id));
+    // Its new home need not also show it.
+    if (moved)
+      await tx
+        .delete(taskProjectLink)
+        .where(
+          and(
+            eq(taskProjectLink.taskId, id),
+            eq(taskProjectLink.projectId, projectId),
+          ),
+        );
     const values: TaskValues = {
       ...this.plainValues(dto),
       ...(resolveAssignment(before, dto) ?? {}),

@@ -258,3 +258,15 @@ export const removeProjectGroup = (projectId: string, groupId: string) =>
   apiFetch(`/tasks/projects/${projectId}/groups/${groupId}`, {
     method: "DELETE",
   });
+
+export type TaskShare = { projectId: string; name: string };
+export const listTaskShares = (id: string) =>
+  apiFetch<TaskShare[]>(`/tasks/${id}/projects`);
+export const addTaskShare = (id: string, projectId: string) =>
+  apiFetch(`/tasks/${id}/projects/${projectId}`, { method: "PUT" });
+export const removeTaskShare = (id: string, projectId: string) =>
+  apiFetch(`/tasks/${id}/projects/${projectId}`, { method: "DELETE" });
+export const listShownTasks = (projectId: string) =>
+  apiFetch<Array<Task & { statusName: string | null }>>(
+    `/tasks/projects/${projectId}/shown`,
+  );

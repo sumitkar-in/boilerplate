@@ -96,6 +96,13 @@ export const tasksEn = {
     truncated: "Only the first tasks of this period are shown.",
     noEpics: "No goals or epics yet.",
   },
+  shares: {
+    title: "Also shown in",
+    add: "Show in another project",
+    choose: "Choose a project",
+    fromOthers: "From other projects",
+    readOnly: "Shared with you to view. It belongs to a project you are not in.",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

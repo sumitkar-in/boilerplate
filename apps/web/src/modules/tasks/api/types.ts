@@ -130,6 +130,9 @@ export type TaskAttachment = {
 export type TaskChecklistItem = { id: string; title: string; done: boolean };
 
 export type TaskDetail = Task & {
+  statusName: string;
+  /** Seen only through another project; its own is closed to you. */
+  homeHidden: boolean;
   currentUserId: string;
   comments: TaskComment[];
   activity: TaskActivity[];

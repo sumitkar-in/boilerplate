@@ -8,7 +8,8 @@ import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
 import { taskComment } from './entities/task-comment';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
-import { requireTask } from './task-lookups';
+import { taskStatus } from './entities/task-status';
+import { requireProject, requireTask } from './task-lookups';
 import { taskChecklistItem } from './entities/task-checklist-item';
 import { visibleTasks } from './task-visibility';
 import { TaskPeopleService } from './task-people.service';
@@ -73,8 +74,27 @@ export class TaskDetailService {
         .from(taskChecklistItem)
         .where(eq(taskChecklistItem.taskId, found.id))
         .orderBy(asc(taskChecklistItem.createdAt));
+      const [status] = await db
+        .select({ name: taskStatus.name })
+        .from(taskStatus)
+        .where(
+          and(
+            eq(taskStatus.projectId, found.projectId),
+            eq(taskStatus.key, found.status),
+          ),
+        );
+      // Seen only because it is shown elsewhere: the page then offers nothing of the home project.
+      const homeHidden = await requireProject(db, tenant, found.projectId).then(
+        () => false,
+        (e: unknown) => {
+          if (e instanceof NotFoundException) return true;
+          throw e;
+        },
+      );
       return {
         ...found,
+        statusName: status?.name ?? found.status,
+        homeHidden,
         checklist,
         currentUserId: tenant.userId,
         comments: comments.map((c) => ({
