@@ -272,3 +272,8 @@ export const prLoanRecovery = pgTable('pr_loan_recoveries', {
   currency: char('currency', { length: 3 }).notNull(),
   appliedAt: timestamp('applied_at', { withTimezone: true }),
 });
+
+export const prPayslipNotice = pgTable('pr_payslip_notices', {
+  payslipId: uuid('payslip_id').primaryKey(),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+});

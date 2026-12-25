@@ -1,3 +1,4 @@
+import type { Reliefs } from './reliefs';
 import {
   Rational,
   money,
@@ -142,7 +143,7 @@ export interface EngineInput {
       professionalTaxMinor: bigint;
       allowanceTagged: (tag: string) => bigint;
       wageMinor: bigint;
-    }) => bigint;
+    }) => Reliefs;
     /** One-off pay of this month already paid, and taxed, by an earlier run. */
     paidOneOffTaxableMinor?: bigint;
   };
@@ -181,7 +182,7 @@ export interface PfWages {
 export interface Payslip {
   pfWages?: PfWages;
   /** Deductions allowed for the year when this month's tax was worked out. */
-  reliefsMinor?: bigint;
+  reliefs?: Reliefs;
   lines: PayLine[];
   payableDays: number;
   grossMinor: bigint;
@@ -537,15 +538,15 @@ export function calculatePayslip(input: EngineInput): Payslip {
     input.components
       .filter((x) => x.statutory === statutory)
       .reduce((t, x) => t + (amounts.get(x.code) ?? 0n), 0n);
-  let reliefsMinor = 0n;
+  let reliefs: Reliefs | undefined;
   if (input.components.some((x) => x.statutory === 'tds'))
-    reliefsMinor =
-      input.tds.reliefs?.({
-        fundMinor: sumOf('pf_employee'),
-        professionalTaxMinor: sumOf('pt'),
-        allowanceTagged: (tag) => sum((c) => c.tags.includes(tag)),
-        wageMinor: wage,
-      }) ?? 0n;
+    reliefs = input.tds.reliefs?.({
+      fundMinor: sumOf('pf_employee'),
+      professionalTaxMinor: sumOf('pt'),
+      // Only pay that is taxed can be relieved of tax.
+      allowanceTagged: (tag) => sum((c) => c.tags.includes(tag) && c.taxable),
+      wageMinor: wage,
+    });
 
   for (const c of input.components.filter((x) => x.statutory === 'tds')) {
     const regime = need(input.rules.tds, 'tds').regimes[input.tds.regime];
@@ -555,7 +556,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
         {
           ytdTaxableMinor:
             input.tds.ytdTaxableMinor + (input.tds.previousTaxableMinor ?? 0n),
-          reliefsMinor,
+          reliefsMinor: reliefs?.totalMinor,
           currentTaxableMinor: taxableRegular,
           oneOffTaxableMinor: oneOff + (input.tds.paidOneOffTaxableMinor ?? 0n),
           monthsRemaining: input.tds.monthsRemaining,
@@ -637,7 +638,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
   return {
     lines,
     pfWages,
-    reliefsMinor,
+    reliefs,
     payableDays,
     grossMinor: grossPaid,
     deductionsMinor: deductions,

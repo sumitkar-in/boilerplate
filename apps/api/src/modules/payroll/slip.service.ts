@@ -186,8 +186,11 @@ export interface SlipContext {
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
 /** What a month's tax was worked from, apart from the pay itself. */
 interface KeptTax {
+  /** The regime actually used. Absent only on slips saved before it was kept. */
   regime: 'new' | 'old' | null;
   reliefsMinor: string;
+  /** The deductions by section, for the annual figures. */
+  parts?: Record<string, string>;
   previousIncomeMinor: string;
   previousTdsMinor: string;
 }
@@ -484,8 +487,22 @@ export class SlipService {
         overtime: overtime.get(r.employeeId),
         // Kept so that a later correction of this month uses what the month was taxed with.
         tax: {
-          regime: tax.regime,
-          reliefsMinor: String(slip.reliefsMinor ?? 0n),
+          regime: (tax.regime ?? assignment.tdsRegime ?? s.tdsRegime) as
+            'new' | 'old',
+          reliefsMinor: String(slip.reliefs?.totalMinor ?? 0n),
+          parts: {
+            ...Object.fromEntries(
+              Object.entries(slip.reliefs?.parts ?? {}).map(([k, v]) => [
+                k,
+                String(v),
+              ]),
+            ),
+            standard_deduction:
+              rules.tds?.regimes[
+                (tax.regime ?? assignment.tdsRegime ?? s.tdsRegime) as
+                  'new' | 'old'
+              ]?.standardDeductionMinor ?? '0',
+          },
           previousIncomeMinor: String(tax.previousIncomeMinor ?? 0n),
           previousTdsMinor: String(tax.previousTdsMinor ?? 0n),
         } satisfies KeptTax,
@@ -606,7 +623,15 @@ export class SlipService {
               allowanceTagged: (tag: string) => bigint;
               wageMinor: bigint;
             }) => {
-              if (kept) return BigInt(kept.reliefsMinor);
+              if (kept) {
+                const { standard_deduction: _, ...parts } = kept.parts ?? {};
+                return {
+                  totalMinor: BigInt(kept.reliefsMinor),
+                  parts: Object.fromEntries(
+                    Object.entries(parts).map(([k, v]) => [k, BigInt(v)]),
+                  ),
+                };
+              }
               const left = BigInt(input.monthsRemaining);
               const fund =
                 sum(codes((c) => c.statutory === 'pf_employee')) +
@@ -615,7 +640,9 @@ export class SlipService {
                 ? sum(codes((c) => c.statutory === 'pt')) +
                   now.professionalTaxMinor * left
                 : 0n;
-              const allowance = codes((c) => c.tags.includes(rule.hra.tag));
+              const allowance = codes(
+                (c) => c.tags.includes(rule.hra.tag) && c.taxable,
+              );
               const wage = codes(
                 (c) => c.kind === 'earning' && c.tags.includes(WAGE_TAG),
               );
@@ -640,11 +667,25 @@ export class SlipService {
                 const rent = claims?.rent(x.month);
                 return rent ? [{ ...x, ...rent }] : [];
               });
-              return (
-                deductions(rule, claims?.items ?? new Map(), fund) +
-                professional +
-                rentRelief(rented, rule.hra, input.currency, input.mode)
+              const claimed = deductions(
+                rule,
+                claims?.items ?? new Map(),
+                fund,
               );
+              const rentExempt = rentRelief(
+                rented,
+                rule.hra,
+                input.currency,
+                input.mode,
+              );
+              return {
+                totalMinor: claimed.totalMinor + professional + rentExempt,
+                parts: {
+                  ...claimed.parts,
+                  ...(professional && { professional_tax: professional }),
+                  ...(rentExempt && { hra: rentExempt }),
+                },
+              };
             },
     };
   }

@@ -4,6 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -73,6 +74,39 @@ export class ProofsService {
     return this.list(tenant, declaration.id);
   }
 
+  /** Drops the files of claims that are no longer made. */
+  async prune(
+    tenant: TenantContext,
+    declarationId: string,
+    employeeId: string,
+  ) {
+    const gone = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const claimed = new Set([
+        PREVIOUS_EMPLOYER,
+        ...(await this.claimsOf(db, declarationId)),
+      ]);
+      const [row] = await db
+        .select()
+        .from(prDeclaration)
+        .where(eq(prDeclaration.id, declarationId));
+      if (!row?.previousIncomeMinor && !row?.previousTdsMinor)
+        claimed.delete(PREVIOUS_EMPLOYER);
+      const proofs = await db
+        .select()
+        .from(prDeclarationProof)
+        .where(eq(prDeclarationProof.declarationId, declarationId));
+      return proofs.filter((p) => !claimed.has(p.claim));
+    });
+    for (const proof of gone) {
+      await this.documents.remove(tenant, employeeId, proof.documentId);
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        db
+          .delete(prDeclarationProof)
+          .where(eq(prDeclarationProof.id, proof.id)),
+      );
+    }
+  }
+
   async remove(tenant: TenantContext, id: string) {
     const me = await this.links.self(tenant);
     const found = await this.find(tenant, id);
@@ -138,21 +172,23 @@ export class ProofsService {
     claim: string,
   ) {
     if (claim === PREVIOUS_EMPLOYER) return;
-    const claimed = await this.tenantDb.withTenantDb(tenant, async (db) => [
-      ...(
-        await db
-          .select({ key: prDeclarationItem.code })
-          .from(prDeclarationItem)
-          .where(eq(prDeclarationItem.declarationId, declarationId))
-      ).map((r) => r.key),
-      ...(
-        await db
-          .select({ key: prRentPeriod.id })
-          .from(prRentPeriod)
-          .where(eq(prRentPeriod.declarationId, declarationId))
-      ).map((r) => r.key),
-    ]);
+    const claimed = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.claimsOf(db, declarationId),
+    );
     if (!claimed.includes(claim))
       throw new BadRequestException('There is no such claim to prove');
+  }
+
+  /** Deduction codes and rent period ids. */
+  private async claimsOf(db: NodePgDatabase, declarationId: string) {
+    const items = await db
+      .select({ key: prDeclarationItem.code })
+      .from(prDeclarationItem)
+      .where(eq(prDeclarationItem.declarationId, declarationId));
+    const rent = await db
+      .select({ key: prRentPeriod.id })
+      .from(prRentPeriod)
+      .where(eq(prRentPeriod.declarationId, declarationId));
+    return [...items, ...rent].map((r) => r.key);
   }
 }

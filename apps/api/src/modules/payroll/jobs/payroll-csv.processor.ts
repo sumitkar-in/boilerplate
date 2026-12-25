@@ -1,3 +1,5 @@
+import { PayslipNoticeService } from '../payslip-notice.service';
+import { NOTICE_JOB, type NoticeJobData } from './payroll-csv.types';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { minorToDecimal } from '@boilerplate/contracts';
@@ -40,11 +42,13 @@ export class PayrollCsvProcessor extends WorkerHost {
     private readonly runs: RunsService,
     private readonly pdf: PdfService,
     private readonly returns: EcrService,
+    private readonly notices: PayslipNoticeService,
   ) {
     super();
   }
 
   async process(job: Job<PaymentFileJobData>): Promise<PaymentFileResult> {
+    if (job.name === NOTICE_JOB) return this.notify(job);
     if (job.name === 'salary-register') return this.register(job);
     if (job.name === 'payslips') return this.payslips(job);
     if (job.name === 'ecr') return this.ecr(job);
@@ -76,6 +80,17 @@ export class PayrollCsvProcessor extends WorkerHost {
       rows,
       file.rows.length,
     );
+  }
+
+  /** No file comes of it; the result only counts who was told. */
+  private async notify(job: Job<PaymentFileJobData>) {
+    const { tenant, runId, month } = job.data as unknown as NoticeJobData;
+    const { sent } = await this.notices.send(
+      tenant as unknown as TenantContext,
+      runId,
+      month,
+    );
+    return { key: '', fileName: '', rowCount: sent };
   }
 
   private async register(job: Job<PaymentFileJobData>) {

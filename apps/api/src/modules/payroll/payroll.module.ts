@@ -1,3 +1,4 @@
+import { PayslipNoticeService } from './payslip-notice.service';
 import { ProofsService } from './proofs.service';
 import { NotificationsModule } from '../notifications';
 import { PayslipNoticeHandler } from './payslip-notice.handler';
@@ -49,6 +50,7 @@ import { StructuresService } from './structures.service';
     DeclarationsService,
     ProofsService,
     PayslipNoticeHandler,
+    PayslipNoticeService,
     EcrService,
     PayrollSettingsService,
     PayrollRulesService,
@@ -64,6 +66,12 @@ import { StructuresService } from './structures.service';
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Other modules read payroll through these services, never by importing entities/.
-  exports: [EcrService, RunsService, PaymentsService, StructuresService],
+  exports: [
+    PayslipNoticeService,
+    EcrService,
+    RunsService,
+    PaymentsService,
+    StructuresService,
+  ],
 })
 export class PayrollModule {}

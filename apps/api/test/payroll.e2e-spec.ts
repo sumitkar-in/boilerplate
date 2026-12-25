@@ -10,6 +10,7 @@ import type { App } from 'supertest/types';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
 import { drainEvents } from './utils/drain-events';
+import { PayslipNoticeService } from '../src/modules/payroll/payslip-notice.service';
 import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
 import { createTestApp } from './utils/test-app';
 import {
@@ -1061,6 +1062,7 @@ describe('Payroll (e2e)', () => {
       app.get(RunsService, { strict: false }),
       app.get(PdfService, { strict: false }),
       app.get(EcrService, { strict: false }),
+      app.get(PayslipNoticeService, { strict: false }),
     );
     for (const name of ['salary-register', 'payslips']) {
       const made = await worker.process({
@@ -2232,9 +2234,20 @@ describe('Payroll (e2e)', () => {
     const before = (await get('/payroll/me/payslips').expect(ok(200))).body;
     expect(before).toEqual([]);
     const run = await approveMonth('2022-07');
-    // The relay works in batches and earlier runs are still waiting in the outbox.
-    for (let i = 0; i < 5; i++) await drainEvents(app, tenant);
     // Told by email that it is there, with no amounts in the message.
+    // The worker tells them by email, once however often its job runs, with no amounts.
+    const told = () =>
+      app.get(PayslipNoticeService, { strict: false }).send(
+        {
+          tenantId: tenant.tenantId,
+          tenantSlug: tenant.slug,
+          schemaName: tenant.schemaName,
+        } as never,
+        run.id,
+        '2022-07',
+      );
+    expect(await told()).toEqual({ sent: 1 });
+    expect(await told()).toEqual({ sent: 0 });
     const sent = (await get('/notifications?limit=100').expect(ok(200))).body;
     expect(JSON.stringify(sent)).toContain('Your payslip for 2022-07');
     const after = (await get('/payroll/me/payslips').expect(ok(200))).body;
@@ -2321,7 +2334,9 @@ describe('Payroll (e2e)', () => {
       return again.id;
     };
     await declare({}).expect(ok(200));
+    // 2.8 lakh a month over 9 months, less own provident fund and the standard deduction, old regime.
     const bare = await taxOf(await prepare());
+    expect(bare).toBe(6_339_840);
     const rent = {
       fromMonth: '2023-07',
       toMonth: '2024-03',
@@ -2354,6 +2369,12 @@ describe('Payroll (e2e)', () => {
     expect(proofs).toHaveLength(1);
     await get(`/payroll/declarations/proofs/${proofs[0].id}`).expect(200);
     await get(`/payroll/me/declaration/proofs/${proofs[0].id}`).expect(200);
+    const [kept] = (
+      await get(`/people/profiles/${person}/documents`).expect(ok(200))
+    ).body as { id: string }[];
+    await auth(
+      api().delete(`/api/v1/people/profiles/${person}/documents/${kept.id}`),
+    ).expect(ok(400));
 
     // Editing without sending the number again keeps it.
     const { landlordPan: _, ...noPan } = rent;
@@ -2369,7 +2390,8 @@ describe('Payroll (e2e)', () => {
       hasLandlordPan: true,
     });
     const rented = await taxOf(await prepare());
-    expect(rented).not.toBe(bare);
+    // Rent over a tenth of basic is 40,000 a month exempt; the earlier employer adds 3 lakh and 10,000 paid.
+    expect(rented).toBe(6_020_729);
 
     // Someone else verifies; every claim needs a decision.
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
@@ -2393,6 +2415,11 @@ describe('Payroll (e2e)', () => {
     // A correction keeps what the month was taxed with, whatever is declared since.
     const first = await approveMonth('2023-07');
     const before = (await slipIn(first.id)).inputs.tax;
+    // The next month counts July as paid and projects the rest: the same monthly tax.
+    const august = (
+      await post('/payroll/runs', { month: '2023-08' }).expect(ok(201))
+    ).body as { id: string };
+    expect(await taxOf(august.id)).toBe(6_020_729);
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
       ok(200),
     );
@@ -2419,6 +2446,8 @@ describe('Payroll (e2e)', () => {
       }).expect(ok(201))
     ).body as { id: string };
     expect((await slipIn(fix.id)).inputs.tax).toEqual(before);
+    // Only the arrear is taxed further: 10,000 at 30% and cess is 3,120, spread over the 9 months left.
+    expect(await taxOf(fix.id)).toBe(34_667);
     await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
       ok(200),
     );

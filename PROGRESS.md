@@ -231,4 +231,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - Decisions: from the tenant's cut-off month (Settings) only approved amounts count; a verified declaration counts only what was approved. A correction keeps the regime, deductions and earlier-employer figures of the month's first approved slip. A salary hold delays payment, not the payslip.
 - Deduction rules are dated rows, unverified: the Income-tax Act 2025 section labels and the 2026 metro city list come from secondary sources. Existing tenants must install the payroll rules. Migration 0015 tags installed HRA components.
 - The new screens have not been tried in a browser.
-- Found, not fixed: an earning that does not count in gross leaves the payroll journal unbalanced, so the run cannot be approved.
+- Fixed: an earning can no longer be saved outside gross pay, which left the journal unbalanced. Payslips keep the regime used and the deductions by section; payslip emails are one worker job per run; a tax proof is removed only from its declaration.

@@ -254,6 +254,8 @@ export class DeclarationsService {
           );
       }),
     );
+    const saved = await this.of(tenant, me.id, dto.year);
+    await this.proofs.prune(tenant, saved.id!, me.id);
     return this.of(tenant, me.id, dto.year);
   }
 
