@@ -9,12 +9,15 @@ import {
 import { PdfButton } from "../../../core/components/PdfButton";
 import { listBranchRefs, listStockOnHand, type StockLevel } from "../api/stock";
 import { StockReconciliation } from "../components/StockReconciliation";
+import { InventoryCsv } from "../components/InventoryCsv";
 import { StockListPage } from "../components/StockListPage";
 import { textColumn } from "../components/masterColumns";
 
 export function StockOnHandPage() {
   const { t } = useTranslation();
   const [branchId, setBranchId] = useState("");
+  // Counts imports, so that the list is read again after one.
+  const [imports, setImports] = useState(0);
   const { data: branches } = useAsyncData(
     useCallback(() => listBranchRefs(), []),
     t("inventory.loadFailed"),
@@ -58,7 +61,7 @@ export function StockOnHandPage() {
   return (
     <StockListPage<StockLevel>
       // A new filter starts again from the first page.
-      key={branchId}
+      key={`${branchId}:${imports}`}
       i18n="inventory.stock"
       load={load}
       columns={columns}
@@ -80,6 +83,11 @@ export function StockOnHandPage() {
               onChange={(e) => setBranchId(e.target.value)}
             />
           )}
+          <InventoryCsv
+            exports="stock-on-hand"
+            imports="opening-stock"
+            onImported={() => setImports((n) => n + 1)}
+          />
           <PdfButton
             path={`/inventory/reports/stock-on-hand/pdf${branchId ? `?branchId=${branchId}` : ""}`}
           />

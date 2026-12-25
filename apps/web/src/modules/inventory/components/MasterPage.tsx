@@ -13,6 +13,7 @@ import {
   type SchemaFieldSpec,
 } from "@boilerplate/ui-common";
 import type { Resource } from "../api/masters";
+import { InventoryCsv } from "./InventoryCsv";
 import { actionColumn, statusColumn } from "./masterColumns";
 import { useMasterActions } from "./useMasterActions";
 
@@ -24,6 +25,8 @@ export type MasterSpec<T extends { id: string; isActive: boolean }> = {
   fields: (row: T | null) => SchemaFieldSpec[];
   initial: (row: T | null) => Record<string, string>;
   toBody: (values: Record<string, unknown>) => object;
+  /** Set where the list can be exported and imported as CSV. */
+  csv?: "categories" | "items";
 };
 
 /** A server-searched list of one master with add, edit and delete. Rows in use are deactivated instead. */
@@ -86,16 +89,25 @@ export function MasterPage<T extends { id: string; isActive: boolean }>({
           searchValue={table.search}
           onSearchChange={table.setSearch}
           toolbarActions={
-            canConfigure ? (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setForm({ row: null })}
-              >
-                <Plus size={14} aria-hidden="true" />
-                {t(`${spec.i18n}.new`)}
-              </Button>
-            ) : undefined
+            <>
+              {spec.csv && (
+                <InventoryCsv
+                  exports={spec.csv}
+                  imports={spec.csv}
+                  onImported={() => void reload()}
+                />
+              )}
+              {canConfigure && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setForm({ row: null })}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  {t(`${spec.i18n}.new`)}
+                </Button>
+              )}
+            </>
           }
           pagination={{
             page: table.page,

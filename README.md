@@ -100,6 +100,13 @@ Copy `.env.example` to `.env` and configure the required variables:
 cp .env.example .env
 ```
 
+The API does not start until `MFA_KEYS` is set, and stored secrets cannot be saved without `SMTP_SECRET_KEYS`. Give each its own key and put the printed lines in `.env`:
+
+```bash
+echo "MFA_KEYS=1:$(openssl rand -hex 32)"
+echo "SMTP_SECRET_KEYS=1:$(openssl rand -hex 32)"
+```
+
 Key environment variables:
 
 | Variable | Purpose |
@@ -132,6 +139,8 @@ pnpm dev:worker
 pnpm dev:web
 pnpm dev:mobile   # optional
 ```
+
+Do not run the Docker `api` and `worker` containers at the same time as these: they share the Redis queue but not the uploads folder, so a container can take your export job and your API then cannot find the file. Stop them with `docker compose -f infra/docker/docker-compose.yml --env-file .env stop api worker`.
 
 > **Super-admin login:** `https://localhost/super-admin/login`  
 > **Default tenant:** `https://localhost` (slug: `demo`)

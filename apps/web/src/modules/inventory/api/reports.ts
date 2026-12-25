@@ -1,5 +1,5 @@
 import { buildQueryString } from "@boilerplate/ui-common";
-import { apiFetch } from "../../../core/api-client";
+import { apiDownload, apiFetch } from "../../../core/api-client";
 
 export type ValuationRow = {
   itemId: string;
@@ -95,3 +95,17 @@ export function enqueueInventoryCsvImport(
     body: { resource, csv },
   });
 }
+
+export type InventoryCsvJob = {
+  state: string;
+  failedReason?: string;
+  result?: {
+    imported?: number;
+    skipped?: number;
+    errors?: Array<{ row: number; message: string }>;
+  };
+};
+export const inventoryCsvJob = (jobId: string) =>
+  apiFetch<InventoryCsvJob>(`/inventory/csv/jobs/${jobId}`);
+export const inventoryCsvFile = (jobId: string) =>
+  apiDownload(`/inventory/csv/jobs/${jobId}/download`);

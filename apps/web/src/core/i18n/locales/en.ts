@@ -2575,6 +2575,16 @@ export const en = {
       },
     },
     inventory: {
+      csv: {
+        export: "Export CSV",
+        import: {
+          categories: "Import CSV",
+          items: "Import CSV",
+          "opening-stock": "Import opening stock",
+        },
+        imported: "{{total}} imported, {{skipped}} already there.",
+        slow: "The file is taking too long; try again shortly.",
+      },
       title: "Inventory",
       tabs: {
         items: "Items",
