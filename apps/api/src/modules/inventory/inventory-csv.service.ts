@@ -36,6 +36,12 @@ export class InventoryCsvService {
       tenantSlug: t.tenantSlug,
       schemaName: t.schemaName,
       userId: t.userId,
+      role: t.role,
+      roleKey: t.roleKey,
+      sessionType: t.sessionType,
+      isSuperAdmin: t.isSuperAdmin,
+      permissions: [...t.permissions],
+      enabledFeatures: [...t.enabledFeatures],
     };
   }
 
