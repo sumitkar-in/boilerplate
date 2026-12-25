@@ -12,6 +12,8 @@ import type {
   TaskGrouping,
   TaskProject,
   TaskRecurrence,
+  RoadmapItem,
+  ScheduleItem,
   TaskTemplate,
   TaskProjectPerson,
   TaskSprint,
@@ -213,3 +215,13 @@ export const setRecurrenceActive = (id: string, active: boolean) =>
   patch(`/tasks/recurrences/${id}`, { active });
 export const removeRecurrence = (id: string) =>
   remove(`/tasks/recurrences/${id}`);
+
+export const getSchedule = (params: {
+  projectId: string;
+  from: string;
+  to: string;
+}) =>
+  apiFetch<{ rows: ScheduleItem[]; truncated: boolean }>(
+    `/tasks/schedule${buildQueryString(params)}`,
+  );
+export const getRoadmap = () => apiFetch<RoadmapItem[]>("/tasks/roadmap");

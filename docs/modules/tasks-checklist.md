@@ -4,19 +4,19 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 22 in code, 26 partial, 31 missing, of 79.
+Totals: 28 in code, 22 partial, 29 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
 | Task and work item management | 10 | 1 | 0 |
 | Projects and organisation | 3 | 1 | 2 |
-| Views | 0 | 3 | 1 |
+| Views | 4 | 0 | 0 |
 | Workflow | 3 | 0 | 3 |
-| Agile and planning | 3 | 2 | 2 |
+| Agile and planning | 4 | 1 | 2 |
 | Collaboration | 1 | 2 | 3 |
 | Notifications | 0 | 1 | 3 |
 | Time tracking | 1 | 1 | 2 |
-| Search and filters | 0 | 3 | 1 |
+| Search and filters | 1 | 3 | 0 |
 | Reporting | 0 | 3 | 3 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 1 | 4 | 1 |
@@ -48,10 +48,10 @@ Totals: 22 in code, 26 partial, 31 missing, of 79.
 
 ## 3. Views
 
-- [~] **3.1** List, board (Kanban), table, calendar, timeline and Gantt views - Has list (as a table) and board. Missing calendar, timeline, Gantt.
-- [~] **3.2** Personal "My Tasks" view - Has a "mine" filter on web and as the mobile default. Missing a view across all projects on web.
-- [~] **3.3** Swimlanes, grouping and sorting - Has list sorting and manual order on the board. Missing swimlanes and grouping.
-- [ ] **3.4** Saved and shared custom views - The platform has private saved views; tasks does not use them.
+- [x] **3.1** List, board (Kanban), table, calendar, timeline and Gantt views - Per project (web). The list is the table; Gantt draws blocking links.
+- [x] **3.2** Personal "My Tasks" view - Your tasks across every project (web), and the mobile default.
+- [x] **3.3** Swimlanes, grouping and sorting - Group by assignee, priority, type or section: swimlanes on the board, a grouped column in the list; list sorting and board order.
+- [x] **3.4** Saved and shared custom views - View, grouping and filters saved by name, optionally shared with the company.
 
 ## 4. Workflow
 
@@ -67,7 +67,7 @@ Totals: 22 in code, 26 partial, 31 missing, of 79.
 - [~] **5.1** Product backlog and prioritisation - Has a backlog (tasks outside a sprint) and priority. Missing a ranked backlog.
 - [x] **5.2** Sprint planning, start and completion - One active sprint per project; closing carries unfinished work over.
 - [x] **5.3** Story points and estimation - Story points and estimated minutes.
-- [~] **5.4** Epics and roadmaps - Has the epic type with subtasks. Missing roadmap.
+- [x] **5.4** Epics and roadmaps - A roadmap of goals and epics across projects, dated from their children when undated.
 - [x] **5.5** Release and version tracking - Releases per project with a date, progress and released mark; tasks are set and filtered by release.
 - [ ] **5.6** Capacity and workload planning
 - [ ] **5.7** Baselines and critical path
@@ -99,7 +99,7 @@ Totals: 22 in code, 26 partial, 31 missing, of 79.
 
 - [~] **9.1** Global search - Task search within a project; the top bar searches pages only.
 - [~] **9.2** Advanced filters and query language - Has status, type, priority, assignee, mine and overdue filters. Missing a query language.
-- [ ] **9.3** Saved filters
+- [x] **9.3** Saved filters - Saved as part of a view, private or shared.
 - [~] **9.4** Keyboard shortcuts and quick actions - Has Cmd+K page search and arrow keys on board cards. Missing task shortcuts.
 
 ## 10. Reporting

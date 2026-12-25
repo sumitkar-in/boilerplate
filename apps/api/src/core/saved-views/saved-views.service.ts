@@ -4,14 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, or, sql } from 'drizzle-orm';
 import { savedViewsConfig, type SavedViewsConfig } from '../config';
 import { TenantDbService } from '../database/tenant-db.service';
 import type { TenantContext } from '../tenants/tenant-context';
 import { savedView } from './saved-view.schema';
 import type { SaveViewDto } from './saved-view.dto';
 
-/** Every query carries the caller's user id: nobody reads or removes another person's view. */
+/** Only the owner changes or removes a view; others may read one that was shared. */
 @Injectable()
 export class SavedViewsService {
   constructor(
@@ -23,18 +23,30 @@ export class SavedViewsService {
     return and(eq(savedView.userId, t.userId), eq(savedView.viewKey, viewKey));
   }
 
+  /** The caller's own views, and those others have shared. */
   list(t: TenantContext, viewKey: string) {
-    return this.tenantDb.withTenantDb(t, (db) =>
-      db
+    return this.tenantDb.withTenantDb(t, async (db) => {
+      const rows = await db
         .select({
           id: savedView.id,
           name: savedView.name,
           state: savedView.state,
+          shared: savedView.shared,
+          userId: savedView.userId,
         })
         .from(savedView)
-        .where(this.mine(t, viewKey))
-        .orderBy(asc(savedView.name)),
-    );
+        .where(
+          and(
+            eq(savedView.viewKey, viewKey),
+            or(eq(savedView.userId, t.userId), eq(savedView.shared, true)),
+          ),
+        )
+        .orderBy(asc(savedView.name));
+      return rows.map(({ userId, ...row }) => ({
+        ...row,
+        mine: userId === t.userId,
+      }));
+    });
   }
 
   /** Saving under a name that exists replaces it. */
@@ -56,7 +68,12 @@ export class SavedViewsService {
       if (existing) {
         const [row] = await db
           .update(savedView)
-          .set({ name, state: dto.state, updatedAt: new Date() })
+          .set({
+            name,
+            state: dto.state,
+            shared: dto.shared,
+            updatedAt: new Date(),
+          })
           .where(eq(savedView.id, existing.id))
           .returning({
             id: savedView.id,
@@ -80,6 +97,7 @@ export class SavedViewsService {
           viewKey: dto.viewKey,
           name,
           state: dto.state,
+          shared: dto.shared,
         })
         .returning({
           id: savedView.id,

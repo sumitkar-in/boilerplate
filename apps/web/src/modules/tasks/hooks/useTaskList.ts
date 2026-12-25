@@ -20,7 +20,7 @@ export function useTaskList(projectId: string, query: TaskListParams) {
     await run(async () => {
       const result = await listTasks({
         ...query,
-        projectId,
+        projectId: projectId || undefined,
         sortBy: sort?.key,
         sortDir: sort?.direction,
         limit: pageSize,

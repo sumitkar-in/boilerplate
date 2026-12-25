@@ -68,8 +68,19 @@ export class TaskRecurrenceProcessor extends WorkerHost {
         ),
     );
     let created = 0;
-    for (const { id } of due)
-      if (await this.run(tenant, id, today)) created += 1;
+    let broken = 0;
+    // One schedule's fault must not stop the others.
+    for (const { id } of due) {
+      try {
+        if (await this.run(tenant, id, today)) created += 1;
+      } catch (err) {
+        broken += 1;
+        this.logger.error(
+          `Repeating task ${id} failed: ${err instanceof Error ? err.message : 'unknown error'}`,
+        );
+      }
+    }
+    if (broken) throw new Error(`${broken} repeating tasks failed`);
     return created;
   }
 

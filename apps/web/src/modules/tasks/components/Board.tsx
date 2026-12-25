@@ -15,16 +15,22 @@ export function Board({
   onCreate,
   onOpen,
   onDelete,
+  lane,
 }: {
   board: ReturnType<typeof useBoard>;
   employeeById: Map<string, Employee>;
   onCreate: (status: TaskStatus) => void;
   onOpen: (task: Task) => void;
   onDelete: (task: Task) => void;
+  /** One row of a swimlane board: a column's limit is not this row's to show. */
+  lane?: boolean;
 }) {
   const { t } = useTranslation();
   const all = useContext(StatusesContext);
   const statuses = all.filter((status) => board.columns[status.key]);
+
+  const holds = (id: string) =>
+    Object.values(board.columns).some((c) => c.rows.some((t) => t.id === id));
 
   function arrow(status: TaskStatus, rows: Task[], index: number, key: string) {
     const task = rows[index];
@@ -57,13 +63,15 @@ export function Board({
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               const id = event.dataTransfer.getData("text/plain");
+              // A card from another swimlane would change column but not group, so it stays.
+              if (lane && !holds(id)) return;
               const last = rows.at(-1);
               if (id && id !== last?.id)
                 void board.move(id, { status, afterId: last?.id });
             }}
           >
             <h3 className="m-0 text-xs font-semibold">
-              {name} ({wipLimit ? `${total}/${wipLimit}` : total})
+              {name} ({wipLimit && !lane ? `${total}/${wipLimit}` : total})
             </h3>
             {rows.map((task, index) => (
               <BoardCard
@@ -74,7 +82,7 @@ export function Board({
                 onDelete={() => onDelete(task)}
                 onArrow={(key) => arrow(status, rows, index, key)}
                 onDropBefore={(id) => {
-                  if (id !== task.id)
+                  if (id !== task.id && (!lane || holds(id)))
                     void board.move(id, {
                       status,
                       beforeId: task.id,

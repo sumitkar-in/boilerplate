@@ -43,6 +43,8 @@ import {
   UseTaskTemplateDto,
 } from './dto/template.dto';
 import { TaskRecurrencesService } from './task-recurrences.service';
+import { ScheduleQueryDto } from './dto/schedule.dto';
+import { TaskScheduleService } from './task-schedule.service';
 import { TaskTemplatesService } from './task-templates.service';
 import { TaskGroupingsService } from './task-groupings.service';
 import { TaskMembersService } from './task-members.service';
@@ -55,6 +57,7 @@ export class TaskSettingsController {
     private readonly members: TaskMembersService,
     private readonly groupings: TaskGroupingsService,
     private readonly templates: TaskTemplatesService,
+    private readonly timeline: TaskScheduleService,
     private readonly recurrences: TaskRecurrencesService,
     private readonly projects: TaskProjectsService,
     private readonly sprints: TaskSprintsService,
@@ -401,5 +404,20 @@ export class TaskSettingsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.recurrences.remove(tenant, id);
+  }
+
+  @Get('schedule')
+  @Permissions('modules:read')
+  schedule(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: ScheduleQueryDto,
+  ) {
+    return this.timeline.schedule(tenant, query);
+  }
+
+  @Get('roadmap')
+  @Permissions('modules:read')
+  roadmap(@CurrentTenant() tenant: TenantContext) {
+    return this.timeline.roadmap(tenant);
   }
 }

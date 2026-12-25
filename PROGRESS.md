@@ -310,3 +310,34 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 ### Needs my approval
 - Replying to the other local session ("Visitor management flow"): its message gave migration numbers and overlapping files. Nothing sent since the working rules arrived.
 - Removing the `boilerplate-ess` worktree and feature branches after merge (deletion).
+
+## Tasks and work management (docs/modules/tasks-checklist.md)
+
+Row marks and notes live in the checklist; this is the order of work and what stands in the way.
+
+### Work queue
+- [x] Statuses, transitions, WIP limits, history (4.1, 4.2, 4.4)
+- [x] Private projects (12.1, project level)
+- [x] Fields, reminders, clone/move/archive, checklists, hierarchy (1.1 to 1.6)
+- [x] Milestones, releases, sections, components, categories, folders (1.9, 2.3, 5.5)
+- [x] Templates and repeating tasks (1.7, 2.2)
+- [x] Calendar, timeline, Gantt, roadmap, My Tasks, grouping, shared views (3.1 to 3.4, 5.4, 9.3)
+- [x] Review fixes, and tests for rows ticked from the code survey (5.3, 6.3, 8.2, 12.4)
+- [ ] Access: cross-project tasks, task-level permissions, guests, teams and groups (2.6, 12.1, 6.6, 2.1, 12.3)
+- [ ] Notifications: inbox, in-app, preferences, digests (7.1 to 7.4)
+- [ ] Workflow: approvals, automation rules, escalation, timesheets (4.3, 4.5, 4.6, 8.3)
+- [ ] Search and planning (9.1, 9.2, 9.4, 5.1, 5.6, 5.7, 2.5)
+- [ ] Collaboration and time (1.4, 6.1, 6.2, 6.4, 6.5, 8.1, 8.4)
+- [ ] Reports (10.1 to 10.6)
+- [ ] Intake and platform (11.1 to 11.4, 12.5, 13.1 to 13.6)
+- [ ] AI (14.1 to 14.5)
+
+### Blocked
+- 12.2 single sign-on: needs an identity provider account.
+- 12.6 tenant billing: paid service, needs a payment provider account.
+- 7.1 mobile push, 13.2 chat/calendar/code repository apps, 11.2 inbound email: need accounts and keys.
+- Section 14 with a live model: needs an LLM key.
+
+### Needs my approval
+- Removing the two Docker containers started for testing (`claude_clean_pg`, `claude_clean_redis`).
+- Already approved: the five public routes (11.1, 11.2, 12.2, 12.3, 13.2).

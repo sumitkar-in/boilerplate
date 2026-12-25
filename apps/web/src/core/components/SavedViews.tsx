@@ -8,7 +8,7 @@ import {
 } from "@boilerplate/ui-common";
 import { apiFetch } from "../api-client";
 
-type View = { id: string; name: string; state: object };
+type View = { id: string; name: string; state: object; mine: boolean };
 
 type Props = {
   /** Which list the views belong to, for example `accounting.drafts`. */
@@ -47,16 +47,17 @@ export function SavedViews({ viewKey, current, onApply }: Props) {
         name: t("common.savedViews.name"),
         save: t("common.savedViews.save"),
         remove: t("common.savedViews.remove"),
+        share: t("common.savedViews.share"),
       }}
       onApply={(id) => {
         const view = data?.find((v) => v.id === id);
         if (view) onApply(view.state);
       }}
-      onSave={(name) =>
+      onSave={(name, shared) =>
         void run(() =>
           apiFetch("/saved-views", {
             method: "POST",
-            body: { viewKey, name, state: current },
+            body: { viewKey, name, state: current, shared },
           }),
         )
       }

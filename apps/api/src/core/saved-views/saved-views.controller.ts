@@ -17,7 +17,8 @@ import type { TenantContext } from '../tenants/tenant-context';
 import { SavedViewKeyDto, SaveViewDto } from './saved-view.dto';
 import { SavedViewsService } from './saved-views.service';
 
-const OWN_VIEWS = "Reads and writes only the caller's own saved views";
+const OWN_VIEWS =
+  "Writes only the caller's own saved views; reads those and shared ones";
 
 @ApiTags('saved-views')
 @ApiBearerAuth()
