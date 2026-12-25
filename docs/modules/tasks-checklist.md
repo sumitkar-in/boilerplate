@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 28 in code, 22 partial, 29 missing, of 79.
+Totals: 29 in code, 21 partial, 29 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Totals: 28 in code, 22 partial, 29 missing, of 79.
 | Search and filters | 1 | 3 | 0 |
 | Reporting | 0 | 3 | 3 |
 | Intake and service requests | 0 | 0 | 4 |
-| Users, security and administration | 1 | 4 | 1 |
+| Users, security and administration | 2 | 3 | 1 |
 | Integrations and platform | 0 | 5 | 1 |
 | AI features | 0 | 0 | 5 |
 
@@ -120,7 +120,7 @@ Totals: 28 in code, 22 partial, 29 missing, of 79.
 
 ## 12. Users, security and administration
 
-- [~] **12.1** Roles and permissions at workspace, project and task level - Tenant roles, plus private projects with viewer, member and manager. Missing permissions on a single task.
+- [x] **12.1** Roles and permissions at workspace, project and task level - Tenant roles; private projects with viewer, member and manager; single tasks restricted to named people.
 - [~] **12.2** Single sign-on and two-factor authentication - Has two-factor. Missing single sign-on.
 - [~] **12.3** User provisioning and groups - Has invites, user creation and roles. Missing SCIM and groups.
 - [x] **12.4** Audit logs - Platform audit trail and task history.

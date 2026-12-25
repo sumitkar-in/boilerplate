@@ -96,6 +96,11 @@ export const tasksEn = {
     truncated: "Only the first tasks of this period are shown.",
     noEpics: "No goals or epics yet.",
   },
+  restrict: {
+    title: "Who can see this task",
+    only: "Only named people",
+    hint: "Owners, admins, project managers and its creator always can. An assignee must be named here to open it.",
+  },
   reminders: {
     title: "My reminders",
     when: "Remind me on",

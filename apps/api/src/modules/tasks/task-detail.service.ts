@@ -1,14 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  inArray,
-  notInArray,
-  or,
-  type SQL,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -17,8 +8,9 @@ import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
 import { taskComment } from './entities/task-comment';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
-import { hiddenProjectIds, requireTask } from './task-lookups';
+import { requireTask } from './task-lookups';
 import { taskChecklistItem } from './entities/task-checklist-item';
+import { visibleTasks } from './task-visibility';
 import { TaskPeopleService } from './task-people.service';
 
 /** Assembles everything the task page shows. */
@@ -42,10 +34,7 @@ export class TaskDetailService {
       const [found] = await db.select().from(task).where(where).limit(1);
       if (!found) throw new NotFoundException('Task not found');
       await requireTask(db, tenant, found.id);
-      const hidden = await hiddenProjectIds(db, tenant);
-      const seen = hidden.length
-        ? notInArray(task.projectId, hidden)
-        : undefined;
+      const seen = visibleTasks(tenant);
       // One client per tenant scope, so the queries run one after another.
       const comments = await db
         .select()

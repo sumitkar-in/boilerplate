@@ -1,6 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
-import { asc, eq, and, notInArray } from 'drizzle-orm';
+import { asc, eq, and } from 'drizzle-orm';
 import { parseCsv, toCsv } from '../../../core/common/csv';
 import { TenantDbService } from '../../../core/database/tenant-db.service';
 import { StorageService } from '../../../core/storage/storage.service';
@@ -19,7 +19,7 @@ const MAX_REPORTED_ERRORS = 50;
 
 /** Worker-only consumer of the task CSV queue. */
 import { TaskPeopleService } from '../task-people.service';
-import { hiddenProjectIds } from '../task-lookups';
+import { visibleTasks } from '../task-visibility';
 
 @Processor(TASK_CSV_QUEUE, { concurrency: 2 })
 export class TaskCsvProcessor extends WorkerHost {
@@ -47,14 +47,13 @@ export class TaskCsvProcessor extends WorkerHost {
     const rows = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const people = await this.people.allEmployees(db);
       const emails = new Map(people.map((p) => [p.id, p.email]));
-      const hidden = await hiddenProjectIds(db, tenant);
       const found = await db
         .select()
         .from(task)
         .where(
           and(
             projectId ? eq(task.projectId, projectId) : undefined,
-            hidden.length ? notInArray(task.projectId, hidden) : undefined,
+            visibleTasks(tenant),
           ),
         )
         .orderBy(asc(task.createdAt));

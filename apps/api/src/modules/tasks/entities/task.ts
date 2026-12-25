@@ -6,6 +6,7 @@ import {
   type TaskType,
 } from '@boilerplate/contracts';
 import {
+  boolean,
   type AnyPgColumn,
   doublePrecision,
   integer,
@@ -69,6 +70,8 @@ export const task = pgTable(
     categoryId: uuid('category_id'),
     milestoneId: uuid('milestone_id'),
     releaseId: uuid('release_id'),
+    restricted: boolean('restricted').notNull().default(false),
+    createdBy: uuid('created_by'),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     parentId: uuid('parent_id').references((): AnyPgColumn => task.id, {
       onDelete: 'set null',
