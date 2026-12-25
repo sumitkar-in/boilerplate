@@ -10,7 +10,7 @@ Open rows are the unticked ones below.
 - [x] 11.5 Activity logs
 - [x] 11.8 User login history
 - [x] 11.9 Session management
-- [ ] 11.6 Invoice approval workflow
+- [x] 11.6 Invoice approval workflow
 
 ## Phase B - Documents and settings
 

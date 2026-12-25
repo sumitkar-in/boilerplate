@@ -1,3 +1,6 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { ApprovalsService } from '../../core/approvals';
+import { needsApproval, RetailSettingsService } from '../retail';
 import {
   BadRequestException,
   ConflictException,
@@ -57,6 +60,9 @@ export const documentToApi = (d: typeof salesDocument.$inferSelect) => ({
   billDiscountMinor: d.billDiscountMinor.toString(),
 });
 
+type DocumentRow = typeof salesDocument.$inferSelect;
+const SUBJECT = 'sales.document';
+
 /** Documents that agree a sale or a purchase without posting it; converting one creates the next (ADR 0109). */
 @Injectable()
 export class DocumentsService {
@@ -67,6 +73,8 @@ export class DocumentsService {
     private readonly pricing: PricingService,
     private readonly bills: BillsService,
     private readonly purchases: PurchasesService,
+    private readonly approvals: ApprovalsService,
+    private readonly retail: RetailSettingsService,
   ) {}
 
   private async settingsRow(tenant: TenantContext) {
@@ -100,7 +108,10 @@ export class DocumentsService {
         eq(salesDocument.kind, kind),
         ...(mine ? [mine] : []),
       ]);
-      return { ...page, rows: page.rows.map(documentToApi) };
+      return {
+        ...page,
+        rows: await this.withApproval(db, page.rows),
+      };
     });
   }
 
@@ -118,13 +129,80 @@ export class DocumentsService {
   }
 
   async get(tenant: TenantContext, id: string) {
-    return documentToApi(await this.row(tenant, id));
+    const row = await this.row(tenant, id);
+    return this.tenantDb.withTenantDb(
+      tenant,
+      async (db) => (await this.withApproval(db, [row]))[0],
+    );
+  }
+
+  /** `needed`, `pending`, `approved`, `rejected` or nothing, beside each document. */
+  private async withApproval(db: NodePgDatabase, rows: DocumentRow[]) {
+    const { approvalAboveMinor } = await this.retail.read(db);
+    const status = await this.approvals.statuses(
+      db,
+      rows.flatMap((r) => r.approvalRequestId ?? []),
+    );
+    return rows.map((r) => ({
+      ...documentToApi(r),
+      approval:
+        status.get(r.approvalRequestId ?? '') ??
+        (r.kind !== 'purchase_order' &&
+        needsApproval(r.totalMinor, approvalAboveMinor)
+          ? 'needed'
+          : null),
+    }));
+  }
+
+  /** Sends an open document to whoever the approval chain names; admins may always decide it. */
+  async submit(tenant: TenantContext, id: string) {
+    const found = await this.row(tenant, id);
+    if (found.kind === 'purchase_order')
+      throw new BadRequestException('A purchase order raises no invoice');
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [doc] = await tx
+          .select()
+          .from(salesDocument)
+          .where(eq(salesDocument.id, id))
+          .for('update');
+        if (doc.status !== 'open')
+          throw new ConflictException('This document is no longer open');
+        const at = doc.approvalRequestId;
+        const status = at
+          ? (await this.approvals.statuses(tx, [at])).get(at)
+          : undefined;
+        if (status === 'pending' || status === 'approved')
+          throw new ConflictException(`This document is already ${status}`);
+        const request = await this.approvals.submit(tx, tenant, {
+          subject: SUBJECT,
+          subjectId: id,
+          title: `Invoice approval: ${doc.number}`,
+          context: { totalMinor: Number(doc.totalMinor) },
+          overridePermission: 'retail:bills:approve',
+        });
+        await tx
+          .update(salesDocument)
+          .set({ approvalRequestId: request.id, updatedAt: new Date() })
+          .where(eq(salesDocument.id, id));
+      }),
+    );
+    return this.get(tenant, id);
+  }
+
+  private async approved(tenant: TenantContext, requestId: string | null) {
+    if (!requestId) return false;
+    const status = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.approvals.statuses(db, [requestId]),
+    );
+    return status.get(requestId) === 'approved';
   }
 
   async create(
     tenant: TenantContext,
     dto: CreateDocumentDto,
     sourceId?: string,
+    approvalRequestId?: string | null,
   ) {
     await this.access.assertCanPost(tenant, dto.branchId);
     const values = await this.values(tenant, dto.kind, dto);
@@ -144,6 +222,7 @@ export class DocumentsService {
             kind: dto.kind,
             number: formatted,
             sourceId,
+            approvalRequestId,
             createdBy: tenant.userId,
           })
           .returning();
@@ -156,7 +235,16 @@ export class DocumentsService {
     const current = await this.row(tenant, id);
     await this.access.assertCanPost(tenant, dto.branchId);
     const values = await this.values(tenant, current.kind, dto);
-    return this.open(tenant, id, { ...values, updatedAt: new Date() });
+    // What was approved is no longer what the document says.
+    const saved = await this.open(tenant, id, {
+      ...values,
+      approvalRequestId: null,
+      updatedAt: new Date(),
+    });
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction((tx) => this.approvals.withdraw(tx, tenant, SUBJECT, id)),
+    );
+    return saved;
   }
 
   cancel(tenant: TenantContext, id: string) {
@@ -211,7 +299,8 @@ export class DocumentsService {
       );
     await this.claim(tenant, id, dto.to);
     try {
-      const made = await this.make(tenant, doc, dto);
+      // Read again now that the claim stops edits, so the approval matches what is billed.
+      const made = await this.make(tenant, await this.row(tenant, id), dto);
       await this.tenantDb.withTenantDb(tenant, (db) =>
         db
           .update(salesDocument)
@@ -284,17 +373,22 @@ export class DocumentsService {
       branchId: doc.branchId ?? undefined,
     };
     if (dto.to === 'bill')
-      return this.bills.create(tenant, {
-        ...common,
-        billDate: dto.date,
-        priceInclusive: doc.priceInclusive,
-        billDiscountMinor: doc.billDiscountMinor.toString(),
-        warehouseId: dto.warehouseId,
-        seriesId: dto.seriesId,
-        payments: dto.payments,
-        lines,
-        idempotencyKey: `sales:${doc.id}:bill`,
-      });
+      return this.bills.create(
+        tenant,
+        {
+          ...common,
+          billDate: dto.date,
+          priceInclusive: doc.priceInclusive,
+          billDiscountMinor: doc.billDiscountMinor.toString(),
+          warehouseId: dto.warehouseId,
+          seriesId: dto.seriesId,
+          payments: dto.payments,
+          lines,
+          idempotencyKey: `sales:${doc.id}:bill`,
+        },
+        false,
+        await this.approved(tenant, doc.approvalRequestId),
+      );
     if (dto.to === 'purchase') {
       if (!dto.supplierBillNo)
         throw new BadRequestException("Enter the supplier's bill number");
@@ -325,6 +419,7 @@ export class DocumentsService {
         lines,
       },
       doc.id,
+      doc.approvalRequestId,
     );
   }
 

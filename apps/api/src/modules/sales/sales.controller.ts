@@ -100,6 +100,16 @@ export class SalesController {
     return this.documents.cancel(t, id);
   }
 
+  @Post('documents/:id/submit')
+  @HttpCode(200)
+  @Permissions('sales:documents:update')
+  submit(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.documents.submit(t, id);
+  }
+
   @Post('documents/:id/convert')
   @HttpCode(200)
   @Permissions('sales:documents:convert')

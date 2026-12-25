@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   Button,
   Input,
+  MoneyInput,
   Select,
   Switch,
   useAsyncData,
@@ -125,6 +126,17 @@ export function RetailSettingsForm() {
             set({ creditLimitAction: e.target.value as "warn" | "block" })
           }
         />
+      </div>
+      <div className="mt-3">
+        <MoneyInput
+          label={t("retail.settings.approvalAbove", { currency })}
+          currency={currency}
+          value={form.approvalAboveMinor ?? ""}
+          onChange={(v) => set({ approvalAboveMinor: v || null })}
+        />
+        <p className="mt-1 text-xs text-[var(--text-muted)]">
+          {t("retail.settings.approvalAboveHint")}
+        </p>
       </div>
       <div className="mt-3">
         <Switch

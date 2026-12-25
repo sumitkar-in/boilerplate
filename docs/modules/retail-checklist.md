@@ -190,7 +190,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **11.3** Admin, manager and cashier roles (core, -) - Seeded Cashier preset; assign it in Settings > Members. Admin covers the manager role
 - [x] **11.4** Permission-based modules (core, -) - Feature flags and permissions
 - [x] **11.5** Activity logs (core, 1b) - Audit trail records every signed-in write with outcome and field names; retail verified (retail-returns e2e); Settings, Audit trail
-- [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
+- [x] **11.6** Invoice approval workflow (retail, 4) - Retail settings sets the amount; larger bills need an approved sales document (shared approvals engine) or the approve permission; an edit voids the approval
 - [x] **11.7** Audit trail (core, -) - C/audit list, verify, export
 - [x] **11.8** User login history (core, 5) - Settings, Security: your own sign-ins and refusals; owners and admins see the workspace; login_events
 - [x] **11.9** Session management (core, 5) - Settings, Security: list of signed-in sessions, sign one or all others out

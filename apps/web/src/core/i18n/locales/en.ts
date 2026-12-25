@@ -1576,6 +1576,15 @@ export const en = {
     },
     sales: {
       title: "Sales",
+      sendForApproval: "Send for approval",
+      approve: "Approve",
+      reject: "Reject",
+      approvals: {
+        needed: "needs approval",
+        pending: "awaiting approval",
+        approved: "approved",
+        rejected: "rejected",
+      },
       failed: "Something went wrong",
       saved: "Saved",
       save: "Save",
@@ -2094,6 +2103,9 @@ export const en = {
         pointValue: "Value of one point",
         minRedeem: "Fewest points to redeem",
         expiryDays: "Points lapse after (days, empty = never)",
+        approvalAbove: "Approval needed from ({{currency}})",
+        approvalAboveHint:
+          "Bills at or above this are refused until a sales document for them is approved. Empty means no limit. Admins and owners bill without it.",
         creditLimit: "Credit sale over the limit",
         creditLimitActions: {
           warn: "Warn and sell",

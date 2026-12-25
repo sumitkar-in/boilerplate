@@ -10,3 +10,4 @@ export {
 export { RetailSettingsService } from './settings.service';
 export { SupplierRemindersService } from './supplier-reminders.service';
 export { PaymentLinksService } from './payment-links.service';
+export { needsApproval } from './approval';

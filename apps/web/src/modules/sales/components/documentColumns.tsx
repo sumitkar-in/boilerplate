@@ -9,7 +9,12 @@ export const documentColumns = (
   t: TFunction,
   total: (r: SalesDocument) => ReactNode,
 ): AdvancedTableColumn<SalesDocument>[] => [
-  { key: "number", title: t("sales.number"), ...plain, getValue: (r) => r.number },
+  {
+    key: "number",
+    title: t("sales.number"),
+    ...plain,
+    getValue: (r) => r.number,
+  },
   {
     key: "date",
     title: t("sales.date"),
@@ -27,6 +32,14 @@ export const documentColumns = (
     key: "status",
     title: t("sales.status"),
     ...plain,
-    getValue: (r) => t(`sales.statuses.${r.status}`),
+    getValue: (r) =>
+      [
+        t(`sales.statuses.${r.status}`),
+        r.status === "open" && r.approval
+          ? t(`sales.approvals.${r.approval}`)
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
   },
 ];

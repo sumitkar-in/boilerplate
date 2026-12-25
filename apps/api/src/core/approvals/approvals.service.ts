@@ -259,6 +259,16 @@ export class ApprovalsService {
     );
   }
 
+  /** Where each of these requests stands, read in the caller's transaction. */
+  async statuses(tx: NodePgDatabase, ids: string[]) {
+    if (!ids.length) return new Map<string, string>();
+    const rows = await tx
+      .select({ id: approvalRequest.id, status: approvalRequest.status })
+      .from(approvalRequest)
+      .where(inArray(approvalRequest.id, ids));
+    return new Map<string, string>(rows.map((r) => [r.id, r.status]));
+  }
+
   /** What an event handler needs to know about a request, read in its own transaction. */
   async summary(tx: NodePgDatabase, id: string) {
     const [request] = await tx

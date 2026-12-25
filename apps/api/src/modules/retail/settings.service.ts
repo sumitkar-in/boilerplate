@@ -63,6 +63,7 @@ function assertUpi(m: {
 /** Money columns are bigint, which JSON cannot carry. */
 const toApi = (r: typeof retailSettings.$inferSelect) => ({
   ...r,
+  approvalAboveMinor: r.approvalAboveMinor?.toString() ?? null,
   loyaltyEarnPerMinor: r.loyaltyEarnPerMinor.toString(),
   loyaltyPointValueMinor: r.loyaltyPointValueMinor.toString(),
 });
@@ -150,6 +151,10 @@ export class RetailSettingsService {
         .update(retailSettings)
         .set({
           ...dto,
+          approvalAboveMinor:
+            typeof dto.approvalAboveMinor === 'string'
+              ? BigInt(dto.approvalAboveMinor)
+              : dto.approvalAboveMinor,
           loyaltyEarnPerMinor:
             dto.loyaltyEarnPerMinor === undefined
               ? undefined

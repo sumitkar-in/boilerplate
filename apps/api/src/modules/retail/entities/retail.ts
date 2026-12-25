@@ -18,6 +18,7 @@ const stamp = (name: string) =>
 
 export const retailSettings = pgTable('retail_settings', {
   id: boolean('id').primaryKey().default(true),
+  approvalAboveMinor: bigint('approval_above_minor', { mode: 'bigint' }),
   salesLedgerId: uuid('sales_ledger_id'),
   purchaseVarianceLedgerId: uuid('purchase_variance_ledger_id'),
   defaultWarehouseId: uuid('default_warehouse_id'),

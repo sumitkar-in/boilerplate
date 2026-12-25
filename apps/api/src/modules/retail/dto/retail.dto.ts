@@ -323,6 +323,14 @@ export class CreateGrnDto extends KeyDto {
 }
 
 export class UpdateRetailSettingsDto {
+  @ApiPropertyOptional({
+    description:
+      'Bills at or above this total need approval. Empty means no limit.',
+  })
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,14}$/)
+  approvalAboveMinor?: string | null;
+
   @ApiPropertyOptional({ description: 'Refuse cash without an open drawer.' })
   @IsOptional()
   @IsBoolean()
