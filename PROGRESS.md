@@ -268,3 +268,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
   - Without an approval chain, any admin other than the requester and the employee decides, not the line manager.
   - A company with a single admin cannot replace bank details until it adds a second one.
   - Payroll pays to the current details until approval.
+- [x] 1.24: "My assets" with confirmation of receipt (assets migration 0003). A new hand-over needs confirming again; moving an asset between places does not. Self-service needs People turned on. Section 1 is complete.

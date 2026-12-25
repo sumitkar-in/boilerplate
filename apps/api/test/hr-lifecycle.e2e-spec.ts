@@ -63,7 +63,7 @@ describe('HR transfers, promotions and status (e2e)', () => {
   beforeAll(async () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({
-      features: ['people', 'employees', 'departments'],
+      features: ['people', 'employees', 'departments', 'accounting', 'assets'],
     });
     token = (
       await api()

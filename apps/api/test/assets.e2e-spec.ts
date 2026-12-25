@@ -64,7 +64,9 @@ describe('Fixed assets (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    tenant = await provisionTestTenant({ features: ['assets', 'accounting'] });
+    tenant = await provisionTestTenant({
+      features: ['assets', 'accounting', 'employees', 'people'],
+    });
     token = (
       await api()
         .post('/api/v1/auth/login')
@@ -264,5 +266,53 @@ describe('Fixed assets (e2e)', () => {
         .post('/api/v1/assets/depreciation/run')
         .send({ periodEnd: '2030-01-31', idempotencyKey: randomUUID() }),
     ).expect(403);
+  });
+
+  it('lets only the current holder confirm receipt, once', async () => {
+    const hire = async (n: number) =>
+      (
+        await post('/employees', {
+          name: `Holder ${n}`,
+          phone: `+91960000000${n}`,
+          email: `holder${n}-${tenant.slug}@example.com`,
+        }).expect(201)
+      ).body.id as string;
+    const me = await hire(1);
+    const other = await hire(2);
+    const userId = (
+      JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as {
+        sub: string;
+      }
+    ).sub;
+    await put(`/people/profiles/${me}/user-link`, { userId }).expect(200);
+    const asset = (
+      await newAsset('MINE-1', '100000', { custodianEmployeeId: me }).expect(
+        201,
+      )
+    ).body as { id: string };
+    const mine = async () =>
+      (await auth(api().get('/api/v1/assets/mine')).expect(200)).body as {
+        id: string;
+        acknowledgedAt: string | null;
+      }[];
+    const confirm = () => post(`/assets/mine/${asset.id}/acknowledge`, {});
+    expect((await mine())[0]).toMatchObject({
+      id: asset.id,
+      acknowledgedAt: null,
+    });
+    await confirm().expect(201);
+    await confirm().expect(409);
+    expect((await mine())[0].acknowledgedAt).not.toBeNull();
+
+    const move = (custodianEmployeeId: string) =>
+      auth(api().patch(`/api/v1/assets/${asset.id}`)).send({
+        custodianEmployeeId,
+      });
+    await move(other).expect(200);
+    expect(await mine()).toEqual([]);
+    await confirm().expect(404);
+    // Handed back: an earlier confirmation does not carry over.
+    await move(me).expect(200);
+    expect((await mine())[0].acknowledgedAt).toBeNull();
   });
 });
