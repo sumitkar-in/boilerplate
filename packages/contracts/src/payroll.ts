@@ -64,7 +64,11 @@ export const PAYROLL_STATUTORY_CODES = [
 ] as const;
 export type PayrollStatutoryCode = (typeof PAYROLL_STATUTORY_CODES)[number];
 
-export const PAYROLL_RUN_KINDS = ["regular", "supplementary"] as const;
+export const PAYROLL_RUN_KINDS = [
+  "regular",
+  "supplementary",
+  "settlement",
+] as const;
 export const PAYROLL_RUN_STATUSES = ["draft", "approved", "locked"] as const;
 export type PayrollRunStatus = (typeof PAYROLL_RUN_STATUSES)[number];
 export const PAYROLL_ADJUSTMENT_KINDS = [

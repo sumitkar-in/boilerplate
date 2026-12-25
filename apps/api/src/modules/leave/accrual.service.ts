@@ -37,6 +37,8 @@ type Entry = Pick<
 
 const CLOSE = 'close';
 const CARRY_EXPIRY = 'carry-expiry';
+// Short: a period key holds 16 characters, and this one carries a date and a number.
+const EXIT = 'x:';
 
 const inForce = (policies: Policy[], on: string) =>
   policies.find((p) => p.effectiveFrom <= on);
@@ -297,23 +299,186 @@ export class LeaveAccrualService {
     return inserted.length;
   }
 
-  /** Encashments recorded up to a date, for whoever pays them. `units` is positive. */
+  /** Posts everything due to one person up to a date. */
+  async runFor(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+    today: string,
+  ) {
+    const { byType, startMonth, stints } = await this.inputs(
+      tenant,
+      employeeId,
+    );
+    for (const [leaveTypeId, policies] of byType) {
+      const account = {
+        employeeId,
+        leaveTypeId,
+        policies,
+        stints,
+        startMonth,
+      };
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        db.transaction((tx) => this.settle(tx, account, today)),
+      );
+    }
+  }
+
+  /**
+   * Turns everything left of each encashable type into an encashment when someone leaves. Running it again for the
+   * same leaving date posts nothing.
+   */
+  async encashOnExit(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+    leftOn: string,
+  ) {
+    await this.runFor(tenant, employeeId, leftOn);
+    const { byType, startMonth, stints } = await this.inputs(
+      tenant,
+      employeeId,
+    );
+    const year = leaveYearOf(leftOn, startMonth);
+    for (const [leaveTypeId, policies] of byType) {
+      // A type that can be encashed at all is paid out in full on leaving.
+      const policy = inForce(policies, leftOn);
+      if (!policy?.encashMaxUnits) continue;
+      const account = {
+        employeeId,
+        leaveTypeId,
+        policies,
+        stints,
+        startMonth,
+      };
+      const months = monthsOfYear(year, startMonth);
+      const earned = prorate(
+        policy.annualUnits,
+        stints,
+        { key: String(year), first: months[0].first, last: months[11].last },
+        policy.roundingUnits,
+      );
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        db.transaction(async (tx) => {
+          await lockEmployeeLeave(tx, employeeId);
+          // What the year end carried out or let lapse was still theirs on the day they left.
+          const [{ balance, granted, made }] = await tx
+            .select({
+              balance: sql<number>`coalesce(sum(${leaveEntry.units}) filter (where not (${leaveEntry.periodKey} is not distinct from ${CLOSE} and ${leaveEntry.units} < 0)), 0)::int`,
+              granted: sql<number>`coalesce(sum(${leaveEntry.units}) filter (where ${leaveEntry.kind} = 'accrual'), 0)::int`,
+              made: sql<number>`count(*) filter (where ${leaveEntry.kind} = 'encashment' and ${leaveEntry.periodKey} like ${`${EXIT}%`})::int`,
+            })
+            .from(leaveEntry)
+            .where(this.entries(account, year));
+          const [{ waiting }] = await tx
+            .select({
+              waiting: sql<number>`coalesce(sum(${leaveRequest.units}), 0)::int`,
+            })
+            .from(leaveRequest)
+            .where(
+              and(
+                this.requestsOf(account, year),
+                eq(leaveRequest.status, 'pending'),
+              ),
+            );
+          // A grant for the whole year, made before the leaving date was known, was not all earned.
+          const unearned =
+            policy.accrual === 'yearly' ? Math.max(granted - earned, 0) : 0;
+          const units = balance - waiting - unearned;
+          if (units > 0)
+            await this.post(tx, account, [
+              {
+                kind: 'encashment',
+                units: -units,
+                // Numbered, so preparing again after giving the days back records them again.
+                periodKey: `${EXIT}${leftOn}:${made + 1}`,
+                leaveYear: year,
+              },
+            ]);
+        }),
+      );
+    }
+  }
+
+  /** Gives the days back where an exit was cancelled or moved before they were paid. */
+  async undoExitEncashments(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    entryIds: string[],
+  ) {
+    if (!entryIds.length) return;
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const rows = await db
+        .select()
+        .from(leaveEntry)
+        .where(inArray(leaveEntry.id, entryIds));
+      await db
+        .insert(leaveEntry)
+        .values(
+          rows.map((r) => ({
+            employeeId: r.employeeId,
+            leaveTypeId: r.leaveTypeId,
+            kind: 'reversal' as const,
+            units: -r.units,
+            periodKey: r.periodKey,
+            leaveYear: r.leaveYear,
+          })),
+        )
+        .onConflictDoNothing();
+    });
+  }
+
+  private async inputs(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+  ) {
+    const stints = (await this.roster.employment(tenant)).get(employeeId) ?? [];
+    return this.tenantDb.withTenantDb(tenant, async (db) => ({
+      stints,
+      startMonth: (await this.setup.readSettings(db)).yearStartMonth,
+      byType: groupBy(
+        (
+          await db
+            .select({ policy: hrLeavePolicy })
+            .from(hrLeavePolicy)
+            .innerJoin(leaveType, eq(leaveType.id, hrLeavePolicy.leaveTypeId))
+            .where(eq(leaveType.isActive, true))
+            .orderBy(desc(hrLeavePolicy.effectiveFrom))
+        ).map((p) => p.policy),
+        (p) => p.leaveTypeId,
+      ),
+    }));
+  }
+
+  /**
+   * Encashments recorded up to a date and not taken back, for whoever pays them. `units` is positive; `exitDate`
+   * is set for one made because the person was leaving.
+   */
   async encashments(tenant: Pick<TenantContext, 'schemaName'>, upTo: string) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
-        .select({
-          id: leaveEntry.id,
-          employeeId: leaveEntry.employeeId,
-          units: leaveEntry.units,
-        })
+        .select()
         .from(leaveEntry)
         .where(
           and(
-            eq(leaveEntry.kind, 'encashment'),
+            inArray(leaveEntry.kind, ['encashment', 'reversal']),
             lt(leaveEntry.createdAt, new Date(Date.parse(upTo) + 86_400_000)),
           ),
         ),
     );
-    return rows.map((r) => ({ ...r, units: -r.units }));
+    const key = (r: (typeof rows)[number]) =>
+      `${r.employeeId}:${r.leaveTypeId}:${r.leaveYear}:${r.periodKey}`;
+    const undone = new Set(
+      rows
+        .filter((r) => r.kind === 'reversal' && r.periodKey?.startsWith(EXIT))
+        .map(key),
+    );
+    return rows
+      .filter((r) => r.kind === 'encashment' && !undone.has(key(r)))
+      .map((r) => ({
+        id: r.id,
+        employeeId: r.employeeId,
+        units: -r.units,
+        exitDate: r.periodKey?.startsWith(EXIT)
+          ? r.periodKey.slice(EXIT.length).split(':')[0]
+          : null,
+      }));
   }
 }

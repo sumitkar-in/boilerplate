@@ -18,6 +18,12 @@ export interface EpsRule {
   adminBp: number;
 }
 
+/** How service is counted when someone leaves. */
+export interface GratuityExitRule {
+  /** A part-year longer than this counts as a year in the amount, not towards eligibility. */
+  roundUpAfterMonths: number;
+}
+
 export interface PfRule {
   employeeBp: number;
   employerBp: number;
@@ -189,6 +195,11 @@ export const RULE_PRESETS: Array<{
       capMinor: '200000000',
     } satisfies GratuityRule,
     source: 'planning default: gratuity',
+  },
+  {
+    key: 'gratuity_exit',
+    value: { roundUpAfterMonths: 6 } satisfies GratuityExitRule,
+    source: 'planning default: gratuity service',
   },
   {
     key: 'overtime',

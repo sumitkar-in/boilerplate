@@ -158,6 +158,9 @@ export const prRun = pgTable('pr_runs', {
   month: char('month', { length: 7 }).notNull(),
   kind: varchar('kind', { length: 13 }).notNull().default('regular'),
   supplementsRunId: uuid('supplements_run_id'),
+  /** Set for a settlement. */
+  employeeId: uuid('employee_id'),
+  leavingDate: date('leaving_date'),
   status: varchar('status', { length: 8 }).notNull().default('draft'),
   currency: char('currency', { length: 3 }).notNull(),
   roundingMode: varchar('rounding_mode', { length: 12 }).notNull(),
@@ -262,6 +265,8 @@ export const prLoanRecovery = pgTable('pr_loan_recoveries', {
   loanAccountId: uuid('loan_account_id').notNull(),
   loanAccountNo: varchar('loan_account_no', { length: 64 }).notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  /** The part of `amountMinor` that was not yet due. */
+  prepayMinor: bigint('prepay_minor', { mode: 'bigint' }).notNull().default(0n),
   currency: char('currency', { length: 3 }).notNull(),
   appliedAt: timestamp('applied_at', { withTimezone: true }),
 });

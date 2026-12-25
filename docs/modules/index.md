@@ -73,3 +73,4 @@ The boilerplate comes with several built-in modules that serve both as functiona
 - [Employees](./employees.md)
 - [Notes](./notes.md)
 - [Tasks](./tasks.md)
+- [Accounting page-by-page plan](./accounting-pages-plan.md)

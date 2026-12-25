@@ -291,3 +291,60 @@ export function penaltyFor(
     mode,
   );
 }
+
+export type OverdueLine = {
+  dueDate: string;
+  principalMinor: bigint;
+  paidPrincipalMinor: bigint;
+  interestMinor: bigint;
+  paidInterestMinor: bigint;
+  penaltyAssessedMinor: bigint;
+  penaltyPaidMinor: bigint;
+  penaltyThrough: string | null;
+};
+
+/**
+ * Penalty owed on each instalment as of a date: what was assessed and not paid, plus what has run on the overdue
+ * part since it was last charged.
+ */
+export function assessPenalty<L extends OverdueLine>(
+  lines: L[],
+  terms: {
+    currency: CurrencyCode;
+    penaltyBp: number;
+    on: string;
+    basis: DayCount;
+    mode: RoundingMode;
+  },
+) {
+  return lines.map((l) => {
+    const overdue =
+      l.principalMinor -
+      l.paidPrincipalMinor +
+      (l.interestMinor - l.paidInterestMinor);
+    const since =
+      l.penaltyThrough && l.penaltyThrough > l.dueDate
+        ? l.penaltyThrough
+        : l.dueDate;
+    const fresh =
+      overdue > 0n
+        ? penaltyFor(
+            overdue,
+            terms.currency,
+            terms.penaltyBp,
+            since,
+            terms.on,
+            terms.basis,
+            terms.mode,
+          )
+        : 0n;
+    const assessed = l.penaltyAssessedMinor + fresh;
+    return {
+      l,
+      fresh,
+      assessed,
+      owed: assessed - l.penaltyPaidMinor,
+      through: terms.on > since && overdue > 0n ? terms.on : since,
+    };
+  });
+}

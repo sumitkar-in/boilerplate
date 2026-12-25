@@ -8,7 +8,7 @@ import {
   type LoanCounterpartyType,
   type LoanProductKind,
 } from '@boilerplate/contracts';
-import { and, asc, desc, eq, inArray, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, gt } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -19,6 +19,9 @@ import { EmployeesService } from '../employees';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { LoanRuleError, validateTerms } from './domain/loans';
 import type { CreateAccountDto, RateRevisionDto } from './dto/loans.dto';
+import { LoansSettingsService } from './loans-settings.service';
+import { assessPenalty } from './domain/loans';
+import type { DayCount } from './domain/loans';
 import { lnAccount } from './entities/account';
 import { lnEvent } from './entities/event';
 import { lnProduct } from './entities/product';
@@ -51,6 +54,7 @@ export class AccountsService {
     private readonly tenantDb: TenantDbService,
     private readonly branches: BranchesService,
     private readonly employees: EmployeesService,
+    private readonly settings: LoansSettingsService,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto) {
@@ -216,6 +220,95 @@ export class AccountsService {
       }
     });
     return out;
+  }
+
+  /**
+   * Everything an employee still owes on their active loans: what is due by a date, and the principal that is not
+   * due yet. Interest not yet charged is not owed by someone paying off early.
+   */
+  async payoffForEmployee(
+    tenant: TenantContext,
+    employeeId: string,
+    onOrBefore: string,
+  ) {
+    const due =
+      (await this.dueForEmployees(tenant, [employeeId], onOrBefore)).get(
+        employeeId,
+      ) ?? [];
+    const open = await this.openForEmployee(tenant, employeeId);
+    const later = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(lnScheduleLine)
+        .where(
+          and(
+            inArray(
+              lnScheduleLine.accountId,
+              open.map((a) => String(a.id)),
+            ),
+            isNull(lnScheduleLine.supersededAt),
+            gt(lnScheduleLine.dueDate, onOrBefore),
+          ),
+        ),
+    );
+    const penalties = await this.penaltiesOn(tenant, employeeId, onOrBefore);
+    return open.map((a) => ({
+      accountId: String(a.id),
+      accountNo: String(a.accountNo),
+      currency: String(a.currency),
+      // A repayment settles penalty first, so it has to be part of what is due.
+      dueMinor:
+        (due.find((d) => d.accountId === a.id)?.dueMinor ?? BigInt(0)) +
+        (penalties.get(String(a.id)) ?? BigInt(0)),
+      notDueMinor: later
+        .filter((l) => l.accountId === a.id)
+        .reduce(
+          (t, l) => t + (l.principalMinor - l.paidPrincipalMinor),
+          BigInt(0),
+        ),
+    }));
+  }
+
+  private async penaltiesOn(
+    tenant: TenantContext,
+    employeeId: string,
+    on: string,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const { roundingMode, defaultPenaltyBp } = await this.settings.read(db);
+      const rows = await db
+        .select({
+          line: lnScheduleLine,
+          account: lnAccount,
+          dayCount: lnProduct.dayCount,
+        })
+        .from(lnScheduleLine)
+        .innerJoin(lnAccount, eq(lnAccount.id, lnScheduleLine.accountId))
+        .innerJoin(lnProduct, eq(lnProduct.id, lnAccount.productId))
+        .where(
+          and(
+            eq(lnAccount.employeeId, employeeId),
+            eq(lnAccount.status, 'active'),
+            isNull(lnScheduleLine.supersededAt),
+            lte(lnScheduleLine.dueDate, on),
+          ),
+        );
+      const totals = new Map<string, bigint>();
+      for (const { line, account, dayCount } of rows) {
+        const [assessed] = assessPenalty([line], {
+          currency: currency(account.currency),
+          penaltyBp: account.penaltyBp ?? defaultPenaltyBp,
+          on,
+          basis: dayCount as DayCount,
+          mode: roundingMode,
+        });
+        totals.set(
+          account.id,
+          (totals.get(account.id) ?? BigInt(0)) + assessed.owed,
+        );
+      }
+      return totals;
+    });
   }
 
   async schedule(tenant: TenantContext, id: string) {
