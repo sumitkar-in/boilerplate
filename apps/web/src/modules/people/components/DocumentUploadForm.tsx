@@ -11,13 +11,12 @@ import {
   HR_DOCUMENT_CATEGORIES,
   HR_DOCUMENT_MIME_TYPES,
 } from "@boilerplate/contracts";
-import { uploadDocument } from "../api/documents";
 
 export function DocumentUploadForm({
-  employeeId,
+  upload,
   onDone,
 }: {
-  employeeId: string;
+  upload: (form: FormData) => Promise<unknown>;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -37,7 +36,7 @@ export function DocumentUploadForm({
     form.append("file", file);
     setSaving(true);
     try {
-      await uploadDocument(employeeId, form);
+      await upload(form);
       showToast(t("people.saved"), "success");
       setFile(null);
       setTitle("");

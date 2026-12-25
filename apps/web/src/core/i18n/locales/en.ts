@@ -3,6 +3,7 @@ import { visitorsEn } from "./visitors.en";
 import { attendanceEn } from "./attendance.en";
 import { leaveEn } from "./leave.en";
 import { onboardingEn } from "./onboarding.en";
+import { essEn } from "./ess.en";
 export const en = {
   translation: {
     tasks: tasksEn,
@@ -10,6 +11,7 @@ export const en = {
     attendance: attendanceEn,
     leave: leaveEn,
     onboarding: onboardingEn,
+    ess: essEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:
@@ -1198,6 +1200,7 @@ export const en = {
     people: {
       title: "People",
       tabs: {
+        me: "My profile",
         employees: "Employees",
         departments: "Departments",
         profiles: "HR profiles",
