@@ -11,6 +11,7 @@ import { TaskPeopleService } from './task-people.service';
 import { TaskProjectsService } from './task-projects.service';
 import { TaskSettingsController } from './task-settings.controller';
 import { TaskSprintsService } from './task-sprints.service';
+import { TaskSharesService } from './task-shares.service';
 import { TaskAccessService } from './task-access.service';
 import { TaskChecklistService } from './task-checklist.service';
 import { TaskRemindersService } from './task-reminders.service';
@@ -45,6 +46,7 @@ import { TasksService } from './tasks.service';
     TaskRemindersService,
     TaskChecklistService,
     TaskAccessService,
+    TaskSharesService,
     TaskFieldsService,
     TaskCollabService,
     TaskCsvService,

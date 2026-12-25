@@ -48,11 +48,15 @@ export async function requireTask(
     .where(and(eq(task.id, id), visibleTasks(caller)))
     .limit(1);
   if (!row) throw new NotFoundException('Task not found');
+  // Being found is enough to view: the home project or one it is shown in let them in.
+  if (need === 'view') return row;
   try {
     await requireProject(db, caller, row.projectId, need);
   } catch (e) {
     if (e instanceof NotFoundException)
-      throw new NotFoundException('Task not found');
+      throw new ForbiddenException(
+        'This task is shared with you to view, not to change',
+      );
     throw e;
   }
   return row;

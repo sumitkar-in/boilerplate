@@ -183,3 +183,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: user groups
 
 - **Question:** reuse the teams People now has, or add groups? **Advice:** reuse if something fits, else core groups. **Chosen:** core user groups. **Why:** People teams hold dated employee records and need the People module; access is about sign-in users and must work without it.
+
+## Tasks: tasks shown in other projects
+
+- **Question:** what may the other project do? **Advice:** view only; home keeps key, status, fields and edit rights; publishing from a private project needs its manager. **Chosen:** as advised, listed under "From other projects". **Why:** its status keys need not match the other board, and view only is the narrowest.

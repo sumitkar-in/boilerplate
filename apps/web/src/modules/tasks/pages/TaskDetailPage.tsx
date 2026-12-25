@@ -12,6 +12,8 @@ import { TaskActions } from "../components/detail/TaskActions";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
 import { ReuseTask } from "../components/detail/ReuseTask";
+import { SharedTask } from "../components/detail/SharedTask";
+import { Shares } from "../components/detail/Shares";
 import { Restriction } from "../components/detail/Restriction";
 import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
@@ -27,8 +29,8 @@ export function TaskDetailPage() {
   const { taskKey = "" } = useParams<{ taskKey: string }>();
   const { task, error, sprints, reload, update } = useTaskDetail(taskKey);
   const { employees } = useEmployees();
-  const { statuses } = useStatuses(task?.projectId);
-  const { groupings } = useGroupings(task?.projectId);
+  const { statuses } = useStatuses(task?.homeHidden ? undefined : task?.projectId);
+  const { groupings } = useGroupings(task?.homeHidden ? undefined : task?.projectId);
   const [deleting, setDeleting] = useState(false);
 
   if (error)
@@ -44,6 +46,7 @@ export function TaskDetailPage() {
       </section>
     );
   if (!task) return <section aria-busy="true" />;
+  if (task.homeHidden) return <SharedTask key={task.id} task={task} />;
 
   return (
     <section
@@ -90,6 +93,7 @@ export function TaskDetailPage() {
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
           <Restriction taskId={task.id} />
+          <Shares task={task} />
           <Reminders taskId={task.id} />
           <ReuseTask taskId={task.id} />
           <TimeLogs task={task} reload={reload} />

@@ -11,6 +11,7 @@ import { useTaskList } from "../hooks/useTaskList";
 import type { Workspace } from "../hooks/useWorkspace";
 import { CalendarView } from "./schedule/CalendarView";
 import { TimelineView } from "./schedule/TimelineView";
+import { ShownHere } from "./ShownHere";
 import { Swimlanes } from "./Swimlanes";
 import { ViewBar } from "./ViewBar";
 import { BulkBar } from "./BulkBar";
@@ -89,6 +90,9 @@ export function ProjectView({
           )}
           <ListView groupBy={groupBy} list={list} employeeById={byId} onOpen={open} onDelete={setDeleting} />
         </>
+      )}
+      {(workspace.view === "board" || workspace.view === "list") && (
+        <ShownHere projectId={project.id} />
       )}
       {workspace.view === "calendar" && <CalendarView projectId={project.id} />}
       {(workspace.view === "timeline" || workspace.view === "gantt") && (

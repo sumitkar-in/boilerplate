@@ -27,6 +27,7 @@ import {
 } from './dto/collab.dto';
 import { ChecklistItemDto, UpdateChecklistItemDto } from './dto/checklist.dto';
 import { SetTaskAccessDto } from './dto/access.dto';
+import { TaskSharesService } from './task-shares.service';
 import { TaskAccessService } from './task-access.service';
 import { TaskChecklistService } from './task-checklist.service';
 import { TaskRemindersService } from './task-reminders.service';
@@ -65,6 +66,7 @@ export class TasksController {
     private readonly collab: TaskCollabService,
     private readonly csv: TaskCsvService,
     private readonly access: TaskAccessService,
+    private readonly shares: TaskSharesService,
     private readonly checklist: TaskChecklistService,
     private readonly reminders: TaskRemindersService,
   ) {}
@@ -395,5 +397,34 @@ export class TasksController {
     @Body() dto: SetTaskAccessDto,
   ) {
     return this.access.set(tenant, id, dto);
+  }
+
+  @Get(':id/projects')
+  @Permissions('modules:read')
+  listShares(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shares.list(tenant, id);
+  }
+
+  @Put(':id/projects/:projectId')
+  @Permissions('modules:update')
+  addShare(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.shares.add(tenant, id, projectId);
+  }
+
+  @Delete(':id/projects/:projectId')
+  @Permissions('modules:update')
+  removeShare(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.shares.remove(tenant, id, projectId);
   }
 }

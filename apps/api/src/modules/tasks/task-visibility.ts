@@ -1,6 +1,7 @@
 import { and, eq, or, sql, type SQL } from 'drizzle-orm';
 import { seesEveryProject, type Caller } from './domain/access';
 import { task } from './entities/task';
+import { taskProjectLink } from './entities/task-project-link';
 import { taskProject } from './entities/task-project';
 import { taskViewer } from './entities/task-viewer';
 import { holdsProjectRole } from './project-roles';
@@ -15,6 +16,8 @@ export function visibleTasks(caller: Caller): SQL | undefined {
   const inProject = or(
     sql`not exists (select 1 from ${taskProject} where ${taskProject.id} = ${task.projectId} and ${taskProject.visibility} = 'private')`,
     holdsProjectRole(task.projectId, me),
+    // Shown in a project this person can see: enough to view it, never to change it.
+    sql`exists (select 1 from ${taskProjectLink} join ${taskProject} on ${taskProject.id} = ${taskProjectLink.projectId} where ${taskProjectLink.taskId} = ${task.id} and (${taskProject.visibility} <> 'private' or ${holdsProjectRole(taskProject.id, me)}))`,
   );
   const past = or(
     eq(task.restricted, false),

@@ -50,6 +50,7 @@ import { ScheduleQueryDto } from './dto/schedule.dto';
 import { TaskScheduleService } from './task-schedule.service';
 import { TaskTemplatesService } from './task-templates.service';
 import { TaskGroupingsService } from './task-groupings.service';
+import { TaskSharesService } from './task-shares.service';
 import { TaskMembersService } from './task-members.service';
 import { TaskStatusesService } from './task-statuses.service';
 
@@ -58,6 +59,7 @@ export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
     private readonly members: TaskMembersService,
+    private readonly shares: TaskSharesService,
     private readonly groupings: TaskGroupingsService,
     private readonly templates: TaskTemplatesService,
     private readonly timeline: TaskScheduleService,
@@ -306,6 +308,15 @@ export class TaskSettingsController {
     @Param('groupId', ParseUUIDPipe) groupId: string,
   ) {
     return this.members.removeGroup(tenant, id, groupId);
+  }
+
+  @Get('projects/:id/shown')
+  @Permissions('modules:read')
+  shownHere(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shares.shownIn(tenant, id);
   }
 
   @Get('groupings')

@@ -325,7 +325,7 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Review fixes, and tests for rows ticked from the code survey (5.3, 6.3, 8.2, 12.4)
 - [x] Access: task-level restriction and one visibility rule (12.1)
 - [x] Access: user groups with project roles (part of 2.1, 12.3)
-- [ ] Access: cross-project tasks (2.6)
+- [x] Access: cross-project tasks (2.6)
 - [ ] Access: guests (6.6)
 - [ ] Notifications: inbox, in-app, preferences, digests (7.1 to 7.4)
 - [ ] Workflow: approvals, automation rules, escalation, timesheets (4.3, 4.5, 4.6, 8.3)
