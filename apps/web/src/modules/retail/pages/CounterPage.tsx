@@ -6,6 +6,7 @@ import { BranchSelect } from "../../accounting";
 import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
 import { CartTable } from "../components/counter/CartTable";
+import { DiscountGate } from "../components/counter/DiscountGate";
 import { CustomerModal } from "../components/counter/CustomerModal";
 import { useAddItem } from "../components/counter/useAddItem";
 import { ItemPicker } from "../components/counter/ItemPicker";
@@ -62,6 +63,7 @@ export function CounterPage() {
         <BranchSelect value={branchId} onChange={setBranchId} />
         <BillOptions counter={counter} currency={currency} />
         <CustomerChoices counter={counter} currency={currency} />
+        <DiscountGate counter={counter} />
         <PaymentPanel
           currency={currency}
           preview={counter.preview}

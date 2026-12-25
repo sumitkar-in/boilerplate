@@ -1,3 +1,4 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, eq, inArray, or } from 'drizzle-orm';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -76,30 +77,39 @@ export class PricesService {
     itemIds: string[],
     date: string,
   ) {
-    return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const groupId = await this.extras.groupOf(db, partyId);
-      const rows = await db
-        .select()
-        .from(retailPrice)
-        .where(
-          and(
-            inArray(retailPrice.itemId, itemIds),
-            or(
-              eq(retailPrice.partyId, partyId),
-              groupId ? eq(retailPrice.groupId, groupId) : undefined,
-            ),
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      this.pricesWithin(db, partyId, itemIds, date),
+    );
+  }
+
+  async pricesWithin(
+    db: NodePgDatabase,
+    partyId: string,
+    itemIds: string[],
+    date: string,
+  ) {
+    const groupId = await this.extras.groupOf(db, partyId);
+    const rows = await db
+      .select()
+      .from(retailPrice)
+      .where(
+        and(
+          inArray(retailPrice.itemId, itemIds),
+          or(
+            eq(retailPrice.partyId, partyId),
+            groupId ? eq(retailPrice.groupId, groupId) : undefined,
           ),
-        );
-      const prices: Record<string, string> = {};
-      for (const itemId of itemIds) {
-        const price = pickPrice(
-          rows.filter((r) => r.itemId === itemId),
-          { partyId, groupId },
-          date,
-        );
-        if (price !== null) prices[itemId] = price.toString();
-      }
-      return { prices };
-    });
+        ),
+      );
+    const prices: Record<string, string> = {};
+    for (const itemId of itemIds) {
+      const price = pickPrice(
+        rows.filter((r) => r.itemId === itemId),
+        { partyId, groupId },
+        date,
+      );
+      if (price !== null) prices[itemId] = price.toString();
+    }
+    return { prices };
   }
 }

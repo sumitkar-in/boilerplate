@@ -332,6 +332,27 @@ export class UpdateRetailSettingsDto {
   @IsUUID()
   cashMovementLedgerId?: string;
 
+  @ApiPropertyOptional({ description: 'Empty means no limit.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  memberDiscountLimitBp?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  adminDiscountLimitBp?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  discountApprovalMinutes?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

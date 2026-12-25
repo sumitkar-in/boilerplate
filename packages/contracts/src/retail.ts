@@ -9,8 +9,8 @@ export const RETAIL_RESOURCES = [
 ] as const;
 export type RetailResource = (typeof RETAIL_RESOURCES)[number];
 
-/** `return` takes a bill back (stock and money): it posts to the books, so admins only. */
-export const RETAIL_ACTIONS = ["read", "create", "update", "delete", "return"] as const;
+/** `return` takes a bill back (stock and money): it posts to the books, so admins only. `approve` allows a discount above a cashier's limit. */
+export const RETAIL_ACTIONS = ["read", "create", "update", "delete", "return", "approve"] as const;
 export type RetailAction = (typeof RETAIL_ACTIONS)[number];
 
 /** `retail:<resource>:<action>` */

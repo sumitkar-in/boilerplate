@@ -1491,6 +1491,16 @@ export const en = {
       },
     },
     retail: {
+      discountLimit: {
+        over: "A {{percent}}% discount is above your limit of {{limit}}%",
+        ask: "Ask a manager to approve",
+        asked: "Sent. Post the bill once a manager has approved it",
+        waiting: "Discounts waiting for approval",
+        refresh: "Refresh",
+        approve: "Approve",
+        memberDiscountLimitBp: "Staff discount limit (%)",
+        adminDiscountLimitBp: "Admin discount limit (%)",
+      },
       prices: {
         title: "Special prices",
         empty: "No special prices yet",

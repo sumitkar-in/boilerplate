@@ -198,6 +198,7 @@ export class StockService {
             tracking: ivItem.tracking,
             hsnCodeId: ivItem.hsnCodeId,
             unitCode: ivUom.code,
+            salePriceMinor: ivItem.salePriceMinor,
           })
           .from(ivItem)
           .leftJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))

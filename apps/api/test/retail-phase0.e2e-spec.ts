@@ -1580,4 +1580,69 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       .body as Array<{ kind: string }>;
     expect(listed.some((m) => m.kind === 'exchange')).toBe(false);
   });
+
+  it('stops a discount above the limit until a manager approves that bill, once', async () => {
+    const put = (path: string, body: object) =>
+      as(request(app.getHttpServer()).put(`/api/v1${path}`), token).send(body);
+    await put('/retail/settings', { memberDiscountLimitBp: 1000 }).expect(200);
+    const rows = (await get('/inventory/items?limit=100').expect(200)).body
+      .rows as Array<{ id: string; salePriceMinor: string | null }>;
+    const priced = rows.find((r) => r.id === item)!;
+    await as(
+      request(app.getHttpServer()).patch(`/api/v1/inventory/items/${item}`),
+      token,
+    )
+      .send({ salePriceMinor: '1000' })
+      .expect(200);
+    const asMember = (path: string, body: object) =>
+      as(request(app.getHttpServer()).post(`/api/v1${path}`), member).send(
+        body,
+      );
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    // The price was lowered by half on the line itself: that is a discount too.
+    const lines = [line(item, '500', { taxCodeId: null })];
+    const preview = (
+      await asMember('/retail/bills/preview', {
+        billDate: DATE,
+        branchId: a,
+        lines,
+      }).expect(200)
+    ).body;
+    expect(preview.discount.over).toBe(true);
+    const bill = () => ({
+      billDate: DATE,
+      branchId: a,
+      idempotencyKey: randomUUID(),
+      lines,
+      payments: [{ modeId: card, amountMinor: preview.totalMinor }],
+    });
+    await asMember('/retail/bills', bill()).expect(409);
+    const asked = (
+      await asMember('/retail/discount-approvals', {
+        billDate: DATE,
+        branchId: a,
+        lines,
+      }).expect(200)
+    ).body;
+    await asMember(`/retail/discount-approvals/${asked.id}/approve`, {}).expect(
+      403,
+    );
+    await post(`/retail/discount-approvals/${asked.id}/approve`, {}).expect(
+      200,
+    );
+    await asMember('/retail/bills', bill()).expect(201);
+    await asMember('/retail/bills', bill()).expect(409);
+    await put('/retail/settings', { memberDiscountLimitBp: null }).expect(200);
+    await as(
+      request(app.getHttpServer()).patch(`/api/v1/inventory/items/${item}`),
+      token,
+    )
+      .send({ salePriceMinor: priced?.salePriceMinor ?? '0' })
+      .expect(200);
+  });
 });

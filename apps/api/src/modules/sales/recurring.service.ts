@@ -113,14 +113,18 @@ export class RecurringService {
         for (let n = 0; n < CATCH_UP && nextDate <= today; n += 1) {
           if (schedule.endDate && nextDate > schedule.endDate) break;
           // The key is the schedule and the date, so a repeated run finds the bill already made.
-          const bill = await this.bills.create(actor, {
-            billDate: nextDate,
-            partyId: schedule.partyId,
-            branchId: schedule.branchId ?? undefined,
-            priceInclusive: schedule.priceInclusive,
-            lines: schedule.lines,
-            idempotencyKey: `recurring:${schedule.id}:${nextDate}`,
-          });
+          const bill = await this.bills.create(
+            actor,
+            {
+              billDate: nextDate,
+              partyId: schedule.partyId,
+              branchId: schedule.branchId ?? undefined,
+              priceInclusive: schedule.priceInclusive,
+              lines: schedule.lines,
+              idempotencyKey: `recurring:${schedule.id}:${nextDate}`,
+            },
+            true,
+          );
           runs += 1;
           nextDate = runDate(schedule.startDate, schedule.frequency, runs);
           await this.mark(actor, schedule.id, {

@@ -14,6 +14,7 @@ import {
   warehouseRefs,
 } from "../api/refs";
 import { getSettings, listModes } from "../api/retail";
+import { DiscountGate } from "../components/counter/DiscountGate";
 import { useAddItem } from "../components/counter/useAddItem";
 import { CartTable } from "../components/counter/CartTable";
 import { CustomerModal } from "../components/counter/CustomerModal";
@@ -97,6 +98,7 @@ export function PosPage() {
         <BillOptions counter={counter} currency={currency} />
 
         <CustomerChoices counter={counter} currency={currency} />
+        <DiscountGate counter={counter} />
         <PaymentPanel
           currency={currency}
           preview={counter.preview}

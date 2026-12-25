@@ -3,7 +3,11 @@ import { Input } from "@boilerplate/ui-common";
 import type { useReturn } from "./useReturn";
 
 /** When the goods came back, and why. */
-export function ReturnHeader({ draft }: { draft: ReturnType<typeof useReturn> }) {
+export function ReturnHeader({
+  draft,
+}: {
+  draft: ReturnType<typeof useReturn>;
+}) {
   const { t } = useTranslation();
   return (
     <div className="grid grid-cols-2 gap-3">

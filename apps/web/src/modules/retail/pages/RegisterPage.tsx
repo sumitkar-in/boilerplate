@@ -10,6 +10,8 @@ import { moneyColumn, textColumn } from "../components/billColumns";
 import { CustomerHistory } from "../components/CustomerHistory";
 import { CashMovementForm } from "../components/register/CashMovementForm";
 import { CloseRegisterForm } from "../components/register/CloseRegisterForm";
+import { DiscountApprovals } from "../components/register/DiscountApprovals";
+import { DiscountSettings } from "../components/register/DiscountSettings";
 import { CashierReport } from "../components/register/CashierReport";
 import { TerminalSettings } from "../components/register/TerminalSettings";
 import { OpenRegisterForm } from "../components/register/OpenRegisterForm";
@@ -89,6 +91,8 @@ export function RegisterPage() {
         rowKey={(r) => r.id}
       />
       <CashierReport currency={currency} />
+      {canConfigure && <DiscountApprovals />}
+      {canConfigure && <DiscountSettings />}
       {canConfigure && <RegisterSettings />}
       {canConfigure && <TerminalSettings />}
     </div>

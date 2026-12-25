@@ -60,6 +60,11 @@ export const retailSettings = pgTable('retail_settings', {
   requireRegister: boolean('require_register').notNull().default(false),
   cashDifferenceLedgerId: uuid('cash_difference_ledger_id'),
   cashMovementLedgerId: uuid('cash_movement_ledger_id'),
+  memberDiscountLimitBp: integer('member_discount_limit_bp'),
+  adminDiscountLimitBp: integer('admin_discount_limit_bp'),
+  discountApprovalMinutes: integer('discount_approval_minutes')
+    .notNull()
+    .default(30),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),

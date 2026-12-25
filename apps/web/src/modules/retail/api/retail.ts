@@ -34,6 +34,7 @@ export type BillTaxLine = {
 };
 export type BillPreview = {
   currency: string;
+  discount?: { discountBp: number; limitBp: number | null; over: boolean };
   subtotalMinor: string;
   taxMinor: string;
   totalMinor: string;
@@ -187,6 +188,9 @@ export const listGrns = (q: ServerTableQuery) =>
   apiFetch<Page<Grn>>(`/retail/grns${buildQueryString(q)}`);
 
 export type RetailSettings = {
+  memberDiscountLimitBp: number | null;
+  adminDiscountLimitBp: number | null;
+  discountApprovalMinutes: number;
   requireRegister: boolean;
   cashDifferenceLedgerId: string | null;
   cashMovementLedgerId: string | null;
@@ -263,3 +267,19 @@ export const updateMode = (id: string, body: Partial<PaymentMode>) =>
   });
 export const dayReport = (date: string) =>
   apiFetch<DayReport>(`/retail/reports/day?date=${date}`);
+
+export type DiscountRequest = {
+  id: string;
+  discountBp: number;
+  totalMinor: string;
+  currency: string;
+  requestedBy: string;
+  createdAt: string;
+};
+const APPROVALS = "/retail/discount-approvals";
+export const askDiscountApproval = (body: BillPreviewBody) =>
+  apiFetch(APPROVALS, { method: "POST", body });
+export const listDiscountRequests = () =>
+  apiFetch<DiscountRequest[]>(APPROVALS);
+export const approveDiscount = (id: string) =>
+  apiFetch(`${APPROVALS}/${id}/approve`, { method: "POST" });

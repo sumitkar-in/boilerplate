@@ -1,3 +1,4 @@
+import { DiscountsService } from './discounts.service';
 import { RegisterClaimService } from './register-claim.service';
 import { gstNumberProblem } from './domain/gst-number';
 import {
@@ -94,6 +95,7 @@ const toApi = (b: typeof retailBill.$inferSelect) => ({
 export class BillsService {
   constructor(
     private readonly register: RegisterClaimService,
+    private readonly discounts: DiscountsService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: RetailSettingsService,
     private readonly accounting: AccountingSettingsService,
@@ -112,7 +114,17 @@ export class BillsService {
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
   async preview(tenant: TenantContext, dto: BillPreviewDto) {
     const calc = await this.calculate(tenant, dto);
+    const discount = await this.tenantDb.withTenantDb(tenant, async (db) =>
+      this.discounts.assess(
+        db,
+        tenant,
+        dto,
+        calc,
+        await this.settings.read(db),
+      ),
+    );
     return {
+      discount,
       currency: calc.currency,
       lines: calc.amounts.map((a, i) => ({
         lineNo: i + 1,
@@ -140,13 +152,36 @@ export class BillsService {
     };
   }
 
-  async create(tenant: TenantContext, dto: CreateBillDto) {
+  /** Asks a manager to allow this bill's discount. */
+  async askApproval(tenant: TenantContext, dto: BillPreviewDto) {
+    const calc = await this.calculate(tenant, dto);
+    const total = billTotal({
+      itemMinor: calc.net,
+      taxMinor: calc.taxLedger.map((t) => t.minor),
+    });
+    return this.discounts.request(tenant, dto, { ...calc, total });
+  }
+
+  async create(
+    tenant: TenantContext,
+    dto: CreateBillDto,
+    /** Set by jobs billing what was agreed beforehand; never comes from a request. */
+    unlimited = false,
+  ) {
     const hash = hashOf({ ...dto, idempotencyKey: undefined });
     const prepared = await this.prepare(tenant, dto);
     this.assertSettles(prepared.total, dto);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction((tx) =>
-        this.createWithin(tenant, tx, dto, hash, prepared),
+        this.createWithin(
+          tenant,
+          tx,
+          dto,
+          hash,
+          prepared,
+          undefined,
+          unlimited,
+        ),
       ),
     );
   }
@@ -191,6 +226,7 @@ export class BillsService {
     { calc, snapshot }: { calc: Calc; snapshot: InvoiceSnapshot },
     /** The system's exchange mode, when goods taken back pay for part of this bill. */
     exchangeModeId?: string,
+    unlimited = false,
   ) {
     const [prior] = await tx
       .select()
@@ -204,6 +240,7 @@ export class BillsService {
       return { ...toApi(prior), replayed: true };
     }
     const cfg = await this.settings.read(tx);
+    if (!unlimited) await this.discounts.enforce(tx, tenant, dto, calc, cfg);
     const warehouseId = dto.warehouseId ?? cfg.defaultWarehouseId;
     if (!warehouseId)
       throw new ConflictException(
