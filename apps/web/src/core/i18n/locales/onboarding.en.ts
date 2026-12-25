@@ -145,7 +145,6 @@ export const onboardingEn = {
   accept: "Accept",
   readAccept: "Read and accept",
   accepted: "Accepted",
-  received: "Received",
   confirmReceipt: "Confirm receipt",
   typeName: "Type your full name",
   download: "Download PDF",

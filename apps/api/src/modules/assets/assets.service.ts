@@ -91,22 +91,6 @@ export class AssetsService {
     return { ...page, rows: page.rows.map(toApi) };
   }
 
-  /** What one person has in their keeping. No branch scope: it is their own list. */
-  async heldBy(tenant: TenantContext, employeeId: string) {
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select({ id: assetsAsset.id, name: assetsAsset.name })
-        .from(assetsAsset)
-        .where(
-          and(
-            eq(assetsAsset.custodianEmployeeId, employeeId),
-            isNull(assetsAsset.deletedAt),
-          ),
-        ),
-    );
-    return rows;
-  }
-
   async findOne(tenant: TenantContext, id: string) {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db

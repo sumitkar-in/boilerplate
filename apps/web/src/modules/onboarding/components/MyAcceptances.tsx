@@ -1,23 +1,21 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Button, useAsyncData, useTenant } from "@boilerplate/ui-common";
 import {
   acceptPolicy,
-  myAssets,
   myPolicies,
-  receiveAsset,
 } from "../api/onboarding";
 import { field } from "./fields";
 import { FormModal, type FormSpec } from "./FormModal";
 import { Line, Section } from "./Section";
 
-/** Policies to read and accept, and equipment to confirm receiving. */
+/** Policies to read and accept, and where to confirm equipment. */
 export function MyAcceptances() {
   const { t } = useTranslation();
   const [form, setForm] = useState<FormSpec | null>(null);
   const failed = t("onboarding.loadFailed");
   const policies = useAsyncData(myPolicies, failed);
-  const assets = useAsyncData(myAssets, failed);
   const { enabledFeatureKeys } = useTenant();
   const name = field("name", t("onboarding.typeName"), { required: true });
   const accept = (title: string, open: () => FormSpec) => (
@@ -50,22 +48,12 @@ export function MyAcceptances() {
           ))}
         </ul>
       </Section>
+      {/* Receipt is confirmed per hand-over in the Assets module. */}
       {enabledFeatureKeys.has("assets") && (
         <Section title={t("onboarding.mine.assets")}>
-          {assets.data?.rows.length === 0 && <p>{t("onboarding.empty")}</p>}
-          <ul>
-            {assets.data?.rows.map((a) => (
-              <Line key={a.id} title={a.name}>
-                {a.acceptedAt
-                  ? t("onboarding.received")
-                  : accept("onboarding.confirmReceipt", () => ({
-                      title: a.name,
-                      fields: [name],
-                      submit: (v) => receiveAsset(a.id, v),
-                    }))}
-              </Line>
-            ))}
-          </ul>
+          <Link className="underline" to="/assets/mine">
+            {t("onboarding.confirmReceipt")}
+          </Link>
         </Section>
       )}
       {form && (
@@ -74,7 +62,6 @@ export function MyAcceptances() {
           onClose={() => setForm(null)}
           onDone={() => {
             void policies.reload();
-            void assets.reload();
           }}
         />
       )}

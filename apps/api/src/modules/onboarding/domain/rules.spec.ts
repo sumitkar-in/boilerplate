@@ -35,5 +35,7 @@ describe('onboarding rules', () => {
       renderLetter('Dear {{ employee.name }} of {{company}}', values),
     ).toBe('Dear Asha of Acme');
     expect(unknownFields('{{salary}} {{today}}')).toEqual(['salary']);
+    // A long unclosed field must not stall the server.
+    expect(unknownFields(`{{${' '.repeat(100_000)}`)).toEqual([]);
   });
 });

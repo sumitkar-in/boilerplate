@@ -120,7 +120,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **4.13** Welcome email and notifications (onboarding, H7) - Welcome and task emails when the notifications module is on (delivery needs mail set up); the invitation link is not emailed, HR passes it on. `api/onboarding/events/`.
 - [x] **4.14** Employee handbook (onboarding, H7) - Handbook as versioned text that employees accept. `api/onboarding/policies.service.ts`.
 - [x] **4.15** Onboarding checklist (onboarding, H7) - `api/onboarding/templates.service.ts`.
-- [x] **4.16** Asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/onboarding/self.service.ts`. Same as 1.24.
+- [x] **4.16** Asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/assets/my-assets.service.ts`. Same as 1.24.
 - [x] **4.17** System access provisioning (onboarding, H7) - Invitation to sign in from the joining record, and checklist steps for other access; other systems are not provisioned automatically. `api/onboarding/access.service.ts`.
 - [ ] **4.18** Induction and orientation scheduling (onboarding, H7) - Partial: an induction step can be given a person and a time; missing calendar entry and attendee list. `api/onboarding/journeys.service.ts`.
 - [x] **4.19** Probation tracking (people, H1) - `api/people/profiles.service.ts`. Same as 1.15.
@@ -462,7 +462,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 17. Asset & IT Management
 
-- [x] **17.1** Employee asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/onboarding/self.service.ts`. Same as 1.24.
+- [x] **17.1** Employee asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/assets/my-assets.service.ts`. Same as 1.24.
 - [ ] **17.2** Laptop and desktop tracking (assets, H8) - Partial: has generic asset register with serial number; missing IT device fields. `api/assets/entities/asset.ts`.
 - [ ] **17.3** Mobile device tracking (assets, H8) - Partial: has generic asset; missing mobile-specific fields. `api/assets/entities/asset.ts`.
 - [ ] **17.4** SIM card allocation (assets, H8) - Missing.
