@@ -392,6 +392,16 @@ export class PayrollController {
     return this.csv.register(t, id);
   }
 
+  @Post('runs/:id/payslips-file')
+  @Permissions('payroll:runs:export')
+  payslipsFile(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+  ) {
+    return this.csv.payslips(t, id, this.pdf.localeFor(lang));
+  }
+
   @Get('jobs/:jobId')
   @Permissions('payroll:runs:export')
   jobStatus(@CurrentTenant() t: TenantContext, @Param('jobId') jobId: string) {
@@ -406,7 +416,10 @@ export class PayrollController {
     @Res() res: Response,
   ) {
     const { buffer, fileName } = await this.csv.download(t, jobId);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Type',
+      fileName.endsWith('.pdf') ? 'application/pdf' : 'text/csv; charset=utf-8',
+    );
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.setHeader('Cache-Control', 'no-store');
     res.send(buffer);

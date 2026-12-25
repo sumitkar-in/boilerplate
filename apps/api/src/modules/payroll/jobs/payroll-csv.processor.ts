@@ -3,15 +3,18 @@ import { Logger } from '@nestjs/common';
 import { minorToDecimal } from '@boilerplate/contracts';
 import { Job } from 'bullmq';
 import { toCsv } from '../../../core/common/csv';
+import { PdfService } from '../../../core/pdf';
 import { StorageService } from '../../../core/storage/storage.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { registerRows } from '../domain/register';
 import { PaymentsService } from '../payments.service';
 import { RunsService } from '../runs.service';
+import { payslipBookPdf } from '../prints/payroll.print';
 import {
   PAYROLL_CSV_QUEUE,
   type PaymentFileJobData,
   type PaymentFileResult,
+  type PayslipsJobData,
 } from './payroll-csv.types';
 
 const HEADER = [
@@ -33,12 +36,14 @@ export class PayrollCsvProcessor extends WorkerHost {
     private readonly payments: PaymentsService,
     private readonly storage: StorageService,
     private readonly runs: RunsService,
+    private readonly pdf: PdfService,
   ) {
     super();
   }
 
   async process(job: Job<PaymentFileJobData>): Promise<PaymentFileResult> {
     if (job.name === 'salary-register') return this.register(job);
+    if (job.name === 'payslips') return this.payslips(job);
     if (job.name !== 'payment-file')
       throw new Error(`Unknown job "${job.name}" on ${PAYROLL_CSV_QUEUE}`);
     // Never log the rows: they hold bank account numbers.
@@ -78,6 +83,29 @@ export class PayrollCsvProcessor extends WorkerHost {
       registerRows(run.payslips, run.currency),
       run.payslips.length,
     );
+  }
+
+  private async payslips(job: Job<PaymentFileJobData>) {
+    const tenant = job.data.tenant as unknown as TenantContext;
+    const { runId, locale } = job.data as unknown as PayslipsJobData;
+    const run = await this.runs.get(tenant, runId);
+    const doc = payslipBookPdf(
+      run.month,
+      run.payslips.map((p) => ({
+        ...p,
+        month: run.month,
+        currency: run.currency,
+      })),
+      locale,
+    );
+    const fileName = `payslips-${run.month}-${runId.slice(0, 8)}.pdf`;
+    const uploaded = await this.storage.uploadFile({
+      tenantId: job.data.tenant.tenantId,
+      path: `exports/${fileName}`,
+      content: await this.pdf.render(tenant, doc),
+      contentType: 'application/pdf',
+    });
+    return { key: uploaded.key, fileName, rowCount: run.payslips.length };
   }
 
   private async upload(

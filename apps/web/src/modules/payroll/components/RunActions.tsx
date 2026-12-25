@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, useToast } from "@boilerplate/ui-common";
 import {
+  allPayslips,
   applyRecoveries,
   discardRun,
   approveRun,
@@ -129,6 +130,23 @@ export function RunActions({
       >
         {t("payroll.runs.register")}
       </Button>
+      {run.status !== "draft" && (
+        <Button
+          disabled={busy}
+          onClick={() =>
+            void go(
+              async () =>
+                saveBlob(
+                  await allPayslips(run.id),
+                  `payslips-${run.month}.pdf`,
+                ),
+              "payroll.runs.fileReady",
+            )
+          }
+        >
+          {t("payroll.runs.allPayslips")}
+        </Button>
+      )}
       {run.status !== "draft" && (
         <Button
           disabled={busy}

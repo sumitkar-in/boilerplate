@@ -290,3 +290,5 @@ export const lockLeaver = (
     acceptMissingPunches: acceptAll,
     acceptUnpaidOvertime: acceptAll,
   });
+export const allPayslips = (runId: string) =>
+  fileFrom(`/payroll/runs/${runId}/payslips-file`);

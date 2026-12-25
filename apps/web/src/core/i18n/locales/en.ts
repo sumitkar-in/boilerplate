@@ -1276,6 +1276,7 @@ export const en = {
         settlement: "Final settlement",
         payBy: "due by {{date}}",
         discard: "Drop this settlement",
+        allPayslips: "All payslips (PDF)",
         discarded: "Settlement dropped",
         register: "Salary register",
         byDepartment: "By department",

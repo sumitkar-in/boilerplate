@@ -1,3 +1,8 @@
+import { PdfService } from '../src/core/pdf';
+import { StorageService } from '../src/core/storage/storage.service';
+import { PayrollCsvProcessor } from '../src/modules/payroll/jobs/payroll-csv.processor';
+import { PaymentsService } from '../src/modules/payroll/payments.service';
+import { RunsService } from '../src/modules/payroll/runs.service';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -1047,6 +1052,29 @@ describe('Payroll (e2e)', () => {
         .toString(),
     ).toBe(run.totalNetMinor);
     await post(`/payroll/runs/${run.id}/register`).expect(201);
+    // The worker's side, run by hand.
+    const worker = new PayrollCsvProcessor(
+      app.get(PaymentsService, { strict: false }),
+      app.get(StorageService, { strict: false }),
+      app.get(RunsService, { strict: false }),
+      app.get(PdfService, { strict: false }),
+    );
+    for (const name of ['salary-register', 'payslips']) {
+      const made = await worker.process({
+        id: name,
+        name,
+        data: {
+          tenant: { ...tenant, tenantSlug: 'payroll' },
+          runId: run.id,
+          locale: 'en-IN',
+        },
+      } as never);
+      expect(made.rowCount).toBeGreaterThan(0);
+      const { buffer } = await app
+        .get(StorageService, { strict: false })
+        .getFileBuffer(made.key);
+      expect(buffer.length).toBeGreaterThan(100);
+    }
   });
 
   it('settles a leaver once, before the month run', async () => {
