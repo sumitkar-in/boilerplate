@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useAccess, useToast } from "@boilerplate/ui-common";
+import { ApiError, Button, useAccess, useToast } from "@boilerplate/ui-common";
 import {
   listPayees,
   lockLeaver,
@@ -21,9 +21,13 @@ export function PayPage() {
   // Set when a settlement is waiting for that person's attendance to be locked.
   const [toLock, setToLock] = useState<string | null>(null);
 
-  async function lockThenSettle(employeeId: string, leavingDate: string) {
+  async function lockThenSettle(
+    employeeId: string,
+    leavingDate: string,
+    acceptAll = false,
+  ) {
     try {
-      await lockLeaver(employeeId, leavingDate);
+      await lockLeaver(employeeId, leavingDate, acceptAll);
       setToLock(null);
       await settle(employeeId);
     } catch (e) {
@@ -39,7 +43,7 @@ export function PayPage() {
       await prepareSettlement(employeeId);
       showToast(t("payroll.pay.settlementReady"), "success");
     } catch (e) {
-      if (e instanceof Error && e.message.startsWith("Lock their attendance"))
+      if (e instanceof ApiError && e.code === "ATTENDANCE_NOT_LOCKED")
         setToLock(employeeId);
       showToast(
         e instanceof Error ? e.message : t("payroll.loadFailed"),
@@ -85,6 +89,16 @@ export function PayPage() {
                   }
                 >
                   {t("payroll.pay.lockAttendance")}
+                </Button>
+              )}
+              {r.leavingDate && toLock === r.employeeId && (
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    void lockThenSettle(r.employeeId, r.leavingDate!, true)
+                  }
+                >
+                  {t("payroll.pay.lockAnyway")}
                 </Button>
               )}
             </>

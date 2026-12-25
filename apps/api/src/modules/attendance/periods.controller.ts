@@ -56,6 +56,18 @@ export class PeriodsController {
     );
   }
 
+  @Post('periods/:month/people/:employeeId/reopen')
+  @HttpCode(200)
+  @Permissions('attendance:periods:update')
+  reopenPerson(
+    @CurrentTenant() t: TenantContext,
+    @Param('month') month: string,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
+    @Body() dto: ReopenPeriodDto,
+  ) {
+    return this.periods.reopenPerson(t, month, employeeId, dto.reason);
+  }
+
   @Post('periods/:month/reopen')
   @HttpCode(200)
   @Permissions('attendance:periods:update')

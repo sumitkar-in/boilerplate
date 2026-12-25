@@ -157,9 +157,11 @@ export class RunsService {
   ) {
     const own = await this.attendance.summaryOf(tenant, month, exit.employeeId);
     if (!own || (own.upTo && own.upTo !== exit.leftOn))
-      throw new ConflictException(
-        `Lock their attendance up to ${exit.leftOn} before settling them`,
-      );
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'ATTENDANCE_NOT_LOCKED',
+        message: `Lock their attendance up to ${exit.leftOn} before settling them`,
+      });
     return new Map(own.row ? [[exit.employeeId, own.row]] : []);
   }
 

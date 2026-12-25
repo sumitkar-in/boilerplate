@@ -86,7 +86,7 @@ Done: settlement run (one per stint, double-pay guards, all open adjustments, lo
 
 Settlement rules chosen: it takes the person out of other drafts; a moved leaving date never repays gratuity; unpaid exit leave is taken back and recorded again on every prepare; a yearly leave grant counts only as far as earned; every earlier payroll month must be paid first.
 
-A per-person attendance lock (`POST /attendance/periods/:month/people/:employeeId`) freezes a leaver's days, punches, requests and leave up to their last day; the month's lock keeps that snapshot.
+A per-person attendance lock (`POST /attendance/periods/:month/people/:employeeId`) freezes a leaver's days, punches, requests and leave up to their last day; the month's lock keeps that snapshot while the leaving date stands, and drops it if the exit was cancelled or moved. It can be reopened for one person with a reason.
 
 Left: the settlement deadline, and notice-period calculation.
 

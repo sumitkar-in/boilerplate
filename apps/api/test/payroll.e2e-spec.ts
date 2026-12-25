@@ -1261,6 +1261,41 @@ describe('Payroll (e2e)', () => {
     expect(paid).toBe(9_000_000n); // 26,000 x 15/26 x 6
     expect(await balance(owed)).toBe(0n);
     expect((await balance(expense)) - before).toBe(9_000_000n);
+    // The exit moves later and adds a year: only the difference is paid.
+    const who = (
+      (await get('/payroll/runs?limit=100').expect(200)).body.rows as Array<{
+        kind: string;
+        employeeId: string;
+      }>
+    ).find((r) => r.kind === 'settlement' && r.employeeId)!;
+    const [first] = (
+      (await get('/payroll/runs?limit=100').expect(200)).body.rows as Array<{
+        kind: string;
+        employeeId: string;
+        month: string;
+      }>
+    ).filter((r) => r.kind === 'settlement' && r.month === '2025-09');
+    expect(who).toBeDefined();
+    await patch(`/people/profiles/${first.employeeId}`, {
+      leavingDate: '2025-10-15',
+    }).expect(200);
+    const second = (
+      await post('/payroll/settlements', {
+        employeeId: first.employeeId,
+      }).expect((r) => {
+        if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+      })
+    ).body;
+    expect(
+      (
+        second.payslips[0].lines as Array<{
+          componentCode: string;
+          amountMinor: string;
+        }>
+      )
+        .filter((l) => l.componentCode === 'GRATUITY')
+        .reduce((t, l) => t + BigInt(l.amountMinor), 0n),
+    ).toBe(1_500_000n);
     const short = await settle('2024-04-01');
     expect(short.lines.map((l) => l.componentCode)).not.toContain('GRATUITY');
     expect(await balance(owed)).toBe(0n);
@@ -1528,6 +1563,103 @@ describe('Payroll (e2e)', () => {
     expect(earlier).toBeLessThanOrEqual(april);
     await leaves(person, '2025-04-30');
     expect(await paid()).toBe(april);
+    // Cancelled altogether: the days come back once the settlement is dropped.
+    await leaves(person, null);
+    const [draft] = (
+      (await get('/payroll/runs?limit=100').expect(200)).body.rows as Array<{
+        id: string;
+        employeeId: string | null;
+        status: string;
+      }>
+    ).filter((r) => r.employeeId === person && r.status === 'draft');
+    await post(`/payroll/runs/${draft.id}/discard`).expect(ok(200));
+    const { rows } = await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute<{ units: number }>(
+          sql`select coalesce(sum(units), 0)::int as units from hr_leave_entries where employee_id = ${person} and period_key like 'x:%'`,
+        ),
+      );
+    expect(rows[0].units).toBe(0);
+  });
+
+  it('takes an overdue loan with its penalty, and closes it', async () => {
+    const person = await worker('2025-05', () => structureId);
+    const [product] = (await get('/loans/products?search=EMPADV').expect(200))
+      .body.rows as Array<{ id: string }>;
+    const loan = (
+      await post('/loans/accounts', {
+        accountNo: 'ADV-OVERDUE',
+        productId: product.id,
+        partyRef: 'Overdue',
+        counterpartyType: 'employee',
+        employeeId: person,
+        principalMinor: '600000',
+        currency: 'INR',
+        rateBp: 0,
+        termMonths: 6,
+        startDate: '2025-02-01',
+        penaltyBp: 2400,
+      }).expect(ok(201))
+    ).body.id as string;
+    await post(`/loans/accounts/${loan}/disburse`, {
+      date: '2025-02-01',
+      idempotencyKey: 'overdue-d',
+    }).expect(201);
+    await leaves(person, '2025-05-31');
+    const run = (
+      await post('/payroll/settlements', { employeeId: person }).expect(ok(201))
+    ).body;
+    expect(BigInt(run.loanRecoveries[0].amountMinor)).toBeGreaterThan(600_000n);
+    const done = (
+      await post(`/payroll/runs/${run.id}/approve`, {
+        idempotencyKey: 'overdue',
+      }).expect(ok(201))
+    ).body;
+    expect(done.recoveries).toEqual({ applied: 1, failed: [] });
+    const after = (await get(`/loans/accounts/${loan}`).expect(200)).body;
+    expect(after.status).toBe('closed');
+  });
+
+  it('pays only the earned part of a yearly grant, even after the year has closed', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'leave', true);
+    const { yearStartMonth } = (await get('/leave/settings').expect(200))
+      .body as { yearStartMonth: number };
+    // Half of the 2025 leave year.
+    const day = (month: number, dom: number) =>
+      new Date(Date.UTC(2025, month, dom)).toISOString().slice(0, 10);
+    const joined = day(yearStartMonth - 1, 1);
+    const left = day(yearStartMonth + 5, 0);
+    const type = (
+      await post('/leave/types', { name: 'Annual exit' }).expect(201)
+    ).body.id as string;
+    await post(`/leave/types/${type}/policies`, {
+      effectiveFrom: '2024-01-01',
+      accrual: 'yearly',
+      annualUnits: 12_000,
+      encashMaxUnits: 1_000,
+    }).expect(201);
+    const person = await worker(
+      left.slice(0, 7),
+      () => structureId,
+      '3000000',
+      joined,
+    );
+    // Grants the whole year and closes it, before anyone knows they are leaving.
+    await post('/leave/accruals/run').expect(ok(200));
+    await leaves(person, left);
+    await post('/payroll/settlements', { employeeId: person }).expect(ok(201));
+    const { rows } = await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute<{ units: number }>(
+          sql`select units from hr_leave_entries where employee_id = ${person} and leave_type_id = ${type} and kind = 'encashment'`,
+        ),
+      );
+    expect(rows).toHaveLength(1);
+    expect(-rows[0].units).toBeGreaterThan(5_000);
+    expect(-rows[0].units).toBeLessThan(7_000);
   });
 
   it('settles a leaver mid-month with attendance on, freezing only their days', async () => {
@@ -1585,6 +1717,41 @@ describe('Payroll (e2e)', () => {
     await post(`/payroll/runs/${run.id}/approve`, {
       idempotencyKey: 'mid',
     }).expect(ok(201));
+    const frozen = async () =>
+      (
+        await app
+          .get(TenantDbService, { strict: false })
+          .withTenantDb(tenant, (db) =>
+            db.execute<{ employee_id: string; unpaid_units: number }>(
+              sql`select employee_id, unpaid_units from hr_attendance_summaries where month = '2025-03'`,
+            ),
+          )
+      ).rows;
+    const [alone, ...rest] = await frozen();
+    expect(rest).toHaveLength(0);
+    expect(alone.employee_id).toBe(person);
+    const lock = () =>
+      post('/attendance/periods', {
+        month: '2025-03',
+        acceptMissingPunches: true,
+        acceptUnpaidOvertime: true,
+      }).expect(ok(201));
+    await lock();
+    const all = await frozen();
+    expect(all.find((r) => r.employee_id === person)).toEqual(alone);
+    expect(all.map((r) => r.employee_id)).toContain(colleague);
+    await post(`/attendance/periods/2025-03/people/${person}/reopen`, {
+      reason: 'wrong',
+    }).expect(409);
+    await post('/attendance/periods/2025-03/reopen', {
+      reason: 'again',
+    }).expect(ok(200));
+    expect(await frozen()).toEqual([alone]);
+    // The exit is cancelled: the month takes their whole month, not the half that was frozen.
+    await leaves(person, null);
+    await lock();
+    const whole = (await frozen()).find((r) => r.employee_id === person)!;
+    expect(whole.unpaid_units).toBeGreaterThan(alone.unpaid_units);
   });
 
   it('adds the default earnings that are missing, once', async () => {
