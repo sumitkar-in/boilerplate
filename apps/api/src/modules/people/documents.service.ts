@@ -1,6 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, getTableColumns, lte, inArray } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  lte,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { HR_DOCUMENT_MIME_TYPES } from '@boilerplate/contracts';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
@@ -94,9 +104,57 @@ export class DocumentsService {
     return row;
   }
 
-  async download(tenant: TenantContext, employeeId: string, id: string) {
+  /** What the employee may see of their own file: their uploads and what HR shared. */
+  listOwn(tenant: TenantContext, employeeId: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select(publicColumns)
+        .from(hrDocument)
+        .where(
+          and(eq(hrDocument.employeeId, employeeId), this.visibleTo(tenant)),
+        )
+        .orderBy(desc(hrDocument.createdAt)),
+    );
+  }
+
+  async share(
+    tenant: TenantContext,
+    employeeId: string,
+    id: string,
+    shared: boolean,
+  ) {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.select().from(hrDocument).where(this.owned(employeeId, id)),
+      db
+        .update(hrDocument)
+        .set({ sharedWithEmployee: shared })
+        .where(this.owned(employeeId, id))
+        .returning(publicColumns),
+    );
+    return assertFound(row, 'Document');
+  }
+
+  downloadOwn(tenant: TenantContext, employeeId: string, id: string) {
+    return this.download(tenant, employeeId, id, this.visibleTo(tenant));
+  }
+
+  private visibleTo(tenant: TenantContext) {
+    return or(
+      eq(hrDocument.sharedWithEmployee, true),
+      eq(hrDocument.uploadedBy, tenant.userId),
+    );
+  }
+
+  async download(
+    tenant: TenantContext,
+    employeeId: string,
+    id: string,
+    only?: SQL,
+  ) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrDocument)
+        .where(and(this.owned(employeeId, id), only)),
     );
     const found = assertFound(row, 'Document');
     const { buffer } = await this.storage.getFileBuffer(found.storageKey);

@@ -1,18 +1,18 @@
 # Tasks and work management checklist
 
-Status of the requested feature list, checked against the code on 2026-12-25 (`apps/api/src/modules/tasks`, `apps/web/src/modules/tasks`, the mobile tasks module and the platform features they could use). This is a code survey: nothing was run for it.
+Status of the requested feature list, first surveyed in the code on 2026-12-25 and updated as items are built (`apps/api/src/modules/tasks`, `apps/web/src/modules/tasks`, the mobile tasks module and the platform features they could use). This is a code survey: nothing was run for that survey. Rows changed since are backed by tests.
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 9 in code, 31 partial, 39 missing, of 79.
+Totals: 22 in code, 26 partial, 31 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
-| Task and work item management | 3 | 6 | 2 |
-| Projects and organisation | 1 | 1 | 4 |
+| Task and work item management | 10 | 1 | 0 |
+| Projects and organisation | 3 | 1 | 2 |
 | Views | 0 | 3 | 1 |
-| Workflow | 0 | 0 | 6 |
-| Agile and planning | 2 | 2 | 3 |
+| Workflow | 3 | 0 | 3 |
+| Agile and planning | 3 | 2 | 2 |
 | Collaboration | 1 | 2 | 3 |
 | Notifications | 0 | 1 | 3 |
 | Time tracking | 1 | 1 | 2 |
@@ -25,23 +25,23 @@ Totals: 9 in code, 31 partial, 39 missing, of 79.
 
 ## 1. Task and work item management
 
-- [~] **1.1** Create, edit, clone, move, archive and delete tasks - Has create, edit, delete. Moving to another project works in the API only, not on screen. Missing clone and task archive (projects can be archived).
-- [~] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - Has parent and subtask links with a cycle check, and epic, story, task, subtask types. Missing checklists, a goal level, and rules on which type may sit under which.
-- [~] **1.3** Task types such as task, bug, story, epic and request - Has task, bug, story, epic, subtask. Missing request.
+- [x] **1.1** Create, edit, clone, move, archive and delete tasks - All on the task page. Archived tasks leave lists and limits until restored. Clone and archive are web only.
+- [x] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - A parent is never below its child. Checklists on web; mobile ticks them.
+- [x] **1.3** Task types such as task, bug, story, epic and request - All five, plus subtask.
 - [~] **1.4** Title, rich-text description, priority, status, labels and tags - Has all of these, but the description is plain text.
-- [~] **1.5** Single or multiple assignees, reporters, watchers and followers - Has a primary and more assignees, and watchers, all employees. Missing a reporter field.
-- [~] **1.6** Start dates, due dates and reminders - Has due date and one email reminder before it. Missing start date and reminders set by the user.
-- [ ] **1.7** Recurring tasks and task templates
+- [x] **1.5** Single or multiple assignees, reporters, watchers and followers - Primary and more assignees, a reporter (the creator by default) and watchers, all employees. Watching is following.
+- [x] **1.6** Start dates, due dates and reminders - A task cannot start after it is due. One email before the due date, and personal reminders at a chosen time (web).
+- [x] **1.7** Recurring tasks and task templates - A task can be saved as a template or repeated daily, weekly or monthly (web).
 - [x] **1.8** Dependencies (blocks, blocked by, relates to, duplicates) - A blocked task can still be completed.
-- [ ] **1.9** Milestones
+- [x] **1.9** Milestones - Per project, with a date, progress and reached mark.
 - [x] **1.10** Bulk editing - Status, priority, sprint, assignee and delete.
 - [x] **1.11** Unique task IDs - Per-project keys such as TASK-000001, never reused.
 
 ## 2. Projects and organisation
 
 - [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing teams and portfolios.
-- [ ] **2.2** Project templates
-- [ ] **2.3** Sections, folders, components and categories - Only labels.
+- [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
+- [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
 - [ ] **2.5** Project status updates and health indicators
 - [ ] **2.6** Cross-project tasks - A task belongs to one project.
@@ -55,10 +55,10 @@ Totals: 9 in code, 31 partial, 39 missing, of 79.
 
 ## 4. Workflow
 
-- [ ] **4.1** Custom statuses and transitions - Five fixed statuses; any status can move to any other.
-- [ ] **4.2** Transition rules, required fields and validations - Only input checks on fields.
+- [x] **4.1** Custom statuses and transitions - Each project names its statuses, orders them and says which may follow which (Project settings).
+- [x] **4.2** Transition rules, required fields and validations - A status can require an assignee, due date, description, points, estimate or done blockers.
 - [ ] **4.3** Approval flows - The platform has an approvals engine; tasks does not use it.
-- [ ] **4.4** Work-in-progress limits
+- [x] **4.4** Work-in-progress limits - Per status; refused when full, shown on the board column.
 - [ ] **4.5** Trigger-based automation rules - Task events are published but nothing lets a user write rules.
 - [ ] **4.6** Auto-assignment and escalation
 
@@ -68,7 +68,7 @@ Totals: 9 in code, 31 partial, 39 missing, of 79.
 - [x] **5.2** Sprint planning, start and completion - One active sprint per project; closing carries unfinished work over.
 - [x] **5.3** Story points and estimation - Story points and estimated minutes.
 - [~] **5.4** Epics and roadmaps - Has the epic type with subtasks. Missing roadmap.
-- [ ] **5.5** Release and version tracking
+- [x] **5.5** Release and version tracking - Releases per project with a date, progress and released mark; tasks are set and filtered by release.
 - [ ] **5.6** Capacity and workload planning
 - [ ] **5.7** Baselines and critical path
 
@@ -120,7 +120,7 @@ Totals: 9 in code, 31 partial, 39 missing, of 79.
 
 ## 12. Users, security and administration
 
-- [~] **12.1** Roles and permissions at workspace, project and task level - Tenant roles apply to all tasks. Missing project and task level.
+- [~] **12.1** Roles and permissions at workspace, project and task level - Tenant roles, plus private projects with viewer, member and manager. Missing permissions on a single task.
 - [~] **12.2** Single sign-on and two-factor authentication - Has two-factor. Missing single sign-on.
 - [~] **12.3** User provisioning and groups - Has invites, user creation and roles. Missing SCIM and groups.
 - [x] **12.4** Audit logs - Platform audit trail and task history.

@@ -1,6 +1,5 @@
 import {
   TASK_PRIORITIES,
-  TASK_STATUSES,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,
@@ -23,7 +22,6 @@ import { taskSprint } from './task-sprint';
 
 export {
   TASK_PRIORITIES,
-  TASK_STATUSES,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,
@@ -63,7 +61,15 @@ export const task = pgTable(
       .notNull()
       .default({})
       .$type<Record<string, string>>(),
+    startDate: timestamp('start_date', { withTimezone: true }),
     dueDate: timestamp('due_date', { withTimezone: true }),
+    reporterId: uuid('reporter_id'),
+    sectionId: uuid('section_id'),
+    componentId: uuid('component_id'),
+    categoryId: uuid('category_id'),
+    milestoneId: uuid('milestone_id'),
+    releaseId: uuid('release_id'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     parentId: uuid('parent_id').references((): AnyPgColumn => task.id, {
       onDelete: 'set null',
     }),

@@ -3,7 +3,14 @@ import type {
   TaskLinkType,
   TaskPriority,
   TaskSprintStatus,
+  TaskGroupingKind,
+  TaskProjectRole,
+  TaskRepeatFrequency,
+  TaskTemplateKind,
+  TaskProjectVisibility,
   TaskStatus,
+  TaskStatusCategory,
+  TaskStatusRequirement,
   TaskType,
 } from "@boilerplate/contracts";
 
@@ -14,6 +21,15 @@ export type TaskProject = {
   description: string;
   archivedAt: string | null;
   starred: boolean;
+  visibility: TaskProjectVisibility;
+  folder: string;
+};
+
+export type TaskProjectPerson = {
+  userId: string;
+  name: string | null;
+  email: string;
+  role: TaskProjectRole | null;
 };
 
 export type Task = {
@@ -32,6 +48,14 @@ export type Task = {
   watcherIds: string[];
   labels: string[];
   customFields: Record<string, string>;
+  startDate: string | null;
+  archivedAt: string | null;
+  reporterId: string | null;
+  sectionId: string | null;
+  componentId: string | null;
+  categoryId: string | null;
+  milestoneId: string | null;
+  releaseId: string | null;
   dueDate: string | null;
   storyPoints: number | null;
   estimateMinutes: number | null;
@@ -103,6 +127,8 @@ export type TaskAttachment = {
   sizeBytes: number;
 };
 
+export type TaskChecklistItem = { id: string; title: string; done: boolean };
+
 export type TaskDetail = Task & {
   currentUserId: string;
   comments: TaskComment[];
@@ -111,6 +137,7 @@ export type TaskDetail = Task & {
   attachments: TaskAttachment[];
   links: TaskLink[];
   subtasks: TaskSummary[];
+  checklist: TaskChecklistItem[];
   customFieldDefinitions: TaskCustomField[];
 };
 
@@ -118,12 +145,18 @@ export type TaskListParams = {
   search?: string;
   projectId?: string;
   sprintId?: string;
+  sectionId?: string;
+  componentId?: string;
+  categoryId?: string;
+  milestoneId?: string;
+  releaseId?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
   type?: TaskType;
   assigneeIds?: string;
   mine?: boolean;
   overdue?: boolean;
+  archived?: boolean;
   sortBy?: string;
   sortDir?: "asc" | "desc";
   limit?: number;
@@ -140,4 +173,38 @@ export type CsvJob = {
     skipped?: number;
     errors?: Array<{ line: number; message: string }>;
   } | null;
+};
+
+export type TaskStatusRow = {
+  id: string;
+  key: string;
+  name: string;
+  category: TaskStatusCategory;
+  position: number;
+  wipLimit: number | null;
+  allowedTo: string[] | null;
+  requirements: TaskStatusRequirement[];
+};
+
+export type TaskGrouping = {
+  id: string;
+  projectId: string;
+  kind: TaskGroupingKind;
+  name: string;
+  dueDate: string | null;
+  doneAt: string | null;
+  total: number;
+  done: number;
+};
+
+export type TaskTemplate = { id: string; kind: TaskTemplateKind; name: string };
+
+export type TaskRecurrence = {
+  id: string;
+  content: { title: string };
+  frequency: TaskRepeatFrequency;
+  every: number;
+  nextOn: string;
+  active: boolean;
+  lastError: string | null;
 };

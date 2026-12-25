@@ -11,8 +11,14 @@ export type Filters = {
   type: TaskType | "";
   priority: TaskPriority | "";
   assigneeIds: string[];
+  sectionId: string;
+  componentId: string;
+  categoryId: string;
+  milestoneId: string;
+  releaseId: string;
   mine: boolean;
   overdue: boolean;
+  archived: boolean;
 };
 
 const EMPTY: Filters = {
@@ -21,8 +27,14 @@ const EMPTY: Filters = {
   type: "",
   priority: "",
   assigneeIds: [],
+  sectionId: "",
+  componentId: "",
+  categoryId: "",
+  milestoneId: "",
+  releaseId: "",
   mine: false,
   overdue: false,
+  archived: false,
 };
 
 const SEARCH_DELAY_MS = 250;
@@ -40,7 +52,9 @@ export function useFilters() {
     return () => clearTimeout(timer);
   }, [filters.search]);
 
-  const { status, type, priority, assigneeIds, mine, overdue } = filters;
+  const { status, type, priority, assigneeIds, mine, overdue, archived } =
+    filters;
+  const { sectionId, componentId, categoryId, milestoneId, releaseId } = filters;
   const query = useMemo(
     () => ({
       search: search || undefined,
@@ -50,8 +64,14 @@ export function useFilters() {
       assigneeIds: assigneeIds.join(",") || undefined,
       mine: mine || undefined,
       overdue: overdue || undefined,
+      archived: archived || undefined,
+      sectionId: sectionId || undefined,
+      componentId: componentId || undefined,
+      categoryId: categoryId || undefined,
+      milestoneId: milestoneId || undefined,
+      releaseId: releaseId || undefined,
     }),
-    [search, status, type, priority, assigneeIds, mine, overdue],
+    [search, status, type, priority, assigneeIds, mine, overdue, archived, sectionId, componentId, categoryId, milestoneId, releaseId],
   );
 
   return {

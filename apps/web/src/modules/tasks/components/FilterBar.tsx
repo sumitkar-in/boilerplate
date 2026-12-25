@@ -2,6 +2,7 @@ import { Button, Input, MultiSelectList, Select } from "@boilerplate/ui-common";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../employees/api";
 import type { Filters, FilterState } from "../hooks/useFilters";
+import { GroupingSelects } from "./GroupingSelects";
 import { useTaskOptions } from "./options";
 
 export function FilterBar({
@@ -39,13 +40,14 @@ export function FilterBar({
           }
         />
       ))}
+      <GroupingSelects value={filters} emptyLabel={t("tasks.any")} onChange={change} />
       <MultiSelectList
         title={t("tasks.fields.assignees")}
         options={employees.map((e) => ({ id: e.id, label: e.name }))}
         selected={filters.assigneeIds}
         onChange={(assigneeIds) => change({ assigneeIds })}
       />
-      {(["mine", "overdue"] as const).map((key) => (
+      {(["mine", "overdue", "archived"] as const).map((key) => (
         <label key={key} className="flex items-center gap-1 text-sm">
           <input
             type="checkbox"

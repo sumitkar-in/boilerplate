@@ -1,13 +1,55 @@
 export const TASKS_FEATURE_KEY = 'tasks';
 
-export const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'] as const;
-export type TaskStatus = (typeof TASK_STATUSES)[number];
-export const TASK_DONE_STATUS: TaskStatus = 'done';
+/** What a status means. Projects name their own statuses; code reads only the category. */
+export const TASK_STATUS_CATEGORIES = ['todo', 'in_progress', 'done'] as const;
+export type TaskStatusCategory = (typeof TASK_STATUS_CATEGORIES)[number];
+
+/** A status key, one of those of the task's project. */
+export type TaskStatus = string;
+
+/** What a new project starts with. */
+export const TASK_DEFAULT_STATUSES: ReadonlyArray<{
+  key: string;
+  name: string;
+  category: TaskStatusCategory;
+}> = [
+  { key: 'backlog', name: 'Backlog', category: 'todo' },
+  { key: 'todo', name: 'To do', category: 'todo' },
+  { key: 'in_progress', name: 'In progress', category: 'in_progress' },
+  { key: 'review', name: 'Review', category: 'in_progress' },
+  { key: 'done', name: 'Done', category: 'done' },
+];
+
+/** What a status may ask of a task before the task can enter it. */
+export const TASK_STATUS_REQUIREMENTS = [
+  'assignee',
+  'dueDate',
+  'description',
+  'storyPoints',
+  'estimateMinutes',
+  'blockersDone',
+] as const;
+export type TaskStatusRequirement = (typeof TASK_STATUS_REQUIREMENTS)[number];
+
+export const TASK_STATUS_LIMITS = {
+  keyLength: 32,
+  nameLength: 60,
+  perProject: 20,
+  wip: 1_000,
+} as const;
 
 export const TASK_PRIORITIES = ['lowest', 'low', 'medium', 'high', 'urgent'] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
-export const TASK_TYPES = ['task', 'bug', 'story', 'epic', 'subtask'] as const;
+export const TASK_TYPES = [
+  'task',
+  'bug',
+  'story',
+  'epic',
+  'goal',
+  'subtask',
+  'request',
+] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 export const TASK_SPRINT_STATUSES = ['planned', 'active', 'closed'] as const;
@@ -24,6 +66,7 @@ export const TASK_EVENTS = {
   updated: 'tasks.task.updated',
   commented: 'tasks.comment.added',
   due: 'tasks.task.due',
+  reminder: 'tasks.reminder.due',
 } as const;
 
 export const TASK_LIMITS = {
@@ -34,9 +77,43 @@ export const TASK_LIMITS = {
   labelsPerTask: 20,
   peoplePerTask: 50,
   bulkSize: 200,
+  remindersPerTask: 10,
+  checklistItems: 100,
   attachmentBytes: 5 * 1024 * 1024,
   csvBytes: 2 * 1024 * 1024,
   boardPageSize: 50,
   storyPoints: 1_000,
   minutes: 1_000_000,
 } as const;
+
+/** An open project is for everyone with access to Tasks; a private one for its members, owners and admins. */
+export const TASK_PROJECT_VISIBILITIES = ['open', 'private'] as const;
+export type TaskProjectVisibility = (typeof TASK_PROJECT_VISIBILITIES)[number];
+
+export const TASK_PROJECT_ROLES = ['viewer', 'member', 'manager'] as const;
+export type TaskProjectRole = (typeof TASK_PROJECT_ROLES)[number];
+
+export const TASK_PROJECT_MEMBER_LIMIT = 500;
+
+/** Ways a project's tasks are grouped, and the task field that holds each. */
+export const TASK_GROUPING_FIELDS = {
+  section: 'sectionId',
+  component: 'componentId',
+  category: 'categoryId',
+  milestone: 'milestoneId',
+  release: 'releaseId',
+} as const;
+export type TaskGroupingKind = keyof typeof TASK_GROUPING_FIELDS;
+export const TASK_GROUPING_KINDS = Object.keys(TASK_GROUPING_FIELDS) as TaskGroupingKind[];
+/** Kinds that have a date to reach and can be marked reached. */
+export const TASK_DATED_GROUPINGS: readonly TaskGroupingKind[] = ['milestone', 'release'];
+export const TASK_GROUPING_LIMIT = 200;
+
+export const TASK_TEMPLATE_KINDS = ['task', 'project'] as const;
+export type TaskTemplateKind = (typeof TASK_TEMPLATE_KINDS)[number];
+
+export const TASK_REPEAT_FREQUENCIES = ['daily', 'weekly', 'monthly'] as const;
+export type TaskRepeatFrequency = (typeof TASK_REPEAT_FREQUENCIES)[number];
+
+export const TASK_REPEAT_LIMITS = { interval: 365, dueInDays: 365 } as const;
+export const TASK_TEMPLATE_LIMIT = 200;

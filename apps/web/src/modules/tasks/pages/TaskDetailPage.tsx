@@ -1,16 +1,22 @@
 import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
-import { ChevronRight, Trash2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { DeleteTaskDialog } from "../components/DeleteTaskDialog";
 import { Attachments } from "../components/detail/Attachments";
+import { Checklist } from "../components/detail/Checklist";
+import { TaskActions } from "../components/detail/TaskActions";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
+import { ReuseTask } from "../components/detail/ReuseTask";
+import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
 import { useEmployees } from "../hooks/useEmployees";
+import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
+import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskDetail } from "../hooks/useTaskDetail";
 
 export function TaskDetailPage() {
@@ -19,6 +25,8 @@ export function TaskDetailPage() {
   const { taskKey = "" } = useParams<{ taskKey: string }>();
   const { task, error, sprints, reload, update } = useTaskDetail(taskKey);
   const { employees } = useEmployees();
+  const { statuses } = useStatuses(task?.projectId);
+  const { groupings } = useGroupings(task?.projectId);
   const [deleting, setDeleting] = useState(false);
 
   if (error)
@@ -57,10 +65,12 @@ export function TaskDetailPage() {
                 else if (title !== task.title) void update({ title });
               }}
             />
-            <Button variant="ghost" aria-label={t("tasks.delete")} onClick={() => setDeleting(true)}>
-              <Trash2 size={16} aria-hidden="true" />
-            </Button>
           </div>
+          <TaskActions
+            task={task}
+            reload={reload}
+            onDelete={() => setDeleting(true)}
+          />
           <Textarea
             label={t("tasks.fields.description")}
             rows={6}
@@ -70,17 +80,24 @@ export function TaskDetailPage() {
               if (description !== task.description) void update({ description });
             }}
           />
+          <Checklist task={task} reload={reload} />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
+          <Reminders taskId={task.id} />
+          <ReuseTask taskId={task.id} />
           <TimeLogs task={task} reload={reload} />
           <Comments task={task} employees={employees} reload={reload} />
         </main>
+        <StatusesContext.Provider value={statuses}>
+        <GroupingsContext.Provider value={groupings}>
         <Sidebar
           task={task}
           sprints={sprints}
           employees={employees}
           onChange={(patch) => void update(patch)}
         />
+        </GroupingsContext.Provider>
+        </StatusesContext.Provider>
       </div>
       <DeleteTaskDialog
         task={deleting ? task : null}

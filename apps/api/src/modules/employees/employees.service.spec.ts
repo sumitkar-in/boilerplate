@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
 import { EmployeesService } from './employees.service';
 
 type Chain = Record<string, jest.Mock> & {
@@ -208,7 +209,8 @@ describe('EmployeesService', () => {
       expect(dbMock.chains[1].set).toHaveBeenCalledWith(
         expect.objectContaining({
           name: 'New Name',
-          updatedAt: expect.any(Date),
+          // The database clock, which also set createdAt.
+          updatedAt: sql`now()`,
         }),
       );
       expect(result).toEqual(row);

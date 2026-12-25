@@ -3,6 +3,11 @@ import { OrgViewsService } from './org-views.service';
 import { TeamsService } from './teams.service';
 import { PeopleScope } from './branch-scope';
 import { AccountingModule } from '../accounting';
+import {
+  DocumentSharingController,
+  MyProfileController,
+} from './my-profile.controller';
+import { MyProfileService } from './my-profile.service';
 import { BankApprovalOutcome } from './bank-approval-outcome';
 import { BankChangesService } from './bank-changes.service';
 import { JOB_CHANGES_QUEUE } from './cron/job-changes.cron';
@@ -52,6 +57,8 @@ import { RulesService } from './rules.service';
     ),
   ],
   controllers: [
+    MyProfileController,
+    DocumentSharingController,
     PeopleController,
     MastersController,
     PersonalController,
@@ -62,6 +69,7 @@ import { RulesService } from './rules.service';
     OrganisationController,
   ],
   providers: [
+    MyProfileService,
     PeopleSettingsService,
     PeopleCsvService,
     RulesService,
@@ -88,8 +96,9 @@ import { RulesService } from './rules.service';
   ],
   // Payroll and other modules read HR data through these services, never the entities.
   exports: [
-    ProfilesService,
     DocumentsService,
+    PersonalService,
+    ProfilesService,
     IdentifiersService,
     RosterService,
     UserLinksService,

@@ -83,7 +83,7 @@ export class InvitesService {
     invitedBy: string,
     email: string,
     role: TenantRole,
-  ): Promise<{ inviteToken: string }> {
+  ): Promise<{ inviteToken: string; userId: string }> {
     await this.assertEmailDomainAllowed(tenantId, email);
     const user = await this.usersService.findOrCreateByEmail(email);
     await this.assertNotAMember(tenantId, user.id);
@@ -117,7 +117,7 @@ export class InvitesService {
     // No mail infra in this boilerplate — the caller is responsible for
     // delivering this token (e.g. as a link to the accept-invite page) out
     // of band; in production, email it instead of returning it directly.
-    return { inviteToken: rawToken };
+    return { inviteToken: rawToken, userId: user.id };
   }
 
   async createTenantUser(

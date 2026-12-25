@@ -3,8 +3,10 @@
 Project task tracking: board, list, sprints and a task page. Feature key `tasks`. API under `/api/v1/tasks`.
 
 ## Features
+- **Access:** a project is open to everyone with Tasks, or private to its members (viewer, member, manager); owners and admins see all. Enforced for lists, task pages, links, files, exports and mail.
 - **Projects:** archive/restore, delete when empty, per-user stars, custom fields (text, number, date, select).
 - **Tasks:** types, priorities, labels, assignees, watchers, due date, story points, estimate, parent/subtask, `blocks`/`relates`/`duplicates` links, comments with mentions, time logs, attachments, history.
+- **Statuses:** per project, each counting as to do, in progress or done. Allowed next statuses, entry requirements and a work-in-progress limit. Every change is kept in `task_status_history`.
 - **Board:** server-paged columns, drag or arrow keys to reorder.
 - **List:** server paging and sorting, bulk update and delete.
 - **Sprints:** one active sprint per project, close with carry-over, burndown, drag between sprints and backlog.

@@ -98,8 +98,49 @@ export class IdentifiersService {
     );
   }
 
+  /** Checks and seals a value that is waiting for approval, without storing it as the employee's own. */
+  async prepare(
+    tenant: TenantContext,
+    employeeId: string,
+    dto: SetIdentifierDto,
+  ) {
+    const rule = await this.tenantDb.withTenantDb(tenant, async (db) =>
+      this.rules.formatFor(db, dto.kind, await this.clock.today(tenant)),
+    );
+    if (!rule)
+      throw new BadRequestException(`No format is defined for ${dto.kind}`);
+    try {
+      const value = normaliseIdentifier(dto.value, rule);
+      return {
+        sealed: this.seal(tenant, employeeId, dto.kind, value),
+        masked: maskIdentifier(value, rule.visible),
+      };
+    } catch (e) {
+      if (e instanceof HrRuleError) throw new BadRequestException(e.message);
+      throw e;
+    }
+  }
+
+  open(
+    tenant: TenantContext,
+    employeeId: string,
+    kind: string,
+    sealed: string,
+  ) {
+    return this.pii.open(
+      { tenantId: tenant.tenantId, employeeId, kind },
+      sealed,
+    );
+  }
+
   /** Checks the format, stores the normalised value, and warns (never blocks) when another employee has the same tax id. */
-  async set(tenant: TenantContext, employeeId: string, dto: SetIdentifierDto) {
+  async set(
+    tenant: TenantContext,
+    employeeId: string,
+    dto: SetIdentifierDto,
+    // Self-service entries of bank details wait for a second person, even the first one.
+    { holdAlways = false } = {},
+  ) {
     await this.employees.findOne(tenant, employeeId);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
@@ -119,7 +160,14 @@ export class IdentifiersService {
           throw e;
         }
         const held = isBankKind(dto.kind)
-          ? await this.bank.hold(tx, tenant, employeeId, dto.kind, value)
+          ? await this.bank.hold(
+              tx,
+              tenant,
+              employeeId,
+              dto.kind,
+              value,
+              holdAlways,
+            )
           : 'write';
         if (held !== 'write')
           return {

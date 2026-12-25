@@ -2,12 +2,16 @@ import { tasksEn } from "./tasks.en";
 import { visitorsEn } from "./visitors.en";
 import { attendanceEn } from "./attendance.en";
 import { leaveEn } from "./leave.en";
+import { onboardingEn } from "./onboarding.en";
+import { essEn } from "./ess.en";
 export const en = {
   translation: {
     tasks: tasksEn,
     visitors: visitorsEn,
     attendance: attendanceEn,
     leave: leaveEn,
+    onboarding: onboardingEn,
+    ess: essEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:
@@ -1210,6 +1214,7 @@ export const en = {
     people: {
       title: "People",
       tabs: {
+        me: "My profile",
         employees: "Employees",
         departments: "Departments",
         profiles: "HR profiles",
@@ -2827,6 +2832,13 @@ export const en = {
           categories: "Import CSV",
           items: "Import CSV",
           "opening-stock": "Import opening stock",
+        },
+        columns: {
+          categories: "Columns: code, name, parentCode, description, isActive",
+          items:
+            "Columns: sku, name, alias, kind, categoryCode, baseUomCode, isStocked, purchasePriceMinor, salePriceMinor, reorderLevel, reorderQty, isActive",
+          "opening-stock":
+            "Columns: sku, warehouseCode, date, quantity, unitCostMinor, amountMinor, currency (needed for the first stock). Prices are in paise or cents.",
         },
         imported: "{{total}} imported, {{skipped}} already there.",
         slow: "The file is taking too long; try again shortly.",

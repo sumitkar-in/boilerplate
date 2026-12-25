@@ -150,6 +150,16 @@ export class EnvSchema {
   @IsOptional()
   TASKS_REMINDER_LEAD_HOURS = 24;
 
+  /** How often the reminders people set for themselves are looked for. */
+  @IsString()
+  @IsOptional()
+  TASKS_PERSONAL_REMINDER_CRON = '* * * * *';
+
+  /** How often repeating tasks that have come due are made. */
+  @IsString()
+  @IsOptional()
+  TASKS_RECURRENCE_CRON = '0 * * * *';
+
   /** Event relay: attempts before an event is dead-lettered. */
   @Transform(({ value }) => Number(value))
   @IsInt()

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Trash2 } from "lucide-react";
+import { Download, Eye, EyeOff, Trash2 } from "lucide-react";
 import {
   Button,
   useAccess,
@@ -11,8 +11,11 @@ import {
   downloadDocument,
   listDocuments,
   removeDocument,
+  shareDocument,
+  uploadDocument,
   type HrDocument,
 } from "../api/documents";
+import { saveFile } from "../download";
 import { DocumentUploadForm } from "./DocumentUploadForm";
 
 /** Hidden when the caller may not read employee documents. */
@@ -36,14 +39,7 @@ export function DocumentsSection({ employeeId }: { employeeId: string }) {
   }
 
   async function save(doc: HrDocument) {
-    const url = URL.createObjectURL(
-      await downloadDocument(employeeId, doc.id),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = doc.fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile(await downloadDocument(employeeId, doc.id), doc.fileName);
   }
 
   return (
@@ -51,7 +47,7 @@ export function DocumentsSection({ employeeId }: { employeeId: string }) {
       <h3>{t("people.documents.title")}</h3>
       {canConfigure && (
         <DocumentUploadForm
-          employeeId={employeeId}
+          upload={(form) => uploadDocument(employeeId, form)}
           onDone={() => void reload()}
         />
       )}
@@ -76,6 +72,35 @@ export function DocumentsSection({ employeeId }: { employeeId: string }) {
             >
               <Download size={14} aria-hidden="true" />
             </Button>
+            {canConfigure && (
+              <Button
+                size="sm"
+                variant="ghost"
+                title={t(
+                  doc.sharedWithEmployee
+                    ? "ess.documents.unshare"
+                    : "ess.documents.share",
+                )}
+                aria-label={t(
+                  doc.sharedWithEmployee
+                    ? "ess.documents.unshare"
+                    : "ess.documents.share",
+                )}
+                onClick={() =>
+                  void attempt(async () => {
+                    const next = !doc.sharedWithEmployee;
+                    await shareDocument(employeeId, doc.id, next);
+                    await reload();
+                  })
+                }
+              >
+                {doc.sharedWithEmployee ? (
+                  <Eye size={14} aria-hidden="true" />
+                ) : (
+                  <EyeOff size={14} aria-hidden="true" />
+                )}
+              </Button>
+            )}
             {canConfigure && (
               <Button
                 size="sm"

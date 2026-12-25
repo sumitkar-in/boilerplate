@@ -1,3 +1,4 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   Injectable,
   NotFoundException,
@@ -253,53 +254,67 @@ export class CalendarService {
       if (existing.ownerUserId !== tenant.userId) {
         throw new ForbiddenException('Access denied');
       }
-
-      const { attendees: attendeeInputs, ...rest } = dto;
-      const patch: Record<string, unknown> = { updatedAt: new Date() };
-      if (rest.title !== undefined) patch.title = rest.title;
-      if (rest.description !== undefined) patch.description = rest.description;
-      if (rest.type !== undefined) patch.type = rest.type;
-      if (rest.status !== undefined) patch.status = rest.status;
-      if (rest.visibility !== undefined) patch.visibility = rest.visibility;
-      if (rest.startAt !== undefined) patch.startAt = new Date(rest.startAt);
-      if (rest.endAt !== undefined) patch.endAt = new Date(rest.endAt);
-      if (rest.allDay !== undefined) patch.allDay = rest.allDay;
-      if (rest.location !== undefined) patch.location = rest.location;
-      if (rest.meetingLink !== undefined) patch.meetingLink = rest.meetingLink;
-      if (rest.rrule !== undefined) patch.rrule = rest.rrule;
-      if (rest.color !== undefined) patch.color = rest.color;
-
-      const [updated] = await db
-        .update(calendarEvent)
-        .set(patch)
-        .where(eq(calendarEvent.id, id))
-        .returning();
-
-      if (attendeeInputs !== undefined) {
-        await db
-          .delete(calendarAttendee)
-          .where(eq(calendarAttendee.eventId, id));
-        if (attendeeInputs.length > 0) {
-          await db.insert(calendarAttendee).values(
-            attendeeInputs.map((a) => ({
-              eventId: id,
-              userId: a.userId,
-              employeeId: a.employeeId,
-              email: a.email,
-              name: a.name ?? '',
-              status: 'pending' as const,
-            })),
-          );
-        }
-      }
-
-      const attendees = await db
-        .select()
-        .from(calendarAttendee)
-        .where(eq(calendarAttendee.eventId, id));
-
-      return { ...updated, isOwner: true, isMasked: false, attendees };
+      return this.apply(db, id, dto);
     });
+  }
+
+  /**
+   * For a module changing an event it created: any of its permitted users may, not only
+   * the one who happens to own it. The calling module must check its own permission.
+   */
+  reschedule(tenant: TenantContext, id: string, dto: UpdateCalendarEventDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) => this.apply(db, id, dto));
+  }
+
+  private async apply(
+    db: NodePgDatabase,
+    id: string,
+    dto: UpdateCalendarEventDto,
+  ) {
+    const { attendees: attendeeInputs, ...rest } = dto;
+    const patch: Record<string, unknown> = { updatedAt: new Date() };
+    if (rest.title !== undefined) patch.title = rest.title;
+    if (rest.description !== undefined) patch.description = rest.description;
+    if (rest.type !== undefined) patch.type = rest.type;
+    if (rest.status !== undefined) patch.status = rest.status;
+    if (rest.visibility !== undefined) patch.visibility = rest.visibility;
+    if (rest.startAt !== undefined) patch.startAt = new Date(rest.startAt);
+    if (rest.endAt !== undefined) patch.endAt = new Date(rest.endAt);
+    if (rest.allDay !== undefined) patch.allDay = rest.allDay;
+    if (rest.location !== undefined) patch.location = rest.location;
+    if (rest.meetingLink !== undefined) patch.meetingLink = rest.meetingLink;
+    if (rest.rrule !== undefined) patch.rrule = rest.rrule;
+    if (rest.color !== undefined) patch.color = rest.color;
+
+    const [updated] = await db
+      .update(calendarEvent)
+      .set(patch)
+      .where(eq(calendarEvent.id, id))
+      .returning();
+    if (!updated) return null;
+
+    if (attendeeInputs !== undefined) {
+      await db.delete(calendarAttendee).where(eq(calendarAttendee.eventId, id));
+      if (attendeeInputs.length > 0) {
+        await db.insert(calendarAttendee).values(
+          attendeeInputs.map((a) => ({
+            eventId: id,
+            userId: a.userId,
+            employeeId: a.employeeId,
+            email: a.email,
+            name: a.name ?? '',
+            status: 'pending' as const,
+          })),
+        );
+      }
+    }
+
+    const attendees = await db
+      .select()
+      .from(calendarAttendee)
+      .where(eq(calendarAttendee.eventId, id));
+
+    return { ...updated, isOwner: true, isMasked: false, attendees };
   }
 
   async remove(tenant: TenantContext, id: string) {

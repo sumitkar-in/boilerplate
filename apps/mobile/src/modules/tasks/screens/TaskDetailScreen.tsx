@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { TASK_STATUSES } from '@boilerplate/contracts';
 import {
   NativeButton,
   NativeErrorText,
@@ -10,13 +9,22 @@ import {
   nativeColors,
   nativeSpacing,
 } from '@boilerplate/ui-common/native';
-import { addComment, getTask, updateStatus, type TaskDetail } from '../api';
+import {
+  addComment,
+  getTask,
+  listStatuses,
+  setChecklistItem,
+  updateStatus,
+  type TaskDetail,
+  type TaskStatusRow,
+} from '../api';
 import type { TasksStackParamList } from './types';
 
 export function TaskDetailScreen() {
   const { taskKey } = useRoute<RouteProp<TasksStackParamList, 'TaskDetail'>>().params;
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [comment, setComment] = useState('');
+  const [statuses, setStatuses] = useState<TaskStatusRow[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const run = useCallback(
@@ -24,7 +32,9 @@ export function TaskDetailScreen() {
       setError(null);
       try {
         await action?.();
-        setTask(await getTask(taskKey));
+        const next = await getTask(taskKey);
+        setTask(next);
+        setStatuses(await listStatuses(next.projectId));
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Request failed');
       }
@@ -44,17 +54,34 @@ export function TaskDetailScreen() {
       <Text style={styles.title}>
         {task.taskKey} {task.title}
       </Text>
+      <Text style={styles.body}>
+        {[
+          task.type,
+          task.startDate && `starts ${task.startDate.slice(0, 10)}`,
+          task.dueDate && `due ${task.dueDate.slice(0, 10)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </Text>
       <Text style={styles.body}>{task.description}</Text>
       <View style={styles.row}>
-        {TASK_STATUSES.map((status) => (
+        {statuses.map(({ key: status, name }) => (
           <NativeButton
             key={status}
             size="sm"
-            label={status === task.status ? `• ${status}` : status}
+            label={status === task.status ? `• ${name}` : name}
             onPress={() => void run(() => updateStatus(task.id, status))}
           />
         ))}
       </View>
+      {task.checklist.map((item) => (
+        <NativeButton
+          key={item.id}
+          size="sm"
+          label={`${item.done ? '[x]' : '[ ]'} ${item.title}`}
+          onPress={() => void run(() => setChecklistItem(task.id, item.id, !item.done))}
+        />
+      ))}
       {task.comments.map((item) => (
         <Text key={item.id} style={styles.body}>
           {item.authorName ?? 'System'}: {item.body}

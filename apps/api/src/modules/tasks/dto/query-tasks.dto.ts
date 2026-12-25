@@ -1,7 +1,7 @@
 import {
   TASK_LIMITS,
   TASK_PRIORITIES,
-  TASK_STATUSES,
+  TASK_STATUS_LIMITS,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,
@@ -41,11 +41,37 @@ export class QueryTasksDto extends ListQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
+  sectionId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  componentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  milestoneId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  releaseId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
   parentId?: string;
 
-  @ApiPropertyOptional({ enum: TASK_STATUSES })
+  @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(TASK_STATUSES)
+  @IsString()
+  @MaxLength(TASK_STATUS_LIMITS.keyLength)
   status?: TaskStatus;
 
   @ApiPropertyOptional({ enum: TASK_PRIORITIES })
@@ -93,4 +119,12 @@ export class QueryTasksDto extends ListQueryDto {
   @Transform(toBoolean)
   @IsBoolean()
   overdue?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Archived tasks instead of current ones',
+  })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  archived?: boolean;
 }

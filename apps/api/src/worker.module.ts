@@ -74,11 +74,16 @@ import { WebhooksProcessor } from './modules/notifications/jobs/webhooks.process
 import { NotificationsProcessor } from './modules/notifications/jobs/notifications.processor';
 import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.types';
 import { TaskReminderCron } from './modules/tasks/cron/task-reminder.cron';
+import { TaskPeopleService } from './modules/tasks/task-people.service';
 import { TaskReminderProcessor } from './modules/tasks/cron/task-reminder.processor';
+import { TaskRecurrenceCron } from './modules/tasks/cron/task-recurrence.cron';
+import { TaskRecurrenceProcessor } from './modules/tasks/cron/task-recurrence.processor';
+import { TASK_RECURRENCE_QUEUE } from './modules/tasks/cron/task-recurrence.types';
 import { TASK_REMINDER_QUEUE } from './modules/tasks/cron/task-reminder.types';
 import { TaskCsvProcessor } from './modules/tasks/jobs/task-csv.processor';
 import { TASK_CSV_QUEUE } from './modules/tasks/jobs/task-csv.types';
 import { TasksModule } from './modules/tasks/tasks.module';
+import { OnboardingEventsModule } from './modules/onboarding/onboarding-events.module';
 
 import { RetailModule } from './modules/retail';
 import { SalesModule } from './modules/sales';
@@ -146,8 +151,10 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     PayrollModule,
     NotificationsModule,
     TasksModule,
+    OnboardingEventsModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
     BullModule.registerQueue({ name: TASK_REMINDER_QUEUE }),
+    BullModule.registerQueue({ name: TASK_RECURRENCE_QUEUE }),
     BullModule.registerQueue({ name: SALES_RECURRING_QUEUE }),
     BullModule.registerQueue({ name: LOW_STOCK_QUEUE }),
     BullModule.registerQueue({ name: SUPPLIER_REMINDER_QUEUE }),
@@ -203,7 +210,10 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     StockVerifyCronProcessor,
     TaskCsvProcessor,
     TaskReminderCron,
+    TaskRecurrenceCron,
+    TaskRecurrenceProcessor,
     TaskReminderProcessor,
+    TaskPeopleService,
     RecurringInvoicesCron,
     RecurringInvoicesProcessor,
     LowStockCron,

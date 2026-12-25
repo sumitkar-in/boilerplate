@@ -10,7 +10,13 @@ import type {
 import { taskProjectStar } from './entities/task-collab';
 import { taskProject } from './entities/task-project';
 import { task } from './entities/task';
-import { highestSequence, requireProject } from './task-lookups';
+import { seedStatuses } from './task-statuses.service';
+import {
+  hiddenProjectIds,
+  highestSequence,
+  requireProject,
+} from './task-lookups';
+import { taskProjectMember } from './entities/task-project-member';
 
 @Injectable()
 export class TaskProjectsService {
@@ -39,10 +45,18 @@ export class TaskProjectsService {
         .where(eq(taskProjectStar.userId, tenant.userId)),
     );
     const starred = new Set(stars.map((row) => row.projectId));
-    return projects.map((project) => ({
-      ...project,
-      starred: starred.has(project.id),
-    }));
+    // The cached list is the same for everyone, so what each may see is taken out after it.
+    const hidden = new Set(
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        hiddenProjectIds(db, tenant),
+      ),
+    );
+    return projects
+      .filter((p) => !hidden.has(p.id))
+      .map((project) => ({
+        ...project,
+        starred: starred.has(project.id),
+      }));
   }
 
   async create(tenant: TenantContext, dto: CreateTaskProjectDto) {
@@ -53,9 +67,17 @@ export class TaskProjectsService {
           name: dto.name,
           code: dto.code,
           description: dto.description ?? '',
+          visibility: dto.visibility,
+          folder: dto.folder,
           lastSequence: await highestSequence(db, dto.code),
         })
         .returning();
+      await seedStatuses(db, created.id);
+      await db.insert(taskProjectMember).values({
+        projectId: created.id,
+        userId: tenant.userId,
+        role: 'manager',
+      });
       return created;
     });
     await this.invalidate(tenant);
@@ -64,7 +86,7 @@ export class TaskProjectsService {
 
   async update(tenant: TenantContext, id: string, dto: UpdateTaskProjectDto) {
     const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, id);
+      await requireProject(db, tenant, id, 'manage');
       const reused =
         dto.code === undefined ? 0 : await highestSequence(db, dto.code);
       const [updated] = await db
@@ -73,11 +95,22 @@ export class TaskProjectsService {
           name: dto.name,
           code: dto.code,
           description: dto.description,
+          visibility: dto.visibility,
+          folder: dto.folder,
           lastSequence: sql`greatest(${taskProject.lastSequence}, ${reused})`,
           updatedAt: new Date(),
         })
         .where(eq(taskProject.id, id))
         .returning();
+      // Whoever closes a project must still be able to open it.
+      if (dto.visibility === 'private')
+        await db
+          .insert(taskProjectMember)
+          .values({ projectId: id, userId: tenant.userId, role: 'manager' })
+          .onConflictDoUpdate({
+            target: [taskProjectMember.projectId, taskProjectMember.userId],
+            set: { role: 'manager' },
+          });
       return updated;
     });
     await this.invalidate(tenant);
@@ -86,7 +119,7 @@ export class TaskProjectsService {
 
   async setArchived(tenant: TenantContext, id: string, archived: boolean) {
     const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, id);
+      await requireProject(db, tenant, id, 'manage');
       const [updated] = await db
         .update(taskProject)
         .set({
@@ -103,7 +136,7 @@ export class TaskProjectsService {
 
   async remove(tenant: TenantContext, id: string) {
     await this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, id);
+      await requireProject(db, tenant, id, 'manage');
       const [{ total }] = await db
         .select({ total: count(task.id) })
         .from(task)
@@ -120,7 +153,7 @@ export class TaskProjectsService {
 
   async setStarred(tenant: TenantContext, id: string, starred: boolean) {
     await this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, id);
+      await requireProject(db, tenant, id);
       if (starred)
         await db
           .insert(taskProjectStar)

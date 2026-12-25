@@ -199,6 +199,24 @@ export class EmployeesService {
     return new Map(rows.map((r) => [r.id, r.name]));
   }
 
+  /** A list page with each row's employee name beside its id. */
+  async named<T extends { employeeId: string }, P extends { rows: T[] }>(
+    tenant: TenantContext,
+    page: P,
+  ) {
+    const names = await this.namesOf(
+      tenant,
+      page.rows.map((r) => r.employeeId),
+    );
+    return {
+      ...page,
+      rows: page.rows.map((r) => ({
+        ...r,
+        employeeName: names.get(r.employeeId) ?? '',
+      })),
+    };
+  }
+
   async findOne(tenant: TenantContext, id: string) {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.select().from(employee).where(eq(employee.id, id)).limit(1),
@@ -266,7 +284,8 @@ export class EmployeesService {
     const { customFields, ...columns } = dto;
     const patch: Record<string, unknown> = {
       ...columns,
-      updatedAt: new Date(),
+      // The database sets createdAt, so it sets this too: its clock need not agree with ours.
+      updatedAt: sql`now()`,
     };
     if (customFields !== undefined) {
       const clean = await this.sanitizeCustomFields(tenant, customFields);

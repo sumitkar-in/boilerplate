@@ -41,7 +41,9 @@ const TRACKED = [
   'parentId',
   'storyPoints',
   'estimateMinutes',
+  'startDate',
   'dueDate',
+  'reporterId',
   'description',
   'primaryAssigneeId',
   'assigneeIds',
@@ -70,4 +72,9 @@ export function describeChanges(
     message: parts.length ? `Updated ${parts.join(', ')}` : 'Updated task',
     fields: [...fields],
   };
+}
+
+/** A task cannot start after it is due. */
+export function datesInOrder(start: Date | null, due: Date | null): boolean {
+  return !start || !due || start.getTime() <= due.getTime();
 }

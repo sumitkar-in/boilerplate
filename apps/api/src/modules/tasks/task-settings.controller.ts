@@ -30,9 +30,32 @@ import { TaskSprintsService } from './task-sprints.service';
 const optionalUuid = new ParseUUIDPipe({ optional: true });
 
 /** Projects, sprints and custom fields, under the same `/tasks` prefix. */
+import { CreateTaskStatusDto, UpdateTaskStatusDto } from './dto/status.dto';
+import { SetTaskProjectMemberDto } from './dto/project.dto';
+import {
+  CreateTaskGroupingDto,
+  UpdateTaskGroupingDto,
+} from './dto/grouping.dto';
+import {
+  CreateRecurrenceDto,
+  SaveTemplateDto,
+  UpdateRecurrenceDto,
+  UseTaskTemplateDto,
+} from './dto/template.dto';
+import { TaskRecurrencesService } from './task-recurrences.service';
+import { TaskTemplatesService } from './task-templates.service';
+import { TaskGroupingsService } from './task-groupings.service';
+import { TaskMembersService } from './task-members.service';
+import { TaskStatusesService } from './task-statuses.service';
+
 @TenantModuleController('tasks')
 export class TaskSettingsController {
   constructor(
+    private readonly statuses: TaskStatusesService,
+    private readonly members: TaskMembersService,
+    private readonly groupings: TaskGroupingsService,
+    private readonly templates: TaskTemplatesService,
+    private readonly recurrences: TaskRecurrencesService,
     private readonly projects: TaskProjectsService,
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
@@ -181,5 +204,202 @@ export class TaskSettingsController {
   @Permissions('modules:delete')
   removeField(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
     return this.fields.remove(tenant, id);
+  }
+
+  @Get('statuses')
+  @Permissions('modules:read')
+  listStatuses(
+    @CurrentTenant() tenant: TenantContext,
+    @Query('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.statuses.list(tenant, projectId);
+  }
+
+  @Post('statuses')
+  @Permissions('modules:update')
+  createStatus(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: CreateTaskStatusDto,
+  ) {
+    return this.statuses.create(tenant, dto);
+  }
+
+  @Patch('statuses/:id')
+  @Permissions('modules:update')
+  updateStatus(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTaskStatusDto,
+  ) {
+    return this.statuses.update(tenant, id, dto);
+  }
+
+  @Delete('statuses/:id')
+  @Permissions('modules:delete')
+  removeStatus(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('moveTo') moveTo?: string,
+  ) {
+    return this.statuses.remove(tenant, id, moveTo);
+  }
+
+  @Get('projects/:id/members')
+  @Permissions('modules:read')
+  listMembers(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.members.list(tenant, id);
+  }
+
+  @Put('projects/:id/members')
+  @Permissions('modules:update')
+  setMember(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetTaskProjectMemberDto,
+  ) {
+    return this.members.set(tenant, id, dto);
+  }
+
+  @Delete('projects/:id/members/:userId')
+  @Permissions('modules:update')
+  removeMember(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.members.remove(tenant, id, userId);
+  }
+
+  @Get('groupings')
+  @Permissions('modules:read')
+  listGroupings(
+    @CurrentTenant() tenant: TenantContext,
+    @Query('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.groupings.list(tenant, projectId);
+  }
+
+  @Post('groupings')
+  @Permissions('modules:update')
+  createGrouping(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: CreateTaskGroupingDto,
+  ) {
+    return this.groupings.create(tenant, dto);
+  }
+
+  @Patch('groupings/:id')
+  @Permissions('modules:update')
+  updateGrouping(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTaskGroupingDto,
+  ) {
+    return this.groupings.update(tenant, id, dto);
+  }
+
+  @Delete('groupings/:id')
+  @Permissions('modules:update')
+  removeGrouping(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.groupings.remove(tenant, id);
+  }
+
+  @Get('templates')
+  @Permissions('modules:read')
+  listTemplates(@CurrentTenant() tenant: TenantContext) {
+    return this.templates.list(tenant);
+  }
+
+  @Post(':id/template')
+  @Permissions('modules:create')
+  saveTaskTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveTemplateDto,
+  ) {
+    return this.templates.fromTask(tenant, id, dto.name);
+  }
+
+  @Post('projects/:id/template')
+  @Permissions('modules:create')
+  saveProjectTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveTemplateDto,
+  ) {
+    return this.templates.fromProject(tenant, id, dto.name);
+  }
+
+  @Post('templates/:id/task')
+  @Permissions('modules:create')
+  useTaskTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UseTaskTemplateDto,
+  ) {
+    return this.templates.createTask(tenant, id, dto.projectId);
+  }
+
+  @Post('templates/:id/project')
+  @Permissions('modules:create')
+  useProjectTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateTaskProjectDto,
+  ) {
+    return this.templates.createProject(tenant, id, dto);
+  }
+
+  @Delete('templates/:id')
+  @Permissions('modules:delete')
+  removeTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.templates.remove(tenant, id);
+  }
+
+  @Get('recurrences')
+  @Permissions('modules:read')
+  listRecurrences(
+    @CurrentTenant() tenant: TenantContext,
+    @Query('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.recurrences.list(tenant, projectId);
+  }
+
+  @Post(':id/recurrence')
+  @Permissions('modules:create')
+  createRecurrence(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateRecurrenceDto,
+  ) {
+    return this.recurrences.create(tenant, id, dto);
+  }
+
+  @Patch('recurrences/:id')
+  @Permissions('modules:update')
+  updateRecurrence(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateRecurrenceDto,
+  ) {
+    return this.recurrences.setActive(tenant, id, dto.active);
+  }
+
+  @Delete('recurrences/:id')
+  @Permissions('modules:update')
+  removeRecurrence(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.recurrences.remove(tenant, id);
   }
 }

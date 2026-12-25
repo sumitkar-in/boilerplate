@@ -2,6 +2,7 @@ import { Input, Select } from "@boilerplate/ui-common";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../employees/api";
 import type { TaskInput, TaskSprint } from "../api";
+import { GroupingSelects } from "./GroupingSelects";
 import { toDateInput } from "./format";
 import { useTaskOptions } from "./options";
 
@@ -39,6 +40,13 @@ export function TaskFields({
         ...employees.map((e) => ({ value: e.id, label: e.name })),
       ],
     ],
+    [
+      "reporterId",
+      [
+        { value: "", label: t("tasks.unassigned") },
+        ...employees.map((e) => ({ value: e.id, label: e.name })),
+      ],
+    ],
   ] as const;
 
   return (
@@ -54,6 +62,25 @@ export function TaskFields({
           }
         />
       ))}
+      <GroupingSelects
+        value={value}
+        emptyLabel={t("tasks.none")}
+        onChange={(patch) =>
+          onChange(
+            Object.fromEntries(
+              Object.entries(patch).map(([key, id]) => [key, id || null]),
+            ) as TaskInput,
+          )
+        }
+      />
+      <Input
+        label={t("tasks.fields.startDate")}
+        type="date"
+        value={toDateInput(value.startDate)}
+        onChange={(event) =>
+          onChange({ startDate: event.target.value || null })
+        }
+      />
       <Input
         label={t("tasks.fields.dueDate")}
         type="date"

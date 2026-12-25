@@ -34,7 +34,7 @@ export class BankChangesService {
 
   /**
    * Called with a new value of a bank kind, inside the caller's transaction. A first entry is `write`, left
-   * to the caller. Anything that would replace a stored value is `held`; the stored value again is `unchanged`.
+   * to the caller unless `always` is set. Anything that would replace a stored value is `held`; the stored value again is `unchanged`.
    */
   async hold(
     tx: NodePgDatabase,
@@ -42,6 +42,7 @@ export class BankChangesService {
     employeeId: string,
     kind: string,
     value: string,
+    always = false,
   ): Promise<'write' | 'held' | 'unchanged'> {
     const scope = { tenantId: tenant.tenantId, employeeId, kind };
     // Locks the employee's bank rows, so two requests cannot both take the pending slot.
@@ -61,7 +62,7 @@ export class BankChangesService {
         ),
       )
       .for('update');
-    if (!current && !pending) return 'write';
+    if (!current && !pending && !always) return 'write';
 
     const same = !!current && this.pii.open(scope, current.value) === value;
     if (same && !pending?.proposed[kind]) return 'unchanged';

@@ -1,7 +1,17 @@
 import { INestApplication } from '@nestjs/common';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { StorageService } from '../src/core/storage/storage.service';
+import { CategoriesService } from '../src/modules/inventory/categories.service';
+import { ItemsService } from '../src/modules/inventory/items.service';
+import { InventoryCsvProcessor } from '../src/modules/inventory/jobs/inventory-csv.processor';
+import { INVENTORY_CSV_QUEUE } from '../src/modules/inventory/jobs/inventory-csv.types';
+import { StockQueryService } from '../src/modules/inventory/stock-query.service';
+import { StockService } from '../src/modules/inventory/stock.service';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -147,6 +157,45 @@ describe('Stock journals into Accounting (e2e)', () => {
     ).expect(409);
     expect(await recon()).toMatchObject({
       stockValueMinor: '200',
+      inSync: true,
+    });
+  });
+
+  it('imports opening stock from CSV in the worker and journals it', async () => {
+    const { baseUomId } = (await get('/inventory/items').expect(200)).body
+      .rows[0];
+    const sugar = (
+      await post('/inventory/items', {
+        name: 'Sugar',
+        kind: 'goods',
+        isStocked: true,
+        baseUomId,
+      }).expect(201)
+    ).body;
+    const csv = `sku,warehouseCode,date,quantity,unitCostMinor,amountMinor\n${sugar.sku},W1,2026-12-10,4,2500,10000\n`;
+    const { jobId } = (
+      await post('/inventory/csv/import', {
+        resource: 'opening-stock',
+        csv,
+      }).expect(201)
+    ).body;
+    // The API only queues it; the worker's consumer is run here on the job as it was stored.
+    const queue = app.get<Queue>(getQueueToken(INVENTORY_CSV_QUEUE));
+    const worker = new InventoryCsvProcessor(
+      app.get(TenantDbService),
+      app.get(StorageService),
+      app.get(CategoriesService),
+      app.get(ItemsService),
+      app.get(StockService),
+      app.get(StockQueryService),
+    );
+    expect(await worker.process((await queue.getJob(jobId))!)).toMatchObject({
+      imported: 1,
+      errors: [],
+    });
+    expect(await recon()).toMatchObject({
+      stockValueMinor: '10200',
+      ledgerBalanceMinor: '10200',
       inSync: true,
     });
   });

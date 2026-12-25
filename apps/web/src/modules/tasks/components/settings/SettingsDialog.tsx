@@ -4,7 +4,13 @@ import { useTranslation } from "react-i18next";
 import type { Workspace } from "../../hooks/useWorkspace";
 import { listFields, type TaskCustomField } from "../../api";
 import { FieldsEditor } from "./FieldsEditor";
+import { projectLabel } from "../format";
+import { GroupingsEditor } from "./GroupingsEditor";
+import { MembersEditor } from "./MembersEditor";
 import { ProjectForm } from "./ProjectForm";
+import { RecurrencesEditor } from "./RecurrencesEditor";
+import { TemplatesEditor } from "./TemplatesEditor";
+import { StatusesEditor } from "./StatusesEditor";
 
 export function SettingsDialog({
   workspace,
@@ -36,7 +42,9 @@ export function SettingsDialog({
           { value: "", label: t("tasks.project.new") },
           ...workspace.projects.map((p) => ({
             value: p.id,
-            label: p.archivedAt ? `${p.name} (${t("tasks.project.archived")})` : p.name,
+            label: p.archivedAt
+              ? `${projectLabel(p)} (${t("tasks.project.archived")})`
+              : projectLabel(p),
           })),
         ]}
         onChange={(event) => {
@@ -61,6 +69,29 @@ export function SettingsDialog({
           void workspace.reload();
         }}
       />
+      {project?.visibility === "private" && (
+        <MembersEditor key={`members-${project.id}`} projectId={project.id} />
+      )}
+      {project && (
+        <StatusesEditor key={`statuses-${project.id}`} projectId={project.id} />
+      )}
+      {project && (
+        <GroupingsEditor key={`groups-${project.id}`} projectId={project.id} />
+      )}
+      <TemplatesEditor
+        project={project}
+        onCreated={(madeId) =>
+          void workspace.reload().then(() => {
+            if (madeId) {
+              setId(madeId);
+              workspace.selectProject(madeId);
+            }
+          })
+        }
+      />
+      {project && (
+        <RecurrencesEditor key={`repeat-${project.id}`} projectId={project.id} />
+      )}
       {project && (
         <FieldsEditor
           key={`fields-${project.id}`}

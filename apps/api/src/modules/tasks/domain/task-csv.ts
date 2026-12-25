@@ -1,8 +1,4 @@
-import {
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-  TASK_TYPES,
-} from '@boilerplate/contracts';
+import { TASK_PRIORITIES, TASK_TYPES } from '@boilerplate/contracts';
 
 export const TASK_CSV_HEADER = [
   'Key',
@@ -13,6 +9,7 @@ export const TASK_CSV_HEADER = [
   'Priority',
   'Assignee Email',
   'Labels',
+  'Start Date',
   'Due Date',
   'Story Points',
 ];
@@ -21,10 +18,12 @@ export interface ParsedTaskRow {
   title: string;
   description?: string;
   type?: (typeof TASK_TYPES)[number];
-  status?: (typeof TASK_STATUSES)[number];
+  /** A status key of the project; checked when the row is created. */
+  status?: string;
   priority?: (typeof TASK_PRIORITIES)[number];
   assigneeEmail?: string;
   labels?: string[];
+  startDate?: string;
   dueDate?: string;
   storyPoints?: number;
 }
@@ -62,6 +61,9 @@ export function parseTaskRow(
   const dueDate = get('due date');
   if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
     throw new Error('Due Date must be YYYY-MM-DD');
+  const startDate = get('start date');
+  if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate))
+    throw new Error('Start Date must be YYYY-MM-DD');
   const points = get('story points');
   if (points && !/^\d{1,3}$/.test(points))
     throw new Error('Story Points must be a whole number');
@@ -69,7 +71,10 @@ export function parseTaskRow(
     title,
     description: get('description') || undefined,
     type: oneOf(TASK_TYPES, get('type'), 'type'),
-    status: oneOf(TASK_STATUSES, get('status'), 'status'),
+    status:
+      get('status')
+        .toLowerCase()
+        .replace(/[\s-]+/g, '_') || undefined,
     priority: oneOf(TASK_PRIORITIES, get('priority'), 'priority'),
     assigneeEmail: get('assignee email').toLowerCase() || undefined,
     labels: get('labels')
@@ -78,6 +83,7 @@ export function parseTaskRow(
           .map((label) => label.trim())
           .filter(Boolean)
       : undefined,
+    startDate: startDate || undefined,
     dueDate: dueDate || undefined,
     storyPoints: points ? Number(points) : undefined,
   };
