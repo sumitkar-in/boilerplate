@@ -99,6 +99,13 @@ export type CountLine = {
   unit: string;
   systemQty: string;
   countedQty: string | null;
+  lots: Array<{
+    lotId: string;
+    lotNo: string;
+    imei2: string | null;
+    systemQty: string;
+    countedQty: string | null;
+  }>;
   variance: string | null;
 };
 export const createCountSheet = (body: {
@@ -110,7 +117,11 @@ export const getCountSheet = (id: string) =>
   apiFetch<CountSheet & { lines: CountLine[] }>(`/inventory/counts/${id}`);
 export const saveCountLines = (
   id: string,
-  lines: Array<{ itemId: string; countedQty: string | null }>,
+  lines: Array<{
+    itemId: string;
+    countedQty: string | null;
+    lots?: Array<{ lotId: string; countedQty: string }>;
+  }>,
 ) =>
   apiFetch<unknown>(`/inventory/counts/${id}/lines`, {
     method: "PUT",

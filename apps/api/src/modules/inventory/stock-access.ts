@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { BranchScope } from '../../core/org';
@@ -70,13 +70,4 @@ export function warehouseInScope(column: unknown, scope: BranchScope): SQL[] {
   return [
     sql`${column} IN (SELECT id FROM iv_warehouses WHERE ${inArray(ivWarehouse.branchId, [...scope])})`,
   ];
-}
-
-/** Transfers and count sheets move stock with no lot, so they refuse an item that is followed by lot. */
-export function assertUntracked(items: Iterable<StockItem>, what: string) {
-  for (const item of items)
-    if (item.tracking !== 'none')
-      throw new ConflictException(
-        `${item.name} is tracked by ${item.tracking}: ${what} is not available for it yet`,
-      );
 }

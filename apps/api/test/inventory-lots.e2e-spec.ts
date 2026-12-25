@@ -278,15 +278,10 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
     });
   });
 
-  it('fixes tracking once an item has had stock, and keeps counts away from lots', async () => {
+  it('fixes tracking once an item has had stock', async () => {
     await patch(`/items/${batchItem}`, {
       tracking: 'none',
       hasExpiry: false,
-    }).expect(409);
-    // A count sheet would move stock with no lot, so a warehouse holding tracked stock cannot be counted yet.
-    await post('/counts', {
-      warehouseId: main,
-      sheetDate: '2026-12-03',
     }).expect(409);
   });
 
@@ -592,5 +587,66 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
           FROM iv_stock_levels WHERE item_id = ${phone}`,
     );
     expect(items[0]).toMatchObject({ qty: '2', value: '300' });
+  });
+  it('counts phones unit by unit: a missing one is written off, an uncounted item is left alone', async () => {
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const shop = (
+      await post('/warehouses', {
+        code: 'W4',
+        name: 'Shop floor',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    const made = async (name: string, numbers: string[]) => {
+      const id = (await makeItem(name, { tracking: 'serial' }).expect(201)).body
+        .id as string;
+      await post(
+        '/documents/receipts',
+        doc(
+          numbers.map((lotNo) => ({
+            itemId: id,
+            warehouseId: shop,
+            quantity: '1',
+            unitCostMinor: '500',
+            lot: { lotNo },
+          })),
+        ),
+      ).expect(201);
+      return id;
+    };
+    const counted = await made('Counted tablet', ['T-1', 'T-2']);
+    const skipped = await made('Skipped tablet', ['S-1']);
+    const sheet = (
+      await post('/counts', {
+        warehouseId: shop,
+        sheetDate: '2026-12-04',
+      }).expect(201)
+    ).body;
+    const save = (lines: object[]) =>
+      auth(api().put(`/api/v1/inventory/counts/${sheet.id}/lines`)).send({
+        lines,
+      });
+    const present = await lotId(counted, 'T-1');
+    await save([
+      {
+        itemId: counted,
+        countedQty: '1',
+        lots: [{ lotId: await lotId(skipped, 'S-1'), countedQty: '1' }],
+      },
+    ]).expect(409);
+    await save([
+      {
+        itemId: counted,
+        countedQty: '1',
+        lots: [{ lotId: present, countedQty: '1' }],
+      },
+    ]).expect(200);
+    await post(`/counts/${sheet.id}/post`).expect(200);
+    expect(await lotLevel(counted, 'T-1')).toMatchObject({ qty_on_hand: '1' });
+    expect(await lotLevel(counted, 'T-2')).toMatchObject({
+      qty_on_hand: '0',
+      value_minor: '0',
+    });
+    expect(await itemLevel(skipped)).toMatchObject({ qty_on_hand: '1' });
   });
 });

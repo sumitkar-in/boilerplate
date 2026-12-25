@@ -26,3 +26,11 @@ export const ivCountLine = pgTable('iv_count_lines', {
   systemQty: bigint('system_qty', { mode: 'bigint' }).notNull(),
   countedQty: bigint('counted_qty', { mode: 'bigint' }),
 });
+
+export const ivCountLot = pgTable('iv_count_lots', {
+  sheetId: uuid('sheet_id').notNull(),
+  itemId: uuid('item_id').notNull(),
+  lotId: uuid('lot_id').notNull(),
+  systemQty: bigint('system_qty', { mode: 'bigint' }).notNull(),
+  countedQty: bigint('counted_qty', { mode: 'bigint' }),
+});

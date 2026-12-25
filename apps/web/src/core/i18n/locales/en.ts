@@ -2329,6 +2329,7 @@ export const en = {
         },
       },
       counts: {
+        didCount: "Counted: tick what is there",
         title: "Stock counts",
         empty: "No count sheets yet",
         new: "New count sheet",
