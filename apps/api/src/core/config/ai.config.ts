@@ -20,3 +20,10 @@ export const aiConfig = registerAs('ai', () => {
 });
 
 export type AiConfig = ReturnType<typeof aiConfig>;
+
+/** Bounds of reading a bill. Defaults are declared here once. */
+export const aiLimits = () => ({
+  scanBytes: Number(process.env.AI_SCAN_MAX_BYTES) || 5 * 1024 * 1024,
+  scanChars: Number(process.env.AI_SCAN_MAX_CHARS) || 6000,
+  scanLines: Number(process.env.AI_SCAN_MAX_LINES) || 100,
+});

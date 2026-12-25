@@ -58,8 +58,8 @@ Open rows are the unticked ones below.
 - [x] 15.1 AI-powered sales analytics
 - [x] 15.8 AI business insights
 - [x] 15.9 Natural language report generation
-- [ ] 15.2 AI invoice data extraction
-- [ ] 15.3 OCR-based purchase bill scanning
+- [x] 15.2 AI invoice data extraction
+- [x] 15.3 OCR-based purchase bill scanning
 - [ ] 15.4 Automated expense categorisation
 - [ ] 15.10 Mobile application
 - [ ] 15.12 Offline-first synchronisation

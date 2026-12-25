@@ -13,6 +13,7 @@ import { BranchSelect } from "../../accounting";
 import { vendorRefs } from "../api/refs";
 import { createPurchase, previewPurchase } from "../api/retail";
 import { PurchaseLines } from "./PurchaseLines";
+import { ScanBill } from "./ScanBill";
 import { rowsReady, toPurchaseLines, type PurchaseRow } from "./purchaseRow";
 import { TotalsSummary } from "./TotalsSummary";
 import { useServerTotals } from "./useServerTotals";
@@ -100,6 +101,18 @@ export function PurchaseModal({
         </>
       }
     >
+      <ScanBill
+        onFilled={(bill) => {
+          const name = bill.supplier.toLowerCase();
+          const vendor = vendors?.find(
+            (v) => name && v.name.toLowerCase() === name,
+          );
+          if (vendor) setPartyId(vendor.id);
+          if (bill.billNo) setBillNo(bill.billNo);
+          if (bill.date) setDate(bill.date);
+          setRows(bill.rows);
+        }}
+      />
       <div className="grid grid-cols-3 gap-3">
         <Select
           label={t("retail.purchases.supplier")}

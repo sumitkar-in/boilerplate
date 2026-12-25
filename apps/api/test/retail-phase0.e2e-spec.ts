@@ -2560,6 +2560,46 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     model.mockRestore();
   });
 
+  it('reads a photographed supplier bill into values, saving nothing', async () => {
+    const ai = app.get(AiService, { strict: false });
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
+    const send = (file: Buffer, token?: string) =>
+      as(api().post('/api/v1/retail/ai/scan-bill'), token).attach(
+        'file',
+        file,
+        'bill.png',
+      );
+    await send(Buffer.from('%PDF-1.7')).expect(400);
+    await send(png).expect(503);
+
+    const ocr = jest
+      .spyOn(ai, 'readImage')
+      .mockResolvedValue('ACME Traders\nBill AT/1\nPen 3 12.50');
+    const model = jest.spyOn(ai, 'complete').mockResolvedValue(
+      JSON.stringify({
+        supplier: 'ACME Traders',
+        billNo: 'AT/1',
+        date: DATE,
+        lines: [{ description: 'Pen', quantity: '3', unitPrice: '12.50' }],
+      }),
+    );
+    const before = (await get('/retail/purchases?limit=1').expect(200)).body
+      .total as number;
+    const read = (await send(png).expect(200)).body as { lines: unknown[] };
+    expect(read.lines).toEqual([
+      { description: 'Pen', quantity: '3', unitCostMinor: '1250' },
+    ]);
+    await api()
+      .post('/api/v1/retail/ai/scan-bill')
+      .set('x-tenant-id', tenant.slug)
+      .expect(401);
+    expect(
+      (await get('/retail/purchases?limit=1').expect(200)).body.total,
+    ).toBe(before);
+    ocr.mockRestore();
+    model.mockRestore();
+  });
+
   // Last: the extra bill and its return would shift the figures other tests compare.
   it('counts a whole return on the day it comes back', async () => {
     // A whole return counts on the day it comes back, even with no sale that day.

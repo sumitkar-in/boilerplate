@@ -58,6 +58,16 @@ class CompletionResponse(BaseModel):
     model: str
 
 
+class OcrRequest(BaseModel):
+    tenant: TenantIdentity
+    # A PNG or JPEG photo of one page, base64. About 7 MB of image.
+    image: str = Field(min_length=1, max_length=10_000_000)
+
+
+class OcrResponse(BaseModel):
+    text: str
+
+
 class ChatResponse(BaseModel):
     answer: str
     model: str

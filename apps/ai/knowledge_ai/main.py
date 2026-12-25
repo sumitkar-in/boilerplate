@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import subprocess
 from typing import Any, AsyncIterator
 
 import httpx
@@ -13,9 +14,12 @@ from .models import (
     ChatRequest,
     CompletionRequest,
     CompletionResponse,
+    OcrRequest,
+    OcrResponse,
     TenantIdentity,
     TenantSnapshot,
 )
+from .ocr import read_text
 from .security import model_url, signing_key, verify_request
 from .storage import TenantStore
 
@@ -94,6 +98,17 @@ def completion(payload: CompletionRequest) -> CompletionResponse:
         logger.error("complete: tenant=%s failed: %s", payload.tenant.slug, exc)
         raise HTTPException(status_code=502, detail="The model service is unavailable") from None
     return CompletionResponse(text=text, model=model)
+
+
+@app.post("/v1/ocr")
+def ocr(payload: OcrRequest) -> OcrResponse:
+    try:
+        return OcrResponse(text=read_text(payload.image))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.error("ocr: tenant=%s failed: %s", payload.tenant.slug, type(exc).__name__)
+        raise HTTPException(status_code=502, detail="The image could not be read") from None
 
 
 @app.post("/mcp")
