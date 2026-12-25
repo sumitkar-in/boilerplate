@@ -59,7 +59,7 @@ export class PayrollRulesService {
             .limit(1);
           const set = preset.value as Record<string, unknown>;
           value = {
-            ...((held?.value as object | undefined) ?? set),
+            ...(held?.value ?? set),
             ...Object.fromEntries(preset.changes.map((f) => [f, set[f]])),
           };
         }
