@@ -21,6 +21,7 @@ import {
   retailReturnPayment,
   retailSettings,
 } from './entities/retail';
+import { retailAdvance } from './entities/billing';
 
 /** Names of the ledgers made for the defaults; their groups come from the default chart. */
 const DEFAULT_LEDGERS = {
@@ -230,8 +231,24 @@ export class RetailSettingsService {
         )
         .orderBy(asc(retailPaymentMode.name));
       const back = new Map(refunds.map((r) => [r.modeId, BigInt(r.amount)]));
+      // Money taken before a bill is money in on its day too.
+      const advances = await db
+        .select({
+          modeId: retailAdvance.modeId,
+          amount: sql<string>`sum(${retailAdvance.amountMinor})::text`,
+        })
+        .from(retailAdvance)
+        .where(
+          and(
+            eq(retailAdvance.advanceDate, date),
+            ...inBranches(retailAdvance.branchId, scope),
+          ),
+        )
+        .groupBy(retailAdvance.modeId);
       const allModes = await db.select().from(retailPaymentMode);
       const taken = new Map(modes.map((m) => [m.modeId, BigInt(m.amount)]));
+      for (const a of advances)
+        taken.set(a.modeId, (taken.get(a.modeId) ?? 0n) + BigInt(a.amount));
       return {
         date,
         currency: baseCurrency,

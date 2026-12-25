@@ -21,6 +21,7 @@ const featureModules: FeatureModule[] = [
   { key: 'payroll', load: () => import('../modules/payroll/routes') },
   { key: "people", load: () => import("../modules/people/routes") },
   { key: "loans", load: () => import("../modules/loans/routes") },
+  { key: "sales", load: () => import("../modules/sales/routes") },
   { key: "retail", load: () => import("../modules/retail/routes") },
   { key: "assets", load: () => import("../modules/assets/routes") },
   { key: "inventory", load: () => import("../modules/inventory/routes") },

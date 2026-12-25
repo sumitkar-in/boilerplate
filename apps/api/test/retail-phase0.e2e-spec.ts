@@ -382,6 +382,40 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(made.status).toBe(201);
   });
 
+  it("hides another branch's held bills and advances", async () => {
+    const draft = (
+      await post('/retail/drafts', {
+        label: 'Beta held',
+        bill: {
+          billDate: new Date().toISOString().slice(0, 10),
+          branchId: b,
+          lines: [line(item, '500')],
+        },
+      }).expect(201)
+    ).body;
+    await get(`/retail/drafts/${draft.id}`, member).expect(404);
+    const customer = (
+      await post('/accounting/parties', {
+        code: 'C-BETA',
+        name: 'Beta buyer',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id;
+    const advance = (
+      await post('/retail/advances', {
+        advanceDate: new Date().toISOString().slice(0, 10),
+        partyId: customer,
+        modeId: cash,
+        amountMinor: '100',
+        branchId: b,
+        idempotencyKey: 'advance-beta',
+      }).expect(201)
+    ).body;
+    const listed = (await get('/retail/advances', member).expect(200)).body;
+    expect(listed.rows).toEqual([]);
+    await get(`/retail/advances/${advance.id}/open-bills`, member).expect(404);
+  });
+
   it('keeps a user limited to branch A away from branch B', async () => {
     const theirs = (await bill([line(item, '500')], { branchId: b })).body;
     const mine = (await bill([line(item, '500')], { branchId: a }, member))

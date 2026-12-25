@@ -22,6 +22,8 @@ export function BillShare({ id, onClose }: { id: string; onClose: () => void }) 
         date: bill.billDate,
       })}
       send={(to) => emailBill(id, to)}
+      pdfPath={`/retail/bills/${id}/invoice`}
+      fileName={`invoice-${bill.number}`}
       onClose={onClose}
     />
   );
