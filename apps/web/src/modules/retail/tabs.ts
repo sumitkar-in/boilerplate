@@ -5,6 +5,7 @@ export const RETAIL_TABS = [
   "customers",
   "prices",
   "advances",
+  "online-orders",
   "sales-returns",
   "register",
   "suppliers",

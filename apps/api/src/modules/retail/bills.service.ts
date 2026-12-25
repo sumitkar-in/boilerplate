@@ -120,8 +120,13 @@ export class BillsService {
   ) {}
 
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
-  async preview(tenant: TenantContext, dto: BillPreviewDto) {
-    const calc = await this.calculate(tenant, dto);
+  async preview(
+    tenant: TenantContext,
+    dto: BillPreviewDto,
+    /** Where a sale without a party is delivered; set by the server, never from a request. */
+    jurisdiction?: string,
+  ) {
+    const calc = await this.calculate(tenant, dto, jurisdiction);
     const discount = await this.tenantDb.withTenantDb(tenant, async (db) =>
       this.discounts.assess(
         db,
@@ -197,9 +202,14 @@ export class BillsService {
   }
 
   /** What has to be read before the bill's transaction opens. */
-  async prepare(tenant: TenantContext, dto: CreateBillDto, approved = false) {
+  async prepare(
+    tenant: TenantContext,
+    dto: CreateBillDto,
+    approved = false,
+    jurisdiction?: string,
+  ) {
     await this.access.assertCanPost(tenant, dto.branchId);
-    const calc = await this.calculate(tenant, dto);
+    const calc = await this.calculate(tenant, dto, jurisdiction);
     const total = billTotal({
       itemMinor: calc.net,
       taxMinor: calc.taxLedger.map((t) => t.minor),
@@ -374,6 +384,7 @@ export class BillsService {
       date: dto.billDate,
       partyId: dto.partyId,
       branchId: dto.branchId,
+      counterpartyJurisdiction: calc.jurisdiction,
       taxLines: calc.taxLines,
       items: dto.lines.map((l, i) => {
         const f = facts.get(l.itemId)!;
@@ -913,6 +924,7 @@ export class BillsService {
   private async calculate(
     tenant: TenantContext,
     dto: BillPreviewDto,
+    jurisdiction?: string,
   ): Promise<Calc> {
     const { baseCurrency } = await this.accounting.get(tenant);
     if (!baseCurrency)
@@ -1000,6 +1012,7 @@ export class BillsService {
       })),
       partyId,
       counterpartyIsLocal: !partyId,
+      counterpartyJurisdiction: jurisdiction,
       priceInclusive,
       branchId: dto.branchId,
     });
@@ -1008,6 +1021,7 @@ export class BillsService {
     const subtotal = net.reduce((s, x) => s + x, 0n);
     const tax = taxLedger.reduce((s, x) => s + x.minor, 0n);
     return {
+      jurisdiction,
       currency: baseCurrency,
       amounts,
       net,
@@ -1027,6 +1041,7 @@ export class BillsService {
 }
 
 interface Calc {
+  jurisdiction?: string;
   currency: string;
   amounts: bigint[];
   net: bigint[];

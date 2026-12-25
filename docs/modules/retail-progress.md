@@ -39,7 +39,7 @@ Open rows are the unticked ones below.
 - [ ] 13.4 Razorpay and payment gateways - blocked: credentials
 - [ ] 13.5 Tally integration - export file built; needs an import into a real TallyPrime
 - [ ] 13.6 Accounting software integration
-- [ ] 13.9 Shopify and WooCommerce
+- [ ] 13.9 Shopify and WooCommerce - built (ADR 0130); needs a real shop to try
 - [ ] 13.11 Third-party CRM integration
 - [ ] 2.11 + 13.7 E-invoicing integration / E-invoice and GST APIs
 - [ ] 2.12 + 13.8 E-way bill generation / E-way bill APIs

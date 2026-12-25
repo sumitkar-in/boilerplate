@@ -49,6 +49,10 @@ import { InventoryModule } from '../inventory';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { BillsController } from './bills.controller';
 import { BillsService } from './bills.service';
+import { StoreHooksController } from './store-hooks.controller';
+import { StoreOrdersService } from './store-orders.service';
+import { StoresController } from './stores.controller';
+import { StoresService } from './stores.service';
 import { AdvancesService } from './advances.service';
 import { BillingController } from './billing.controller';
 import { BillingService } from './billing.service';
@@ -99,6 +103,8 @@ import { RetailSettingsService } from './settings.service';
     RegisterController,
     PricesController,
     PriceCsvController,
+    StoresController,
+    StoreHooksController,
   ],
   providers: [
     RetailSettingsService,
@@ -107,6 +113,8 @@ import { RetailSettingsService } from './settings.service';
     CustomerMessagesService,
     ReportSchedulesService,
     BillsService,
+    StoresService,
+    StoreOrdersService,
     CustomersService,
     PricesService,
     SuppliersService,

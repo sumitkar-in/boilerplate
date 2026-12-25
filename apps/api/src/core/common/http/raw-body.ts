@@ -1,0 +1,20 @@
+import { raw } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import type { INestApplication } from '@nestjs/common';
+import { storeHookLimits } from '../../config/store.config';
+
+/**
+ * Signed deliveries are checked against the bytes as sent, so these paths get them unparsed. Used by the server
+ * and the tests, before the app starts, so that the global JSON parser leaves the body alone.
+ */
+export function useRawBodies(app: INestApplication) {
+  const parser = raw({
+    type: () => true,
+    limit: storeHookLimits().maxBytes,
+  });
+  // Keep the wrapper: Nest skips its global parsers if it finds one by name.
+  app.use(
+    '/api/v1/retail/store-hooks',
+    (req: Request, res: Response, next: NextFunction) => parser(req, res, next),
+  );
+}

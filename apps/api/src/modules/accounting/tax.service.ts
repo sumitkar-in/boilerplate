@@ -288,6 +288,41 @@ export class TaxService implements OnModuleInit {
     if (problem) throw new BadRequestException(problem);
   }
 
+  /**
+   * The sub-jurisdiction of a delivery address given as a country and a state code, for a sale with no party.
+   * Nothing when the company has no tax set up; refused when it cannot be told, rather than guessed.
+   */
+  async regionOfAddress(
+    tenant: TenantContext,
+    country: string,
+    state: string,
+  ): Promise<string | undefined> {
+    const [settings] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(acTaxSettings),
+    );
+    if (!settings?.jurisdictionCode) return undefined;
+    const pack = settings.country
+      ? jurisdictionPack(settings.country)?.data
+      : undefined;
+    if (!pack)
+      throw new BadRequestException(
+        'Set the country in the tax settings to tell where an order is taxed',
+      );
+    if (country.toUpperCase() !== pack.country)
+      throw new BadRequestException(
+        'The order is not delivered in this country: raise it by hand',
+      );
+    const wanted = state.toUpperCase();
+    const region = pack.regions.find(
+      (r) => r.abbreviation === wanted || r.aliases.includes(wanted),
+    );
+    if (!region)
+      throw new BadRequestException(
+        'The order has no state that can be matched: raise it by hand',
+      );
+    return region.code;
+  }
+
   /** The countries that have a jurisdiction list. */
   countries() {
     return JURISDICTION_PACKS.map((p) => ({

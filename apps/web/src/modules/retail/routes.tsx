@@ -7,6 +7,7 @@ import { CounterPage } from "./pages/CounterPage";
 import { CustomersPage } from "./pages/CustomersPage";
 import { DayReportPage } from "./pages/DayReportPage";
 import { GrnsPage } from "./pages/GrnsPage";
+import { OnlineOrdersPage } from "./pages/OnlineOrdersPage";
 import { InsightsPage } from "./pages/InsightsPage";
 import { PosPage } from "./pages/PosPage";
 import { PricesPage } from "./pages/PricesPage";
@@ -28,6 +29,7 @@ const routes: RouteObject[] = [
       { path: "customers", element: <CustomersPage /> },
       { path: "prices", element: <PricesPage /> },
       { path: "advances", element: <AdvancesPage /> },
+      { path: "online-orders", element: <OnlineOrdersPage /> },
       { path: "purchases", element: <PurchasesPage /> },
       { path: "grns", element: <GrnsPage /> },
       { path: "suppliers", element: <SuppliersPage /> },

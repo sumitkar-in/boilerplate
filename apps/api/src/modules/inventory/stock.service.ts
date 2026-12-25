@@ -225,6 +225,23 @@ export class StockService {
     }));
   }
 
+  /** Active items by their SKU, whatever its case, for orders that arrive naming them. */
+  async idsBySku(tx: NodePgDatabase, skus: readonly string[]) {
+    const wanted = [...new Set(skus.map((s) => s.toLowerCase()))];
+    const rows = wanted.length
+      ? await tx
+          .select({ id: ivItem.id, sku: ivItem.sku })
+          .from(ivItem)
+          .where(
+            and(
+              inArray(sql`lower(${ivItem.sku})`, wanted),
+              eq(ivItem.isActive, true),
+            ),
+          )
+      : [];
+    return new Map(rows.map((r) => [r.sku.toLowerCase(), r.id]));
+  }
+
   /** Name, code and whether stock is kept, for the items a document of another module refers to. */
   async itemFacts(tx: NodePgDatabase, ids: readonly string[]) {
     const rows = ids.length

@@ -26,6 +26,7 @@ export function RetailLayout() {
           "customers",
           "prices",
           "advances",
+          "online-orders",
           "sales-returns",
         ] as const
       ).map((tab) => ({
