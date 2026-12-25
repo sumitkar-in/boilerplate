@@ -22,6 +22,7 @@ export type VoucherDraft = {
   failureReason: string | null;
   isMine: boolean;
   canDecide: boolean;
+  updatedAt: string;
   history?: Array<{ action: string; note: string | null; createdAt: string }>;
 };
 

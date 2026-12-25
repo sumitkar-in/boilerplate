@@ -75,6 +75,9 @@ import { MulterModule } from '@nestjs/platform-express';
 import { attachmentsConfig, type AttachmentsConfig } from '../../core/config';
 import { AccountingAttachmentsController } from './attachments.controller';
 import { AccountingAttachmentsService } from './attachments.service';
+import { AccountingActivityController } from './activity.controller';
+import { AccountingActivityService } from './activity.service';
+import { UsersModule } from '../../core/users/users.module';
 import { DraftApprovalService } from './draft-approval.service';
 import { DraftApprovalHandler } from './events/draft-approval.handler';
 import { VoucherDraftsController } from './voucher-drafts.controller';
@@ -84,6 +87,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // Accounting reaches CRM only through its public surface (CrmService) to link a converted lead's account.
   // The CSV consumer (jobs/accounting-csv.processor.ts) is registered by WorkerModule; the API only enqueues.
   imports: [
+    UsersModule,
     GspModule,
     TenantsModule,
     CrmModule,
@@ -97,6 +101,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   ],
   controllers: [
     AccountingAttachmentsController,
+    AccountingActivityController,
     VoucherDraftsController,
     BankAccountsController,
     ReconciliationsController,
@@ -126,6 +131,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   providers: [
     ReportExportService,
     AccountingAttachmentsService,
+    AccountingActivityService,
     DraftApprovalService,
     DraftApprovalHandler,
     VoucherDraftsService,

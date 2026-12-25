@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Paperclip } from "lucide-react";
 import { Button, Modal } from "@boilerplate/ui-common";
+import { ActivityPanel } from "./ActivityPanel";
 import { AttachmentsPanel } from "./AttachmentsPanel";
 
-/** The documents of a posted voucher. They can be added, never removed. */
+/** The documents and history of a posted voucher. Documents can be added, never removed. */
 export function AttachmentsButton({ voucherId }: { voucherId: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -24,7 +25,14 @@ export function AttachmentsButton({ voucherId }: { voucherId: string }) {
           onClose={() => setOpen(false)}
           title={t("accounting.attachments.title")}
         >
-          <AttachmentsPanel subjectType="voucher" subjectId={voucherId} canAdd />
+          <div className="flex flex-col gap-4">
+            <AttachmentsPanel
+              subjectType="voucher"
+              subjectId={voucherId}
+              canAdd
+            />
+            <ActivityPanel subjectType="voucher" subjectId={voucherId} />
+          </div>
         </Modal>
       )}
     </>
