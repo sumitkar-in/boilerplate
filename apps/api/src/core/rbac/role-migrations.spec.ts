@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
   ACCOUNTING_ROLE_PERMISSIONS,
+  APPROVALS_ROLE_PERMISSIONS,
   ASSETS_ROLE_PERMISSIONS,
   CRM_ROLE_PERMISSIONS,
   PAYROLL_ROLE_PERMISSIONS,
@@ -53,6 +54,11 @@ describe.each([
     RETAIL_ROLE_PERMISSIONS,
   ],
   ['sales', ['0023_sales_role_permissions.sql'], SALES_ROLE_PERMISSIONS],
+  [
+    'approvals',
+    ['0027_approvals_role_permissions.sql'],
+    { admin: APPROVALS_ROLE_PERMISSIONS.admin },
+  ],
   ['leave', ['0026_leave_role_permissions.sql'], LEAVE_ROLE_PERMISSIONS],
 ] as const)('%s role-grant migrations', (_module, files, roles) => {
   it.each(Object.entries(roles))(

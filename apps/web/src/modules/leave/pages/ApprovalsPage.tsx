@@ -1,14 +1,24 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAccess, useAsyncData } from "@boilerplate/ui-common";
 import { listTypes } from "../api/leave";
+import { PendingTable } from "../components/PendingTable";
 import { RequestTable } from "../components/RequestTable";
 
-/** Administrators see every request; other members see their direct reports'. */
+/** What waits for the caller, then the history: everyone's for administrators, the team's otherwise. */
 export function ApprovalsPage() {
   const { t } = useTranslation();
   const { canConfigure } = useAccess();
   const { data } = useAsyncData(listTypes, t("leave.loadFailed"));
+  const [decisions, setDecisions] = useState(0);
   return (
-    <RequestTable scope={canConfigure ? "all" : "team"} types={data ?? []} />
+    <div className="flex flex-col gap-4">
+      <PendingTable onDecided={() => setDecisions((n) => n + 1)} />
+      <RequestTable
+        key={decisions}
+        scope={canConfigure ? "all" : "team"}
+        types={data ?? []}
+      />
+    </div>
   );
 }

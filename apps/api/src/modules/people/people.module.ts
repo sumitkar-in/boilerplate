@@ -17,6 +17,7 @@ import { PersonalService } from './personal.service';
 import { PiiService } from './pii.service';
 import { SelfController } from './self.controller';
 import { UserLinksService } from './user-links.service';
+import { PeopleApprovers } from './people.approvers';
 import { PeopleGuards } from './people.guards';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { ProfilesService } from './profiles.service';
@@ -51,6 +52,7 @@ import { RulesService } from './rules.service';
     DocumentsService,
     UserLinksService,
     PeopleGuards,
+    PeopleApprovers,
     RosterService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],

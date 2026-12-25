@@ -69,7 +69,7 @@ export class LeaveSelfController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DecisionDto,
   ) {
-    return this.requests.decide(t, id, 'approved', dto.note);
+    return this.requests.decide(t, id, 'approve', dto.note);
   }
 
   @Post('requests/:id/reject')
@@ -80,7 +80,7 @@ export class LeaveSelfController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DecisionDto,
   ) {
-    return this.requests.decide(t, id, 'rejected', dto.note);
+    return this.requests.decide(t, id, 'reject', dto.note);
   }
 
   @Post('requests/:id/cancel')

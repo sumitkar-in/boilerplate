@@ -3,7 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { MembershipsService } from '../../core/tenants/memberships.service';
@@ -28,6 +28,22 @@ export class UserLinksService {
       db.select().from(hrUserLink).where(eq(hrUserLink.userId, userId)),
     );
     return row?.employeeId;
+  }
+
+  /** Logins of those employees, in the order given; employees without one are left out. */
+  async userIdsFor(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeIds: string[],
+  ) {
+    if (!employeeIds.length) return [];
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrUserLink)
+        .where(inArray(hrUserLink.employeeId, employeeIds)),
+    );
+    const byEmployee = new Map(rows.map((r) => [r.employeeId, r.userId]));
+    return employeeIds.flatMap((id) => byEmployee.get(id) ?? []);
   }
 
   /** The caller's own employee record; no link means no self-service. */

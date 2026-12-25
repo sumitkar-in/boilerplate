@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { drainEvents } from './utils/drain-events';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -120,12 +121,32 @@ describe('Leave (e2e)', () => {
       leaveYear: 2030,
       units: 2000,
     }).expect(201);
-    // Borrow the report's identity to apply, then take the owner's back.
-    await link(employeeId, null);
-    await link(boss.body.id, userId);
-    const asked = await apply({ toDate: '2030-06-03' }).expect(201);
-    await link(boss.body.id, null);
-    await link(employeeId, userId);
+    const email = `applicant-${tenant.slug}@e2e.test`;
+    const password = 'MemberPass123!';
+    await send('post', '/auth/users', {
+      email,
+      password,
+      role: 'member',
+    }).expect(201);
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('x-tenant-id', tenant.slug)
+      .send({ email, password })
+      .expect(201);
+    const applicant = login.body.accessToken as string;
+    await link(
+      boss.body.id,
+      (
+        JSON.parse(
+          Buffer.from(applicant.split('.')[1], 'base64url').toString(),
+        ) as { sub: string }
+      ).sub,
+    );
+    const asked = await request(app.getHttpServer())
+      .post('/api/v1/leave/me/requests')
+      .set('Authorization', `Bearer ${applicant}`)
+      .send({ leaveTypeId: typeId, ...range, toDate: '2030-06-03' })
+      .expect(201);
 
     const approved = await send(
       'post',
@@ -133,6 +154,12 @@ describe('Leave (e2e)', () => {
       {},
     ).expect(200);
     expect(approved.body.status).toBe('approved');
+    await send('post', `/leave/requests/${asked.body.id}/approve`, {}).expect(
+      409,
+    );
+    await drainEvents(app, tenant);
+    // A second pass applies nothing: the ledger takes the leave once.
+    await drainEvents(app, tenant);
     const left = async () =>
       (
         await send('get', `/leave/balances/${boss.body.id}?year=2030`).expect(

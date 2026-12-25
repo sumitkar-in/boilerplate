@@ -23,6 +23,8 @@ export const leaveEn = {
   reject: "Reject",
   cancelRequest: "Cancel request",
   empty: "No leave requests.",
+  request: "Request",
+  nothingPending: "Nothing is waiting for you.",
   statuses: {
     pending: "Pending",
     approved: "Approved",

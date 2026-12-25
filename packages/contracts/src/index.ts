@@ -15,6 +15,7 @@ export * from './inventory';
 export * from './assets';
 export * from './loans';
 export * from './people';
+export * from './approvals';
 export * from './payroll';
 export * from './retail';
 export * from './sales';
