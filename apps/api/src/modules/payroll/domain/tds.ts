@@ -80,6 +80,8 @@ export interface TdsInput {
   ytdTaxableMinor: bigint;
   /** This month's taxable pay. */
   currentTaxableMinor: bigint;
+  /** Part of this month that will not repeat, on top of `currentTaxableMinor`. */
+  oneOffTaxableMinor?: bigint;
   /** Months left in the year, counting this one. */
   monthsRemaining: number;
   /** Tax already withheld this financial year. */
@@ -99,6 +101,7 @@ export function monthlyWithholding(
   if (input.monthsRemaining < 1) return 0n;
   const projected =
     input.ytdTaxableMinor +
+    (input.oneOffTaxableMinor ?? 0n) +
     input.currentTaxableMinor * BigInt(input.monthsRemaining);
   const owed = annualTax(projected, regime, cur, mode) - input.ytdWithheldMinor;
   if (owed <= 0n) return 0n;

@@ -19,6 +19,7 @@ import {
   type Adjustment,
   type ComponentDef,
   type ComponentKind,
+  type EngineInput,
 } from './domain/engine';
 import { PayrollRuleError } from './domain/formula';
 import { PayrollRulesService } from './rules.service';
@@ -89,6 +90,7 @@ export interface SlipContext {
   baseline: Map<string, Baseline>;
   dues: Awaited<ReturnType<AccountsService['dueForEmployees']>>;
   unpaid: Map<string, number>;
+  overtime: Map<string, NonNullable<EngineInput['overtime']>>;
 }
 
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
@@ -116,6 +118,7 @@ export class SlipService {
       baseline,
       dues,
       unpaid,
+      overtime,
     } = ctx;
     const found = await this.structures.inForce(db, r.employeeId, lastDay);
     if (!found) {
@@ -157,6 +160,7 @@ export class SlipService {
           daysInMonth: r.daysInMonth,
           activeDays: r.activeDays,
           unpaidDays: unpaid.get(r.employeeId) ?? 0,
+          overtime: overtime.get(r.employeeId),
           rules,
           adjustments: [...adj, ...extra],
           tds: {

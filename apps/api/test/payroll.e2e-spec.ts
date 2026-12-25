@@ -536,6 +536,9 @@ describe('Payroll (e2e)', () => {
         await db.execute(
           sql`insert into hr_attendance_summaries values ('2026-09', ${full}, 2500, 0, 20)`,
         );
+        await db.execute(
+          sql`update hr_attendance_summaries set ot_working_minutes = 60 where month = '2026-09'`,
+        );
       });
     const run = (await post('/payroll/runs', { month: '2026-09' }).expect(201))
       .body;
@@ -544,6 +547,11 @@ describe('Payroll (e2e)', () => {
     );
     expect(slip.unpaidDays).toBe(2.5);
     expect(slip.payableDays).toBe(27.5);
+    expect(
+      slip.lines.some(
+        (l: { componentCode: string }) => l.componentCode === 'OVERTIME',
+      ),
+    ).toBe(true);
     // Locked again after the draft was worked out: the draft is out of date.
     await app
       .get(TenantDbService, { strict: false })

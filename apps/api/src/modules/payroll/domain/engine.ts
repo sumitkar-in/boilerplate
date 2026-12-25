@@ -11,6 +11,7 @@ import type {
   EsiRule,
   GratuityRule,
   LwfRule,
+  OvertimeRule,
   PfRule,
   Slab,
   TdsRule,
@@ -59,6 +60,7 @@ export interface Rules {
   bonus?: BonusRule;
   gratuity?: GratuityRule;
   tds?: TdsRule;
+  overtime?: OvertimeRule;
 }
 
 export interface EngineInput {
@@ -75,6 +77,12 @@ export interface EngineInput {
   /** Unpaid leave entered on the run. */
   unpaidDays: number;
   rules: Rules;
+  /** Overtime worked and approved, by the kind of day. */
+  overtime?: {
+    workingMinutes: number;
+    weeklyOffMinutes: number;
+    holidayMinutes: number;
+  };
   /** Arrears (extra pay) and recoveries (loan or advance instalments) entered for this month. */
   adjustments?: Adjustment[];
   tds: {
@@ -114,6 +122,7 @@ export interface Payslip {
 
 /** The tag a component carries when it is part of the wage statutory contributions are worked on. */
 export const WAGE_TAG = 'basic';
+export const OVERTIME_CODE = 'OVERTIME';
 
 const need = <T>(rule: T | undefined, name: string): T => {
   if (!rule)
@@ -153,22 +162,31 @@ export function calculatePayslip(input: EngineInput): Payslip {
       refs: parsed.has(c.code) ? referencesOf(parsed.get(c.code)!) : [],
     })),
   );
-  for (const code of order) {
-    const c = byCode.get(code)!;
-    if (c.calc === 'fixed') {
-      const full = input.fixedAmounts.get(code) ?? 0n;
-      amounts.set(
-        code,
-        c.prorate ? round(mul(money(full, cur), share), mode).minor : full,
-      );
-    } else {
-      const vars = new Map<string, Rational>(
-        [...amounts].map(([k, v]) => [k, new Rational(v)]),
-      );
-      const value = evaluate(parsed.get(code)!, vars);
-      amounts.set(code, round({ value, currency: cur }, mode).minor);
+  // Fixed and formula amounts for a share of the month; overtime needs the whole month's rate.
+  const evaluateAll = (
+    of: Rational,
+    into: Map<string, bigint>,
+  ): Map<string, bigint> => {
+    for (const code of order) {
+      const c = byCode.get(code)!;
+      if (c.calc === 'fixed') {
+        const full = input.fixedAmounts.get(code) ?? 0n;
+        into.set(
+          code,
+          c.prorate ? round(mul(money(full, cur), of), mode).minor : full,
+        );
+      } else {
+        const vars = new Map<string, Rational>(
+          [...into].map(([k, v]) => [k, new Rational(v)]),
+        );
+        const value = evaluate(parsed.get(code)!, vars);
+        into.set(code, round({ value, currency: cur }, mode).minor);
+      }
     }
-  }
+
+    return into;
+  };
+  evaluateAll(share, amounts);
 
   const sum = (pred: (c: ComponentDef) => boolean) =>
     input.components
@@ -178,12 +196,35 @@ export function calculatePayslip(input: EngineInput): Payslip {
   const wage = sum((c) => c.tags.includes(WAGE_TAG));
   // Statutory wages and eligibility read the regular pay; arrears do not move PF, ESI or the professional tax slab.
   const taxableRegular = sum((c) => c.taxable);
+  function overtimePay(): bigint {
+    const ot = input.overtime;
+    if (!ot) return 0n;
+    const minutes = ot.workingMinutes + ot.weeklyOffMinutes + ot.holidayMinutes;
+    if (!minutes) return 0n;
+    const rule = need(input.rules.overtime, 'overtime');
+    const full = evaluateAll(new Rational(1n), new Map());
+    const rate = input.components
+      .filter((c) => c.tags.includes(WAGE_TAG) && c.kind === 'earning')
+      .reduce((t, c) => t + (full.get(c.code) ?? 0n), 0n);
+    const weighted =
+      BigInt(ot.workingMinutes) * BigInt(rule.workingBp) +
+      BigInt(ot.weeklyOffMinutes) * BigInt(rule.weeklyOffBp) +
+      BigInt(ot.holidayMinutes) * BigInt(rule.holidayBp);
+    const perMinute = BigInt(rule.divisorDays * rule.hoursPerDay) * 60n;
+    return round(
+      mul(money(rate, cur), new Rational(weighted, perMinute * 10_000n)),
+      mode,
+    ).minor;
+  }
   const adj = input.adjustments ?? [];
   const adjTotal = (k: Adjustment['kind'], taxableOnly = false) =>
     adj
       .filter((a) => a.kind === k && (!taxableOnly || a.taxable))
       .reduce((t, a) => t + a.amountMinor, 0n);
-  const taxableBefore = taxableRegular + adjTotal('earning', true);
+  const overtime = overtimePay();
+  // Pay that will not repeat every month is taxed once, not projected over the rest of the year.
+  const oneOff = adjTotal('earning', true) + overtime;
+  const taxableBefore = taxableRegular + oneOff;
 
   for (const c of input.components.filter((x) => x.calc === 'statutory')) {
     let amount = 0n;
@@ -255,7 +296,8 @@ export function calculatePayslip(input: EngineInput): Payslip {
       monthlyWithholding(
         {
           ytdTaxableMinor: input.tds.ytdTaxableMinor,
-          currentTaxableMinor: taxableBefore,
+          currentTaxableMinor: taxableRegular,
+          oneOffTaxableMinor: oneOff,
           monthsRemaining: input.tds.monthsRemaining,
           ytdWithheldMinor: input.tds.ytdWithheldMinor,
         },
@@ -283,12 +325,21 @@ export function calculatePayslip(input: EngineInput): Payslip {
       taxable: a.taxable,
       countsInGross: a.kind === 'earning',
     });
+  if (overtime)
+    lines.push({
+      code: OVERTIME_CODE,
+      name: 'Overtime',
+      kind: 'earning',
+      amountMinor: overtime,
+      taxable: true,
+      countsInGross: true,
+    });
   const total = (k: ComponentKind, only?: (l: PayLine) => boolean) =>
     lines
       .filter((l) => l.kind === k && (only ? only(l) : true))
       .reduce((s, l) => s + l.amountMinor, 0n);
   const deductions = total('deduction');
-  const grossPaid = gross + adjTotal('earning');
+  const grossPaid = gross + adjTotal('earning') + overtime;
   const net = grossPaid - deductions;
   if (net < 0n)
     warnings.push({

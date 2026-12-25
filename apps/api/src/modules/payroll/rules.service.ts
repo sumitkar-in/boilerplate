@@ -104,6 +104,7 @@ export class PayrollRulesService {
         bonus: val('bonus'),
         gratuity: val('gratuity'),
         tds: val('tds'),
+        overtime: val('overtime'),
       },
       snapshot: used.map((r) => ({
         key: r.key,

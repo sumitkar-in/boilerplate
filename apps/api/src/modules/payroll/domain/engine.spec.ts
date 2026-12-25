@@ -5,6 +5,7 @@ import {
   type EsiRule,
   type GratuityRule,
   type LwfRule,
+  type OvertimeRule,
   type PfRule,
   type Slab,
   type TdsRule,
@@ -25,6 +26,7 @@ const rules = {
   bonus: r<BonusRule>('bonus'),
   gratuity: r<GratuityRule>('gratuity'),
   tds: r<TdsRule>('tds'),
+  overtime: r<OvertimeRule>('overtime'),
 };
 const c = (
   over: Partial<ComponentDef> & Pick<ComponentDef, 'code' | 'kind' | 'calc'>,
@@ -127,6 +129,18 @@ describe('calculatePayslip', () => {
       }),
     );
     expect(p.netMinor).toBe(0n);
+  });
+  it('pays overtime at the full-month rate, even with unpaid days', () => {
+    // 50,000.00 over 26 x 8 hours, twice over, for one hour: 480.77.
+    const overtime = {
+      workingMinutes: 60,
+      weeklyOffMinutes: 0,
+      holidayMinutes: 0,
+    };
+    const p = calculatePayslip(base({ unpaidDays: 15, overtime }));
+    expect(line(p, 'BASIC')).toBe(2_500_000n);
+    expect(line(p, 'OVERTIME')).toBe(48_077n);
+    expect(p.grossMinor).toBe(3_548_077n);
   });
   it('adds arrears and recoveries to net without moving statutory wages', () => {
     const p = calculatePayslip(
