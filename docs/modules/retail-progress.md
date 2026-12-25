@@ -46,7 +46,7 @@ Open rows are the unticked ones below.
 
 ## Phase E - Currency and operations
 
-- [ ] 14.13 Multi-currency support
+- [x] 14.13 Multi-currency support
 - [x] 14.11 Automated backups
 - [x] 14.12 Data restore
 

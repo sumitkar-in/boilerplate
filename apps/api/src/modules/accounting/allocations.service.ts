@@ -45,6 +45,7 @@ import type {
 import type { SettlementsQueryDto } from './dto/bills-query.dto';
 import { acBillAllocation } from './entities/allocation';
 import { acBill } from './entities/bill';
+import { acFxDocument, acFxSettlement } from './entities/fx';
 import { acParty } from './entities/party';
 import { acVoucher, acVoucherLine } from './entities/voucher';
 
@@ -108,6 +109,50 @@ export class AllocationsService {
     return row ?? null;
   }
 
+  /**
+   * Records an allocation inside a caller's transaction, for a payment it has just posted. The same company and
+   * amount rules hold; the database trigger checks them again.
+   */
+  allocateWithin(
+    tx: NodePgDatabase,
+    tenant: TenantContext,
+    key: string,
+    hash: string,
+    item: {
+      bill: Bill;
+      voucherId: string;
+      lineNo: number;
+      voucherDate: string;
+      amount: bigint;
+    },
+  ) {
+    return this.insert(tx, tenant, key, hash, [item]);
+  }
+
+  /** A foreign-currency bill carries an exchange difference, so only its own settlement may clear it. */
+  private async assertNotForeign(tx: NodePgDatabase, voucherId: string) {
+    const [foreign] = await tx
+      .select({ id: acFxDocument.voucherId })
+      .from(acFxDocument)
+      .where(eq(acFxDocument.voucherId, voucherId));
+    if (foreign)
+      throw new ConflictException(
+        'This bill is in a foreign currency: settle it from the foreign currency page',
+      );
+  }
+
+  /** A foreign payment's voucher holds its exchange difference, so its money cannot be moved to another bill. */
+  private async assertNotForeignPayment(tx: NodePgDatabase, voucherId: string) {
+    const [foreign] = await tx
+      .select({ id: acFxSettlement.voucherId })
+      .from(acFxSettlement)
+      .where(eq(acFxSettlement.voucherId, voucherId));
+    if (foreign)
+      throw new ConflictException(
+        'This is a foreign currency payment: reverse its voucher and record it again',
+      );
+  }
+
   // ---- public operations ------------------------------------------------------------------------------
 
   async allocate(tenant: TenantContext, billId: string, dto: AllocateDto) {
@@ -133,6 +178,8 @@ export class AllocationsService {
           dto.settlementLineNo,
         );
         await this.assertVisible(tx, scope, [bill.voucherId, line.voucherId]);
+        await this.assertNotForeign(tx, bill.voucherId);
+        await this.assertNotForeignPayment(tx, line.voucherId);
         const sett = await this.settlementFor(
           tx,
           bill,
@@ -231,6 +278,7 @@ export class AllocationsService {
             ),
           )
           .for('update');
+        await this.assertNotForeignPayment(tx, dto.settlementVoucherId);
         const sett = await this.settlementFor(
           tx,
           { partyId: party.id, direction, currency: first.currency },
@@ -250,10 +298,23 @@ export class AllocationsService {
           scope,
           locked.map((b) => b.voucherId),
         );
+        const foreign = locked.length
+          ? await tx
+              .select({ id: acFxDocument.voucherId })
+              .from(acFxDocument)
+              .where(
+                inArray(
+                  acFxDocument.voucherId,
+                  locked.map((b) => b.voucherId),
+                ),
+              )
+          : [];
+        const foreignVouchers = new Set(foreign.map((f) => f.id));
         const open: Array<{ bill: Bill; outstanding: bigint }> = [];
         for (const bill of locked) {
           if (
             !visible.has(bill.voucherId) ||
+            foreignVouchers.has(bill.voucherId) ||
             reversedVouchers.has(bill.voucherId) ||
             bill.currency !== line.currency
           )

@@ -236,7 +236,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **14.10** Data import and export (core, 1b) - Special prices import and export as CSV (worker); items and stock in Inventory, parties and journals in Accounting; every report exports
 - [x] **14.11** Automated backups (ops, ops) - `scripts/database/backup.sh`, run daily by the optional `backup` compose service: database and local uploads, checksummed, old ones pruned. On the same machine, unencrypted; S3 files not included
 - [x] **14.12** Data restore (ops, ops) - `scripts/database/restore.sh` restores into a new database only (README). Tried once on the development database. Whole database, not one company
-- [ ] **14.13** Multi-currency support (accounting, 7) - Missing. Needs ADR, see decision 5
+- [x] **14.13** Multi-currency support (accounting, 7) - Sales and purchase invoices and their payments in another currency at a typed rate, books in the base currency, exchange gain or loss booked (ADR 0129). Not included: GST or e-invoice details, credit and debit notes, revaluation, a rate table, foreign counter sales
 
 ## 15. Advanced Features
 

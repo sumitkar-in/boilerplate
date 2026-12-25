@@ -49,6 +49,12 @@ import { dueDateFromCreditDays } from './domain/credit';
 import { PartyCreditService, warningToApi } from './party-credit.service';
 import { postResultToApi } from './vouchers.service';
 
+/** What a caller that builds on an invoice may add to it (foreign-currency documents, ADR 0129). */
+export interface InvoiceExtension {
+  /** Runs in the posting transaction, after the voucher exists. Not called on a replay. */
+  afterPost: (tx: NodePgDatabase, voucher: { id: string }) => Promise<void>;
+}
+
 type VoucherKind =
   'sales' | 'purchase' | 'payment' | 'credit_note' | 'debit_note';
 
@@ -106,7 +112,11 @@ export class InvoicesService {
     this.purchaseReturnHandler = handler;
   }
 
-  async sales(tenant: TenantContext, dto: SalesInvoiceDto) {
+  async sales(
+    tenant: TenantContext,
+    dto: SalesInvoiceDto,
+    extension?: InvoiceExtension,
+  ) {
     const items = this.items(dto.items);
     const ctx = await this.prepare(tenant, {
       voucherKind: 'sales',
@@ -134,8 +144,10 @@ export class InvoicesService {
         }),
       tax.taxLines,
       undefined,
-      tax.document,
+      // A foreign-currency document carries no GST details.
+      extension ? undefined : tax.document,
       this.withhold(dto, 'tcs', [...tax.items, ...(tax.ledgerLines ?? [])]),
+      extension?.afterPost,
     );
     return {
       ...posted,
@@ -293,6 +305,7 @@ export class InvoicesService {
     tx?: NodePgDatabase,
     /** The stock-received-not-billed ledger of a stock purchase: a liability that items may be booked to (ADR 0090). */
     stockClearingLedgerId?: string,
+    extension?: InvoiceExtension,
   ) {
     const items = this.items(dto.items);
     const ctx = await this.prepare(tenant, {
@@ -328,8 +341,9 @@ export class InvoicesService {
         }),
       tax.taxLines,
       tx,
-      tax.document,
+      extension ? undefined : tax.document,
       this.withhold(dto, 'tds', tax.items),
+      extension?.afterPost,
     );
   }
 
@@ -498,6 +512,7 @@ export class InvoicesService {
     tx?: NodePgDatabase,
     taxDocument?: TaxDocumentDraft,
     withhold?: (db: NodePgDatabase) => Promise<WithholdingPlan>,
+    afterPost?: InvoiceExtension['afterPost'],
   ) {
     const linesFor = (extra: ItemInput[]) => {
       try {
@@ -517,6 +532,7 @@ export class InvoicesService {
       taxLines,
       taxDocument,
       idempotencyKey: dto.idempotencyKey,
+      afterPost,
     };
     if (!withhold) {
       const plain = { ...input, lines: linesFor([]) };
