@@ -23,6 +23,7 @@ import { DocumentsService, type UploadedDocument } from './documents.service';
 import { UploadDocumentDto } from './dto/document.dto';
 import { MyBankDto, MyPhoneDto, ShareDocumentDto } from './dto/my-profile.dto';
 import { AddressDto, PersonalDto, RelationDto } from './dto/personal.dto';
+import { EmployeeScopeInterceptor } from './branch-scope';
 import { MyProfileService } from './my-profile.service';
 import { PersonalService } from './personal.service';
 
@@ -139,6 +140,8 @@ export class MyProfileController {
   }
 }
 
+// Branch-limited HR may only reach their own branches' people.
+@UseInterceptors(EmployeeScopeInterceptor)
 @TenantModuleController('people', 'people')
 export class DocumentSharingController {
   constructor(private readonly files: DocumentsService) {}

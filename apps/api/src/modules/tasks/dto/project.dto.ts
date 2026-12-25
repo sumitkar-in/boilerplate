@@ -66,3 +66,13 @@ export class SetTaskProjectMemberDto {
   @IsIn(TASK_PROJECT_ROLES)
   role!: TaskProjectRole;
 }
+
+export class SetTaskProjectGroupDto {
+  @ApiProperty()
+  @IsUUID()
+  groupId!: string;
+
+  @ApiProperty({ enum: TASK_PROJECT_ROLES })
+  @IsIn(TASK_PROJECT_ROLES)
+  role!: TaskProjectRole;
+}

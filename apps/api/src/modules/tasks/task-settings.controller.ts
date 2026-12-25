@@ -31,7 +31,10 @@ const optionalUuid = new ParseUUIDPipe({ optional: true });
 
 /** Projects, sprints and custom fields, under the same `/tasks` prefix. */
 import { CreateTaskStatusDto, UpdateTaskStatusDto } from './dto/status.dto';
-import { SetTaskProjectMemberDto } from './dto/project.dto';
+import {
+  SetTaskProjectGroupDto,
+  SetTaskProjectMemberDto,
+} from './dto/project.dto';
 import {
   CreateTaskGroupingDto,
   UpdateTaskGroupingDto,
@@ -274,6 +277,35 @@ export class TaskSettingsController {
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
     return this.members.remove(tenant, id, userId);
+  }
+
+  @Get('projects/:id/groups')
+  @Permissions('modules:read')
+  listProjectGroups(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.members.listGroups(tenant, id);
+  }
+
+  @Put('projects/:id/groups')
+  @Permissions('modules:update')
+  setProjectGroup(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetTaskProjectGroupDto,
+  ) {
+    return this.members.setGroup(tenant, id, dto);
+  }
+
+  @Delete('projects/:id/groups/:groupId')
+  @Permissions('modules:update')
+  removeProjectGroup(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+  ) {
+    return this.members.removeGroup(tenant, id, groupId);
   }
 
   @Get('groupings')

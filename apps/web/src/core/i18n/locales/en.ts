@@ -2137,6 +2137,17 @@ export const en = {
         imei2: "Second IMEI (optional)",
       },
     },
+    userGroups: {
+      title: "Groups",
+      hint: "Give many people access at once, for example to a private project.",
+      name: "Group name",
+      add: "Add group",
+      members: "Members",
+      remove: "Delete group",
+      removeTitle: "Delete {{name}}?",
+      removeHint: "Everyone loses the access this group gave them.",
+      failed: "Could not save the group",
+    },
     common: {
       savedViews: {
         share: "Share",

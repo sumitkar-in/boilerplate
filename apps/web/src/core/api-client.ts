@@ -586,3 +586,19 @@ export function apiListGlobalAuditLogs(params?: {
 }): Promise<AuditLogRow[]> {
   return apiFetch(`/admin/audit-logs${buildQueryString(params)}`);
 }
+
+export type UserGroup = { id: string; name: string; userIds: string[] };
+export type GroupPerson = {
+  userId: string;
+  name: string | null;
+  email: string;
+};
+export const apiListGroups = () => apiFetch<UserGroup[]>("/groups");
+export const apiListGroupPeople = () =>
+  apiFetch<GroupPerson[]>("/groups/people");
+export const apiCreateGroup = (name: string) =>
+  apiFetch("/groups", { method: "POST", body: { name } });
+export const apiSetGroupMembers = (id: string, userIds: string[]) =>
+  apiFetch(`/groups/${id}/members`, { method: "PUT", body: { userIds } });
+export const apiDeleteGroup = (id: string) =>
+  apiFetch(`/groups/${id}`, { method: "DELETE" });

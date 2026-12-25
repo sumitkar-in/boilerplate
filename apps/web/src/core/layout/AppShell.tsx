@@ -249,6 +249,14 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
         category: "Settings",
         description: "Invite users and manage workspace roles",
       });
+      items.push({
+        key: "groups",
+        label: "Groups",
+        path: "/settings/groups",
+        icon: "user-plus",
+        category: "Settings",
+        description: "Group users to give them access together",
+      });
     }
     if (isPlatformSession) {
       items.push({

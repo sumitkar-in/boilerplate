@@ -111,6 +111,7 @@ export const tasksEn = {
     open: "Everyone with access to Tasks",
     private: "Only its members",
     members: "Members",
+    groups: "Groups",
     hint: "Owners and admins can always see every project.",
     noAccess: "No access",
     roles: { viewer: "Can view", member: "Can edit", manager: "Manages" },

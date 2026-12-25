@@ -12,9 +12,14 @@ import {
   tenantMemberships,
   users,
 } from '../../core/database/schema/core-schema';
+import { userGroup } from '../../core/groups/group.schema';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import type { SetTaskProjectMemberDto } from './dto/project.dto';
+import { taskProjectGroup } from './entities/task-project-group';
+import type {
+  SetTaskProjectGroupDto,
+  SetTaskProjectMemberDto,
+} from './dto/project.dto';
 import { taskProjectMember } from './entities/task-project-member';
 import { requireProject } from './task-lookups';
 
@@ -94,6 +99,66 @@ export class TaskMembersService {
       }),
     );
     return { ok: true as const };
+  }
+
+  /** Every group, with the role this project gives it. */
+  listGroups(tenant: TenantContext, projectId: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireProject(db, tenant, projectId, 'manage');
+      return db
+        .select({
+          groupId: userGroup.id,
+          name: userGroup.name,
+          role: taskProjectGroup.role,
+        })
+        .from(userGroup)
+        .leftJoin(
+          taskProjectGroup,
+          and(
+            eq(taskProjectGroup.groupId, userGroup.id),
+            eq(taskProjectGroup.projectId, projectId),
+          ),
+        )
+        .orderBy(asc(userGroup.name));
+    });
+  }
+
+  setGroup(
+    tenant: TenantContext,
+    projectId: string,
+    dto: SetTaskProjectGroupDto,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireProject(db, tenant, projectId, 'manage');
+      const [group] = await db
+        .select({ id: userGroup.id })
+        .from(userGroup)
+        .where(eq(userGroup.id, dto.groupId));
+      if (!group) throw new BadRequestException('That group does not exist');
+      await db
+        .insert(taskProjectGroup)
+        .values({ projectId, ...dto })
+        .onConflictDoUpdate({
+          target: [taskProjectGroup.projectId, taskProjectGroup.groupId],
+          set: { role: dto.role },
+        });
+      return { ok: true as const };
+    });
+  }
+
+  removeGroup(tenant: TenantContext, projectId: string, groupId: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireProject(db, tenant, projectId, 'manage');
+      await db
+        .delete(taskProjectGroup)
+        .where(
+          and(
+            eq(taskProjectGroup.projectId, projectId),
+            eq(taskProjectGroup.groupId, groupId),
+          ),
+        );
+      return { ok: true as const };
+    });
   }
 
   private assertManagerLeft(
