@@ -1,67 +1,89 @@
-import { SchemaFormModal, type SchemaFieldSpec } from "@boilerplate/ui-common";
-import type { Visitor, VisitorInput } from "../api";
+import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  SchemaFormModal,
+  useAsyncData,
+  useFeatureFlag,
+  type SchemaFieldSpec,
+} from "@boilerplate/ui-common";
+import { listHosts, type Visitor, type VisitorInput } from "../api";
+import { toFormValues, toInput, type FormMode } from "./visitor-form";
 
-type VisitorFormModalProps = {
-  isOpen: boolean;
+type Props = {
+  mode: FormMode;
   visitor: Visitor | null;
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (input: VisitorInput) => void;
 };
 
-function getDefaultEntryTime(): string {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-  return now.toISOString().slice(0, 16);
-}
-
-const FIELDS: SchemaFieldSpec[] = [
-  { key: "name", label: "Name", required: true },
-  { key: "phone", label: "Phone", required: true },
-  { key: "email", label: "Email", type: "email", required: true },
-  {
-    key: "entryTime",
-    label: "Entry Time",
-    type: "datetime-local",
-    required: true,
-  },
-];
-
+/** Mounted only while open, so its values are seeded once. */
 export function VisitorFormModal({
-  isOpen,
+  mode,
   visitor,
   isSubmitting,
   onClose,
   onSubmit,
-}: VisitorFormModalProps) {
-  const initial = isOpen
+}: Props) {
+  const { t } = useTranslation();
+  const hasEmployees = useFeatureFlag("employees");
+  const loadHosts = useCallback(
+    () => (hasEmployees ? listHosts() : Promise.resolve([])),
+    [hasEmployees],
+  );
+  const { data: hosts } = useAsyncData(loadHosts, t("visitors.loadFailed"));
+  const initial = useMemo(() => toFormValues(visitor), [visitor]);
+
+  const field = (
+    key: string,
+    extra: Partial<SchemaFieldSpec> = {},
+  ): SchemaFieldSpec => ({
+    key,
+    label: t(`visitors.fields.${key}`),
+    ...extra,
+  });
+  const host: SchemaFieldSpec = hasEmployees
     ? {
-        name: visitor?.name ?? "",
-        phone: visitor?.phone ?? "",
-        email: visitor?.email ?? "",
-        entryTime: visitor?.entryTime
-          ? new Date(visitor.entryTime).toISOString().slice(0, 16)
-          : getDefaultEntryTime(),
+        key: "hostEmployeeId",
+        label: t("visitors.fields.host"),
+        type: "select",
+        options: [
+          { value: "", label: t("visitors.fields.noHost") },
+          ...(hosts ?? []).map((h) => ({ value: h.id, label: h.name })),
+        ],
       }
-    : null;
+    : { key: "hostName", label: t("visitors.fields.host") };
 
   return (
     <SchemaFormModal
-      isOpen={isOpen}
-      title={visitor ? "Edit Visitor" : "Create Visitor"}
-      fields={FIELDS}
+      isOpen
+      columns={2}
+      title={t(
+        visitor
+          ? "visitors.editTitle"
+          : mode === "expected"
+            ? "visitors.preRegister"
+            : "visitors.walkIn",
+      )}
+      fields={[
+        field("name", { required: true, maxLength: 255 }),
+        field("phone", { required: true, type: "tel", maxLength: 32 }),
+        field("email", { type: "email" }),
+        field("company", { maxLength: 255 }),
+        host,
+        field("purpose", { maxLength: 255 }),
+        field("vehicleNumber", { maxLength: 32 }),
+        ...(mode === "expected"
+          ? [field("expectedAt", { type: "datetime-local", required: true })]
+          : []),
+        field("notes", { type: "textarea", maxLength: 1000 }),
+      ]}
       initial={initial}
       isSubmitting={isSubmitting}
-      saveLabel={isSubmitting ? "Saving..." : "Save Visitor"}
+      saveLabel={t("visitors.save")}
+      cancelLabel={t("visitors.cancel")}
       onClose={onClose}
-      onSubmit={(values) =>
-        onSubmit({
-          name: String(values.name ?? ""),
-          phone: String(values.phone ?? ""),
-          email: String(values.email ?? ""),
-          entryTime: new Date(String(values.entryTime)).toISOString(),
-        })
-      }
+      onSubmit={(values) => onSubmit(toInput(values))}
     />
   );
 }

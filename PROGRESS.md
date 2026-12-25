@@ -6,7 +6,7 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 ## Visitor management
 
 - [x] V1 API: pre-register, check-in, check-out, cancel, badges, host, arrival email
-- [ ] V2 Web and mobile screens
+- [x] V2 Web and mobile screens (type-check, lint, web build; mobile type-check only, not run on a device)
 
 ## HRMS (docs/modules/hrms-checklist.md)
 

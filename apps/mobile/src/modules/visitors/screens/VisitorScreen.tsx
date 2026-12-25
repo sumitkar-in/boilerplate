@@ -9,7 +9,22 @@ import {
   nativeColors,
   nativeSpacing,
 } from '@boilerplate/ui-common/native';
-import { listVisitors, deleteVisitor, updateVisitor, type Visitor } from '../api';
+import {
+  createVisitor,
+  deleteVisitor,
+  listVisitors,
+  moveVisit,
+  type Visitor,
+  type VisitorInput,
+} from '../api';
+import { WalkInForm } from './WalkInForm';
+
+const STATUS_LABEL: Record<Visitor['status'], string> = {
+  expected: 'Expected',
+  checked_in: 'On site',
+  checked_out: 'Left',
+  cancelled: 'Cancelled',
+};
 
 export function VisitorScreen() {
   const [items, setItems] = useState<Visitor[]>([]);
@@ -18,10 +33,9 @@ export function VisitorScreen() {
 
   const loadData = async () => {
     setLoading(true);
-    setError(null);
     try {
-      const data = await listVisitors();
-      setItems(data);
+      setItems(await listVisitors(''));
+      setError(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load visitors');
     } finally {
@@ -33,23 +47,19 @@ export function VisitorScreen() {
     void loadData();
   }, []);
 
-  const handleDelete = async (id: string) => {
+  /** Runs a write and reloads; reports whether it worked. */
+  const run = async (work: () => Promise<unknown>) => {
     try {
-      await deleteVisitor(id);
-      void loadData();
+      await work();
+      await loadData();
+      return true;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete');
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+      return false;
     }
   };
 
-  const handleExit = async (id: string) => {
-    try {
-      await updateVisitor(id, { exitTime: new Date().toISOString() });
-      void loadData();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to mark exit');
-    }
-  };
+  const handleCreate = (input: VisitorInput) => run(() => createVisitor(input));
 
   if (loading && items.length === 0) {
     return <NativeLoadingView />;
@@ -63,19 +73,31 @@ export function VisitorScreen() {
         keyExtractor={(item) => item.id}
         refreshing={loading}
         onRefresh={loadData}
+        ListHeaderComponent={<WalkInForm onSubmit={handleCreate} />}
         ListEmptyComponent={<NativeEmptyText message="No visitors found." />}
         renderItem={({ item }) => (
           <NativeListCard>
             <View style={{ flex: 1 }}>
-              <Text style={styles.itemTitle}>{String(item.name)}</Text>
-              {item.exitTime ? (
-                <Text>Exit: {String(item.exitTime)}</Text>
-              ) : (
+              <Text style={styles.itemTitle}>{item.name}</Text>
+              <Text>
+                {[STATUS_LABEL[item.status], item.badgeNumber, item.hostName]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+              {item.status === 'expected' && (
                 <NativeButton
-                  label="Mark Exit"
+                  label="Check in"
                   size="sm"
-                  onPress={() => void handleExit(item.id)}
-                  style={{ alignSelf: 'flex-start', marginTop: 4 }}
+                  onPress={() => void run(() => moveVisit(item.id, 'check-in'))}
+                  style={styles.action}
+                />
+              )}
+              {item.status === 'checked_in' && (
+                <NativeButton
+                  label="Check out"
+                  size="sm"
+                  onPress={() => void run(() => moveVisit(item.id, 'check-out'))}
+                  style={styles.action}
                 />
               )}
             </View>
@@ -83,7 +105,7 @@ export function VisitorScreen() {
               label="Delete"
               variant="danger"
               size="sm"
-              onPress={() => void handleDelete(item.id)}
+              onPress={() => void run(() => deleteVisitor(item.id))}
             />
           </NativeListCard>
         )}
@@ -94,5 +116,6 @@ export function VisitorScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: nativeColors.bgLight, padding: nativeSpacing.lg },
+  action: { alignSelf: 'flex-start', marginTop: 4 },
   itemTitle: { fontSize: 16, fontWeight: '600', color: nativeColors.textLight },
 });
