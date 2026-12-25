@@ -18,6 +18,12 @@ export interface EpsRule {
   adminBp: number;
 }
 
+/** How soon a leaver's wages are due. */
+export interface SettlementDeadlineRule {
+  /** Days after the last working day. */
+  days: number;
+}
+
 /** How service is counted when someone leaves. */
 export interface GratuityExitRule {
   /** A part-year longer than this counts as a year in the amount, not towards eligibility. */
@@ -200,6 +206,12 @@ export const RULE_PRESETS: Array<{
     key: 'gratuity_exit',
     value: { roundUpAfterMonths: 6 } satisfies GratuityExitRule,
     source: 'planning default: gratuity service',
+  },
+  {
+    key: 'settlement_deadline',
+    // The law counts working days; calendar days can only make the date earlier.
+    value: { days: 2 } satisfies SettlementDeadlineRule,
+    source: 'planning default: wages on exit',
   },
   {
     key: 'overtime',

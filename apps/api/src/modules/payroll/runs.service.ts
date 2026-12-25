@@ -1,3 +1,4 @@
+import type { SettlementDeadlineRule } from './rules/presets';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   BadRequestException,
@@ -319,8 +320,19 @@ export class RunsService {
         .select()
         .from(prLoanRecovery)
         .where(eq(prLoanRecovery.runId, id));
+      const deadline = (
+        run.ruleSnapshot as { rules?: { key: string; value: unknown }[] }
+      ).rules?.find((r) => r.key === 'settlement_deadline')?.value as
+        SettlementDeadlineRule | undefined;
       return {
         ...out(run),
+        // The date the law wants a leaver paid by; absent when no rule sets one.
+        payBy:
+          run.leavingDate && deadline
+            ? new Date(Date.parse(run.leavingDate) + deadline.days * 86_400_000)
+                .toISOString()
+                .slice(0, 10)
+            : null,
         loanRecoveries: recoveries.map((r) => out(r)),
         payslips: slips.map((s) => ({
           ...out(s),

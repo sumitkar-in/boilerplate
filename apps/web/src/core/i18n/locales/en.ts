@@ -1328,6 +1328,7 @@ export const en = {
         batch: "Bank file of {{date}}, {{count}} paid",
         downloadAgain: "Download again",
         settlement: "Final settlement",
+        payBy: "due by {{date}}",
         discard: "Drop this settlement",
         discarded: "Settlement dropped",
         register: "Salary register",
