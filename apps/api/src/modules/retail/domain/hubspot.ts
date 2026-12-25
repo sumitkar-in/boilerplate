@@ -5,8 +5,8 @@ export interface CrmCustomer {
 }
 
 /**
- * The body of HubSpot's batch upsert, matched on email. A batch may not name an address twice: the last one given
- * wins. HubSpot does not support partial updates by email, so what it already holds for a contact may be replaced.
+ * The body of HubSpot's batch upsert, matched on email. Only what is filled in is named, so an empty field here
+ * does not clear one kept there. A batch may not name an address twice: the last one given wins.
  */
 export function upsertBody(customers: readonly CrmCustomer[]) {
   const byEmail = new Map(

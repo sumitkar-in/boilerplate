@@ -130,6 +130,13 @@ export class CrmSyncService {
     return sent;
   }
 
+  private async now(tenant: TenantContext) {
+    const { rows } = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.execute<{ now: string }>(sql`SELECT now() AS now`),
+    );
+    return new Date(rows[0].now);
+  }
+
   /** A refused batch is halved until the customers at fault stand alone. Only their ids are kept. */
   private async send(
     token: string,
@@ -159,13 +166,6 @@ export class CrmSyncService {
       sent: first.sent + rest.sent,
       refused: [...first.refused, ...rest.refused],
     };
-  }
-
-  private async now(tenant: TenantContext) {
-    const { rows } = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.execute<{ now: string }>(sql`SELECT now() AS now`),
-    );
-    return new Date(rows[0].now);
   }
 
   private async row(tenant: TenantContext) {
