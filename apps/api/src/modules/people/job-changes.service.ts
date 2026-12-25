@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { and, asc, desc, eq, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -27,6 +28,8 @@ const PLACEMENT_KEYS = [
 /** Transfers and promotions: applied at once when due, otherwise by the daily sweep. */
 @Injectable()
 export class JobChangesService {
+  private readonly logger = new Logger(JobChangesService.name);
+
   constructor(
     private readonly clock: TenantClock,
     private readonly tenantDb: TenantDbService,
@@ -138,7 +141,11 @@ export class JobChangesService {
           applied++;
           managers ||= Boolean(row.changes.managerId);
         }
-      } catch {
+      } catch (e) {
+        // The id and reason only: the change itself names people and places.
+        this.logger.error(
+          `Job change ${id} could not be applied: ${e instanceof Error ? e.message : 'unknown error'}`,
+        );
         failed.push(id);
       }
     }

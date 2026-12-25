@@ -1,6 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   PEOPLE_CSV_QUEUE,
   type CsvJobTenant,
+  type PeopleCsvExportJobData,
   type PeopleCsvExportResult,
   type PeopleCsvJobData,
 } from './jobs/people-csv.types';
@@ -43,9 +45,16 @@ export class PeopleCsvService {
 
   enqueueExport(
     tenant: TenantContext,
-    filter: { status?: 'active' | 'left'; type?: string },
+    filter: Omit<PeopleCsvExportJobData, 'tenant' | 'seeSuspensions'>,
+    seeSuspensions: boolean,
   ) {
-    return this.add('export', { tenant: this.slice(tenant), ...filter });
+    if (filter.status === 'suspended' && !seeSuspensions)
+      throw new ForbiddenException('You may not see suspensions');
+    return this.add('export', {
+      tenant: this.slice(tenant),
+      ...filter,
+      seeSuspensions,
+    });
   }
 
   enqueueImport(tenant: TenantContext, csv: string) {

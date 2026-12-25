@@ -198,10 +198,14 @@ export class ConfirmProfileDto {
 }
 
 export class CsvExportDto {
-  @ApiPropertyOptional({ enum: ['active', 'left'] })
+  @ApiPropertyOptional({ enum: ['active', ...HR_EMPLOYMENT_STATUSES] })
   @IsOptional()
-  @IsIn(['active', 'left'])
-  status?: 'active' | 'left';
+  @IsIn(['active', ...HR_EMPLOYMENT_STATUSES])
+  status?: 'active' | HrEmploymentStatus;
+  @ApiPropertyOptional({ enum: HR_WORK_TIMES })
+  @IsOptional()
+  @IsIn(HR_WORK_TIMES)
+  workTime?: HrWorkTime;
   @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
   @IsOptional()
   @IsIn(HR_EMPLOYEE_TYPES)

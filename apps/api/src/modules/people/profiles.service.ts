@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
 } from '@nestjs/common';
 import { and, asc, desc, eq, gte, isNull, lte, type SQL } from 'drizzle-orm';
@@ -74,11 +75,18 @@ export class ProfilesService {
     private readonly suspensions: SuspensionsService,
   ) {}
 
-  async findAll(tenant: TenantContext, q: ProfileQueryDto) {
+  /** Without `seeSuspensions`, statuses read as if nobody were suspended. */
+  async findAll(
+    tenant: TenantContext,
+    q: ProfileQueryDto,
+    seeSuspensions = false,
+  ) {
+    if (q.status === 'suspended' && !seeSuspensions)
+      throw new ForbiddenException('You may not see suspensions');
     const extra: SQL[] = [];
     if (q.type) extra.push(eq(hrProfile.type, q.type));
     const today = await this.clock.today(tenant);
-    if (q.status) extra.push(...statusWhere(q.status, today));
+    if (q.status) extra.push(...statusWhere(q.status, today, seeSuspensions));
     if (q.workTime) extra.push(eq(hrProfile.workTime, q.workTime));
     if (q.joinedFrom) extra.push(gte(hrProfile.joiningDate, q.joinedFrom));
     if (q.joinedTo) extra.push(lte(hrProfile.joiningDate, q.joinedTo));
@@ -91,10 +99,12 @@ export class ProfilesService {
     const page = await this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(db, hrProfile, q, listConfig, extra),
     );
-    const suspended = await this.suspensions.of(
-      tenant,
-      page.rows.map((r) => r.employeeId),
-    );
+    const suspended = seeSuspensions
+      ? await this.suspensions.of(
+          tenant,
+          page.rows.map((r) => r.employeeId),
+        )
+      : [];
     const rows = await Promise.all(
       page.rows.map(async (r) => ({
         ...r,
@@ -109,7 +119,11 @@ export class ProfilesService {
     return { ...page, rows };
   }
 
-  async findOne(tenant: TenantContext, employeeId: string) {
+  async findOne(
+    tenant: TenantContext,
+    employeeId: string,
+    seeSuspensions = false,
+  ) {
     const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [r] = await db
         .select()
@@ -122,7 +136,7 @@ export class ProfilesService {
       ...row,
       status: employmentStatus(
         row,
-        await this.suspensions.of(tenant, [employeeId]),
+        seeSuspensions ? await this.suspensions.of(tenant, [employeeId]) : [],
         await this.clock.today(tenant),
       ),
       name: (await this.employees.findOne(tenant, employeeId)).name,
