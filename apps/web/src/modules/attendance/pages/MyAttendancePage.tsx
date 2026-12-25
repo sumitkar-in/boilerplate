@@ -5,6 +5,7 @@ import { Button, useAsyncData, useToast } from "@boilerplate/ui-common";
 import { listDays, myPunches, punchNow } from "../api/attendance";
 import { DaysTable } from "../components/DaysTable";
 import { MonthPicker } from "../components/MonthPicker";
+import { RequestPanel } from "../components/RequestPanel";
 import { monthRange } from "../month";
 
 /** Punch in or out, and see your own month. */
@@ -45,6 +46,7 @@ export function MyAttendancePage() {
           </span>
         )}
       </div>
+      <RequestPanel />
       <MonthPicker label={label} onStep={(by) => setOffset((n) => n + by)} />
       <DaysTable days={days.data ?? []} />
     </>

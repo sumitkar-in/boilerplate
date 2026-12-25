@@ -84,7 +84,8 @@ Each line lists the checklist items still open in that area; an item is ticked i
 ### H3
 
 - [x] H3.2 punches and day calculation: 5.1-2, 5.9, 5.12-23, 5.25-28, 7.34, 10.13, 11.4, 6.3, 6.20
-- [ ] H3.3 regularisation requests (5.20, 5.29-34)
+- [x] H3.3 regularisation and duty requests (5.20, 5.29-33)
+- [ ] Refuse requests and recalculation inside a locked period (with H3.4)
 - [ ] H3.4 period lock and payroll feed
 - [ ] H3.6 IP, QR, geofence, consent, device intake (5.3-8, 5.10-11, 25.x)
 - [ ] H3.7 dashboard, reports, mobile punch (5.35-38, 26.4-7)

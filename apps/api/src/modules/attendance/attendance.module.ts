@@ -1,8 +1,13 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { EmployeesModule } from '../employees/employees.module';
 import { LeaveModule } from '../leave';
 import { PeopleModule } from '../people';
+import { AttendanceApprovalOutcome } from './approval-outcome';
+import { ATTENDANCE_DAYS_QUEUE } from './cron/attendance-days.cron';
+import { RequestsController } from './requests.controller';
+import { AttendanceRequestsService } from './requests.service';
 import { DaysController } from './days.controller';
 import { AttendanceDaysService } from './days.service';
 import { PunchesService } from './punches.service';
@@ -12,13 +17,21 @@ import { ShiftsService } from './shifts.service';
 
 /** Needs People (who works) and Leave (the holiday calendar and approved leave). */
 @Module({
-  imports: [EmployeesModule, PeopleModule, LeaveModule, TenantsModule],
-  controllers: [ShiftsController, DaysController],
+  imports: [
+    EmployeesModule,
+    PeopleModule,
+    LeaveModule,
+    TenantsModule,
+    BullModule.registerQueue({ name: ATTENDANCE_DAYS_QUEUE }),
+  ],
+  controllers: [ShiftsController, DaysController, RequestsController],
   providers: [
     ShiftsService,
     AttendanceSettingsService,
     AttendanceDaysService,
     PunchesService,
+    AttendanceRequestsService,
+    AttendanceApprovalOutcome,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   exports: [ShiftsService, AttendanceDaysService],

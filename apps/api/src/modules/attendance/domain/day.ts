@@ -49,6 +49,8 @@ export type DayInput = {
   offDay: 'holiday' | 'weekly_off' | null;
   leaveUnits: number;
   tracked: boolean;
+  /** An approved day worked away from the usual place: it counts as worked without punches. */
+  onDuty?: boolean;
   /** No more punches can belong to this date. */
   over: boolean;
 };
@@ -115,6 +117,7 @@ export function computeDay(input: DayInput): DayResult {
     return { ...result, status: offDay, overtimeMinutes: extra };
   }
   if (leaveUnits >= LEAVE_UNITS_PER_DAY) return { ...result, status: 'leave' };
+  if (input.onDuty) return { ...result, status: 'present' };
   if (!over && (odd || !punches.length))
     return { ...result, status: 'pending' };
   if (odd) return { ...result, status: 'missing_punch' };

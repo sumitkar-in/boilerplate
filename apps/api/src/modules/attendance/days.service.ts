@@ -1,5 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, between, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  between,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  ne,
+  sql,
+} from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { dateInZone } from '../../core/tenants/date-in-zone';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -11,6 +22,7 @@ import { computeDay, workDateOf, type ShiftWindow } from './domain/day';
 import { resolveAssignment, type Placement } from './domain/shift';
 import { zonedInstant } from './domain/zoned';
 import { hrAttendanceDay, hrPunch } from './entities/attendance';
+import { hrAttendanceRequest } from './entities/request';
 import { hrShift, hrShiftAssignment } from './entities/shift';
 import { AttendanceSettingsService } from './settings.service';
 
@@ -54,6 +66,7 @@ export class AttendanceDaysService {
       this.roster.employment(tenant),
       this.settings.get(tenant),
     ]);
+    const duties = await this.duties(tenant, from, to);
     const today = dateInZone(now, zone);
     let days = 0;
     for (const employeeId of employeeIds) {
@@ -109,7 +122,9 @@ export class AttendanceDaysService {
             ? now.getTime() >
               found.window.end + settings.windowAfterMinutes * 60_000
             : date < today;
+          const duty = duties.get(`${employeeId}:${date}`) ?? null;
           const result = computeDay({
+            onDuty: !!duty,
             shift: found?.window ?? null,
             punches: byDate.get(date) ?? [],
             offDay: calendar.holidays.has(date)
@@ -129,6 +144,7 @@ export class AttendanceDaysService {
             employeeId,
             workDate: date,
             shiftId: found?.shiftId ?? null,
+            duty,
             firstIn: result.firstIn === null ? null : new Date(result.firstIn),
             lastOut: result.lastOut === null ? null : new Date(result.lastOut),
             computedAt: now,
@@ -138,6 +154,30 @@ export class AttendanceDaysService {
       days += await this.save(tenant, rows);
     }
     return { days };
+  }
+
+  /** Approved away-from-office days, keyed `employee:date`. */
+  private async duties(tenant: TenantRef, from: string, to: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrAttendanceRequest)
+        .where(
+          and(
+            eq(hrAttendanceRequest.status, 'approved'),
+            ne(hrAttendanceRequest.kind, 'regularisation'),
+            lte(hrAttendanceRequest.fromDate, to),
+            gte(hrAttendanceRequest.toDate, from),
+          ),
+        ),
+    );
+    return new Map(
+      rows.flatMap((r) =>
+        datesBetween(r.fromDate, r.toDate).map(
+          (date) => [`${r.employeeId}:${date}`, r.kind as string] as const,
+        ),
+      ),
+    );
   }
 
   list(tenant: TenantRef, employeeIds: string[], from: string, to: string) {
@@ -239,6 +279,7 @@ export class AttendanceDaysService {
             leaveUnits: excluded('leave_units'),
             absentUnits: excluded('absent_units'),
             computedAt: excluded('computed_at'),
+            duty: excluded('duty'),
           },
         }),
     );

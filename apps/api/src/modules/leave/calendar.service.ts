@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gte, lte } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 import { groupBy } from '../../core/common/group-by';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -28,6 +29,19 @@ export class LeaveCalendarService {
         .where(eq(leaveHoliday.isOptional, false));
       return { weeklyOff, holidays: new Set(holidays.map((h) => h.date)) };
     });
+  }
+
+  /** Whose leave a request is and the dates it covers, read inside the caller's transaction. */
+  async rangeOf(db: NodePgDatabase, requestId: string) {
+    const [row] = await db
+      .select({
+        employeeId: leaveRequest.employeeId,
+        from: leaveRequest.fromDate,
+        to: leaveRequest.toDate,
+      })
+      .from(leaveRequest)
+      .where(eq(leaveRequest.id, requestId));
+    return row ?? null;
   }
 
   /** Approved leave by employee and date, in units of a day. */

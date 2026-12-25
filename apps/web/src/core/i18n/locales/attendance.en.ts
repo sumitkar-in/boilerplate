@@ -11,6 +11,21 @@ export const attendanceEn = {
   recalculate: "Recalculate month",
   addPunch: "Add punch",
   startTracking: "Set start date",
+  request: "Ask for a correction or duty day",
+  approve: "Approve",
+  reject: "Reject",
+  requestKinds: {
+    regularisation: "Correct punches",
+    on_duty: "On duty",
+    work_from_home: "Work from home",
+    outdoor: "Outdoor duty",
+  },
+  requestStatuses: {
+    pending: "Waiting",
+    approved: "Approved",
+    rejected: "Rejected",
+    cancelled: "Cancelled",
+  },
   columns: {
     date: "Date",
     status: "Status",
@@ -48,6 +63,10 @@ export const attendanceEn = {
     branch: "Branch",
   },
   fields: {
+    kind: "Type",
+    in: "In time",
+    out: "Out time",
+    reason: "Reason",
     employee: "Employee",
     punchedAt: "Date and time",
     note: "Note",

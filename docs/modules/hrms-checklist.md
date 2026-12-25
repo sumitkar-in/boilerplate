@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 131 in code, 94 partial, 360 missing.
+Totals: 137 in code, 94 partial, 354 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -146,7 +146,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.17** Overtime calculation (attendance, H3) - beyond the shift threshold
 - [x] **5.18** Late arrival tracking (attendance, H3) - beyond the grace
 - [x] **5.19** Early departure tracking (attendance, H3) - beyond the grace
-- [ ] **5.20** Missing punch management (attendance, H3) - Partial: odd punch count is flagged; no request flow yet
+- [x] **5.20** Missing punch management (attendance, H3) - flagged, then corrected by request
 - [x] **5.21** Half-day calculation (attendance, H3) - shift half-day threshold
 - [x] **5.22** Full-day calculation (attendance, H3) - shift full-day threshold
 - [x] **5.23** Weekly off management (attendance, H3) - weekly offs from leave settings
@@ -155,12 +155,12 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.26** Night shift attendance (attendance, H3) - night shifts
 - [x] **5.27** Cross-midnight shift handling (attendance, H3) - punch goes to the shift that claims it
 - [x] **5.28** Grace period configuration (attendance, H3) - per shift
-- [ ] **5.29** Attendance regularisation requests (attendance, H3) - Missing.
-- [ ] **5.30** Attendance correction approvals (attendance, H3) - Missing.
-- [ ] **5.31** On-duty attendance (attendance, H3) - Missing.
-- [ ] **5.32** Work-from-home attendance (attendance, H3) - Missing.
-- [ ] **5.33** Outdoor duty tracking (attendance, H3) - Missing.
-- [ ] **5.34** Field employee attendance (attendance, H3) - Missing.
+- [x] **5.29** Attendance regularisation requests (attendance, H3) - correct-punches request
+- [x] **5.30** Attendance correction approvals (attendance, H3) - through the approval engine
+- [x] **5.31** On-duty attendance (attendance, H3) - on-duty request
+- [x] **5.32** Work-from-home attendance (attendance, H3) - work-from-home request
+- [x] **5.33** Outdoor duty tracking (attendance, H3) - outdoor duty request
+- [ ] **5.34** Field employee attendance (attendance, H3) - Partial: outdoor duty requests; no location trail for field staff
 - [ ] **5.35** Real-time attendance dashboard (attendance, H3) - Missing.
 - [ ] **5.36** Department-wise attendance reports (attendance, H3) - Missing.
 - [ ] **5.37** Employee-wise attendance reports (attendance, H3) - Missing.

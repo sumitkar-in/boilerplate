@@ -31,3 +31,11 @@ export type PunchSource =
   | "manual"
   | "import"
   | "correction";
+
+export const ATTENDANCE_REQUEST_KINDS = [
+  "regularisation",
+  "on_duty",
+  "work_from_home",
+  "outdoor",
+] as const;
+export type AttendanceRequestKind = (typeof ATTENDANCE_REQUEST_KINDS)[number];

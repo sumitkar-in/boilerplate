@@ -81,6 +81,10 @@ describe('attendance day', () => {
     expect(run([], true, { tracked: false }).status).toBe('not_tracked');
     expect(run([], true, { offDay: 'holiday' }).status).toBe('holiday');
     expect(run([], true, { leaveUnits: 1000 }).status).toBe('leave');
+    expect(run([], true, { onDuty: true })).toMatchObject({
+      status: 'present',
+      absentUnits: 0,
+    });
     expect(run(['09:00', '13:00'], true, { leaveUnits: 500 })).toMatchObject({
       status: 'present',
       absentUnits: 0,

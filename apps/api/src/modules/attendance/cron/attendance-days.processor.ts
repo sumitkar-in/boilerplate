@@ -1,4 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import type { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
@@ -6,7 +7,15 @@ import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.servic
 import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { EmployeesService } from '../../employees';
 import { AttendanceDaysService } from '../days.service';
-import { ATTENDANCE_DAYS_QUEUE } from './attendance-days.cron';
+import { ATTENDANCE_DAYS_QUEUE, RECALCULATE_JOB } from './attendance-days.cron';
+
+type OneRange = {
+  tenantId: string;
+  schemaName: string;
+  employeeId: string;
+  from: string;
+  to: string;
+};
 
 /** Worker-only consumer: rebuilds the last few days, so absences and late leave show without anyone asking. */
 @Processor(ATTENDANCE_DAYS_QUEUE)
@@ -24,7 +33,12 @@ export class AttendanceDaysProcessor extends WorkerHost {
     super();
   }
 
-  async process() {
+  async process(job: Job<Partial<OneRange>>) {
+    if (job.name === RECALCULATE_JOB) {
+      const { employeeId, from, to, ...tenant } = job.data as OneRange;
+      await this.days.recalculate(tenant, [employeeId], from, to);
+      return;
+    }
     const back = Number(this.config.getOrThrow('ATTENDANCE_RECALC_DAYS'));
     const failed: string[] = [];
     for (const tenant of await this.sweep.getActiveTenants()) {

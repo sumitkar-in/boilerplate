@@ -10,6 +10,7 @@ import { addPunch, listDays, recalculate } from "../api/attendance";
 import { DaysTable } from "../components/DaysTable";
 import { MonthPicker } from "../components/MonthPicker";
 import { TeamForm, type TeamFormKind } from "../components/TeamForm";
+import { PendingList } from "../components/PendingList";
 import { monthRange } from "../month";
 
 /** Everyone for administrators, the reporting line for managers. */
@@ -49,6 +50,7 @@ export function TeamAttendancePage() {
           </Button>
         </div>
       )}
+      <PendingList />
       <MonthPicker label={label} onStep={(by) => setOffset((n) => n + by)} />
       <DaysTable days={days.data ?? []} />
       {form && (

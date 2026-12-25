@@ -4,6 +4,7 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -11,7 +12,11 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { PUNCH_SELF_SOURCES } from '@boilerplate/contracts';
+import {
+  ATTENDANCE_REQUEST_KINDS,
+  PUNCH_SELF_SOURCES,
+  type AttendanceRequestKind,
+} from '@boilerplate/contracts';
 
 export class SelfPunchDto {
   @ApiPropertyOptional({ enum: PUNCH_SELF_SOURCES })
@@ -66,4 +71,24 @@ export class AttendanceSettingsDto {
   @Min(0)
   @Max(3600)
   duplicateSeconds?: number;
+}
+
+export class AttendanceRequestDto {
+  @ApiProperty({ enum: ATTENDANCE_REQUEST_KINDS })
+  @IsIn(ATTENDANCE_REQUEST_KINDS)
+  kind!: AttendanceRequestKind;
+  @ApiProperty() @IsDateString({ strict: true }) fromDate!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString({ strict: true })
+  toDate?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  inAt?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  outAt?: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }

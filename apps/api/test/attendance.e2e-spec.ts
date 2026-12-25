@@ -3,6 +3,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { drainEvents } from './utils/drain-events';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -213,6 +214,66 @@ describe('Attendance (e2e)', () => {
         (d: { employeeId: string }) => d.employeeId,
       );
     expect(await ids(boss)).toContain(worker.id);
+
+    // A missed day is corrected only once the manager approves.
+    const ask = (body: object) => as(worker, 'post', '/me/requests').send(body);
+    const correction = {
+      kind: 'regularisation',
+      fromDate: '2024-03-05',
+      inAt: '2024-03-05T09:00:00Z',
+      outAt: '2024-03-05T18:00:00Z',
+      reason: 'Forgot to punch',
+    };
+    await ask({ ...correction, inAt: '2024-04-01T09:00:00Z' }).expect(400);
+    const asked = await ask(correction).expect(201);
+    await ask(correction).expect(409);
+    await ask({
+      kind: 'work_from_home',
+      fromDate: '2024-03-06',
+      reason: 'Plumber',
+    }).expect(201);
+    const inbox = async () =>
+      (
+        await request(app.getHttpServer())
+          .get('/api/v1/approvals/inbox?subject=attendance.request&limit=50')
+          .set('Authorization', `Bearer ${boss.token}`)
+          .expect(200)
+      ).body.rows as { id: string; subjectId: string }[];
+    for (const item of await inbox())
+      await request(app.getHttpServer())
+        .post(`/api/v1/approvals/requests/${item.id}/approve`)
+        .set('Authorization', `Bearer ${boss.token}`)
+        .send({})
+        .expect(200);
+    await drainEvents(app, tenant);
+    await send('post', '/attendance/shift-assignments', {
+      shiftId: (await send('get', '/attendance/shifts').expect(200)).body.find(
+        (x: { name: string }) => x.name === 'General',
+      ).id,
+      targetType: 'employee',
+      targetId: worker.id,
+      fromDate: '2024-01-01',
+    }).expect(201);
+    await send('post', '/attendance/days/recalculate', {
+      from: '2024-03-05',
+      to: '2024-03-06',
+      employeeId: worker.id,
+    }).expect(200);
+    const corrected = (
+      await as(worker, 'get', '/me/days?from=2024-03-05&to=2024-03-06').expect(
+        200,
+      )
+    ).body;
+    expect(
+      corrected.map((d: { status: string; duty: string | null }) => [
+        d.status,
+        d.duty,
+      ]),
+    ).toEqual([
+      ['present', null],
+      ['present', 'work_from_home'],
+    ]);
+    expect(asked.body.status).toBe('pending');
     expect(await ids(other)).toEqual([]);
     await as(worker, 'get', `/days?${range}`).expect(403);
     await as(worker, 'post', '/punches')

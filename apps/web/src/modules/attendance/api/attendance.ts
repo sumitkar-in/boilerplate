@@ -89,3 +89,26 @@ export const startTracking = (trackingFrom: string) =>
   });
 export const addPunch = (body: object) =>
   apiFetch<unknown>("/attendance/punches", { method: "POST", body });
+
+export type AttendanceRequest = {
+  id: string;
+  kind: string;
+  fromDate: string;
+  toDate: string;
+  status: string;
+};
+export const myRequests = () =>
+  apiFetch<AttendanceRequest[]>("/attendance/me/requests");
+export const applyRequest = (body: object) =>
+  apiFetch<unknown>("/attendance/me/requests", { method: "POST", body });
+
+export type Pending = { id: string; title: string };
+export const pendingRequests = () =>
+  apiFetch<{ rows: Pending[] }>(
+    "/approvals/inbox?subject=attendance.request&limit=50",
+  ).then((r) => r.rows);
+export const decide = (id: string, decision: "approve" | "reject") =>
+  apiFetch<unknown>(`/approvals/requests/${id}/${decision}`, {
+    method: "POST",
+    body: {},
+  });

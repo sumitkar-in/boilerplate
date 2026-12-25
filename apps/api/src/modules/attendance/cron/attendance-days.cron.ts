@@ -4,6 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 
 export const ATTENDANCE_DAYS_QUEUE = 'attendance-days';
+/** One person's dates, queued when something that decides them is approved. */
+export const RECALCULATE_JOB = 'recalculate';
 
 /** One schedule sweeps every tenant. */
 @Injectable()
