@@ -88,6 +88,11 @@ export class EnvSchema {
   @IsOptional()
   REPORT_SCHEDULE_CRON = '0 6 * * *';
 
+  /** When the worker sends changed customers to a connected CRM. */
+  @IsString()
+  @IsOptional()
+  CRM_SYNC_CRON = '0 * * * *';
+
   /** When the worker sends customers their due, overdue and receipt emails. */
   @IsString()
   CUSTOMER_MESSAGE_CRON = '0 9 * * *';

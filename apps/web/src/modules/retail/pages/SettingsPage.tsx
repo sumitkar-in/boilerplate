@@ -2,6 +2,7 @@ import { GatewaySettings } from "../components/GatewaySettings";
 import { CouponSettings } from "../components/CouponSettings";
 import { InvoiceSettings } from "../components/InvoiceSettings";
 import { CustomerMessaging } from "../components/CustomerMessaging";
+import { CrmSyncSettings } from "../components/CrmSyncSettings";
 import { BillFields } from "../components/BillFields";
 import { SeriesSettings } from "../components/SeriesSettings";
 import { PaymentModes } from "../components/PaymentModes";
@@ -17,6 +18,7 @@ export function SettingsPage() {
       <SeriesSettings />
       <BillFields />
       <CustomerMessaging />
+      <CrmSyncSettings />
       <CouponSettings />
     </div>
   );
