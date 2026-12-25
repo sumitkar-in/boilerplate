@@ -1731,6 +1731,17 @@ export const en = {
         saveAs: "Save as",
         save: "Save report",
         remove: "Remove saved report",
+        schedule: {
+          frequency: "Email me this report",
+          format: "As",
+          add: "Schedule",
+          remove: "Stop sending",
+          hint: "Sent after each period ends, to your sign-in email. Needs Notifications.",
+          daily: "Daily",
+          weekly: "Weekly",
+          monthly: "Monthly",
+          failed: "Last attempt failed: {{error}}",
+        },
         marginNote:
           "Items sold without stock carry no cost, so their margin is the full value.",
         export: { csv: "CSV", xlsx: "Excel", pdf: "PDF" },

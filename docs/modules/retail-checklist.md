@@ -206,7 +206,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **12.7** SMS notifications (notifications, 5) - Missing. Needs provider account
 - [x] **12.8** Email notifications (notifications, -) - Platform and tenant SMTP adapters; retail sends customer dues, receipts and supplier reminders (12.1, 12.9, 5.9)
 - [x] **12.9** Automated payment receipts (retail, -) - Email for each receipt or advance recorded from the day it is switched on; money taken on the bill at the counter gets the invoice, not a second receipt
-- [ ] **12.10** Scheduled reports (notifications, 5) - Missing
+- [x] **12.10** Scheduled reports (retail, -) - A saved report emailed daily, weekly or monthly (PDF, Excel or CSV) to the person who scheduled it, built with their rights and branches. Retail reports only; needs Notifications
 
 ## 13. Integrations
 

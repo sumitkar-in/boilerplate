@@ -65,6 +65,27 @@ export const saveReport = (name: string, definition: ReportDefinition) =>
 export const removeReport = (id: string) =>
   apiFetch(`/retail/reports/saved/${id}`, { method: "DELETE" });
 
+export const FREQUENCIES = ["daily", "weekly", "monthly"] as const;
+export type ReportSchedule = {
+  id: string;
+  reportId: string;
+  reportName: string;
+  frequency: (typeof FREQUENCIES)[number];
+  format: ReportFormat;
+  lastError: string | null;
+};
+export const reportSchedules = () =>
+  apiFetch<ReportSchedule[]>("/retail/reports/schedules");
+export const scheduleReport = (
+  body: Pick<ReportSchedule, "reportId" | "frequency" | "format">,
+) =>
+  apiFetch("/retail/reports/schedules", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+export const unscheduleReport = (id: string) =>
+  apiFetch(`/retail/reports/schedules/${id}`, { method: "DELETE" });
+
 export async function downloadReport(q: ReportQuery, format: ReportFormat) {
   const blob = await apiDownload(
     `/retail/reports/table/export?${query({ ...q, format })}`,

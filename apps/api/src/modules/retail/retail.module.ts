@@ -1,3 +1,5 @@
+import { TenantsModule } from '../../core/tenants/tenants.module';
+import { ReportSchedulesService } from './report-schedules.service';
 import { CustomerMessagesService } from './customer-messages.service';
 import { BullModule } from '@nestjs/bullmq';
 import { PriceCsvController } from './price-csv.controller';
@@ -62,6 +64,7 @@ import { RetailSettingsService } from './settings.service';
     ConfigModule.forFeature(reportConfig),
     BullModule.registerQueue({ name: PRICE_CSV_QUEUE }),
     NumberingModule,
+    TenantsModule,
     AccountingModule,
     InventoryModule,
     NotificationsModule,
@@ -91,6 +94,7 @@ import { RetailSettingsService } from './settings.service';
     BillFieldsService,
     PriceCsvService,
     CustomerMessagesService,
+    ReportSchedulesService,
     BillsService,
     CustomersService,
     PricesService,
@@ -119,6 +123,7 @@ import { RetailSettingsService } from './settings.service';
     PurchaseReturnsService,
   ],
   exports: [
+    ReportSchedulesService,
     CustomerMessagesService,
     PricesService,
     RetailSettingsService,

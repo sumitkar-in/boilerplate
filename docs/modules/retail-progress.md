@@ -29,8 +29,8 @@ Open rows are the unticked ones below.
 - [x] 12.9 Automated payment receipts
 - [x] 12.3 Automatic recurring billing (already built: 1.6)
 - [x] 12.4 Low-stock notifications (already built: 3.11)
-- [ ] 12.10 Scheduled reports
-- [ ] 12.6 + 13.1 WhatsApp notifications / WhatsApp Business API
+- [x] 12.10 Scheduled reports
+- [ ] 12.6 + 13.1 WhatsApp notifications / WhatsApp Business API - deferred by the user; the channel adapter is ready for it (RT-17)
 - [ ] 12.7 + 13.2 SMS notifications / SMS gateway
 
 ## Phase D - Integrations

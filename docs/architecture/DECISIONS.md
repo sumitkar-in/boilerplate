@@ -107,3 +107,4 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | RT-15 | Print layout is one per tenant; company name, address and tax numbers still follow the branch's legal entity | Per-company layouts can be added if asked |
 | RT-16 | Customer emails are per tenant and off by default; one overdue mail per customer per interval, one alert per bill, one mail per receipt; receipts only from the day they are switched on | Nothing reaches a customer unless the shop asks for it, and switching on sends no backlog |
 | RT-17 | Notifications send through a channel adapter and registry; email is the only channel registered. WhatsApp is added later as another adapter (MK-01) | New channels need no change to callers, queue or send log |
+| RT-18 | A scheduled report goes only to the person who set it up, at their sign-in address, built with their rights on the day; no free list of recipients | Report figures cannot be sent to someone who may not read them |

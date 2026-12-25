@@ -19,6 +19,8 @@ import { ORG_BRANCH_ACCESS_BYPASS } from '@boilerplate/contracts';
 import type { fakeGateway } from '../src/core/adapters/payment/drivers/fake.driver';
 import { PaymentLinksService } from '../src/modules/retail/payment-links.service';
 import { CustomerMessagesService } from '../src/modules/retail/customer-messages.service';
+import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
+import { ReportSchedulesService } from '../src/modules/retail/report-schedules.service';
 import { SupplierRemindersService } from '../src/modules/retail/supplier-reminders.service';
 import { LowStockService } from '../src/modules/inventory/low-stock.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
@@ -46,6 +48,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     as(api().post(`/api/v1${url}`), t).send(body);
   const patch = (url: string, body: object) =>
     as(api().patch(`/api/v1${url}`), undefined).send(body);
+  const del = (url: string) => as(api().delete(`/api/v1${url}`));
   const put = (url: string, body: object) =>
     as(api().put(`/api/v1${url}`)).send(body);
 
@@ -853,7 +856,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       });
     const alerts = app.get(LowStockService);
     const ctx = {
-      tenantId: tenant.id,
+      tenantId: tenant.tenantId,
       tenantSlug: tenant.slug,
       schemaName: tenant.schemaName,
     } as TenantContext;
@@ -1118,7 +1121,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       });
     const reminders = app.get(SupplierRemindersService);
     const ctx = {
-      tenantId: tenant.id,
+      tenantId: tenant.tenantId,
       tenantSlug: tenant.slug,
       schemaName: tenant.schemaName,
     } as TenantContext;
@@ -1147,7 +1150,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       });
     const messages = app.get(CustomerMessagesService);
     const ctx = {
-      tenantId: tenant.id,
+      tenantId: tenant.tenantId,
       tenantSlug: tenant.slug,
       schemaName: tenant.schemaName,
     } as TenantContext;
@@ -1187,6 +1190,82 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     await messages.run(ctx, DATE);
     expect(mine().filter((m) => m.includes('| Receipt '))).toHaveLength(1);
     mail.mockRestore();
+  });
+
+  it('mails a saved report once per period, only to its subscriber', async () => {
+    const saved = (
+      await post('/retail/reports/saved', {
+        name: `Sales ${randomUUID()}`,
+        definition: { kind: 'sales', groupBy: 'day' },
+      }).expect(201)
+    ).body as { id: string };
+    const flags = app.get(FeatureFlagsService);
+    const schedule = { frequency: 'daily', format: 'csv' };
+    await post('/retail/reports/schedules', {
+      ...schedule,
+      reportId: saved.id,
+    }).expect(409);
+    await flags.setEnabled(tenant.tenantId, 'notifications', true);
+    await post('/retail/reports/schedules', {
+      reportId: randomUUID(),
+      frequency: 'daily',
+      format: 'csv',
+    }).expect(404);
+    await post('/retail/reports/schedules', {
+      reportId: saved.id,
+      frequency: 'daily',
+      format: 'csv',
+    }).expect(201);
+    expect((await get('/retail/reports/schedules').expect(200)).body).toEqual([
+      expect.objectContaining({ reportId: saved.id, frequency: 'daily' }),
+    ]);
+
+    const sent: Array<{ to: string; files: string[] }> = [];
+    const mail = jest
+      .spyOn(app.get(NotificationsService), 'sendEmail')
+      .mockImplementation((_t, to, _s, _b, files = []) => {
+        sent.push({ to, files: files.map((f) => f.filename) });
+        return Promise.resolve('') as never;
+      });
+    const schedules = app.get(ReportSchedulesService);
+    const ctx = {
+      tenantId: tenant.tenantId,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+    };
+    expect(await schedules.run(ctx, '2030-01-02')).toBe(1);
+    expect(await schedules.run(ctx, '2030-01-02')).toBe(0);
+    expect(await schedules.run(ctx, '2030-01-03')).toBe(1);
+    expect(sent).toHaveLength(2);
+    expect(sent[0].files).toEqual(['sales-by-day.csv']);
+    // Another company's run sees none of these schedules.
+    const other = await provisionTestTenant({
+      features: ['accounting', 'inventory', 'retail'],
+    });
+    try {
+      expect(
+        await schedules.run(
+          {
+            tenantId: other.tenantId,
+            tenantSlug: other.slug,
+            schemaName: other.schemaName,
+          },
+          '2030-02-01',
+        ),
+      ).toBe(0);
+      expect(sent).toHaveLength(2);
+    } finally {
+      await teardownTestTenant(other);
+    }
+    mail.mockRestore();
+
+    const [mine] = (await get('/retail/reports/schedules').expect(200))
+      .body as Array<{ id: string; lastError: string | null }>;
+    expect(mine.lastError).toBeNull();
+    await del(`/retail/reports/schedules/${mine.id}`).expect(200);
+    expect((await get('/retail/reports/schedules')).body).toEqual([]);
+    await del(`/retail/reports/saved/${saved.id}`).expect(200);
+    await flags.setEnabled(tenant.tenantId, 'notifications', false);
   });
 
   it('makes a UPI QR for a UPI mode and keeps the payment reference', async () => {
@@ -1279,7 +1358,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     ]);
     expect([one.status, two.status]).toEqual([201, 201]);
     await app.get(PaymentLinksService).checkAll({
-      tenantId: tenant.id,
+      tenantId: tenant.tenantId,
       tenantSlug: tenant.slug,
       schemaName: tenant.schemaName,
       userId: '00000000-0000-0000-0000-000000000000',

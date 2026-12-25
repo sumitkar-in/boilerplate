@@ -8,6 +8,7 @@ import {
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
+import { ReportSchedules } from "./ReportSchedules";
 import {
   removeReport,
   saveReport,
@@ -84,6 +85,7 @@ export function SavedReports({ definition, onOpen }: Props) {
       >
         {t("retail.analytics.save")}
       </Button>
+      <ReportSchedules key={data?.length ?? 0} reportId={picked} />
     </div>
   );
 }
