@@ -38,10 +38,13 @@ export function isAuthRejection(err: unknown): boolean {
 
 export class ApiError extends Error {
   status: number;
+  /** A stable name for the refusal, when the server gives one. */
+  code?: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -155,7 +158,11 @@ export function createHttpClient(options: {
     }
     if (!res.ok) {
       const body: unknown = await res.json().catch(() => ({}));
-      throw new ApiError(res.status, extractErrorMessage(body, res.statusText));
+      throw new ApiError(
+        res.status,
+        extractErrorMessage(body, res.statusText),
+        (body as { code?: string } | null)?.code,
+      );
     }
     if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
@@ -180,7 +187,11 @@ export function createHttpClient(options: {
     }
     if (!res.ok || !res.body) {
       const body: unknown = await res.json().catch(() => ({}));
-      throw new ApiError(res.status, extractErrorMessage(body, res.statusText));
+      throw new ApiError(
+        res.status,
+        extractErrorMessage(body, res.statusText),
+        (body as { code?: string } | null)?.code,
+      );
     }
 
     const reader = res.body.getReader();

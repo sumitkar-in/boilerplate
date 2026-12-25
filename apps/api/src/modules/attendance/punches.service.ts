@@ -97,6 +97,7 @@ export class PunchesService {
   ) {
     await this.locks.assertOpen(
       tenant,
+      [punch.employeeId],
       await this.days.workDateFor(tenant, punch.employeeId, punch.punchedAt),
     );
     const { duplicateSeconds } = await this.settings.get(tenant);

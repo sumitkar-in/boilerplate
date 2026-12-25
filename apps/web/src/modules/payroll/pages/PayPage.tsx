@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useAccess, useToast } from "@boilerplate/ui-common";
-import { listPayees, prepareSettlement, type Payee } from "../api/payroll";
+import { ApiError, Button, useAccess, useToast } from "@boilerplate/ui-common";
+import {
+  listPayees,
+  lockLeaver,
+  prepareSettlement,
+  type Payee,
+} from "../api/payroll";
 import { col } from "../components/col";
 import { ListPage } from "../components/ListPage";
 import { PayModal } from "../components/PayModal";
@@ -13,11 +18,33 @@ export function PayPage() {
   const [edit, setEdit] = useState<Payee | null>(null);
   const { showToast } = useToast();
 
+  // Set when a settlement is waiting for that person's attendance to be locked.
+  const [toLock, setToLock] = useState<string | null>(null);
+
+  async function lockThenSettle(
+    employeeId: string,
+    leavingDate: string,
+    acceptAll = false,
+  ) {
+    try {
+      await lockLeaver(employeeId, leavingDate, acceptAll);
+      setToLock(null);
+      await settle(employeeId);
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("payroll.loadFailed"),
+        "error",
+      );
+    }
+  }
+
   async function settle(employeeId: string) {
     try {
       await prepareSettlement(employeeId);
       showToast(t("payroll.pay.settlementReady"), "success");
     } catch (e) {
+      if (e instanceof ApiError && e.code === "ATTENDANCE_NOT_LOCKED")
+        setToLock(employeeId);
       showToast(
         e instanceof Error ? e.message : t("payroll.loadFailed"),
         "error",
@@ -52,6 +79,26 @@ export function PayPage() {
                   onClick={() => void settle(r.employeeId)}
                 >
                   {t("payroll.pay.settle")}
+                </Button>
+              )}
+              {r.leavingDate && toLock === r.employeeId && (
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    void lockThenSettle(r.employeeId, r.leavingDate!)
+                  }
+                >
+                  {t("payroll.pay.lockAttendance")}
+                </Button>
+              )}
+              {r.leavingDate && toLock === r.employeeId && (
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    void lockThenSettle(r.employeeId, r.leavingDate!, true)
+                  }
+                >
+                  {t("payroll.pay.lockAnyway")}
                 </Button>
               )}
             </>

@@ -257,7 +257,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
 - [x] **8.26** Salary hold and release (payroll, H5) - payroll: one payslip can be held after approval and released; every payslip goes into one bank file only, and a file can be rebuilt. `api/payroll/payments.service.ts`.
-- [ ] **8.27** Full and final settlement (payroll, H5) - Partial: has a settlement run with last pay, adjustments, loans, gratuity and unused leave; missing the settlement due date, and with Attendance on the month must first be locked for everyone. `api/payroll/runs.service.ts`.
+- [ ] **8.27** Full and final settlement (payroll, H5) - Partial: settlement run with last pay, adjustments, loans, gratuity and unused leave, with a one-person attendance lock; missing the settlement due date. `api/payroll/runs.service.ts`.
 - [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
 - [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.
 - [ ] **8.30** Reimbursement adjustment (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`.

@@ -57,7 +57,12 @@ export class AttendanceRequestsService {
       ...(await this.checked(tenant, dto)),
       ...(await this.shiftDetails(tenant, me.id, dto)),
     };
-    await this.locks.assertOpen(tenant, values.fromDate, values.toDate);
+    await this.locks.assertOpen(
+      tenant,
+      [me.id],
+      values.fromDate,
+      values.toDate,
+    );
     if (dto.kind === 'regularisation')
       await this.assertFitsDay(tenant, me.id, values);
     const detail = await this.detail(tenant, values);
