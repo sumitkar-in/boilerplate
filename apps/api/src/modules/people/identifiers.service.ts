@@ -153,15 +153,15 @@ export class IdentifiersService {
             throw new BadRequestException(e.message);
           throw e;
         }
-        if (
-          isBankKind(dto.kind) &&
-          (await this.bank.hold(tx, tenant, employeeId, dto.kind, value))
-        )
+        const held = isBankKind(dto.kind)
+          ? await this.bank.hold(tx, tenant, employeeId, dto.kind, value)
+          : 'write';
+        if (held !== 'write')
           return {
             kind: dto.kind,
             value: maskIdentifier(value, rule.visible),
             warnings: [] as HrWarning[],
-            pending: true,
+            pending: held === 'held',
           };
         const stored = {
           value: this.pii.seal(

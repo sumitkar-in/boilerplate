@@ -210,6 +210,8 @@ export class EmployeeCsvProcessor extends WorkerHost {
         summary.errors.push({ line, message });
     };
 
+    const recordPlacement =
+      await this.employeesService.placementRecorder(tenant);
     await this.tenantDb.withTenantDb(tenant, async (db) => {
       const existing = await db
         .select({ id: employee.id, email: employee.email })
@@ -271,7 +273,14 @@ export class EmployeeCsvProcessor extends WorkerHost {
         try {
           const existingId = idsByEmail.get(email.toLowerCase());
           if (existingId) {
-            await db
+            const [before] = await db
+              .select({
+                departmentId: employee.departmentId,
+                managerId: employee.managerId,
+              })
+              .from(employee)
+              .where(eq(employee.id, existingId));
+            const [after] = await db
               .update(employee)
               .set({
                 name,
@@ -283,7 +292,10 @@ export class EmployeeCsvProcessor extends WorkerHost {
                 customFields: customValues,
                 updatedAt: new Date(),
               })
-              .where(eq(employee.id, existingId));
+              .where(eq(employee.id, existingId))
+              .returning();
+            if (before && after)
+              await recordPlacement(db, existingId, before, after);
             summary.updated += 1;
           } else {
             const [created] = await db

@@ -1,3 +1,6 @@
+import { PeopleModule } from '../people';
+import { MyAssetsController } from './my-assets.controller';
+import { MyAssetsService } from './my-assets.service';
 import { Module } from '@nestjs/common';
 import { OrgModule } from '../../core/org';
 import { AccountingModule } from '../accounting';
@@ -17,11 +20,12 @@ import { ZonesController } from './zones.controller';
 import { ZonesService } from './zones.service';
 
 @Module({
-  imports: [AccountingModule, OrgModule, EmployeesModule],
+  imports: [AccountingModule, OrgModule, EmployeesModule, PeopleModule],
   controllers: [
     CategoriesController,
     SubCategoriesController,
     ZonesController,
+    MyAssetsController,
     AssetsController,
   ],
   providers: [
@@ -34,6 +38,7 @@ import { ZonesService } from './zones.service';
     AssetsReportsService,
     DepreciationService,
     DisposalsService,
+    MyAssetsService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Other modules access this module's data through AssetsService —

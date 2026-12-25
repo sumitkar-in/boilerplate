@@ -14,15 +14,18 @@ export class PlacementHistory implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.employees.onPlacementChange(async (tx, tenant, id, changes) => {
-      if (!(await this.flags.isEnabled(tenant.tenantId, 'people'))) return;
-      await tx.insert(hrEmploymentHistory).values({
-        employeeId: id,
-        event: 'change',
-        eventDate: await this.clock.today(tenant),
-        changes,
-        createdBy: tenant.userId,
-      });
+    this.employees.onPlacementChange(async (tenant) => {
+      if (!(await this.flags.isEnabled(tenant.tenantId, 'people'))) return null;
+      const eventDate = await this.clock.today(tenant);
+      return async (tx, employeeId, changes) => {
+        await tx.insert(hrEmploymentHistory).values({
+          employeeId,
+          event: 'change',
+          eventDate,
+          changes,
+          createdBy: tenant.userId,
+        });
+      };
     });
   }
 }
