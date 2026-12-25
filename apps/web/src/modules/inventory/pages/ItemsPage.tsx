@@ -30,6 +30,7 @@ export function ItemsPage() {
     return {
       i18n: "inventory.items",
       resource: items,
+      csv: "items",
       columns: [
         textColumn("sku", t("inventory.items.sku"), (r) => r.sku),
         textColumn("name", t("inventory.name"), (r) => r.name),
