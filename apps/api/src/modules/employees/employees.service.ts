@@ -108,12 +108,17 @@ export class EmployeesService {
         });
       }
 
-      await this.membershipsService.createMembership({
-        tenantId: tenant.tenantId,
-        userId: user.id,
-        role: 'member',
-        status: 'active',
-      });
+      if (
+        !(await this.membershipsService.getMembership(tenant.tenantId, user.id))
+      ) {
+        await this.membershipsService.createMembership({
+          tenantId: tenant.tenantId,
+          userId: user.id,
+          role: 'member',
+          status: 'active',
+        });
+      }
+      return await this.linkUser(tenant, row.id, user.id);
     } catch (err) {
       // If user creation fails, we still return the employee row
       // We log it but do not fail the employee creation request entirely
@@ -174,6 +179,32 @@ export class EmployeesService {
     );
     assertFound(row, 'Employee');
     return { ok: true };
+  }
+
+  /** Ties a login to an employee (or unties it). Only a member of this tenant can be linked, to one employee. */
+  async linkUser(tenant: TenantContext, id: string, userId: string | null) {
+    if (
+      userId &&
+      !(await this.membershipsService.getMembership(tenant.tenantId, userId))
+    ) {
+      throw new BadRequestException('That user is not a member of this tenant');
+    }
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(employee)
+        .set({ userId, updatedAt: new Date() })
+        .where(eq(employee.id, id))
+        .returning(),
+    );
+    return assertFound(row, 'Employee');
+  }
+
+  /** The employee a login is, or undefined. What self-service scopes itself by; email is never used for this. */
+  async findByUser(tenant: TenantContext, userId: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(employee).where(eq(employee.userId, userId)).limit(1),
+    );
+    return row;
   }
 
   private async assertDepartmentExists(
