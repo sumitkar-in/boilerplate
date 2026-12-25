@@ -67,7 +67,12 @@ export class AdjustmentsService {
       sourceId: string;
     },
   ) {
-    await tx.insert(prAdjustment).values(values).onConflictDoNothing();
+    const rows = await tx
+      .insert(prAdjustment)
+      .values(values)
+      .onConflictDoNothing()
+      .returning({ id: prAdjustment.id });
+    return rows.length > 0;
   }
 
   /** Everything of one person's not yet in a run, whichever month it was entered for. */

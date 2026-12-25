@@ -254,7 +254,16 @@ export class SlipService {
       lastDay,
       assignment.ptState ?? s.ptState,
     );
-    let mine = pending.filter((a) => a.employeeId === r.employeeId);
+    // A correction carries only differences, too little to bear an instalment: those wait for a month's run.
+    let mine = pending.filter(
+      (a) =>
+        a.employeeId === r.employeeId &&
+        !(
+          kind === 'supplementary' &&
+          a.source === 'claim' &&
+          a.kind === 'recovery'
+        ),
+    );
     const toAdjustment = (a: (typeof mine)[number]): Adjustment => ({
       code: ADJUSTMENT_LINE[a.kind].code,
       name: a.reason,

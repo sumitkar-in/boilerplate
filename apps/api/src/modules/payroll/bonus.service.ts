@@ -81,8 +81,9 @@ export class BonusService {
             r.payable > 0n &&
             (!dto.employeeIds || dto.employeeIds.includes(r.employeeId)),
         );
-        for (const r of due)
-          await this.adjustments.createIn(tx, {
+        let created = 0;
+        for (const r of due) {
+          const added = await this.adjustments.createIn(tx, {
             employeeId: r.employeeId,
             kind: 'bonus',
             amountMinor: r.payable,
@@ -92,10 +93,13 @@ export class BonusService {
             expenseLedgerId: expense,
             payableLedgerId: netPayableLedgerId,
             source: SOURCE,
-            sourceId: `${dto.year}:${r.employeeId}`,
+            // What was paid before is part of the id, so a later top-up is its own payment.
+            sourceId: `${dto.year}:${r.employeeId}:${r.paid}`,
             createdBy: tenant.userId,
           });
-        return { created: due.length };
+          if (added) created++;
+        }
+        return { created };
       }),
     );
   }
@@ -111,6 +115,7 @@ export class BonusService {
         month: prRun.month,
         amount: prRunLine.amountMinor,
         tags: prComponent.tags,
+        countsInGross: prComponent.countsInGross,
       })
       .from(prRunLine)
       .innerJoin(prPayslip, eq(prPayslip.id, prRunLine.payslipId))
@@ -135,7 +140,7 @@ export class BonusService {
         months: new Map<string, Month>(),
       };
       const m = person.months.get(l.month) ?? { wage: 0n, gross: 0n };
-      m.gross += l.amount;
+      if (l.countsInGross) m.gross += l.amount;
       if (l.tags?.includes(WAGE_TAG)) m.wage += l.amount;
       person.months.set(l.month, m);
       people.set(l.employeeId, person);

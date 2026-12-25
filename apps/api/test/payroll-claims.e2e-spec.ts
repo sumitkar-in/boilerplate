@@ -148,7 +148,7 @@ describe('Payroll claims (e2e)', () => {
     }).expect(201);
     await post(`/people/profiles/${person}/payroll-status`, {
       status: 'payroll',
-      effectiveMonth: '2026-01',
+      effectiveMonth: month(0),
     }).expect(201);
     await post(`/payroll/employees/${person}/assignments`, {
       structureId,
@@ -224,6 +224,29 @@ describe('Payroll claims (e2e)', () => {
     expect(await balance(advances)).toBe(9_400_000n);
     expect(await balance(expense)).toBe(100_000n);
 
+    // A correction of the month leaves instalments alone, though the big one is waiting.
+    await post('/payroll/adjustments', {
+      employeeId: person,
+      kind: 'arrear',
+      amountMinor: '100',
+      currency: 'INR',
+      reason: 'Small correction',
+      month: month(0),
+      expenseLedgerId: expense,
+      payableLedgerId: expense,
+    }).expect(201);
+    const extra = (
+      await post('/payroll/runs', {
+        month: month(0),
+        supplementary: true,
+        employeeIds: [person],
+      }).expect(201)
+    ).body;
+    expect(extra.payslips[0].netMinor).toBe('100');
+    await post(`/payroll/runs/${extra.id}/approve`, {
+      idempotencyKey: 'correction',
+    }).expect(201);
+
     // Approved after this month was run, so it goes with the next one.
     const late = (await claim({ ...travel, amountMinor: '50000' }).expect(201))
       .body.id;
@@ -268,5 +291,37 @@ describe('Payroll claims (e2e)', () => {
     expect((await pay()).body.created).toBe(0);
     const [after] = (await get(`/payroll/bonus?year=${year}`).expect(200)).body;
     expect(after.payableMinor).toBe('0');
+    // More becomes due after it was added: the top-up is paid too.
+    await post('/payroll/rules', {
+      key: 'bonus',
+      effectiveFrom: '2026-01-03',
+      value: {
+        eligibilityCeilingMinor: '10000000',
+        calcCeilingMinor: '700000',
+        rateBp: 2000,
+      },
+    }).expect(201);
+    expect((await pay()).body.created).toBe(1);
+  });
+
+  it('takes every instalment left when the person leaves', async () => {
+    const [y, m] = month(2).split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    await as(token, 'patch', `/people/profiles/${person}`)
+      .send({ leavingDate: last })
+      .expect(200);
+    const run = (
+      await post('/payroll/settlements', { employeeId: person }).expect((r) => {
+        if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+      })
+    ).body;
+    const owed = run.payslips[0].lines
+      .filter((l: { componentCode: string }) => l.componentCode === 'RECOVERY')
+      .reduce(
+        (t: bigint, l: { amountMinor: string }) => t + BigInt(l.amountMinor),
+        0n,
+      );
+    // The third part of the small advance, and the whole of the big one that never fitted.
+    expect(owed).toBe(9_200_000n);
   });
 });

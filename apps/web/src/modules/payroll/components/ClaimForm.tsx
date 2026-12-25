@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HR_DOCUMENT_MIME_TYPES } from "@boilerplate/contracts";
-import { Button, useToast } from "@boilerplate/ui-common";
+import { Button, parseMajorToMinor, useToast } from "@boilerplate/ui-common";
 import { addClaim } from "../api/claims";
 
 const EMPTY = {
@@ -38,8 +38,13 @@ export function ClaimForm({
   async function send() {
     setBusy(true);
     try {
+      // Typed as money (1000.50); sent in minor units.
+      const typed = {
+        ...form,
+        amountMinor: parseMajorToMinor(form.amountMinor),
+      };
       await addClaim(
-        advance ? { ...form, categoryId: "" } : { ...form, instalments: "" },
+        advance ? { ...typed, categoryId: "" } : { ...typed, instalments: "" },
         advance ? null : file,
       );
       setForm(EMPTY);
@@ -85,8 +90,8 @@ export function ClaimForm({
       )}
       <input
         aria-label={t("payroll.claims.amount")}
-        placeholder={t("payroll.minorHint")}
-        inputMode="numeric"
+        placeholder={t("payroll.claims.amount")}
+        inputMode="decimal"
         value={form.amountMinor}
         onChange={set("amountMinor")}
       />
