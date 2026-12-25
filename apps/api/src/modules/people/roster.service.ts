@@ -20,6 +20,8 @@ export interface RosterEntry {
   daysInMonth: number;
   /** First day of the earliest stint, for service-length rules such as gratuity. */
   firstJoinedOn: string;
+  /** Their employment ends in this month, so it is the last payroll that can take their tax. */
+  leaving: boolean;
 }
 
 /** Who is paid in a month and for how many days. Payroll reads this through the People index, never the tables. */
@@ -116,6 +118,8 @@ export class RosterService {
             activeDays: activeDays(own, from, to),
             daysInMonth,
             firstJoinedOn: own[0]?.joinedOn ?? from,
+            // The latest stint: someone who left and came back within the month is staying.
+            leaving: (own.at(-1)?.leftOn ?? '9999') <= to,
           };
         })
         .filter((r) => r.activeDays > 0)

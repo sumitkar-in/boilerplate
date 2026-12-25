@@ -125,7 +125,12 @@ export class SlipService {
   async build(
     db: NodePgDatabase,
     ctx: SlipContext,
-    r: { employeeId: string; daysInMonth: number; activeDays: number },
+    r: {
+      employeeId: string;
+      daysInMonth: number;
+      activeDays: number;
+      leaving: boolean;
+    },
   ) {
     const {
       lastDay,
@@ -202,7 +207,7 @@ export class SlipService {
               0n,
             ),
             ytdWithheldMinor: mineYtd.reduce((t, p) => t + p.slip.tdsMinor, 0n),
-            monthsRemaining,
+            monthsRemaining: r.leaving ? 1 : monthsRemaining,
             paidOneOffTaxableMinor: b?.oneOffTaxable ?? 0n,
           },
         }),
