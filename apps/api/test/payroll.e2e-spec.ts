@@ -1787,6 +1787,62 @@ describe('Payroll (e2e)', () => {
     expect(whole.unpaid_units).toBeGreaterThan(alone.unpaid_units);
   });
 
+  it('moves to the new provident fund ceiling from 17 September 2026', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'attendance', false);
+    await flags.setEnabled(tenant.tenantId, 'leave', false);
+    const db = app.get(TenantDbService, { strict: false });
+    const settled = async (leftOn: string) => {
+      const person = await worker(
+        '2026-09',
+        () => structureId,
+        '5000000',
+        '2026-09-01',
+      );
+      await leaves(person, leftOn);
+      const run = (
+        await post('/payroll/settlements', { employeeId: person }).expect(
+          ok(201),
+        )
+      ).body;
+      return {
+        person,
+        pf: run.payslips[0].lines.find(
+          (l: { componentCode: string }) => l.componentCode === 'PF_EE',
+        ).amountMinor as string,
+        warnings: (run.payslips[0].warnings as { code: string }[]).map(
+          (w) => w.code,
+        ),
+      };
+    };
+    // A tenant who installed before the change is warned, and keeps the old ceiling until they install it.
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`delete from pr_rule_packs where effective_from = '2026-09-17'`,
+      ),
+    );
+    const stale = await settled('2026-09-30');
+    expect(stale.pf).toBe('180000');
+    expect(stale.warnings).toContain('RULES_OUTDATED');
+    // The tenant's own choice is carried into the new row.
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`update pr_rule_packs set value = jsonb_set(value, '{employeeBp}', '1000') where key = 'pf'`,
+      ),
+    );
+    await post('/payroll/rules/install').expect(201);
+    // 16 days under 15,000 and 14 under 25,000, at the tenant's 10%.
+    const whole = await settled('2026-09-30');
+    expect(whole.pf).toBe('196667');
+    expect(whole.warnings).not.toContain('RULES_OUTDATED');
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`update pr_rule_packs set value = jsonb_set(value, '{employeeBp}', '1200') where key = 'pf'`,
+      ),
+    );
+    expect((await settled('2026-09-14')).pf).toBe('180000');
+  });
+
   it('keeps someone in ESI to the end of the contribution period', async () => {
     await app
       .get(FeatureFlagsService)
@@ -1857,6 +1913,49 @@ describe('Payroll (e2e)', () => {
     expect(Number(slip.grossMinor)).toBeLessThan(2_100_000);
     expect(
       slip.lines.map((l: { componentCode: string }) => l.componentCode),
+    ).not.toContain('ESI_T');
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'esi-late',
+    }).expect(ok(201));
+    // Days unpaid: the same full wage decides it.
+    const thin = (
+      await post('/payroll/runs', {
+        month: '2024-12',
+        unpaid: [{ employeeId: late, days: 25 }],
+      }).expect(ok(201))
+    ).body.payslips.find((p: { employeeId: string }) => p.employeeId === late);
+    expect(
+      thin.lines.map((l: { componentCode: string }) => l.componentCode),
+    ).not.toContain('ESI_T');
+    // A raise back-dated into May reverses May's contribution, which then gives June no cover.
+    const raised = await worker(
+      '2023-05',
+      () => structure,
+      '2000000',
+      '2023-01-01',
+    );
+    await approveMonth('2023-05');
+    await post(`/payroll/employees/${raised}/assignments`, {
+      structureId: structure,
+      effectiveFrom: '2023-05-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '4000000' }],
+    }).expect(ok(201));
+    const fix = (
+      await post('/payroll/runs', {
+        month: '2023-05',
+        supplementary: true,
+        employeeIds: [raised],
+      }).expect(ok(201))
+    ).body;
+    await post(`/payroll/runs/${fix.id}/approve`, {
+      idempotencyKey: 'esi-fix',
+    }).expect(ok(201));
+    const june = (await approveMonth('2023-06')).payslips.find(
+      (p: { employeeId: string }) => p.employeeId === raised,
+    );
+    expect(
+      june.lines.map((l: { componentCode: string }) => l.componentCode),
     ).not.toContain('ESI_T');
   });
 

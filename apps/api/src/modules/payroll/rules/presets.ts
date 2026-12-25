@@ -135,6 +135,10 @@ export const RULE_PRESETS: Array<{
   key: string;
   value: unknown;
   source: string;
+  /** When the law changed. Left out for the values a tenant starts with. */
+  effectiveFrom?: string;
+  /** The only fields this change sets: the rest is kept as the tenant had it. */
+  changes?: string[];
 }> = [
   {
     key: 'pf',
@@ -145,6 +149,32 @@ export const RULE_PRESETS: Array<{
       contributeOnActual: false,
     } satisfies PfRule,
     source: 'planning default: provident fund',
+  },
+  {
+    key: 'pf',
+    effectiveFrom: '2026-09-17',
+    changes: ['wageCeilingMinor'],
+    value: {
+      employeeBp: 1200,
+      employerBp: 1200,
+      wageCeilingMinor: '2500000',
+      contributeOnActual: false,
+    } satisfies PfRule,
+    source:
+      'wage ceiling 25,000: PIB releases on the notification of 2026-09-17',
+  },
+  {
+    key: 'eps',
+    effectiveFrom: '2026-09-17',
+    changes: ['pensionCeilingMinor', 'edliCeilingMinor'],
+    value: {
+      pensionBp: 833,
+      pensionCeilingMinor: '2500000',
+      edliBp: 50,
+      edliCeilingMinor: '2500000',
+      adminBp: 50,
+    } satisfies EpsRule,
+    source: 'pension ceiling per PIB; insurance ceiling per secondary sources',
   },
   {
     key: 'eps',

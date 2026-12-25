@@ -10,6 +10,7 @@ import {
   type TdsRule,
 } from '../rules/presets';
 import {
+  cappedWage,
   contributionPeriodStart,
   bonusAccrual,
   esi,
@@ -135,5 +136,23 @@ describe('ESI contribution periods', () => {
     expect(contributionPeriodStart('2026-09', [4, 10])).toBe('2026-04');
     expect(contributionPeriodStart('2026-10', [4, 10])).toBe('2026-10');
     expect(contributionPeriodStart('2027-02', [10, 4])).toBe('2026-10');
+  });
+});
+
+describe('a ceiling that changes inside the month', () => {
+  // September 2026: 16 days under 15,000, 14 under 25,000.
+  const split = (wage: bigint, days = 16, of = 30) =>
+    cappedWage(wage, '2500000', 'INR' as CurrencyCode, 'HALF_UP', {
+      ceilingMinor: '1500000',
+      days,
+      of,
+    });
+
+  it('caps each part of the month on its own', () => {
+    expect(split(1_400_000n)).toBe(1_400_000n);
+    expect(split(2_000_000n)).toBe(1_733_333n);
+    expect(split(3_000_000n)).toBe(1_966_667n);
+    // Someone who left on the 14th never reaches the new ceiling.
+    expect(split(2_000_000n, 14, 14)).toBe(1_500_000n);
   });
 });

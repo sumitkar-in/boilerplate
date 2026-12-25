@@ -17,6 +17,8 @@ export interface RosterEntry {
   employeeCode: string;
   /** Days of the month inside an employment stint. */
   activeDays: number;
+  /** The stints themselves, for a rule that changes part-way through a month. */
+  stints: { joinedOn: string; leftOn: string | null }[];
   daysInMonth: number;
   /** First day of the earliest stint, for service-length rules such as gratuity. */
   firstJoinedOn: string;
@@ -168,6 +170,10 @@ export class RosterService {
             employeeId,
             employeeCode: code.get(employeeId) ?? '',
             activeDays: activeDays(own, from, to),
+            stints: own.map((s) => ({
+              joinedOn: s.joinedOn,
+              leftOn: s.leftOn,
+            })),
             daysInMonth,
             firstJoinedOn: own[0]?.joinedOn ?? from,
             // The latest stint: someone who left and came back within the month is staying.

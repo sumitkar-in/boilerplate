@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, lte, lt } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -37,21 +37,47 @@ export class PayrollRulesService {
   install(tenant: TenantContext) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const s = await this.settings.read(db);
-      const added = await db
-        .insert(prRulePack)
-        .values(
-          RULE_PRESETS.map((r) => ({
+      let installed = 0;
+      // Oldest first, so a later change starts from the row the tenant holds before it.
+      for (const preset of [...RULE_PRESETS].sort((a, b) =>
+        (a.effectiveFrom ?? '').localeCompare(b.effectiveFrom ?? ''),
+      )) {
+        const effectiveFrom = preset.effectiveFrom ?? PRESET_EFFECTIVE_FROM;
+        let value = preset.value;
+        if (preset.changes) {
+          const [held] = await db
+            .select()
+            .from(prRulePack)
+            .where(
+              and(
+                eq(prRulePack.pack, s.rulePack),
+                eq(prRulePack.key, preset.key),
+                lt(prRulePack.effectiveFrom, effectiveFrom),
+              ),
+            )
+            .orderBy(desc(prRulePack.effectiveFrom))
+            .limit(1);
+          const set = preset.value as Record<string, unknown>;
+          value = {
+            ...((held?.value as object | undefined) ?? set),
+            ...Object.fromEntries(preset.changes.map((f) => [f, set[f]])),
+          };
+        }
+        const added = await db
+          .insert(prRulePack)
+          .values({
             pack: s.rulePack,
-            key: r.key,
-            value: r.value,
-            effectiveFrom: PRESET_EFFECTIVE_FROM,
+            key: preset.key,
+            value,
+            effectiveFrom,
             verified: false,
-            source: r.source,
-          })),
-        )
-        .onConflictDoNothing()
-        .returning({ id: prRulePack.id });
-      return { installed: added.length };
+            source: preset.source,
+          })
+          .onConflictDoNothing()
+          .returning({ id: prRulePack.id });
+        installed += added.length;
+      }
+      return { installed };
     });
   }
 
@@ -80,7 +106,11 @@ export class PayrollRulesService {
     pack: string,
     lastDay: string,
     ptState: string,
-  ): Promise<{ rules: Rules; snapshot: SnapshotRule[] }> {
+  ): Promise<{
+    rules: Rules;
+    snapshot: SnapshotRule[];
+    outdated: string[];
+  }> {
     const rows = await db
       .select()
       .from(prRulePack)
@@ -92,13 +122,35 @@ export class PayrollRulesService {
     for (const r of rows) if (!latest.has(r.key)) latest.set(r.key, r);
     const val = <T>(key: string) => latest.get(key)?.value as T | undefined;
     const ptRow = latest.get(ptKey(ptState));
+    // A ceiling that changed inside the month applies only from that day: the row before covers the days up to it.
+    const firstDay = `${lastDay.slice(0, 8)}01`;
+    const earlier = <T>(key: string) => {
+      const now = latest.get(key);
+      if (!now || now.effectiveFrom <= firstDay) return undefined;
+      const before = rows.find(
+        (r) => r.key === key && r.effectiveFrom < now.effectiveFrom,
+      );
+      return before && { on: now.effectiveFrom, rule: before.value as T };
+    };
+    // A change in the law the tenant has not installed yet.
+    const outdated = RULE_PRESETS.filter(
+      (p) =>
+        p.effectiveFrom &&
+        p.effectiveFrom <= lastDay &&
+        !rows.some(
+          (r) => r.key === p.key && r.effectiveFrom >= p.effectiveFrom!,
+        ),
+    ).map((p) => p.key);
     const used = [...latest.values()].filter(
       (r) => !r.key.startsWith('pt.') || r.key === ptKey(ptState),
     );
     return {
+      outdated,
       rules: {
         pf: val('pf'),
         eps: val('eps'),
+        pfEarlier: earlier('pf'),
+        epsEarlier: earlier('eps'),
         esi: val('esi'),
         pt: ptRow?.value as Rules['pt'],
         lwf: val('lwf'),

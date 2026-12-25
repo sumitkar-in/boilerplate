@@ -36,6 +36,30 @@ import type { PayLine, Rules } from './domain/engine';
 import type { RoundingMode } from '../../core/money';
 import { exitGratuity } from './gratuity-exit';
 
+/** Days of a month before a date that fall inside an employment stint, out of all the month's employed days. */
+function daysBefore(
+  stints: { joinedOn: string; leftOn: string | null }[],
+  month: string,
+  date: string,
+) {
+  let days = 0;
+  let of = 0;
+  for (
+    let at = new Date(`${month}-01T00:00:00Z`);
+    at.toISOString().startsWith(month);
+    at.setUTCDate(at.getUTCDate() + 1)
+  ) {
+    const day = at.toISOString().slice(0, 10);
+    if (
+      !stints.some((s) => s.joinedOn <= day && (!s.leftOn || day <= s.leftOn))
+    )
+      continue;
+    of += 1;
+    if (day < date) days += 1;
+  }
+  return { days, of };
+}
+
 /** How each adjustment kind shows on a payslip. */
 export const ADJUSTMENT_LINE: Record<
   string,
@@ -152,6 +176,7 @@ export class SlipService {
       employeeId: string;
       daysInMonth: number;
       activeDays: number;
+      stints: { joinedOn: string; leftOn: string | null }[];
       leaving: boolean;
     },
   ) {
@@ -184,7 +209,7 @@ export class SlipService {
     );
     const comp = comps.filter((c) => inStructure.has(c.id));
     const byId = new Map(comps.map((c) => [c.id, c]));
-    const { rules, snapshot } = await this.rules.inForce(
+    const { rules, snapshot, outdated } = await this.rules.inForce(
       db,
       s.rulePack,
       lastDay,
@@ -222,6 +247,7 @@ export class SlipService {
           month: ctx.month,
           esiCovered,
           pensionExempt: assignment.pensionExempt,
+          employedBefore: (date) => daysBefore(r.stints, ctx.month, date),
           daysInMonth: r.daysInMonth,
           activeDays: r.activeDays,
           unpaidDays: unpaid.get(r.employeeId) ?? 0,
@@ -375,6 +401,15 @@ export class SlipService {
     }
     if (kind !== 'regular' && lines.every((l) => l.amountMinor === 0n))
       return { skip: 'NO_CHANGE' as const };
+    if (
+      outdated.length &&
+      comp.some((c) => /^(pf|eps|edli)_/.test(c.statutory ?? ''))
+    )
+      slip.warnings.push({
+        code: 'RULES_OUTDATED',
+        message:
+          'The provident fund rules are older than the law: install the payroll rules',
+      });
     return {
       assignment,
       slip,

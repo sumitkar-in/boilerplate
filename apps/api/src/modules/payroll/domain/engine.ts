@@ -73,6 +73,9 @@ export interface Rules {
   gratuityExit?: GratuityExitRule;
   settlementDeadline?: SettlementDeadlineRule;
   esiPeriod?: EsiPeriodRule;
+  /** The ceilings in force earlier in a month in which they changed. */
+  pfEarlier?: { on: string; rule: PfRule };
+  epsEarlier?: { on: string; rule: EpsRule };
   tds?: TdsRule;
   overtime?: OvertimeRule;
   encashment?: EncashmentRule;
@@ -94,6 +97,8 @@ export interface EngineInput {
   esiCovered?: boolean;
   /** Outside the pension scheme: nothing goes there, and the employer's share stays whole. */
   pensionExempt?: boolean;
+  /** Days paid that fell before a ceiling changed inside this month, by the date it changed. */
+  employedBefore?: (date: string) => { days: number; of: number };
   /** Unpaid leave entered on the run. */
   unpaidDays: number;
   rules: Rules;
@@ -350,6 +355,25 @@ export function calculatePayslip(input: EngineInput): Payslip {
       ? allowance
       : 0n);
 
+  const before = (on: string | undefined, ceilingMinor: string | undefined) =>
+    on && ceilingMinor && input.employedBefore
+      ? { ceilingMinor, ...input.employedBefore(on) }
+      : undefined;
+  const earlier = {
+    pf: before(
+      input.rules.pfEarlier?.on,
+      input.rules.pfEarlier?.rule.wageCeilingMinor,
+    ),
+    pension: before(
+      input.rules.epsEarlier?.on,
+      input.rules.epsEarlier?.rule.pensionCeilingMinor,
+    ),
+    edli: before(
+      input.rules.epsEarlier?.on,
+      input.rules.epsEarlier?.rule.edliCeilingMinor,
+    ),
+  };
+
   for (const c of input.components.filter((x) => x.calc === 'statutory')) {
     let amount = 0n;
     let warn: string | undefined;
@@ -363,6 +387,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
           c.statutory === 'pf_employee' ? 'employee' : 'employer',
           cur,
           mode,
+          earlier.pf,
         );
         [amount, warn] = [s.amountMinor, s.warning];
         // With a pension component, the employer's share is what is left of its total, so the two always add up.
@@ -378,6 +403,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
             'pension',
             cur,
             mode,
+            earlier,
           ).amountMinor;
         break;
       }
@@ -399,6 +425,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
               : 'admin',
           cur,
           mode,
+          earlier,
         ).amountMinor;
         break;
       case 'esi_employee':

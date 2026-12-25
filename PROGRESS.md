@@ -209,3 +209,10 @@ Each line lists the checklist items still open in that area; an item is ticked i
 - [ ] 8.37 All payslips as PDF files of up to 50 each. Sending them to employees is not built.
 
 Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the layout from EPFO's current specification), then 8.39 audit events, then 9.16-9.24 (check the Income-tax Act 2025 mapping first).
+
+## Provident fund wage ceiling, 17 September 2026
+
+- [x] Ceiling 25,000 from 2026-09-17 as new dated rows (PIB releases; EDLI ceiling from secondary sources only). Unverified.
+- September 2026: each part capped on its own share of employed days. Official circular pages returned 403, so this rests on secondary sources.
+- Existing tenants must run install rules again; payslips warn `RULES_OUTDATED` until they do. Months approved under the old ceiling need correction runs.
+- Membership is still decided by the salary structure: people newly covered (15,000 to 25,000) must be given the provident fund components.
