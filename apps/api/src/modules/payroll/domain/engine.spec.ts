@@ -166,6 +166,44 @@ describe('calculatePayslip', () => {
     expect(line(p, 'ENCASHMENT')).toBe(1_000_000n);
     expect(p.grossMinor).toBe(4_500_000n);
   });
+  it('splits the employer provident fund into pension and fund, to the paisa', () => {
+    const fund = [
+      ...components,
+      c({
+        code: 'EPS',
+        kind: 'employer',
+        calc: 'statutory',
+        statutory: 'eps_employer',
+      }),
+      c({
+        code: 'EDLI',
+        kind: 'employer',
+        calc: 'statutory',
+        statutory: 'edli_employer',
+      }),
+    ];
+    const input = base({
+      components: fund,
+      fixedAmounts: new Map([['BASIC', 5_000_000n]]),
+    });
+    input.rules.eps = {
+      pensionBp: 833,
+      pensionCeilingMinor: '1500000',
+      edliBp: 50,
+      edliCeilingMinor: '1500000',
+      adminBp: 50,
+    };
+    const slip = calculatePayslip(input);
+    expect(line(slip, 'EPS')).toBe(124_950n);
+    expect(line(slip, 'PF_ER') + line(slip, 'EPS')).toBe(
+      line(
+        calculatePayslip(base({ fixedAmounts: input.fixedAmounts })),
+        'PF_ER',
+      ),
+    );
+    expect(line(slip, 'EDLI')).toBe(7_500n);
+  });
+
   it('taxes one-off pay once, and the same whether it is paid now or was already', () => {
     const withTax = [
       ...components,

@@ -8,6 +8,7 @@ import {
 } from '../../../core/money';
 import type {
   BonusRule,
+  EpsRule,
   EsiRule,
   GratuityRule,
   LwfRule,
@@ -52,6 +53,37 @@ export function pf(
     ),
     warning: capped ? 'PF_WAGE_CEILING' : undefined,
   };
+}
+
+/** The pension share, insurance and administration charges on one person's provident fund wage. */
+export function pfCharge(
+  wageMinor: bigint,
+  pfRule: PfRule,
+  rule: EpsRule,
+  charge: 'pension' | 'edli' | 'admin',
+  cur: CurrencyCode,
+  mode: RoundingMode,
+): Statutory {
+  const upTo = (ceiling: string) =>
+    wageMinor > BigInt(ceiling) ? BigInt(ceiling) : wageMinor;
+  if (charge === 'pension')
+    return {
+      amountMinor: pct(
+        upTo(rule.pensionCeilingMinor),
+        rule.pensionBp,
+        cur,
+        mode,
+      ),
+    };
+  if (charge === 'edli')
+    return {
+      amountMinor: pct(upTo(rule.edliCeilingMinor), rule.edliBp, cur, mode),
+    };
+  // Administration is charged on the wage contributions are worked on. The establishment minimum is not applied.
+  const base = pfRule.contributeOnActual
+    ? wageMinor
+    : upTo(pfRule.wageCeilingMinor);
+  return { amountMinor: pct(base, rule.adminBp, cur, mode) };
 }
 
 /** Employee state insurance: only while gross is at or below the eligibility ceiling. */

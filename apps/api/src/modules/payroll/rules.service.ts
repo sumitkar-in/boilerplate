@@ -98,6 +98,7 @@ export class PayrollRulesService {
     return {
       rules: {
         pf: val('pf'),
+        eps: val('eps'),
         esi: val('esi'),
         pt: ptRow?.value as Rules['pt'],
         lwf: val('lwf'),

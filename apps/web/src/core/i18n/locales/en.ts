@@ -1225,6 +1225,9 @@ export const en = {
       statutory: {
         pf_employee: "PF (employee)",
         pf_employer: "PF (employer)",
+        eps_employer: "Pension share (EPS)",
+        edli_employer: "EDLI insurance",
+        pf_admin: "PF admin charges",
         esi_employee: "ESI (employee)",
         esi_employer: "ESI (employer)",
         pt: "Professional tax",

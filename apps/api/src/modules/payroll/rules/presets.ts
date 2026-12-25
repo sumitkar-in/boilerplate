@@ -6,6 +6,18 @@
 export const PACK = 'india';
 export const PRESET_EFFECTIVE_FROM = '2000-01-01';
 
+/**
+ * How the employer's provident fund money splits into pension, and the charges paid on top. The pension share
+ * comes out of the employer rate; insurance (EDLI) and administration are extra cost.
+ */
+export interface EpsRule {
+  pensionBp: number;
+  pensionCeilingMinor: string;
+  edliBp: number;
+  edliCeilingMinor: string;
+  adminBp: number;
+}
+
 export interface PfRule {
   employeeBp: number;
   employerBp: number;
@@ -115,6 +127,17 @@ export const RULE_PRESETS: Array<{
       contributeOnActual: false,
     } satisfies PfRule,
     source: 'planning default: provident fund',
+  },
+  {
+    key: 'eps',
+    value: {
+      pensionBp: 833,
+      pensionCeilingMinor: '1500000',
+      edliBp: 50,
+      edliCeilingMinor: '1500000',
+      adminBp: 50,
+    } satisfies EpsRule,
+    source: 'planning default: pension share and provident fund charges',
   },
   {
     key: 'esi',

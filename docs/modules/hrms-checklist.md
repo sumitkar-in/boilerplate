@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 177 in code, 94 partial, 314 missing.
+Totals: 178 in code, 95 partial, 312 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -278,9 +278,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **9.1** PF calculation and management (payroll, built) - `api/payroll/domain/statutory.ts`. planning default, unverified.
 - [x] **9.2** Employee PF contribution (payroll, built) - `api/payroll/domain/statutory.ts`.
-- [ ] **9.3** Employer PF contribution (payroll, H5) - Partial: has employer PF rate; missing EPS and EPF split. `api/payroll/domain/statutory.ts`.
-- [ ] **9.4** EPS calculation (payroll, H5) - Missing. described in docs/PLAN.md, not in code.
-- [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Missing.
+- [x] **9.3** Employer PF contribution (payroll, H5) - payroll: employer provident fund splits into EPF and pension so the two add to the employer total; rates are unverified dated rules. `api/payroll/domain/statutory.ts`.
+- [ ] **9.4** EPS calculation (payroll, H5) - Partial: has pension share with its wage ceiling as its own component; missing per-person exclusion from the pension scheme. `api/payroll/domain/statutory.ts`.
+- [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Partial: has EDLI and administration charge components per person; missing the establishment minimum charge. `api/payroll/domain/statutory.ts`.
 - [ ] **9.6** UAN management (payroll, H5) - Partial: has PF number field; missing UAN. `api/people/rules/presets.ts`.
 - [ ] **9.7** ECR preparation (payroll, H5) - Missing.
 - [ ] **9.8** ESIC calculation (payroll, H5) - Partial: has ESI with wage ceiling, unverified; missing contribution periods. `api/payroll/domain/statutory.ts`.
