@@ -651,6 +651,8 @@ export const en = {
       reports: {
         branch: "Branch",
         dayBook: "Day book",
+        tally: "Export for Tally",
+        tallyHint: "Apply a from and to date first",
         ledgerReport: "Ledger report",
         trialBalance: "Trial balance",
         from: "From",

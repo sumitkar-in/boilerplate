@@ -214,8 +214,8 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **13.2** SMS gateway (notifications, 6) - Missing
 - [x] **13.3** Email services (notifications, -) - SMTP adapters (ADR 0107)
 - [ ] **13.4** Razorpay and payment gateways (retail, 6) - Same adapter as 6.3 (Razorpay, PayU). Blocked: credentials, not tried with a real account
-- [ ] **13.5** Tally integration (accounting, 6) - Missing
-- [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export only
+- [ ] **13.5** Tally integration (accounting, 6) - Partial: Day book > Export for Tally writes an XML file of the ledgers, groups and vouchers in a date range. **Not imported into a real TallyPrime**; no import from Tally and no live sync
+- [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export, and the Tally file of 13.5; no live connection to any accounting package
 - [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Missing. Same work as E-invoicing
 - [ ] **13.8** E-way bill APIs (accounting, 3) - Missing. Same work as E-way bill
 - [ ] **13.9** Shopify and WooCommerce (core, 6) - Missing

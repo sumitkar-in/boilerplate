@@ -11,6 +11,7 @@ import {
 import { getDayBook, type DayBook, type DayBookRow, type Range } from "../api";
 import { useBranches } from "../components/branches/useBranches";
 import { RangeBar } from "../components/RangeBar";
+import { TallyButton } from "../components/TallyButton";
 
 /** Every voucher in date order for a range. The server pages and orders it; the table only shows the page. */
 export function DayBookPage() {
@@ -106,6 +107,9 @@ export function DayBookPage() {
             setRange(r);
           }}
         />
+        <div className="flex justify-end px-4 py-2">
+          <TallyButton from={range.from} to={range.to} />
+        </div>
         {error && <ErrorState title={error} onRetry={() => void load()} />}
         {book && (
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2.5 text-sm">

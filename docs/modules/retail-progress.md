@@ -37,7 +37,7 @@ Open rows are the unticked ones below.
 
 - [x] 13.10 REST API and webhooks
 - [ ] 13.4 Razorpay and payment gateways - blocked: credentials
-- [ ] 13.5 Tally integration
+- [ ] 13.5 Tally integration - export file built; needs an import into a real TallyPrime
 - [ ] 13.6 Accounting software integration
 - [ ] 13.9 Shopify and WooCommerce
 - [ ] 13.11 Third-party CRM integration

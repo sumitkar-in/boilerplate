@@ -186,5 +186,7 @@ export function csvSource(
       return gst(services.gstReturns, 'gstr1');
     case 'gst-gstr3b':
       return gst(services.gstReturns, 'gstr3b');
+    case 'tally':
+      throw new Error('The Tally file is not a CSV resource');
   }
 }
