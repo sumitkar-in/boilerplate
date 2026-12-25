@@ -241,8 +241,8 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 15. Advanced Features
 
 - [x] **15.1** AI-powered sales analytics (ai, 7) - Retail > Insights: last 30 days against the 30 before and top products, worked out in code; with AI on, a local model puts them in words, dropped if it writes a number of its own
-- [ ] **15.2** AI invoice data extraction (ai, 7) - Missing
-- [ ] **15.3** OCR-based purchase bill scanning (ai, 7) - Missing
+- [x] **15.2** AI invoice data extraction (ai, 7) - Retail > Purchases > New > Scan a bill: supplier, bill number, date and lines pre-fill the form; a value the bill does not show is dropped; nothing is saved by itself. Needs `AI_ENABLED`
+- [x] **15.3** OCR-based purchase bill scanning (ai, 7) - `tesseract` in the AI service reads a PNG or JPEG photo of one page. No PDF; English only; tried on a rendered bill, not on a real photograph
 - [ ] **15.4** Automated expense categorisation (ai, 7) - Missing
 - [x] **15.5** Demand forecasting (ai, 7) - Retail > Insights: weekly sales rate per item from recent weeks, newer weeks weighing more. A statistical estimate, no AI model and no seasonality
 - [x] **15.6** Smart inventory recommendations (ai, 7) - Retail > Insights: days of stock left, what to reorder and how much, what is not selling

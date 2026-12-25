@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 181 in code, 96 partial, 308 missing.
+Totals: 183 in code, 94 partial, 308 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -257,7 +257,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
 - [x] **8.26** Salary hold and release (payroll, H5) - payroll: one payslip can be held after approval and released; every payslip goes into one bank file only, and a file can be rebuilt. `api/payroll/payments.service.ts`.
-- [ ] **8.27** Full and final settlement (payroll, H5) - Partial: settlement run with last pay, adjustments, loans, gratuity and unused leave, with a one-person attendance lock; missing the settlement due date. `api/payroll/runs.service.ts`.
+- [x] **8.27** Full and final settlement (payroll, H5) - Settlement run: last pay, adjustments, loans, gratuity, unused leave and due date; notice pay is entered as an adjustment. `api/payroll/runs.service.ts`.
 - [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
 - [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.
 - [ ] **8.30** Reimbursement adjustment (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`.
@@ -518,7 +518,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **19.14** Loan and advance recovery (exit, H7) - Partial: has loan instalment recovery in regular runs; missing recovery of the whole balance on exit. `api/payroll/runs.service.ts`.
 - [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: same as 9.26: paid in the final settlement; missing death, disablement and fixed-term cases. `api/payroll/gratuity-exit.ts`.
 - [ ] **19.16** Notice period deduction (exit, H7) - Missing.
-- [ ] **19.17** Full and final settlement (payroll, H5) - Partial: same as 8.27. `api/payroll/runs.service.ts`.
+- [x] **19.17** Full and final settlement (payroll, H5) - Same as 8.27. `api/payroll/runs.service.ts`.
 - [ ] **19.18** Final payslip (exit, H7) - Missing.
 - [ ] **19.19** Experience certificate (exit, H7) - Missing.
 - [ ] **19.20** Relieving letter (exit, H7) - Missing.

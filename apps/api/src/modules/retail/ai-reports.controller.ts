@@ -1,4 +1,15 @@
-import { Body, Get, HttpCode, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Get,
+  HttpCode,
+  Post,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { aiLimits } from '../../core/config/ai.config';
+import { BillScanService } from './bill-scan.service';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
@@ -13,7 +24,24 @@ const ASKS = { default: { limit: 10, ttl: 60_000 } };
 
 @TenantModuleController('retail', 'retail/ai')
 export class AiReportsController {
-  constructor(private readonly reports: AiReportsService) {}
+  constructor(
+    private readonly reports: AiReportsService,
+    private readonly scans: BillScanService,
+  ) {}
+
+  @Post('scan-bill')
+  @HttpCode(200)
+  @Throttle(ASKS)
+  @Permissions('retail:purchases:create')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: aiLimits().scanBytes } }),
+  )
+  scanBill(
+    @CurrentTenant() t: TenantContext,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
+    return this.scans.scan(t, file?.buffer);
+  }
 
   @Get('summary')
   @Permissions('retail:reports:read')

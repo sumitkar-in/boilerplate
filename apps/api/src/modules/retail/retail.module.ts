@@ -13,6 +13,7 @@ import { ConfigModule } from '@nestjs/config';
 import { insightsConfig } from '../../core/config/insights.config';
 import { AiModule } from '../../core/ai/ai.module';
 import { AiReportsController } from './ai-reports.controller';
+import { BillScanService } from './bill-scan.service';
 import { AiReportsService } from './ai-reports.service';
 import { InsightsController } from './insights.controller';
 import { InsightsService } from './insights.service';
@@ -117,6 +118,7 @@ import { RetailSettingsService } from './settings.service';
     ReportFactsService,
     InsightsService,
     AiReportsService,
+    BillScanService,
     ReportTablesService,
     DashboardService,
     SavedReportsService,
