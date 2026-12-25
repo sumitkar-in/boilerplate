@@ -20,6 +20,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera reads serial number and IMEI barcodes.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ]
   }
 }

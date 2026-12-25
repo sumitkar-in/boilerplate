@@ -67,3 +67,10 @@ Open: 46 rows.
 ## Blocked or waiting
 
 - Nothing yet.
+
+## Added after the plan: serial and IMEI tracking (ADR 0126)
+
+- [x] Second IMEI, unit look-up and history
+- [x] Scan to receive and sell; numbers on invoice and receipt
+- [x] Transfers and stock counts by unit
+- [ ] Mobile look-up with camera: built and type-checked, not tried on a device

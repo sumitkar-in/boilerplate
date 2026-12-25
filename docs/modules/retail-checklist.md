@@ -61,6 +61,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **3.4** Stock tracking (inventory, -) - I/stock.service.ts
 - [x] **3.5** Multiple units of measurement (inventory, -) - I/uoms.controller.ts
 - [x] **3.6** Batch and serial number tracking (inventory, -) - I/lots.controller.ts, ADR 0103
+  - ADR 0126: second IMEI, scan entry on receive and sell, numbers on prints, unit history, transfers and counts by unit, mobile look-up. Mobile camera scanning not tried on a device; barcode scanner hardware not tried.
 - [x] **3.7** Expiry date management (inventory, -) - I/reports near-expiry
 - [x] **3.8** Warehouse management (inventory, -) - I/warehouses.controller.ts
 - [x] **3.9** Multiple store/branch inventory (inventory, 1b) - Stock on hand shows the branch and filters by it, within the user's branches; also under Retail
