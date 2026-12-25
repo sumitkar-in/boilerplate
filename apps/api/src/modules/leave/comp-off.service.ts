@@ -11,6 +11,7 @@ import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import { UserLinksService } from '../people';
+import { DayOffRegistry } from './day-off.registry';
 import { isWorkingDay } from './domain/leave-days';
 import type { CompOffDto } from './dto/leave.dto';
 import { hrCompOff } from './entities/comp-off';
@@ -27,6 +28,7 @@ export class CompOffService {
     private readonly setup: LeaveSetupService,
     private readonly approvals: ApprovalsService,
     private readonly clock: TenantClock,
+    private readonly daysOff: DayOffRegistry,
   ) {}
 
   async mine(tenant: TenantContext) {
@@ -68,10 +70,17 @@ export class CompOffService {
               eq(leaveHoliday.isOptional, false),
             ),
           );
-        const calendar = {
-          weeklyOff,
-          holidays: new Set(holidays.map((h) => h.holidayDate)),
-        };
+        const calendar = await this.daysOff.calendarFor(
+          tx,
+          tenant,
+          {
+            weeklyOff,
+            holidays: new Set(holidays.map((h) => h.holidayDate)),
+          },
+          me.id,
+          dto.workedOn,
+          dto.workedOn,
+        );
         if (isWorkingDay(dto.workedOn, calendar))
           throw new BadRequestException('That was an ordinary working day');
         const [row] = await tx

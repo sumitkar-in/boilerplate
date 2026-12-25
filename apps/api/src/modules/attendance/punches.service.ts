@@ -64,7 +64,10 @@ export class PunchesService {
     punch: NewPunch,
     place: PunchPlace | null = null,
   ) {
-    await this.locks.assertOpen(tenant, punch.punchedAt.toISOString());
+    await this.locks.assertOpen(
+      tenant,
+      await this.days.workDateFor(tenant, punch.employeeId, punch.punchedAt),
+    );
     const { duplicateSeconds } = await this.settings.get(tenant);
     const window = duplicateSeconds * 1000;
     const at = punch.punchedAt.getTime();

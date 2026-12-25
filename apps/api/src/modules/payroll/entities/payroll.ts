@@ -126,6 +126,9 @@ export const prRun = pgTable('pr_runs', {
     .notNull()
     .default(0n),
   preparedBy: uuid('prepared_by'),
+  preparedAt: timestamp('prepared_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
   approvedBy: uuid('approved_by'),
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   lockedAt: timestamp('locked_at', { withTimezone: true }),

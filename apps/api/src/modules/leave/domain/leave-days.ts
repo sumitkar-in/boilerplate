@@ -35,6 +35,25 @@ export function hourUnits(hours: number, dayMinutes: number): number {
   return units;
 }
 
+/**
+ * The dates a request takes. Days off at either end never count; those in between count only under the sandwich
+ * rule. Everything that asks "which days was this person on leave" uses this.
+ */
+export function leaveDates(
+  from: string,
+  to: string,
+  calendar: Calendar,
+  countNonWorking: boolean,
+): string[] {
+  const dates: string[] = [];
+  for (let at = time(from); at <= time(to); at += DAY_MS)
+    dates.push(new Date(at).toISOString().slice(0, 10));
+  const working = dates.map((d) => isWorkingDay(d, calendar));
+  if (countNonWorking)
+    return dates.slice(working.indexOf(true), working.lastIndexOf(true) + 1);
+  return dates.filter((_, i) => working[i]);
+}
+
 /** How much a request uses, in leave units. */
 export function countLeaveUnits(
   from: string,
@@ -46,17 +65,8 @@ export function countLeaveUnits(
   if (to < from) throw new LeaveRuleError('The leave ends before it starts');
   if (halfDay && from !== to)
     throw new LeaveRuleError('A half day must start and end on the same date');
-  const isOff = (at: number) =>
-    !isWorkingDay(new Date(at).toISOString().slice(0, 10), calendar);
-  // Non-working days at either end never count, even under the sandwich rule.
-  let first = time(from);
-  let last = time(to);
-  while (first <= last && isOff(first)) first += DAY_MS;
-  while (last >= first && isOff(last)) last -= DAY_MS;
-  let days = 0;
-  for (let at = first; at <= last; at += DAY_MS) {
-    if (countNonWorking || !isOff(at)) days += 1;
-  }
+  const days = leaveDates(from, to, calendar, countNonWorking).length;
+  // With no working day at all, both ends of the slice above are -1 and it is empty.
   if (days === 0)
     throw new LeaveRuleError('There is no working day in that range');
   return halfDay ? LEAVE_UNITS_PER_DAY / 2 : days * LEAVE_UNITS_PER_DAY;

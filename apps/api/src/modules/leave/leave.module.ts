@@ -18,6 +18,7 @@ import { LeaveOverviewService } from './overview.service';
 
 import { UnpaidLeaveService } from './unpaid.service';
 
+import { PeriodLockRegistry } from './period-lock.registry';
 import { DayOffRegistry } from './day-off.registry';
 import { LeaveCalendarService } from './calendar.service';
 
@@ -42,6 +43,7 @@ import { LeaveCalendarService } from './calendar.service';
     UnpaidLeaveService,
     LeaveCalendarService,
     DayOffRegistry,
+    PeriodLockRegistry,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   exports: [
@@ -49,6 +51,7 @@ import { LeaveCalendarService } from './calendar.service';
     UnpaidLeaveService,
     LeaveCalendarService,
     DayOffRegistry,
+    PeriodLockRegistry,
   ],
 })
 export class LeaveModule {}

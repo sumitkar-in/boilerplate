@@ -35,6 +35,7 @@ import {
   leaveType,
 } from './entities/leave';
 import { LEAVE_SUBJECT, lockEmployeeLeave, postEntry } from './ledger';
+import { PeriodLockRegistry } from './period-lock.registry';
 import { DayOffRegistry } from './day-off.registry';
 import { LeaveSetupService } from './setup.service';
 
@@ -57,6 +58,7 @@ export class LeaveRequestsService {
     private readonly employees: EmployeesService,
     private readonly setup: LeaveSetupService,
     private readonly daysOff: DayOffRegistry,
+    private readonly periods: PeriodLockRegistry,
     private readonly links: UserLinksService,
     private readonly clock: TenantClock,
     private readonly approvals: ApprovalsService,
@@ -138,6 +140,7 @@ export class LeaveRequestsService {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await lockEmployeeLeave(tx, employeeId);
+        await this.periods.assertOpen(tx, tenant, dto.fromDate, dto.toDate);
         const [type] = await tx
           .select()
           .from(leaveType)
@@ -207,7 +210,10 @@ export class LeaveRequestsService {
     decision: 'approve' | 'reject',
     note?: string,
   ) {
-    await this.find(tenant, id);
+    const request = await this.find(tenant, id);
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.periods.assertOpen(db, tenant, request.fromDate, request.toDate),
+    );
     const open = await this.approvals.openFor(tenant, LEAVE_SUBJECT, id);
     if (!open) throw new ConflictException('Already decided');
     return this.approvals.decide(tenant, open.id, decision, note);
@@ -235,6 +241,12 @@ export class LeaveRequestsService {
           .for('update');
         if (!['pending', 'approved'].includes(current.status))
           throw new ConflictException('This request is already closed');
+        await this.periods.assertOpen(
+          tx,
+          tenant,
+          current.fromDate,
+          current.toDate,
+        );
         const [row] = await tx
           .update(leaveRequest)
           .set({ status: 'cancelled' })

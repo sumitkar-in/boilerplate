@@ -544,5 +544,17 @@ describe('Payroll (e2e)', () => {
     );
     expect(slip.unpaidDays).toBe(2.5);
     expect(slip.payableDays).toBe(27.5);
+    // Locked again after the draft was worked out: the draft is out of date.
+    await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute(
+          sql`update hr_attendance_periods set locked_at = now() + interval '1 hour' where month = '2026-09'`,
+        ),
+      );
+    const stale = await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'stale',
+    }).expect(409);
+    expect(stale.body.message).toMatch(/prepare the run again/);
   });
 });

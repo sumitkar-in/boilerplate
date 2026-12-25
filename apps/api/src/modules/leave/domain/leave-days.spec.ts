@@ -2,6 +2,7 @@ import {
   countLeaveUnits,
   hourUnits,
   isWorkingDay,
+  leaveDates,
   leaveYearOf,
 } from './leave-days';
 
@@ -53,6 +54,14 @@ describe('leave days', () => {
     };
     expect(isWorkingDay('2026-12-24', own)).toBe(false);
     expect(isWorkingDay('2026-12-25', own)).toBe(true);
+  });
+
+  it('lists the dates a request takes, trimming days off at the ends', () => {
+    const off = { weeklyOff: [0, 6], holidays: new Set<string>() };
+    // 2026-11-01 is a Sunday.
+    expect(leaveDates('2026-11-01', '2026-11-09', off, true)).toHaveLength(8);
+    expect(leaveDates('2026-11-01', '2026-11-09', off, false)).toHaveLength(6);
+    expect(leaveDates('2026-11-07', '2026-11-08', off, true)).toEqual([]);
   });
 
   it('names the leave year by its starting calendar year', () => {

@@ -354,6 +354,27 @@ describe('Attendance (e2e)', () => {
       .get(AttendancePeriodsService, { strict: false })
       .summaries(tenant, '2024-01');
     expect(month!.get(employeeId)!.unpaidUnits).toBeGreaterThan(0);
+    const type = (
+      await send('post', '/leave/types', {
+        name: 'Locked month test',
+        allowNegative: true,
+      }).expect(201)
+    ).body;
+    // Leave already approved inside the month cannot be taken back once it is locked.
+    const [held] = (
+      await app
+        .get(TenantDbService, { strict: false })
+        .withTenantDb(tenant, (db) =>
+          db.execute(
+            sql`insert into hr_leave_requests (employee_id, leave_type_id, from_date, to_date, units, leave_year, status)
+              values (${employeeId}, ${type.id}, '2024-01-15', '2024-01-15', 1000, 2024, 'approved') returning id`,
+          ),
+        )
+    ).rows as { id: string }[];
+    const late = await send('post', `/leave/requests/${held.id}/cancel`).expect(
+      409,
+    );
+    expect(late.body.message).toMatch(/locked/);
     await send('post', '/attendance/punches', {
       employeeId,
       punchedAt: '2024-01-11T09:00:00Z',

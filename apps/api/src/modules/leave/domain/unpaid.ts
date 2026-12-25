@@ -1,6 +1,6 @@
 import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 import type { Stint } from './accrual';
-import { countLeaveUnits, isWorkingDay, type Calendar } from './leave-days';
+import { isWorkingDay, leaveDates, type Calendar } from './leave-days';
 
 const DAY_MS = 86_400_000;
 
@@ -35,23 +35,14 @@ export function unpaidUnits(
   const covered = new Set<string>();
   let units = 0;
   for (const r of requests) {
-    const all = datesBetween(r.fromDate, r.toDate);
-    const inside = all.filter((d) => employed.includes(d));
-    const counted = r.countNonWorking
-      ? inside
-      : inside.filter((d) => working.has(d));
+    const all = leaveDates(r.fromDate, r.toDate, calendar, r.countNonWorking);
+    const counted = all.filter((d) => employed.includes(d));
     if (!counted.length) continue;
-    // A request wholly inside keeps what it was granted for (half days, hours); a cut one is counted again.
+    // A request wholly inside keeps what it was granted for (half days, hours); a cut one is counted by day.
     const whole =
-      inside.length === all.length
+      counted.length === all.length
         ? r.units
-        : countLeaveUnits(
-            inside[0],
-            inside[inside.length - 1],
-            false,
-            calendar,
-            r.countNonWorking,
-          );
+        : counted.length * LEAVE_UNITS_PER_DAY;
     units += whole;
     if (whole >= counted.length * LEAVE_UNITS_PER_DAY)
       for (const d of counted) covered.add(d);
