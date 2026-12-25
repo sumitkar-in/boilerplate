@@ -155,3 +155,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - A folder is a name on a project, not a record of its own: projects with the same name sit together.
 - Moving a task to another project drops its groups; removing a group keeps its tasks.
 - CSV import and export do not carry groups.
+
+## Tasks: templates and repeating tasks
+
+- Templates are tenant-wide, so only a manager of the source project may make one. They hold no people, dates or tasks.
+- A repeating task is made by the worker (`TASKS_RECURRENCE_CRON`, hourly) with its creator's access, from the content saved when it was set up.
+- Occurrences are counted from the start date, so a month-end date does not drift; missed ones are skipped, not made all at once.
+- Dates are compared in UTC.

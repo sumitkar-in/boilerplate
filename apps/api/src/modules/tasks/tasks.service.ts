@@ -59,6 +59,7 @@ import { taskProject } from './entities/task-project';
 import { taskSprint } from './entities/task-sprint';
 import { task } from './entities/task';
 import type { Caller } from './domain/access';
+import type { TaskContent } from './domain/template';
 import { mayHold } from './domain/hierarchy';
 import { taskGrouping } from './entities/task-grouping';
 import { taskChecklistItem } from './entities/task-checklist-item';
@@ -356,6 +357,26 @@ export class TasksService {
         return copy;
       }),
     );
+  }
+
+  /** A new task from remembered content, inside the caller's transaction. */
+  async insertFrom(
+    tx: NodePgDatabase,
+    caller: Caller,
+    projectId: string,
+    content: TaskContent,
+    dueDate?: string,
+  ) {
+    const { checklist, ...fields } = content;
+    const row = await this.insert(tx, caller, {
+      ...fields,
+      projectId,
+      dueDate,
+    });
+    // One at a time, so that their order survives.
+    for (const title of checklist)
+      await tx.insert(taskChecklistItem).values({ taskId: row.id, title });
+    return row;
   }
 
   setArchived(tenant: TenantContext, id: string, archived: boolean) {

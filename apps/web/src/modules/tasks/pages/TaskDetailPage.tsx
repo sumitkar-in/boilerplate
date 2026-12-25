@@ -10,6 +10,7 @@ import { Checklist } from "../components/detail/Checklist";
 import { TaskActions } from "../components/detail/TaskActions";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
+import { ReuseTask } from "../components/detail/ReuseTask";
 import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
@@ -83,6 +84,7 @@ export function TaskDetailPage() {
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
           <Reminders taskId={task.id} />
+          <ReuseTask taskId={task.id} />
           <TimeLogs task={task} reload={reload} />
           <Comments task={task} employees={employees} reload={reload} />
         </main>

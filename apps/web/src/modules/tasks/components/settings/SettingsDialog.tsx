@@ -8,6 +8,8 @@ import { projectLabel } from "../format";
 import { GroupingsEditor } from "./GroupingsEditor";
 import { MembersEditor } from "./MembersEditor";
 import { ProjectForm } from "./ProjectForm";
+import { RecurrencesEditor } from "./RecurrencesEditor";
+import { TemplatesEditor } from "./TemplatesEditor";
 import { StatusesEditor } from "./StatusesEditor";
 
 export function SettingsDialog({
@@ -75,6 +77,20 @@ export function SettingsDialog({
       )}
       {project && (
         <GroupingsEditor key={`groups-${project.id}`} projectId={project.id} />
+      )}
+      <TemplatesEditor
+        project={project}
+        onCreated={(madeId) =>
+          void workspace.reload().then(() => {
+            if (madeId) {
+              setId(madeId);
+              workspace.selectProject(madeId);
+            }
+          })
+        }
+      />
+      {project && (
+        <RecurrencesEditor key={`repeat-${project.id}`} projectId={project.id} />
       )}
       {project && (
         <FieldsEditor

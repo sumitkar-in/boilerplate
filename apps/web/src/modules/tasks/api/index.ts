@@ -11,6 +11,8 @@ import type {
   TaskListParams,
   TaskGrouping,
   TaskProject,
+  TaskRecurrence,
+  TaskTemplate,
   TaskProjectPerson,
   TaskSprint,
   TaskStatusRow,
@@ -188,3 +190,26 @@ export const createGrouping = (input: {
 export const updateGrouping = (id: string, input: { done?: boolean }) =>
   patch<TaskGrouping>(`/tasks/groupings/${id}`, input);
 export const removeGrouping = (id: string) => remove(`/tasks/groupings/${id}`);
+
+export const listTemplates = () => apiFetch<TaskTemplate[]>("/tasks/templates");
+export const saveTaskTemplate = (taskId: string, name: string) =>
+  post<TaskTemplate>(`/tasks/${taskId}/template`, { name });
+export const saveProjectTemplate = (projectId: string, name: string) =>
+  post<TaskTemplate>(`/tasks/projects/${projectId}/template`, { name });
+export const createTaskFromTemplate = (id: string, projectId: string) =>
+  post<Task>(`/tasks/templates/${id}/task`, { projectId });
+export const createProjectFromTemplate = (
+  id: string,
+  input: { name: string; code: string },
+) => post<TaskProject>(`/tasks/templates/${id}/project`, input);
+export const removeTemplate = (id: string) => remove(`/tasks/templates/${id}`);
+export const listRecurrences = (projectId: string) =>
+  apiFetch<TaskRecurrence[]>(`/tasks/recurrences?projectId=${projectId}`);
+export const createRecurrence = (
+  taskId: string,
+  input: { frequency: string; every: number; startOn: string },
+) => post<TaskRecurrence>(`/tasks/${taskId}/recurrence`, input);
+export const setRecurrenceActive = (id: string, active: boolean) =>
+  patch(`/tasks/recurrences/${id}`, { active });
+export const removeRecurrence = (id: string) =>
+  remove(`/tasks/recurrences/${id}`);
