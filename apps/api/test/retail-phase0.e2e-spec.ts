@@ -9,6 +9,7 @@ import {
   teardownTestTenant,
   type TestTenant,
 } from './utils/test-db';
+import { AiService } from '../src/core/ai/ai.service';
 import { InsightsService } from '../src/modules/retail/insights.service';
 
 const DATE = new Date().toISOString().slice(0, 10);
@@ -2512,6 +2513,51 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     await get('/retail/purchases', cashier).expect(403);
     await get('/accounting/reports/trial-balance', cashier).expect(403);
     await post('/retail/payment-modes', {}, cashier).expect(403);
+  });
+
+  it('answers a question with an ordinary report, the model choosing only the query', async () => {
+    const summary = (await get(`/retail/ai/summary?date=${DATE}`).expect(200))
+      .body as { aiEnabled: boolean; current: { netMinor: string } };
+    expect(summary.aiEnabled).toBe(false);
+    expect(BigInt(summary.current.netMinor) > 0n).toBe(true);
+
+    const asked = { question: 'Sales by month please', date: DATE };
+    await post('/retail/ai/ask', asked).expect(503);
+
+    const model = jest.spyOn(app.get(AiService, { strict: false }), 'complete');
+    model.mockResolvedValueOnce(
+      JSON.stringify({
+        kind: 'sales',
+        groupBy: ['month'],
+        from: DATE,
+        to: DATE,
+      }),
+    );
+    const answer = (await post('/retail/ai/ask', asked).expect(200)).body as {
+      table: { rows: unknown[] };
+    };
+    expect(answer.table.rows.length).toBe(1);
+
+    // Rights are the reader's own, whatever the model picks: a member sees no cost or margin.
+    model.mockResolvedValueOnce(
+      JSON.stringify({
+        kind: 'sales',
+        groupBy: ['month'],
+        from: DATE,
+        to: DATE,
+      }),
+    );
+    const theirs = (await post('/retail/ai/ask', asked, member).expect(200))
+      .body as { table: { columns: Array<{ key: string }> } };
+    expect(theirs.table.columns.map((c) => c.key)).not.toContain('cost');
+    model.mockResolvedValueOnce('DROP TABLE retail_bills');
+    await post('/retail/ai/ask', asked).expect(422);
+    model.mockResolvedValueOnce('You sold 987654321 things.');
+    const words = (
+      await post('/retail/ai/summary/words', { date: DATE }).expect(200)
+    ).body as { text: string | null };
+    expect(words.text).toBeNull();
+    model.mockRestore();
   });
 
   // Last: the extra bill and its return would shift the figures other tests compare.

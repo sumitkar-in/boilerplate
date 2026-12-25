@@ -11,6 +11,9 @@ import { DashboardService } from './dashboard.service';
 import { SavedReportsService } from './saved-reports.service';
 import { ConfigModule } from '@nestjs/config';
 import { insightsConfig } from '../../core/config/insights.config';
+import { AiModule } from '../../core/ai/ai.module';
+import { AiReportsController } from './ai-reports.controller';
+import { AiReportsService } from './ai-reports.service';
 import { InsightsController } from './insights.controller';
 import { InsightsService } from './insights.service';
 import { reportConfig } from '../../core/config/report.config';
@@ -66,6 +69,7 @@ import { RetailSettingsService } from './settings.service';
   imports: [
     ConfigModule.forFeature(reportConfig),
     ConfigModule.forFeature(insightsConfig),
+    AiModule,
     BullModule.registerQueue({ name: PRICE_CSV_QUEUE }),
     NumberingModule,
     TenantsModule,
@@ -79,6 +83,7 @@ import { RetailSettingsService } from './settings.service';
   controllers: [
     ReportTablesController,
     InsightsController,
+    AiReportsController,
     DiscountsController,
     GrnsController,
     PurchasesController,
@@ -111,6 +116,7 @@ import { RetailSettingsService } from './settings.service';
     ExchangeService,
     ReportFactsService,
     InsightsService,
+    AiReportsService,
     ReportTablesService,
     DashboardService,
     SavedReportsService,

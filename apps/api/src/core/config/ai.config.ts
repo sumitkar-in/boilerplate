@@ -14,7 +14,9 @@ export const aiConfig = registerAs('ai', () => {
     new URL(serviceUrl).protocol !== 'https:'
   )
     throw new Error('External AI connections require HTTPS');
-  return { enabled, serviceUrl, signingKey };
+  /** How long one completion may take; a small model on a CPU is slow. */
+  const timeoutMs = Number(process.env.AI_TIMEOUT_MS) || 60_000;
+  return { enabled, serviceUrl, signingKey, timeoutMs };
 });
 
 export type AiConfig = ReturnType<typeof aiConfig>;

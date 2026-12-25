@@ -43,6 +43,21 @@ class ChatRequest(BaseModel):
     model: str | None = None
 
 
+class CompletionRequest(BaseModel):
+    """A one-off completion for a tenant: no knowledge sources, no history."""
+
+    tenant: TenantIdentity
+    system: str = Field(max_length=20_000)
+    prompt: str = Field(min_length=1, max_length=20_000)
+    format: dict[str, Any] | None = None
+    model: str | None = None
+
+
+class CompletionResponse(BaseModel):
+    text: str
+    model: str
+
+
 class ChatResponse(BaseModel):
     answer: str
     model: str

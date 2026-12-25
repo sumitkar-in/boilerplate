@@ -7,9 +7,15 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from .graph import KnowledgeGraph
+from .graph import KnowledgeGraph, complete
 from .mcp import ReadOnlyMcp
-from .models import ChatRequest, TenantIdentity, TenantSnapshot
+from .models import (
+    ChatRequest,
+    CompletionRequest,
+    CompletionResponse,
+    TenantIdentity,
+    TenantSnapshot,
+)
 from .security import model_url, signing_key, verify_request
 from .storage import TenantStore
 
@@ -76,6 +82,18 @@ async def chat_stream(payload: ChatRequest) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@app.post("/v1/complete")
+def completion(payload: CompletionRequest) -> CompletionResponse:
+    try:
+        text, model = complete(
+            payload.tenant, payload.system, payload.prompt, payload.format, payload.model
+        )
+    except Exception as exc:  # noqa: BLE001 - any model failure is the same answer to the caller
+        logger.error("complete: tenant=%s failed: %s", payload.tenant.slug, exc)
+        raise HTTPException(status_code=502, detail="The model service is unavailable") from None
+    return CompletionResponse(text=text, model=model)
 
 
 @app.post("/mcp")

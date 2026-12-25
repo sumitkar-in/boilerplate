@@ -55,9 +55,9 @@ Open rows are the unticked ones below.
 - [x] 15.5 Demand forecasting
 - [x] 15.6 Smart inventory recommendations
 - [x] 15.7 Fraud and unusual transaction detection
-- [ ] 15.1 AI-powered sales analytics
-- [ ] 15.8 AI business insights
-- [ ] 15.9 Natural language report generation
+- [x] 15.1 AI-powered sales analytics
+- [x] 15.8 AI business insights
+- [x] 15.9 Natural language report generation
 - [ ] 15.2 AI invoice data extraction
 - [ ] 15.3 OCR-based purchase bill scanning
 - [ ] 15.4 Automated expense categorisation

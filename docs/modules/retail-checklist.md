@@ -240,15 +240,15 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 ## 15. Advanced Features
 
-- [ ] **15.1** AI-powered sales analytics (ai, 7) - Missing
+- [x] **15.1** AI-powered sales analytics (ai, 7) - Retail > Insights: last 30 days against the 30 before and top products, worked out in code; with AI on, a local model puts them in words, dropped if it writes a number of its own
 - [ ] **15.2** AI invoice data extraction (ai, 7) - Missing
 - [ ] **15.3** OCR-based purchase bill scanning (ai, 7) - Missing
 - [ ] **15.4** Automated expense categorisation (ai, 7) - Missing
 - [x] **15.5** Demand forecasting (ai, 7) - Retail > Insights: weekly sales rate per item from recent weeks, newer weeks weighing more. A statistical estimate, no AI model and no seasonality
 - [x] **15.6** Smart inventory recommendations (ai, 7) - Retail > Insights: days of stock left, what to reorder and how much, what is not selling
 - [x] **15.7** Fraud and unusual transaction detection (ai, 7) - Retail > Insights, for approvers: large discounts, outsized and repeated bills, same-day returns, cashiers with many returns. Fixed rules that flag for review, not an AI model
-- [ ] **15.8** AI business insights (ai, 7) - Missing
-- [ ] **15.9** Natural language report generation (ai, 7) - Partial: BPQL and knowledge bot exist; no retail link
+- [x] **15.8** AI business insights (ai, 7) - The same summary, with the demand, reorder and unusual-bill views of 15.5-15.7. The model only words figures; it advises nothing of its own
+- [x] **15.9** Natural language report generation (ai, 7) - Retail > Insights > Ask for a report: a local model picks the report, grouping and period; the report runs with the reader's own rights. Needs `AI_ENABLED`. In a five-question trial `gemma2` got all right, `qwen3:0.6b` three
 - [ ] **15.10** Mobile application (mobile, 7) - Partial: Expo app exists; no retail module
 - [x] **15.11** Cloud-based access (core, -) - Web app, container deployment
 - [ ] **15.12** Offline-first synchronisation (mobile, 7) - Missing. Same decision as offline billing

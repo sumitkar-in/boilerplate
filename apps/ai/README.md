@@ -6,6 +6,7 @@ Tenant-scoped Python service for the knowledge bot. It uses LangGraph for a smal
 
 - `POST /v1/chat` — buffered: one JSON response with the full answer.
 - `POST /v1/chat/stream` — Server-Sent Events: the answer streams token-by-token as `data: {"delta": "...", "done": false}` frames, ending with a `done: true` frame carrying `model`/`citations`, then `data: [DONE]`. The Nest API (`apps/api/src/modules/knowledge-bot`) proxies this at `POST /knowledge-bot/chat/stream`, and the web chat UI consumes it via `askKnowledgeBotStream` (`apps/web/src/modules/knowledge-bot/api`).
+- `POST /v1/complete` — one completion with no knowledge sources, optionally held to a JSON schema. Retail uses it to turn a question into a report query and to word a sales summary (`apps/api/src/core/ai`). `qwen3:0.6b` often misreads such questions; a larger model such as `gemma2` did markedly better.
 - `GET /v1/models` — proxies Ollama's own `GET /api/tags` and returns `{"models": [...]}`, the list of models pulled into the local Ollama runtime. Used to populate the chat model dropdown (`KnowledgeChatPanel`) and the tenant-admin default-model picker (Tenant settings → Integrations → **Default AI chat model**). Returns an empty list — not an error — if Ollama is unreachable, so the UI falls back to a free-text model field.
 
 ## Setting up Ollama locally
