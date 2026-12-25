@@ -23,6 +23,9 @@ const PLACEMENT_KEYS = [
   'branchId',
   'designationId',
   'gradeId',
+  'jobRoleId',
+  'businessUnitId',
+  'costCentreId',
 ] as const;
 
 /** Transfers and promotions: applied at once when due, otherwise by the daily sweep. */
@@ -54,6 +57,7 @@ export class JobChangesService {
     if (!Object.keys(changes).length)
       throw new BadRequestException('Say what changes');
     await this.employees.assertPlacement(tenant, employeeId, changes);
+    await this.masters.assertCostCentre(tenant, changes.costCentreId);
     const today = await this.clock.today(tenant);
     const row = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {

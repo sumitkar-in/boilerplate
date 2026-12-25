@@ -1,4 +1,13 @@
-import { Body, Delete, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { EmployeeScopeInterceptor } from './branch-scope';
+import {
+  Body,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseInterceptors,
+} from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
@@ -6,6 +15,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { BackgroundService } from './background.service';
 import { ExperienceDto, NoteDto, QualificationDto } from './dto/background.dto';
 
+@UseInterceptors(EmployeeScopeInterceptor)
 @TenantModuleController('people', 'people/profiles/:employeeId')
 export class BackgroundController {
   constructor(private readonly background: BackgroundService) {}

@@ -86,3 +86,9 @@ export const DesignationsPage = () => (
   <MasterPage key="designations" kind="designations" />
 );
 export const GradesPage = () => <MasterPage key="grades" kind="grades" />;
+export const JobRolesPage = () => (
+  <MasterPage key="job-roles" kind="job-roles" />
+);
+export const BusinessUnitsPage = () => (
+  <MasterPage key="business-units" kind="business-units" />
+);

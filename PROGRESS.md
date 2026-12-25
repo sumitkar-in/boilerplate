@@ -269,3 +269,11 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
   - A company with a single admin cannot replace bank details until it adds a second one.
   - Payroll pays to the current details until approval.
 - [x] 1.24: "My assets" with confirmation of receipt (assets migration 0003). A new hand-over needs confirming again; moving an asset between places does not. Self-service needs People turned on. Section 1 is complete.
+
+## Organisation structure (section 2), 2026-12-25
+
+- [x] 2.1, 2.6, 2.8 to 2.15 (people migrations 0017, 0018). 2.2 stays partial: payroll documents use the main company's employer details.
+- Cost centres are Accounting's; People keeps only the id and needs Accounting on.
+- A person's company is derived from their branch, so the two cannot disagree.
+- Branch limits apply to People and Employees screens. Holders of `org:*` (admins) are never limited, someone with no branch is hidden from limited users, and a limited user cannot import CSV.
+- Teams give no approval or access rights.

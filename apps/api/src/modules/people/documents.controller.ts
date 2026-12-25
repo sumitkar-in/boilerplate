@@ -1,3 +1,4 @@
+import { EmployeeScopeInterceptor, PeopleScope } from './branch-scope';
 import {
   Body,
   Delete,
@@ -25,9 +26,13 @@ import {
 // Stops an oversized body before it is buffered; the tenant's own, lower limit is checked by the service.
 const TRANSPORT_LIMIT_BYTES = 10 * 1024 * 1024;
 
+@UseInterceptors(EmployeeScopeInterceptor)
 @TenantModuleController('people', 'people')
 export class DocumentsController {
-  constructor(private readonly documents: DocumentsService) {}
+  constructor(
+    private readonly documents: DocumentsService,
+    private readonly scope: PeopleScope,
+  ) {}
 
   @Get('documents/expiring')
   @Permissions('people:documents:read')
@@ -35,7 +40,9 @@ export class DocumentsController {
     @CurrentTenant() t: TenantContext,
     @Query() q: ExpiringDocumentsQueryDto,
   ) {
-    return this.documents.expiring(t, q.by);
+    return this.scope
+      .employeeIds(t)
+      .then((only) => this.documents.expiring(t, q.by, only));
   }
 
   @Get('profiles/:employeeId/documents')

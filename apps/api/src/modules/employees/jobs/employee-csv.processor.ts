@@ -82,7 +82,11 @@ export class EmployeeCsvProcessor extends WorkerHost {
     const [customFields, departments, employeesPage] = await Promise.all([
       this.customFieldsService.findAll(tenant),
       this.listDepartmentsSafe(tenant),
-      this.employeesService.findAll(tenant, { limit: 10000 }),
+      this.employeesService.findAll(
+        tenant,
+        { limit: 10000 },
+        job.data.only ?? null,
+      ),
     ]);
     const departmentNames = new Map(
       departments.map((row) => [row.id, row.name]),

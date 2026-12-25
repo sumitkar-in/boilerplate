@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, getTableColumns, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, lte, inArray } from 'drizzle-orm';
 import { HR_DOCUMENT_MIME_TYPES } from '@boilerplate/contracts';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
@@ -45,12 +45,17 @@ export class DocumentsService {
     );
   }
 
-  expiring(tenant: TenantContext, by: string) {
+  expiring(tenant: TenantContext, by: string, only: string[] | null = null) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select(publicColumns)
         .from(hrDocument)
-        .where(lte(hrDocument.expiresOn, by))
+        .where(
+          and(
+            lte(hrDocument.expiresOn, by),
+            only ? inArray(hrDocument.employeeId, only) : undefined,
+          ),
+        )
         .orderBy(asc(hrDocument.expiresOn)),
     );
   }

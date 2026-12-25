@@ -63,21 +63,21 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 2. Organisation Structure Management
 
-- [ ] **2.1** Company management (people, H1b) - Partial: has one company profile per tenant; missing several companies (ADR 0125 adds `core/org` legal entities; people records do not use them yet). `core/org/company-profile.controller.ts`.
-- [ ] **2.2** Multiple legal entities (people, H1b) - Partial: `core/org` legal entities exist (ADR 0125); people records do not use them.
+- [x] **2.1** Company management (people, H1b) - further companies are kept in `core/org`; a person belongs to the company of their branch, shown in filters and headcount. `api/people/profiles.service.ts`.
+- [ ] **2.2** Multiple legal entities (people, H1b) - Partial: a person's company follows their branch; payslips, the yearly statement and the tax return still carry the main company's name, TAN and PAN.
 - [x] **2.3** Multiple branches and locations (people, built) - `core/org/branches.controller.ts`.
 - [x] **2.4** Department management (people, built) - `api/departments/departments.controller.ts`.
 - [x] **2.5** Designation management (people, H1) - `api/people/masters.service.ts`.
-- [ ] **2.6** Job roles and grades (people, H1) - Missing.
+- [x] **2.6** Job roles and grades (people, H1) - job roles and grades as masters on the profile. `api/people/masters.service.ts`.
 - [x] **2.7** Reporting hierarchy (people, built) - `api/employees/entities/employee.ts`. manager chain.
-- [ ] **2.8** Organisation chart (people, H1b) - Missing.
-- [ ] **2.9** Cost centre management (people, H1b) - Missing.
-- [ ] **2.10** Business unit management (people, H1b) - Missing.
-- [ ] **2.11** Team management (people, H1b) - Missing.
-- [ ] **2.12** Location-wise employee allocation (people, H1b) - Partial: has branchId on profile; missing location rules and transfers history. `api/people/entities/hr.ts`.
-- [ ] **2.13** Inter-department transfers (people, H1b) - Partial: has department can be edited; missing transfer record with effective date. `api/employees/employees.controller.ts`.
-- [ ] **2.14** Branch-wise employee management (people, H1b) - Partial: has branch on profile; missing branch-filtered lists and access. `api/people/entities/hr.ts`.
-- [ ] **2.15** Employee headcount tracking (people, H1b) - Missing.
+- [x] **2.8** Organisation chart (people, H1b) - reporting tree of the people employed today. `api/people/org-views.service.ts`.
+- [x] **2.9** Cost centre management (people, H1b) - the profile points to Accounting's cost centres. `api/people/masters.service.ts`.
+- [x] **2.10** Business unit management (people, H1b) - business units as a master on the profile. `api/people/masters.service.ts`.
+- [x] **2.11** Team management (people, H1b) - teams with a lead and dated membership. `api/people/teams.service.ts`.
+- [x] **2.12** Location-wise employee allocation (people, H1b) - branch on the profile, filtered lists including nobody, moves recorded by transfers. `api/people/profiles.service.ts`.
+- [x] **2.13** Inter-department transfers (people, H1b) - transfers with an effective date and history. `api/people/job-changes.service.ts`.
+- [x] **2.14** Branch-wise employee management (people, H1b) - branch-limited users see only their branches on People and Employees screens; Attendance, Leave and Payroll screens are not limited. `api/people/branch-scope.ts`.
+- [x] **2.15** Employee headcount tracking (people, H1b) - current counts by each dimension and month-end totals. `api/people/org-views.service.ts`.
 
 ## 3. Recruitment & Applicant Tracking (ATS)
 

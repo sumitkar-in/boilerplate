@@ -47,6 +47,7 @@ export class PeopleCsvService {
     tenant: TenantContext,
     filter: Omit<PeopleCsvExportJobData, 'tenant' | 'seeSuspensions'>,
     seeSuspensions: boolean,
+    branches: readonly string[] | null = null,
   ) {
     if (filter.status === 'suspended' && !seeSuspensions)
       throw new ForbiddenException('You may not see suspensions');
@@ -54,6 +55,8 @@ export class PeopleCsvService {
       tenant: this.slice(tenant),
       ...filter,
       seeSuspensions,
+      branches: branches && [...branches],
+      requestedBy: tenant.userId,
     });
   }
 
@@ -61,15 +64,21 @@ export class PeopleCsvService {
     return this.add('import', { tenant: this.slice(tenant), csv });
   }
 
-  private async owned(tenant: TenantContext, jobId: string) {
+  /** A branch-limited caller reaches only the jobs they asked for. */
+  private async owned(tenant: TenantContext, jobId: string, ownOnly = false) {
     const job = await this.queue.getJob(jobId);
-    if (!job || job.data.tenant.tenantId !== tenant.tenantId)
+    const requestedBy = (job?.data as { requestedBy?: string })?.requestedBy;
+    if (
+      !job ||
+      job.data.tenant.tenantId !== tenant.tenantId ||
+      (ownOnly && requestedBy !== tenant.userId)
+    )
       throw new NotFoundException('Job not found');
     return job;
   }
 
-  async status(tenant: TenantContext, jobId: string) {
-    const job = await this.owned(tenant, jobId);
+  async status(tenant: TenantContext, jobId: string, ownOnly = false) {
+    const job = await this.owned(tenant, jobId, ownOnly);
     return {
       jobId: String(job.id),
       type: job.name as 'export' | 'import',
@@ -80,8 +89,8 @@ export class PeopleCsvService {
     };
   }
 
-  async download(tenant: TenantContext, jobId: string) {
-    const job = await this.owned(tenant, jobId);
+  async download(tenant: TenantContext, jobId: string, ownOnly = false) {
+    const job = await this.owned(tenant, jobId, ownOnly);
     if (job.name !== 'export')
       throw new BadRequestException('Not an export job');
     if ((await job.getState()) !== 'completed')

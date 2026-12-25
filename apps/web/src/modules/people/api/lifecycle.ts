@@ -37,7 +37,13 @@ export const endSuspension = (employeeId: string, id: string, toDate: string) =>
     method: "POST",
     body: { toDate },
   });
-export const namedList = (path: "/departments" | "/org/branches") =>
+export const namedList = (
+  path:
+    | "/departments"
+    | "/org/branches"
+    | "/org/legal-entities"
+    | "/accounting/cost-centres",
+) =>
   apiFetch<{ rows: Named[] } | Named[]>(`${path}?limit=200`).then((r) =>
     Array.isArray(r) ? r : r.rows,
   );

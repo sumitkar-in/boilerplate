@@ -1,3 +1,8 @@
+import { OrganisationController } from './organisation.controller';
+import { OrgViewsService } from './org-views.service';
+import { TeamsService } from './teams.service';
+import { PeopleScope } from './branch-scope';
+import { AccountingModule } from '../accounting';
 import { BankApprovalOutcome } from './bank-approval-outcome';
 import { BankChangesService } from './bank-changes.service';
 import { JOB_CHANGES_QUEUE } from './cron/job-changes.cron';
@@ -36,6 +41,7 @@ import { RulesService } from './rules.service';
 @Module({
   // The CSV consumer (jobs/people-csv.processor.ts) is registered by WorkerModule; the API only enqueues.
   imports: [
+    AccountingModule,
     EmployeesModule,
     TenantsModule,
     OrgModule,
@@ -53,6 +59,7 @@ import { RulesService } from './rules.service';
     SelfController,
     BackgroundController,
     JobChangesController,
+    OrganisationController,
   ],
   providers: [
     PeopleSettingsService,
@@ -69,6 +76,9 @@ import { RulesService } from './rules.service';
     JobChangesService,
     SuspensionsService,
     PlacementHistory,
+    PeopleScope,
+    OrgViewsService,
+    TeamsService,
     BankChangesService,
     BankApprovalOutcome,
     PeopleGuards,
