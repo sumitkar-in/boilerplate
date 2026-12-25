@@ -8,6 +8,10 @@ updates:
       time: "09:00"
       timezone: "Asia/Kolkata"
     open-pull-requests-limit: 10
+    ignore:
+      # Nest CLI, ts-jest and typescript-eslint need the compiler API, which TypeScript 7 does not ship.
+      - dependency-name: "typescript"
+        versions: [">=7"]
     groups:
       production-dependencies:
         dependency-type: "production"
