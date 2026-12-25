@@ -7,10 +7,21 @@ import {
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
-import { listHolidays, listTypes, removeHoliday } from "../api/leave";
+import {
+  listHolidays,
+  listTypes,
+  removeHoliday,
+  seedTypes,
+} from "../api/leave";
 import { SetupForm, type SetupFormKind } from "../components/SetupForm";
 
-const FORMS: SetupFormKind[] = ["addType", "addHoliday", "allocate"];
+const FORMS: SetupFormKind[] = [
+  "addType",
+  "addPolicy",
+  "addHoliday",
+  "allocate",
+  "encash",
+];
 
 export function SetupPage() {
   const { t } = useTranslation();
@@ -20,6 +31,15 @@ export function SetupPage() {
   const failed = t("leave.loadFailed");
   const types = useAsyncData(listTypes, failed);
   const holidays = useAsyncData(listHolidays, failed);
+
+  async function seed() {
+    try {
+      await seedTypes();
+      await types.reload();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : failed, "error");
+    }
+  }
 
   async function remove(id: string) {
     try {
@@ -34,6 +54,9 @@ export function SetupPage() {
     <>
       {canConfigure && (
         <div className="mb-3 flex gap-2">
+          <Button size="sm" variant="ghost" onClick={() => void seed()}>
+            {t("leave.setup.seed")}
+          </Button>
           {FORMS.map((kind) => (
             <Button key={kind} size="sm" onClick={() => setForm(kind)}>
               {t(`leave.setup.${kind}`)}

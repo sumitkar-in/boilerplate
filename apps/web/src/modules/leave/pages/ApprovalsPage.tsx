@@ -13,7 +13,11 @@ export function ApprovalsPage() {
   const [decisions, setDecisions] = useState(0);
   return (
     <div className="flex flex-col gap-4">
-      <PendingTable onDecided={() => setDecisions((n) => n + 1)} />
+      <PendingTable
+        subject="leave.request"
+        onDecided={() => setDecisions((n) => n + 1)}
+      />
+      <PendingTable subject="leave.comp-off" />
       <RequestTable
         key={decisions}
         scope={canConfigure ? "all" : "team"}

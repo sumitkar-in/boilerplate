@@ -46,6 +46,7 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - H2: a new `leave` module (as the checklist assigns), no ADR written yet for the boundary. Leave is counted in whole half-days. Half days are one date only; a request may not cross a leave year. Approval is by the reporting manager or a `leave:*` administrator, never one's own. No presets are seeded.
 - Browser pass (25 Dec 2026, owner and member): visitor check-in, check-out and pre-register; linking a login; applying and approving leave. It found and fixed hidden visit actions and a Setup tab shown to members. HR documents, masters and leave setup forms were not clicked through.
 
+- H2.3: a policy starts on its effective date and never back-fills; monthly leave posts at the start of the month, so a leaving date recorded later does not claw it back. Only people with an HR profile accrue. A negative balance is neither carried nor cleared at year end.
 - A1: the engine publishes `approvals.request.decided`; the owning module applies it in the worker, so a record shows its old status for a moment. The inbox is immediately correct. The person who files a request can never decide it, even when filing for someone else.
 
 - An approval reaches the leave record at the worker's next sweep (`EVENTS_RELAY_SWEEP_MS`, 30 s by default), so it reads Pending until then.
@@ -70,10 +71,11 @@ Each line lists the checklist items still open in that area; an item is ticked i
 
 ### H2
 
-- [ ] H2 §7 Leave: 7.2-14, 7.16-20, 7.23-24, 7.29-30, 7.33-34
-- [ ] H2 §11 Manager self-service: 11.2
-- [ ] H2 §19 Exit and settlement: 19.11
-- [ ] H2 §26 Mobile: 26.8
+- [x] H2 §7 Leave: 7.2-12, 7.16-18, 7.20, 7.23-24, 7.29-30
+- [ ] H2.6 Leave leftovers: optional/restricted holiday claims (7.13, 7.14), team conflict warning (7.31), report export (7.33), encashment priced into payroll (7.19, 19.11)
+- [ ] H3 also covers 7.34 (attendance adjusted from approved leave)
+- [x] H2 §11 Manager self-service: 11.2
+- [x] H2 §26 Mobile: 26.8
 
 ### H3
 

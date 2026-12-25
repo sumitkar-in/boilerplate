@@ -50,6 +50,11 @@ export class EnvSchema {
   @IsString()
   APPROVALS_SWEEP_CRON = '0 * * * *';
 
+  /** When the worker posts leave accrual, year-end close and lapsing. */
+  @IsOptional()
+  @IsString()
+  LEAVE_ACCRUAL_CRON = '0 1 * * *';
+
   /** When the inventory stock verifier runs (cron, server time). */
   @IsString()
   @IsOptional()

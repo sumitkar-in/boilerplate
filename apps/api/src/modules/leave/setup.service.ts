@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
+import { LEAVE_TYPE_PRESETS } from '@boilerplate/contracts';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -21,7 +22,11 @@ export class LeaveSetupService {
   async readSettings(db: NodePgDatabase) {
     await db.insert(leaveSettings).values({}).onConflictDoNothing();
     const [row] = await db.select().from(leaveSettings);
-    return { weeklyOff: row.weeklyOff, yearStartMonth: row.yearStartMonth };
+    return {
+      weeklyOff: row.weeklyOff,
+      yearStartMonth: row.yearStartMonth,
+      dayMinutes: row.dayMinutes,
+    };
   }
 
   settings(tenant: TenantContext) {
@@ -64,6 +69,18 @@ export class LeaveSetupService {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.select().from(leaveType).orderBy(asc(leaveType.name)),
     );
+  }
+
+  /** Adds the preset types that are not there yet. */
+  seedTypes(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const added = await db
+        .insert(leaveType)
+        .values(LEAVE_TYPE_PRESETS.map((p) => ({ ...p })))
+        .onConflictDoNothing()
+        .returning({ id: leaveType.id });
+      return { added: added.length };
+    });
   }
 
   async addType(tenant: TenantContext, dto: LeaveTypeDto) {

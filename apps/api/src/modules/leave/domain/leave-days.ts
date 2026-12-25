@@ -13,6 +13,18 @@ export function leaveYearOf(iso: string, startMonth: number): number {
   return month >= startMonth ? year : year - 1;
 }
 
+export const isWorkingDay = (date: string, calendar: Calendar): boolean =>
+  !calendar.weeklyOff.includes(new Date(time(date)).getUTCDay()) &&
+  !calendar.holidays.has(date);
+
+/** Leave taken in hours on one working day, as a part of the standard day. */
+export function hourUnits(hours: number, dayMinutes: number): number {
+  const units = Math.round((hours * 60 * LEAVE_UNITS_PER_DAY) / dayMinutes);
+  if (units <= 0 || units >= LEAVE_UNITS_PER_DAY)
+    throw new LeaveRuleError('Hourly leave is for less than a full day');
+  return units;
+}
+
 /** How much a request uses, in leave units. */
 export function countLeaveUnits(
   from: string,

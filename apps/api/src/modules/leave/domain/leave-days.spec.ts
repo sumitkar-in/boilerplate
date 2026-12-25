@@ -1,4 +1,9 @@
-import { countLeaveUnits, leaveYearOf } from './leave-days';
+import {
+  countLeaveUnits,
+  hourUnits,
+  isWorkingDay,
+  leaveYearOf,
+} from './leave-days';
 
 // 2026-12-25 is a Friday.
 const calendar = { weeklyOff: [0, 6], holidays: new Set(['2026-12-25']) };
@@ -29,6 +34,13 @@ describe('leave days', () => {
     expect(() =>
       countLeaveUnits('2026-12-23', '2026-12-24', true, calendar, false),
     ).toThrow();
+  });
+
+  it('counts hours as a part of the day', () => {
+    expect(hourUnits(2, 480)).toBe(250);
+    expect(() => hourUnits(8, 480)).toThrow();
+    expect(isWorkingDay('2026-12-24', calendar)).toBe(true);
+    expect(isWorkingDay('2026-12-25', calendar)).toBe(false);
   });
 
   it('names the leave year by its starting calendar year', () => {
