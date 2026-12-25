@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { FileText } from "lucide-react";
@@ -23,7 +24,7 @@ export function RunDetailPage() {
   const { canConfigure } = useAccess();
   const { showToast } = useToast();
   const { data: run, reload } = useAsyncData(
-    () => getRun(id),
+    useCallback(() => getRun(id), [id]),
     t("payroll.loadFailed"),
   );
   if (!run) return null;

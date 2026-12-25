@@ -244,3 +244,9 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] Perquisite records, tax without pay, statement PDF, screens
 - [ ] Official certificate and prescribed perquisite layout: left Partial (the certificate comes from the tax portal)
 - Decisions: the value is typed by the administrator, not valued by rules; it is taxed once in its month, not projected. It cannot be removed once that month is approved.
+
+## Browser pass over the payroll screens, 2026-12-25
+
+- [x] As an employee: payslip and statement download, declare, add a proof. As admin: read proofs, verify, reopen, add a perquisite and a deposit, run page.
+- Found and fixed: inline data loaders refetched in an endless loop (11 places, including the run page); dialogs wiped typed values when their parent redrew (shared `SchemaFormModal`); dropdowns without a blank choice looked filled but were empty.
+- The same blank-choice pattern may exist in older dialogs outside payroll; not checked.

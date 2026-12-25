@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SchemaFormModal,
@@ -25,10 +25,11 @@ export function VerifyModal({
   const { t } = useTranslation();
   const { showToast } = useToast();
   const failed = t("payroll.loadFailed");
-  const { data } = useAsyncData(
+  const load = useCallback(
     () => declarationOf(row.employeeId, row.taxYear),
-    failed,
+    [row.employeeId, row.taxYear],
   );
+  const { data } = useAsyncData(load, failed);
   const [saving, setSaving] = useState(false);
   if (!data) return null;
   const previous = (

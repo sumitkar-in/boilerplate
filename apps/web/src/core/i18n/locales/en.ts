@@ -1378,6 +1378,7 @@ export const en = {
         previousTds: "Tax withheld by an earlier employer",
         proofs: "Proofs",
         noProofs: "No proofs added",
+        decision: "Decision",
         addProof: "Add proof",
         remove: "Remove",
         rentFrom: "Rent from",

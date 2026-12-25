@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
 import { listBranches, listDepartments, type Breakdown } from "../api/payroll";
@@ -18,8 +19,14 @@ export function RunBreakdown({
   const { t, i18n } = useTranslation();
   // Names are a convenience: without access to them the totals still show.
   const { data } = useAsyncData(
-    () =>
-      Promise.all([listDepartments().catch(none), listBranches().catch(none)]),
+    useCallback(
+      () =>
+        Promise.all([
+          listDepartments().catch(none),
+          listBranches().catch(none),
+        ]),
+      [],
+    ),
     t("payroll.loadFailed"),
   );
   if (!data) return null;

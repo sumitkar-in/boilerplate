@@ -16,10 +16,7 @@ type Line = Declaration["items"][number] & { label: string };
 
 export function MyTaxPage() {
   const { t, i18n } = useTranslation();
-  const { data, reload } = useAsyncData(
-    () => myDeclaration(),
-    t("payroll.loadFailed"),
-  );
+  const { data, reload } = useAsyncData(myDeclaration, t("payroll.loadFailed"));
   const [open, setOpen] = useState(false);
   const amount = (minor: string | null) =>
     minor === null ? "-" : money(minor, "INR", i18n.language);

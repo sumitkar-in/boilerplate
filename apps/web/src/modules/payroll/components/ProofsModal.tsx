@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, useAsyncData } from "@boilerplate/ui-common";
 import { declarationOf, proofFile, type DeclarationRow } from "../api/self";
@@ -12,10 +13,11 @@ export function ProofsModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { data } = useAsyncData(
+  const load = useCallback(
     () => declarationOf(row.employeeId, row.taxYear),
-    t("payroll.loadFailed"),
+    [row.employeeId, row.taxYear],
   );
+  const { data } = useAsyncData(load, t("payroll.loadFailed"));
   if (!data) return null;
   return (
     <Modal

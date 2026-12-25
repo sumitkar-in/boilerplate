@@ -63,20 +63,26 @@ export function PerquisiteModal({
           label: t("payroll.adjustments.employee"),
           type: "select",
           required: true,
-          options: payees.map((p) => ({
-            value: p.employeeId,
-            label: `${p.employeeCode} ${p.name}`,
-          })),
+          options: [
+            { value: "", label: t("payroll.none") },
+            ...payees.map((p) => ({
+              value: p.employeeId,
+              label: `${p.employeeCode} ${p.name}`,
+            })),
+          ],
         },
         {
           key: "kind",
           label: t("payroll.adjustments.kind"),
           type: "select",
           required: true,
-          options: PAYROLL_PERQUISITE_KINDS.map((k) => ({
-            value: k,
-            label: t(`payroll.perquisites.kinds.${k}`),
-          })),
+          options: [
+            { value: "", label: t("payroll.none") },
+            ...PAYROLL_PERQUISITE_KINDS.map((k) => ({
+              value: k,
+              label: t(`payroll.perquisites.kinds.${k}`),
+            })),
+          ],
         },
         {
           key: "month",

@@ -56,7 +56,7 @@ export function DeclarationsPage() {
     col<DeclarationRow>("status", t("payroll.status"), (r) =>
       t(`payroll.self.statuses.${r.status}`),
     ),
-    drawn<DeclarationRow>("action", t("payroll.open"), (r) =>
+    drawn<DeclarationRow>("action", t("payroll.self.decision"), (r) =>
       !canConfigure || r.status === "draft" ? null : (
         <Button
           size="sm"

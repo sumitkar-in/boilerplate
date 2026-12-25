@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PAYROLL_TDS_REGIMES } from "@boilerplate/contracts";
 import {
@@ -32,16 +32,19 @@ export function PayModal({
   const { showToast } = useToast();
   const failed = t("payroll.loadFailed");
   const { data } = useAsyncData(
-    () =>
-      Promise.all([
-        listStructures(),
-        listComponents(),
-        payHistory(payee.employeeId),
-        suggestedStructure(
-          payee.employeeId,
-          new Date().toISOString().slice(0, 10),
-        ),
-      ]),
+    useCallback(
+      () =>
+        Promise.all([
+          listStructures(),
+          listComponents(),
+          payHistory(payee.employeeId),
+          suggestedStructure(
+            payee.employeeId,
+            new Date().toISOString().slice(0, 10),
+          ),
+        ]),
+      [payee.employeeId],
+    ),
     failed,
   );
   const [saving, setSaving] = useState(false);

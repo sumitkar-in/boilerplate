@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PARTY_REGISTRATION_TYPES } from "@boilerplate/contracts";
 import {
@@ -20,7 +20,7 @@ export function PartyDetailsDialog({ party, canWrite, onClose }: Props) {
   const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
   const { data } = useAsyncData(
-    () => getPartyDetails(party.id),
+    useCallback(() => getPartyDetails(party.id), [party.id]),
     t("accounting.loadFailed"),
   );
   if (!data) return null;

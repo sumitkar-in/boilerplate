@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { decimalToMinor, minorToDecimal } from "@boilerplate/contracts";
 import {
@@ -19,10 +19,13 @@ export function PartyCreditDialog({ party, canWrite, onClose }: Props) {
   const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
   const { data } = useAsyncData(
-    async () => ({
-      credit: await getPartyCredit(party.id),
-      currency: (await getSettings()).baseCurrency,
-    }),
+    useCallback(
+      async () => ({
+        credit: await getPartyCredit(party.id),
+        currency: (await getSettings()).baseCurrency,
+      }),
+      [party.id],
+    ),
     t("accounting.loadFailed"),
   );
   if (!data) return null;

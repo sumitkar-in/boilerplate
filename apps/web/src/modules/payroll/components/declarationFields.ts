@@ -9,13 +9,15 @@ export function declarationFields(t: TFunction, d: Declaration) {
     label,
     placeholder: t("payroll.minorHint"),
   });
-  const cities = (i: number) =>
-    [...new Set([...d.cities, d.rent[i]?.city, "OTHER"])]
+  const cities = (i: number) => [
+    { value: "", label: t("payroll.none") },
+    ...[...new Set([...d.cities, d.rent[i]?.city, "OTHER"])]
       .filter(Boolean)
       .map((c) => ({
         value: c as string,
         label: c === "OTHER" ? t("payroll.self.otherCity") : (c as string),
-      }));
+      })),
+  ];
   return [
     {
       key: "regime",
