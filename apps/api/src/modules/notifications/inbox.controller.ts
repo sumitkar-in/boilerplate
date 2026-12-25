@@ -13,6 +13,8 @@ import { SharedAccess } from '../../core/common/decorators/shared-access.decorat
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { DigestService } from './digest.service';
+import { DigestDto } from './dto/digest.dto';
 import { PreferenceDto } from './dto/preference.dto';
 import { InboxService } from './inbox.service';
 
@@ -21,7 +23,22 @@ const OWN = 'Everyone has their own inbox and choices, and reaches no other';
 /** Every route here acts on the caller's own rows and takes no user id. */
 @TenantModuleController('notifications', 'notifications')
 export class InboxController {
-  constructor(private readonly inbox: InboxService) {}
+  constructor(
+    private readonly inbox: InboxService,
+    private readonly digests: DigestService,
+  ) {}
+
+  @Get('digest')
+  @SharedAccess(OWN)
+  digest(@CurrentTenant() t: TenantContext) {
+    return this.digests.frequency(t, t.userId);
+  }
+
+  @Put('digest')
+  @SharedAccess(OWN)
+  setDigest(@CurrentTenant() t: TenantContext, @Body() dto: DigestDto) {
+    return this.digests.setFrequency(t, t.userId, dto.frequency);
+  }
 
   @Get('inbox')
   @SharedAccess(OWN)

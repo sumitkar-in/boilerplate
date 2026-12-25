@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { notificationConfig } from '../../core/config/notification.config';
 import { InboxController } from './inbox.controller';
 import { InboxService } from './inbox.service';
+import { DigestService } from './digest.service';
 import { webhookConfig } from '../../core/config/webhook.config';
 import { WEBHOOK_QUEUE } from './jobs/webhooks.types';
 import { WebhookEventsHandler } from './webhook-events.handler';
@@ -29,6 +30,7 @@ const CHANNEL_ADAPTERS = [EmailChannel];
 
 @Module({
   imports: [
+    BullModule.registerQueue({ name: 'digest' }),
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     BullModule.registerQueue({ name: WEBHOOK_QUEUE }),
     ConfigModule.forFeature(webhookConfig),
@@ -44,6 +46,7 @@ const CHANNEL_ADAPTERS = [EmailChannel];
   providers: [
     NotificationsService,
     InboxService,
+    DigestService,
     SmtpConfigService,
     EmailAdapterFactory,
     ...CHANNEL_ADAPTERS,
@@ -63,6 +66,7 @@ const CHANNEL_ADAPTERS = [EmailChannel];
   exports: [
     NotificationsService,
     InboxService,
+    DigestService,
     EmailAdapterFactory,
     ChannelRegistry,
     WebhooksService,

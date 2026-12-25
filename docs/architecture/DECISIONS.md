@@ -208,3 +208,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Question:** who may be told about a task? **Advice:** one visibility rule, not a copy. **Chosen:** each member is checked with the rule that decides whether they can open the task. Someone with an address but no login is mailed only about tasks hidden from nobody. **Why:** the copy had drifted.
 - **Question:** may guests or an impersonating super admin use the inbox? **Advice:** keep it closed to guests. **Chosen:** guests are refused and see no bell; an impersonation session acts as the person, as for their other own pages. **Why:** guests are default-deny.
 - **Question:** what is on by default? **Chosen:** in the app and by email, which keeps the emails sent before. Declared once in `NOTIFICATION_DEFAULTS`.
+
+## Notifications: digests
+
+- **Question:** on or off by default? **Advice:** off. **Chosen:** off; each person opts in. **Why:** a running worker may have real mail settings, and nobody asked for the mail.
+- **Question:** how is access checked long after the event? **Advice:** modules register a check, so Notifications imports no task code. **Chosen:** as advised; anything no module can check is left out. **Why:** access may have been taken away since.
+- **Question:** one sweep or a schedule per company? **Chosen:** one hourly sweep in the worker, as task reminders do, in each company's time zone, claiming each person and day first. **Why:** a company that turns the module on needs no restart, and a rerun cannot send twice. The generator's per-company stub was rewritten.

@@ -334,7 +334,7 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Access: cross-project tasks (2.6)
 - [x] Access: guests (6.6)
 - [x] Notifications: inbox and preferences (7.2, 7.4; 7.1 in app and email)
-- [ ] Notifications: digests (7.3)
+- [x] Notifications: digests (7.3)
 - [ ] Workflow: approvals, automation rules, escalation, timesheets (4.3, 4.5, 4.6, 8.3)
 - [ ] Search and planning (9.1, 9.2, 9.4, 5.1, 5.6, 5.7, 2.5)
 - [ ] Collaboration and time (1.4, 6.1, 6.2, 6.4, 6.5, 8.1, 8.4)

@@ -1,4 +1,5 @@
 import type {
+  DigestFrequency,
   InboxNotification,
   NotificationPreference,
 } from "@boilerplate/contracts";
@@ -22,6 +23,14 @@ export const savePreference = (body: NotificationPreference) =>
   apiFetch<NotificationPreference[]>("/notifications/preferences", {
     method: "PUT",
     body,
+  });
+
+export const getDigest = () =>
+  apiFetch<{ frequency: DigestFrequency }>("/notifications/digest");
+export const saveDigest = (frequency: DigestFrequency) =>
+  apiFetch<{ frequency: DigestFrequency }>("/notifications/digest", {
+    method: "PUT",
+    body: { frequency },
   });
 
 /** Told to the bell when the inbox page marks something read. */

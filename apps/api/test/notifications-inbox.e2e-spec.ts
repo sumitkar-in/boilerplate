@@ -1,5 +1,10 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import type { TenantContext } from '../src/core/tenants/tenant-context';
+import {
+  DigestService,
+  NotificationsService,
+} from '../src/modules/notifications';
 import type { App } from 'supertest/types';
 import { drainEvents } from './utils/drain-events';
 import {
@@ -184,5 +189,103 @@ describe('Notification inbox (e2e)', () => {
       'tasks.mentioned',
       'tasks.task.created',
     ]);
+  });
+});
+
+describe('Digests (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({
+      features: ['tasks', 'notifications', 'employees'],
+    });
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('is off until asked for, sends once, and leaves out what was closed', async () => {
+    const server = () => request(app.getHttpServer());
+    const login = async (address: string, password: string) =>
+      (
+        await server()
+          .post('/api/v1/auth/login')
+          .set('x-tenant-id', tenant.slug)
+          .send({ email: address, password })
+          .expect(201)
+      ).body.accessToken as string;
+    const owner = await login(tenant.ownerEmail, tenant.ownerPassword);
+    const as = (token: string, method: Method, path: string) =>
+      server()
+        [method](`/api/v1${path}`)
+        .set('Authorization', `Bearer ${token}`);
+    const address = `dee-${tenant.slug}@e2e.test`;
+    const invite = await as(owner, 'post', '/auth/invites')
+      .send({ email: address, role: 'member' })
+      .expect(201);
+    await server()
+      .post('/api/v1/auth/invites/accept')
+      .set('x-tenant-id', tenant.slug)
+      .send({
+        token: invite.body.inviteToken,
+        password: 'MemberPass1!',
+        fullName: 'Dee',
+      })
+      .expect(201);
+    const dee = await login(address, 'MemberPass1!');
+    const employee = (
+      await as(owner, 'post', '/employees')
+        .send({ name: 'Dee', phone: '+15551234567', email: address })
+        .expect(201)
+    ).body.id;
+    const project = (
+      await as(owner, 'post', '/tasks/projects')
+        .send({ name: 'Open', code: 'OPN' })
+        .expect(201)
+    ).body.id;
+    const ids: string[] = [];
+    for (const title of ['Keep me', 'Hide me'])
+      ids.push(
+        (
+          await as(owner, 'post', '/tasks')
+            .send({ projectId: project, title, assigneeIds: [employee] })
+            .expect(201)
+        ).body.id,
+      );
+    await drainEvents(app, tenant);
+    await as(owner, 'put', `/tasks/${ids[1]}/access`)
+      .send({ restricted: true, userIds: [] })
+      .expect(200);
+
+    const digests = app.get(DigestService, { strict: false });
+    const context = {
+      tenantId: tenant.tenantId,
+      schemaName: tenant.schemaName,
+    } as TenantContext;
+    const noon = new Date();
+    noon.setUTCHours(12, 0, 0, 0);
+    expect(await digests.run(context, noon)).toBe(0);
+
+    await as(dee, 'put', '/notifications/digest')
+      .send({ frequency: 'daily' })
+      .expect(200);
+    const send = jest
+      .spyOn(app.get(NotificationsService, { strict: false }), 'sendEmail')
+      .mockResolvedValue('');
+    // Before the hour nothing goes.
+    const early = new Date(noon);
+    early.setUTCHours(3);
+    expect(await digests.run(context, early)).toBe(0);
+    expect(await digests.run(context, noon)).toBe(1);
+    expect(await digests.run(context, noon)).toBe(0);
+    expect(send).toHaveBeenCalledTimes(1);
+    const body = send.mock.calls[0][3];
+    expect(body).toContain('Keep me');
+    expect(body).not.toContain('Hide me');
+    send.mockRestore();
   });
 });

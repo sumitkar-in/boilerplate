@@ -2112,6 +2112,12 @@ export const en = {
       back: "Back to notifications",
       preferences: "Notification preferences",
       channel: { in_app: "In the app", email: "By email" },
+      digest: {
+        label: "Email me a summary of what I have not read",
+        off: "Never",
+        daily: "Every day",
+        weekly: "Every week",
+      },
       type: {
         tasks_mentioned: "Someone mentions you",
         tasks_task_created: "A new task for you",

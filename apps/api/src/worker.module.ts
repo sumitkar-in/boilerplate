@@ -74,6 +74,9 @@ import { WebhooksProcessor } from './modules/notifications/jobs/webhooks.process
 import { NotificationsProcessor } from './modules/notifications/jobs/notifications.processor';
 import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.types';
 import { TaskReminderCron } from './modules/tasks/cron/task-reminder.cron';
+import { DigestCron } from './modules/notifications/cron/digest.cron';
+import { DigestCronProcessor } from './modules/notifications/cron/digest-cron.processor';
+import { DIGEST_QUEUE } from './modules/notifications/jobs/digest.types';
 import { TaskPeopleService } from './modules/tasks/task-people.service';
 import { TaskReminderProcessor } from './modules/tasks/cron/task-reminder.processor';
 import { TaskRecurrenceCron } from './modules/tasks/cron/task-recurrence.cron';
@@ -122,6 +125,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
  */
 @Module({
   imports: [
+    BullModule.registerQueue({ name: DIGEST_QUEUE }),
     ConfigModule.forRoot({
       isGlobal: true,
       ignoreEnvFile: true,
@@ -210,6 +214,8 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     StockVerifyCronProcessor,
     TaskCsvProcessor,
     TaskReminderCron,
+    DigestCron,
+    DigestCronProcessor,
     TaskRecurrenceCron,
     TaskRecurrenceProcessor,
     TaskReminderProcessor,

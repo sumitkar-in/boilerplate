@@ -35,3 +35,6 @@ export interface InboxNotification {
   readAt: string | null;
   createdAt: string;
 }
+
+export const DIGEST_FREQUENCIES = ["off", "daily", "weekly"] as const;
+export type DigestFrequency = (typeof DIGEST_FREQUENCIES)[number];
