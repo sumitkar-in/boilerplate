@@ -45,3 +45,7 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | Which People tabs do non-admins see? | Gate admin tabs | Hide designations, grades and rules; keep directory, departments, HR profiles; land on My profile | Members already have read access to the directory and profiles |
 | Where to keep these two files? | - | Root of the ESS worktree, committed with the work | The main checkout is in use by another session |
 | May pull requests be merged? | - | Yes: merge each ESS pull request into `main` once its checks pass | The user wrote "merge to main and push" |
+| Helpdesk HR routes: one queue or two? | Separate routes, allowed kinds passed on every read and write | `helpdesk/tickets` and `helpdesk/grievances` | A grievance id on the ordinary route is "not found" |
+| Assigning tickets | Take and release for the caller only | Same | No need to look up another person's permissions |
+| Notifications for tickets | Leave out of this version | No events or email | No checklist item needs it, and it keeps grievance text out of logs |
+| How can grievance access be granted? | It must be in the role editor's list | Added to `PERMISSION_CATALOG`, in no default role | Owner can grant it to a custom role |

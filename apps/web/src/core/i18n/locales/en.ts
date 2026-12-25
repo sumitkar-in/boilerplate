@@ -4,6 +4,7 @@ import { attendanceEn } from "./attendance.en";
 import { leaveEn } from "./leave.en";
 import { onboardingEn } from "./onboarding.en";
 import { essEn } from "./ess.en";
+import { helpdeskEn } from "./helpdesk.en";
 export const en = {
   translation: {
     tasks: tasksEn,
@@ -12,6 +13,7 @@ export const en = {
     leave: leaveEn,
     onboarding: onboardingEn,
     ess: essEn,
+    helpdesk: helpdeskEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:
