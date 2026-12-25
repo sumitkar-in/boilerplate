@@ -1,0 +1,145 @@
+# Tasks and work management checklist
+
+Status of the requested feature list, checked against the code on 2026-12-25 (`apps/api/src/modules/tasks`, `apps/web/src/modules/tasks`, the mobile tasks module and the platform features they could use). This is a code survey: nothing was run for it.
+
+`[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
+
+Totals: 9 in code, 31 partial, 39 missing, of 79.
+
+| Section | In code | Partial | Missing |
+|---|---|---|---|
+| Task and work item management | 3 | 6 | 2 |
+| Projects and organisation | 1 | 1 | 4 |
+| Views | 0 | 3 | 1 |
+| Workflow | 0 | 0 | 6 |
+| Agile and planning | 2 | 2 | 3 |
+| Collaboration | 1 | 2 | 3 |
+| Notifications | 0 | 1 | 3 |
+| Time tracking | 1 | 1 | 2 |
+| Search and filters | 0 | 3 | 1 |
+| Reporting | 0 | 3 | 3 |
+| Intake and service requests | 0 | 0 | 4 |
+| Users, security and administration | 1 | 4 | 1 |
+| Integrations and platform | 0 | 5 | 1 |
+| AI features | 0 | 0 | 5 |
+
+## 1. Task and work item management
+
+- [~] **1.1** Create, edit, clone, move, archive and delete tasks - Has create, edit, delete. Moving to another project works in the API only, not on screen. Missing clone and task archive (projects can be archived).
+- [~] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - Has parent and subtask links with a cycle check, and epic, story, task, subtask types. Missing checklists, a goal level, and rules on which type may sit under which.
+- [~] **1.3** Task types such as task, bug, story, epic and request - Has task, bug, story, epic, subtask. Missing request.
+- [~] **1.4** Title, rich-text description, priority, status, labels and tags - Has all of these, but the description is plain text.
+- [~] **1.5** Single or multiple assignees, reporters, watchers and followers - Has a primary and more assignees, and watchers, all employees. Missing a reporter field.
+- [~] **1.6** Start dates, due dates and reminders - Has due date and one email reminder before it. Missing start date and reminders set by the user.
+- [ ] **1.7** Recurring tasks and task templates
+- [x] **1.8** Dependencies (blocks, blocked by, relates to, duplicates) - A blocked task can still be completed.
+- [ ] **1.9** Milestones
+- [x] **1.10** Bulk editing - Status, priority, sprint, assignee and delete.
+- [x] **1.11** Unique task IDs - Per-project keys such as TASK-000001, never reused.
+
+## 2. Projects and organisation
+
+- [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing teams and portfolios.
+- [ ] **2.2** Project templates
+- [ ] **2.3** Sections, folders, components and categories - Only labels.
+- [x] **2.4** Custom fields - Text, number, date and select, per project.
+- [ ] **2.5** Project status updates and health indicators
+- [ ] **2.6** Cross-project tasks - A task belongs to one project.
+
+## 3. Views
+
+- [~] **3.1** List, board (Kanban), table, calendar, timeline and Gantt views - Has list (as a table) and board. Missing calendar, timeline, Gantt.
+- [~] **3.2** Personal "My Tasks" view - Has a "mine" filter on web and as the mobile default. Missing a view across all projects on web.
+- [~] **3.3** Swimlanes, grouping and sorting - Has list sorting and manual order on the board. Missing swimlanes and grouping.
+- [ ] **3.4** Saved and shared custom views - The platform has private saved views; tasks does not use them.
+
+## 4. Workflow
+
+- [ ] **4.1** Custom statuses and transitions - Five fixed statuses; any status can move to any other.
+- [ ] **4.2** Transition rules, required fields and validations - Only input checks on fields.
+- [ ] **4.3** Approval flows - The platform has an approvals engine; tasks does not use it.
+- [ ] **4.4** Work-in-progress limits
+- [ ] **4.5** Trigger-based automation rules - Task events are published but nothing lets a user write rules.
+- [ ] **4.6** Auto-assignment and escalation
+
+## 5. Agile and planning
+
+- [~] **5.1** Product backlog and prioritisation - Has a backlog (tasks outside a sprint) and priority. Missing a ranked backlog.
+- [x] **5.2** Sprint planning, start and completion - One active sprint per project; closing carries unfinished work over.
+- [x] **5.3** Story points and estimation - Story points and estimated minutes.
+- [~] **5.4** Epics and roadmaps - Has the epic type with subtasks. Missing roadmap.
+- [ ] **5.5** Release and version tracking
+- [ ] **5.6** Capacity and workload planning
+- [ ] **5.7** Baselines and critical path
+
+## 6. Collaboration
+
+- [~] **6.1** Comments, threaded replies, mentions and reactions - Has comments (edit, delete) and mentions. Missing replies and reactions.
+- [~] **6.2** File attachments and previews - Upload and download up to 5 MB. Missing previews.
+- [x] **6.3** Activity history
+- [ ] **6.4** Proofing and annotation on files
+- [ ] **6.5** Shared documents and wiki pages - The platform has Documents and Notes modules, not linked to tasks.
+- [ ] **6.6** Guest and client access
+
+## 7. Notifications
+
+- [~] **7.1** In-app, email, push and chat notifications - Email only, to assignees, watchers and mentioned people.
+- [ ] **7.2** Notification inbox
+- [ ] **7.3** Daily or weekly digests
+- [ ] **7.4** User-level notification preferences
+
+## 8. Time tracking
+
+- [~] **8.1** Timers and manual time logs - Has manual logs. Missing timers.
+- [x] **8.2** Estimated versus actual effort - Time spent is shown against the estimate.
+- [ ] **8.3** Timesheets and approvals
+- [ ] **8.4** Billable and non-billable hours
+
+## 9. Search and filters
+
+- [~] **9.1** Global search - Task search within a project; the top bar searches pages only.
+- [~] **9.2** Advanced filters and query language - Has status, type, priority, assignee, mine and overdue filters. Missing a query language.
+- [ ] **9.3** Saved filters
+- [~] **9.4** Keyboard shortcuts and quick actions - Has Cmd+K page search and arrow keys on board cards. Missing task shortcuts.
+
+## 10. Reporting
+
+- [ ] **10.1** Custom dashboards and widgets - No task widgets.
+- [~] **10.2** Burndown, burnup and velocity charts - Has sprint burndown. Missing burnup and velocity.
+- [ ] **10.3** Cumulative flow, cycle time and lead time - Completion time is stored, so these can be derived.
+- [~] **10.4** Workload, progress and overdue reports - Has the overdue filter only.
+- [ ] **10.5** Goals and OKR tracking
+- [~] **10.6** Scheduled reports and exports - CSV export on demand. Missing scheduling.
+
+## 11. Intake and service requests
+
+- [ ] **11.1** Public and internal request forms - A public form is a new unauthenticated route and needs explicit sign-off.
+- [ ] **11.2** Email-to-task
+- [ ] **11.3** Request queues and triage
+- [ ] **11.4** SLA tracking
+
+## 12. Users, security and administration
+
+- [~] **12.1** Roles and permissions at workspace, project and task level - Tenant roles apply to all tasks. Missing project and task level.
+- [~] **12.2** Single sign-on and two-factor authentication - Has two-factor. Missing single sign-on.
+- [~] **12.3** User provisioning and groups - Has invites, user creation and roles. Missing SCIM and groups.
+- [x] **12.4** Audit logs - Platform audit trail and task history.
+- [~] **12.5** Data backup, retention and encryption - Has backup and restore scripts. No task retention rules or field encryption seen.
+- [ ] **12.6** Billing and subscription management - The payment adapter takes customer payments; it does not bill tenants.
+
+## 13. Integrations and platform
+
+- [~] **13.1** APIs and webhooks - Has the REST API, API keys and webhooks. No task events in webhooks.
+- [~] **13.2** Chat, email, calendar, code repository and file storage integrations - Has outgoing email and file storage. Missing chat, calendar, code repository.
+- [~] **13.3** Import and export (CSV, JSON) - CSV import and export; JSON only through the API.
+- [ ] **13.4** App marketplace and plugins
+- [~] **13.5** Mobile and desktop apps with offline support - Mobile lists, opens and creates tasks; web is installable. Missing offline task data and a desktop app.
+- [~] **13.6** Localisation, time zones and dark mode - Has dark mode, translatable strings (English only) and a tenant time zone. Task date handling by time zone not checked.
+
+## 14. AI features
+
+- [ ] **14.1** Task creation from natural language
+- [ ] **14.2** Summaries of tasks, threads and projects
+- [ ] **14.3** Suggested priority, assignee and due date
+- [ ] **14.4** Risk and delay prediction
+- [ ] **14.5** Duplicate detection - People can link duplicates by hand.
