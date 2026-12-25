@@ -1,4 +1,6 @@
-import { Body, Get, Post, Query } from '@nestjs/common';
+import { Body, Get, Param, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { LeaveCsvService } from './leave-csv.service';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
@@ -6,7 +8,9 @@ import { TenantModuleController } from '../../core/common/decorators/tenant-modu
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { CompOffService } from './comp-off.service';
 import {
+  BalanceExportDto,
   BalanceReportDto,
+  ConflictQueryDto,
   CalendarQueryDto,
   CompOffDto,
 } from './dto/leave.dto';
@@ -21,6 +25,7 @@ export class LeaveOverviewController {
     private readonly overview: LeaveOverviewService,
     private readonly compOffs: CompOffService,
     private readonly setup: LeaveSetupService,
+    private readonly csv: LeaveCsvService,
   ) {}
 
   @Get('team/calendar')
@@ -35,6 +40,37 @@ export class LeaveOverviewController {
   @Permissions('leave:balances:read')
   balances(@CurrentTenant() t: TenantContext, @Query() q: BalanceReportDto) {
     return this.overview.balanceReport(t, q);
+  }
+
+  @Get('team/conflicts')
+  @SharedAccess('Answers only for requests of reports unless all leave is read')
+  conflicts(@CurrentTenant() t: TenantContext, @Query() q: ConflictQueryDto) {
+    return this.overview.conflicts(t, q.ids);
+  }
+
+  @Post('reports/balances/export')
+  @Permissions('leave:balances:read')
+  export(@CurrentTenant() t: TenantContext, @Body() dto: BalanceExportDto) {
+    return this.csv.enqueue(t, dto.year);
+  }
+
+  @Get('reports/jobs/:jobId')
+  @Permissions('leave:balances:read')
+  job(@CurrentTenant() t: TenantContext, @Param('jobId') jobId: string) {
+    return this.csv.status(t, jobId);
+  }
+
+  @Get('reports/jobs/:jobId/download')
+  @Permissions('leave:balances:read')
+  async download(
+    @CurrentTenant() t: TenantContext,
+    @Param('jobId') jobId: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, fileName } = await this.csv.download(t, jobId);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.send(buffer);
   }
 
   @Get('me/comp-offs')

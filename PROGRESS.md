@@ -270,6 +270,31 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
   - Payroll pays to the current details until approval.
 - [x] 1.24: "My assets" with confirmation of receipt (assets migration 0003). A new hand-over needs confirming again; moving an asset between places does not. Self-service needs People turned on. Section 1 is complete.
 
+## Organisation structure (section 2), 2026-12-25
+
+- [x] 2.1, 2.6, 2.8 to 2.15 (people migrations 0017, 0018). 2.2 stays partial: payroll documents use the main company's employer details.
+- Cost centres are Accounting's; People keeps only the id and needs Accounting on.
+- A person's company is derived from their branch, so the two cannot disagree.
+- Branch limits apply to People and Employees screens. Holders of `org:*` (admins) are never limited, someone with no branch is hidden from limited users, and a limited user cannot import CSV.
+- Teams give no approval or access rights.
+
+## Attendance, shift, leave and payroll open rows, 2026-12-25
+
+- [x] 5.38: audit screen (administrators). A month with approved payroll cannot be reopened; corrections are payroll adjustments. One person's freeze is still reopened through the API only.
+- [x] 6.19: shift allowance screen on Payroll settings; amounts are in minor units like other payroll forms.
+- [x] 6.23: shortage emails go out from the nightly attendance sweep (attendance migration 0012); no addresses means no alerts.
+- [x] 7.13, 7.14: one claim flow for optional and restricted holidays (leave migration 0005, quota 2 by default). A claim can be withdrawn until the day.
+- [x] 7.31, 7.33: conflict warning lists names and dates only; leave balances export through the worker.
+- [x] 5.8: QR is a link scanned with the phone camera; signing in on the way keeps the link. A code that expires while signing in must be scanned again. 5.3, 5.4 and 5.11 stay partial until device models are known.
+- [x] 5.34: check-ins are button presses during approved outdoor duty (attendance migration 0013); there is deliberately no location trail.
+- [x] 8.28, 8.30: claims live in Payroll (`pr_claims`, migration 0020) and use the shared approvals engine. Generated adjustments carry a source (paid once) and roll forward past an approved month. Advance instalments that would make net pay negative wait; a final settlement takes them all.
+- [x] 8.17: no minimum-days or minimum-bonus rule is applied; the dated `bonus` rule only has eligibility ceiling, calculation ceiling and rate.
+- [x] 2.2, 23.2: `pr_payslips.entity_id` (payroll 0021) is stamped at preparation from the branch as of the month end (later transfers are undone, plain edits are not). Further companies keep TAN in `pr_company_tax`, PAN on the company. Run journals are not split by company.
+- [x] Review fixes: a bonus top-up is no longer dropped; correction runs leave advance instalments alone; claim amounts are typed as money.
+
+## Needs my approval
+- Nothing that was skipped needs a destructive action. Device integrations (5.3, 5.4, 5.11) need the device models and vendor access from you; no biometric templates will be stored.
+
 ## Employee Self-Service (checklist section 10)
 
 ### Checklist

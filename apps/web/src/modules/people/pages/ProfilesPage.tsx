@@ -9,6 +9,8 @@ import {
   HR_WORK_TIMES,
 } from "@boilerplate/contracts";
 import { listProfiles, type HrFilters, type HrProfile } from "../api/people";
+import { useCompanies } from "../components/useCompanies";
+import { usePlacementOptions } from "../components/usePlacementOptions";
 import { ListPage } from "../components/ListPage";
 import { ProfileCsvActions } from "../components/ProfileCsvActions";
 import { ProfileFormModal } from "../components/ProfileFormModal";
@@ -34,6 +36,8 @@ const select = (
 export function ProfilesPage() {
   const { t } = useTranslation();
   const { canConfigure } = useAccess();
+  const options = usePlacementOptions();
+  const companies = useCompanies();
   const navigate = useNavigate();
   const [filters, setFilters] = useState<HrFilters>({});
   const [form, setForm] = useState<(() => Promise<unknown>) | null>(null);
@@ -72,7 +76,7 @@ export function ProfilesPage() {
   }, [t]);
   return (
     <>
-      <div className="mb-3 flex items-end gap-3">
+      <div className="mb-3 flex flex-wrap items-end gap-3">
         {select(
           t("people.profiles.type"),
           filters.type ?? "",
@@ -110,6 +114,30 @@ export function ProfilesPage() {
             ]),
           ],
         )}
+        {select(
+          t("people.profiles.branch"),
+          filters.branch ?? "",
+          (v) => set({ branch: v }),
+          [
+            ["", t("people.all")],
+            ["none", t("people.profiles.noBranch")],
+            ...(options?.branchId ?? []).map((b): [string, string] => [
+              b.id,
+              b.name,
+            ]),
+          ],
+        )}
+        {companies.length > 0 &&
+          select(
+            t("people.profiles.company"),
+            filters.company ?? "",
+            (v) => set({ company: v }),
+            [
+              ["", t("people.all")],
+              ["main", t("people.profiles.mainCompany")],
+              ...companies.map((c): [string, string] => [c.id, c.name]),
+            ],
+          )}
         <Input
           label={t("people.profiles.joinedFrom")}
           placeholder="YYYY-MM-DD"

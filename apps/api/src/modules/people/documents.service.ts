@@ -6,6 +6,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  inArray,
   lte,
   or,
   type SQL,
@@ -54,12 +55,17 @@ export class DocumentsService {
     );
   }
 
-  expiring(tenant: TenantContext, by: string) {
+  expiring(tenant: TenantContext, by: string, only: string[] | null = null) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select(publicColumns)
         .from(hrDocument)
-        .where(lte(hrDocument.expiresOn, by))
+        .where(
+          and(
+            lte(hrDocument.expiresOn, by),
+            only ? inArray(hrDocument.employeeId, only) : undefined,
+          ),
+        )
         .orderBy(asc(hrDocument.expiresOn)),
     );
   }

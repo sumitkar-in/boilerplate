@@ -65,6 +65,8 @@ export interface PdfDocument {
   watermark?: string;
   /** The branch whose company prints this; none is the main company. */
   branchId?: string | null;
+  /** The issuing company where it was fixed when the record was made (null: the main one). Wins over the branch. */
+  entityId?: string | null;
   /** The company name as it was when the document was made. */
   issuerName?: string;
   /** The file name offered on download, without the extension. */

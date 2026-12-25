@@ -32,7 +32,11 @@ export class DayOffRegistry {
     to: string,
   ): Promise<Calendar> {
     const overrides = new Map<string, boolean>();
-    for (const [feature, resolve] of this.resolvers)
+    // Leave's own claimed holidays are applied last, so a rostered shift does not undo one.
+    const ordered = [...this.resolvers].sort(
+      ([a], [b]) => Number(a === 'leave') - Number(b === 'leave'),
+    );
+    for (const [feature, resolve] of ordered)
       if (tenant.enabledFeatures?.has(feature))
         for (const [date, off] of await resolve(db, employeeId, from, to))
           overrides.set(date, off);

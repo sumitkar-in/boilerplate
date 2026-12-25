@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
 import { myDays, myPunches } from "../api/attendance";
+import { FieldCheckin } from "../components/FieldCheckin";
 import { DaysTable } from "../components/DaysTable";
 import { MonthPicker } from "../components/MonthPicker";
 import { PunchBar } from "../components/PunchBar";
@@ -34,6 +35,7 @@ export function MyAttendancePage() {
           </span>
         )}
       </div>
+      <FieldCheckin />
       <RequestPanel />
       <MonthPicker label={label} onStep={(by) => setOffset((n) => n + by)} />
       <DaysTable days={days.data ?? []} />

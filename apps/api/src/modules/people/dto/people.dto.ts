@@ -27,7 +27,14 @@ import {
 } from 'class-validator';
 import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 
+const UUID = '[0-9a-fA-F-]{36}';
+const BRANCH_FILTER = new RegExp(`^(none|${UUID})$`);
+const COMPANY_FILTER = new RegExp(`^(main|${UUID})$`);
+
 export class CreateProfileDto {
+  @ApiPropertyOptional() @IsOptional() @IsUUID() jobRoleId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() businessUnitId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() costCentreId?: string;
   @ApiPropertyOptional({ enum: HR_WORK_TIMES })
   @IsOptional()
   @IsIn(HR_WORK_TIMES)
@@ -55,6 +62,9 @@ export class CreateProfileDto {
 }
 
 export class UpdateProfileDto {
+  @ApiPropertyOptional() @IsOptional() @IsUUID() jobRoleId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() businessUnitId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() costCentreId?: string;
   @ApiPropertyOptional({ enum: HR_WORK_TIMES })
   @IsOptional()
   @IsIn(HR_WORK_TIMES)
@@ -101,6 +111,14 @@ export class RejoinDto {
 }
 
 export class ProfileQueryDto extends ListQueryDto {
+  @ApiPropertyOptional({ description: 'A branch id, or `none`' })
+  @IsOptional()
+  @Matches(BRANCH_FILTER)
+  branch?: string;
+  @ApiPropertyOptional({ description: 'A company id, or `main`' })
+  @IsOptional()
+  @Matches(COMPANY_FILTER)
+  company?: string;
   @ApiPropertyOptional({ enum: HR_WORK_TIMES })
   @IsOptional()
   @IsIn(HR_WORK_TIMES)
@@ -210,6 +228,14 @@ export class CsvExportDto {
   @IsOptional()
   @IsIn(HR_EMPLOYEE_TYPES)
   type?: HrEmployeeType;
+  @ApiPropertyOptional({ description: 'A branch id, or `none`' })
+  @IsOptional()
+  @Matches(BRANCH_FILTER)
+  branch?: string;
+  @ApiPropertyOptional({ description: 'A company id, or `main`' })
+  @IsOptional()
+  @Matches(COMPANY_FILTER)
+  company?: string;
 }
 
 export class CsvImportDto {

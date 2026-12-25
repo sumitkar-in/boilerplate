@@ -13,6 +13,8 @@ export function ProtectedRoute() {
             ? "/super-admin/login"
             : "/login"
         }
+        // Where they were going, for after signing in (a scanned punch link, say).
+        state={{ from: location.pathname + location.search + location.hash }}
         replace
       />
     );

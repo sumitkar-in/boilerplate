@@ -1,0 +1,63 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+import { IsMoneyMinor } from '../../../core/money';
+
+export class CategoryDto {
+  @ApiProperty() @IsString() @MinLength(1) @MaxLength(120) name!: string;
+  @ApiProperty() @IsUUID() expenseLedgerId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
+/** Arrives as form fields beside the receipt. */
+export class ClaimDto {
+  @ApiProperty({ enum: ['reimbursement', 'advance'] })
+  @IsIn(['reimbursement', 'advance'])
+  kind!: 'reimbursement' | 'advance';
+  @ApiProperty() @IsMoneyMinor() amountMinor!: string;
+  @ApiProperty() @IsString() @MinLength(3) @MaxLength(500) reason!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() categoryId?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  instalments?: number;
+}
+
+export class PayClaimDto {
+  @ApiProperty({ description: 'The bank or payable ledger paid from' })
+  @IsUUID()
+  ledgerId!: string;
+  @ApiPropertyOptional({ example: '2026-04-15' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  paidOn?: string;
+}
+
+export class BonusDto {
+  @ApiProperty({ description: 'The year the bonus year starts in' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  year!: number;
+  @ApiProperty({ description: 'The month it is paid with' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  month!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() expenseLedgerId?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID(undefined, { each: true })
+  employeeIds?: string[];
+}

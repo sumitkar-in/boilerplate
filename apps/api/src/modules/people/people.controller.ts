@@ -1,7 +1,9 @@
+import { EmployeeScopeInterceptor, PeopleScope } from './branch-scope';
 import { peoplePermission } from '@boilerplate/contracts';
 import { permits } from '../../core/approvals';
 import {
   Body,
+  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -10,6 +12,7 @@ import {
   Put,
   Query,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -39,6 +42,7 @@ import { RulesService } from './rules.service';
 const seesSuspensions = (t: TenantContext) =>
   permits(t, peoplePermission('suspensions', 'read'));
 
+@UseInterceptors(EmployeeScopeInterceptor)
 @TenantModuleController('people', 'people')
 export class PeopleController {
   constructor(
@@ -48,6 +52,7 @@ export class PeopleController {
     private readonly settings: PeopleSettingsService,
     private readonly csv: PeopleCsvService,
     private readonly bank: BankChangesService,
+    private readonly scope: PeopleScope,
   ) {}
 
   @Get('settings')
@@ -81,19 +86,27 @@ export class PeopleController {
   @Post('profiles/export')
   @Permissions('people:profiles:read')
   exportCsv(@CurrentTenant() t: TenantContext, @Body() dto: CsvExportDto) {
-    return this.csv.enqueueExport(t, dto, seesSuspensions(t));
+    return this.scope
+      .branches(t)
+      .then((b) => this.csv.enqueueExport(t, dto, seesSuspensions(t), b));
   }
 
   @Post('profiles/import')
   @Permissions('people:profiles:create')
   importCsv(@CurrentTenant() t: TenantContext, @Body() dto: CsvImportDto) {
-    return this.csv.enqueueImport(t, dto.csv);
+    return this.scope.branches(t).then((b) => {
+      if (b)
+        throw new ForbiddenException(
+          'Your account is limited to some branches',
+        );
+      return this.csv.enqueueImport(t, dto.csv);
+    });
   }
 
   @Get('jobs/:jobId')
   @Permissions('people:profiles:read')
   jobStatus(@CurrentTenant() t: TenantContext, @Param('jobId') jobId: string) {
-    return this.csv.status(t, jobId);
+    return this.scope.branches(t).then((b) => this.csv.status(t, jobId, !!b));
   }
 
   @Get('jobs/:jobId/download')
@@ -103,7 +116,11 @@ export class PeopleController {
     @Param('jobId') jobId: string,
     @Res() res: Response,
   ) {
-    const { buffer, fileName } = await this.csv.download(t, jobId);
+    const { buffer, fileName } = await this.csv.download(
+      t,
+      jobId,
+      !!(await this.scope.branches(t)),
+    );
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.send(buffer);
@@ -112,7 +129,9 @@ export class PeopleController {
   @Get('profiles')
   @Permissions('people:profiles:read')
   listProfiles(@CurrentTenant() t: TenantContext, @Query() q: ProfileQueryDto) {
-    return this.profiles.findAll(t, q, seesSuspensions(t));
+    return this.scope
+      .branches(t)
+      .then((b) => this.profiles.findAll(t, q, seesSuspensions(t), b));
   }
 
   @Post('profiles')

@@ -57,6 +57,8 @@ import { InventoryCsvProcessor } from './modules/inventory/jobs/inventory-csv.pr
 import { INVENTORY_CSV_QUEUE } from './modules/inventory/jobs/inventory-csv.types';
 import { DepartmentsModule } from './modules/departments/departments.module';
 import { PeopleCsvProcessor } from './modules/people/jobs/people-csv.processor';
+import { LeaveCsvProcessor } from './modules/leave/jobs/leave-csv.processor';
+import { LEAVE_CSV_QUEUE } from './modules/leave/jobs/leave-csv.types';
 import { PEOPLE_CSV_QUEUE } from './modules/people/jobs/people-csv.types';
 import { LeaveModule } from './modules/leave/leave.module';
 import { PeopleModule } from './modules/people';
@@ -166,6 +168,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
     BullModule.registerQueue({ name: INVENTORY_CSV_QUEUE }),
     BullModule.registerQueue({ name: PEOPLE_CSV_QUEUE }),
+    BullModule.registerQueue({ name: LEAVE_CSV_QUEUE }),
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
     BullModule.registerQueue({ name: STOCK_VERIFY_QUEUE }),
     BullModule.registerQueue({ name: AUDIT_EXPORT_QUEUE }),
@@ -201,6 +204,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     LedgerVerifyCronProcessor,
     InventoryCsvProcessor,
     PeopleCsvProcessor,
+    LeaveCsvProcessor,
     PayrollCsvProcessor,
     StockVerifyCron,
     StockVerifyCronProcessor,

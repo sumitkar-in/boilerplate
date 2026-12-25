@@ -13,6 +13,9 @@ export type CsvJobTenant = {
 export type EmployeeCsvExportJobData = {
   tenant: CsvJobTenant;
   query: Partial<QueryEmployeesDto>;
+  /** Set for a branch-limited requester: the export covers only these. */
+  only?: string[] | null;
+  requestedBy?: string;
 };
 
 export type EmployeeCsvImportJobData = {

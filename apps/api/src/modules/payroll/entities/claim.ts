@@ -1,0 +1,37 @@
+import {
+  bigint,
+  boolean,
+  char,
+  integer,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+
+const time = (name: string) => timestamp(name, { withTimezone: true });
+
+export const prClaimCategory = pgTable('pr_claim_categories', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: varchar('name', { length: 120 }).notNull(),
+  expenseLedgerId: uuid('expense_ledger_id').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: time('created_at').notNull().defaultNow(),
+});
+
+export const prClaim = pgTable('pr_claims', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  employeeId: uuid('employee_id').notNull(),
+  kind: varchar('kind', { length: 16 }).notNull(),
+  categoryId: uuid('category_id'),
+  amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  currency: char('currency', { length: 3 }).notNull(),
+  reason: varchar('reason', { length: 500 }).notNull(),
+  instalments: integer('instalments').notNull().default(1),
+  documentId: uuid('document_id'),
+  status: varchar('status', { length: 10 }).notNull().default('pending'),
+  voucherId: uuid('voucher_id'),
+  paidBy: uuid('paid_by'),
+  paidAt: time('paid_at'),
+  createdAt: time('created_at').notNull().defaultNow(),
+});

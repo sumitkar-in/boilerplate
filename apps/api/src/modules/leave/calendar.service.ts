@@ -1,3 +1,4 @@
+import { hrHolidayClaim } from './entities/holiday-claim';
 import { Injectable } from '@nestjs/common';
 import { and, eq, gte, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -28,6 +29,33 @@ export class LeaveCalendarService {
         .where(eq(leaveHoliday.isOptional, false));
       return { weeklyOff, holidays: new Set(holidays.map((h) => h.date)) };
     });
+  }
+
+  /** Optional holidays approved for particular people, by employee. */
+  async claimedHolidays(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    from: string,
+    to: string,
+  ): Promise<Map<string, Set<string>>> {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrHolidayClaim)
+        .where(
+          and(
+            eq(hrHolidayClaim.status, 'approved'),
+            gte(hrHolidayClaim.holidayDate, from),
+            lte(hrHolidayClaim.holidayDate, to),
+          ),
+        ),
+    );
+    const byPerson = new Map<string, Set<string>>();
+    for (const r of rows)
+      byPerson.set(
+        r.employeeId,
+        (byPerson.get(r.employeeId) ?? new Set()).add(r.holidayDate),
+      );
+    return byPerson;
   }
 
   /** Whose leave a request is and the dates it covers, read inside the caller's transaction. */
@@ -128,6 +156,19 @@ export class LeaveCalendarService {
         ),
       )
       .limit(1);
-    return !!row;
+    if (row) return true;
+    const [claim] = await db
+      .select({ id: hrHolidayClaim.id })
+      .from(hrHolidayClaim)
+      .where(
+        and(
+          eq(hrHolidayClaim.status, 'pending'),
+          employeeId ? eq(hrHolidayClaim.employeeId, employeeId) : undefined,
+          gte(hrHolidayClaim.holidayDate, from),
+          lte(hrHolidayClaim.holidayDate, to),
+        ),
+      )
+      .limit(1);
+    return !!claim;
   }
 }

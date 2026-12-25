@@ -1,4 +1,13 @@
-import { Body, Delete, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { EmployeeScopeInterceptor } from './branch-scope';
+import {
+  Body,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseInterceptors,
+} from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
@@ -11,6 +20,7 @@ import {
 import { JobChangesService } from './job-changes.service';
 import { SuspensionsService } from './suspensions.service';
 
+@UseInterceptors(EmployeeScopeInterceptor)
 @TenantModuleController('people', 'people/profiles/:employeeId')
 export class JobChangesController {
   constructor(

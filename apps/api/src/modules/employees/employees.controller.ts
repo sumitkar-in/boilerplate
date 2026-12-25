@@ -1,6 +1,7 @@
 import {
   Body,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -39,11 +40,12 @@ export class EmployeesController {
     description:
       'Lists employees with search, filters, sorting, and pagination.',
   })
-  findAll(
+  async findAll(
     @CurrentTenant() tenant: TenantContext,
     @Query() query: QueryEmployeesDto,
   ) {
-    return this.employeesService.findAll(tenant, query);
+    const only = await this.employeesService.visibleIds(tenant);
+    return this.employeesService.findAll(tenant, query, only);
   }
 
   @Post()
@@ -65,11 +67,12 @@ export class EmployeesController {
     description:
       'Enqueues a CSV export of all matching employees; returns a job id.',
   })
-  exportCsv(
+  async exportCsv(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: ExportEmployeesDto,
   ) {
-    return this.csvService.enqueueExport(tenant, dto);
+    const only = await this.employeesService.visibleIds(tenant);
+    return this.csvService.enqueueExport(tenant, dto, only);
   }
 
   @Post('import')
@@ -77,10 +80,13 @@ export class EmployeesController {
   @ApiCreatedResponse({
     description: 'Enqueues a CSV import; returns a job id.',
   })
-  importCsv(
+  async importCsv(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: ImportEmployeesDto,
   ) {
+    // An import matches by email across the company, so it is not for a branch-limited account.
+    if (await this.employeesService.visibleIds(tenant))
+      throw new ForbiddenException('Your account is limited to some branches');
     return this.csvService.enqueueImport(tenant, dto.csv);
   }
 
@@ -89,10 +95,11 @@ export class EmployeesController {
   @ApiOkResponse({
     description: 'Returns the state, progress, and result of a CSV job.',
   })
-  getJob(
+  async getJob(
     @CurrentTenant() tenant: TenantContext,
     @Param('jobId') jobId: string,
   ) {
+    await this.assertOwnJob(tenant, jobId);
     return this.csvService.getStatus(tenant, jobId);
   }
 
@@ -106,6 +113,7 @@ export class EmployeesController {
     @Param('jobId') jobId: string,
     @Res() res: Response,
   ) {
+    await this.assertOwnJob(tenant, jobId);
     const { buffer, fileName } = await this.csvService.getExportDownload(
       tenant,
       jobId,
@@ -113,6 +121,11 @@ export class EmployeesController {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.send(buffer);
+  }
+
+  private async assertOwnJob(tenant: TenantContext, jobId: string) {
+    if (await this.employeesService.visibleIds(tenant))
+      await this.csvService.assertRequestedBy(tenant, jobId);
   }
 
   // Custom-field routes are declared before ':id' so "custom-fields" is
@@ -162,25 +175,34 @@ export class EmployeesController {
   @Get(':id')
   @Permissions('modules:read')
   @ApiOkResponse({ description: 'Returns an employee by id.' })
-  findOne(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
+  async findOne(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+  ) {
+    await this.employeesService.assertVisible(tenant, id);
     return this.employeesService.findOne(tenant, id);
   }
 
   @Patch(':id')
   @Permissions('modules:update')
   @ApiOkResponse({ description: 'Updates an employee.' })
-  update(
+  async update(
     @CurrentTenant() tenant: TenantContext,
     @Param('id') id: string,
     @Body() dto: UpdateEmployeeDto,
   ) {
+    await this.employeesService.assertVisible(tenant, id);
     return this.employeesService.update(tenant, id, dto);
   }
 
   @Delete(':id')
   @Permissions('modules:delete')
   @ApiOkResponse({ description: 'Deletes an employee.' })
-  remove(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
+  async remove(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+  ) {
+    await this.employeesService.assertVisible(tenant, id);
     return this.employeesService.remove(tenant, id);
   }
 }

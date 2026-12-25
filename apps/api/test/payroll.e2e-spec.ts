@@ -204,6 +204,18 @@ describe('Payroll (e2e)', () => {
     await app.close();
   });
 
+  it('takes a new dated rule, and refuses a malformed shift allowance', async () => {
+    const add = (value: unknown) =>
+      post('/payroll/rules', {
+        key: 'shift_allowance',
+        value,
+        effectiveFrom: '2099-01-01',
+      });
+    await add({ perDayMinor: { night: 'lots' } }).expect(400);
+    await add({ perDayMinor: {} }).expect(201);
+    await add({ perDayMinor: {} }).expect(409);
+  });
+
   it('prepares a month: formulas, statutory, West Bengal professional tax and proration', async () => {
     const run = (await post('/payroll/runs', { month: '2026-04' }).expect(201))
       .body;
@@ -1787,6 +1799,14 @@ describe('Payroll (e2e)', () => {
       reason: 'again',
     }).expect(ok(200));
     expect(await frozen()).toEqual([alone]);
+    // Their settlement is approved, so their frozen days can no longer be opened.
+    const held = await post(
+      `/attendance/periods/2025-03/people/${person}/reopen`,
+      {
+        reason: 'too late',
+      },
+    ).expect(409);
+    expect(held.body.message).toMatch(/already approved/);
     // The exit is cancelled: the month takes their whole month, not the half that was frozen.
     await leaves(person, null);
     await lock();

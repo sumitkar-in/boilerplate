@@ -10,11 +10,16 @@ export const leaveEn = {
   compOff: "Claim comp-off",
   workedOn: "Day worked",
   hours: "Hours (short leave)",
-  subjects: { request: "Leave request", "comp-off": "Comp-off claim" },
+  subjects: {
+    "holiday-claim": "Optional holiday claim",
+    request: "Leave request",
+    "comp-off": "Comp-off claim",
+  },
   previousMonth: "Previous month",
   nextMonth: "Next month",
   nobodyAway: "Nobody is away.",
   report: {
+    export: "Export CSV",
     employee: "Employee",
     type: "Leave type",
     granted: "Granted",
@@ -31,6 +36,19 @@ export const leaveEn = {
   save: "Save",
   cancel: "Cancel",
   apply: "Apply for leave",
+  optional: {
+    title: "Optional holidays ({{used}} of {{quota}} taken)",
+    claim: "Claim",
+    withdraw: "Withdraw",
+    quota: "Optional holidays a year",
+    status: {
+      pending: "Waiting",
+      approved: "Approved",
+      rejected: "Rejected",
+      withdrawn: "Withdrawn",
+    },
+  },
+  alsoAway: "Also away",
   noRecord:
     "Your login is not linked to an employee record. Ask an administrator to link it.",
   days: "{{days}} days",

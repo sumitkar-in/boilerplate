@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { IdentifiersService } from '../people';
+import { companyKey, MAIN_COMPANY } from './domain/companies';
 import { ecrLines, type EcrMember } from './domain/ecr';
 import { prComponent, prPayslip, prRun, prRunLine } from './entities/payroll';
 
@@ -22,11 +23,11 @@ export class EcrService {
     private readonly identifiers: IdentifiersService,
   ) {}
 
-  async file(tenant: TenantContext, month: string) {
+  async file(tenant: TenantContext, month: string, company = MAIN_COMPANY) {
     const { slips, lines } = await this.tenantDb.withTenantDb(
       tenant,
       async (db) => {
-        const slips = await db
+        const all = await db
           .select({ slip: prPayslip, approvedAt: prRun.approvedAt })
           .from(prPayslip)
           .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
@@ -37,6 +38,8 @@ export class EcrService {
             ),
           )
           .orderBy(asc(prRun.approvedAt));
+        // Each company files its own return.
+        const slips = all.filter((s) => companyKey(s.slip) === company);
         const lines = slips.length
           ? await db
               .select({ line: prRunLine, statutory: prComponent.statutory })

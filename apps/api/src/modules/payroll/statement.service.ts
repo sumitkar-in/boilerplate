@@ -3,6 +3,8 @@ import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { LegalEntitiesService } from '../../core/org';
+import { companyKey } from './domain/companies';
 import { quarterMonths } from './domain/tds-return';
 import { prPayslip, prRun, prRunLine } from './entities/payroll';
 import { PayrollSettingsService } from './payroll-settings.service';
@@ -17,13 +19,32 @@ export class StatementService {
     private readonly clock: TenantClock,
     private readonly settings: PayrollSettingsService,
     private readonly perquisites: PerquisitesService,
+    private readonly entities: LegalEntitiesService,
   ) {}
+
+  /** The companies that paid someone in a tax year, for choosing whose statement to print. */
+  async companiesOf(tenant: TenantContext, employeeId: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .selectDistinct({ entityId: prPayslip.entityId })
+        .from(prPayslip)
+        .where(eq(prPayslip.employeeId, employeeId)),
+    );
+    const names = new Map(
+      (await this.entities.all(tenant)).map((e) => [e.id, e.name]),
+    );
+    return rows.map((r) => ({
+      id: companyKey(r),
+      name: (r.entityId && names.get(r.entityId)) || null,
+    }));
+  }
 
   async of(
     tenant: TenantContext,
     employeeId: string,
     asked?: number,
-  ): Promise<StatementPrint> {
+    company?: string,
+  ): Promise<StatementPrint & { entityId: string | null }> {
     const today = await this.clock.today(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const { fyStartMonth } = await this.settings.read(db);
@@ -35,7 +56,7 @@ export class StatementService {
         quarterMonths(year, fyStartMonth, q),
       );
       const [from, to] = [months[0], months.at(-1)!];
-      const slips = await db
+      const all = await db
         .select({ slip: prPayslip, run: prRun })
         .from(prPayslip)
         .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
@@ -48,6 +69,10 @@ export class StatementService {
           ),
         )
         .orderBy(asc(prRun.month), asc(prRun.approvedAt));
+      // One statement per company: the one asked for, else the one that paid last.
+      const latest = all.at(-1);
+      const wanted = company ?? (latest ? companyKey(latest.slip) : undefined);
+      const slips = all.filter((s) => companyKey(s.slip) === wanted);
       if (!slips.length)
         throw new NotFoundException('Nothing was paid in that tax year');
       const lines = await db
@@ -77,11 +102,18 @@ export class StatementService {
           tax?: { regime: string | null; parts?: Record<string, string> };
         }
       ).tax;
-      const benefits = await this.perquisites.between(db, employeeId, from, to);
+      // A benefit belongs to the company that paid that month; one no company paid goes with the latest.
+      const mine = new Set(slips.map((s) => s.run.month));
+      const paidBy = new Set(all.map((s) => s.run.month));
+      const isLatest = wanted === companyKey(all.at(-1)!.slip);
+      const benefits = (
+        await this.perquisites.between(db, employeeId, from, to)
+      ).filter((b) => mine.has(b.month) || (isLatest && !paidBy.has(b.month)));
       const sum = (pick: (s: typeof last.slip) => bigint) =>
         String(slips.reduce((t, s) => t + pick(s.slip), 0n));
       return {
         year,
+        entityId: last.slip.entityId,
         currency: last.run.currency,
         employeeName: last.slip.employeeName,
         employeeCode: last.slip.employeeCode,

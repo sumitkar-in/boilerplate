@@ -13,7 +13,11 @@ export type PeopleCsvExportJobData = {
   status?: 'active' | HrEmploymentStatus;
   type?: string;
   workTime?: HrWorkTime;
+  branch?: string;
+  company?: string;
   seeSuspensions?: boolean;
+  branches?: string[] | null;
+  requestedBy?: string;
 };
 export type PeopleCsvImportJobData = { tenant: CsvJobTenant; csv: string };
 export type PeopleCsvJobData = PeopleCsvExportJobData | PeopleCsvImportJobData;

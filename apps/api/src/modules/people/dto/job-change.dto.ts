@@ -30,6 +30,9 @@ export class JobChangeDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() designationId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() gradeId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() jobRoleId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() businessUnitId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() costCentreId?: string;
 }
 
 export class SuspensionDto {

@@ -1,7 +1,15 @@
 import type { RouteObject } from "react-router-dom";
 import { DepartmentPage } from "../departments/pages/DepartmentPage";
 import { EmployeePage } from "../employees/pages/EmployeePage";
-import { DesignationsPage, GradesPage } from "./pages/MasterPages";
+import {
+  BusinessUnitsPage,
+  DesignationsPage,
+  GradesPage,
+  JobRolesPage,
+} from "./pages/MasterPages";
+import { TeamsPage } from "./pages/TeamsPage";
+import { OrgChartPage } from "./pages/OrgChartPage";
+import { HeadcountPage } from "./pages/HeadcountPage";
 import { PeopleHome } from "./components/PeopleHome";
 import { PeopleLayout } from "./components/PeopleLayout";
 import { ProfileDetailPage } from "./pages/ProfileDetailPage";
@@ -22,6 +30,11 @@ const routes: RouteObject[] = [
       { path: "profiles/:employeeId", element: <ProfileDetailPage /> },
       { path: "designations", element: <DesignationsPage /> },
       { path: "grades", element: <GradesPage /> },
+      { path: "job-roles", element: <JobRolesPage /> },
+      { path: "business-units", element: <BusinessUnitsPage /> },
+      { path: "teams", element: <TeamsPage /> },
+      { path: "org-chart", element: <OrgChartPage /> },
+      { path: "headcount", element: <HeadcountPage /> },
       { path: "rules", element: <RulesPage /> },
     ],
   },

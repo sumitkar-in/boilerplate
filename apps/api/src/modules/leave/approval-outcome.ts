@@ -11,7 +11,13 @@ import { leaveYearOf } from './domain/leave-days';
 import { hrCompOff } from './entities/comp-off';
 import { leaveEntry, leaveRequest } from './entities/leave';
 import { LeaveSetupService } from './setup.service';
-import { COMP_OFF_SUBJECT, LEAVE_SUBJECT, postEntry } from './ledger';
+import { hrHolidayClaim } from './entities/holiday-claim';
+import {
+  COMP_OFF_SUBJECT,
+  HOLIDAY_SUBJECT,
+  LEAVE_SUBJECT,
+  postEntry,
+} from './ledger';
 
 type Outcome = {
   requestId: string;
@@ -43,6 +49,18 @@ export class LeaveApprovalOutcome implements OnModuleInit {
     if (!event.actorId) return;
     if (subject === COMP_OFF_SUBJECT)
       return this.applyCompOff(tx, subjectId, outcome, event.actorId);
+    if (subject === HOLIDAY_SUBJECT) {
+      await tx
+        .update(hrHolidayClaim)
+        .set({ status: outcome })
+        .where(
+          and(
+            eq(hrHolidayClaim.id, subjectId),
+            eq(hrHolidayClaim.status, 'pending'),
+          ),
+        );
+      return;
+    }
     if (subject !== LEAVE_SUBJECT) return;
     const { requestId } = event.payload as Outcome;
     const { note } = await this.approvals.summary(tx, requestId);

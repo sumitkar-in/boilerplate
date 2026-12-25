@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, lte, lt } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -32,6 +33,19 @@ export function mergeChanges(held: unknown, next: unknown, paths: string[]) {
     to[last] = from[last];
   }
   return out;
+}
+
+/** Refused here rather than in the middle of a month's run. */
+function assertShiftAllowance(value: unknown) {
+  const rates = (value as { perDayMinor?: unknown } | null)?.perDayMinor;
+  const valid =
+    !!rates &&
+    typeof rates === 'object' &&
+    Object.values(rates).every((r) => typeof r === 'string' && /^\d+$/.test(r));
+  if (!valid)
+    throw new BadRequestException(
+      'A shift allowance is a whole number of minor units for each shift',
+    );
 }
 
 @Injectable()
@@ -100,6 +114,7 @@ export class PayrollRulesService {
 
   /** A newer row with a later effective date replaces a rule from that date; the old row stays for earlier months. */
   add(tenant: TenantContext, dto: RuleDto) {
+    if (dto.key === 'shift_allowance') assertShiftAllowance(dto.value);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const s = await this.settings.read(db);
       const [row] = await db

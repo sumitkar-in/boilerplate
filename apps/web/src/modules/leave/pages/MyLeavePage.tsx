@@ -6,6 +6,7 @@ import { Button, StatCard, useAsyncData } from "@boilerplate/ui-common";
 import { applyLeave, listTypes, myBalances } from "../api/leave";
 import { CompOffButton } from "../components/CompOffButton";
 import { FormModal } from "../components/FormModal";
+import { OptionalHolidays } from "../components/OptionalHolidays";
 import { RequestTable } from "../components/RequestTable";
 
 export function MyLeavePage() {
@@ -33,6 +34,7 @@ export function MyLeavePage() {
           />
         ))}
       </div>
+      <OptionalHolidays />
       <RequestTable
         key={version}
         scope="me"

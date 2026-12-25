@@ -36,3 +36,14 @@ export const hrLocationConsent = pgTable('hr_location_consents', {
   givenAt: time('given_at').notNull().defaultNow(),
   withdrawnAt: time('withdrawn_at'),
 });
+
+export const hrFieldCheckin = pgTable('hr_field_checkins', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  employeeId: uuid('employee_id').notNull(),
+  checkedAt: timestamp('checked_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  latitude: degrees('latitude').notNull(),
+  longitude: degrees('longitude').notNull(),
+  note: varchar('note', { length: 255 }),
+});
