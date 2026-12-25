@@ -8,6 +8,7 @@ export const PAYROLL_RESOURCES = [
   "adjustments",
   "rules",
   "settings",
+  "declarations",
 ] as const;
 export type PayrollResource = (typeof PAYROLL_RESOURCES)[number];
 

@@ -1,3 +1,6 @@
+import { TenantsModule } from '../../core/tenants/tenants.module';
+import { DeclarationsController } from './declarations.controller';
+import { DeclarationsService } from './declarations.service';
 import { EcrService } from './ecr.service';
 import { ConfigModule } from '@nestjs/config';
 import { pdfConfig } from '../../core/config/pdf.config';
@@ -27,6 +30,7 @@ import { StructuresService } from './structures.service';
 @Module({
   imports: [
     ConfigModule.forFeature(pdfConfig),
+    TenantsModule,
     AccountingModule,
     EmployeesModule,
     LoansCoreModule,
@@ -35,9 +39,10 @@ import { StructuresService } from './structures.service';
     AttendanceModule,
     BullModule.registerQueue({ name: PAYROLL_CSV_QUEUE }),
   ],
-  controllers: [PayrollController],
+  controllers: [PayrollController, DeclarationsController],
   providers: [
     PayslipPages,
+    DeclarationsService,
     EcrService,
     PayrollSettingsService,
     PayrollRulesService,
