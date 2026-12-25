@@ -8,6 +8,7 @@ export const PAYROLL_TABS = [
   "structures",
   "adjustments",
   "claims",
+  "bonus",
   "perquisites",
   "declarations",
   "returns",

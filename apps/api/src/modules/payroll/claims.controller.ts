@@ -3,6 +3,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -21,7 +22,8 @@ import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { UploadedDocument } from '../people';
 import { ClaimsService } from './claims.service';
-import { CategoryDto, ClaimDto, PayClaimDto } from './dto/claim.dto';
+import { BonusService } from './bonus.service';
+import { BonusDto, CategoryDto, ClaimDto, PayClaimDto } from './dto/claim.dto';
 
 // Stops an oversized body before it is buffered; the tenant's own, lower limit is checked on upload.
 const TRANSPORT_LIMIT_BYTES = 10 * 1024 * 1024;
@@ -29,7 +31,25 @@ const OWN = 'Only the signed-in person, found by their linked employee record';
 
 @TenantModuleController('payroll')
 export class ClaimsController {
-  constructor(private readonly claims: ClaimsService) {}
+  constructor(
+    private readonly claims: ClaimsService,
+    private readonly bonus: BonusService,
+  ) {}
+
+  @Get('bonus')
+  @Permissions('payroll:adjustments:read')
+  bonusPreview(
+    @CurrentTenant() t: TenantContext,
+    @Query('year', ParseIntPipe) year: number,
+  ) {
+    return this.bonus.preview(t, year);
+  }
+
+  @Post('bonus')
+  @Permissions('payroll:adjustments:approve')
+  payBonus(@CurrentTenant() t: TenantContext, @Body() dto: BonusDto) {
+    return this.bonus.create(t, dto);
+  }
 
   @Get('me/claims')
   @SharedAccess(OWN)

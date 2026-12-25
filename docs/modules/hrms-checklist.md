@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 226 in code, 71 partial, 288 missing.
+Totals: 227 in code, 70 partial, 288 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -247,7 +247,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.14** Medical allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.15** Special allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.16** Performance incentives (payroll, H5) - entered per person per month and paid once
-- [ ] **8.17** Bonus calculation (payroll, H5) - Partial: monthly accrual and a per-person payout; no bonus calculation run
+- [x] **8.17** Bonus calculation (payroll, H5) - the year is worked out from approved payslips under the dated bonus rule, less bonus already paid, reviewed, then paid once per person with a month's run. `api/payroll/bonus.service.ts`.
 - [ ] **8.18** Commission calculation (payroll, H5) - Partial: commission is entered per person; not calculated from sales
 - [x] **8.19** Overtime payment (payroll, H5) - approved overtime priced at the full-month wage by a dated, unverified rule
 - [x] **8.20** Night shift allowance (payroll, H5) - per-shift, per-day amounts from the dated shift_allowance rule, paid on approved attendance

@@ -60,3 +60,17 @@ export const decideClaim = (id: string, decision: "approve" | "reject") =>
     method: "POST",
     body: {},
   });
+
+export type BonusRow = {
+  employeeId: string;
+  employeeName: string;
+  currency: string;
+  months: number;
+  earnedMinor: string;
+  paidMinor: string;
+  payableMinor: string;
+};
+export const bonusPreview = (year: number) =>
+  apiFetch<BonusRow[]>(`/payroll/bonus?year=${year}`);
+export const payBonus = (body: object) =>
+  apiFetch<{ created: number }>("/payroll/bonus", { method: "POST", body });

@@ -1,3 +1,4 @@
+import { BonusService } from './bonus.service';
 import { ClaimsController } from './claims.controller';
 import { ClaimsService } from './claims.service';
 import { AttendanceReopenGuard } from './attendance-reopen.guard';
@@ -76,6 +77,7 @@ import { StructuresService } from './structures.service';
     StructuresService,
     AdjustmentsService,
     ClaimsService,
+    BonusService,
     RunsService,
     HoldsService,
     PaymentsService,

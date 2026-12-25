@@ -237,4 +237,36 @@ describe('Payroll claims (e2e)', () => {
       'paid',
     ]);
   });
+
+  it('works out a year of bonus from approved payslips and pays it once', async () => {
+    const [y, m] = month(0).split('-').map(Number);
+    const year = m >= 4 ? y : y - 1;
+    // Basic is 50,000, above the eligibility ceiling: nothing is due.
+    const none = (await get(`/payroll/bonus?year=${year}`).expect(200)).body;
+    expect(none).toEqual([
+      expect.objectContaining({ employeeName: 'Claimant', payableMinor: '0' }),
+    ]);
+    await post('/payroll/rules', {
+      key: 'bonus',
+      effectiveFrom: '2026-01-02',
+      value: {
+        eligibilityCeilingMinor: '10000000',
+        calcCeilingMinor: '700000',
+        rateBp: 833,
+      },
+    }).expect(201);
+    const [due] = (await get(`/payroll/bonus?year=${year}`).expect(200)).body;
+    // 8.33% of 7,000.00 for each month of this year that was run.
+    expect(due.payableMinor).toBe(String(58310 * due.months));
+    const pay = () =>
+      post('/payroll/bonus', {
+        year,
+        month: month(2),
+        expenseLedgerId: expense,
+      }).expect(201);
+    expect((await pay()).body.created).toBe(1);
+    expect((await pay()).body.created).toBe(0);
+    const [after] = (await get(`/payroll/bonus?year=${year}`).expect(200)).body;
+    expect(after.payableMinor).toBe('0');
+  });
 });

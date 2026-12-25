@@ -1524,6 +1524,17 @@ export const en = {
     },
     payroll: {
       title: "Payroll",
+      bonus: {
+        title: "Bonus",
+        empty: "No approved payslips in this year",
+        year: "Year starting in",
+        months: "Months",
+        earned: "Earned",
+        paid: "Already paid",
+        payable: "Payable",
+        add: "Add to this month's pay",
+        created: "Added for {{count}}",
+      },
       claims: {
         title: "Claims",
         empty: "No claims yet",
@@ -1559,6 +1570,7 @@ export const en = {
         "my-tax": "My tax",
         "my-claims": "My claims",
         claims: "Claims",
+        bonus: "Bonus",
         declarations: "Tax declarations",
         returns: "Tax returns",
         perquisites: "Perquisites",
