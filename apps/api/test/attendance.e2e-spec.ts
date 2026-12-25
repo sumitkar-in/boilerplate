@@ -4,6 +4,7 @@ import type { App } from 'supertest/types';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
 import { drainEvents } from './utils/drain-events';
+import { AttendancePeriodsService } from '../src/modules/attendance';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -279,5 +280,37 @@ describe('Attendance (e2e)', () => {
     await as(worker, 'post', '/punches')
       .send({ employeeId: other.id, punchedAt: '2024-01-01T09:00:00Z' })
       .expect(403);
+  });
+
+  it('locks a finished month and then refuses changes to it', async () => {
+    const lock = (body: object) =>
+      send('post', '/attendance/periods', { month: '2024-01', ...body });
+    await lock({ month: '2090-01' }).expect(400);
+    // 10 January has only one punch.
+    await lock({}).expect(409);
+    await lock({ acceptMissingPunches: true }).expect(201);
+    await lock({ acceptMissingPunches: true }).expect(409);
+    const month = await app
+      .get(AttendancePeriodsService, { strict: false })
+      .summaries(tenant, '2024-01');
+    expect(month!.get(employeeId)!.unpaidUnits).toBeGreaterThan(0);
+    await send('post', '/attendance/punches', {
+      employeeId,
+      punchedAt: '2024-01-11T09:00:00Z',
+    }).expect(409);
+    const again = await send('post', '/attendance/days/recalculate', {
+      from: '2024-01-08',
+      to: '2024-01-11',
+      employeeId,
+    }).expect(200);
+    expect(again.body.days).toBe(0);
+    await send('post', '/attendance/periods/2024-01/reopen', {}).expect(400);
+    await send('post', '/attendance/periods/2024-01/reopen', {
+      reason: 'Missed punch found',
+    }).expect(200);
+    await send('post', '/attendance/punches', {
+      employeeId,
+      punchedAt: '2024-01-11T09:00:00Z',
+    }).expect(201);
   });
 });

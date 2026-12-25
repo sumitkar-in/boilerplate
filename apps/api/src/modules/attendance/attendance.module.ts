@@ -6,6 +6,9 @@ import { LeaveModule } from '../leave';
 import { PeopleModule } from '../people';
 import { AttendanceApprovalOutcome } from './approval-outcome';
 import { ATTENDANCE_DAYS_QUEUE } from './cron/attendance-days.cron';
+import { AttendanceLocksService } from './locks.service';
+import { PeriodsController } from './periods.controller';
+import { AttendancePeriodsService } from './periods.service';
 import { RequestsController } from './requests.controller';
 import { AttendanceRequestsService } from './requests.service';
 import { DaysController } from './days.controller';
@@ -24,16 +27,23 @@ import { ShiftsService } from './shifts.service';
     TenantsModule,
     BullModule.registerQueue({ name: ATTENDANCE_DAYS_QUEUE }),
   ],
-  controllers: [ShiftsController, DaysController, RequestsController],
+  controllers: [
+    ShiftsController,
+    DaysController,
+    RequestsController,
+    PeriodsController,
+  ],
   providers: [
     ShiftsService,
     AttendanceSettingsService,
     AttendanceDaysService,
     PunchesService,
+    AttendanceLocksService,
+    AttendancePeriodsService,
     AttendanceRequestsService,
     AttendanceApprovalOutcome,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
-  exports: [ShiftsService, AttendanceDaysService],
+  exports: [ShiftsService, AttendanceDaysService, AttendancePeriodsService],
 })
 export class AttendanceModule {}

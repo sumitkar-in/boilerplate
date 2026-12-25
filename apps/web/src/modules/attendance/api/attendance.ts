@@ -112,3 +112,9 @@ export const decide = (id: string, decision: "approve" | "reject") =>
     method: "POST",
     body: {},
   });
+
+export const lockMonth = (month: string, acceptMissingPunches: boolean) =>
+  apiFetch<unknown>("/attendance/periods", {
+    method: "POST",
+    body: { month, acceptMissingPunches },
+  });

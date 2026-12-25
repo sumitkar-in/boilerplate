@@ -5,6 +5,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AttendanceDaysService } from './days.service';
 import { hrPunch } from './entities/attendance';
+import { AttendanceLocksService } from './locks.service';
 import { AttendanceSettingsService } from './settings.service';
 
 type NewPunch = {
@@ -20,9 +21,11 @@ export class PunchesService {
     private readonly tenantDb: TenantDbService,
     private readonly settings: AttendanceSettingsService,
     private readonly days: AttendanceDaysService,
+    private readonly locks: AttendanceLocksService,
   ) {}
 
   async record(tenant: TenantContext, punch: NewPunch) {
+    await this.locks.assertOpen(tenant, punch.punchedAt.toISOString());
     const { duplicateSeconds } = await this.settings.get(tenant);
     const window = duplicateSeconds * 1000;
     const at = punch.punchedAt.getTime();

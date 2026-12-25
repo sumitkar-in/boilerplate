@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
-import { assignmentTargets, startTracking } from "../api/attendance";
+import { assignmentTargets, lockMonth, startTracking } from "../api/attendance";
 import { FormModal } from "./FormModal";
 
-export type TeamFormKind = "punch" | "start";
+export type TeamFormKind = "punch" | "start" | "lock";
 
 type Props = {
   kind: TeamFormKind;
@@ -17,6 +17,29 @@ export function TeamForm({ kind, onPunch, ...rest }: Props) {
   const { data } = useAsyncData(assignmentTargets, t("attendance.failed"));
   const label = (key: string) => t(`attendance.fields.${key}`);
 
+  if (kind === "lock")
+    return (
+      <FormModal
+        title={t("attendance.lockMonth")}
+        fields={[
+          {
+            key: "month",
+            label: label("month"),
+            required: true,
+            placeholder: "YYYY-MM",
+          },
+          {
+            key: "acceptMissingPunches",
+            label: label("acceptMissingPunches"),
+            type: "checkbox",
+          },
+        ]}
+        onSubmit={(v) =>
+          lockMonth(String(v.month), Boolean(v.acceptMissingPunches))
+        }
+        {...rest}
+      />
+    );
   if (kind === "start")
     return (
       <FormModal

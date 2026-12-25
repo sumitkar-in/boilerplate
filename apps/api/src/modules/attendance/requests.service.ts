@@ -10,6 +10,7 @@ import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { UserLinksService } from '../people';
 import { datesBetween } from './days.service';
+import { AttendanceLocksService } from './locks.service';
 import type { AttendanceRequestDto } from './dto/attendance.dto';
 import { hrAttendanceRequest } from './entities/request';
 
@@ -25,6 +26,7 @@ export class AttendanceRequestsService {
     private readonly links: UserLinksService,
     private readonly approvals: ApprovalsService,
     private readonly clock: TenantClock,
+    private readonly locks: AttendanceLocksService,
   ) {}
 
   async mine(tenant: TenantContext) {
@@ -42,6 +44,7 @@ export class AttendanceRequestsService {
   async apply(tenant: TenantContext, dto: AttendanceRequestDto) {
     const me = await this.links.self(tenant);
     const values = await this.checked(tenant, dto);
+    await this.locks.assertOpen(tenant, values.fromDate, values.toDate);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [clash] = await tx

@@ -77,6 +77,7 @@ describe('Payroll (e2e)', () => {
         'accounting',
         'loans',
         'leave',
+        'attendance',
       ],
     });
     token = (
@@ -86,6 +87,10 @@ describe('Payroll (e2e)', () => {
         .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
         .expect(201)
     ).body.accessToken;
+    // Off until the test that needs it: with it on, payroll requires a locked month.
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'attendance', false);
     await post('/accounting/chart/seed-default').expect(201);
     await post('/accounting/voucher-types/seed-default').expect(201);
     await put('/accounting/settings/base-currency', { currency: 'INR' }).expect(
@@ -515,5 +520,29 @@ describe('Payroll (e2e)', () => {
       }).expect(201)
     ).body;
     expect(slip(overridden).payableDays).toBe(30.5);
+  });
+
+  it('with attendance on, pays only from the locked month', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'attendance', true);
+    await post('/payroll/runs', { month: '2026-09' }).expect(409);
+    await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, async (db) => {
+        await db.execute(
+          sql`insert into hr_attendance_periods (month, locked_by) values ('2026-09', gen_random_uuid())`,
+        );
+        await db.execute(
+          sql`insert into hr_attendance_summaries values ('2026-09', ${full}, 2500, 0, 20)`,
+        );
+      });
+    const run = (await post('/payroll/runs', { month: '2026-09' }).expect(201))
+      .body;
+    const slip = run.payslips.find(
+      (p: { employeeId: string }) => p.employeeId === full,
+    );
+    expect(slip.unpaidDays).toBe(2.5);
+    expect(slip.payableDays).toBe(27.5);
   });
 });

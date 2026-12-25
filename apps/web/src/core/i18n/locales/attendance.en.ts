@@ -11,6 +11,7 @@ export const attendanceEn = {
   recalculate: "Recalculate month",
   addPunch: "Add punch",
   startTracking: "Set start date",
+  lockMonth: "Lock month",
   request: "Ask for a correction or duty day",
   approve: "Approve",
   reject: "Reject",
@@ -63,6 +64,8 @@ export const attendanceEn = {
     branch: "Branch",
   },
   fields: {
+    month: "Month",
+    acceptMissingPunches: "Pay days with a missing punch",
     kind: "Type",
     in: "In time",
     out: "Out time",

@@ -45,6 +45,9 @@ export function TeamAttendancePage() {
           <Button size="sm" onClick={() => setForm("punch")}>
             {t("attendance.addPunch")}
           </Button>
+          <Button size="sm" onClick={() => setForm("lock")}>
+            {t("attendance.lockMonth")}
+          </Button>
           <Button size="sm" onClick={() => setForm("start")}>
             {t("attendance.startTracking")}
           </Button>

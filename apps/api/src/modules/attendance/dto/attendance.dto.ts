@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -8,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -90,5 +92,19 @@ export class AttendanceRequestDto {
   @IsOptional()
   @IsISO8601({ strict: true })
   outAt?: string;
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
+}
+
+export class LockPeriodDto {
+  @ApiProperty({ example: '2026-04' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  month!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  acceptMissingPunches?: boolean;
+}
+
+export class ReopenPeriodDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }

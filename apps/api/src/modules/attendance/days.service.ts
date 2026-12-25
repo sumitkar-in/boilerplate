@@ -24,6 +24,7 @@ import { zonedInstant } from './domain/zoned';
 import { hrAttendanceDay, hrPunch } from './entities/attendance';
 import { hrAttendanceRequest } from './entities/request';
 import { hrShift, hrShiftAssignment } from './entities/shift';
+import { AttendanceLocksService } from './locks.service';
 import { AttendanceSettingsService } from './settings.service';
 
 export type TenantRef = Pick<TenantContext, 'tenantId' | 'schemaName'>;
@@ -48,6 +49,7 @@ export class AttendanceDaysService {
     private readonly leave: LeaveCalendarService,
     private readonly tenants: TenantsService,
     private readonly settings: AttendanceSettingsService,
+    private readonly locks: AttendanceLocksService,
   ) {}
 
   async recalculate(
@@ -68,6 +70,9 @@ export class AttendanceDaysService {
     ]);
     const duties = await this.duties(tenant, from, to);
     const today = dateInZone(now, zone);
+    const locked = await this.locks.lockedMonths(tenant, [
+      ...new Set(datesBetween(from, to).map((d) => d.slice(0, 7))),
+    ]);
     let days = 0;
     for (const employeeId of employeeIds) {
       const placement = await this.placement(tenant, employeeId);
@@ -110,7 +115,9 @@ export class AttendanceDaysService {
           byDate.set(date, [...(byDate.get(date) ?? []), at]);
         }
         const stints = employment.get(employeeId);
-        const wanted = datesBetween(from, to).filter((d) => d <= today);
+        const wanted = datesBetween(from, to).filter(
+          (d) => d <= today && !locked.has(d.slice(0, 7)),
+        );
         return wanted.map((date) => {
           const found = windows.get(date);
           const employed =
