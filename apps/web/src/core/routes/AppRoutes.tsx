@@ -7,6 +7,7 @@ import { AdminTenantPage } from "../pages/AdminTenantPage";
 import { AdminTenantsPage } from "../pages/AdminTenantsPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
+import { GroupsSettingsPage } from "../pages/GroupsSettingsPage";
 import { MembersSettingsPage } from "../pages/MembersSettingsPage";
 import { MenuOrderPage } from "../pages/MenuOrderPage";
 import { RolesSettingsPage } from "../pages/RolesSettingsPage";
@@ -136,6 +137,14 @@ export function AppRoutes() {
                   element: (
                     <RequireRole roles={["owner", "admin"]}>
                       <MembersSettingsPage />
+                    </RequireRole>
+                  ),
+                },
+                {
+                  path: "settings/groups",
+                  element: (
+                    <RequireRole roles={["owner", "admin"]}>
+                      <GroupsSettingsPage />
                     </RequireRole>
                   ),
                 },

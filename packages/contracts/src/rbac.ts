@@ -177,3 +177,6 @@ export function toLegacyTenantRole(roleKey: string): TenantRole {
   }
   return 'member';
 }
+
+export const USER_GROUP_NAME_LENGTH = 120;
+export const USER_GROUP_MEMBER_LIMIT = 500;
