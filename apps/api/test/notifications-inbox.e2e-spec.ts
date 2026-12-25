@@ -162,6 +162,12 @@ describe('Notification inbox (e2e)', () => {
       .expect(400);
   });
 
+  it('tells about a task whose title fills its limit', async () => {
+    const title = 'L'.repeat(255);
+    await addTask(title, { assigneeIds: [employee.ben] });
+    expect((await inbox('ben'))[0].title).toContain('LLLL');
+  });
+
   it('says nothing about a task the person cannot open', async () => {
     const restricted = await addTask('Visible at first', {
       assigneeIds: [employee.ben],
@@ -248,6 +254,20 @@ describe('Digests (e2e)', () => {
         .expect(201)
     ).body.id;
     const ids: string[] = [];
+    const quiet = async (enabled: boolean) =>
+      as(dee, 'put', '/notifications/preferences')
+        .send({ type: 'tasks.task.created', channel: 'in_app', enabled })
+        .expect(200);
+    await quiet(false);
+    await as(owner, 'post', '/tasks')
+      .send({
+        projectId: project,
+        title: 'Switched off',
+        assigneeIds: [employee],
+      })
+      .expect(201);
+    await drainEvents(app, tenant);
+    await quiet(true);
     for (const title of ['Keep me', 'Hide me'])
       ids.push(
         (
@@ -286,6 +306,7 @@ describe('Digests (e2e)', () => {
     const body = send.mock.calls[0][3];
     expect(body).toContain('Keep me');
     expect(body).not.toContain('Hide me');
+    expect(body).not.toContain('Switched off');
     send.mockRestore();
   });
 });

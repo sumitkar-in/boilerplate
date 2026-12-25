@@ -25,6 +25,8 @@ const listConfig: ListQueryConfig = {
   defaultSort: { field: 'createdAt', direction: 'desc' },
 };
 
+const SUBJECT_LENGTH = notificationLogs.subject.length!;
+
 @Injectable()
 export class NotificationsService {
   constructor(
@@ -68,7 +70,9 @@ export class NotificationsService {
     message: ChannelMessage,
   ) {
     this.channels.get(channel);
-    const { to: recipient, subject, body, attachments = [] } = message;
+    const { to: recipient, body, attachments = [] } = message;
+    // Cut to what the log holds: a long title must not lose the message.
+    const subject = message.subject?.slice(0, SUBJECT_LENGTH);
     let logId = '';
     await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [inserted] = await db

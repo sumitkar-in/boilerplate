@@ -148,6 +148,8 @@ export class DigestService {
       .where(
         and(
           eq(inbox.userId, person.userId),
+          // Turned off in the app means turned off here too.
+          eq(inbox.shown, true),
           isNull(inbox.readAt),
           gte(inbox.createdAt, since),
         ),
