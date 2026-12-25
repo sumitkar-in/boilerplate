@@ -142,8 +142,13 @@ export class InventoryCsvProcessor extends WorkerHost {
     if (parsed.length < 2) {
       return { imported: 0, skipped: 0, errors: [] };
     }
+    // Refused whole: taking the first rows only would look like the file had gone in.
+    if (parsed.length - 1 > L.maxImportRows)
+      throw new Error(
+        `The file has more than ${L.maxImportRows} rows; split it and import each part`,
+      );
     const headers = parsed[0].map((h) => h.trim().toLowerCase());
-    const dataRows = parsed.slice(1, L.maxImportRows + 1);
+    const dataRows = parsed.slice(1);
 
     const col = (row: string[], name: string) => {
       const idx = headers.indexOf(name.toLowerCase());

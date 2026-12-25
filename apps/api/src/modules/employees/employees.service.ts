@@ -235,7 +235,8 @@ export class EmployeesService {
     const { customFields, ...columns } = dto;
     const patch: Record<string, unknown> = {
       ...columns,
-      updatedAt: new Date(),
+      // The database sets createdAt, so it sets this too: its clock need not agree with ours.
+      updatedAt: sql`now()`,
     };
     if (customFields !== undefined) {
       const clean = await this.sanitizeCustomFields(tenant, customFields);
