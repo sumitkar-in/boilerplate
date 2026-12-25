@@ -240,3 +240,13 @@ export class ImportPunchesDto {
   @Type(() => ImportPunchDto)
   punches!: ImportPunchDto[];
 }
+
+export class FieldCheckinDto {
+  @ApiProperty() @IsLatitude() latitude!: number;
+  @ApiProperty() @IsLongitude() longitude!: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  note?: string;
+}

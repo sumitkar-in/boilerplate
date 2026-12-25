@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { AdvancedTableColumn } from "@boilerplate/ui-common";
-import type { AuditPunch, PeriodEvent } from "./api/attendance";
+import type { AuditPunch, FieldCheckin, PeriodEvent } from "./api/attendance";
 
 const column = <T>(
   key: string,
@@ -42,4 +42,17 @@ export const eventColumns = (t: TFunction) => [
     t("attendance.audit.reason"),
     (r) => r.reason ?? "",
   ),
+];
+
+type Checkin = FieldCheckin & { employeeName: string };
+
+export const checkinColumns = (t: TFunction) => [
+  column<Checkin>("who", t("attendance.audit.employee"), (r) => r.employeeName),
+  column<Checkin>("at", t("attendance.audit.at"), (r) => when(r.checkedAt)),
+  column<Checkin>(
+    "place",
+    t("attendance.field.place"),
+    (r) => `${r.latitude.toFixed(5)}, ${r.longitude.toFixed(5)}`,
+  ),
+  column<Checkin>("note", t("attendance.audit.note"), (r) => r.note ?? ""),
 ];

@@ -1,3 +1,4 @@
+import { FieldCheckinsService } from './field-checkins.service';
 import { NotificationsModule } from '../notifications';
 import { ShortageAlertsService } from './shortage-alerts.service';
 import { UsersModule } from '../../core/users/users.module';
@@ -56,6 +57,7 @@ import { ShiftsService } from './shifts.service';
     PunchesService,
     AttendanceReportsService,
     CaptureService,
+    FieldCheckinsService,
     ShiftRosterService,
     AttendanceDayOff,
     AttendanceLocksService,

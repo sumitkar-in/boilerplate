@@ -4,6 +4,7 @@ import type { ServerTableQuery } from "@boilerplate/ui-common";
 import { ServerListPage } from "../../../core/components/ServerListPage";
 import { auditTrail, type PeriodEvent } from "../api/attendance";
 import { punchColumns } from "../auditColumns";
+import { FieldCheckinList } from "../components/FieldCheckinList";
 import { MonthPicker } from "../components/MonthPicker";
 import { PeriodPanel } from "../components/PeriodPanel";
 import { monthRange } from "../month";
@@ -40,6 +41,7 @@ export function AuditPage() {
         columns={punchColumns(t)}
         rowKey={(r) => r.id}
       />
+      <FieldCheckinList from={from} to={to} />
     </>
   );
 }

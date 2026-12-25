@@ -160,7 +160,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.31** On-duty attendance (attendance, H3) - on-duty request
 - [x] **5.32** Work-from-home attendance (attendance, H3) - work-from-home request
 - [x] **5.33** Outdoor duty tracking (attendance, H3) - outdoor duty request
-- [ ] **5.34** Field employee attendance (attendance, H3) - Partial: outdoor duty requests; no location trail for field staff
+- [x] **5.34** Field employee attendance (attendance, H3) - located check-ins on days of approved outdoor duty, with consent, kept for the location retention period and seen only with `attendance:locations:read`. No background tracking. `api/attendance/field-checkins.service.ts`.
 - [x] **5.35** Real-time attendance dashboard (attendance, H3) - today view counts who is in, out, on leave or not in; refreshed on open
 - [x] **5.36** Department-wise attendance reports (attendance, H3) - range summary filtered by department
 - [x] **5.37** Employee-wise attendance reports (attendance, H3) - range summary per person

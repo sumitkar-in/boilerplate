@@ -517,4 +517,53 @@ describe('Attendance (e2e)', () => {
       'reopen',
     );
   });
+
+  it('takes a located check-in only on approved outdoor duty', async () => {
+    const me = (
+      await send('post', '/employees', {
+        name: 'Field Staff',
+        phone: '+15550009555',
+        email: tenant.ownerEmail,
+      }).expect(201)
+    ).body.id as string;
+    const userId = (
+      JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as {
+        sub: string;
+      }
+    ).sub;
+    await send('post', '/people/profiles', {
+      employeeId: me,
+      joiningDate: '2025-01-01',
+    }).expect(201);
+    await send('put', `/people/profiles/${me}/user-link`, { userId }).expect(
+      200,
+    );
+    const place = { latitude: 22.5726, longitude: 88.3639 };
+    await send('post', '/attendance/me/field-checkins', place).expect(409);
+    await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute(
+          sql`insert into hr_attendance_requests (employee_id, kind, from_date, to_date, reason, status)
+            values (${me}, 'outdoor', current_date - 1, current_date + 1, 'site', 'approved')`,
+        ),
+      );
+    await send('patch', '/attendance/settings', {
+      locationCapture: true,
+    }).expect(200);
+    await send('post', '/attendance/me/field-checkins', place).expect(400);
+    await send('post', '/attendance/me/location-consent').expect(200);
+    await send('post', '/attendance/me/field-checkins', place).expect(201);
+    await send('post', '/attendance/me/field-checkins', place).expect(409);
+    const today = new Date().toISOString().slice(0, 10);
+    const list = (
+      await send(
+        'get',
+        `/attendance/field-checkins?from=${today}&to=${today}`,
+      ).expect(200)
+    ).body;
+    expect(list.rows).toEqual([
+      expect.objectContaining({ employeeName: 'Field Staff', ...place }),
+    ]);
+  });
 });

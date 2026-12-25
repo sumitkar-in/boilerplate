@@ -259,3 +259,22 @@ export const reopenMonth = (month: string, reason: string) =>
     method: "POST",
     body: { reason },
   });
+
+export type FieldCheckin = {
+  id: string;
+  checkedAt: string;
+  latitude: number;
+  longitude: number;
+  note: string | null;
+};
+export const myCheckins = () =>
+  apiFetch<{
+    blocked: "duty" | "off" | "consent" | null;
+    rows: FieldCheckin[];
+  }>("/attendance/me/field-checkins");
+export const checkIn = (body: object) =>
+  apiFetch("/attendance/me/field-checkins", { method: "POST", body });
+export const checkinPage = (from: string, to: string, q: ServerTableQuery) =>
+  apiFetch<ServerPage<FieldCheckin & { employeeName: string }>>(
+    `/attendance/field-checkins${buildQueryString({ ...q, from, to })}`,
+  );

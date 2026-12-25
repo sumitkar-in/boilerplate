@@ -18,6 +18,7 @@ import {
 import type { GeofenceDto, SelfPunchDto } from './dto/attendance.dto';
 import { hrAttendanceSettings } from './entities/attendance';
 import {
+  hrFieldCheckin,
   hrGeofence,
   hrLocationConsent,
   hrPunchLocation,
@@ -150,6 +151,9 @@ export class CaptureService {
     const before = new Date(Date.now() - locationRetentionDays * DAY_MS);
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db.delete(hrPunchLocation).where(lt(hrPunchLocation.createdAt, before)),
+    );
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.delete(hrFieldCheckin).where(lt(hrFieldCheckin.checkedAt, before)),
     );
   }
 
