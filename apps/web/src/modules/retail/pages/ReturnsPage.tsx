@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ServerListPage } from "@boilerplate/ui-common";
+import { PdfButton } from "../../../core/components/PdfButton";
 import {
   listReturns,
   type ReturnDocument,
@@ -48,6 +49,12 @@ function ReturnsPage({ kind }: { kind: ReturnKind }) {
       load={LOADERS[kind]}
       columns={columns}
       rowKey={(r) => r.id}
+      actions={(r) => (
+        <PdfButton
+          path={`/retail/${kind}-returns/${r.id}/pdf`}
+          variant="ghost"
+        />
+      )}
     />
   );
 }

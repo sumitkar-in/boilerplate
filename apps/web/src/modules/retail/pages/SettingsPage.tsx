@@ -1,3 +1,6 @@
+import { CouponSettings } from "../components/CouponSettings";
+import { InvoiceSettings } from "../components/InvoiceSettings";
+import { SeriesSettings } from "../components/SeriesSettings";
 import { PaymentModes } from "../components/PaymentModes";
 import { RetailSettingsForm } from "../components/RetailSettingsForm";
 
@@ -6,6 +9,9 @@ export function SettingsPage() {
     <div className="flex flex-col gap-4">
       <RetailSettingsForm />
       <PaymentModes />
+      <InvoiceSettings />
+      <SeriesSettings />
+      <CouponSettings />
     </div>
   );
 }

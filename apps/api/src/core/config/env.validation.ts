@@ -48,6 +48,10 @@ export class EnvSchema {
   @IsOptional()
   INVENTORY_VERIFY_CRON = '0 3 * * *';
 
+  /** When the worker raises the recurring invoices that have fallen due. */
+  @IsString()
+  SALES_RECURRING_CRON = '0 */6 * * *';
+
   /** Daily task due reminders, and how far ahead of the due date they are sent. */
   @IsString()
   @IsOptional()

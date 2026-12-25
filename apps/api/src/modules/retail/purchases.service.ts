@@ -22,9 +22,11 @@ import {
 import { InventoryPort, StockService } from '../inventory';
 import type { CreatePurchaseDto } from './dto/retail.dto';
 import type { PurchasePreviewDto } from './dto/returns.dto';
-import { returnedMinor } from './returned';
+import { fullyReturned, returnedMinor } from './returned';
 import { discounted, lineAmount, RetailRuleError } from './domain/retail';
 import { retailPurchase, retailPurchaseLine } from './entities/retail';
+import { BranchAccessService } from '../../core/org';
+import { assertVisible, inBranches } from './branch';
 import { RetailSettingsService } from './settings.service';
 
 const hashOf = (v: unknown) =>
@@ -65,6 +67,7 @@ export class PurchasesService {
     private readonly inventoryPort: InventoryPort,
     private readonly numbering: NumberingService,
     private readonly taxes: TaxService,
+    private readonly access: BranchAccessService,
   ) {}
 
   async create(tenant: TenantContext, dto: CreatePurchaseDto) {
@@ -73,6 +76,7 @@ export class PurchasesService {
       throw new ConflictException(
         'Set the base currency in the accounting settings first',
       );
+    await this.access.assertCanPost(tenant, dto.branchId);
     const hash = hashOf({ ...dto, idempotencyKey: undefined });
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
@@ -101,6 +105,10 @@ export class PurchasesService {
             );
         }
         const { amounts, taxIds } = await this.price(tx, dto, baseCurrency);
+        if (amounts.every((a) => a === 0n))
+          throw new BadRequestException(
+            'A purchase must have a value above nil: receive free goods in Inventory',
+          );
         const grniLedgerId = await this.accounting.systemLedgerId(
           tx,
           'stock_received_not_billed',
@@ -163,7 +171,7 @@ export class PurchasesService {
             quantity: l.quantity,
             unitCostMinor: BigInt(l.unitCostMinor),
             discountMinor: BigInt(l.discountMinor ?? '0'),
-            taxCodeId: l.taxCodeId,
+            taxCodeId: taxIds[i],
             amountMinor: amounts[i],
           })),
         );
@@ -199,7 +207,8 @@ export class PurchasesService {
     }
     const taxIds = await Promise.all(
       dto.lines.map(async (l) => {
-        if (l.taxCodeId !== undefined) return l.taxCodeId;
+        // null is "no tax"; only a code left out takes the item's default.
+        if (l.taxCodeId !== undefined) return l.taxCodeId ?? undefined;
         const eff = await this.inventoryPort.effectiveTaxCode(
           tx,
           l.itemId,
@@ -239,17 +248,30 @@ export class PurchasesService {
         lineNo: i + 1,
         amountMinor: a.toString(),
       })),
+      taxCodeIds: taxIds.map((id) => id ?? null),
       subtotalMinor: subtotal.toString(),
       taxMinor: tax.toString(),
       totalMinor: (subtotal + tax).toString(),
     };
   }
 
-  list(tenant: TenantContext, q: ListQueryDto) {
+  async list(tenant: TenantContext, q: ListQueryDto) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(db, retailPurchase, q, LIST);
+      const page = await listAndCount(
+        db,
+        retailPurchase,
+        q,
+        LIST,
+        inBranches(retailPurchase.branchId, scope),
+      );
       const back = await returnedMinor(
         db,
+        page.rows.map((r) => r.id),
+      );
+      const done = await fullyReturned(
+        db,
+        'purchase',
         page.rows.map((r) => r.id),
       );
       return {
@@ -257,6 +279,7 @@ export class PurchasesService {
         rows: page.rows.map((r) => ({
           ...purchaseToApi(r),
           returnedMinor: (back.get(r.id) ?? 0n).toString(),
+          fullyReturned: done.has(r.id),
         })),
       };
     });
@@ -270,13 +293,15 @@ export class PurchasesService {
     };
   }
 
-  private getPurchase(tenant: TenantContext, id: string) {
+  private async getPurchase(tenant: TenantContext, id: string) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [p] = await db
         .select()
         .from(retailPurchase)
         .where(eq(retailPurchase.id, id));
       assertFound(p, 'Purchase');
+      assertVisible(scope, p.branchId, 'Purchase');
       const lines = await db
         .select()
         .from(retailPurchaseLine)

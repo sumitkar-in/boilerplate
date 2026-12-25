@@ -86,7 +86,7 @@ export function PurchasesPage() {
             )}
             {canConfigure &&
               r.status !== "open" &&
-              BigInt(r.returnedMinor ?? "0") < BigInt(r.totalMinor) && (
+              !r.fullyReturned && (
                 <Button
                   size="sm"
                   variant="ghost"

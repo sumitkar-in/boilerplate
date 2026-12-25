@@ -105,7 +105,7 @@ export class PurchasePreviewLineDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  taxCodeId?: string;
+  taxCodeId?: string | null;
 }
 
 export class PurchasePreviewDto {

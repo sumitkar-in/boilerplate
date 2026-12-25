@@ -31,7 +31,7 @@ export const toPurchaseLines = (rows: PurchaseRow[]): PurchaseBody["lines"] =>
     itemId: r.itemId,
     quantity: r.quantity,
     unitCostMinor: r.unitCostMinor || "0",
-    taxCodeId: r.taxCodeId || undefined,
+    taxCodeId: r.taxCodeId || null,
     ...(BigInt(r.discountMinor || "0") > 0n
       ? { discountMinor: r.discountMinor }
       : {}),

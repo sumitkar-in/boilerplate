@@ -66,6 +66,41 @@ export class AllocationsService {
     private readonly access: BranchAccessService,
   ) {}
 
+  /** How much of each settlement line (an advance, say) has been matched against bills. */
+  async settledFrom(
+    tx: NodePgDatabase,
+    voucherIds: readonly string[],
+    lineNo: number,
+  ): Promise<Map<string, bigint>> {
+    const out = new Map<string, bigint>();
+    for (const id of voucherIds)
+      out.set(id, await this.netFromLine(tx, id, lineNo));
+    return out;
+  }
+
+  /** What is still unpaid on the open item each voucher raised; a voucher with none is left out. */
+  async outstandingOfVouchers(
+    tx: NodePgDatabase,
+    voucherIds: readonly string[],
+  ): Promise<Map<string, bigint>> {
+    const out = new Map<string, bigint>();
+    for (const id of voucherIds) {
+      const bill = await this.billOfVoucher(tx, id);
+      if (bill)
+        out.set(id, bill.amountMinor - (await this.netToBill(tx, bill.id)));
+    }
+    return out;
+  }
+
+  /** The open item a voucher raised, such as the receivable of a credit sale. */
+  async billOfVoucher(tx: NodePgDatabase, voucherId: string) {
+    const [row] = await tx
+      .select()
+      .from(acBill)
+      .where(eq(acBill.voucherId, voucherId));
+    return row ?? null;
+  }
+
   // ---- public operations ------------------------------------------------------------------------------
 
   async allocate(tenant: TenantContext, billId: string, dto: AllocateDto) {

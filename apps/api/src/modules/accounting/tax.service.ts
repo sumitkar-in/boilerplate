@@ -1,3 +1,4 @@
+import { acHsnCode } from './entities/tax-master';
 import {
   BadRequestException,
   ConflictException,
@@ -5,7 +6,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, desc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, lte, sql, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CURRENCY_EXPONENTS } from '@boilerplate/contracts';
 import { AuditLogService } from '../../core/common/audit-log.service';
@@ -117,6 +118,17 @@ export class TaxService implements OnModuleInit {
     private readonly audit: AuditLogService,
     private readonly branches: BranchesService,
   ) {}
+
+  /** HSN or SAC codes by their id, for printed documents. */
+  async hsnCodes(db: NodePgDatabase, ids: readonly string[]) {
+    const rows = ids.length
+      ? await db
+          .select({ id: acHsnCode.id, code: acHsnCode.code })
+          .from(acHsnCode)
+          .where(inArray(acHsnCode.id, [...ids]))
+      : [];
+    return new Map(rows.map((r) => [r.id, r.code]));
+  }
 
   onModuleInit() {
     this.branches.addRegistrationCheck((db, r) =>

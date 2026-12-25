@@ -9,6 +9,7 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../core/hooks/useIdempotentKey";
+import { BranchSelect } from "../../accounting";
 import { vendorRefs } from "../api/refs";
 import { createPurchase, previewPurchase } from "../api/retail";
 import { PurchaseLines } from "./PurchaseLines";
@@ -38,6 +39,7 @@ export function PurchaseModal({
   const { data: vendors } = useAsyncData(vendorRefs, failed);
   const [partyId, setPartyId] = useState("");
   const [billNo, setBillNo] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [date, setDate] = useState(today());
   const [rows, setRows] = useState<PurchaseRow[]>([]);
   const [saving, setSaving] = useState(false);
@@ -69,6 +71,7 @@ export function PurchaseModal({
         supplierBillNo: billNo.trim(),
         purchaseDate: date,
         lines: toPurchaseLines(rows),
+        ...(branchId ? { branchId } : {}),
       };
       await createPurchase({ ...body, idempotencyKey: keyFor(body) });
       showToast(t("retail.purchases.created"), "success");
@@ -119,6 +122,7 @@ export function PurchaseModal({
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />
+        <BranchSelect value={branchId} onChange={setBranchId} />
       </div>
       <PurchaseLines rows={rows} onChange={setRows} />
       <TotalsSummary totals={totals} />

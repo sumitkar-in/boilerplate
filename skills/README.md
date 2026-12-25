@@ -92,6 +92,14 @@ Origin: **boilerplate** = original boilerplate skill, unchanged · **rewritten**
 | Skill | Origin | Use when |
 |---|---|---|
 | [`handle-money`](handle-money/SKILL.md) | adapted | Use whenever code, SQL, API contracts, UI or tests touch monetary amounts, prices, tax, discounts, proration, payroll pay, FX, balances, invoices or ledgers. Enforces... |
+| [`retail-document`](retail-document/SKILL.md) | adapted | Use when adding or changing a retail document that moves money or stock. |
+| [`retail-pos-cash`](retail-pos-cash/SKILL.md) | adapted | Use for POS terminals, shifts, cash movements and day-end close. |
+| [`add-payment-provider`](add-payment-provider/SKILL.md) | adapted | Use when adding a payment gateway, QR or payment link provider. |
+| [`hr-self-service`](hr-self-service/SKILL.md) | adapted | Use when an employee or manager reads or changes their own or their team data. |
+| [`hr-approval-request`](hr-approval-request/SKILL.md) | adapted | Use when adding a request that needs approval: leave, regularisation, expense, loan, exit. |
+| [`add-leave-policy`](add-leave-policy/SKILL.md) | adapted | Use when adding or changing a leave type, accrual, carry-forward or encashment rule. |
+| [`add-attendance-source`](add-attendance-source/SKILL.md) | adapted | Use when adding a punch source: web, mobile, QR, file import or device. |
+| [`add-hr-letter`](add-hr-letter/SKILL.md) | adapted | Use when adding an HR letter or certificate generated as PDF. |
 | [`post-voucher`](post-voucher/SKILL.md) | adapted | Use whenever any module needs to create accounting entries (sales, purchases, payroll journals, depreciation, asset disposal, FX revaluation). |
 | [`add-accounting-profile`](add-accounting-profile/SKILL.md) | adapted | Use to add a chart-of-accounts template, presentation profile (statement layouts) or document rules as data. |
 | [`add-financing-instrument`](add-financing-instrument/SKILL.md) | adapted | Use to add or change loans, mortgages, credit lines and deposits (fixed, recurring, security, margin): terms, schedules, accruals, postings and reports via... |

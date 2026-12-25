@@ -17,4 +17,5 @@ export * from './loans';
 export * from './people';
 export * from './payroll';
 export * from './retail';
+export * from './sales';
 export * from './tasks';

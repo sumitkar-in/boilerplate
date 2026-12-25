@@ -60,7 +60,8 @@ export const toBillLines = (cart: CartLine[]): BillLineInput[] =>
     itemId: l.itemId,
     quantity: l.quantity,
     unitPriceMinor: l.unitPriceMinor,
-    taxCodeId: l.taxCodeId || undefined,
+    // Empty is a choice: "no tax", not "the item's default".
+    taxCodeId: l.taxCodeId || null,
     ...(l.lotId ? { lotId: l.lotId } : {}),
     ...(BigInt(l.discountMinor || "0") > 0n
       ? { discountMinor: l.discountMinor }

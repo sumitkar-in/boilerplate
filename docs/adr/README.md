@@ -117,3 +117,16 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0105 | PE-01 People core profile, identifiers and histories | People | Proposed |
 | 0106 | PR-01 Payroll | Payroll | Proposed |
 | 0107 | NT-01 Email adapters and per-tenant SMTP | Notifications | Proposed |
+| 0108 | RT-02 Retail tills, shifts and cash close | Retail | Proposed |
+| 0109 | RT-03 Quotations and orders live in a sales module | Retail, Accounting | Proposed |
+| 0110 | RT-04 Issued invoices are corrected by new documents | Retail, Accounting | Proposed |
+| 0111 | RT-05 Online payments go through PaymentPort | Retail, Core | Proposed |
+| 0112 | RT-06 Offline billing is deferred | Retail, Mobile | Proposed |
+| 0113 | RT-07 Multiple businesses: branches inside one tenant | Core, Accounting | Proposed |
+| 0114 | HR-02 Employees are linked to logins explicitly | People, Core | Proposed |
+| 0115 | HR-03 Leave and attendance are separate modules | People, Payroll | Proposed |
+| 0116 | HR-04 One shared approval engine | Core, People | Proposed |
+| 0117 | HR-05 Employee PII is encrypted; documents have their own store | People, Core | Proposed |
+| 0118 | HR-06 Biometric and location capture need consent and are off by default | Attendance, Mobile | Proposed |
+| 0119 | HR-07 `people` replaces the `hrms` leftovers | People | Proposed |
+| 0120 | HR-08 Later HR areas are separate modules | People | Proposed |

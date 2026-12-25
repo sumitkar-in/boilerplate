@@ -137,6 +137,7 @@ import { BankAccountsService } from './bank-accounts.service';
     AccountingService,
     AccountingSettingsService,
     PostingService,
+    AllocationsService,
     PartiesService,
     CostCentresService,
     HsnCodesService,

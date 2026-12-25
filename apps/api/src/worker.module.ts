@@ -53,6 +53,12 @@ import { TaskCsvProcessor } from './modules/tasks/jobs/task-csv.processor';
 import { TASK_CSV_QUEUE } from './modules/tasks/jobs/task-csv.types';
 import { TasksModule } from './modules/tasks/tasks.module';
 
+import { RetailModule } from './modules/retail';
+import { SalesModule } from './modules/sales';
+import { RecurringInvoicesCron } from './modules/sales/cron/recurring-invoices.cron';
+import { RecurringInvoicesProcessor } from './modules/sales/cron/recurring-invoices.processor';
+import { SALES_RECURRING_QUEUE } from './modules/sales/cron/recurring.types';
+
 /**
  * Root module of the background worker process (worker.main.ts / the
  * docker "worker" service). Registers the queue consumers that must NOT
@@ -91,6 +97,7 @@ import { TasksModule } from './modules/tasks/tasks.module';
     TasksModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
     BullModule.registerQueue({ name: TASK_REMINDER_QUEUE }),
+    BullModule.registerQueue({ name: SALES_RECURRING_QUEUE }),
     BullModule.registerQueue({ name: EMPLOYEE_CSV_QUEUE }),
     BullModule.registerQueue({ name: CRM_CSV_QUEUE }),
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
@@ -102,6 +109,8 @@ import { TasksModule } from './modules/tasks/tasks.module';
     BullModule.registerQueue({ name: NOTES_SWEEP_QUEUE }),
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     BullModule.registerQueue({ name: LEDGER_VERIFY_QUEUE }),
+    RetailModule,
+    SalesModule,
   ],
   providers: [
     EmployeeCsvProcessor,
@@ -122,6 +131,8 @@ import { TasksModule } from './modules/tasks/tasks.module';
     TaskCsvProcessor,
     TaskReminderCron,
     TaskReminderProcessor,
+    RecurringInvoicesCron,
+    RecurringInvoicesProcessor,
   ],
 })
 export class WorkerModule {}

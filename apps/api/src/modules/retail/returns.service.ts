@@ -1,12 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { BranchAccessService, type BranchScope } from '../../core/org';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { TaxService } from '../accounting';
 import { StockService } from '../inventory';
-import { retailReturn, retailReturnLine } from './entities/retail';
+import { inBranches } from './branch';
+import {
+  retailBill,
+  retailPaymentMode,
+  retailPurchase,
+  retailReturn,
+  retailReturnLine,
+  retailReturnPayment,
+} from './entities/retail';
 import { returnToApi } from './return-store';
 
 const LIST: ListQueryConfig = {
@@ -21,41 +32,86 @@ const LIST: ListQueryConfig = {
   defaultSort: { field: 'createdAt', direction: 'desc' },
 };
 
+/** A return takes the branch of the bill or purchase it sends back. */
+function ofBranches(
+  db: NodePgDatabase,
+  kind: 'sale' | 'purchase',
+  scope: BranchScope,
+) {
+  const source = kind === 'sale' ? retailBill : retailPurchase;
+  return inBranches(source.branchId, scope).map((condition) =>
+    inArray(
+      retailReturn.sourceId,
+      db.select({ id: source.id }).from(source).where(condition),
+    ),
+  );
+}
+
 /** Posted returns, to list and read. They are never changed. */
 @Injectable()
 export class ReturnsService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly stock: StockService,
+    private readonly taxes: TaxService,
+    private readonly access: BranchAccessService,
   ) {}
 
-  list(tenant: TenantContext, kind: 'sale' | 'purchase', q: ListQueryDto) {
+  async list(
+    tenant: TenantContext,
+    kind: 'sale' | 'purchase',
+    q: ListQueryDto,
+  ) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const page = await listAndCount(db, retailReturn, q, LIST, [
         eq(retailReturn.kind, kind),
+        ...ofBranches(db, kind, scope),
       ]);
       return { ...page, rows: page.rows.map(returnToApi) };
     });
   }
 
-  get(tenant: TenantContext, kind: 'sale' | 'purchase', id: string) {
-    return this.tenantDb.withTenantDb(tenant, async (db) => {
+  async get(tenant: TenantContext, kind: 'sale' | 'purchase', id: string) {
+    const scope = await this.access.scope(tenant);
+    const found = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db
         .select()
         .from(retailReturn)
-        .where(eq(retailReturn.id, id));
-      assertFound(row?.kind === kind ? row : undefined, 'Return');
+        .where(
+          and(
+            eq(retailReturn.id, id),
+            eq(retailReturn.kind, kind),
+            ...ofBranches(db, kind, scope),
+          ),
+        );
+      assertFound(row, 'Return');
       const lines = await db
         .select()
         .from(retailReturnLine)
         .where(eq(retailReturnLine.returnId, id))
         .orderBy(asc(retailReturnLine.lineNo));
+      const refunds = await db
+        .select({
+          name: retailPaymentMode.name,
+          amountMinor: retailReturnPayment.amountMinor,
+        })
+        .from(retailReturnPayment)
+        .innerJoin(
+          retailPaymentMode,
+          eq(retailPaymentMode.id, retailReturnPayment.modeId),
+        )
+        .where(eq(retailReturnPayment.returnId, id));
       const facts = await this.stock.itemFacts(
         db,
         lines.map((l) => l.itemId),
       );
       return {
         ...returnToApi(row),
+        refunds: refunds.map((r) => ({
+          name: r.name,
+          amountMinor: r.amountMinor.toString(),
+        })),
         lines: lines.map((l) => ({
           lineNo: l.lineNo,
           sku: facts.get(l.itemId)?.sku ?? '',
@@ -66,5 +122,11 @@ export class ReturnsService {
         })),
       };
     });
+    return {
+      ...found,
+      taxLines: found.voucherId
+        ? await this.taxes.linesOf(tenant, found.voucherId)
+        : [],
+    };
   }
 }

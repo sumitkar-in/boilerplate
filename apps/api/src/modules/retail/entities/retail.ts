@@ -5,6 +5,7 @@ import {
   date,
   integer,
   pgTable,
+  jsonb,
   timestamp,
   uuid,
   varchar,
@@ -17,6 +18,7 @@ const stamp = (name: string) =>
 export const retailSettings = pgTable('retail_settings', {
   id: boolean('id').primaryKey().default(true),
   salesLedgerId: uuid('sales_ledger_id'),
+  purchaseVarianceLedgerId: uuid('purchase_variance_ledger_id'),
   defaultWarehouseId: uuid('default_warehouse_id'),
   roundingMode: varchar('rounding_mode', { length: 12 })
     .notNull()
@@ -35,6 +37,18 @@ export const retailSettings = pgTable('retail_settings', {
     .notNull()
     .default('PR-'),
   codePadding: integer('code_padding').notNull().default(6),
+  advancePrefix: varchar('advance_prefix', { length: 12 })
+    .notNull()
+    .default('ADV-'),
+  invoiceTitle: varchar('invoice_title', { length: 60 }),
+  invoiceTerms: varchar('invoice_terms', { length: 2000 }),
+  invoiceFooter: varchar('invoice_footer', { length: 300 }),
+  invoicePaper: varchar('invoice_paper', { length: 2 })
+    .$type<'A4' | 'A5'>()
+    .notNull()
+    .default('A4'),
+  invoiceShowHsn: boolean('invoice_show_hsn').notNull().default(true),
+  invoiceShowDiscount: boolean('invoice_show_discount').notNull().default(true),
   updatedAt: stamp('updated_at'),
 });
 
@@ -66,6 +80,11 @@ export const retailBill = pgTable('retail_bills', {
   returnReason: varchar('return_reason', { length: 500 }),
   returnVoucherId: uuid('return_voucher_id'),
   returnStockDocumentId: uuid('return_stock_document_id'),
+  billDiscountMinor: big('bill_discount_minor').notNull().default(0n),
+  couponCode: varchar('coupon_code', { length: 32 }),
+  seriesId: uuid('series_id'),
+  replacesBillId: uuid('replaces_bill_id'),
+  invoiceSnapshot: jsonb('invoice_snapshot'),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),
   createdBy: uuid('created_by'),
@@ -88,6 +107,9 @@ export const retailBillLine = pgTable('retail_bill_lines', {
   discountMinor: big('discount_minor').notNull().default(0n),
   taxCodeId: uuid('tax_code_id'),
   amountMinor: big('amount_minor').notNull(),
+  billDiscountMinor: big('bill_discount_minor').notNull().default(0n),
+  hsnCode: varchar('hsn_code', { length: 8 }),
+  unitCode: varchar('unit_code', { length: 16 }),
 });
 
 export const retailBillPayment = pgTable('retail_bill_payments', {
@@ -166,7 +188,7 @@ export const retailReturn = pgTable('retail_returns', {
   taxMinor: big('tax_minor').notNull().default(0n),
   totalMinor: big('total_minor').notNull(),
   reason: varchar('reason', { length: 500 }).notNull(),
-  voucherId: uuid('voucher_id').notNull(),
+  voucherId: uuid('voucher_id'),
   stockDocumentId: uuid('stock_document_id'),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),

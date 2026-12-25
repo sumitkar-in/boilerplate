@@ -27,6 +27,8 @@ import {
   retailPurchase,
   retailPurchaseLine,
 } from './entities/retail';
+import { BranchAccessService } from '../../core/org';
+import { assertVisible, inBranches } from './branch';
 import { RetailSettingsService } from './settings.service';
 
 const hashOf = (v: unknown) =>
@@ -72,6 +74,7 @@ export class GrnsService {
     private readonly settings: RetailSettingsService,
     private readonly stock: StockService,
     private readonly numbering: NumberingService,
+    private readonly access: BranchAccessService,
   ) {}
 
   create(tenant: TenantContext, purchaseId: string, dto: CreateGrnDto) {
@@ -95,6 +98,7 @@ export class GrnsService {
           .where(eq(retailPurchase.id, purchaseId))
           .for('update');
         assertFound(purchase, 'Purchase');
+        await this.access.assertCanPost(tenant, purchase.branchId);
         const lines = await tx
           .select()
           .from(retailPurchaseLine)
@@ -198,9 +202,16 @@ export class GrnsService {
     );
   }
 
-  list(tenant: TenantContext, q: ListQueryDto) {
+  async list(tenant: TenantContext, q: ListQueryDto) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(db, retailGrn, q, LIST);
+      const inScopeOnly = inBranches(retailPurchase.branchId, scope).map((c) =>
+        inArray(
+          retailGrn.purchaseId,
+          db.select({ id: retailPurchase.id }).from(retailPurchase).where(c),
+        ),
+      );
+      const page = await listAndCount(db, retailGrn, q, LIST, inScopeOnly);
       const ids = [...new Set(page.rows.map((g) => g.purchaseId))];
       const purchases = ids.length
         ? await db
@@ -220,7 +231,8 @@ export class GrnsService {
   }
 
   /** One GRN with what it received and the purchase it belongs to. */
-  get(tenant: TenantContext, id: string) {
+  async get(tenant: TenantContext, id: string) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [grn] = await db
         .select()
@@ -231,6 +243,7 @@ export class GrnsService {
         .select()
         .from(retailPurchase)
         .where(eq(retailPurchase.id, grn.purchaseId));
+      assertVisible(scope, purchase?.branchId ?? null, 'GRN');
       const lines = await db
         .select()
         .from(retailGrnLine)

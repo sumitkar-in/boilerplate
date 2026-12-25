@@ -1,0 +1,598 @@
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { CHART_PRESET } from '../src/modules/accounting/rules/presets/chart-default';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+const DATE = new Date().toISOString().slice(0, 10);
+
+describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  let member: string;
+  let item: string;
+  let sample: string;
+  let warehouse: string;
+  let vendor: string;
+  let cash: string;
+  let code: string;
+  let a: string;
+  let b: string;
+  let variance: string;
+  const api = () => request(app.getHttpServer());
+  const as = (r: request.Test, t = token) =>
+    r.set('x-tenant-id', tenant.slug).set('Authorization', `Bearer ${t}`);
+  const get = (url: string, t?: string) => as(api().get(`/api/v1${url}`), t);
+  const post = (url: string, body: object = {}, t?: string) =>
+    as(api().post(`/api/v1${url}`), t).send(body);
+  const put = (url: string, body: object) =>
+    as(api().put(`/api/v1${url}`)).send(body);
+
+  const ledger = async (ledgerCode: string, nature: string, group: string) => {
+    const groups = (
+      await get(
+        `/accounting/groups?search=${encodeURIComponent(group)}`,
+      ).expect(200)
+    ).body.rows as Array<{ id: string; name: string }>;
+    return (
+      await post('/accounting/ledgers', {
+        name: ledgerCode,
+        code: ledgerCode,
+        nature,
+        groupId: groups.find((g) => g.name === group)!.id,
+      }).expect(201)
+    ).body.id as string;
+  };
+  const login = async (email: string, password: string) =>
+    (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+
+  const bill = (lines: object[], more: object = {}, t?: string) => {
+    const body = {
+      billDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines,
+      ...more,
+    };
+    return post('/retail/bills/preview', { billDate: DATE, lines }).then(
+      (preview) =>
+        post(
+          '/retail/bills',
+          {
+            ...body,
+            payments: [
+              { modeId: cash, amountMinor: preview.body.totalMinor as string },
+            ],
+          },
+          t,
+        ),
+    );
+  };
+  const line = (itemId: string, price: string, more: object = {}) => ({
+    itemId,
+    quantity: '1',
+    unitPriceMinor: price,
+    ...more,
+  });
+  const purchase = (lines: object[], more: object = {}) =>
+    post('/retail/purchases', {
+      partyId: vendor,
+      supplierBillNo: `S-${randomUUID().slice(0, 8)}`,
+      purchaseDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines,
+      ...more,
+    });
+  const receive = async (purchaseId: string) => {
+    const lines = (await get(`/retail/purchases/${purchaseId}`).expect(200))
+      .body.lines as Array<{ id: string; quantity: string }>;
+    return post(`/retail/purchases/${purchaseId}/receive`, {
+      warehouseId: warehouse,
+      receiptDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines: lines.map((l) => ({
+        purchaseLineId: l.id,
+        quantity: l.quantity,
+      })),
+    }).expect(201);
+  };
+  const returning = (lineNo: number, quantity = '1') => ({
+    returnDate: DATE,
+    reason: 'sent back',
+    idempotencyKey: randomUUID(),
+    lines: [{ lineNo, quantity }],
+  });
+  const balanceOf = async (ledgerId: string) => {
+    const rows = (await get('/accounting/reports/trial-balance').expect(200))
+      .body.rows as Array<{
+      ledgerId: string;
+      debitMinor: string;
+      creditMinor: string;
+    }>;
+    const row = rows.find((r) => r.ledgerId === ledgerId);
+    return row ? BigInt(row.debitMinor) - BigInt(row.creditMinor) : 0n;
+  };
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({
+      features: ['accounting', 'inventory', 'retail'],
+    });
+    token = await login(tenant.ownerEmail, tenant.ownerPassword);
+    await post('/accounting/chart/seed-default').expect(201);
+    await post('/accounting/voucher-types/seed-default').expect(201);
+    await put('/accounting/settings/base-currency', { currency: 'INR' }).expect(
+      200,
+    );
+    await post('/accounting/tax/presets/install').expect(201);
+    await put('/accounting/tax/settings', { jurisdictionCode: 'ST-A' }).expect(
+      200,
+    );
+    code = (
+      (await get('/accounting/tax-codes?limit=50').expect(200)).body
+        .rows as Array<{ id: string; rateClass: string }>
+    ).find((c) => c.rateClass === 'standard')!.id;
+    const uom = (
+      await post('/inventory/uoms', {
+        code: 'EA',
+        name: 'Each',
+        qtyScale: 0,
+      }).expect(201)
+    ).body;
+    const makeItem = async (name: string, more: object = {}) =>
+      (
+        await post('/inventory/items', {
+          name,
+          kind: 'goods',
+          isStocked: true,
+          baseUomId: uom.id,
+          ...more,
+        }).expect(201)
+      ).body.id as string;
+    item = await makeItem('Taxed', { taxCodeId: code });
+    sample = await makeItem('Sample');
+    a = (await post('/org/branches', { code: 'A', name: 'Alpha' }).expect(201))
+      .body.id;
+    b = (await post('/org/branches', { code: 'B', name: 'Beta' }).expect(201))
+      .body.id;
+    warehouse = (
+      await post('/inventory/warehouses', {
+        code: 'W1',
+        name: 'Shop floor',
+        branchId: a,
+        isDefault: true,
+      }).expect(201)
+    ).body.id;
+    vendor = (
+      await post('/accounting/parties', {
+        code: 'V001',
+        name: 'Mill',
+        kind: 'vendor',
+      }).expect(201)
+    ).body.id;
+    await put(`/accounting/parties/${vendor}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+    }).expect(200);
+    variance = await ledger('PVAR', 'expense', 'Operating Expenses');
+    await put('/retail/settings', {
+      salesLedgerId: await ledger('SALES', 'income', 'Sales'),
+      defaultWarehouseId: warehouse,
+      purchaseVarianceLedgerId: variance,
+    }).expect(200);
+    cash = (
+      await post('/retail/payment-modes', {
+        code: 'CASH',
+        name: 'Cash',
+        ledgerId: await ledger('CASH', 'asset', 'Cash'),
+      }).expect(201)
+    ).body.id;
+    for (const itemId of [item, sample]) {
+      const p = await purchase([
+        { itemId, quantity: '20', unitCostMinor: '100', taxCodeId: null },
+      ]).expect(201);
+      await receive(p.body.id);
+    }
+    const email = `member-${tenant.slug}@e2e.test`;
+    await post('/auth/users', {
+      email,
+      role: 'member',
+      password: 'E2eMemberPassw0rd!',
+    }).expect(201);
+    member = await login(email, 'E2eMemberPassw0rd!');
+    const memberId = JSON.parse(
+      Buffer.from(member.split('.')[1], 'base64url').toString(),
+    ).sub as string;
+    await put(`/org/users/${memberId}/branches`, { branchIds: [a] }).expect(
+      200,
+    );
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('reads null as "no tax" and a missing code as the item default', async () => {
+    const none = await bill([line(item, '1000', { taxCodeId: null })]);
+    expect(none.body).toMatchObject({ taxMinor: '0', totalMinor: '1000' });
+    const preset = await bill([line(item, '1000')]);
+    expect(BigInt(preset.body.taxMinor)).toBeGreaterThan(0n);
+    const cost = { itemId: item, quantity: '1', unitCostMinor: '1000' };
+    const free = await purchase([{ ...cost, taxCodeId: null }]).expect(201);
+    expect(free.body.taxMinor).toBe('0');
+    const taxed = await purchase([cost]).expect(201);
+    expect(BigInt(taxed.body.taxMinor)).toBeGreaterThan(0n);
+  });
+
+  it('bills a free line, keeps tax on the right line and takes each back', async () => {
+    const made = await bill([line(sample, '0'), line(item, '1000')]);
+    expect(made.status).toBe(201);
+    const url = `/retail/sales-returns/source/${made.body.id}`;
+    const freeBack = await post(url, returning(1)).expect(201);
+    expect(freeBack.body.totalMinor).toBe('0');
+    const listed = async () =>
+      (
+        (await get('/retail/bills?limit=100').expect(200)).body.rows as Array<{
+          id: string;
+          fullyReturned: boolean;
+        }>
+      ).find((r) => r.id === made.body.id)!;
+    expect((await listed()).fullyReturned).toBe(false);
+    const taxedBack = await post(url, {
+      ...returning(2),
+      refunds: [{ modeId: cash, amountMinor: made.body.totalMinor }],
+    }).expect(201);
+    expect(taxedBack.body.taxMinor).toBe(made.body.taxMinor);
+    expect((await listed()).fullyReturned).toBe(true);
+    const row = (
+      await get(`/retail/sales-returns/${taxedBack.body.id}`).expect(200)
+    ).body;
+    expect(row.taxLines.length).toBeGreaterThan(0);
+    await get(`/retail/sales-returns/${taxedBack.body.id}/pdf`).expect(200);
+  });
+
+  it('refuses a document worth nothing', async () => {
+    expect((await bill([line(sample, '0')])).status).toBe(400);
+    await purchase([
+      { itemId: sample, quantity: '1', unitCostMinor: '0' },
+    ]).expect(400);
+  });
+
+  it('receives and returns a free purchase line', async () => {
+    const p = await purchase([
+      { itemId: sample, quantity: '2', unitCostMinor: '0' },
+      { itemId: item, quantity: '2', unitCostMinor: '100', taxCodeId: null },
+    ]).expect(201);
+    await receive(p.body.id);
+    const back = await post(`/retail/purchase-returns/source/${p.body.id}`, {
+      ...returning(1),
+      warehouseId: warehouse,
+    }).expect(201);
+    expect(back.body.totalMinor).toBe('0');
+    await get(`/retail/purchase-returns/${back.body.id}/pdf`).expect(200);
+  });
+
+  const clearing = async () => {
+    const name = CHART_PRESET.data.ledgers.find(
+      (l) => l.role === 'stock_received_not_billed',
+    )!.name;
+    const rows = (
+      await get(
+        `/accounting/ledgers?search=${encodeURIComponent(name)}`,
+      ).expect(200)
+    ).body.rows as Array<{ id: string; name: string }>;
+    return balanceOf(rows.find((l) => l.name === name)!.id);
+  };
+  const useVariance = (id: string | null) =>
+    put('/retail/settings', { purchaseVarianceLedgerId: id }).expect(200);
+  const both = (purchaseId: string) =>
+    post(`/retail/purchase-returns/source/${purchaseId}`, {
+      ...returning(1),
+      lines: [
+        { lineNo: 1, quantity: '1' },
+        { lineNo: 2, quantity: '1' },
+      ],
+      warehouseId: warehouse,
+    }).expect(201);
+
+  it('leaves nothing in the clearing ledger when a variance ledger is set', async () => {
+    const before = await clearing();
+    const gap = await balanceOf(variance);
+    const p = await purchase([
+      { itemId: sample, quantity: '10', unitCostMinor: '900', taxCodeId: null },
+    ]).expect(201);
+    await receive(p.body.id);
+    await post(`/retail/purchase-returns/source/${p.body.id}`, {
+      ...returning(1, '10'),
+      warehouseId: warehouse,
+    }).expect(201);
+    expect(await clearing()).toBe(before);
+    expect(await balanceOf(variance)).not.toBe(gap);
+    // Free goods alone: their stock value still leaves the clearing ledger.
+    const free = await purchase([
+      { itemId: sample, quantity: '1', unitCostMinor: '0' },
+      { itemId: item, quantity: '1', unitCostMinor: '100', taxCodeId: null },
+    ]).expect(201);
+    await receive(free.body.id);
+    const held = await clearing();
+    await post(`/retail/purchase-returns/source/${free.body.id}`, {
+      ...returning(1),
+      warehouseId: warehouse,
+    }).expect(201);
+    expect(await clearing()).toBe(held);
+  });
+
+  it('returns a free line and a paid line together, with and without a variance ledger', async () => {
+    for (const ledgerId of [variance, null]) {
+      await useVariance(ledgerId);
+      const p = await purchase([
+        { itemId: sample, quantity: '1', unitCostMinor: '0' },
+        { itemId: item, quantity: '1', unitCostMinor: '100', taxCodeId: null },
+      ]).expect(201);
+      await receive(p.body.id);
+      await both(p.body.id);
+    }
+    await useVariance(variance);
+    const made = await bill([line(sample, '0'), line(item, '1000')]);
+    expect(made.status).toBe(201);
+    await post(`/retail/sales-returns/source/${made.body.id}`, {
+      ...returning(1),
+      lines: [
+        { lineNo: 1, quantity: '1' },
+        { lineNo: 2, quantity: '1' },
+      ],
+      refunds: [{ modeId: cash, amountMinor: made.body.totalMinor }],
+    }).expect(201);
+  });
+
+  it('takes a 100% discounted line through purchase, receipt and return', async () => {
+    const p = await purchase([
+      {
+        itemId: item,
+        quantity: '2',
+        unitCostMinor: '100',
+        discountMinor: '200',
+        taxCodeId: code,
+      },
+      { itemId: item, quantity: '2', unitCostMinor: '1000', taxCodeId: code },
+    ]).expect(201);
+    expect(BigInt(p.body.taxMinor)).toBeGreaterThan(0n);
+    await receive(p.body.id);
+    const back = await post(`/retail/purchase-returns/source/${p.body.id}`, {
+      ...returning(2, '2'),
+      warehouseId: warehouse,
+    }).expect(201);
+    expect(back.body.taxMinor).toBe(p.body.taxMinor);
+    const made = await bill([
+      line(item, '100', { discountMinor: '100', taxCodeId: code }),
+      line(item, '1000', { taxCodeId: code }),
+    ]);
+    expect(made.status).toBe(201);
+  });
+
+  it('keeps a user limited to branch A away from branch B', async () => {
+    const theirs = (await bill([line(item, '500')], { branchId: b })).body;
+    const mine = (await bill([line(item, '500')], { branchId: a }, member))
+      .body;
+    expect(mine.id).toBeDefined();
+    const seen = (await get('/retail/bills?limit=100', member).expect(200)).body
+      .rows as Array<{ id: string }>;
+    expect(seen.map((r) => r.id)).toEqual([mine.id]);
+    await get(`/retail/bills/${theirs.id}`, member).expect(404);
+    await get(`/retail/bills/${theirs.id}/pdf`, member).expect(404);
+    await get(`/retail/sales-returns/source/${theirs.id}`, member).expect(404);
+    expect(
+      (await bill([line(item, '500')], { branchId: b }, member)).status,
+    ).toBe(403);
+    expect((await bill([line(item, '500')], {}, member)).status).toBe(403);
+    const bought = await purchase(
+      [{ itemId: item, quantity: '2', unitCostMinor: '100', taxCodeId: null }],
+      { branchId: b },
+    ).expect(201);
+    const grn = await receive(bought.body.id);
+    const sentBack = await post(
+      `/retail/purchase-returns/source/${bought.body.id}`,
+      { ...returning(1), warehouseId: warehouse },
+    ).expect(201);
+    const took = await post(`/retail/sales-returns/source/${theirs.id}`, {
+      ...returning(1),
+      refunds: [{ modeId: cash, amountMinor: theirs.totalMinor }],
+    }).expect(201);
+    for (const [url, hidden] of [
+      ['/retail/purchases', bought.body.id],
+      ['/retail/grns', grn.body.id],
+      ['/retail/purchase-returns', sentBack.body.id],
+      ['/retail/sales-returns', took.body.id],
+    ] as const) {
+      const rows = (await get(`${url}?limit=100`, member).expect(200)).body
+        .rows as Array<{ id: string }>;
+      expect(rows.map((r) => r.id)).not.toContain(hidden);
+      await get(`${url}/${hidden}`, member).expect(404);
+    }
+    await post(
+      `/retail/purchases/${bought.body.id}/receive`,
+      {
+        warehouseId: warehouse,
+        receiptDate: DATE,
+        idempotencyKey: randomUUID(),
+        lines: [{ purchaseLineId: randomUUID(), quantity: '1' }],
+      },
+      member,
+    ).expect(403);
+    await post(
+      `/retail/purchase-returns/source/${bought.body.id}`,
+      { ...returning(1), warehouseId: warehouse },
+      member,
+    ).expect(403);
+    await post(
+      `/retail/sales-returns/source/${theirs.id}`,
+      returning(1),
+      member,
+    ).expect(403);
+    const day = (
+      await get(`/retail/reports/day?date=${DATE}`, member).expect(200)
+    ).body;
+    expect(day.bills).toBe(1);
+  });
+
+  const customer = async (partyCode: string, name: string) =>
+    (
+      await post('/accounting/parties', {
+        code: partyCode,
+        name,
+        kind: 'customer',
+      }).expect(201)
+    ).body.id as string;
+
+  it('spreads a bill discount before tax and returns it line by line to the last unit', async () => {
+    const made = await bill(
+      [
+        line(item, '999', { taxCodeId: code }),
+        line(sample, '501', { taxCodeId: null }),
+        line(sample, '0'),
+      ],
+      { billDiscountMinor: '100' },
+    ).then((r) => r);
+    expect(made.status).toBe(400); // paid for the undiscounted amount
+    const lines = [
+      line(item, '999', { taxCodeId: code }),
+      line(sample, '501', { taxCodeId: null }),
+    ];
+    const preview = await post('/retail/bills/preview', {
+      billDate: DATE,
+      billDiscountMinor: '100',
+      lines,
+    }).expect(200);
+    const sold = (
+      await post('/retail/bills', {
+        billDate: DATE,
+        billDiscountMinor: '100',
+        idempotencyKey: randomUUID(),
+        lines,
+        payments: [{ modeId: cash, amountMinor: preview.body.totalMinor }],
+      }).expect(201)
+    ).body;
+    expect(sold.subtotalMinor).toBe('1400');
+    let back = 0n;
+    for (const lineNo of [1, 2]) {
+      const total = (
+        await post(`/retail/sales-returns/source/${sold.id}/preview`, {
+          lines: [{ lineNo, quantity: '1' }],
+        }).expect(200)
+      ).body.totalMinor as string;
+      await post(`/retail/sales-returns/source/${sold.id}`, {
+        ...returning(lineNo),
+        refunds: [{ modeId: cash, amountMinor: total }],
+      }).expect(201);
+      back += BigInt(total);
+    }
+    expect(back).toBe(BigInt(sold.totalMinor));
+  });
+
+  const sell = (more: object, price = '1000') =>
+    post('/retail/bills', {
+      billDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines: [line(sample, price, { taxCodeId: null })],
+      ...more,
+    });
+  const paid = (amountMinor: string) => ({
+    payments: [{ modeId: cash, amountMinor }],
+  });
+
+  it('gives the last use of a coupon to one bill only', async () => {
+    await post('/retail/coupons', {
+      code: 'ONCE',
+      kind: 'percent',
+      valueBp: 1000,
+      maxUses: 1,
+    }).expect(201);
+    const two = await Promise.all(
+      [1, 2].map(() => sell({ couponCode: 'once', ...paid('900') })),
+    );
+    expect(two.map((r) => r.status).sort()).toEqual([201, 400]);
+  });
+
+  it('numbers from a chosen series and bills a held draft only once', async () => {
+    const series = (
+      await post('/retail/series', {
+        code: 'WEB',
+        name: 'Web',
+        prefix: 'WEB-',
+      }).expect(201)
+    ).body;
+    const draft = (
+      await post('/retail/drafts', {
+        label: 'Table 1',
+        bill: {
+          billDate: DATE,
+          lines: [line(sample, '1000', { taxCodeId: null })],
+        },
+      }).expect(201)
+    ).body;
+    const made = await sell({
+      seriesId: series.id,
+      draftId: draft.id,
+      ...paid('1000'),
+    }).expect(201);
+    expect(made.body.number).toMatch(/^WEB-/);
+    await sell({ draftId: draft.id, ...paid('1000') }).expect(409);
+  });
+
+  it('replaces a bill, taking the old one back in the same step', async () => {
+    const first = (await sell(paid('1000')).expect(201)).body;
+    const second = (
+      await sell({ replacesBillId: first.id, ...paid('800') }, '800').expect(
+        201,
+      )
+    ).body;
+    expect(second.replacesBillId).toBe(first.id);
+    expect(
+      (await get(`/retail/bills/${first.id}`).expect(200)).body.status,
+    ).toBe('returned');
+  });
+
+  it('matches an advance to a credit bill and keeps the invoice as it was posted', async () => {
+    const party = await customer('C100', 'Asha');
+    const advance = (
+      await post('/retail/advances', {
+        advanceDate: DATE,
+        partyId: party,
+        modeId: cash,
+        amountMinor: '600',
+        idempotencyKey: randomUUID(),
+      }).expect(201)
+    ).body;
+    const made = (await sell({ partyId: party }).expect(201)).body;
+    await post(`/retail/advances/${advance.id}/apply`, {
+      billId: made.id,
+      amountMinor: '700',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+    await post(`/retail/advances/${advance.id}/apply`, {
+      billId: made.id,
+      amountMinor: '600',
+      idempotencyKey: randomUUID(),
+    }).expect(200);
+    const rows = (await get('/retail/advances').expect(200)).body.rows;
+    expect(rows[0].usedMinor).toBe('600');
+    await as(api().patch(`/api/v1/accounting/parties/${party}`))
+      .send({ name: 'Renamed' })
+      .expect(200);
+    const kept = (await get(`/retail/bills/${made.id}`).expect(200)).body;
+    expect(kept.invoiceSnapshot.buyer.name).toBe('Asha');
+    await get(`/retail/bills/${made.id}/invoice`).expect(200);
+  });
+});

@@ -11,7 +11,7 @@ export type BillLineInput = {
   quantity: string;
   unitPriceMinor: string;
   discountMinor?: string;
-  taxCodeId?: string;
+  taxCodeId?: string | null;
   lotId?: string;
 };
 export type PaymentInput = { modeId: string; amountMinor: string };
@@ -19,6 +19,8 @@ export type BillPreviewBody = {
   billDate: string;
   partyId?: string;
   priceInclusive?: boolean;
+  billDiscountMinor?: string;
+  couponCode?: string;
   lines: BillLineInput[];
 };
 export type BillTaxLine = {
@@ -50,10 +52,19 @@ export type Bill = {
   returnReason: string | null;
   /** Returned item by item so far (list rows only). */
   returnedMinor?: string;
+  fullyReturned?: boolean;
 };
 export type BillDetail = Bill & {
+  partyId: string | null;
+  invoiceSnapshot: {
+    buyer: { phone: string | null; email: string | null } | null;
+  } | null;
   lines: Array<{
     lineNo: number;
+    itemId: string;
+    taxCodeId: string | null;
+    discountMinor: string;
+    lotId: string | null;
     item: string;
     sku: string;
     quantity: string;
@@ -70,8 +81,12 @@ export const createBill = (
   body: BillPreviewBody & {
     payments: PaymentInput[];
     idempotencyKey: string;
+    branchId?: string;
     warehouseId?: string;
     partyId?: string;
+    seriesId?: string;
+    draftId?: string;
+    replacesBillId?: string;
   },
 ) => apiFetch<Bill>("/retail/bills", { method: "POST", body });
 export const listBills = (q: ServerTableQuery) =>
@@ -89,6 +104,7 @@ export type Purchase = {
   taxMinor: string;
   totalMinor: string;
   returnedMinor?: string;
+  fullyReturned?: boolean;
 };
 export type PurchaseDetail = Purchase & {
   lines: Array<{
@@ -107,12 +123,13 @@ export type PurchaseBody = {
   supplierBillNo: string;
   purchaseDate: string;
   idempotencyKey: string;
+  branchId?: string;
   lines: Array<{
     itemId: string;
     quantity: string;
     unitCostMinor: string;
     discountMinor?: string;
-    taxCodeId?: string;
+    taxCodeId?: string | null;
   }>;
 };
 export type Totals = {
@@ -164,6 +181,7 @@ export const listGrns = (q: ServerTableQuery) =>
 export type RetailSettings = {
   allowWithoutStock: boolean;
   salesLedgerId: string | null;
+  purchaseVarianceLedgerId: string | null;
   salesReturnPrefix: string;
   purchaseReturnPrefix: string;
   defaultWarehouseId: string | null;
@@ -172,6 +190,13 @@ export type RetailSettings = {
   purchasePrefix: string;
   grnPrefix: string;
   codePadding: number;
+  advancePrefix: string;
+  invoiceTitle: string | null;
+  invoiceTerms: string | null;
+  invoiceFooter: string | null;
+  invoicePaper: "A4" | "A5";
+  invoiceShowHsn: boolean;
+  invoiceShowDiscount: boolean;
 };
 export type PaymentMode = {
   id: string;

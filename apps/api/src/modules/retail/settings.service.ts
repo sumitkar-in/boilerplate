@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { inArray, and, asc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { BranchAccessService } from '../../core/org';
+import { inBranches } from './branch';
 import { AccountingSettingsService } from '../accounting';
 import { StockService } from '../inventory';
 import type {
@@ -47,6 +49,7 @@ export class RetailSettingsService {
     private readonly tenantDb: TenantDbService,
     private readonly accounting: AccountingSettingsService,
     private readonly stock: StockService,
+    private readonly access: BranchAccessService,
   ) {}
 
   /**
@@ -148,7 +151,17 @@ export class RetailSettingsService {
   /** One day at the counter: bills and returns, sales and tax, and how the money came in. */
   async dayReport(tenant: TenantContext, date: string) {
     const { baseCurrency } = await this.accounting.get(tenant);
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const mine = and(...inBranches(retailBill.branchId, scope));
+      const mineReturned = and(
+        ...inBranches(retailBill.branchId, scope).map((condition) =>
+          inArray(
+            retailReturn.sourceId,
+            db.select({ id: retailBill.id }).from(retailBill).where(condition),
+          ),
+        ),
+      );
       const [sales] = await db
         .select({
           bills: sql<number>`count(*) filter (where ${retailBill.status} = 'posted')::int`,
@@ -158,14 +171,14 @@ export class RetailSettingsService {
           total: sql<string>`coalesce(sum(${retailBill.totalMinor}) filter (where ${retailBill.status} = 'posted'), 0)::text`,
         })
         .from(retailBill)
-        .where(eq(retailBill.billDate, date));
+        .where(and(eq(retailBill.billDate, date), mine));
       // Whole-bill returns are on the bill; item returns are their own documents.
       const [returned] = await db
         .select({
           total: sql<string>`coalesce(sum(${retailBill.totalMinor}), 0)::text`,
         })
         .from(retailBill)
-        .where(eq(retailBill.returnedOn, date));
+        .where(and(eq(retailBill.returnedOn, date), mine));
       const [items] = await db
         .select({
           count: sql<number>`count(*)::int`,
@@ -173,7 +186,11 @@ export class RetailSettingsService {
         })
         .from(retailReturn)
         .where(
-          and(eq(retailReturn.kind, 'sale'), eq(retailReturn.returnDate, date)),
+          and(
+            eq(retailReturn.kind, 'sale'),
+            eq(retailReturn.returnDate, date),
+            mineReturned,
+          ),
         );
       const refunds = await db
         .select({
@@ -185,7 +202,7 @@ export class RetailSettingsService {
           retailReturn,
           eq(retailReturn.id, retailReturnPayment.returnId),
         )
-        .where(eq(retailReturn.returnDate, date))
+        .where(and(eq(retailReturn.returnDate, date), mineReturned))
         .groupBy(retailReturnPayment.modeId);
       const modes = await db
         .select({
@@ -201,7 +218,10 @@ export class RetailSettingsService {
           eq(retailPaymentMode.id, retailBillPayment.modeId),
         )
         .where(
-          sql`${retailBill.billDate} = ${date} and ${retailBill.status} = 'posted'`,
+          and(
+            sql`${retailBill.billDate} = ${date} and ${retailBill.status} = 'posted'`,
+            mine,
+          ),
         )
         .groupBy(
           retailPaymentMode.id,
