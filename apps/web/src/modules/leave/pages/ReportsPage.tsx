@@ -18,6 +18,8 @@ const AMOUNTS = [
   "balance",
 ] as const;
 
+const SPENT = new Set<string>(["taken", "encashed", "lapsed"]);
+
 /** Balances of one leave year, split by what moved them. */
 export function ReportsPage() {
   const { t } = useTranslation();
@@ -46,7 +48,10 @@ export function ReportsPage() {
         column("employee", (r) => r.employeeName),
         column("type", (r) => r.leaveType),
         ...AMOUNTS.map((k) =>
-          column(k, (r) => String(r[k] / LEAVE_UNITS_PER_DAY)),
+          column(k, (r) =>
+            // What left the balance reads as an amount; the heading says which way it went.
+            String((SPENT.has(k) ? -r[k] : r[k]) / LEAVE_UNITS_PER_DAY),
+          ),
         ),
       ]}
       rowKey={(r) => `${r.employeeId}:${r.leaveType}`}

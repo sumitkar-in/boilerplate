@@ -56,10 +56,18 @@ export function PendingTable({ subject, onDecided }: Props) {
       sortable: false,
       render: (r) => (
         <div className="flex gap-1">
-          <Button size="sm" variant="ghost" onClick={() => void act(r.id, "approve")}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void act(r.id, "approve")}
+          >
             {t("leave.approve")}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => void act(r.id, "reject")}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void act(r.id, "reject")}
+          >
             {t("leave.reject")}
           </Button>
         </div>

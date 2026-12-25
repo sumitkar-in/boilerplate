@@ -1,10 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import {
-  ModuleMenuBar,
-  PageShell,
-  useAccess,
-} from "@boilerplate/ui-common";
+import { ModuleMenuBar, PageShell, useAccess } from "@boilerplate/ui-common";
 
 const TABS = ["mine", "approvals", "calendar", "reports", "setup"] as const;
 const ADMIN_TABS = new Set<string>(["reports", "setup"]);
