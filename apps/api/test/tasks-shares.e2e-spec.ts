@@ -87,7 +87,7 @@ describe('Tasks shown in other projects (e2e)', () => {
     await http(owner, 'put', `/tasks/${taskId}/projects/${other}`).expect(200);
     expect(await ids()).toEqual([taskId]);
     const seen = await http(person, 'get', `/tasks/${taskId}`).expect(200);
-    expect(seen.body).toMatchObject({ homeHidden: true, statusName: 'To do' });
+    expect(seen.body).toMatchObject({ access: 'view', statusName: 'To do' });
     await http(person, 'patch', `/tasks/${taskId}`)
       .send({ title: 'x' })
       .expect(403);
