@@ -83,6 +83,40 @@ export class RosterService {
     return new Map(rows.map((r) => [r.employeeId, r.branchId]));
   }
 
+  /** Someone's latest employment stint. */
+  async lastStint(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+  ) {
+    const stints = (await this.employment(tenant)).get(employeeId) ?? [];
+    return stints.at(-1) ?? null;
+  }
+
+  /** Months before one in which someone's current employment had them on the payroll. */
+  async payrollMonthsBefore(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+    month: string,
+  ) {
+    const stint = await this.lastStint(tenant, employeeId);
+    const entries = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrPayrollStatus)
+        .where(eq(hrPayrollStatus.employeeId, employeeId)),
+    );
+    const months: string[] = [];
+    const first = entries.map((e) => e.effectiveMonth).sort()[0];
+    if (!stint || !first) return months;
+    const joined = stint.joinedOn.slice(0, 7);
+    for (let at = first > joined ? first : joined; at < month;) {
+      if (statusFor(entries, at)?.status === 'payroll') months.push(at);
+      const [y, m] = at.split('-').map(Number);
+      at = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+    }
+    return months;
+  }
+
   /** Employee ids for the codes a device knows people by. */
   async idsByCode(
     tenant: Pick<TenantContext, 'schemaName'>,

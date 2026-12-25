@@ -34,6 +34,7 @@ const RESERVED_LINE_CODES = [
   'OVERTIME',
   'SHIFT_ALLOWANCE',
   'ENCASHMENT',
+  'GRATUITY',
 ];
 
 @Injectable()

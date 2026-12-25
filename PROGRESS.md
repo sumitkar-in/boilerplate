@@ -80,7 +80,13 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - [x] R3 Leave tables are `hr_*`; amounts in thousandths of a day; accrual, carry-forward, expiry and encashment entry kinds with a once-per-period key
 - [x] R4 `hr_employee_documents` with its own, audited download right (ADR 0117); `hrms` web folder and contracts removed (ADR 0119); worker boots. ADR 0105 HR-01 marked superseded
 
-## Next: final settlement (8.27, 9.26, 19.15, 19.17), design agreed with the advisor, not started
+## Final settlement (8.27, 9.26, 19.15, 19.17), design agreed with the advisor, in progress
+
+Done: settlement run (one per stint, double-pay guards, all open adjustments, loan payoff capped at net with shortfall kept on the loan); gratuity (not taken for loans; no waiver for death or disablement; anything ex gratia is entered as an arrear); exit leave encashment (all of each type that can be encashed, paid only by the settlement, taken back if the leaving date moves; taxed in full, the exemption is not applied).
+
+Settlement rules chosen: it takes the person out of other drafts; a moved leaving date never repays gratuity; unpaid exit leave is taken back and recorded again on every prepare; a yearly leave grant counts only as far as earned; every earlier payroll month must be paid first.
+
+Left: the per-person attendance lock (with Attendance on, a settlement still needs the month locked for everyone), the settlement deadline, and notice-period calculation.
 
 - Run kind `settlement`: one person, one per employment stint; an ordinary payslip, so holds and bank files work. No approved regular run needed; nets what was already paid for the month.
 - No double pay either way: regular prepare skips a settled person; approval refuses if another run paid them since the draft, or the leaving date changed; earlier months must be approved first.

@@ -19,7 +19,11 @@ export function RunsPage() {
   const columns = useMemo(() => {
     const m = (v: string, r: PayRun) => money(v, r.currency, i18n.language);
     return [
-      col<PayRun>("month", t("payroll.runs.month"), (r) => r.month),
+      col<PayRun>("month", t("payroll.runs.month"), (r) =>
+        r.kind === "settlement"
+          ? `${r.month} · ${t("payroll.runs.settlement")}: ${r.employeeName}`
+          : r.month,
+      ),
       col<PayRun>("status", t("payroll.status"), (r) =>
         t(`payroll.statuses.${r.status}`),
       ),

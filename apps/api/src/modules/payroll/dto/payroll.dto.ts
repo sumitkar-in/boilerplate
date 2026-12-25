@@ -77,6 +77,10 @@ export class StructureDefaultDto {
   @ApiProperty() @IsDateString({ strict: true }) effectiveFrom!: string;
 }
 
+export class SettlementDto {
+  @ApiProperty() @IsUUID() employeeId!: string;
+}
+
 export class RecalculateDto {
   @ApiProperty() @IsDateString({ strict: true }) from!: string;
   @ApiProperty({ type: [String] })

@@ -90,7 +90,9 @@ export function RunDetailPage() {
           {run.month}
           {run.kind === "supplementary"
             ? ` · ${t("payroll.runs.correction")}`
-            : ""}
+            : run.kind === "settlement"
+              ? ` · ${t("payroll.runs.settlement")}: ${run.payslips[0]?.employeeName ?? ""}`
+              : ""}
         </h2>
         <p>
           {t(`payroll.statuses.${run.status}`)} · {t("payroll.runs.gross")}:{" "}
