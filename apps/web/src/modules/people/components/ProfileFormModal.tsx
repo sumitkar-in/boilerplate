@@ -5,7 +5,7 @@ import {
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
-import { HR_EMPLOYEE_TYPES } from "@boilerplate/contracts";
+import { HR_EMPLOYEE_TYPES, HR_WORK_TIMES } from "@boilerplate/contracts";
 import { activeMasters, allEmployees, createProfile } from "../api/people";
 
 /** Gives an existing employee its HR profile; the employee code is issued by the server. */
@@ -21,8 +21,7 @@ export function ProfileFormModal({
   const failed = t("people.loadFailed");
   const { data: employees } = useAsyncData(allEmployees, failed);
   const loadMasters = useCallback(
-    () =>
-      Promise.all([activeMasters("designations"), activeMasters("grades")]),
+    () => Promise.all([activeMasters("designations"), activeMasters("grades")]),
     [],
   );
   const { data: masters } = useAsyncData(loadMasters, failed);
@@ -43,6 +42,7 @@ export function ProfileFormModal({
       await createProfile({
         employeeId: v.employeeId,
         type: v.type,
+        workTime: v.workTime,
         designationId: v.designationId || undefined,
         gradeId: v.gradeId || undefined,
         joiningDate: String(v.joiningDate).trim(),
@@ -64,17 +64,20 @@ export function ProfileFormModal({
       cancelLabel={t("people.cancel")}
       saveLabel={t("people.save")}
       isSubmitting={saving}
-      initial={{ type: "permanent" }}
+      initial={{ type: "permanent", workTime: "full_time" }}
       fields={[
         {
           key: "employeeId",
           label: t("people.profiles.employee"),
           type: "select",
           required: true,
-          options: (employees ?? []).map((e) => ({
-            value: e.id,
-            label: `${e.name} (${e.email})`,
-          })),
+          options: [
+            { value: "", label: t("people.masters.none") },
+            ...(employees ?? []).map((e) => ({
+              value: e.id,
+              label: `${e.name} (${e.email})`,
+            })),
+          ],
         },
         {
           key: "type",
@@ -84,6 +87,16 @@ export function ProfileFormModal({
           options: HR_EMPLOYEE_TYPES.map((x) => ({
             value: x,
             label: t(`people.types.${x}`),
+          })),
+        },
+        {
+          key: "workTime",
+          label: t("people.profiles.workTime"),
+          type: "select",
+          required: true,
+          options: HR_WORK_TIMES.map((x) => ({
+            value: x,
+            label: t(`people.workTimes.${x}`),
           })),
         },
         pick("designationId", t("people.profiles.designation"), 0),

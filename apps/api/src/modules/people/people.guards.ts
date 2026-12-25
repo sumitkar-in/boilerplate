@@ -1,3 +1,4 @@
+import { hrJobChange, hrSuspension } from './entities/hr-job-change';
 import {
   hrExperience,
   hrNote,
@@ -25,6 +26,8 @@ const TABLES = [
   hrQualification,
   hrExperience,
   hrNote,
+  hrJobChange,
+  hrSuspension,
 ];
 
 /** Stops an employee with HR records from being deleted and leaving them orphaned. */

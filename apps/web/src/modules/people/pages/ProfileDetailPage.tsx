@@ -1,26 +1,23 @@
-import { col } from "../components/col";
+import { ProfileHeader } from "../components/ProfileHeader";
+import { IdentifiersTable } from "../components/IdentifiersTable";
 import { HistoryTables } from "../components/HistoryTables";
 import { StintsTable } from "../components/StintsTable";
 import { PersonalSection } from "../components/PersonalSection";
 import { AccountLinkSection } from "../components/AccountLinkSection";
 import { DocumentsSection } from "../components/DocumentsSection";
+import { JobSection } from "../components/JobSection";
+import { usePlacementOptions } from "../components/usePlacementOptions";
 import { BackgroundSection } from "../components/BackgroundSection";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
-import {
-  AdvancedDataTable,
-  Button,
-  useAccess,
-  useAsyncData,
-} from "@boilerplate/ui-common";
+import { useAccess, useAsyncData } from "@boilerplate/ui-common";
 import {
   getHistory,
   getIdentifiers,
   getPayrollStatus,
   getProfile,
   getStints,
-  type HrIdentifier,
   type HrPayrollEntry,
 } from "../api/people";
 import {
@@ -35,6 +32,7 @@ export function ProfileDetailPage() {
   const { canConfigure } = useAccess();
   const [action, setAction] = useState<ProfileAction | null>(null);
   const failed = t("people.loadFailed");
+  const options = usePlacementOptions();
   const load = useCallback(
     () =>
       Promise.all([
@@ -62,75 +60,23 @@ export function ProfileDetailPage() {
       aria-label={t("people.profiles.title")}
     >
       <div className="ui-page-body">
-        <h2>
-          {p.employeeCode} · {p.name}
-        </h2>
-        <p>
-          {t(`people.types.${p.type}`)} · {p.designation ?? "—"} ·{" "}
-          {p.joiningDate}
-          {p.leavingDate ? ` → ${p.leavingDate}` : ""} ·{" "}
-          {p.isActive ? t("people.statuses.active") : t("people.statuses.left")}
-        </p>
-        {(p.confirmationDate || p.probationEndDate) && (
-          <p>
-            {p.confirmationDate
-              ? `${t("people.profiles.confirmationDate")}: ${p.confirmationDate}`
-              : `${t("people.profiles.probationEndDate")}: ${p.probationEndDate}`}
-          </p>
-        )}
-        {canConfigure && (
-          <div className="mb-4 flex gap-2">
-            {p.isActive && !p.confirmationDate && (
-              <Button onClick={() => setAction("confirm")}>
-                {t("people.actions.confirm")}
-              </Button>
-            )}
-            {p.isActive && (
-              <Button onClick={() => setAction("leave")}>
-                {t("people.actions.leave")}
-              </Button>
-            )}
-            {!p.isActive && (
-              <Button onClick={() => setAction("rejoin")}>
-                {t("people.actions.rejoin")}
-              </Button>
-            )}
-            <Button onClick={() => setAction("payroll")}>
-              {t("people.actions.payroll")}
-            </Button>
-            {identifiers && (
-              <Button onClick={() => setAction("identifier")}>
-                {t("people.actions.identifier")}
-              </Button>
-            )}
-          </div>
-        )}
-        {identifiers && (
-          <>
-            <h3>{t("people.identifiers.title")}</h3>
-            <AdvancedDataTable<HrIdentifier>
-              data={identifiers}
-              rowKey={(r) => r.kind}
-              emptyMessage={t("people.identifiers.empty")}
-              columns={[
-                col("kind", t("people.identifiers.kind"), (r: HrIdentifier) =>
-                  t(`people.identifierKinds.${r.kind}`),
-                ),
-                col(
-                  "value",
-                  t("people.identifiers.value"),
-                  (r: HrIdentifier) => r.value,
-                ),
-              ]}
-            />
-          </>
-        )}
+        <ProfileHeader
+          profile={p}
+          hasIdentifiers={identifiers !== null}
+          onAction={setAction}
+        />
+        {identifiers && <IdentifiersTable identifiers={identifiers} />}
         {canConfigure && <AccountLinkSection employeeId={employeeId} />}
         <PersonalSection employeeId={employeeId} />
+        <JobSection
+          employeeId={employeeId}
+          options={options}
+          onChanged={() => void reload()}
+        />
         <BackgroundSection employeeId={employeeId} />
         <DocumentsSection employeeId={employeeId} />
         <StintsTable stints={stints} />
-        <HistoryTables history={history} payroll={payroll} />
+        <HistoryTables history={history} payroll={payroll} options={options} />
       </div>
       {action && (
         <ProfileActionModal

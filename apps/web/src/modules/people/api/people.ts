@@ -5,6 +5,8 @@ import {
 import type {
   HrEmployeeType,
   HrHistoryEvent,
+  HrEmploymentStatus,
+  HrWorkTime,
   HrIdentifierKind,
   HrPayrollStatus,
 } from "@boilerplate/contracts";
@@ -18,6 +20,8 @@ export type HrProfile = {
   employeeCode: string;
   name: string;
   type: HrEmployeeType;
+  workTime: HrWorkTime;
+  status: HrEmploymentStatus;
   designation: string | null;
   branchId: string | null;
   joiningDate: string;
@@ -37,6 +41,7 @@ export type HrIdentifier = { kind: HrIdentifierKind; value: string };
 export type HrHistory = {
   id: string;
   event: HrHistoryEvent;
+  changes: Record<string, { from: unknown; to: unknown }> | null;
   eventDate: string;
   remarks: string | null;
 };
@@ -63,6 +68,7 @@ export type HrRule = {
 export type EmployeeOption = { id: string; name: string; email: string };
 export type HrFilters = {
   type?: string;
+  workTime?: string;
   status?: string;
   joinedFrom?: string;
   joinedTo?: string;

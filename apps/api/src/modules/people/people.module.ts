@@ -1,3 +1,8 @@
+import { JOB_CHANGES_QUEUE } from './cron/job-changes.cron';
+import { JobChangesController } from './job-changes.controller';
+import { JobChangesService } from './job-changes.service';
+import { PlacementHistory } from './placement-history';
+import { SuspensionsService } from './suspensions.service';
 import { BackgroundController } from './background.controller';
 import { BackgroundService } from './background.service';
 import { BullModule } from '@nestjs/bullmq';
@@ -33,7 +38,10 @@ import { RulesService } from './rules.service';
     TenantsModule,
     OrgModule,
     NumberingModule,
-    BullModule.registerQueue({ name: PEOPLE_CSV_QUEUE }),
+    BullModule.registerQueue(
+      { name: PEOPLE_CSV_QUEUE },
+      { name: JOB_CHANGES_QUEUE },
+    ),
   ],
   controllers: [
     PeopleController,
@@ -42,6 +50,7 @@ import { RulesService } from './rules.service';
     DocumentsController,
     SelfController,
     BackgroundController,
+    JobChangesController,
   ],
   providers: [
     PeopleSettingsService,
@@ -55,6 +64,9 @@ import { RulesService } from './rules.service';
     DocumentsService,
     UserLinksService,
     BackgroundService,
+    JobChangesService,
+    SuspensionsService,
+    PlacementHistory,
     PeopleGuards,
     PeopleApprovers,
     RosterService,
@@ -67,6 +79,8 @@ import { RulesService } from './rules.service';
     IdentifiersService,
     RosterService,
     UserLinksService,
+    // For the worker's daily sweep.
+    JobChangesService,
   ],
 })
 export class PeopleModule {}

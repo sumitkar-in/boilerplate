@@ -50,6 +50,10 @@ export class EnvSchema {
   @IsString()
   APPROVALS_SWEEP_CRON = '0 * * * *';
 
+  @IsOptional()
+  @IsString()
+  PEOPLE_JOB_CHANGES_CRON = '15 * * * *';
+
   /** When the worker posts leave accrual, year-end close and lapsing. */
   @IsOptional()
   @IsString()

@@ -3,7 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button, Input, useAccess } from "@boilerplate/ui-common";
-import { HR_EMPLOYEE_TYPES } from "@boilerplate/contracts";
+import {
+  HR_EMPLOYEE_TYPES,
+  HR_EMPLOYMENT_STATUSES,
+  HR_WORK_TIMES,
+} from "@boilerplate/contracts";
 import { listProfiles, type HrFilters, type HrProfile } from "../api/people";
 import { ListPage } from "../components/ListPage";
 import { ProfileCsvActions } from "../components/ProfileCsvActions";
@@ -58,8 +62,11 @@ export function ProfilesPage() {
         (r) => r.designation ?? "",
       ),
       text("joined", t("people.profiles.joiningDate"), (r) => r.joiningDate),
+      text("workTime", t("people.profiles.workTime"), (r) =>
+        t(`people.workTimes.${r.workTime}`),
+      ),
       text("status", t("people.profiles.status"), (r) =>
-        r.isActive ? t("people.statuses.active") : t("people.statuses.left"),
+        t(`people.statuses.${r.status}`),
       ),
     ];
   }, [t]);
@@ -85,7 +92,22 @@ export function ProfilesPage() {
           [
             ["", t("people.all")],
             ["active", t("people.statuses.active")],
-            ["left", t("people.statuses.left")],
+            ...HR_EMPLOYMENT_STATUSES.map((x): [string, string] => [
+              x,
+              t(`people.statuses.${x}`),
+            ]),
+          ],
+        )}
+        {select(
+          t("people.profiles.workTime"),
+          filters.workTime ?? "",
+          (v) => set({ workTime: v }),
+          [
+            ["", t("people.all")],
+            ...HR_WORK_TIMES.map((x): [string, string] => [
+              x,
+              t(`people.workTimes.${x}`),
+            ]),
           ],
         )}
         <Input

@@ -11,6 +11,8 @@ export const PEOPLE_RESOURCES = [
   "rules",
   "settings",
   "notes",
+  "job-changes",
+  "suspensions",
 ] as const;
 export type PeopleResource = (typeof PEOPLE_RESOURCES)[number];
 
@@ -47,7 +49,17 @@ export const HR_IDENTIFIER_KINDS = [
 ] as const;
 export type HrIdentifierKind = (typeof HR_IDENTIFIER_KINDS)[number];
 
-export const HR_HISTORY_EVENTS = ["join", "leave", "rehire"] as const;
+export const HR_WORK_TIMES = ["full_time", "part_time"] as const;
+export type HrWorkTime = (typeof HR_WORK_TIMES)[number];
+
+export const HR_JOB_CHANGE_KINDS = ["transfer", "promotion"] as const;
+export type HrJobChangeKind = (typeof HR_JOB_CHANGE_KINDS)[number];
+
+/** Worked out from dates, in this order of precedence: left, suspended, notice, probation, confirmed. */
+export const HR_EMPLOYMENT_STATUSES = ["left", "suspended", "notice", "probation", "confirmed"] as const;
+export type HrEmploymentStatus = (typeof HR_EMPLOYMENT_STATUSES)[number];
+
+export const HR_HISTORY_EVENTS = ["join", "leave", "rehire", "transfer", "promotion", "change"] as const;
 export type HrHistoryEvent = (typeof HR_HISTORY_EVENTS)[number];
 
 export const HR_PAYROLL_STATUSES = ["payroll", "non_payroll"] as const;
