@@ -33,7 +33,13 @@ export function PoliciesPage() {
     title: t("onboarding.policy"),
     initial: row && { kind: row.kind, title: row.title, body: row.body },
     fields: [
-      choice(t, "kind", t("onboarding.fields.kind"), ONBOARDING_POLICY_KINDS, "onboarding.policyKinds"),
+      choice(
+        t,
+        "kind",
+        t("onboarding.fields.kind"),
+        ONBOARDING_POLICY_KINDS,
+        "onboarding.policyKinds",
+      ),
       field("title", t("onboarding.fields.name"), { required: true }),
       field("body", t("onboarding.fields.body"), {
         type: "textarea",
@@ -72,14 +78,16 @@ export function PoliciesPage() {
                 {r.status === "draft" && (
                   <>
                     {button("onboarding.edit", () => setForm(edit(r)))}
-                    {button("onboarding.publish", () =>
-                      void act(() => publishPolicy(r.id)).then(changed),
+                    {button(
+                      "onboarding.publish",
+                      () => void act(() => publishPolicy(r.id)).then(changed),
                     )}
                   </>
                 )}
                 {r.status === "published" &&
-                  button("onboarding.revise", () =>
-                    void act(() => revisePolicy(r.id)).then(changed),
+                  button(
+                    "onboarding.revise",
+                    () => void act(() => revisePolicy(r.id)).then(changed),
                   )}
                 {r.status !== "draft" &&
                   button("onboarding.whoAccepted", () => setShown(r))}

@@ -1,10 +1,5 @@
 import { useTranslation } from "react-i18next";
-import {
-  Navigate,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModuleMenuBar, PageShell, useAccess } from "@boilerplate/ui-common";
 
 const TABS = [
@@ -24,7 +19,8 @@ export function OnboardingLayout() {
   const shown = TABS.filter((tab) => tab === "mine" || canConfigure);
   const active =
     TABS.find((tab) => pathname.includes(`/onboarding/${tab}`)) ?? TABS[0];
-  if (!shown.includes(active)) return <Navigate to="/onboarding/mine" replace />;
+  if (!shown.includes(active))
+    return <Navigate to="/onboarding/mine" replace />;
   return (
     <PageShell label={t("onboarding.title")}>
       <ModuleMenuBar

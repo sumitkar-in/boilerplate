@@ -13,7 +13,13 @@ import {
   type TestTenant,
 } from './utils/test-db';
 
-const features = ['people', 'employees', 'onboarding', 'notifications'];
+const features = [
+  'people',
+  'employees',
+  'onboarding',
+  'notifications',
+  'calendar',
+];
 
 describe('Onboarding (e2e)', () => {
   let app: INestApplication;
@@ -94,7 +100,11 @@ describe('Onboarding (e2e)', () => {
       '2026-03-31',
       '2026-03-31',
     ]);
-    expect(journey.access).toEqual({ status: 'invited', linked: false });
+    expect(journey.access).toEqual({
+      status: 'invited',
+      linked: false,
+      userId: null,
+    });
   });
 
   it('lets the new hire join by invitation and see only their own steps', async () => {
@@ -356,6 +366,58 @@ describe('Onboarding (e2e)', () => {
       to: tenant.ownerEmail,
       subject: 'Onboarding task: Badge',
     });
+    // One person has one running onboarding, so close this one.
+    await hr('post', `/journeys/${id}/cancel`).expect(201);
+  });
+
+  it('puts an induction session in the calendar, moves it and cancels it', async () => {
+    const step = (kind: string) => ({
+      title: `Session ${kind}`,
+      kind,
+      assignedTo: 'hr',
+      dueDays: 0,
+    });
+    const template = (
+      await hr('post', '/templates', {
+        name: 'Induction',
+        tasks: [step('induction'), step('other')],
+      }).expect(201)
+    ).body.id as string;
+    const id = (
+      await hr('post', '/journeys', {
+        employeeId,
+        templateId: template,
+        joiningDate: '2026-07-01',
+      }).expect(201)
+    ).body.id as string;
+    const [induction, other] = (await hr('get', `/journeys/${id}`)).body.tasks;
+    const at = (day: string) => ({
+      startsAt: `${day}T09:00:00.000Z`,
+      endsAt: `${day}T10:00:00.000Z`,
+      location: 'Room 1',
+      attendeeUserIds: [] as string[],
+    });
+    const path = `/tasks/${induction.id}/session`;
+    await hr('put', `/tasks/${other.id}/session`, at('2026-07-01')).expect(400);
+    await hr('put', path, {
+      ...at('2026-07-01'),
+      attendeeUserIds: ['00000000-0000-4000-8000-000000000000'],
+    }).expect(400);
+    const first = (await hr('put', path, at('2026-07-01')).expect(200)).body;
+    const second = (await hr('put', path, at('2026-07-02')).expect(200)).body;
+    expect(second.calendarEventId).toBe(first.calendarEventId);
+    await hr('patch', `/tasks/${induction.id}`, { startsAt: null }).expect(409);
+    // The new joiner is an attendee and can see it.
+    const event = async () =>
+      (
+        await call(hire, 'get', `/calendar/${first.calendarEventId}`).expect(
+          200,
+        )
+      ).body;
+    expect((await event()).attendees).toHaveLength(1);
+    expect((await event()).startAt).toContain('2026-07-02');
+    await hr('post', `/journeys/${id}/cancel`).expect(201);
+    expect((await event()).status).toBe('cancelled');
   });
 
   it('keeps another tenant out', async () => {

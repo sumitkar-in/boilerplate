@@ -29,9 +29,11 @@ export class AccessService {
   async status(tenant: TenantContext, employeeId: string) {
     const employee = await this.employees.findOne(tenant, employeeId);
     const { membership } = await this.membershipOf(tenant, employee.email);
+    const userId = (await this.links.userIdFor(tenant, employeeId)) ?? null;
     return {
       status: membership?.status ?? ('none' as const),
-      linked: !!(await this.links.userIdFor(tenant, employeeId)),
+      userId,
+      linked: !!userId,
     };
   }
 

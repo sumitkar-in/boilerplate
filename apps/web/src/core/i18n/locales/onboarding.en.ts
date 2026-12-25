@@ -117,6 +117,13 @@ export const onboardingEn = {
     invited: "Invited",
     active: "Can sign in",
   },
+  session: {
+    schedule: "Schedule session",
+    startsAt: "Starts",
+    endsAt: "Ends",
+    location: "Location",
+    attendees: "Who else attends",
+  },
   employee: "Employee",
   checklist: "Checklist",
   newChecklist: "New checklist",

@@ -24,11 +24,13 @@ import {
   LetterTemplateDto,
   PolicyDto,
   ReviewDto,
+  SessionDto,
   StartJourneyDto,
   TemplateDto,
   UpdateTaskDto,
 } from './dto/onboarding.dto';
 import { NeedsPeopleGuard } from './needs-people.guard';
+import { InductionService } from './induction.service';
 import { JourneysService } from './journeys.service';
 import { LettersService } from './letters.service';
 import { PoliciesService } from './policies.service';
@@ -45,6 +47,7 @@ export class OnboardingAdminController {
     private readonly journeys: JourneysService,
     private readonly access: AccessService,
     private readonly reviews: ReviewsService,
+    private readonly induction: InductionService,
   ) {}
 
   @Get('templates')
@@ -99,8 +102,20 @@ export class OnboardingAdminController {
 
   @Post('journeys/:id/cancel')
   @Permissions('onboarding:journeys:update')
-  cancel(@CurrentTenant() t: TenantContext, @Id() id: string) {
-    return this.journeys.cancel(t, id);
+  async cancel(@CurrentTenant() t: TenantContext, @Id() id: string) {
+    const journey = await this.journeys.cancel(t, id);
+    await this.induction.cancelFor(t, id);
+    return journey;
+  }
+
+  @Put('tasks/:id/session')
+  @Permissions('onboarding:tasks:update')
+  schedule(
+    @CurrentTenant() t: TenantContext,
+    @Id() id: string,
+    @Body() dto: SessionDto,
+  ) {
+    return this.induction.schedule(t, id, dto);
   }
 
   // Creating a login needs the member rights as well as the onboarding one.
