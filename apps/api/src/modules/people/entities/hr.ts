@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  text,
   timestamp,
   uuid,
   varchar,
@@ -14,6 +15,8 @@ export const hrSettings = pgTable('hr_settings', {
   id: boolean('id').primaryKey().default(true),
   codePrefix: varchar('code_prefix', { length: 16 }).notNull().default('EMP-'),
   codePadding: integer('code_padding').notNull().default(4),
+  // 0 turns probation off for new profiles.
+  probationMonths: integer('probation_months').notNull().default(6),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -25,8 +28,12 @@ export const hrProfile = pgTable('hr_profiles', {
   employeeCode: varchar('employee_code', { length: 32 }).notNull(),
   type: varchar('type', { length: 16 }).notNull().default('permanent'),
   designation: varchar('designation', { length: 255 }),
+  designationId: uuid('designation_id'),
+  gradeId: uuid('grade_id'),
   branchId: uuid('branch_id'),
   joiningDate: date('joining_date', { mode: 'string' }).notNull(),
+  probationEndDate: date('probation_end_date', { mode: 'string' }),
+  confirmationDate: date('confirmation_date', { mode: 'string' }),
   leavingDate: date('leaving_date', { mode: 'string' }),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true })
@@ -41,7 +48,9 @@ export const hrIdentifier = pgTable('hr_identifiers', {
   id: uuid('id').primaryKey().defaultRandom(),
   employeeId: uuid('employee_id').notNull(),
   kind: varchar('kind', { length: 16 }).notNull(),
-  value: varchar('value', { length: 64 }).notNull(),
+  // Sealed by PiiService; rows written before encryption are plain until re-sealed.
+  value: text('value').notNull(),
+  valueHash: char('value_hash', { length: 64 }),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

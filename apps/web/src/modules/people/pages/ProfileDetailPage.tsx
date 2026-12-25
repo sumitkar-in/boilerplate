@@ -1,6 +1,7 @@
 import { col } from "../components/col";
 import { HistoryTables } from "../components/HistoryTables";
 import { StintsTable } from "../components/StintsTable";
+import { PersonalSection } from "../components/PersonalSection";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -67,8 +68,20 @@ export function ProfileDetailPage() {
           {p.leavingDate ? ` → ${p.leavingDate}` : ""} ·{" "}
           {p.isActive ? t("people.statuses.active") : t("people.statuses.left")}
         </p>
+        {(p.confirmationDate || p.probationEndDate) && (
+          <p>
+            {p.confirmationDate
+              ? `${t("people.profiles.confirmationDate")}: ${p.confirmationDate}`
+              : `${t("people.profiles.probationEndDate")}: ${p.probationEndDate}`}
+          </p>
+        )}
         {canConfigure && (
           <div className="mb-4 flex gap-2">
+            {p.isActive && !p.confirmationDate && (
+              <Button onClick={() => setAction("confirm")}>
+                {t("people.actions.confirm")}
+              </Button>
+            )}
             {p.isActive && (
               <Button onClick={() => setAction("leave")}>
                 {t("people.actions.leave")}
@@ -109,6 +122,7 @@ export function ProfileDetailPage() {
             />
           </>
         )}
+        <PersonalSection employeeId={employeeId} />
         <StintsTable stints={stints} />
         <HistoryTables history={history} payroll={payroll} />
       </div>

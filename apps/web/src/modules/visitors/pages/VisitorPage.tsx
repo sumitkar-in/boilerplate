@@ -1,123 +1,126 @@
 import { useState } from "react";
-import { Plus, Users } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { CalendarPlus, LogIn } from "lucide-react";
 import {
   AdvancedDataTable,
   Button,
   ConfirmDialog,
-  EmptyState,
 } from "@boilerplate/ui-common";
+import { deleteVisitor, saveVisitor } from "../api";
 import type { Visitor, VisitorInput } from "../api";
-import { useVisitorColumns } from "../components/useVisitorColumns";
+import { useVisitorTable } from "../components/useVisitorTable";
 import { VisitorFormModal } from "../components/VisitorFormModal";
+import { VisitorToolbar } from "../components/VisitorToolbar";
+import type { FormMode } from "../components/visitor-form";
 import { useVisitorsData } from "../hooks/useVisitorsData";
 
+type Form = { mode: FormMode; visitor: Visitor | null };
+
 export function VisitorPage() {
-  const data = useVisitorsData();
-  const [editing, setEditing] = useState<Visitor | null>(null);
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useTranslation();
+  const { table, list, summary, status, setStatus, run } = useVisitorsData();
+  const [form, setForm] = useState<Form | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Visitor | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const tableColumns = useVisitorColumns({
-    onEdit: (row) => {
-      setEditing(row);
-      setIsFormOpen(true);
-    },
-    onDelete: setPendingDelete,
-    onExit: data.handleExit,
-  });
-
-  async function handleSubmit(input: VisitorInput) {
-    setIsSubmitting(true);
-    const saved = await data.saveVisitor(editing?.id ?? null, input);
-    setIsSubmitting(false);
-    if (saved) setIsFormOpen(false);
+  async function submit(input: VisitorInput) {
+    setBusy(true);
+    const id = form?.visitor?.id ?? null;
+    const ok = await run(() => saveVisitor(id, input), t("visitors.saved"));
+    setBusy(false);
+    if (ok) setForm(null);
   }
 
-  async function handleConfirmDelete() {
+  async function confirmDelete() {
     if (!pendingDelete) return;
-    setIsDeleting(true);
-    const removed = await data.removeVisitor(pendingDelete.id);
-    setIsDeleting(false);
-    if (removed) setPendingDelete(null);
+    setBusy(true);
+    const id = pendingDelete.id;
+    const ok = await run(() => deleteVisitor(id), t("visitors.deleted"));
+    setBusy(false);
+    if (ok) setPendingDelete(null);
   }
 
-  const hasNoDataAtAll =
-    data.rows !== null && data.total === 0 && !data.table.search.trim();
+  const columns = useVisitorTable({
+    run,
+    onEdit: (visitor) =>
+      setForm({
+        mode: visitor.status === "expected" ? "expected" : "walkIn",
+        visitor,
+      }),
+    onDelete: setPendingDelete,
+  });
 
   return (
     <section
       className="boilerplate-view-container employee-grid-view"
-      aria-label="Visitors"
+      aria-label={t("visitors.title")}
     >
       <div className="ui-page-body">
-        {hasNoDataAtAll ? (
-          <EmptyState
-            className="card empty-state--spacious"
-            icon={<Users size={28} />}
-            title="No visitors found"
-            description="Get started by creating your first visitor."
-            action={
-              <Button variant="primary" onClick={() => setIsFormOpen(true)}>
-                <Plus size={16} />
-                Create Visitor
+        <VisitorToolbar
+          summary={summary}
+          status={status}
+          onStatusChange={setStatus}
+        />
+        <AdvancedDataTable<Visitor>
+          data={list.data?.rows ?? []}
+          columns={columns}
+          rowKey={(row) => row.id}
+          isLoading={list.data === null && list.loading}
+          emptyMessage={t("visitors.empty")}
+          searchPlaceholder={t("visitors.search")}
+          toolbarActions={
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setForm({ mode: "expected", visitor: null })}
+              >
+                <CalendarPlus size={14} aria-hidden="true" />
+                {t("visitors.preRegister")}
               </Button>
-            }
-          />
-        ) : (
-          <AdvancedDataTable<Visitor>
-            data={data.rows ?? []}
-            columns={tableColumns}
-            rowKey={(row) => row.id}
-            isLoading={data.rows === null}
-            emptyMessage="No visitors match the current filters."
-            searchPlaceholder="Search visitors..."
-            toolbarActions={
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => {
-                  setEditing(null);
-                  setIsFormOpen(true);
-                }}
+                onClick={() => setForm({ mode: "walkIn", visitor: null })}
               >
-                <Plus size={14} aria-hidden="true" />
-                Create Visitor
+                <LogIn size={14} aria-hidden="true" />
+                {t("visitors.walkIn")}
               </Button>
-            }
-            searchValue={data.table.search}
-            onSearchChange={data.table.setSearch}
-            sort={data.table.sort}
-            onSortChange={data.table.onSortChange}
-            pagination={{
-              page: data.table.page,
-              pageSize: data.table.pageSize,
-              total: data.total,
-              onPageChange: data.table.setPage,
-              onPageSizeChange: data.table.setPageSize,
-            }}
-          />
-        )}
+            </>
+          }
+          searchValue={table.search}
+          onSearchChange={table.setSearch}
+          sort={table.sort}
+          onSortChange={table.onSortChange}
+          pagination={{
+            page: table.page,
+            pageSize: table.pageSize,
+            total: list.data?.total ?? 0,
+            onPageChange: table.setPage,
+            onPageSizeChange: table.setPageSize,
+          }}
+        />
       </div>
 
-      <VisitorFormModal
-        isOpen={isFormOpen}
-        visitor={editing}
-        isSubmitting={isSubmitting}
-        onClose={() => setIsFormOpen(false)}
-        onSubmit={(input) => void handleSubmit(input)}
-      />
+      {form && (
+        <VisitorFormModal
+          mode={form.mode}
+          visitor={form.visitor}
+          isSubmitting={busy}
+          onClose={() => setForm(null)}
+          onSubmit={(input) => void submit(input)}
+        />
+      )}
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title="Delete Visitor"
-        message="Are you sure you want to delete this visitor? This action cannot be undone."
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
+        title={t("visitors.delete")}
+        message={t("visitors.deleteMessage")}
+        confirmLabel={t("visitors.delete")}
+        cancelLabel={t("visitors.cancel")}
         danger
-        isConfirming={isDeleting}
-        onConfirm={() => void handleConfirmDelete()}
+        isConfirming={busy}
+        onConfirm={() => void confirmDelete()}
         onCancel={() => setPendingDelete(null)}
       />
     </section>

@@ -7,6 +7,7 @@ import { actionFields, type ProfileAction } from "./profileActionFields";
 export type { ProfileAction };
 import {
   addPayrollStatus,
+  confirmProfile,
   rejoin,
   setIdentifier,
   updateProfile,
@@ -30,7 +31,11 @@ export function ProfileActionModal({
   async function submit(v: Record<string, unknown>) {
     setSaving(true);
     try {
-      if (action === "leave")
+      if (action === "confirm")
+        await confirmProfile(employeeId, {
+          confirmationDate: String(v.confirmationDate).trim(),
+        });
+      else if (action === "leave")
         await updateProfile(employeeId, {
           leavingDate: String(v.leavingDate).trim(),
           leaveReason: String(v.leaveReason ?? "").trim() || undefined,

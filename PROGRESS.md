@@ -6,7 +6,7 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 ## Visitor management
 
 - [x] V1 API: pre-register, check-in, check-out, cancel, badges, host, arrival email
-- [ ] V2 Web and mobile screens
+- [x] V2 Web and mobile screens (type-check, lint, web build; mobile type-check only, not run on a device)
 
 ## HRMS (docs/modules/hrms-checklist.md)
 
@@ -14,8 +14,15 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 
 ### H0 Foundations
 
-- [ ] H0.1 Employee-to-user link (gap G1; 10.1)
-- [ ] H0.2 PII encryption at rest for identifiers (gap G2; 1.22, 1.23, 24.18)
+- [x] H0.1 Employee-to-user link (gap G1): `employees.user_id`, admin link route, `GET /employees/me`
+- [x] H0.2 PII encryption at rest for identifiers (gap G2; 24.18). 1.22/1.23 stay open: bank-change approval and a UAN field are not built
+
+### H1 People
+
+- [x] H1.1 Designation and grade masters, assignable on HR profiles (1.10, 1.11, 2.5; 2.6 has grades only, no job roles)
+- [x] H1.2 Probation and confirmation (1.14, 1.15, 4.19): setting, extension, confirm, `probationDueBy` filter
+- [x] H1.3 Personal fields, current and permanent address, emergency and family contacts (1.3, 1.4, 1.6, 1.21); admin-only `people:personal` permission
+- [ ] H1.4 Employee documents with expiry (1.5, 1.19, 18.18)
 
 ## Decisions
 
@@ -25,3 +32,5 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - Visitors: extended the existing table (no new model). Badge prefix and padding come from env config. Status, times and badge numbers are server-set only.
 - Visitors: delete is left as before (permission `modules:delete`); closed visits cannot be edited.
 - e2e runs use throwaway local containers `bp-e2e-pg` (5432) and `bp-e2e-redis` (6390).
+- H0.2: writing identifiers now needs `HR_PII_KEYS` and `HR_PII_INDEX_KEY`; without them the API answers 503. Existing tenants should run `POST /people/identifiers/seal` once after the keys are set.
+- H0.1: existing employees are not auto-linked to logins by email; link them with `PUT /employees/:id/user-link`.

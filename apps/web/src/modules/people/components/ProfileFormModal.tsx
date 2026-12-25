@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SchemaFormModal,
@@ -6,7 +6,7 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { HR_EMPLOYEE_TYPES } from "@boilerplate/contracts";
-import { allEmployees, createProfile } from "../api/people";
+import { activeMasters, allEmployees, createProfile } from "../api/people";
 
 /** Gives an existing employee its HR profile; the employee code is issued by the server. */
 export function ProfileFormModal({
@@ -20,7 +20,22 @@ export function ProfileFormModal({
   const { showToast } = useToast();
   const failed = t("people.loadFailed");
   const { data: employees } = useAsyncData(allEmployees, failed);
+  const loadMasters = useCallback(
+    () =>
+      Promise.all([activeMasters("designations"), activeMasters("grades")]),
+    [],
+  );
+  const { data: masters } = useAsyncData(loadMasters, failed);
   const [saving, setSaving] = useState(false);
+  const pick = (key: string, label: string, index: 0 | 1) => ({
+    key,
+    label,
+    type: "select" as const,
+    options: [
+      { value: "", label: t("people.masters.none") },
+      ...(masters?.[index] ?? []).map((m) => ({ value: m.id, label: m.name })),
+    ],
+  });
 
   async function submit(v: Record<string, unknown>) {
     setSaving(true);
@@ -28,7 +43,8 @@ export function ProfileFormModal({
       await createProfile({
         employeeId: v.employeeId,
         type: v.type,
-        designation: String(v.designation ?? "").trim() || undefined,
+        designationId: v.designationId || undefined,
+        gradeId: v.gradeId || undefined,
         joiningDate: String(v.joiningDate).trim(),
       });
       showToast(t("people.profiles.created"), "success");
@@ -70,7 +86,8 @@ export function ProfileFormModal({
             label: t(`people.types.${x}`),
           })),
         },
-        { key: "designation", label: t("people.profiles.designation") },
+        pick("designationId", t("people.profiles.designation"), 0),
+        pick("gradeId", t("people.profiles.grade"), 1),
         {
           key: "joiningDate",
           label: t("people.profiles.joiningDate"),

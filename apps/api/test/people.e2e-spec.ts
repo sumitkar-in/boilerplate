@@ -221,3 +221,110 @@ describe('People (e2e)', () => {
     expect(events.filter((x: string) => x === 'rehire')).toHaveLength(2);
   });
 });
+
+describe('People designations and grades (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  const send = (
+    method: 'get' | 'post' | 'patch',
+    path: string,
+    body?: object,
+  ) =>
+    request(app.getHttpServer())
+      [method](`/api/v1${path}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({ features: ['employees', 'people'] });
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .set('x-tenant-id', tenant.slug)
+      .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
+      .expect(201);
+    token = res.body.accessToken;
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('assigns masters to a profile and refuses a retired or duplicate one', async () => {
+    const designation = await send('post', '/people/designations', {
+      name: 'Engineer',
+    }).expect(201);
+    await send('post', '/people/designations', { name: 'engineer' }).expect(
+      409,
+    );
+    const grade = await send('post', '/people/grades', {
+      name: 'L1',
+      level: 1,
+    }).expect(201);
+    const employee = await send('post', '/employees', {
+      name: 'Grace',
+      phone: '+15550009999',
+      email: `grace-${tenant.slug}@e2e.test`,
+    }).expect(201);
+
+    const profile = await send('post', '/people/profiles', {
+      employeeId: employee.body.id,
+      joiningDate: '2025-01-01',
+      designationId: designation.body.id,
+      gradeId: grade.body.id,
+    }).expect(201);
+    expect(profile.body).toMatchObject({
+      designation: 'Engineer',
+      gradeId: grade.body.id,
+    });
+
+    expect(profile.body.probationEndDate).toBe('2025-07-01');
+    const confirm = `/people/profiles/${employee.body.id}/confirm`;
+    await send('post', confirm, { confirmationDate: '2024-12-31' }).expect(400);
+    await send('post', confirm, { confirmationDate: '2025-07-01' }).expect(201);
+    await send('post', confirm, { confirmationDate: '2025-07-02' }).expect(409);
+
+    await send('patch', `/people/grades/${grade.body.id}`, {
+      isActive: false,
+    }).expect(200);
+    await send('patch', `/people/profiles/${employee.body.id}`, {
+      gradeId: grade.body.id,
+    }).expect(400);
+    const base = `/people/profiles/${employee.body.id}/personal`;
+    const put = (path: string, body: object) =>
+      request(app.getHttpServer())
+        .put(`/api/v1${base}${path}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+    await put('', { dateOfBirth: '2999-01-01' }).expect(400);
+    await put('', { dateOfBirth: '1990-05-01', gender: 'female' }).expect(200);
+    const address = {
+      kind: 'current',
+      line1: '1 Road',
+      city: 'Pune',
+      country: 'IN',
+    };
+    await put('/address', address).expect(200);
+    await put('/address', { ...address, city: 'Mumbai' }).expect(200);
+    await send('post', `${base}/relations`, {
+      name: 'Kin',
+      relationship: 'parent',
+      isEmergencyContact: true,
+    }).expect(400);
+    await send('post', `${base}/relations`, {
+      name: 'Kin',
+      relationship: 'parent',
+      phone: '+15550001234',
+      isEmergencyContact: true,
+    }).expect(201);
+    const personal = await send('get', base).expect(200);
+    expect(personal.body.addresses).toHaveLength(1);
+    expect(personal.body.addresses[0].city).toBe('Mumbai');
+    expect(personal.body.relations).toHaveLength(1);
+
+    const list = await send('get', '/people/designations').expect(200);
+    expect(list.body.total).toBe(1);
+  });
+});

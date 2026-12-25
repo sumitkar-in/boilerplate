@@ -1,110 +1,64 @@
-import { useCallback, useEffect, useState } from "react";
-import { useServerTable, useToast } from "@boilerplate/ui-common";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
-  createVisitor,
-  deleteVisitor,
-  listVisitors,
-  updateVisitor,
-  type Visitor,
-  type VisitorInput,
-} from "../api";
+  useAsyncData,
+  useServerTable,
+  useToast,
+} from "@boilerplate/ui-common";
+import type { VisitorStatus } from "@boilerplate/contracts";
+import { listVisitors, visitorSummary } from "../api";
+
+function startOfToday(): string {
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  return day.toISOString();
+}
 
 export function useVisitorsData() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
-
-  const [rows, setRows] = useState<Visitor[] | null>(null);
-  const [total, setTotal] = useState(0);
   const table = useServerTable();
+  const [status, setStatusValue] = useState<VisitorStatus | "">("");
+  const failed = t("visitors.loadFailed");
 
-  const {
-    query: tableQuery,
-    page: tablePage,
-    pageSize: tablePageSize,
-    setPage: setTablePage,
-  } = table;
+  const loadRows = useCallback(
+    () =>
+      listVisitors({
+        ...table.query,
+        filters: status
+          ? JSON.stringify([
+              { field: "status", operator: "equals", value: status },
+            ])
+          : undefined,
+      }),
+    [table.query, status],
+  );
+  const loadSummary = useCallback(() => visitorSummary(startOfToday()), []);
+  const list = useAsyncData(loadRows, failed);
+  const summary = useAsyncData(loadSummary, failed);
 
-  const load = useCallback(async () => {
-    try {
-      const result = await listVisitors(tableQuery);
-      // If a delete/filter change left us past the last page, snap back.
-      if (result.rows.length === 0 && result.total > 0 && tablePage > 0) {
-        setTablePage(Math.max(0, Math.ceil(result.total / tablePageSize) - 1));
-        return;
-      }
-      setRows(result.rows);
-      setTotal(result.total);
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to load visitors",
-        "error",
-      );
-    }
-  }, [showToast, tableQuery, tablePage, tablePageSize, setTablePage]);
-
-  // Debounced so typing in the global search doesn't fire a request per key.
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 250);
-    return () => clearTimeout(timer);
-  }, [load]);
-
-  async function saveVisitor(
-    editingId: string | null,
-    input: VisitorInput,
-  ): Promise<boolean> {
-    try {
-      if (editingId) await updateVisitor(editingId, input);
-      else await createVisitor(input);
-      showToast("Visitor saved successfully", "success");
-      await load();
-      return true;
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to save visitor",
-        "error",
-      );
-      return false;
-    }
-  }
-
-  async function removeVisitor(id: string): Promise<boolean> {
-    try {
-      await deleteVisitor(id);
-      showToast("Visitor deleted successfully", "success");
-      await load();
-      return true;
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to delete visitor",
-        "error",
-      );
-      return false;
-    }
-  }
-
-  async function handleExit(id: string): Promise<boolean> {
-    try {
-      const now = new Date();
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      await updateVisitor(id, { exitTime: now.toISOString().slice(0, 16) });
-      showToast("Exit marked successfully", "success");
-      await load();
-      return true;
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to mark exit",
-        "error",
-      );
-      return false;
-    }
-  }
-
-  return {
-    rows,
-    total,
-    table,
-    reload: load,
-    saveVisitor,
-    removeVisitor,
-    handleExit,
+  const setStatus = (next: VisitorStatus | "") => {
+    setStatusValue(next);
+    table.setPage(0);
   };
+
+  /** Runs a write, reports the outcome, and refreshes the list and counts. */
+  async function run(work: () => Promise<unknown>, done: string) {
+    try {
+      await work();
+      showToast(done, "success");
+      return true;
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("visitors.actionFailed"),
+        "error",
+      );
+      return false;
+    } finally {
+      // Also after a failure: a conflict means the screen is out of date.
+      await Promise.all([list.reload(), summary.reload()]);
+    }
+  }
+
+  return { table, status, setStatus, list, summary: summary.data, run };
 }

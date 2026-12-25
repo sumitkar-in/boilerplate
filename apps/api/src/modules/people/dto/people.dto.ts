@@ -34,10 +34,16 @@ export class CreateProfileDto {
   @IsString()
   @MaxLength(255)
   designation?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() designationId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() gradeId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
   @ApiProperty({ example: '2026-04-01' })
   @IsDateString({ strict: true })
   joiningDate!: string;
+  @ApiPropertyOptional({ description: 'Defaults from the probation setting' })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  probationEndDate?: string;
 }
 
 export class UpdateProfileDto {
@@ -50,6 +56,8 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(255)
   designation?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() designationId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() gradeId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
   @ApiPropertyOptional({
     description: 'Set to leave, null to reactivate.',
@@ -63,6 +71,10 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(500)
   leaveReason?: string;
+  @ApiPropertyOptional({ description: 'Extend or shorten probation' })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  probationEndDate?: string;
 }
 
 export class RejoinDto {
@@ -93,6 +105,12 @@ export class ProfileQueryDto extends ListQueryDto {
   @IsOptional()
   @IsDateString({ strict: true })
   joinedTo?: string;
+  @ApiPropertyOptional({
+    description: 'Unconfirmed employees whose probation ends by this date',
+  })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  probationDueBy?: string;
 }
 
 export class SetIdentifierDto {
@@ -143,6 +161,18 @@ export class UpdateHrSettingsDto {
   @Min(0)
   @Max(12)
   codePadding?: number;
+  @ApiPropertyOptional({ description: '0 turns probation off' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(36)
+  probationMonths?: number;
+}
+
+export class ConfirmProfileDto {
+  @ApiProperty({ example: '2026-10-01' })
+  @IsDateString({ strict: true })
+  confirmationDate!: string;
 }
 
 export class CsvExportDto {

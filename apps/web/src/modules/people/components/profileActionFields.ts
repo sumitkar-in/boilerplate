@@ -5,7 +5,12 @@ import {
   HR_PAYROLL_STATUSES,
 } from "@boilerplate/contracts";
 
-export type ProfileAction = "leave" | "rejoin" | "identifier" | "payroll";
+export type ProfileAction =
+  | "confirm"
+  | "leave"
+  | "rejoin"
+  | "identifier"
+  | "payroll";
 
 const date = (key: string, label: string): SchemaFieldSpec => ({
   key,
@@ -22,6 +27,10 @@ export function actionFields(
   const opts = (values: readonly string[], base: string) =>
     values.map((v) => ({ value: v, label: t(`${base}.${v}`) }));
   switch (action) {
+    case "confirm":
+      return [
+        date("confirmationDate", t("people.profiles.confirmationDate")),
+      ];
     case "leave":
       return [
         date("leavingDate", t("people.profiles.leavingDate")),

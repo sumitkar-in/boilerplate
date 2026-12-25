@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PiiService } from './pii.service';
 import { and, asc, inArray } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -23,7 +24,10 @@ export interface RosterEntry {
 /** Who is paid in a month and for how many days. Payroll reads this through the People index, never the tables. */
 @Injectable()
 export class RosterService {
-  constructor(private readonly tenantDb: TenantDbService) {}
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly pii: PiiService,
+  ) {}
 
   /** `month` is `YYYY-MM`. Employees on the payroll that month with at least one active day. */
   async forMonth(tenant: TenantContext, month: string): Promise<RosterEntry[]> {
@@ -91,8 +95,16 @@ export class RosterService {
     );
     for (const r of rows) {
       const cur = out.get(r.employeeId) ?? {};
-      if (r.kind === 'bank_account') cur.account = r.value;
-      else cur.code = r.value;
+      const value = this.pii.open(
+        {
+          tenantId: tenant.tenantId,
+          employeeId: r.employeeId,
+          kind: r.kind,
+        },
+        r.value,
+      );
+      if (r.kind === 'bank_account') cur.account = value;
+      else cur.code = value;
       out.set(r.employeeId, cur);
     }
     return out;

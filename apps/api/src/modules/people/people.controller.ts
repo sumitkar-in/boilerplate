@@ -17,6 +17,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   CsvExportDto,
   CsvImportDto,
+  ConfirmProfileDto,
   CreateProfileDto,
   CreateRuleDto,
   PayrollStatusDto,
@@ -135,6 +136,16 @@ export class PeopleController {
     return this.profiles.update(t, id, dto);
   }
 
+  @Post('profiles/:employeeId/confirm')
+  @Permissions('people:profiles:update')
+  confirm(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmProfileDto,
+  ) {
+    return this.profiles.confirm(t, id, dto.confirmationDate);
+  }
+
   @Get('profiles/:employeeId/stints')
   @Permissions('people:history:read')
   stints(
@@ -152,6 +163,12 @@ export class PeopleController {
     @Body() dto: RejoinDto,
   ) {
     return this.profiles.rejoin(t, id, dto);
+  }
+
+  @Post('identifiers/seal')
+  @Permissions('people:identifiers:update')
+  sealIdentifiers(@CurrentTenant() t: TenantContext) {
+    return this.identifiers.sealExisting(t);
   }
 
   @Get('profiles/:employeeId/identifiers')
