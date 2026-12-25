@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PiiService } from './pii.service';
-import { and, asc, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { groupBy } from '../../core/common/group-by';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -36,6 +36,20 @@ export class RosterService {
       db.select().from(hrStint).orderBy(asc(hrStint.joinedOn)),
     );
     return groupBy(stints, (s) => s.employeeId);
+  }
+
+  /** The branch on someone's HR profile, if any. */
+  async branchOf(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+  ) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ branchId: hrProfile.branchId })
+        .from(hrProfile)
+        .where(eq(hrProfile.employeeId, employeeId)),
+    );
+    return row?.branchId ?? null;
   }
 
   /** `month` is `YYYY-MM`. Employees on the payroll that month with at least one active day. */
