@@ -16,6 +16,7 @@ import {
 import { MonthPicker } from "../components/MonthPicker";
 import { RosterForm, type RosterFormKind } from "../components/RosterForm";
 import { RosterPager } from "../components/RosterPager";
+import { ShortageAlertSettings } from "../components/ShortageAlertSettings";
 import { RosterGrid } from "../components/RosterGrid";
 import { weekDates } from "../week";
 
@@ -53,6 +54,7 @@ export function RosterPage() {
               {t(`attendance.rosterForms.${kind}`)}
             </Button>
           ))}
+          <ShortageAlertSettings />
         </div>
       )}
       <MonthPicker

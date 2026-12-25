@@ -1,3 +1,6 @@
+import { NotificationsService } from '../src/modules/notifications';
+import { ShortageAlertsService } from '../src/modules/attendance/shortage-alerts.service';
+import type { TenantContext } from '../src/core/tenants/tenant-context';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -461,6 +464,27 @@ describe('Attendance (e2e)', () => {
     expect(short).toEqual([
       expect.objectContaining({ shift: 'Night', needed: 2, planned: 1 }),
     ]);
+
+    // Nobody to tell means no alert; with an address, one per shift and day however often it runs.
+    const alerts = app.get(ShortageAlertsService, { strict: false });
+    const send1 = jest
+      .spyOn(app.get(NotificationsService, { strict: false }), 'sendEmail')
+      .mockResolvedValue('');
+    const context = {
+      tenantId: tenant.tenantId,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      enabledFeatures: new Set(['people', 'leave', 'attendance']),
+    } as unknown as TenantContext;
+    expect(await alerts.run(context, '2031-03-04')).toBe(0);
+    await send('patch', '/attendance/settings', {
+      shortageAlertEmails: ['lead@example.com'],
+      shortageAlertDays: 1,
+    }).expect(200);
+    expect(await alerts.run(context, '2031-03-04')).toBe(1);
+    expect(await alerts.run(context, '2031-03-04')).toBe(0);
+    expect(send1).toHaveBeenCalledTimes(1);
+    send1.mockRestore();
   });
 
   it('shows today, a range summary and the trail', async () => {

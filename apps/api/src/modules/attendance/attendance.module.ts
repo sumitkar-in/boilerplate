@@ -1,3 +1,5 @@
+import { NotificationsModule } from '../notifications';
+import { ShortageAlertsService } from './shortage-alerts.service';
 import { UsersModule } from '../../core/users/users.module';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
@@ -30,6 +32,7 @@ import { ShiftsService } from './shifts.service';
 @Module({
   imports: [
     UsersModule,
+    NotificationsModule,
     EmployeesModule,
     PeopleModule,
     LeaveModule,
@@ -48,6 +51,7 @@ import { ShiftsService } from './shifts.service';
   providers: [
     ShiftsService,
     AttendanceSettingsService,
+    ShortageAlertsService,
     AttendanceDaysService,
     PunchesService,
     AttendanceReportsService,
@@ -65,6 +69,7 @@ import { ShiftsService } from './shifts.service';
     AttendanceDaysService,
     AttendancePeriodsService,
     CaptureService,
+    ShortageAlertsService,
   ],
 })
 export class AttendanceModule {}

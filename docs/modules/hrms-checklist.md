@@ -190,7 +190,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **6.20** Shift-wise attendance calculation (attendance, H3) - per shift thresholds
 - [x] **6.21** Holiday shift management (attendance, H3) - a rostered holiday is judged as a holiday; work counts as extra
 - [x] **6.22** Weekly off rotation (attendance, H3) - days off follow the rotation
-- [ ] **6.23** Shift shortage alerts (attendance, H3) - Partial: shortages are listed on the roster screen; no notification
+- [x] **6.23** Shift shortage alerts (attendance, H3) - the nightly sweep emails chosen addresses once for each short shift and day; needs Notifications. `api/attendance/shortage-alerts.service.ts`.
 
 ## 7. Leave Management
 

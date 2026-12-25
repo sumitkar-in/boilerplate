@@ -282,3 +282,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 
 - [x] 5.38: audit screen (administrators). A month with approved payroll cannot be reopened; corrections are payroll adjustments. One person's freeze is still reopened through the API only.
 - [x] 6.19: shift allowance screen on Payroll settings; amounts are in minor units like other payroll forms.
+- [x] 6.23: shortage emails go out from the nightly attendance sweep (attendance migration 0012); no addresses means no alerts.

@@ -49,6 +49,11 @@ export const attendanceEn = {
     reopen: "Reopen",
     reopenMonth: "Reopen {{month}}",
   },
+  shortageAlerts: {
+    title: "Shortage alerts",
+    emails: "Email these addresses, separated by commas",
+    days: "Days ahead, today included",
+  },
   searchPeople: "Search by name",
   previous: "Previous",
   next: "Next",

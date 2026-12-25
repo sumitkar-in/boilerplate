@@ -8,6 +8,8 @@ import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { EmployeesService } from '../../employees';
 import { CaptureService } from '../capture.service';
 import { AttendanceDaysService } from '../days.service';
+import { ShortageAlertsService } from '../shortage-alerts.service';
+import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { ATTENDANCE_DAYS_QUEUE, RECALCULATE_JOB } from './attendance-days.cron';
 
 type OneRange = {
@@ -31,6 +33,7 @@ export class AttendanceDaysProcessor extends WorkerHost {
     private readonly days: AttendanceDaysService,
     private readonly config: ConfigService,
     private readonly capture: CaptureService,
+    private readonly shortages: ShortageAlertsService,
   ) {
     super();
   }
@@ -54,6 +57,17 @@ export class AttendanceDaysProcessor extends WorkerHost {
         await this.capture.purge(context);
         const ids = await this.employees.allIds(context);
         await this.days.recalculate(context, ids, from, today);
+        if (await this.flags.isEnabled(tenant.id, 'notifications'))
+          await this.shortages.run(
+            {
+              ...context,
+              tenantSlug: tenant.slug,
+              enabledFeatures: await this.flags.getEnabledFeatureKeys(
+                tenant.id,
+              ),
+            } as TenantContext,
+            today,
+          );
       } catch (e) {
         this.logger.error(
           `Attendance recalculation failed for tenant ${tenant.id}: ${e instanceof Error ? e.message : 'unknown error'}`,

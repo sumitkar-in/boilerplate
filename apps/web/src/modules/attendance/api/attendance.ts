@@ -202,6 +202,8 @@ export type CaptureRules = {
   locationCapture: boolean;
   geofenceRequired: boolean;
   locationRetentionDays: number;
+  shortageAlertEmails: string[];
+  shortageAlertDays: number;
 };
 export const captureRules = () =>
   apiFetch<CaptureRules>("/attendance/settings");

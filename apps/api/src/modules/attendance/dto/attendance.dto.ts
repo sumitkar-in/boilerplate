@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsDateString,
+  IsEmail,
   IsIn,
   IsInt,
   IsISO8601,
@@ -130,6 +131,18 @@ export class AttendanceSettingsDto {
   @Min(0)
   @Max(3600)
   duplicateSeconds?: number;
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsEmail({}, { each: true })
+  shortageAlertEmails?: string[];
+  @ApiPropertyOptional({ description: 'Days ahead, today included' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  shortageAlertDays?: number;
 }
 
 export class AttendanceRequestDto {
