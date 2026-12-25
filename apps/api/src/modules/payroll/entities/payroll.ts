@@ -94,7 +94,9 @@ export const prAssignment = pgTable('pr_assignments', {
 
 export const prEncashmentPayment = pgTable('pr_encashment_payments', {
   leaveEntryId: uuid('leave_entry_id').primaryKey(),
-  runId: uuid('run_id').notNull(),
+  runId: uuid('run_id'),
+  note: varchar('note', { length: 500 }),
+  createdBy: uuid('created_by'),
   employeeId: uuid('employee_id').notNull(),
   units: integer('units').notNull(),
   createdAt: stamp(),
@@ -174,6 +176,13 @@ export const prPayslip = pgTable('pr_payslips', {
     .notNull()
     .default(0n),
   netMinor: bigint('net_minor', { mode: 'bigint' }).notNull().default(0n),
+  oneOffTaxableMinor: bigint('one_off_taxable_minor', { mode: 'bigint' })
+    .notNull()
+    .default(0n),
+  inputs: jsonb('inputs')
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default({}),
   taxableMinor: bigint('taxable_minor', { mode: 'bigint' })
     .notNull()
     .default(0n),
@@ -186,6 +195,10 @@ export const prRunLine = pgTable('pr_run_lines', {
   payslipId: uuid('payslip_id').notNull(),
   componentCode: varchar('component_code', { length: 32 }).notNull(),
   componentName: varchar('component_name', { length: 255 }).notNull(),
+  source: varchar('source', { length: 9 })
+    .notNull()
+    .default('component')
+    .$type<'component' | 'computed' | 'one_off'>(),
   kind: varchar('kind', { length: 10 }).notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
   currency: char('currency', { length: 3 }).notNull(),

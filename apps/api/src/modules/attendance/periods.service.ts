@@ -14,6 +14,7 @@ import { LeaveCalendarService, UnpaidLeaveService } from '../leave';
 import { RosterService } from '../people';
 import { AttendanceDaysService } from './days.service';
 import { summarise } from './domain/summary';
+import { hrShift } from './entities/shift';
 import { hrAttendanceDay } from './entities/attendance';
 import {
   hrAttendancePeriod,
@@ -118,6 +119,12 @@ export class AttendancePeriodsService {
           throw new ConflictException(
             `${unasked.length} days have overtime nobody asked to be paid`,
           );
+        const fullDay = new Map(
+          (await tx.select().from(hrShift)).map((s) => [
+            s.id,
+            s.fullDayMinutes,
+          ]),
+        );
         const approved = groupBy(
           asked.filter((r) => r.status === 'approved'),
           (r) => r.employeeId,
@@ -142,7 +149,10 @@ export class AttendancePeriodsService {
             month,
             employeeId,
             ...summarise(
-              own,
+              own.map((d) => ({
+                ...d,
+                fullDayMinutes: fullDay.get(d.shiftId ?? '') ?? 0,
+              })),
               days,
               new Map(
                 (approved.get(employeeId) ?? []).map((r) => [

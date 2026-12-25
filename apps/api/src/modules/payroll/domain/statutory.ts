@@ -61,8 +61,10 @@ export function esi(
   who: 'employee' | 'employer',
   cur: CurrencyCode,
   mode: RoundingMode,
+  /** Pay that decides coverage, when it differs from the pay contributions are worked on. */
+  eligibilityMinor: bigint = grossMinor,
 ): Statutory {
-  if (grossMinor > BigInt(rule.grossCeilingMinor))
+  if (eligibilityMinor > BigInt(rule.grossCeilingMinor))
     return { amountMinor: 0n, warning: 'ESI_NOT_ELIGIBLE' };
   // ESI rounds up to the next whole unit in practice; the mode is the tenant's choice.
   return {

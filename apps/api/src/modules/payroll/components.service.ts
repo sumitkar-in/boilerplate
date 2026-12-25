@@ -21,6 +21,20 @@ const asRule = <T>(fn: () => T): T => {
   }
 };
 
+/** Codes of the lines payroll writes itself. */
+const RESERVED_LINE_CODES = [
+  'ARREAR',
+  'REIMBURSEMENT',
+  'RECOVERY',
+  'LOAN_RECOVERY',
+  'INCENTIVE',
+  'COMMISSION',
+  'BONUS_PAYOUT',
+  'OVERTIME',
+  'SHIFT_ALLOWANCE',
+  'ENCASHMENT',
+];
+
 @Injectable()
 export class ComponentsService {
   constructor(private readonly tenantDb: TenantDbService) {}
@@ -60,6 +74,10 @@ export class ComponentsService {
   }
 
   async create(tenant: TenantContext, dto: CreateComponentDto) {
+    if (RESERVED_LINE_CODES.includes(dto.code.toUpperCase()))
+      throw new BadRequestException(
+        `${dto.code} is a line payroll writes itself; choose another code`,
+      );
     await this.check(tenant, dto);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db.insert(prComponent).values(dto).returning();

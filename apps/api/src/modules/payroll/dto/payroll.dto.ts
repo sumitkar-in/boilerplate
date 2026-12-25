@@ -114,6 +114,10 @@ export class AssignDto {
   payBasis?: 'monthly' | 'daily' | 'hourly';
 }
 
+export class SettleEncashmentDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) note!: string;
+}
+
 export class RuleDto {
   @ApiProperty({ example: 'pt.WB' }) @IsString() @MaxLength(32) key!: string;
   @ApiProperty() value!: unknown;

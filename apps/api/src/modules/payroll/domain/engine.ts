@@ -6,17 +6,20 @@ import {
   type CurrencyCode,
   type RoundingMode,
 } from '../../../core/money';
-import type {
-  BonusRule,
-  EsiRule,
-  GratuityRule,
-  LwfRule,
-  OvertimeRule,
-  EncashmentRule,
-  ShiftAllowanceRule,
-  PfRule,
-  Slab,
-  TdsRule,
+import {
+  OVERTIME_COUNTS,
+  SHIFT_ALLOWANCE_COUNTS,
+  type BonusRule,
+  type EsiRule,
+  type GratuityRule,
+  type LwfRule,
+  type StatutoryCounts,
+  type OvertimeRule,
+  type EncashmentRule,
+  type ShiftAllowanceRule,
+  type PfRule,
+  type Slab,
+  type TdsRule,
 } from '../rules/presets';
 import {
   PayrollRuleError,
@@ -89,7 +92,11 @@ export interface EngineInput {
   };
   /** For a rate per day or per hour, what the locked attendance month counted. */
   payBasis?: 'monthly' | 'daily' | 'hourly';
-  quantity?: { paidDayUnits: number; regularMinutes: number };
+  quantity?: {
+    paidDayUnits: number;
+    regularMinutes: number;
+    untrackedDays?: number;
+  };
   /** Leave encashed and not yet paid, in thousandths of a day. */
   encashedUnits?: number;
   /** Days worked on each shift. */
@@ -101,10 +108,14 @@ export interface EngineInput {
     ytdTaxableMinor: bigint;
     ytdWithheldMinor: bigint;
     monthsRemaining: number;
+    /** One-off pay of this month already paid, and taxed, by an earlier run. */
+    paidOneOffTaxableMinor?: bigint;
   };
 }
 
 export interface Adjustment {
+  expenseLedgerId?: string | null;
+  payableLedgerId?: string | null;
   code: string;
   name: string;
   kind: 'earning' | 'deduction';
@@ -112,7 +123,13 @@ export interface Adjustment {
   taxable: boolean;
 }
 
+export type LineSource = 'component' | 'computed' | 'one_off';
+
 export interface PayLine {
+  /** Component and computed lines are netted by a correction run; one-off pay is not. */
+  source: LineSource;
+  expenseLedgerId?: string | null;
+  payableLedgerId?: string | null;
   code: string;
   name: string;
   kind: ComponentKind;
@@ -128,6 +145,8 @@ export interface Payslip {
   employerMinor: bigint;
   netMinor: bigint;
   taxableMinor: bigint;
+  /** The part of it from pay that will not repeat (arrears, incentives, encashment). */
+  oneOffTaxableMinor: bigint;
   warnings: Array<{ code: string; message: string }>;
 }
 
@@ -170,6 +189,11 @@ export function calculatePayslip(input: EngineInput): Payslip {
           BigInt((basis === 'daily' ? 1 : input.daysInMonth) * 1000),
         );
   const warnings: Payslip['warnings'] = [];
+  if (basis !== 'monthly' && input.quantity!.untrackedDays)
+    warnings.push({
+      code: 'UNTRACKED_DAYS',
+      message: `${input.quantity!.untrackedDays} days were not tracked and are not paid`,
+    });
   const amounts = new Map<string, bigint>();
   const byCode = new Map(input.components.map((c) => [c.code, c]));
 
@@ -238,25 +262,32 @@ export function calculatePayslip(input: EngineInput): Payslip {
   /** The wage for a whole month, or one day's or hour's rate: never cut for days missed. */
   function fullWage(): bigint {
     const full = evaluateAll(new Rational(1n), new Map());
-    return input.components
+    const wage = input.components
       .filter((c) => c.tags.includes(WAGE_TAG) && c.kind === 'earning')
       .reduce((t, c) => t + (full.get(c.code) ?? 0n), 0n);
+    // Pricing from nothing would pay nothing and mark it paid.
+    if (!wage)
+      throw new PayrollRuleError(
+        `No earning tagged "${WAGE_TAG}" has an amount to work a rate from`,
+      );
+    return wage;
   }
   function encashmentPay(): bigint {
     if (!input.encashedUnits) return 0n;
-    if (basis === 'hourly')
-      throw new PayrollRuleError(
-        'Leave of an hourly worker cannot be valued by the day',
-      );
     const rule = need(input.rules.encashment, 'leave encashment');
-    const divisor = basis === 'daily' ? 1 : rule.divisorDays;
-    return round(
-      mul(
-        money(fullWage(), cur),
-        new Rational(BigInt(input.encashedUnits), BigInt(divisor) * 1000n),
-      ),
-      mode,
-    ).minor;
+    const hours = BigInt(rule.hoursPerDay ?? 0);
+    if (basis === 'hourly' && !hours)
+      throw new PayrollRuleError(
+        'The leave encashment rule needs hours per day',
+      );
+    const factor =
+      basis === 'hourly'
+        ? new Rational(BigInt(input.encashedUnits) * hours, 1000n)
+        : new Rational(
+            BigInt(input.encashedUnits),
+            1000n * (basis === 'daily' ? 1n : BigInt(rule.divisorDays)),
+          );
+    return round(mul(money(fullWage(), cur), factor), mode).minor;
   }
   function overtimePay(): bigint {
     const ot = input.overtime;
@@ -292,6 +323,11 @@ export function calculatePayslip(input: EngineInput): Payslip {
   const encashment = encashmentPay();
   const oneOff = adjTotal('earning', true) + overtime + allowance + encashment;
   const taxableBefore = taxableRegular + oneOff;
+  const extra = (base: keyof StatutoryCounts) =>
+    ((input.rules.overtime?.counts ?? OVERTIME_COUNTS)[base] ? overtime : 0n) +
+    ((input.rules.shiftAllowance?.counts ?? SHIFT_ALLOWANCE_COUNTS)[base]
+      ? allowance
+      : 0n);
 
   for (const c of input.components.filter((x) => x.calc === 'statutory')) {
     let amount = 0n;
@@ -301,7 +337,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
       case 'pf_employee':
       case 'pf_employer': {
         const s = pf(
-          wage,
+          wage + extra('pf'),
           need(r.pf, 'pf'),
           c.statutory === 'pf_employee' ? 'employee' : 'employer',
           cur,
@@ -313,18 +349,21 @@ export function calculatePayslip(input: EngineInput): Payslip {
       case 'esi_employee':
       case 'esi_employer': {
         const s = esi(
-          gross,
+          gross + extra('esiContribution'),
           need(r.esi, 'esi'),
           c.statutory === 'esi_employee' ? 'employee' : 'employer',
           cur,
           mode,
+          gross + extra('esiEligibility'),
         );
         [amount, warn] = [s.amountMinor, s.warning];
         break;
       }
       case 'pt':
         amount =
-          payableDays > 0 ? professionalTax(gross, need(r.pt, 'pt')) : 0n;
+          payableDays > 0
+            ? professionalTax(gross + extra('pt'), need(r.pt, 'pt'))
+            : 0n;
         break;
       case 'lwf_employee':
       case 'lwf_employer':
@@ -364,7 +403,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
         {
           ytdTaxableMinor: input.tds.ytdTaxableMinor,
           currentTaxableMinor: taxableRegular,
-          oneOffTaxableMinor: oneOff,
+          oneOffTaxableMinor: oneOff + (input.tds.paidOneOffTaxableMinor ?? 0n),
           monthsRemaining: input.tds.monthsRemaining,
           ytdWithheldMinor: input.tds.ytdWithheldMinor,
         },
@@ -376,6 +415,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
   }
 
   const lines: PayLine[] = input.components.map((c) => ({
+    source: 'component' as const,
     code: c.code,
     name: c.name,
     kind: c.kind,
@@ -385,6 +425,9 @@ export function calculatePayslip(input: EngineInput): Payslip {
   }));
   for (const a of adj)
     lines.push({
+      source: 'one_off',
+      expenseLedgerId: a.expenseLedgerId,
+      payableLedgerId: a.payableLedgerId,
       code: a.code,
       name: a.name,
       kind: a.kind,
@@ -394,6 +437,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
     });
   if (overtime)
     lines.push({
+      source: 'computed',
       code: OVERTIME_CODE,
       name: 'Overtime',
       kind: 'earning',
@@ -403,6 +447,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
     });
   if (allowance)
     lines.push({
+      source: 'computed',
       code: SHIFT_ALLOWANCE_CODE,
       name: 'Shift allowance',
       kind: 'earning',
@@ -412,6 +457,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
     });
   if (encashment)
     lines.push({
+      source: 'one_off',
       code: ENCASHMENT_CODE,
       name: 'Leave encashment',
       kind: 'earning',
@@ -440,6 +486,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
     employerMinor: total('employer'),
     netMinor: net,
     taxableMinor: taxableBefore,
+    oneOffTaxableMinor: adjTotal('earning', true) + encashment,
     warnings,
   };
 }

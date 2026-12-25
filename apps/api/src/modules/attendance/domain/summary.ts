@@ -8,12 +8,32 @@ export type SummaryDay = {
   unpaidLeaveUnits: number;
   workedMinutes: number;
   overtimeMinutes: number;
+  leaveUnits?: number;
+  duty?: string | null;
+  fullDayMinutes?: number;
 };
 
 const OFF = ['weekly_off', 'holiday'];
 const WORKED = ['present', 'half_day'];
 // Statuses a daily-wage worker is paid for, less any part absent or unpaid.
 const PAID = ['present', 'half_day', 'leave', 'missing_punch'];
+
+/**
+ * Hours paid at the ordinary rate. Time beyond a shift is overtime, paid only if approved, so it is not counted
+ * here. Paid leave is credited, and so is a day away on duty or with an accepted missing punch.
+ */
+function ordinaryMinutes(d: SummaryDay): number {
+  if (OFF.includes(d.status)) return 0;
+  const full = d.fullDayMinutes ?? 0;
+  const share = (units: number) =>
+    Math.round((full * units) / LEAVE_UNITS_PER_DAY);
+  const worked = Math.max(d.workedMinutes - d.overtimeMinutes, 0);
+  if (d.duty || d.status === 'missing_punch') {
+    const missed = d.absentUnits + d.unpaidLeaveUnits;
+    return Math.max(worked, share(Math.max(LEAVE_UNITS_PER_DAY - missed, 0)));
+  }
+  return worked + share(Math.max((d.leaveUnits ?? 0) - d.unpaidLeaveUnits, 0));
+}
 
 /**
  * One person's month for payroll, from the days they were employed. Unpaid is absence plus unpaid leave, which
@@ -65,10 +85,7 @@ export function summarise(
         (sum, d) => sum + Math.max(LEAVE_UNITS_PER_DAY - missed(d), 0),
         0,
       ),
-    // Time beyond a shift is overtime, paid only if approved, so it is not also an ordinary hour.
-    regularMinutes: days.reduce(
-      (sum, d) => sum + Math.max(d.workedMinutes - d.overtimeMinutes, 0),
-      0,
-    ),
+    regularMinutes: days.reduce((sum, d) => sum + ordinaryMinutes(d), 0),
+    untrackedDays: days.filter((d) => d.status === 'not_tracked').length,
   };
 }
