@@ -1021,6 +1021,8 @@ export const en = {
       },
       profiles: {
         grade: "Grade",
+        confirmationDate: "Confirmation date",
+        probationEndDate: "Probation ends",
         title: "Employees",
         empty: "No HR profiles yet",
         new: "New HR profile",
@@ -1063,6 +1065,7 @@ export const en = {
         remarks: "Remarks",
       },
       actions: {
+        confirm: "Confirm employee",
         leave: "Record leaving",
         rejoin: "Rejoin",
         identifier: "Set identifier",

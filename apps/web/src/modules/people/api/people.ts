@@ -21,6 +21,8 @@ export type HrProfile = {
   designation: string | null;
   branchId: string | null;
   joiningDate: string;
+  probationEndDate: string | null;
+  confirmationDate: string | null;
   leavingDate: string | null;
   isActive: boolean;
 };
@@ -87,6 +89,11 @@ export const createProfile = (body: object) =>
 export const updateProfile = (employeeId: string, body: object) =>
   apiFetch<HrProfile>(`/people/profiles/${employeeId}`, {
     method: "PATCH",
+    body,
+  });
+export const confirmProfile = (employeeId: string, body: object) =>
+  apiFetch<HrProfile>(`/people/profiles/${employeeId}/confirm`, {
+    method: "POST",
     body,
   });
 export const getIdentifiers = (employeeId: string) =>

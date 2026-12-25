@@ -17,6 +17,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   CsvExportDto,
   CsvImportDto,
+  ConfirmProfileDto,
   CreateProfileDto,
   CreateRuleDto,
   PayrollStatusDto,
@@ -133,6 +134,16 @@ export class PeopleController {
     @Body() dto: UpdateProfileDto,
   ) {
     return this.profiles.update(t, id, dto);
+  }
+
+  @Post('profiles/:employeeId/confirm')
+  @Permissions('people:profiles:update')
+  confirm(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmProfileDto,
+  ) {
+    return this.profiles.confirm(t, id, dto.confirmationDate);
   }
 
   @Get('profiles/:employeeId/stints')

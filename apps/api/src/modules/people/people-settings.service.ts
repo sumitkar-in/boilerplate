@@ -14,7 +14,11 @@ export class PeopleSettingsService {
   async read(db: NodePgDatabase) {
     await db.insert(hrSettings).values({}).onConflictDoNothing();
     const [row] = await db.select().from(hrSettings);
-    return { codePrefix: row.codePrefix, codePadding: row.codePadding };
+    return {
+      codePrefix: row.codePrefix,
+      codePadding: row.codePadding,
+      probationMonths: row.probationMonths,
+    };
   }
 
   get(tenant: TenantContext) {

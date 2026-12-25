@@ -280,6 +280,12 @@ describe('People designations and grades (e2e)', () => {
       gradeId: grade.body.id,
     });
 
+    expect(profile.body.probationEndDate).toBe('2025-07-01');
+    const confirm = `/people/profiles/${employee.body.id}/confirm`;
+    await send('post', confirm, { confirmationDate: '2024-12-31' }).expect(400);
+    await send('post', confirm, { confirmationDate: '2025-07-01' }).expect(201);
+    await send('post', confirm, { confirmationDate: '2025-07-02' }).expect(409);
+
     await send('patch', `/people/grades/${grade.body.id}`, {
       isActive: false,
     }).expect(200);

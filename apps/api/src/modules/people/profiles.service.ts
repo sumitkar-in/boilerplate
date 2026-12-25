@@ -27,6 +27,7 @@ import {
   validateDates,
   validateRejoin,
 } from './domain/hr';
+import { addMonths } from './domain/probation';
 import type {
   CreateProfileDto,
   ProfileQueryDto,
@@ -77,6 +78,12 @@ export class ProfilesService {
     if (q.status === 'left') extra.push(isNotNull(hrProfile.leavingDate));
     if (q.joinedFrom) extra.push(gte(hrProfile.joiningDate, q.joinedFrom));
     if (q.joinedTo) extra.push(lte(hrProfile.joiningDate, q.joinedTo));
+    if (q.probationDueBy)
+      extra.push(
+        lte(hrProfile.probationEndDate, q.probationDueBy),
+        isNull(hrProfile.confirmationDate),
+        isNull(hrProfile.leavingDate),
+      );
     const page = await this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(db, hrProfile, q, listConfig, extra),
     );
@@ -118,14 +125,27 @@ export class ProfilesService {
         if (dup)
           throw new ConflictException('This employee already has a profile');
         const master = await this.masters.resolve(tx, dto);
-        const { codePrefix, codePadding } = await this.settings.read(tx);
+        const { codePrefix, codePadding, probationMonths } =
+          await this.settings.read(tx);
+        const probationEndDate =
+          dto.probationEndDate ??
+          (probationMonths > 0 && (dto.type ?? 'permanent') === 'permanent'
+            ? addMonths(dto.joiningDate, probationMonths)
+            : null);
+        if (probationEndDate && probationEndDate < dto.joiningDate)
+          throw new BadRequestException('Probation cannot end before joining');
         const { formatted } = await this.numbering.next(tx, SERIES, '', {
           prefix: codePrefix,
           padding: codePadding,
         });
         const [row] = await tx
           .insert(hrProfile)
-          .values({ ...dto, ...master, employeeCode: formatted })
+          .values({
+            ...dto,
+            ...master,
+            probationEndDate,
+            employeeCode: formatted,
+          })
           .returning();
         await tx.insert(hrStint).values({
           employeeId: dto.employeeId,
@@ -204,6 +224,31 @@ export class ProfilesService {
         return row;
       }),
     );
+  }
+
+  /** Ends probation. A confirmation is recorded once; correcting it needs a new record, not an overwrite. */
+  async confirm(tenant: TenantContext, employeeId: string, date: string) {
+    const current = await this.findOne(tenant, employeeId);
+    if (current.leavingDate)
+      throw new ConflictException('This employee has left');
+    if (date < current.joiningDate || date > todayIso())
+      throw new BadRequestException(
+        'The confirmation date must be between joining and today',
+      );
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(hrProfile)
+        .set({ confirmationDate: date, updatedAt: new Date() })
+        .where(
+          and(
+            eq(hrProfile.employeeId, employeeId),
+            isNull(hrProfile.confirmationDate),
+          ),
+        )
+        .returning(),
+    );
+    if (!row) throw new ConflictException('Already confirmed');
+    return row;
   }
 
   /** Every stint of employment, oldest first. */
