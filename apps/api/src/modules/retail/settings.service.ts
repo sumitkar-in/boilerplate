@@ -1,3 +1,4 @@
+import { retailGatewayAccount } from './entities/payment';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { inArray, and, asc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -181,6 +182,16 @@ export class RetailSettingsService {
         .where(eq(retailPaymentMode.id, id));
       assertFound(now, 'Payment mode');
       assertUpi({ ...now, ...dto });
+      if (dto.kind === 'cash') {
+        const [linked] = await db
+          .select({ provider: retailGatewayAccount.provider })
+          .from(retailGatewayAccount)
+          .where(eq(retailGatewayAccount.modeId, id));
+        if (linked)
+          throw new BadRequestException(
+            'A payment provider records its money in this mode: it cannot be cash',
+          );
+      }
       const [row] = await db
         .update(retailPaymentMode)
         .set({ ...dto, updatedAt: new Date() })

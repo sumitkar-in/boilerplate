@@ -39,10 +39,6 @@ export class RegisterMovementDto {
   @IsMoneyMinor()
   amountMinor!: string;
 
-  @ApiProperty({ description: 'The other side of the entry.' })
-  @IsUUID()
-  ledgerId!: string;
-
   @ApiProperty()
   @IsString()
   @MinLength(1)

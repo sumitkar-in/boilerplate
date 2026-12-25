@@ -12,6 +12,11 @@ import {
   type RetailSettings,
 } from "../../api/retail";
 
+const LEDGERS = [
+  ["cashDifferenceLedgerId", "differenceLedger"],
+  ["cashMovementLedgerId", "movementLedger"],
+] as const;
+
 export function RegisterSettings() {
   const { t } = useTranslation();
   const { showToast } = useToast();
@@ -36,17 +41,20 @@ export function RegisterSettings() {
         onChange={(requireRegister) => void save({ requireRegister })}
         label={t("retail.register.require")}
       />
-      <SearchableSelect
-        label={t("retail.register.differenceLedger")}
-        value={data.cashDifferenceLedgerId ?? ""}
-        options={[
-          { value: "", label: t("retail.choose") },
-          ...(ledgers ?? []).map((l) => ({ value: l.id, label: l.name })),
-        ]}
-        onValueChange={(v) => {
-          if (v) void save({ cashDifferenceLedgerId: v });
-        }}
-      />
+      {LEDGERS.map(([field, label]) => (
+        <SearchableSelect
+          key={field}
+          label={t(`retail.register.${label}`)}
+          value={data[field] ?? ""}
+          options={[
+            { value: "", label: t("retail.choose") },
+            ...(ledgers ?? []).map((l) => ({ value: l.id, label: l.name })),
+          ]}
+          onValueChange={(v) => {
+            if (v) void save({ [field]: v });
+          }}
+        />
+      ))}
     </div>
   );
 }

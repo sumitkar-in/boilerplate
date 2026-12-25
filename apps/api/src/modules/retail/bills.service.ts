@@ -229,6 +229,13 @@ export class BillsService {
       if (!m.isActive)
         throw new BadRequestException(`Payment mode ${m.name} is not active`);
     }
+    // Before numbering and posting, so that closing a drawer and billing lock in the same order.
+    const registerSessionId = await this.register.claim(
+      tx,
+      tenant,
+      dto.branchId,
+      payments.map((p) => p.modeId),
+    );
     const facts = await this.stock.itemFacts(
       tx,
       dto.lines.map((l) => l.itemId),
@@ -408,12 +415,6 @@ export class BillsService {
           lines: issueLines,
         })
       : null;
-    const registerSessionId = await this.register.claim(
-      tx,
-      tenant,
-      dto.branchId,
-      payments.map((p) => p.modeId),
-    );
     const [row] = await tx
       .insert(retailBill)
       .values({

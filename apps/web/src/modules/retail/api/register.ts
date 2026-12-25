@@ -49,7 +49,6 @@ export const moveCash = (
   body: {
     direction: "in" | "out";
     amountMinor: string;
-    ledgerId: string;
     reason: string;
     idempotencyKey: string;
   },

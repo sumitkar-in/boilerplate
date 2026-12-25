@@ -327,6 +327,11 @@ export class UpdateRetailSettingsDto {
   @IsUUID()
   cashDifferenceLedgerId?: string;
 
+  @ApiPropertyOptional({ description: 'Where cash in and out is booked.' })
+  @IsOptional()
+  @IsUUID()
+  cashMovementLedgerId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

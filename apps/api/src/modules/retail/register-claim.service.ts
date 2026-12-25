@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { retailRegisterSession } from './entities/register';
@@ -27,8 +27,8 @@ export class RegisterClaimService {
   }
 
   /**
-   * The user's open drawer in this branch, share-locked so that it cannot be closed until the movement is saved.
-   * Null when there is none and the shop does not insist on one.
+   * The user's open drawer, share-locked so that it cannot be closed until the movement is saved. A drawer opened
+   * for a branch takes only that branch's cash. Null when there is none and the shop does not insist on one.
    */
   async claim(
     db: NodePgDatabase,
@@ -38,17 +38,25 @@ export class RegisterClaimService {
   ): Promise<string | null> {
     if (!(await this.hasCash(db, modeIds))) return null;
     const [open] = await db
-      .select({ id: retailRegisterSession.id })
+      .select({
+        id: retailRegisterSession.id,
+        branchId: retailRegisterSession.branchId,
+      })
       .from(retailRegisterSession)
       .where(
         and(
           eq(retailRegisterSession.openedBy, tenant.userId),
           isNull(retailRegisterSession.closedAt),
-          sql`${retailRegisterSession.branchId} is not distinct from ${branchId ?? null}`,
         ),
       )
       .for('share');
-    if (open) return open.id;
+    if (open) {
+      if (open.branchId && open.branchId !== branchId)
+        throw new ConflictException(
+          'Your cash register is open for another branch',
+        );
+      return open.id;
+    }
     if ((await this.settings.read(db)).requireRegister)
       throw new ConflictException(
         'Open your cash register before taking or giving cash',

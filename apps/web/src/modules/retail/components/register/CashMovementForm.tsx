@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  Input,
-  MoneyInput,
-  SearchableSelect,
-  useAsyncData,
-} from "@boilerplate/ui-common";
-import { ledgerRefs } from "../../api/refs";
+import { Button, Input, MoneyInput } from "@boilerplate/ui-common";
 import { moveCash } from "../../api/register";
 
 type Props = {
@@ -18,19 +11,16 @@ type Props = {
 
 export function CashMovementForm({ sessionId, currency, run }: Props) {
   const { t } = useTranslation();
-  const { data: ledgers } = useAsyncData(ledgerRefs, t("retail.failed"));
   const [amountMinor, setAmount] = useState("0");
-  const [ledgerId, setLedger] = useState("");
   const [reason, setReason] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const ready = amountMinor !== "0" && ledgerId && reason.trim();
+  const ready = amountMinor !== "0" && reason.trim();
 
   const move = (direction: "in" | "out") =>
     run(async () => {
       await moveCash(sessionId, {
         direction,
         amountMinor,
-        ledgerId,
         reason: reason.trim(),
         idempotencyKey: `${key}:${direction}`,
       });
@@ -47,15 +37,6 @@ export function CashMovementForm({ sessionId, currency, run }: Props) {
         currency={currency}
         value={amountMinor}
         onChange={setAmount}
-      />
-      <SearchableSelect
-        label={t("retail.register.against")}
-        value={ledgerId}
-        options={[
-          { value: "", label: t("retail.choose") },
-          ...(ledgers ?? []).map((l) => ({ value: l.id, label: l.name })),
-        ]}
-        onValueChange={setLedger}
       />
       <Input
         label={t("retail.register.reason")}

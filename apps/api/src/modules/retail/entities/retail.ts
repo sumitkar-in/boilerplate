@@ -59,6 +59,7 @@ export const retailSettings = pgTable('retail_settings', {
   supplierReminderDays: integer('supplier_reminder_days').notNull().default(3),
   requireRegister: boolean('require_register').notNull().default(false),
   cashDifferenceLedgerId: uuid('cash_difference_ledger_id'),
+  cashMovementLedgerId: uuid('cash_movement_ledger_id'),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),

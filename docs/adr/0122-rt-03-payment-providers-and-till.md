@@ -19,6 +19,11 @@ new unauthenticated endpoint, which needs explicit sign-off that has not been gi
   advance with an idempotency key derived from the link, then matched to the bill; what cannot be matched stays as an
   advance. A wrong amount is flagged and not booked.
 - A link whose creation was not confirmed is kept as "unknown" and is never retried automatically.
+- Money paid on a test account is not booked.
+- Cash register: one open session per cashier and per till. Cash bills, refunds, advances and cash in or out are
+  stamped with the session inside their own transaction (share lock; closing takes the update lock). Cash in and out
+  is booked to one configured ledger, so a cashier never chooses a ledger. Closing posts any difference to the short
+  and over ledger, after which the session cannot change. Payment modes are one company's (the tenant profile).
 
 ## Consequences
 

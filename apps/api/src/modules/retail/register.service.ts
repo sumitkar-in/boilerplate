@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -22,7 +23,14 @@ import {
   retailRegisterMovement,
   retailRegisterSession,
 } from './entities/register';
-import { retailPaymentMode } from './entities/retail';
+import { retailAdvance } from './entities/billing';
+import {
+  retailBill,
+  retailBillPayment,
+  retailPaymentMode,
+  retailReturn,
+  retailReturnPayment,
+} from './entities/retail';
 import { RetailSettingsService } from './settings.service';
 
 type Session = typeof retailRegisterSession.$inferSelect;
@@ -125,7 +133,7 @@ export class RegisterService {
     });
   }
 
-  /** Cash put in or taken out that is not a sale: booked against the ledger chosen. */
+  /** Cash put in or taken out that is not a sale: booked against the ledger set for it. */
   async move(tenant: TenantContext, id: string, dto: RegisterMovementDto) {
     const amount = BigInt(dto.amountMinor);
     if (amount <= 0n) throw new BadRequestException('Enter an amount');
@@ -137,10 +145,13 @@ export class RegisterService {
           .from(retailRegisterMovement)
           .where(eq(retailRegisterMovement.idempotencyKey, dto.idempotencyKey));
         if (!prior) {
+          const { cashMovementLedgerId } = await this.settings.read(tx);
+          if (!cashMovementLedgerId)
+            throw new ConflictException('Set the cash in and out ledger first');
           const voucherId = await this.post(tx, tenant, session, {
             amount,
             into: dto.direction === 'in',
-            ledgerId: dto.ledgerId,
+            ledgerId: cashMovementLedgerId,
             narration: `Till ${session.till}: ${dto.reason}`,
             key: `${dto.idempotencyKey}:voucher`,
           });
@@ -148,7 +159,7 @@ export class RegisterService {
             sessionId: id,
             direction: dto.direction,
             amountMinor: amount,
-            ledgerId: dto.ledgerId,
+            ledgerId: cashMovementLedgerId,
             reason: dto.reason,
             voucherId,
             idempotencyKey: dto.idempotencyKey,
@@ -271,35 +282,56 @@ export class RegisterService {
 
   /** Cash movements stamped with this drawer. */
   private async totals(db: NodePgDatabase, s: Session) {
-    const sum = async (query: SQL) => {
-      const result = await db.execute<{ total: string }>(query);
-      return BigInt(result.rows[0]?.total ?? '0');
-    };
-    const sales = await sum(sql`
-      select coalesce(sum(p.amount_minor), 0)::text as total from retail_bill_payments p
-      join retail_bills b on b.id = p.bill_id
-      join retail_payment_modes m on m.id = p.mode_id
-      where m.kind = 'cash' and b.register_session_id = ${s.id}`);
-    const returned = await sum(sql`
-      select coalesce(sum(p.amount_minor), 0)::text as total from retail_bill_payments p
-      join retail_bills b on b.id = p.bill_id
-      join retail_payment_modes m on m.id = p.mode_id
-      where m.kind = 'cash' and b.return_session_id = ${s.id}`);
-    const refunds = await sum(sql`
-      select coalesce(sum(p.amount_minor), 0)::text as total from retail_return_payments p
-      join retail_returns r on r.id = p.return_id
-      join retail_payment_modes m on m.id = p.mode_id
-      where m.kind = 'cash' and r.register_session_id = ${s.id}`);
-    const advances = await sum(sql`
-      select coalesce(sum(a.amount_minor), 0)::text as total from retail_advances a
-      join retail_payment_modes m on m.id = a.mode_id
-      where m.kind = 'cash' and a.register_session_id = ${s.id}`);
-    const paidIn = await sum(sql`
-      select coalesce(sum(amount_minor), 0)::text as total from retail_register_movements
-      where direction = 'in' and session_id = ${s.id}`);
-    const paidOut = await sum(sql`
-      select coalesce(sum(amount_minor), 0)::text as total from retail_register_movements
-      where direction = 'out' and session_id = ${s.id}`);
+    const total = (column: PgColumn) =>
+      sql<string>`coalesce(sum(${column}), 0)::text`;
+    const cash = (modeId: PgColumn) =>
+      and(eq(retailPaymentMode.id, modeId), eq(retailPaymentMode.kind, 'cash'));
+    const of = (rows: Array<{ total: string }>) =>
+      BigInt(rows[0]?.total ?? '0');
+
+    const billCash = async (stamp: PgColumn) =>
+      of(
+        await db
+          .select({ total: total(retailBillPayment.amountMinor) })
+          .from(retailBillPayment)
+          .innerJoin(retailBill, eq(retailBill.id, retailBillPayment.billId))
+          .innerJoin(retailPaymentMode, cash(retailBillPayment.modeId))
+          .where(eq(stamp, s.id)),
+      );
+    const sales = await billCash(retailBill.registerSessionId);
+    const returned = await billCash(retailBill.returnSessionId);
+    const refunds = of(
+      await db
+        .select({ total: total(retailReturnPayment.amountMinor) })
+        .from(retailReturnPayment)
+        .innerJoin(
+          retailReturn,
+          eq(retailReturn.id, retailReturnPayment.returnId),
+        )
+        .innerJoin(retailPaymentMode, cash(retailReturnPayment.modeId))
+        .where(eq(retailReturn.registerSessionId, s.id)),
+    );
+    const advances = of(
+      await db
+        .select({ total: total(retailAdvance.amountMinor) })
+        .from(retailAdvance)
+        .innerJoin(retailPaymentMode, cash(retailAdvance.modeId))
+        .where(eq(retailAdvance.registerSessionId, s.id)),
+    );
+    const moved = async (direction: 'in' | 'out') =>
+      of(
+        await db
+          .select({ total: total(retailRegisterMovement.amountMinor) })
+          .from(retailRegisterMovement)
+          .where(
+            and(
+              eq(retailRegisterMovement.sessionId, s.id),
+              eq(retailRegisterMovement.direction, direction),
+            ),
+          ),
+      );
+    const paidIn = await moved('in');
+    const paidOut = await moved('out');
     return {
       opening: s.openingMinor,
       sales,

@@ -87,6 +87,12 @@ export class AdvancesService {
           .from(retailPaymentMode)
           .where(eq(retailPaymentMode.id, dto.modeId));
         assertFound(mode, 'Payment mode');
+        const registerSessionId = await this.register.claim(
+          tx,
+          tenant,
+          dto.branchId,
+          [dto.modeId],
+        );
         const cfg = await this.settings.read(tx);
         const id = randomUUID();
         const { formatted } = await this.numbering.next(
@@ -126,12 +132,6 @@ export class AdvancesService {
             },
           ],
         });
-        const registerSessionId = await this.register.claim(
-          tx,
-          tenant,
-          dto.branchId,
-          [dto.modeId],
-        );
         const [row] = await tx
           .insert(retailAdvance)
           .values({

@@ -5,7 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ConfigService, type ConfigType } from '@nestjs/config';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   PAYMENT_GATEWAYS,
@@ -20,7 +20,7 @@ import type { paymentConfig } from '../../core/config/payment.config';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { GatewayAccountDto } from './dto/payment.dto';
-import { retailGatewayAccount } from './entities/payment';
+import { retailGatewayAccount, retailPaymentLink } from './entities/payment';
 import { retailPaymentMode } from './entities/retail';
 
 /** A tenant's keys with the payment providers. The secret is sealed, and never read back out to a client. */
@@ -73,10 +73,46 @@ export class GatewayAccountsService {
           .from(retailPaymentMode)
           .where(eq(retailPaymentMode.id, dto.modeId));
         assertFound(mode, 'Payment mode');
+        if (mode.kind === 'cash')
+          throw new BadRequestException(
+            'Provider money cannot land in a cash drawer: choose another mode',
+          );
+        if (
+          dto.provider === 'razorpay' &&
+          dto.keyId.startsWith('rzp_') &&
+          dto.keyId.startsWith('rzp_live_') !== dto.isLive
+        )
+          throw new BadRequestException(
+            'The key and the live setting do not agree',
+          );
         const [prior] = await tx
           .select()
           .from(retailGatewayAccount)
           .where(eq(retailGatewayAccount.provider, dto.provider));
+        if (
+          prior &&
+          (prior.keyId !== dto.keyId || prior.isLive !== dto.isLive)
+        ) {
+          const [open] = await tx
+            .select({ id: retailPaymentLink.id })
+            .from(retailPaymentLink)
+            .where(
+              and(
+                eq(retailPaymentLink.provider, dto.provider),
+                inArray(retailPaymentLink.status, [
+                  'creating',
+                  'unknown',
+                  'pending',
+                  'paid',
+                ]),
+              ),
+            )
+            .limit(1);
+          if (open)
+            throw new ConflictException(
+              'Links made with these keys are still open: check or wait for them first',
+            );
+        }
         const secretSealed = secret
           ? this.cipher.seal(tenant.tenantId, secret)
           : prior?.secretSealed;

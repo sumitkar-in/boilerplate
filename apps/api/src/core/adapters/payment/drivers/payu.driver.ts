@@ -14,6 +14,13 @@ export type PayuUrls = {
   liveToken: string;
 };
 
+/** PayU takes a ten-digit Indian number; anything else is left out. */
+function tenDigits(phone?: string) {
+  const digits = phone?.replace(/\D/g, '') ?? '';
+  const local = digits.length === 12 ? digits.replace(/^91/, '') : digits;
+  return local.length === 10 ? local : undefined;
+}
+
 const SCOPE = 'create_payment_links read_payment_links';
 
 /**
@@ -92,7 +99,10 @@ export function payuGateway(
                 .toISOString()
                 .slice(0, 19)
                 .replace('T', ' '),
-              customer: r.customer,
+              customer: {
+                ...r.customer,
+                phone: tenDigits(r.customer.phone),
+              },
             }),
           },
           timeoutMs,
@@ -118,7 +128,10 @@ export function payuGateway(
           : null;
       if (paid !== null && BigInt(paid) > 0n)
         return { state: 'paid', paidMinor: BigInt(paid), currency: 'INR' };
-      return { state: link.active === false ? 'expired' : 'pending' };
+      // Inactive with nothing readable may be a paid link: only a readable zero says it lapsed.
+      return {
+        state: link.active === false && paid === '0' ? 'expired' : 'pending',
+      };
     },
   };
 }

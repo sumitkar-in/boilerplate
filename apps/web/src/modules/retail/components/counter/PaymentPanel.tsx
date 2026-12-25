@@ -156,6 +156,7 @@ export function PaymentPanel(p: Props) {
                   ? p.paid[m.id]
                   : p.balance.toString()
               }
+              paidMinor={p.paid[m.id] ?? "0"}
               reference={p.references[m.id] ?? ""}
               onReference={(v) =>
                 p.onReferences({ ...p.references, [m.id]: v })

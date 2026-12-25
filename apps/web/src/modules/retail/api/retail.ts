@@ -189,6 +189,7 @@ export const listGrns = (q: ServerTableQuery) =>
 export type RetailSettings = {
   requireRegister: boolean;
   cashDifferenceLedgerId: string | null;
+  cashMovementLedgerId: string | null;
   loyaltyEnabled: boolean;
   loyaltyEarnPerMinor: string;
   loyaltyPointValueMinor: string;
