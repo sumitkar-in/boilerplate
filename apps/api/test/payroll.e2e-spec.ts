@@ -2337,6 +2337,24 @@ describe('Payroll (e2e)', () => {
       }).expect(ok(200))
     ).body as { id: string; rent: { id: string; hasLandlordPan: boolean }[] };
     expect(saved.rent[0].hasLandlordPan).toBe(true);
+    // A proof behind the rent: the employee adds it, the verifier reads it.
+    const upload = (claim: string) =>
+      auth(api().post('/api/v1/payroll/me/declaration/proofs'))
+        .field('year', '2023')
+        .field('claim', claim)
+        .attach('file', Buffer.from('%PDF-1.4 receipt'), {
+          filename: 'receipt.pdf',
+          contentType: 'application/pdf',
+        });
+    await upload('HOME_LOAN').expect(ok(400));
+    const proofs = (await upload(saved.rent[0].id).expect(ok(201))).body as {
+      id: string;
+      claim: string;
+    }[];
+    expect(proofs).toHaveLength(1);
+    await get(`/payroll/declarations/proofs/${proofs[0].id}`).expect(200);
+    await get(`/payroll/me/declaration/proofs/${proofs[0].id}`).expect(200);
+
     // Editing without sending the number again keeps it.
     const { landlordPan: _, ...noPan } = rent;
     const edited = (

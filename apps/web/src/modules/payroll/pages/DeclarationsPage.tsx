@@ -14,6 +14,7 @@ import {
 } from "../api/self";
 import { getSettings } from "../api/payroll";
 import { col, drawn } from "../components/col";
+import { ProofsModal } from "../components/ProofsModal";
 import { VerifyModal } from "../components/VerifyModal";
 
 /** The year the current tax year started in. */
@@ -31,6 +32,8 @@ export function DeclarationsPage() {
   const failed = t("payroll.loadFailed");
   const { data, reload } = useAsyncData(currentDeclarations, failed);
   const [open, setOpen] = useState<DeclarationRow | null>(null);
+
+  const [proofsOf, setProofsOf] = useState<DeclarationRow | null>(null);
 
   async function reopen(id: string) {
     try {
@@ -65,6 +68,13 @@ export function DeclarationsPage() {
         </Button>
       ),
     ),
+    drawn<DeclarationRow>("proofs", t("payroll.self.proofs"), (r) =>
+      canConfigure ? (
+        <Button size="sm" onClick={() => setProofsOf(r)}>
+          {t("payroll.open")}
+        </Button>
+      ) : null,
+    ),
   ];
   return (
     <section
@@ -79,6 +89,9 @@ export function DeclarationsPage() {
           emptyMessage={t("payroll.self.noDeclarations")}
         />
       </div>
+      {proofsOf && (
+        <ProofsModal row={proofsOf} onClose={() => setProofsOf(null)} />
+      )}
       {open && (
         <VerifyModal
           row={open}

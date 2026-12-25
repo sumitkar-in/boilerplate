@@ -1,3 +1,4 @@
+import { ProofsService } from './proofs.service';
 import { NotificationsModule } from '../notifications';
 import { PayslipNoticeHandler } from './payslip-notice.handler';
 import { TenantsModule } from '../../core/tenants/tenants.module';
@@ -46,6 +47,7 @@ import { StructuresService } from './structures.service';
   providers: [
     PayslipPages,
     DeclarationsService,
+    ProofsService,
     PayslipNoticeHandler,
     EcrService,
     PayrollSettingsService,

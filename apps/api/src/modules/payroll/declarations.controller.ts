@@ -1,5 +1,6 @@
 import {
   Body,
+  Delete,
   DefaultValuePipe,
   Get,
   Headers,
@@ -11,7 +12,10 @@ import {
   Put,
   Query,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
@@ -19,14 +23,32 @@ import { SharedAccess } from '../../core/common/decorators/shared-access.decorat
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { UserLinksService } from '../people';
+import { UserLinksService, type UploadedDocument } from '../people';
+import { ProofsService } from './proofs.service';
 import { DeclarationsService } from './declarations.service';
 import {
+  ProofDto,
   SaveDeclarationDto,
   VerifyDeclarationDto,
 } from './dto/declaration.dto';
 import { payslipPdf } from './prints/payroll.print';
 import { RunsService } from './runs.service';
+
+// Stops an oversized body before it is buffered; the tenant's own, lower limit is checked on upload.
+const TRANSPORT_LIMIT_BYTES = 10 * 1024 * 1024;
+
+const sendFile = (
+  res: Response,
+  file: { buffer: Buffer; fileName: string; mimeType: string },
+) => {
+  res.setHeader('Content-Type', file.mimeType);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="${file.fileName}"`,
+  );
+  res.send(file.buffer);
+};
 
 const OWN = 'Only the signed-in person, found by their linked employee record';
 
@@ -38,6 +60,7 @@ export class DeclarationsController {
     private readonly runs: RunsService,
     private readonly links: UserLinksService,
     private readonly pdf: PdfService,
+    private readonly proofs: ProofsService,
   ) {}
 
   @Get('me/declaration')
@@ -53,6 +76,50 @@ export class DeclarationsController {
   @SharedAccess(OWN)
   save(@CurrentTenant() t: TenantContext, @Body() dto: SaveDeclarationDto) {
     return this.declarations.saveMine(t, dto);
+  }
+
+  @Post('me/declaration/proofs')
+  @SharedAccess(OWN)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: TRANSPORT_LIMIT_BYTES, files: 1 },
+    }),
+  )
+  addProof(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: ProofDto,
+    @UploadedFile() file?: UploadedDocument,
+  ) {
+    return this.proofs.add(t, dto.year, dto.claim, file);
+  }
+
+  @Delete('me/declaration/proofs/:id')
+  @SharedAccess(OWN)
+  removeProof(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.proofs.remove(t, id);
+  }
+
+  @Get('me/declaration/proofs/:id')
+  @SharedAccess(OWN)
+  async myProof(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    sendFile(res, await this.proofs.download(t, id, true));
+  }
+
+  @Get('declarations/proofs/:id')
+  @Permissions('payroll:declarations:update')
+  async proof(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    sendFile(res, await this.proofs.download(t, id));
   }
 
   @Get('me/payslips')

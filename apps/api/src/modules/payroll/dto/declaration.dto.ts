@@ -119,3 +119,20 @@ export class VerifyDeclarationDto {
   @Matches(AMOUNT)
   previousTdsMinor?: string;
 }
+
+export class ProofDto {
+  @ApiProperty()
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(2200)
+  year!: number;
+
+  @ApiProperty({
+    description: 'A deduction code, a rent period id, or "previous"',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  claim!: string;
+}

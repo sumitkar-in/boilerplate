@@ -10,6 +10,7 @@ import { myDeclaration, type Declaration } from "../api/self";
 import { col } from "../components/col";
 import { DeclarationModal } from "../components/DeclarationModal";
 import { money } from "../components/money";
+import { MyProofs } from "../components/MyProofs";
 
 type Line = Declaration["items"][number] & { label: string };
 
@@ -67,6 +68,7 @@ export function MyTaxPage() {
             )
           }
         />
+        {data?.status && <MyProofs declaration={data} onChange={reload} />}
       </div>
       {open && data && (
         <DeclarationModal

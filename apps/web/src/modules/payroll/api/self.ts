@@ -21,6 +21,7 @@ export type RentPeriod = {
   city: string;
   hasLandlordPan: boolean;
 };
+export type Proof = { id: string; claim: string; fileName: string };
 export type Declaration = {
   id: string | null;
   employeeId: string;
@@ -33,6 +34,7 @@ export type Declaration = {
   previousTdsMinor: string;
   items: DeclaredItem[];
   rent: RentPeriod[];
+  proofs: Proof[];
 };
 export type DeclarationRow = {
   id: string;
@@ -67,3 +69,22 @@ export const verifyDeclaration = (id: string, body: object) =>
   });
 export const reopenDeclaration = (id: string) =>
   apiFetch<unknown>(`/payroll/declarations/${id}/reopen`, { method: "POST" });
+
+export const addProof = (year: number, claim: string, file: File) => {
+  const form = new FormData();
+  form.append("year", String(year));
+  form.append("claim", claim);
+  form.append("file", file);
+  return apiFetch<Proof[]>("/payroll/me/declaration/proofs", {
+    method: "POST",
+    body: form,
+  });
+};
+export const removeProof = (id: string) =>
+  apiFetch<unknown>(`/payroll/me/declaration/proofs/${id}`, {
+    method: "DELETE",
+  });
+export const myProof = (id: string) =>
+  apiDownload(`/payroll/me/declaration/proofs/${id}`);
+export const proofFile = (id: string) =>
+  apiDownload(`/payroll/declarations/proofs/${id}`);

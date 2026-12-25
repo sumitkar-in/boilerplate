@@ -227,7 +227,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 
 - [x] Declaration, verification and reopening; deductions applied in TDS; corrections reuse the first tax basis
 - [x] My payslips, my tax and verification screens; email when a payslip is ready
-- [ ] 9.17 proof documents
+- [x] 9.17 proof documents (kept as employee documents, category tax_proof)
 - Decisions: from the tenant's cut-off month (Settings) only approved amounts count; a verified declaration counts only what was approved. A correction keeps the regime, deductions and earlier-employer figures of the month's first approved slip. A salary hold delays payment, not the payslip.
 - Deduction rules are dated rows, unverified: the Income-tax Act 2025 section labels and the 2026 metro city list come from secondary sources. Existing tenants must install the payroll rules. Migration 0015 tags installed HRA components.
 - The new screens have not been tried in a browser.
