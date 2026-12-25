@@ -1707,4 +1707,18 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       idempotencyKey: randomUUID(),
     }).expect(409);
   });
+
+  it('lists the ledgers of the cash book and reads one with its running balance', async () => {
+    const cashBooks = (
+      await get('/accounting/reports/books?kind=cash').expect(200)
+    ).body.rows as Array<{ id: string }>;
+    const bank = (await get('/accounting/reports/books?kind=bank').expect(200))
+      .body.rows as Array<{ id: string }>;
+    expect(cashBooks.length).toBeGreaterThan(0);
+    expect(bank.some((b) => cashBooks.some((c) => c.id === b.id))).toBe(false);
+    await get(`/accounting/reports/ledger?ledgerId=${cashBooks[0].id}`).expect(
+      200,
+    );
+    await get('/accounting/reports/books?kind=other').expect(400);
+  });
 });

@@ -543,6 +543,8 @@ export const en = {
         periods: "Periods",
         settings: "Settings",
         tax: "Tax",
+        "cash-book": "Cash book",
+        "bank-book": "Bank book",
         "day-book": "Day book",
         ledger: "Ledger",
         "trial-balance": "Trial balance",

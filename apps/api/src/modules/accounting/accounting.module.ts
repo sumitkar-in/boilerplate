@@ -22,6 +22,7 @@ import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
 import { BillsController } from './bills.controller';
 import { BillsService } from './bills.service';
+import { BooksService } from './books.service';
 import { PeriodsController } from './periods.controller';
 import { PeriodsService } from './periods.service';
 import { HsnCodesController, UqcController } from './tax-masters.controller';
@@ -137,6 +138,7 @@ import { BankAccountsService } from './bank-accounts.service';
     UqcService,
     LockRequestsService,
     BillsService,
+    BooksService,
     AllocationsService,
     InvoicesService,
     AgeingService,

@@ -47,7 +47,15 @@ const routes: RouteObject[] = [
       { path: "periods", element: <PeriodsPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "day-book", element: <DayBookPage /> },
-      { path: "ledger", element: <LedgerReportPage /> },
+      { path: "ledger", element: <LedgerReportPage key="ledger" /> },
+      {
+        path: "cash-book",
+        element: <LedgerReportPage key="cash" book="cash" />,
+      },
+      {
+        path: "bank-book",
+        element: <LedgerReportPage key="bank" book="bank" />,
+      },
       { path: "trial-balance", element: <TrialBalancePage /> },
       { path: "profit-loss", element: <ProfitLossPage /> },
       { path: "balance-sheet", element: <BalanceSheetPage /> },

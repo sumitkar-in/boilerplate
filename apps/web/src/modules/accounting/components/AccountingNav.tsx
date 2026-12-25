@@ -21,6 +21,8 @@ const GROUPS = [
     tabs: [
       "day-book",
       "ledger",
+      "cash-book",
+      "bank-book",
       "trial-balance",
       "profit-loss",
       "balance-sheet",

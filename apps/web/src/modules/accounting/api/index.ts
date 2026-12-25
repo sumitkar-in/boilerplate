@@ -265,6 +265,11 @@ export const getLedgerReport = (
 ) => apiFetch<LedgerReport>(`/accounting/reports/ledger${qs(p)}`);
 export const getTrialBalance = (p: Range) =>
   apiFetch<TrialBalance>(`/accounting/reports/trial-balance${qs(p)}`);
+export const listBookLedgers = (kind: "cash" | "bank") =>
+  apiFetch<{ rows: Array<{ id: string; code: string; name: string }> }>(
+    `/accounting/reports/books?kind=${kind}`,
+  );
+
 export const listLedgerOptions = () =>
   apiFetch<{ rows: Array<{ id: string; code: string; name: string }> }>(
     "/accounting/ledgers?limit=500&sortBy=code",
