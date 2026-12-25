@@ -37,6 +37,8 @@ export class ChartService {
         name: g.name,
         nature: g.nature as AccountNature,
         parentId: g.parentId,
+        sortOrder: g.sortOrder,
+        schedule: g.schedule,
       })),
       ledgers.map((l) => ({
         id: l.id,

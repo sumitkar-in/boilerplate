@@ -26,6 +26,8 @@ export type ChartNode = {
   name: string;
   nature: Nature;
   parentId: string | null;
+  sortOrder?: number;
+  schedule?: string | null;
   children: ChartNode[];
   ledgers: ChartLedger[];
 };
@@ -38,6 +40,11 @@ export type SeedResult = {
 
 export const getChartTree = () =>
   apiFetch<ChartNode[]>("/accounting/chart/tree");
+export const orderGroups = (ids: string[]) =>
+  apiFetch<{ ids: string[] }>("/accounting/groups/order", {
+    method: "PUT",
+    body: { ids },
+  });
 export type ChartBalances = {
   currency: string | null;
   from: string;

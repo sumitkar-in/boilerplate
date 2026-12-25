@@ -5,6 +5,7 @@ export type GroupInput = {
   name?: string;
   nature?: Nature;
   parentId?: string | null;
+  schedule?: string;
 };
 export type LedgerInput = {
   name?: string;

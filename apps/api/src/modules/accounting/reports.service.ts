@@ -29,6 +29,7 @@ import type {
   TrialBalanceQueryDto,
   ProfitLossQueryDto,
 } from './dto/report-query.dto';
+import { byGroupOrder } from './domain/group-tree';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
 import { acVoucherType } from './entities/voucher-type';
@@ -374,7 +375,7 @@ export class ReportsService {
         .groupBy(acLedger.id)
         .orderBy(asc(acLedger.code));
       return {
-        groups: groups.map((g) => ({
+        groups: [...groups].sort(byGroupOrder).map((g) => ({
           id: g.id,
           name: g.name,
           nature: g.nature as AccountNature,

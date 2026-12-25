@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
@@ -14,6 +15,7 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { GroupOrderDto } from './dto/group-order.dto';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { GroupsService } from './groups.service';
@@ -40,6 +42,13 @@ export class GroupsController {
   @ApiCreatedResponse({ description: 'Creates a Group.' })
   create(@CurrentTenant() tenant: TenantContext, @Body() dto: CreateGroupDto) {
     return this.service.createFromDto(tenant, dto);
+  }
+
+  @Put('order')
+  @Permissions('accounting:groups:update')
+  @ApiOkResponse({ description: 'Orders the groups under one parent.' })
+  reorder(@CurrentTenant() tenant: TenantContext, @Body() dto: GroupOrderDto) {
+    return this.service.reorder(tenant, dto.ids);
   }
 
   @Get(':id')

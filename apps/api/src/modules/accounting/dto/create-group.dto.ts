@@ -26,4 +26,10 @@ export class CreateGroupDto {
   @IsOptional()
   @IsUUID()
   parentId?: string | null;
+
+  @ApiPropertyOptional({ description: 'Statutory schedule line.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  schedule?: string;
 }

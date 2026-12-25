@@ -37,6 +37,8 @@ export type TreeGroup = {
   name: string;
   nature: AccountNature;
   parentId: string | null;
+  sortOrder?: number;
+  schedule?: string | null;
 };
 export type TreeLedger = {
   id: string;
@@ -58,7 +60,13 @@ export type ChartNode = TreeGroup & {
   ledgers: TreeLedger[];
 };
 
-/** Nests groups under their parents and ledgers under their groups; siblings sort by name. */
+/** The chosen order first; groups nobody has ordered follow by name. */
+export const byGroupOrder = (
+  a: { name: string; sortOrder?: number },
+  b: { name: string; sortOrder?: number },
+) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name);
+
+/** Nests groups under their parents and ledgers under their groups; ledgers sort by name. */
 export function buildChartTree(
   groups: readonly TreeGroup[],
   ledgers: readonly TreeLedger[],
@@ -75,8 +83,8 @@ export function buildChartTree(
   const byName = (a: { name: string }, b: { name: string }) =>
     a.name.localeCompare(b.name);
   for (const node of nodes.values()) {
-    node.children.sort(byName);
+    node.children.sort(byGroupOrder);
     node.ledgers.sort(byName);
   }
-  return roots.sort(byName);
+  return roots.sort(byGroupOrder);
 }

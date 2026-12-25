@@ -61,6 +61,7 @@ export function GroupFormModal({
         label: t(`accounting.nature.${n}`),
       })),
     },
+    { key: "schedule", label: t("accounting.groups.schedule"), maxLength: 120 },
   ];
 
   async function submit(values: Record<string, unknown>) {
@@ -69,6 +70,7 @@ export function GroupFormModal({
     const ok = await onSave({
       name: String(values.name ?? "").trim(),
       parentId: parent?.id ?? null,
+      schedule: String(values.schedule ?? "").trim(),
       ...(editing
         ? {}
         : { nature: parent?.nature ?? (values.nature as Nature) }),
@@ -88,6 +90,7 @@ export function GroupFormModal({
         name: group?.name ?? "",
         parentId: group?.parentId ?? parentId ?? NONE,
         nature: group?.nature ?? "asset",
+        schedule: group?.schedule ?? "",
       }}
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}

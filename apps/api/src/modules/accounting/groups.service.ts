@@ -43,6 +43,33 @@ export class GroupsService extends TenantCrudService<typeof acGroup> {
     });
   }
 
+  /** Order is presentation only: no balance, total or posting depends on it. */
+  reorder(tenant: TenantContext, ids: string[]) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const rows = await tx
+          .select({ id: acGroup.id, parentId: acGroup.parentId })
+          .from(acGroup)
+          .for('update');
+        const parentId = rows.find((r) => r.id === ids[0])?.parentId;
+        const siblings = rows.filter((r) => r.parentId === parentId);
+        if (
+          siblings.length !== ids.length ||
+          !siblings.every((r) => ids.includes(r.id))
+        )
+          throw new BadRequestException(
+            'List every group under one parent, once each',
+          );
+        for (const [index, id] of ids.entries())
+          await tx
+            .update(acGroup)
+            .set({ sortOrder: index + 1, updatedAt: new Date() })
+            .where(eq(acGroup.id, id));
+        return { ids };
+      }),
+    );
+  }
+
   override createFromDto(tenant: TenantContext, dto: CreateGroupDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
@@ -66,6 +93,7 @@ export class GroupsService extends TenantCrudService<typeof acGroup> {
             name: dto.name,
             nature: dto.nature,
             parentId: dto.parentId ?? null,
+            schedule: dto.schedule || null,
           })
           .returning();
         return row;
@@ -135,6 +163,10 @@ export class GroupsService extends TenantCrudService<typeof acGroup> {
             name: dto.name ?? current.name,
             nature,
             parentId,
+            schedule:
+              dto.schedule === undefined
+                ? current.schedule
+                : dto.schedule || null,
             updatedAt: new Date(),
           })
           .where(eq(acGroup.id, id))

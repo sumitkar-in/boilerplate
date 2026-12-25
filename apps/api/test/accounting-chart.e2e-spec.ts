@@ -104,6 +104,31 @@ describe('Accounting ledger controls (e2e)', () => {
     await post(rent.id).expect(201);
   });
 
+  it('orders sibling groups without changing a total', async () => {
+    type Node = { id: string; name: string; parentId: string | null };
+    const roots = async () =>
+      (await get('/accounting/chart/tree').expect(200)).body as Node[];
+    const statement = async () =>
+      (await get('/accounting/reports/balance-sheet').expect(200)).body as {
+        liabilitiesAndEquityMinor: string;
+      };
+    const before = await roots();
+    const total = (await statement()).liabilitiesAndEquityMinor;
+    const ids = before.map((g) => g.id).reverse();
+    await api()
+      .put('/api/v1/accounting/groups/order')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ids })
+      .expect(200);
+    expect((await roots()).map((g) => g.id)).toEqual(ids);
+    expect((await statement()).liabilitiesAndEquityMinor).toBe(total);
+    await api()
+      .put('/api/v1/accounting/groups/order')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ids: ids.slice(1) })
+      .expect(400);
+  });
+
   it('gives balances that match the entries', async () => {
     const res = await get('/accounting/chart/balances').expect(200);
     const row = (

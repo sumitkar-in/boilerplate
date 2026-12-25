@@ -580,6 +580,7 @@ export const en = {
         empty: "Nothing outstanding.",
       },
       tabs: {
+        "account-groups": "Account groups",
         drafts: "Drafts",
         "by-branch": "By branch",
         "gst-returns": "GST returns",
@@ -1048,6 +1049,13 @@ export const en = {
         equity: "Equity",
         income: "Income",
         expense: "Expense",
+      },
+      groups: {
+        schedule: "Statutory schedule line",
+        normalBalance: "Normal balance",
+        statement: "Shown in",
+        up: "Move up",
+        down: "Move down",
       },
       chart: {
         description: "Description",
