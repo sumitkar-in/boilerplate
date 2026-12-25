@@ -11,6 +11,7 @@ const SYMBOLS: Record<string, string> = { INR: 'Rs.' };
 export function receiptRows(
   b: BillPrint & { invoiceSnapshot?: unknown },
   brand: PdfBrand,
+  terms?: string | null,
 ): ReceiptRow[] {
   const m = (minor: string) => majorText(minor, b.currency);
   const seller = (b.invoiceSnapshot as InvoiceSnapshot | null)?.seller;
@@ -44,6 +45,7 @@ export function receiptRows(
     },
     ...b.payments.map((p) => ({ left: p.name, right: m(p.amountMinor) })),
     'rule',
+    ...(terms ? [{ left: terms, center: true }] : []),
     { left: 'Thank you', center: true },
   ];
 }

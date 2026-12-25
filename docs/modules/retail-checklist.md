@@ -228,11 +228,11 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **14.2** GST and tax configuration (accounting, -) - A tax settings, ledger map, credit rules
 - [x] **14.3** Financial year settings (accounting, -) - A/year-close start-month
 - [x] **14.4** Currency configuration (accounting, -) - A settings base-currency
-- [ ] **14.5** Invoice customisation (core, 3) - Partial: Logo only
+- [x] **14.5** Invoice customisation (core, 3) - Retail settings: title, footer, paper size, HSN and discount columns, terms; brand colour and logo from Branding
 - [ ] **14.6** Custom fields (core, 4) - Missing. Not on bills
-- [ ] **14.7** Terms and conditions (core, 3) - Missing. Not printed on retail bills
-- [ ] **14.8** Digital signature (core, 3) - Missing
-- [ ] **14.9** Company logo and branding (core, 3) - Partial: Branding screen and PDF brand; presence on retail receipt not verified
+- [x] **14.7** Terms and conditions (core, 3) - Separate terms for invoice, till receipt, and quotations and orders
+- [ ] **14.8** Digital signature (core, 3) - Signature picture and signatory name print on the invoice. Cryptographic PDF signing not built: blocked, needs a signing certificate
+- [x] **14.9** Company logo and branding (core, 3) - Logo and colour on every PDF; logo on the till receipt PDF can be switched off (thermal ESC/POS prints text only)
 - [ ] **14.10** Data import and export (core, 1b) - Partial: CSV in accounting, inventory, CRM; none in retail
 - [ ] **14.11** Automated backups (ops, ops) - Missing. Operations task, not a retail feature
 - [ ] **14.12** Data restore (ops, ops) - Missing. Operations task

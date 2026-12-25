@@ -42,7 +42,9 @@ export type PdfBlock =
       rows: Array<{ label: string; value: PdfCell; strong?: boolean }>;
     }
   | { type: 'spacer'; height?: number }
-  | { type: 'pageBreak' };
+  | { type: 'pageBreak' }
+  /** Room to sign, with a verified PNG or JPEG of the signature when there is one. */
+  | { type: 'signature'; image?: Buffer; name?: string | null };
 
 /** `receipt` is an 80 mm till roll; it ignores orientation. */
 export type PdfPageSize = 'A4' | 'A5' | 'receipt';
@@ -57,6 +59,8 @@ export interface PdfDocument {
   blocks: PdfBlock[];
   /** A line above the page footer, such as "This is a computer generated document". */
   footerNote?: string;
+  /** A till roll carries the logo only when asked. */
+  receiptLogo?: boolean;
   /** Large faint text across each page, such as RETURNED or DRAFT. */
   watermark?: string;
   /** The branch whose company prints this; none is the main company. */

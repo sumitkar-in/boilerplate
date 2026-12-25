@@ -28,7 +28,11 @@ export interface BillPrint {
 }
 
 /** The counter receipt: narrow paper, items, tax and how it was paid. */
-export function billPdf(b: BillPrint, locale: string): PdfDocument {
+export function billPdf(
+  b: BillPrint,
+  locale: string,
+  layout?: { receiptShowLogo: boolean; receiptTerms: string | null },
+): PdfDocument {
   const m = (minor: string) => ({ money: { minor, currency: b.currency } });
   const discount = b.lines.reduce((s, l) => s + BigInt(l.discountMinor), 0n);
   return {
@@ -39,6 +43,7 @@ export function billPdf(b: BillPrint, locale: string): PdfDocument {
     fileName: `bill-${b.number}`,
     watermark: b.status === 'returned' ? 'RETURNED' : undefined,
     footerNote: 'Thank you',
+    receiptLogo: layout?.receiptShowLogo,
     blocks: [
       {
         type: 'table',
@@ -69,6 +74,9 @@ export function billPdf(b: BillPrint, locale: string): PdfDocument {
           })),
         ],
       },
+      ...(layout?.receiptTerms
+        ? [{ type: 'text' as const, text: layout.receiptTerms, muted: true }]
+        : []),
     ],
   };
 }

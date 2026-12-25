@@ -104,3 +104,4 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | RT-12 | Cashier is a seeded role key that ranks as member; admin covers manager | No new rank to thread through guards |
 | RT-13 | Sign-in history keeps no unknown emails; a tenant sees only its own members; rows go with the user or tenant, no expiry yet | No stranger's address is stored or shown |
 | RT-14 | One approval limit per tenant, off by default; admins and owners bill without it; recurring invoices at or above it are refused and record why; purchase orders are not covered | The counter cannot be used to get round approval |
+| RT-15 | Print layout is one per tenant; company name, address and tax numbers still follow the branch's legal entity | Per-company layouts can be added if asked |

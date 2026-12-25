@@ -213,6 +213,10 @@ export type RetailSettings = {
   loyaltyMinRedeem: number;
   loyaltyExpiryDays: number | null;
   creditLimitAction: "warn" | "block";
+  receiptShowLogo: boolean;
+  receiptTerms: string | null;
+  signatoryName: string | null;
+  signatureImage: string | null;
   approvalAboveMinor: string | null;
   allowWithoutStock: boolean;
   salesLedgerId: string | null;

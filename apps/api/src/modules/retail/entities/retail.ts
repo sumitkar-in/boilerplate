@@ -66,6 +66,10 @@ export const retailSettings = pgTable('retail_settings', {
   discountApprovalMinutes: integer('discount_approval_minutes')
     .notNull()
     .default(30),
+  receiptShowLogo: boolean('receipt_show_logo').notNull().default(true),
+  receiptTerms: varchar('receipt_terms', { length: 500 }),
+  signatoryName: varchar('signatory_name', { length: 80 }),
+  signatureImage: text('signature_image'),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),

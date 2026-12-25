@@ -14,10 +14,10 @@ Open rows are the unticked ones below.
 
 ## Phase B - Documents and settings
 
-- [ ] 14.5 Invoice customisation
-- [ ] 14.7 Terms and conditions
-- [ ] 14.8 Digital signature
-- [ ] 14.9 Company logo and branding
+- [x] 14.5 Invoice customisation
+- [x] 14.7 Terms and conditions
+- [ ] 14.8 Digital signature - picture done; cryptographic signing blocked: certificate
+- [x] 14.9 Company logo and branding
 - [ ] 14.6 Custom fields
 - [ ] 14.10 Data import and export
 

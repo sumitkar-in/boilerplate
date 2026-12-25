@@ -70,6 +70,7 @@ export type ScheduleBody = {
   lines: BillLineInput[];
 };
 export type SalesSettings = {
+  documentTerms: string | null;
   quotationPrefix: string;
   proformaPrefix: string;
   salesOrderPrefix: string;

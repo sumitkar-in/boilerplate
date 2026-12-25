@@ -14,6 +14,7 @@ import type {
   UpdatePaymentModeDto,
   UpdateRetailSettingsDto,
 } from './dto/retail.dto';
+import { logoFromDataUrl } from '../../core/pdf';
 import {
   retailBill,
   retailBillPayment,
@@ -145,6 +146,14 @@ export class RetailSettingsService {
   }
 
   update(tenant: TenantContext, dto: UpdateRetailSettingsDto) {
+    // Checked by its bytes, so nothing but a picture is ever stored or drawn.
+    if (
+      dto.signatureImage &&
+      !logoFromDataUrl(dto.signatureImage, dto.signatureImage.length)
+    )
+      throw new BadRequestException(
+        'The signature must be a PNG or JPEG image',
+      );
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await this.read(db);
       await db

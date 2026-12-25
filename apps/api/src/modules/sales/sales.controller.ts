@@ -167,7 +167,12 @@ export class SalesController {
     const party = found.partyId
       ? await this.parties.contact(t, found.partyId)
       : null;
-    const doc = salesPdf(found, party?.name ?? null, this.pdf.localeFor(lang));
+    const doc = salesPdf(
+      found,
+      party?.name ?? null,
+      this.pdf.localeFor(lang),
+      (await this.documents.settings(t)).documentTerms,
+    );
     return { doc: { ...doc, branchId: found.branchId } };
   }
 
