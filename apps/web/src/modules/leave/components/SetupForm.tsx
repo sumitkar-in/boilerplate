@@ -32,10 +32,7 @@ const options = (rows: { id: string; name: string }[]) => [
 
 export function SetupForm({ kind, types, onClose, onDone }: Props) {
   const { t } = useTranslation();
-  const { data: employees } = useAsyncData(
-    allEmployees,
-    t("leave.loadFailed"),
-  );
+  const { data: employees } = useAsyncData(allEmployees, t("leave.loadFailed"));
   const label = (key: string) => t(`leave.setup.${key}`);
   const check = (key: string): SchemaFieldSpec => ({
     key,
