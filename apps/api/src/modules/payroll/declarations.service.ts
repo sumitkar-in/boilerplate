@@ -75,11 +75,17 @@ export class DeclarationsService {
       return {
         employeeId,
         taxYear: year,
+        id: found?.row.id ?? null,
         catalogue: rule.items.map(({ code, label, limitMinor }) => ({
           code,
           label,
           limitMinor,
         })),
+        cities: rule.hra.cities,
+        approvedPreviousIncomeMinor:
+          found?.row.approvedPreviousIncomeMinor?.toString() ?? null,
+        approvedPreviousTdsMinor:
+          found?.row.approvedPreviousTdsMinor?.toString() ?? null,
         status: found?.row.status ?? null,
         regime: found?.row.regime ?? null,
         previousIncomeMinor: String(found?.row.previousIncomeMinor ?? 0n),
@@ -131,10 +137,23 @@ export class DeclarationsService {
         throw new BadRequestException(`Unknown deduction ${i.code}`);
     if (new Set(dto.items.map((i) => i.code)).size !== dto.items.length)
       throw new BadRequestException('Each deduction once');
-    this.assertRent(dto, first.start, first.rule);
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const old = await this.load(tx, me.id, dto.year);
+        if (old?.row.status === 'verified')
+          throw new ConflictException(
+            'It has been verified: ask for it to be reopened',
+          );
+        const oldRent = new Map(old?.rent.map((r) => [r.id, r]));
+        for (const r of dto.rent)
+          if (r.id && !oldRent.has(r.id))
+            throw new BadRequestException('Unknown rent period');
+        this.assertRent(
+          dto,
+          first.start,
+          first.rule,
+          new Set(old?.rent.filter((r) => r.landlordPan).map((r) => r.id)),
+        );
         const [pay] = await tx
           .select({ currency: prAssignment.currency })
           .from(prAssignment)
@@ -144,10 +163,21 @@ export class DeclarationsService {
         if (!pay)
           throw new ConflictException('Their pay has not been set up yet');
         const { currency } = pay;
+        const previousIncome = BigInt(dto.previousIncomeMinor ?? '0');
+        const previousTds = BigInt(dto.previousTdsMinor ?? '0');
         const values = {
           regime: dto.regime ?? null,
-          previousIncomeMinor: BigInt(dto.previousIncomeMinor ?? '0'),
-          previousTdsMinor: BigInt(dto.previousTdsMinor ?? '0'),
+          previousIncomeMinor: previousIncome,
+          previousTdsMinor: previousTds,
+          // An approval stands only for the amount it was given for.
+          approvedPreviousIncomeMinor:
+            old?.row.previousIncomeMinor === previousIncome
+              ? old.row.approvedPreviousIncomeMinor
+              : null,
+          approvedPreviousTdsMinor:
+            old?.row.previousTdsMinor === previousTds
+              ? old.row.approvedPreviousTdsMinor
+              : null,
           status: dto.submit ? ('submitted' as const) : ('draft' as const),
           verifiedBy: null,
           verifiedAt: null,
@@ -188,22 +218,33 @@ export class DeclarationsService {
           .where(eq(prRentPeriod.declarationId, row.id));
         if (dto.rent.length)
           await tx.insert(prRentPeriod).values(
-            dto.rent.map((r) => ({
-              declarationId: row.id,
-              fromMonth: r.fromMonth,
-              toMonth: r.toMonth,
-              monthlyRentMinor: BigInt(r.monthlyRentMinor),
-              city: r.city,
-              currency,
-              landlordPan: r.landlordPan
-                ? this.identifiers.seal(
-                    tenant,
-                    me.id,
-                    'landlord_pan',
-                    r.landlordPan,
-                  )
-                : null,
-            })),
+            dto.rent.map((r) => {
+              const before = r.id ? oldRent.get(r.id) : undefined;
+              const rent = BigInt(r.monthlyRentMinor);
+              const same =
+                before?.monthlyRentMinor === rent &&
+                before.fromMonth === r.fromMonth &&
+                before.toMonth === r.toMonth &&
+                before.city === r.city;
+              return {
+                ...(before && { id: before.id }),
+                declarationId: row.id,
+                fromMonth: r.fromMonth,
+                toMonth: r.toMonth,
+                monthlyRentMinor: rent,
+                city: r.city,
+                currency,
+                approvedRentMinor: same ? before.approvedRentMinor : null,
+                landlordPan: r.landlordPan
+                  ? this.identifiers.seal(
+                      tenant,
+                      me.id,
+                      'landlord_pan',
+                      r.landlordPan,
+                    )
+                  : (before?.landlordPan ?? null),
+              };
+            }),
           );
       }),
     );
@@ -228,28 +269,57 @@ export class DeclarationsService {
           .select()
           .from(prDeclarationItem)
           .where(eq(prDeclarationItem.declarationId, id));
-        for (const i of dto.items) {
-          const held = items.find((x) => x.code === i.code);
-          if (!held)
-            throw new BadRequestException(`${i.code} was not declared`);
-          if (BigInt(i.approvedMinor) > held.declaredMinor)
+        const rent = await tx
+          .select()
+          .from(prRentPeriod)
+          .where(eq(prRentPeriod.declarationId, id));
+        const itemDecisions = this.decisions(
+          items.map((i) => [i.code, i.declaredMinor]),
+          dto.items.map((i) => [i.code, i.approvedMinor]),
+        );
+        const rentDecisions = this.decisions(
+          rent.map((r) => [r.id, r.monthlyRentMinor]),
+          dto.rent.map((r) => [r.id, r.approvedMinor]),
+        );
+        const previous = (claimed: bigint, decided?: string) => {
+          if (!claimed) return 0n;
+          if (decided === undefined)
             throw new BadRequestException(
-              `${i.code} cannot be approved above what was declared`,
+              'Decide the earlier employer figures too',
             );
+          if (BigInt(decided) > claimed)
+            throw new BadRequestException(
+              'Nothing is approved above what was declared',
+            );
+          return BigInt(decided);
+        };
+        for (const [code, approved] of itemDecisions)
           await tx
             .update(prDeclarationItem)
-            .set({ approvedMinor: BigInt(i.approvedMinor) })
+            .set({ approvedMinor: approved })
             .where(
               and(
                 eq(prDeclarationItem.declarationId, id),
-                eq(prDeclarationItem.code, i.code),
+                eq(prDeclarationItem.code, code),
               ),
             );
-        }
+        for (const [rentId, approved] of rentDecisions)
+          await tx
+            .update(prRentPeriod)
+            .set({ approvedRentMinor: approved })
+            .where(eq(prRentPeriod.id, rentId));
         await tx
           .update(prDeclaration)
           .set({
             status: 'verified',
+            approvedPreviousIncomeMinor: previous(
+              row.previousIncomeMinor,
+              dto.previousIncomeMinor,
+            ),
+            approvedPreviousTdsMinor: previous(
+              row.previousTdsMinor,
+              dto.previousTdsMinor,
+            ),
             verifiedBy: tenant.userId,
             verifiedAt: new Date(),
           })
@@ -259,9 +329,48 @@ export class DeclarationsService {
     );
   }
 
+  /** A verified declaration is changed only after someone else reopens it. */
+  async reopen(tenant: TenantContext, id: string) {
+    const self = await this.links.employeeIdFor(tenant, tenant.userId);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [row] = await tx
+          .select()
+          .from(prDeclaration)
+          .where(eq(prDeclaration.id, id))
+          .for('update');
+        assertFound(row, 'Declaration');
+        if (self && row.employeeId === self)
+          throw new ForbiddenException('Nobody reopens their own declaration');
+        if (row.status !== 'verified')
+          throw new ConflictException(
+            'Only a verified declaration is reopened',
+          );
+        await tx
+          .update(prDeclaration)
+          .set({ status: 'submitted', verifiedBy: null, verifiedAt: null })
+          .where(eq(prDeclaration.id, id));
+        return { ok: true };
+      }),
+    );
+  }
+
+  /** One decision for every claim, none above it. */
+  private decisions(held: [string, bigint][], given: [string, string][]) {
+    const decided = new Map(given.map(([k, v]) => [k, BigInt(v)]));
+    if (decided.size !== held.length || held.some(([k]) => !decided.has(k)))
+      throw new BadRequestException('Decide every claim, each once');
+    for (const [k, claimed] of held)
+      if (decided.get(k)! > claimed)
+        throw new BadRequestException(
+          'Nothing is approved above what was declared',
+        );
+    return decided;
+  }
+
   /**
    * What counts for a payroll month. A draft counts for nothing. From the cut-off month on, only approved amounts
-   * do; rent and an earlier employer's figures count once submitted.
+   * do, and the same once it has been verified.
    */
   async claims(
     db: NodePgDatabase,
@@ -278,28 +387,32 @@ export class DeclarationsService {
       settings.proofCutoffMonth !== null &&
       place(Number(month.slice(5, 7))) >= place(settings.proofCutoffMonth);
     const counts = row.status !== 'draft';
+    const approvedOnly = proofsOnly || row.status === 'verified';
+    const worth = (declared: bigint, approved: bigint | null) =>
+      !counts ? 0n : approvedOnly ? (approved ?? 0n) : declared;
     return {
       // The choice of regime is the employee's even before the rest is submitted.
       regime: row.regime as Claims['regime'],
       items: new Map(
-        counts
-          ? items.map((i) => [
-              i.code,
-              proofsOnly || row.status === 'verified'
-                ? (i.approvedMinor ?? 0n)
-                : i.declaredMinor,
-            ])
-          : [],
+        items.map((i) => [i.code, worth(i.declaredMinor, i.approvedMinor)]),
       ),
       rent: (m) => {
-        const period =
-          counts && rent.find((r) => r.fromMonth <= m && m <= r.toMonth);
-        return period
-          ? { rentMinor: period.monthlyRentMinor, city: period.city }
-          : undefined;
+        const period = rent.find((r) => r.fromMonth <= m && m <= r.toMonth);
+        if (!period) return undefined;
+        const rentMinor = worth(
+          period.monthlyRentMinor,
+          period.approvedRentMinor,
+        );
+        return rentMinor ? { rentMinor, city: period.city } : undefined;
       },
-      previousIncomeMinor: counts ? row.previousIncomeMinor : 0n,
-      previousTdsMinor: counts ? row.previousTdsMinor : 0n,
+      previousIncomeMinor: worth(
+        row.previousIncomeMinor,
+        row.approvedPreviousIncomeMinor,
+      ),
+      previousTdsMinor: worth(
+        row.previousTdsMinor,
+        row.approvedPreviousTdsMinor,
+      ),
     };
   }
 
@@ -345,6 +458,8 @@ export class DeclarationsService {
     dto: SaveDeclarationDto,
     start: number,
     rule: TaxReliefRule,
+    /** Periods whose landlord number is held already. */
+    held: Set<string>,
   ) {
     const month = (y: number, m: number) =>
       new Date(Date.UTC(y, m - 1, 1)).toISOString().slice(0, 7);
@@ -370,7 +485,7 @@ export class DeclarationsService {
     }
     if (
       year > BigInt(rule.hra.landlordPanAboveMinor) &&
-      periods.some((r) => !r.landlordPan)
+      periods.some((r) => !r.landlordPan && !(r.id && held.has(r.id)))
     )
       throw new BadRequestException(
         "This much rent needs the landlord's tax number",

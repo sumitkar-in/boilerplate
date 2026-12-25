@@ -184,6 +184,14 @@ export interface SlipContext {
 }
 
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
+/** What a month's tax was worked from, apart from the pay itself. */
+interface KeptTax {
+  regime: 'new' | 'old' | null;
+  reliefsMinor: string;
+  previousIncomeMinor: string;
+  previousTdsMinor: string;
+}
+
 @Injectable()
 export class SlipService {
   constructor(
@@ -452,6 +460,12 @@ export class SlipService {
         behind.some((k) => u.rules.test(k)) &&
         comp.some((c) => u.components.test(c.statutory ?? '')),
     ).map((u) => u.name);
+    if (tax.rentUnused)
+      slip.warnings.push({
+        code: 'NO_RENT_ALLOWANCE',
+        message:
+          'Rent is declared but no component is tagged as the rent allowance',
+      });
     if (stale.length)
       slip.warnings.push({
         code: 'RULES_OUTDATED',
@@ -469,7 +483,12 @@ export class SlipService {
         quantity: quantity.get(r.employeeId),
         overtime: overtime.get(r.employeeId),
         // Kept so that a later correction of this month uses what the month was taxed with.
-        reliefsMinor: String(slip.reliefsMinor ?? 0n),
+        tax: {
+          regime: tax.regime,
+          reliefsMinor: String(slip.reliefsMinor ?? 0n),
+          previousIncomeMinor: String(tax.previousIncomeMinor ?? 0n),
+          previousTdsMinor: String(tax.previousTdsMinor ?? 0n),
+        } satisfies KeptTax,
         shiftDays: shiftDays.get(r.employeeId),
         // Text, because jsonb holds no bigint.
         pfWages: slip.pfWages && {
@@ -516,7 +535,7 @@ export class SlipService {
     );
     const rule = input.rules.taxReliefs;
     // A correction is taxed with what the month was first taxed with: tax already paid over is not undone.
-    let kept: bigint | undefined;
+    let kept: KeptTax | undefined;
     if (input.kind === 'supplementary') {
       const [first] = await db
         .select({ inputs: prPayslip.inputs })
@@ -531,9 +550,14 @@ export class SlipService {
         )
         .orderBy(asc(prRun.approvedAt))
         .limit(1);
-      const saved = (first?.inputs as { reliefsMinor?: string } | undefined)
-        ?.reliefsMinor;
-      if (saved !== undefined) kept = BigInt(saved);
+      // A month paid before these were saved was taxed with no claims.
+      if (first)
+        kept = (first.inputs as { tax?: KeptTax }).tax ?? {
+          regime: null,
+          reliefsMinor: '0',
+          previousIncomeMinor: '0',
+          previousTdsMinor: '0',
+        };
     }
     const lines = input.paidSlips.length
       ? await db
@@ -561,9 +585,18 @@ export class SlipService {
         0n,
       );
     return {
-      regime: claims?.regime ?? null,
-      previousIncomeMinor: claims?.previousIncomeMinor,
-      previousTdsMinor: claims?.previousTdsMinor,
+      regime: kept ? kept.regime : (claims?.regime ?? null),
+      previousIncomeMinor: kept
+        ? BigInt(kept.previousIncomeMinor)
+        : claims?.previousIncomeMinor,
+      previousTdsMinor: kept
+        ? BigInt(kept.previousTdsMinor)
+        : claims?.previousTdsMinor,
+      rentUnused:
+        !!rule &&
+        !!claims &&
+        claims.rent(input.month) !== undefined &&
+        !input.comps.some((c) => c.tags.includes(rule.hra.tag)),
       reliefs: (regime: 'new' | 'old') =>
         !rule || !rule.regimes.includes(regime)
           ? undefined
@@ -573,7 +606,7 @@ export class SlipService {
               allowanceTagged: (tag: string) => bigint;
               wageMinor: bigint;
             }) => {
-              if (kept !== undefined) return kept;
+              if (kept) return BigInt(kept.reliefsMinor);
               const left = BigInt(input.monthsRemaining);
               const fund =
                 sum(codes((c) => c.statutory === 'pf_employee')) +

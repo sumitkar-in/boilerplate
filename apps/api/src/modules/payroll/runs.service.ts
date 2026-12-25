@@ -308,7 +308,7 @@ export class RunsService {
     };
   }
 
-  /** A person's own payslips: only from runs that have been approved, and not while held. */
+  /** A person's own payslips, from approved runs only. A hold delays payment, not the payslip. */
   async payslipsOf(tenant: TenantContext, employeeId: string) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
@@ -338,7 +338,7 @@ export class RunsService {
     employeeId: string,
   ) {
     const found = await this.payslip(tenant, runId, employeeId);
-    if (found.run.status === 'draft')
+    if (!['approved', 'locked'].includes(found.run.status))
       throw new NotFoundException('Payslip not found');
     return found;
   }

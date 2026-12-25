@@ -24,6 +24,8 @@ export const prDeclaration = pgTable('pr_declarations', {
     .$type<'draft' | 'submitted' | 'verified'>(),
   previousIncomeMinor: money('previous_income_minor').notNull().default(0n),
   previousTdsMinor: money('previous_tds_minor').notNull().default(0n),
+  approvedPreviousIncomeMinor: money('approved_previous_income_minor'),
+  approvedPreviousTdsMinor: money('approved_previous_tds_minor'),
   verifiedBy: uuid('verified_by'),
   verifiedAt: timestamp('verified_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -51,5 +53,6 @@ export const prRentPeriod = pgTable('pr_rent_periods', {
   monthlyRentMinor: money('monthly_rent_minor').notNull(),
   currency: char('currency', { length: 3 }).notNull(),
   city: varchar('city', { length: 64 }).notNull(),
+  approvedRentMinor: money('approved_rent_minor'),
   landlordPan: text('landlord_pan'),
 });
