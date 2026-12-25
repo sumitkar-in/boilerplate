@@ -150,7 +150,18 @@ export class ShiftRosterService {
   /** The plan as shown to people: company weekly offs and holidays are off unless a shift was rostered. */
   async plan(tenant: TenantContext, employeeIds: string[], dates: string[]) {
     const rows = await this.resolve(tenant, employeeIds, dates);
-    return this.withOffDays(rows, await this.leave.calendar(tenant));
+    const sorted = [...dates].sort();
+    const claimed = await this.leave.claimedHolidays(
+      tenant,
+      sorted[0],
+      sorted[sorted.length - 1],
+    );
+    return this.withOffDays(rows, await this.leave.calendar(tenant)).map(
+      (r) => ({
+        ...r,
+        off: r.off || !!claimed.get(r.employeeId)?.has(r.workDate),
+      }),
+    );
   }
 
   private withOffDays(

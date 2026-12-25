@@ -6,7 +6,6 @@ import {
   timestamp,
   uuid,
   varchar,
-  doublePrecision,
 } from 'drizzle-orm/pg-core';
 
 /** Degrees to six places, about ten centimetres. */
@@ -44,7 +43,7 @@ export const hrFieldCheckin = pgTable('hr_field_checkins', {
   checkedAt: timestamp('checked_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-  latitude: doublePrecision('latitude').notNull(),
-  longitude: doublePrecision('longitude').notNull(),
+  latitude: degrees('latitude').notNull(),
+  longitude: degrees('longitude').notNull(),
   note: varchar('note', { length: 255 }),
 });

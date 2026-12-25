@@ -72,6 +72,8 @@ export class PeopleCsvProcessor extends WorkerHost {
           status: job.data.status,
           type: job.data.type as never,
           workTime: job.data.workTime,
+          branch: job.data.branch,
+          company: job.data.company,
         },
         job.data.seeSuspensions,
         job.data.branches,

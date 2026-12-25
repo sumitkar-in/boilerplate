@@ -205,6 +205,8 @@ describe('Leave (e2e)', () => {
       send('post', `/leave/me/optional-holidays/${id}/claim`);
     const one = (await claim(first).expect(201)).body.id as string;
     await claim(first).expect(409);
+    // A day still waiting to become a holiday cannot also be taken as leave.
+    await apply({ fromDate: '2031-06-02', toDate: '2031-06-02' }).expect(409);
     const two = (await claim(second).expect(201)).body.id as string;
     await claim(third).expect(409);
     await send('post', `/leave/me/holiday-claims/${two}/withdraw`).expect(200);
@@ -259,9 +261,11 @@ describe('Leave (e2e)', () => {
     }).expect(201);
     const leave = await apply({
       fromDate: '2031-06-02',
-      toDate: '2031-06-04',
+      toDate: '2031-06-03',
     }).expect(201);
-    expect(leave.body.units).toBe(2000);
+    expect(leave.body.units).toBe(1000);
+    // Not charged for the holiday, so it cannot be given back while the leave stands.
+    await send('post', `/leave/me/holiday-claims/${one}/withdraw`).expect(409);
   });
 
   it('names colleagues away on the same dates, and exports the balances', async () => {

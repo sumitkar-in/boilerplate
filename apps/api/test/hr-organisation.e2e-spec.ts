@@ -237,6 +237,10 @@ describe('HR organisation (e2e)', () => {
       (await send(owner, 'get', `/people/profiles?${query}`).expect(200)).body
         .total as number;
     expect(await only(`branch=${south}`)).toBe(1);
+    await send(owner, 'post', '/people/profiles/export', {
+      branch: south,
+      company: 'main',
+    }).expect(201);
     expect(await only('branch=none')).toBe(0);
     expect(await only('company=main')).toBe(2);
   });

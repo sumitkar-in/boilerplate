@@ -34,6 +34,7 @@ import {
   leaveRequest,
   leaveType,
 } from './entities/leave';
+import { hrHolidayClaim } from './entities/holiday-claim';
 import { LEAVE_SUBJECT, lockEmployeeLeave, postEntry } from './ledger';
 import { PeriodLockRegistry } from './period-lock.registry';
 import { DayOffRegistry } from './day-off.registry';
@@ -343,6 +344,22 @@ export class LeaveRequestsService {
       .limit(1);
     if (clash)
       throw new ConflictException('Leave is already requested for those dates');
+    const [waiting] = await tx
+      .select({ date: hrHolidayClaim.holidayDate })
+      .from(hrHolidayClaim)
+      .where(
+        and(
+          eq(hrHolidayClaim.employeeId, employeeId),
+          eq(hrHolidayClaim.status, 'pending'),
+          gte(hrHolidayClaim.holidayDate, dto.fromDate),
+          lte(hrHolidayClaim.holidayDate, dto.toDate),
+        ),
+      )
+      .limit(1);
+    if (waiting)
+      throw new ConflictException(
+        `Your holiday claim for ${waiting.date} is still waiting`,
+      );
   }
 
   private async balanceOf(

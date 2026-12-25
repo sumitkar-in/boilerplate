@@ -228,6 +228,14 @@ export class CsvExportDto {
   @IsOptional()
   @IsIn(HR_EMPLOYEE_TYPES)
   type?: HrEmployeeType;
+  @ApiPropertyOptional({ description: 'A branch id, or `none`' })
+  @IsOptional()
+  @Matches(BRANCH_FILTER)
+  branch?: string;
+  @ApiPropertyOptional({ description: 'A company id, or `main`' })
+  @IsOptional()
+  @Matches(COMPANY_FILTER)
+  company?: string;
 }
 
 export class CsvImportDto {

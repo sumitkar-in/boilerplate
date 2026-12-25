@@ -15,7 +15,7 @@ import { RosterService, UserLinksService } from '../people';
 import { DayOffRegistry } from './day-off.registry';
 import { leaveYearOf } from './domain/leave-days';
 import { hrHolidayClaim } from './entities/holiday-claim';
-import { leaveHoliday } from './entities/leave';
+import { leaveHoliday, leaveRequest } from './entities/leave';
 import { HOLIDAY_SUBJECT } from './ledger';
 import { PeriodLockRegistry } from './period-lock.registry';
 import { LeaveSetupService } from './setup.service';
@@ -124,6 +124,7 @@ export class HolidayClaimsService implements OnModuleInit {
           holiday.holidayDate,
           me.id,
         );
+        await this.assertNoLeave(tx, me.id, holiday.holidayDate);
         const settings = await this.setup.readSettings(tx);
         const year = leaveYearOf(holiday.holidayDate, settings.yearStartMonth);
         const used = await this.countLive(tx, me.id, year);
@@ -183,6 +184,8 @@ export class HolidayClaimsService implements OnModuleInit {
           claim.holidayDate,
           me.id,
         );
+        // Leave applied over an approved claim was not charged for the day.
+        await this.assertNoLeave(tx, me.id, claim.holidayDate);
         const [row] = await tx
           .update(hrHolidayClaim)
           .set({ status: 'withdrawn' })
@@ -192,6 +195,29 @@ export class HolidayClaimsService implements OnModuleInit {
         return row;
       }),
     );
+  }
+
+  private async assertNoLeave(
+    db: NodePgDatabase,
+    employeeId: string,
+    date: string,
+  ) {
+    const [clash] = await db
+      .select({ id: leaveRequest.id })
+      .from(leaveRequest)
+      .where(
+        and(
+          eq(leaveRequest.employeeId, employeeId),
+          inArray(leaveRequest.status, [...LIVE]),
+          lte(leaveRequest.fromDate, date),
+          gte(leaveRequest.toDate, date),
+        ),
+      )
+      .limit(1);
+    if (clash)
+      throw new ConflictException(
+        'You have leave on that day. Cancel it first',
+      );
   }
 
   private countLive(db: NodePgDatabase, employeeId: string, year: number) {

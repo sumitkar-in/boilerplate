@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
-import { permits } from '../../core/approvals';
+import { ApprovalsService, permits } from '../../core/approvals';
+import { LEAVE_SUBJECT } from './ledger';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
@@ -24,6 +25,7 @@ export class LeaveOverviewService {
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
     private readonly links: UserLinksService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   /** Leave asked for or granted in a period: everyone's for administrators, the reporting line's otherwise. */
@@ -102,6 +104,12 @@ export class LeaveOverviewService {
         );
     const people = await this.employees.reportingLines(tenant);
     const person = new Map(people.map((p) => [p.id, p]));
+    // Someone further up a chain sees the warning for what they were asked to decide.
+    const assigned = await this.approvals.assignedToMe(
+      tenant,
+      LEAVE_SUBJECT,
+      ids,
+    );
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const asked = await db
         .select()
@@ -113,7 +121,9 @@ export class LeaveOverviewService {
       > = {};
       for (const request of asked) {
         const own = person.get(request.employeeId);
-        if (!own || (reports && !reports.has(own.id))) continue;
+        const mayAsk =
+          !reports || assigned.has(request.id) || reports.has(own?.id ?? '');
+        if (!own || !mayAsk) continue;
         const peers = people
           .filter(
             (p) =>
