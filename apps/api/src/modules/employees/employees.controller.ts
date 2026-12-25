@@ -3,26 +3,21 @@ import {
   Delete,
   Get,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
-  Put,
   Query,
   Res,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { assertFound } from '../../core/common/crud/crud.helpers';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
-import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { CreateCustomFieldDto } from './dto/create-custom-field.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { ExportEmployeesDto } from './dto/export-employees.dto';
 import { ImportEmployeesDto } from './dto/import-employees.dto';
-import { LinkEmployeeUserDto } from './dto/link-employee-user.dto';
 import { QueryEmployeesDto } from './dto/query-employees.dto';
 import { UpdateCustomFieldDto } from './dto/update-custom-field.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
@@ -59,27 +54,6 @@ export class EmployeesController {
     @Body() dto: CreateEmployeeDto,
   ) {
     return this.employeesService.create(tenant, dto);
-  }
-
-  @Get('me')
-  @SharedAccess("Returns only the record linked to the caller's own login")
-  @ApiOkResponse({ description: "The caller's own employee record." })
-  async me(@CurrentTenant() tenant: TenantContext) {
-    return assertFound(
-      await this.employeesService.findByUser(tenant, tenant.userId),
-      'Employee record for this login',
-    );
-  }
-
-  @Put(':id/user-link')
-  @Permissions('tenant:members:update')
-  @ApiOkResponse({ description: "Links or unlinks an employee's login." })
-  linkUser(
-    @CurrentTenant() tenant: TenantContext,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LinkEmployeeUserDto,
-  ) {
-    return this.employeesService.linkUser(tenant, id, dto.userId);
   }
 
   // CSV export/import runs async in the worker process — these endpoints

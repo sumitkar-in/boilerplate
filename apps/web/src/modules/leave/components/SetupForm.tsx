@@ -1,3 +1,4 @@
+import { LEAVE_UNITS_PER_DAY } from "@boilerplate/contracts";
 import { useTranslation } from "react-i18next";
 import { useAsyncData, type SchemaFieldSpec } from "@boilerplate/ui-common";
 import {
@@ -81,9 +82,9 @@ export function SetupForm({ kind, types, onClose, onDone }: Props) {
   const submit = {
     addType,
     addHoliday,
-    // Entered in days; stored in half-days.
+    // Entered in days; stored in leave units.
     allocate: ({ days, ...rest }: Record<string, unknown>) =>
-      allocate({ ...rest, halfDays: Number(days) * 2 }),
+      allocate({ ...rest, units: Math.round(Number(days) * LEAVE_UNITS_PER_DAY) }),
   };
 
   return (

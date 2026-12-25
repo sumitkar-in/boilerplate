@@ -64,7 +64,8 @@ export class DocumentsController {
   }
 
   @Get('profiles/:employeeId/documents/:id')
-  @Permissions('people:documents:read')
+  // Listing a file and reading its bytes are separate rights (ADR 0117).
+  @Permissions('people:document-files:read')
   async download(
     @CurrentTenant() t: TenantContext,
     @Param('employeeId', ParseUUIDPipe) employeeId: string,

@@ -14,6 +14,11 @@ describe('Leave (e2e)', () => {
   let token: string;
   let employeeId: string;
   let typeId: string;
+  let userId: string;
+  const link = (id: string, user: string | null) =>
+    send('put', `/people/profiles/${id}/user-link`, { userId: user }).expect(
+      200,
+    );
   const send = (method: 'get' | 'post' | 'put', path: string, body?: object) =>
     request(app.getHttpServer())
       [method](`/api/v1${path}`)
@@ -27,7 +32,9 @@ describe('Leave (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    tenant = await provisionTestTenant({ features: ['employees', 'leave'] });
+    tenant = await provisionTestTenant({
+      features: ['employees', 'people', 'leave'],
+    });
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .set('x-tenant-id', tenant.slug)
@@ -40,6 +47,12 @@ describe('Leave (e2e)', () => {
       email: tenant.ownerEmail,
     }).expect(201);
     employeeId = employee.body.id;
+    userId = (
+      JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as {
+        sub: string;
+      }
+    ).sub;
+    await link(employeeId, userId);
     const type = await send('post', '/leave/types', { name: 'Casual' }).expect(
       201,
     );
@@ -64,7 +77,7 @@ describe('Leave (e2e)', () => {
       employeeId,
       leaveTypeId: typeId,
       leaveYear: 2030,
-      halfDays: 8,
+      units: 4000,
     }).expect(201);
     await send('post', '/leave/holidays', {
       holidayDate: '2030-06-04',
@@ -72,7 +85,7 @@ describe('Leave (e2e)', () => {
     }).expect(201);
 
     const created = await apply().expect(201);
-    expect(created.body).toMatchObject({ halfDays: 4, status: 'pending' });
+    expect(created.body).toMatchObject({ units: 2000, status: 'pending' });
     await apply({ toDate: '2030-06-03', halfDay: true }).expect(409);
 
     // Nobody decides their own leave, not even the owner.
@@ -105,18 +118,14 @@ describe('Leave (e2e)', () => {
       employeeId: boss.body.id,
       leaveTypeId: typeId,
       leaveYear: 2030,
-      halfDays: 4,
+      units: 2000,
     }).expect(201);
-    // The owner applies for nobody else: move the owner's login to the report, then back.
-    const me = await send('get', '/employees/me').expect(200);
-    const link = (id: string, userId: string | null) =>
-      send('put', `/employees/${id}/user-link`, { userId }).expect(200);
-    await link(me.body.id, null);
-    await link(boss.body.id, null);
-    await link(boss.body.id, me.body.userId);
+    // Borrow the report's identity to apply, then take the owner's back.
+    await link(employeeId, null);
+    await link(boss.body.id, userId);
     const asked = await apply({ toDate: '2030-06-03' }).expect(201);
     await link(boss.body.id, null);
-    await link(me.body.id, me.body.userId);
+    await link(employeeId, userId);
 
     const approved = await send(
       'post',
@@ -130,9 +139,9 @@ describe('Leave (e2e)', () => {
           200,
         )
       ).body[0].balance;
-    expect(await left()).toBe(2);
+    expect(await left()).toBe(1000);
     await send('post', `/leave/requests/${asked.body.id}/cancel`).expect(200);
-    expect(await left()).toBe(4);
+    expect(await left()).toBe(2000);
   });
 
   it('keeps the balance year of the request', async () => {

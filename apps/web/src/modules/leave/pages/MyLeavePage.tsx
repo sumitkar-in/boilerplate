@@ -1,3 +1,4 @@
+import { LEAVE_UNITS_PER_DAY } from "@boilerplate/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
@@ -23,10 +24,10 @@ export function MyLeavePage() {
           <StatCard
             key={b.leaveTypeId}
             label={b.name}
-            value={t("leave.days", { days: b.available / 2 })}
+            value={t("leave.days", { days: b.available / LEAVE_UNITS_PER_DAY })}
             delta={t("leave.balanceLine", {
-              available: b.available / 2,
-              pending: b.pending / 2,
+              available: b.available / LEAVE_UNITS_PER_DAY,
+              pending: b.pending / LEAVE_UNITS_PER_DAY,
             })}
           />
         ))}

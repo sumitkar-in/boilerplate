@@ -7,6 +7,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { StorageService } from '../../core/storage/storage.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { canAssignManagers } from './manager-rights';
 import type { QueryEmployeesDto } from './dto/query-employees.dto';
 import {
   EMPLOYEE_CSV_QUEUE,
@@ -56,7 +57,11 @@ export class EmployeeCsvService {
   async enqueueImport(tenant: TenantContext, csv: string) {
     const job = await this.queue.add(
       'import',
-      { tenant: this.toJobTenant(tenant), csv },
+      {
+        tenant: this.toJobTenant(tenant),
+        csv,
+        canAssignManagers: canAssignManagers(tenant),
+      },
       { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
     );
     return { jobId: String(job.id) };
