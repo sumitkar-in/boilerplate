@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 153 in code, 100 partial, 332 missing.
+Totals: 160 in code, 102 partial, 323 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -131,7 +131,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.2** Manual attendance entry (attendance, H3) - administrator adds a punch
 - [ ] **5.3** Biometric attendance integration (attendance, H3) - Partial: authenticated batch intake by employee code; no vendor connector
 - [ ] **5.4** Face recognition attendance (attendance, H3) - Partial: same intake; no face-device connector
-- [ ] **5.5** Mobile app attendance (attendance, H3) - Missing.
+- [x] **5.5** Mobile app attendance (attendance, H3) - punch from the mobile app
 - [x] **5.6** GPS-based attendance (attendance, H3) - location kept with consent, off by default
 - [x] **5.7** Geofencing-based attendance (attendance, H3) - geofences, optionally required
 - [ ] **5.8** QR code attendance (attendance, H3) - Partial: rotating code typed at punch; no QR image or camera scan
@@ -161,10 +161,10 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.32** Work-from-home attendance (attendance, H3) - work-from-home request
 - [x] **5.33** Outdoor duty tracking (attendance, H3) - outdoor duty request
 - [ ] **5.34** Field employee attendance (attendance, H3) - Partial: outdoor duty requests; no location trail for field staff
-- [ ] **5.35** Real-time attendance dashboard (attendance, H3) - Missing.
-- [ ] **5.36** Department-wise attendance reports (attendance, H3) - Missing.
-- [ ] **5.37** Employee-wise attendance reports (attendance, H3) - Missing.
-- [ ] **5.38** Attendance audit logs (attendance, H3) - Partial: punches are append-only with their creator; no audit screen
+- [x] **5.35** Real-time attendance dashboard (attendance, H3) - today view counts who is in, out, on leave or not in; refreshed on open
+- [x] **5.36** Department-wise attendance reports (attendance, H3) - range summary filtered by department
+- [x] **5.37** Employee-wise attendance reports (attendance, H3) - range summary per person
+- [x] **5.38** Attendance audit logs (attendance, H3) - punch trail and lock log
 
 ## 6. Shift & Roster Management
 
@@ -343,7 +343,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 11. Manager Self-Service (MSS)
 
-- [ ] **11.1** Team attendance dashboard (people, H4) - Missing.
+- [x] **11.1** Team attendance dashboard (people, H4) - today view and team days
 - [x] **11.2** Team leave calendar (leave, H2) - team calendar screen (month list)
 - [x] **11.3** Employee leave approvals (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **11.4** Attendance correction approvals (attendance, H3) - reporting line, or everyone for administrators
@@ -645,7 +645,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **25.3** eSSL integration (integrations, H9) - Missing.
 - [ ] **25.4** RFID devices (attendance, H3) - Partial: generic punch intake; no vendor connector
 - [ ] **25.5** Face recognition devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
-- [ ] **25.6** GPS attendance integration (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
+- [ ] **25.6** GPS attendance integration (attendance, H3) - Partial: consented location on web punches; no third-party GPS integration
 - [ ] **25.7** WhatsApp Business API (integrations, H9) - Missing.
 - [ ] **25.8** SMS gateway (integrations, H9) - Missing.
 - [x] **25.9** Email integration (integrations, built) - `api/notifications/notifications.service.ts`.
@@ -664,9 +664,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **26.1** Employee mobile app (mobile, H9) - Partial: has employee list screens; missing self-service app. `mob/employees`.
 - [ ] **26.2** HR administrator mobile app (mobile, H9) - Missing.
 - [ ] **26.3** Manager mobile app (mobile, H9) - Missing.
-- [ ] **26.4** Mobile punch-in/punch-out (attendance, H3) - Missing. Same as 5.5.
-- [ ] **26.5** GPS attendance (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
-- [ ] **26.6** Geofencing (attendance, H3) - Missing. pending plan decision 6. Same as 5.7.
+- [x] **26.4** Mobile punch-in/punch-out (attendance, H3) - mobile punch; type-checked, not run on a device
+- [ ] **26.5** GPS attendance (attendance, H3) - Partial: the API accepts a consented location; the app needs expo-location to send it
+- [ ] **26.6** Geofencing (attendance, H3) - Partial: same as 26.5
 - [ ] **26.7** Face verification (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
 - [x] **26.8** Mobile leave application (leave, H2) - mobile balances, apply and withdraw; type-checked, not run on a device
 - [ ] **26.9** Mobile attendance correction (mobile, H9) - Missing.

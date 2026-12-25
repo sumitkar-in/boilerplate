@@ -48,6 +48,7 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 
 - H2 browser pass (owner and member): presets, policy, encashment, comp-off claim and approval, calendar, reports. A local tenant needs `scripts/database/migrate-module.js leave` to pick up the new leave migrations.
 - H3.1: attendance requires People and Leave (there is no feature-dependency mechanism; enable all three). Shift precedence is employee, department, branch, default, then the latest start.
+- Capture controls: a location is used and kept only when the company turns capture on and the person has agreed; purged by the nightly job. Device batches are imported by a signed-in caller; there is no public device route. No biometric template is stored.
 - A locked month is never recalculated and takes no punches or requests; it can be reopened with a reason that is kept. Locking refuses waiting requests, and missing punches unless accepted (they are then paid).
 - With Attendance on, payroll refuses to prepare an unlocked month and reads unpaid days only from the lock; Leave is not added on top. Overtime is snapshotted but not yet priced.
 - A rostered day overrides assignments and the company weekly off, for attendance and for counting leave.
@@ -88,8 +89,9 @@ Each line lists the checklist items still open in that area; an item is ticked i
 
 - [x] H3.2 punches and day calculation: 5.1-2, 5.9, 5.12-23, 5.25-28, 7.34, 10.13, 11.4, 6.3, 6.20
 - [x] H3.3 regularisation and duty requests (5.20, 5.29-33)
-- [ ] H3.6 IP, QR, geofence, consent, device intake (5.3-8, 5.10-11, 25.x)
-- [ ] H3.7 dashboard, reports, mobile punch (5.35-38, 26.4-7)
+- [x] H3.6 IP, punch code, geofence, consent, device intake (5.6-7, 5.10; 5.3-4, 5.8, 5.11, 25.x partial)
+- [x] H3.7 dashboard, reports, trail, mobile punch (5.35-38, 26.4)
+- [ ] H3 left partial, needs vendors or new dependencies: vendor device connectors (ZKTeco, eSSL, face, RFID), QR image and camera scan, mobile location (expo-location), face verification (26.7), device CSV import in the worker, shortage notifications (6.23)
 - [x] H3.1 shifts and assignments: 6.1, 6.4-10, 6.16
 - [x] H3.4 period lock and payroll feed (7.34, 8.21)
 - [x] H3.5 rotations, rosters, swaps, shortages: 6.2, 6.11-15, 6.17-18, 6.21-23
