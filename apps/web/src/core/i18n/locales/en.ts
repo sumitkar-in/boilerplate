@@ -1615,6 +1615,13 @@ export const en = {
       code: "Code",
       name: "Name",
       status: "Status",
+      shiftAllowance: {
+        title: "Shift allowance",
+        empty: "No shift pays an allowance.",
+        from: "From {{date}}:",
+        change: "Set from a date",
+        perDay: "{{shift}}, per day",
+      },
       minorHint: "In minor units, for example 5000000 for 50,000.00",
       statuses: { draft: "Draft", approved: "Approved", locked: "Locked" },
       kinds: {

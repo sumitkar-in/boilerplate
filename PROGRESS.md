@@ -281,3 +281,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 ## Attendance, shift, leave and payroll open rows, 2026-12-25
 
 - [x] 5.38: audit screen (administrators). A month with approved payroll cannot be reopened; corrections are payroll adjustments. One person's freeze is still reopened through the API only.
+- [x] 6.19: shift allowance screen on Payroll settings; amounts are in minor units like other payroll forms.

@@ -186,7 +186,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **6.16** Temporary shift assignment (attendance, H3) - assignment with an end date
 - [x] **6.17** Shift rotation rules (attendance, H3) - cycle with days off and stagger
 - [x] **6.18** Shift overlap management (attendance, H3) - a night shift running into the next is refused
-- [ ] **6.19** Shift allowance configuration (payroll, H5) - Partial: set through the payroll rules API; no screen
+- [x] **6.19** Shift allowance configuration (payroll, H5) - set per shift from a date on Payroll settings; each change is a new dated rule. `web/payroll/components/ShiftAllowanceSection.tsx`.
 - [x] **6.20** Shift-wise attendance calculation (attendance, H3) - per shift thresholds
 - [x] **6.21** Holiday shift management (attendance, H3) - a rostered holiday is judged as a holiday; work counts as extra
 - [x] **6.22** Weekly off rotation (attendance, H3) - days off follow the rotation

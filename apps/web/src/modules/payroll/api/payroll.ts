@@ -99,6 +99,7 @@ export type PayAdjustment = {
 export type PayRule = {
   id: string;
   key: string;
+  value: unknown;
   effectiveFrom: string;
   verified: boolean;
   source: string | null;
@@ -213,6 +214,13 @@ export const putSettings = (body: object) =>
 export const listRules = () => apiFetch<PayRule[]>("/payroll/rules");
 export const installRules = () =>
   post<{ installed: number }>("/payroll/rules/install");
+export type ShiftAllowance = {
+  perDayMinor: Record<string, string>;
+  counts?: unknown;
+};
+/** Shifts belong to Attendance; without it there are none to pay for. */
+export const allShifts = () =>
+  apiFetch<Array<{ id: string; name: string }>>("/attendance/shifts");
 export const addRule = (body: object) => post("/payroll/rules", body);
 
 export const allLedgers = () =>
