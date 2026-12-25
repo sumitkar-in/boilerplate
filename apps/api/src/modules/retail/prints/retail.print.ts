@@ -183,3 +183,67 @@ export function grnPdf(g: GrnPrint, locale: string): PdfDocument {
     ],
   };
 }
+
+export interface ReturnPrint {
+  kind: string;
+  number: string;
+  sourceNumber: string;
+  returnDate: string;
+  reason: string;
+  currency: string;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+  lines: Array<{ item: string; quantity: string; netMinor: string }>;
+  refunds: Array<{ name: string; amountMinor: string }>;
+  taxLines?: TaxBreakupLine[];
+}
+
+/** A sales return (credit note) or purchase return (debit note). */
+export function returnPdf(r: ReturnPrint, locale: string): PdfDocument {
+  const m = (minor: string) => ({ money: { minor, currency: r.currency } });
+  const sale = r.kind === 'sale';
+  return {
+    title: `${sale ? 'Sales' : 'Purchase'} return ${r.number}`,
+    locale,
+    fileName: `${sale ? 'sales' : 'purchase'}-return-${r.number}`,
+    footerNote: 'This is a computer generated document',
+    blocks: [
+      {
+        type: 'keyValues',
+        rows: [
+          { label: 'Return no.', value: r.number },
+          { label: sale ? 'Bill' : 'Purchase', value: r.sourceNumber },
+          { label: 'Date', value: r.returnDate },
+          { label: 'Reason', value: r.reason },
+        ],
+      },
+      {
+        type: 'table',
+        columns: [
+          { key: 'item', header: 'Item', weight: 5 },
+          { key: 'qty', header: 'Qty', weight: 1, align: 'right' },
+          { key: 'amount', header: 'Amount', weight: 2 },
+        ],
+        rows: r.lines.map((l) => ({
+          item: l.item,
+          qty: l.quantity,
+          amount: m(l.netMinor),
+        })),
+      },
+      ...taxBreakupBlocks(r.taxLines ?? [], r.currency),
+      {
+        type: 'totals',
+        rows: [
+          { label: 'Subtotal', value: m(r.subtotalMinor) },
+          { label: 'Tax', value: m(r.taxMinor) },
+          { label: 'Total', value: m(r.totalMinor), strong: true },
+          ...r.refunds.map((x) => ({
+            label: `Refunded: ${x.name}`,
+            value: m(x.amountMinor),
+          })),
+        ],
+      },
+    ],
+  };
+}

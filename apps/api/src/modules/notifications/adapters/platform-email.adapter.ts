@@ -29,6 +29,7 @@ export class PlatformEmailAdapter implements EmailAdapter {
       to: message.to,
       subject: message.subject,
       text: message.text,
+      attachments: message.attachments,
     })) as { messageId?: string };
     return { messageId: info.messageId, via: 'platform' };
   }

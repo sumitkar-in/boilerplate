@@ -7,6 +7,7 @@ import { CRM_ROLE_PERMISSIONS } from './crm';
 import { INVENTORY_ROLE_PERMISSIONS } from './inventory';
 import { ORG_ROLE_PERMISSIONS } from './org';
 import { RETAIL_ROLE_PERMISSIONS } from './retail';
+import { SALES_ROLE_PERMISSIONS } from './sales';
 
 export const TENANT_ROLE_KEYS = ['owner', 'admin', 'member', 'viewer'] as const;
 
@@ -42,6 +43,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
     ...PEOPLE_ROLE_PERMISSIONS.admin,
     ...PAYROLL_ROLE_PERMISSIONS.admin,
     ...RETAIL_ROLE_PERMISSIONS.admin,
+    ...SALES_ROLE_PERMISSIONS.admin,
   ],
   member: [
     'tenant:settings:read',
@@ -57,8 +59,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
     ...LOANS_ROLE_PERMISSIONS.member,
     ...PEOPLE_ROLE_PERMISSIONS.member,
     ...RETAIL_ROLE_PERMISSIONS.member,
+    ...SALES_ROLE_PERMISSIONS.member,
   ],
-  viewer: ['tenant:settings:read', 'modules:read', ...CRM_ROLE_PERMISSIONS.viewer, ...ACCOUNTING_ROLE_PERMISSIONS.viewer, ...ORG_ROLE_PERMISSIONS.viewer, ...INVENTORY_ROLE_PERMISSIONS.viewer, ...ASSETS_ROLE_PERMISSIONS.viewer, ...LOANS_ROLE_PERMISSIONS.viewer, ...PEOPLE_ROLE_PERMISSIONS.viewer, ...RETAIL_ROLE_PERMISSIONS.viewer],
+  viewer: ['tenant:settings:read', 'modules:read', ...CRM_ROLE_PERMISSIONS.viewer, ...ACCOUNTING_ROLE_PERMISSIONS.viewer, ...ORG_ROLE_PERMISSIONS.viewer, ...INVENTORY_ROLE_PERMISSIONS.viewer, ...ASSETS_ROLE_PERMISSIONS.viewer, ...LOANS_ROLE_PERMISSIONS.viewer, ...PEOPLE_ROLE_PERMISSIONS.viewer, ...RETAIL_ROLE_PERMISSIONS.viewer, ...SALES_ROLE_PERMISSIONS.viewer],
 };
 
 export const DEFAULT_TENANT_ROLES = [

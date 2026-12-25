@@ -23,7 +23,7 @@ import type { QueryPartiesDto } from './dto/query-parties.dto';
 import type { UpdatePartyDto } from './dto/update-party.dto';
 import { acLedger } from './entities/ledger';
 import { acParty } from './entities/party';
-import { acPartyTaxIdHistory } from './entities/party-details';
+import { acPartyDetails, acPartyTaxIdHistory } from './entities/party-details';
 import { acVoucherLine } from './entities/voucher';
 import { PartyDetailsService } from './party-details.service';
 import { AccountingSettingsService } from './settings.service';
@@ -112,6 +112,26 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
   }
 
   /** The party already linked to a CRM account, if any (inside the caller's transaction). */
+  /** A party's name and contact details for a printed document. PII: never log the result. */
+  contact(tenant: TenantContext, id: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .select({
+          name: acParty.name,
+          taxId: acParty.taxId,
+          phone: acParty.phone,
+          email: acParty.email,
+          address: acPartyDetails.address,
+          city: acPartyDetails.city,
+          postalCode: acPartyDetails.postalCode,
+        })
+        .from(acParty)
+        .leftJoin(acPartyDetails, eq(acPartyDetails.partyId, acParty.id))
+        .where(eq(acParty.id, id));
+      return row ?? null;
+    });
+  }
+
   async findByCrmAccountInTx(tx: NodePgDatabase, crmAccountId: string) {
     const [row] = await tx
       .select({ id: acParty.id })

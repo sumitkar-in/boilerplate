@@ -1,0 +1,253 @@
+# Retail and billing checklist
+
+Status of the requested billing feature list, from a code survey (not a full review). `[x]` = seen in code; "Partial" and "Missing" stay unchecked.
+
+Paths: `R` = `apps/api/src/modules/retail`, `A` = `.../modules/accounting`, `I` = `.../modules/inventory`, `C` = `apps/api/src/core`, `W` = `apps/web/src/modules/retail`.
+
+Format: **ID** item (owner, phase). Phase `-` = already there.
+
+## Known retail defects (phase 0)
+
+- [x] **D1** Fixed. "No tax" is now sent as `null`; a code left out still takes the item default. The code used is stored on the line. E2e: retail-phase0.
+- [x] **D2** Fixed. Free lines on bills, purchases and returns work; a document worth nothing is refused with 400. E2e: retail-phase0.
+- [x] **D3** Fixed. Sales and purchase returns have a PDF (`GET :id/pdf`) and a button on the list. E2e checks the response, layout not reviewed by eye.
+- [x] **D4** Fixed. A purchase return can take several lots of one line in one document ("Add lot"). Screen change, not exercised with serial stock.
+- [x] **D5** Fixed. Writes and reads are limited to the user's branches; posting had no user check before. Counter, POS and purchase screens have a branch choice. E2e: retail-phase0.
+- [x] **D6** Fixed. Optional purchase return variance ledger in Retail settings. Unset (default) behaves as before, so pick a ledger to clear the difference.
+- [x] **D7** Fixed. A bill with every quantity returned shows "Returned".
+- [x] **D8** Fixed. ADR 0101 updated.
+
+## 1. Billing & Invoicing
+
+- [ ] **1.1** Create GST and non-GST invoices (retail, 3) - Partial: Has tax and untaxed bills (R/bills.service.ts); GST invoice fields unverified
+- [ ] **1.2** Customisable invoice templates (core, 3) - Missing. Fixed layout in R/prints; company logo support in C/pdf/pdf-brand.ts
+- [ ] **1.3** Proforma invoices (retail or sales, 2, pending ADR 0109) - Missing
+- [ ] **1.4** Tax invoices and retail invoices (retail, 3) - Partial: Narrow receipt bill PDF only (R/prints/retail.print.ts); no full tax invoice layout
+- [ ] **1.5** Credit notes and debit notes (accounting, 2) - Partial: API: A/invoices.controller.ts (sales-return, purchase-return), retail returns post them; no standalone screen in retail
+- [ ] **1.6** Recurring invoices (retail, 5) - Missing
+- [ ] **1.7** Quotation and estimate generation (retail or sales, 2, pending ADR 0109) - Missing
+- [ ] **1.8** Convert quotations into invoices (retail or sales, 2, pending ADR 0109) - Missing
+- [ ] **1.9** Delivery challans (retail or sales, 2, pending ADR 0109) - Missing
+- [ ] **1.10** Sales order management (retail or sales, 2, pending ADR 0109) - Missing
+- [ ] **1.11** Purchase order management (retail or sales, 2, pending ADR 0109) - Missing. Purchases record the supplier bill only, not an order
+- [ ] **1.12** Multiple invoice numbering series (accounting, 4) - Partial: A/series endpoints and C/numbering exist; retail series selection not offered
+- [ ] **1.13** Discount and coupon management (retail, 4) - Partial: Line discount done (R/domain/retail.ts); no bill-level discount or coupons
+- [ ] **1.14** Partial and advance payments (retail, 2) - Partial: Credit and part-paid bills post receivable (R/bills.service.ts); no advance receipts
+- [ ] **1.15** Invoice cancellation and editing (retail, 1b) - Partial: Whole-bill return (R/bills.controller.ts); no draft editing; see decision 1
+- [ ] **1.16** PDF generation and printing (retail, 0) - Partial: Bills, purchases, GRNs and returns have PDFs; other documents do not exist yet
+- [ ] **1.17** Email and WhatsApp invoice sharing (notifications, 5) - Missing. No bill send endpoint
+
+## 2. GST & Tax Management
+
+- [x] **2.1** CGST, SGST and IGST calculation (accounting, -) - A tax engine and presets; counter shows Central and State split; between-state IGST preset in A/rules/presets/gst-sample.ts, not tried in retail UI
+- [ ] **2.2** GSTIN validation (accounting, 3) - Partial: Pattern check on company profile (C/org/domain/company-profile.ts); party GSTIN check not found
+- [x] **2.3** HSN/SAC code management (accounting, -) - A/tax-masters.controller.ts
+- [x] **2.4** GST rate management (accounting, -) - A/tax.controller.ts tax-rates, retire; dated rates
+- [ ] **2.5** Reverse charge mechanism (accounting, 3) - Missing. Designed in docs/modules/TAX.md; no code found
+- [ ] **2.6** TDS and TCS calculation (accounting, 3) - Missing. Only payroll has TDS
+- [ ] **2.7** GST-compliant invoice generation (retail, 3) - Partial: Needs field-level review with adviser
+- [ ] **2.8** GST sales and purchase reports (accounting, 3) - Partial: A/tax.controller.ts tax/lines; no GST register report
+- [ ] **2.9** GSTR-1 report generation (accounting, 3) - Missing
+- [ ] **2.10** GSTR-3B summary (accounting, 3) - Missing
+- [ ] **2.11** E-invoicing integration (accounting, 3) - Missing. Needs provider credentials
+- [ ] **2.12** E-way bill generation (accounting, 3) - Missing. No e-way field or generation found
+- [ ] **2.13** Export and SEZ billing support (accounting, 3) - Missing
+
+## 3. Product & Inventory Management
+
+- [ ] **3.1** Product and service catalogue (inventory, 3) - Partial: I/items.controller.ts holds goods; service items not verified
+- [ ] **3.2** Product categories and subcategories (inventory, 4) - Partial: I/categories.controller.ts; nesting not verified
+- [x] **3.3** SKU and barcode management (inventory, -) - I/entities/item.ts barcode; searched in I/items.service.ts
+- [x] **3.4** Stock tracking (inventory, -) - I/stock.service.ts
+- [x] **3.5** Multiple units of measurement (inventory, -) - I/uoms.controller.ts
+- [x] **3.6** Batch and serial number tracking (inventory, -) - I/lots.controller.ts, ADR 0103
+- [x] **3.7** Expiry date management (inventory, -) - I/reports near-expiry
+- [x] **3.8** Warehouse management (inventory, -) - I/warehouses.controller.ts
+- [ ] **3.9** Multiple store/branch inventory (inventory, 1b) - Partial: Warehouses and branches exist; retail limited to the user's branches; no per-branch stock views in retail
+- [x] **3.10** Stock transfer between branches (inventory, -) - I/transfers.controller.ts
+- [ ] **3.11** Low-stock alerts (notifications, 5) - Partial: Reorder report (I/reports reorder); no alert
+- [x] **3.12** Stock adjustment (inventory, -) - I/documents adjustments, counts
+- [x] **3.13** Purchase and stock inward management (retail, -) - R/purchases, R/grns
+- [x] **3.14** Sales return and purchase return (retail, -) - R/sales-returns, R/purchase-returns
+- [x] **3.15** Inventory valuation (inventory, -) - I/reports valuation, ADR 0098
+- [x] **3.16** Stock movement history (inventory, -) - I/reports stock-ledger
+
+## 4. Customer Management
+
+- [x] **4.1** Customer database (accounting, -) - A/parties.controller.ts; quick add at counter
+- [ ] **4.2** Individual and business customer profiles (crm, 4) - Partial: Parties plus CRM accounts and contacts; type distinction not verified
+- [ ] **4.3** GSTIN and billing address management (accounting, 3) - Partial: A/parties :id/details and tax-id history; validation not found
+- [ ] **4.4** Multiple shipping addresses (accounting, 2) - Missing
+- [ ] **4.5** Customer credit limits (accounting, 1b) - Partial: A/party-credit; enforcement at counter not verified
+- [ ] **4.6** Customer outstanding balance (accounting, 1b) - Partial: A/reports ageing; not shown at counter
+- [x] **4.7** Customer ledger (accounting, -) - A/reports ledger
+- [ ] **4.8** Payment history (accounting, 1b) - Partial: A/allocations settlements; no customer view in retail
+- [ ] **4.9** Customer-specific pricing (retail, 4) - Missing
+- [ ] **4.10** Customer groups and segmentation (crm, 4) - Missing
+- [ ] **4.11** Customer purchase history (retail, 1b) - Partial: Bills store the customer; no per-customer view
+- [ ] **4.12** Loyalty points and rewards (retail, 4) - Missing
+
+## 5. Vendor & Supplier Management
+
+- [x] **5.1** Supplier database (accounting, -) - A/parties (vendor kind)
+- [ ] **5.2** Supplier GSTIN management (accounting, 3) - Partial: Stored on party; validation not found
+- [x] **5.3** Purchase bills and invoices (retail, -) - R/purchases.controller.ts
+- [ ] **5.4** Supplier payment tracking (accounting, 1b) - Partial: A/allocations; no retail screen
+- [ ] **5.5** Supplier outstanding reports (accounting, 1b) - Partial: A/reports ageing
+- [x] **5.6** Vendor ledger (accounting, -) - A/reports ledger
+- [x] **5.7** Purchase returns (retail, -) - R/purchase-returns (same as section 3)
+- [x] **5.8** Debit and credit adjustments (accounting, -) - A/invoices returns, A/vouchers
+- [ ] **5.9** Supplier payment reminders (notifications, 5) - Missing
+
+## 6. Payment Management
+
+- [ ] **6.1** Cash, card, UPI and bank payments (retail, 1b) - Partial: Configurable payment modes (R payment-modes); recorded, not processed
+- [x] **6.2** Multiple payment methods (retail, -) - R payment-modes
+- [ ] **6.3** Payment gateway integration (retail, 6) - Missing
+- [ ] **6.4** QR code payments (retail, 6) - Missing
+- [ ] **6.5** Payment link generation (retail, 6) - Missing. New public route needs sign-off
+- [x] **6.6** Split payments (retail, -) - CreateBillDto payments[] (R/dto/retail.dto.ts)
+- [x] **6.7** Partial payments (retail, -) - Unpaid part posts to receivable (R/bills.service.ts)
+- [ ] **6.8** Advance payment tracking (accounting, 2) - Missing
+- [x] **6.9** Refund management (retail, -) - R/sales-returns refunds by mode
+- [x] **6.10** Payment reconciliation (accounting, -) - A/reconciliations (bank statements); no gateway reconciliation
+- [x] **6.11** Bank account management (accounting, -) - A/bank-accounts
+- [ ] **6.12** Cash register management (retail, 1a) - Missing
+- [ ] **6.13** Day-end cash closing (retail, 1a) - Missing. Day report exists (R reports/day); no counted-cash close
+
+## 7. Accounting & Finance
+
+- [x] **7.1** Chart of accounts (accounting, -) - A/chart.controller.ts
+- [x] **7.2** General ledger (accounting, -) - A/ledgers, A/reports ledger
+- [x] **7.3** Accounts receivable (accounting, -) - A/allocations, ageing
+- [x] **7.4** Accounts payable (accounting, -) - A/allocations, ageing
+- [x] **7.5** Income and expense tracking (accounting, -) - A/invoices expenses, profit-loss
+- [x] **7.6** Journal entries (accounting, -) - A/vouchers
+- [x] **7.7** Contra entries (accounting, -) - A/voucher-types defaults contra voucher (A/rules/presets/voucher-types-default.ts)
+- [ ] **7.8** Cash book (accounting, 1b) - Partial: Ledger report on cash ledger; no dedicated page verified
+- [ ] **7.9** Bank book (accounting, 1b) - Partial: Ledger report on bank ledger; no dedicated page verified
+- [x] **7.10** Trial balance (accounting, -) - A/reports trial-balance
+- [x] **7.11** Profit and loss statement (accounting, -) - A/reports profit-loss
+- [x] **7.12** Balance sheet (accounting, -) - A/reports balance-sheet
+- [x] **7.13** Cash flow statement (accounting, -) - A/reports cash-flow
+- [x] **7.14** Financial year management (accounting, -) - A/year-close
+- [x] **7.15** Outstanding and ageing reports (accounting, -) - A/reports ageing
+
+## 8. Point of Sale (POS)
+
+- [x] **8.1** Fast billing interface (retail, -) - W/pages/CounterPage.tsx, PosPage.tsx
+- [ ] **8.2** Barcode scanner support (retail, 1b) - Partial: Keyboard-wedge scan into search; not tested with hardware
+- [ ] **8.3** Thermal printer integration (retail, 1b) - Partial: Narrow receipt PDF; no direct ESC/POS
+- [ ] **8.4** Cash drawer integration (retail, 1b) - Missing. Needs hardware choice
+- [x] **8.5** Multiple payment options (retail, -) - See section 6
+- [ ] **8.6** Hold and resume bills (retail, 1a) - Partial: Browser localStorage only (W/pages/PosPage.tsx); lost on another device; POS screen only
+- [ ] **8.7** Park orders (retail, 1a) - Partial: Same feature as hold and resume
+- [ ] **8.8** Refunds and exchanges (retail, 1b) - Partial: Refunds done; exchange in one step missing
+- [ ] **8.9** Discount management (retail, 4) - Partial: See section 1; no limits or approval
+- [ ] **8.10** Multiple POS terminals (retail, 1a) - Missing. No terminal identity
+- [ ] **8.11** Offline billing support (retail, 7) - Missing. Needs ADR, see decision 5
+- [ ] **8.12** Shift management (retail, 1a) - Missing
+- [ ] **8.13** Cashier-wise sales tracking (retail, 1a) - Missing
+
+## 9. Reports & Analytics
+
+- [ ] **9.1** Daily, weekly and monthly sales reports (retail, 1b) - Partial: Day report only
+- [ ] **9.2** Purchase reports (retail, 1b) - Partial: Purchase list only
+- [ ] **9.3** GST reports (accounting, 3) - Partial: See section 2
+- [ ] **9.4** Product-wise sales (retail, 1b) - Missing
+- [ ] **9.5** Category-wise sales (retail, 1b) - Missing
+- [ ] **9.6** Customer-wise sales (retail, 1b) - Missing
+- [ ] **9.7** Branch-wise sales (retail, 1b) - Partial: Branch profit and loss (A/reports by-branch); no sales report
+- [ ] **9.8** Profit margin analysis (retail, 1b) - Missing
+- [ ] **9.9** Tax collection reports (accounting, 3) - Partial: A/tax lines
+- [ ] **9.10** Payment mode reports (retail, 1b) - Partial: Day report only
+- [x] **9.11** Inventory valuation reports (inventory, -) - I/reports valuation
+- [x] **9.12** Stock movement reports (inventory, -) - I/reports stock-ledger
+- [x] **9.13** Outstanding payment reports (accounting, -) - A/reports ageing
+- [x] **9.14** Cash flow reports (accounting, -) - A/reports cash-flow
+- [ ] **9.15** Custom report builder (bpql, 7) - Missing. BPQL module exists; does not cover retail data (not verified)
+- [ ] **9.16** Excel, CSV and PDF export (retail, 1b) - Partial: PDF and CSV in accounting and inventory; no retail export; no Excel found
+
+## 10. Multi-Branch & Business Management
+
+- [ ] **10.1** Multiple business entities (core, 7) - Missing. See decision 2
+- [x] **10.2** Multiple branches and outlets (core, -) - C/org
+- [ ] **10.3** Centralised dashboard (core, 1b) - Partial: Workspace dashboard with BPQL charts; no retail KPIs
+- [ ] **10.4** Branch-wise billing (retail, 1b) - Partial: Branch choice on counter, POS and purchases; no branch column or filter on lists
+- [x] **10.5** Centralised inventory (inventory, -) - I/ across warehouses
+- [x] **10.6** Inter-branch stock transfers (inventory, -) - I/transfers (same as section 3)
+- [ ] **10.7** Branch-specific pricing (retail, 4) - Missing
+- [ ] **10.8** Branch-wise tax configuration (accounting, 3) - Partial: Branch jurisdiction stored; per-branch tax setup not verified
+- [ ] **10.9** Consolidated financial reports (accounting, 3) - Partial: Across branches of one tenant only
+- [x] **10.10** Branch-level permissions (core, 1b) - Code: user branch access (ADR 0092) applied to retail reads and writes
+- [ ] **10.11** Employee and cashier management (core, 1b) - Partial: Employees and members exist; no cashier link to bills report
+
+## 11. User & Access Management
+
+- [x] **11.1** Role-based access control (core, -) - C/rbac, retail:* permissions
+- [x] **11.2** Custom user roles (core, -) - C/rbac tenant roles
+- [ ] **11.3** Admin, manager and cashier roles (core, 1b) - Partial: Default roles exist; no cashier preset
+- [x] **11.4** Permission-based modules (core, -) - Feature flags and permissions
+- [ ] **11.5** Activity logs (core, 1b) - Partial: Audit log written by posting service; retail actions not verified
+- [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
+- [x] **11.7** Audit trail (core, -) - C/audit list, verify, export
+- [ ] **11.8** User login history (core, 5) - Missing. Not found
+- [ ] **11.9** Session management (core, 5) - Partial: Refresh and revoke tokens (C/auth); no session list screen
+
+## 12. Notifications & Automation
+
+- [ ] **12.1** Payment reminders (notifications, 5) - Missing
+- [ ] **12.2** Outstanding invoice reminders (notifications, 5) - Missing
+- [ ] **12.3** Automatic recurring billing (retail, 5) - Missing. Same as recurring invoices
+- [ ] **12.4** Low-stock notifications (notifications, 5) - Partial: Same as low-stock alerts
+- [ ] **12.5** Invoice due-date alerts (notifications, 5) - Missing
+- [ ] **12.6** WhatsApp notifications (notifications, 5) - Missing. Needs provider account
+- [ ] **12.7** SMS notifications (notifications, 5) - Missing. Needs provider account
+- [x] **12.8** Email notifications (notifications, -) - Platform and tenant SMTP adapters; retail sends none yet
+- [ ] **12.9** Automated payment receipts (notifications, 5) - Missing
+- [ ] **12.10** Scheduled reports (notifications, 5) - Missing
+
+## 13. Integrations
+
+- [ ] **13.1** WhatsApp Business API (notifications, 6) - Missing
+- [ ] **13.2** SMS gateway (notifications, 6) - Missing
+- [x] **13.3** Email services (notifications, -) - SMTP adapters (ADR 0107)
+- [ ] **13.4** Razorpay and payment gateways (retail, 6) - Missing. Same as payment gateway integration
+- [ ] **13.5** Tally integration (accounting, 6) - Missing
+- [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export only
+- [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Missing. Same work as E-invoicing
+- [ ] **13.8** E-way bill APIs (accounting, 3) - Missing. Same work as E-way bill
+- [ ] **13.9** Shopify and WooCommerce (core, 6) - Missing
+- [ ] **13.10** REST API and webhooks (core, 6) - Partial: REST with OpenAPI; outbound webhook job in notifications; no API keys or tenant subscriptions
+- [ ] **13.11** Third-party CRM integration (crm, 6) - Missing
+
+## 14. Settings & Administration
+
+- [x] **14.1** Business profile management (core, -) - C/org company profile
+- [x] **14.2** GST and tax configuration (accounting, -) - A tax settings, ledger map, credit rules
+- [x] **14.3** Financial year settings (accounting, -) - A/year-close start-month
+- [x] **14.4** Currency configuration (accounting, -) - A settings base-currency
+- [ ] **14.5** Invoice customisation (core, 3) - Partial: Logo only
+- [ ] **14.6** Custom fields (core, 4) - Missing. Not on bills
+- [ ] **14.7** Terms and conditions (core, 3) - Missing. Not printed on retail bills
+- [ ] **14.8** Digital signature (core, 3) - Missing
+- [ ] **14.9** Company logo and branding (core, 3) - Partial: Branding screen and PDF brand; presence on retail receipt not verified
+- [ ] **14.10** Data import and export (core, 1b) - Partial: CSV in accounting, inventory, CRM; none in retail
+- [ ] **14.11** Automated backups (ops, ops) - Missing. Operations task, not a retail feature
+- [ ] **14.12** Data restore (ops, ops) - Missing. Operations task
+- [ ] **14.13** Multi-currency support (accounting, 7) - Missing. Needs ADR, see decision 5
+
+## 15. Advanced Features
+
+- [ ] **15.1** AI-powered sales analytics (ai, 7) - Missing
+- [ ] **15.2** AI invoice data extraction (ai, 7) - Missing
+- [ ] **15.3** OCR-based purchase bill scanning (ai, 7) - Missing
+- [ ] **15.4** Automated expense categorisation (ai, 7) - Missing
+- [ ] **15.5** Demand forecasting (ai, 7) - Missing
+- [ ] **15.6** Smart inventory recommendations (ai, 7) - Missing
+- [ ] **15.7** Fraud and unusual transaction detection (ai, 7) - Missing
+- [ ] **15.8** AI business insights (ai, 7) - Missing
+- [ ] **15.9** Natural language report generation (ai, 7) - Partial: BPQL and knowledge bot exist; no retail link
+- [ ] **15.10** Mobile application (mobile, 7) - Partial: Expo app exists; no retail module
+- [x] **15.11** Cloud-based access (core, -) - Web app, container deployment
+- [ ] **15.12** Offline-first synchronisation (mobile, 7) - Missing. Same decision as offline billing

@@ -59,7 +59,8 @@ export function planDocumentTax(a: {
   const itemAmounts: bigint[] = [];
   const taxLines: PlannedTaxLine[] = [];
   a.items.forEach((item, i) => {
-    if (!item.tax) {
+    // A free line carries no tax but keeps its position, which tax rows are numbered by.
+    if (!item.tax || item.amount === 0n) {
       itemAmounts.push(item.amount);
       return;
     }

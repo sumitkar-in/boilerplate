@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { Button, ServerListPage, useAccess } from "@boilerplate/ui-common";
 import { PdfButton } from "../../../core/components/PdfButton";
 import { listBills, type Bill } from "../api/retail";
@@ -9,10 +10,13 @@ import {
   textColumn,
 } from "../components/billColumns";
 import { ReturnModal } from "../components/returns/ReturnModal";
+import { BillShare } from "../components/BillShare";
 
 export function BillsPage() {
   const { t } = useTranslation();
   const { canConfigure } = useAccess();
+  const navigate = useNavigate();
+  const [sharing, setSharing] = useState("");
   const [returning, setReturning] = useState<{
     bill: Bill;
     reload: () => unknown;
@@ -39,7 +43,14 @@ export function BillsPage() {
         (r) => r.returnedMinor ?? "0",
         (r) => r.currency,
       ),
-      statusColumn<Bill>(t),
+      {
+        ...statusColumn<Bill>(t),
+        // Returned item by item: the bill itself stays posted, the list says what happened to it.
+        render: (r) =>
+          statusColumn<Bill>(t).render?.(
+            r.fullyReturned ? { ...r, status: "returned" } : r,
+          ),
+      },
     ],
     [t],
   );
@@ -56,9 +67,26 @@ export function BillsPage() {
         actions={(r, reload) => (
           <div className="flex gap-1">
             <PdfButton path={`/retail/bills/${r.id}/pdf`} variant="ghost" />
+            <PdfButton
+              path={`/retail/bills/${r.id}/invoice`}
+              label={t("retail.billing.invoice")}
+              variant="ghost"
+            />
+            <Button size="sm" variant="ghost" onClick={() => setSharing(r.id)}>
+              {t("retail.share.button")}
+            </Button>
+            {canConfigure && r.status === "posted" && !r.fullyReturned && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => navigate(`../counter?reissue=${r.id}`)}
+              >
+                {t("retail.billing.reissue")}
+              </Button>
+            )}
             {canConfigure &&
               r.status === "posted" &&
-              BigInt(r.returnedMinor ?? "0") < BigInt(r.totalMinor) && (
+              !r.fullyReturned && (
               <Button
                 size="sm"
                 variant="ghost"
@@ -70,6 +98,7 @@ export function BillsPage() {
           </div>
         )}
       />
+      {sharing && <BillShare id={sharing} onClose={() => setSharing("")} />}
       {returning && (
         <ReturnModal
           kind="sales"

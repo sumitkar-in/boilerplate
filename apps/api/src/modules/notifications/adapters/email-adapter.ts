@@ -3,6 +3,7 @@ export interface EmailMessage {
   to: string;
   subject: string;
   text: string;
+  attachments?: Array<{ filename: string; content: Buffer }>;
 }
 
 export interface EmailSendResult {

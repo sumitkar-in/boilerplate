@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -42,8 +42,17 @@ import {
   retailBillPayment,
   retailPaymentMode,
 } from './entities/retail';
-import { returnedMinor } from './returned';
+import { fullyReturned, returnedMinor } from './returned';
+import { BranchAccessService } from '../../core/org';
+import { assertVisible, inBranches } from './branch';
 import { RetailSettingsService } from './settings.service';
+import { couponDiscount, spreadDiscount } from './domain/discount';
+import {
+  retailBillDraft,
+  retailCoupon,
+  retailSeries,
+} from './entities/billing';
+import { InvoiceSnapshotService } from './invoice-snapshot';
 
 const hashOf = (v: unknown) =>
   createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -62,6 +71,7 @@ const LIST: ListQueryConfig = {
 
 const toApi = (b: typeof retailBill.$inferSelect) => ({
   ...b,
+  billDiscountMinor: b.billDiscountMinor.toString(),
   subtotalMinor: b.subtotalMinor.toString(),
   taxMinor: b.taxMinor.toString(),
   totalMinor: b.totalMinor.toString(),
@@ -79,6 +89,8 @@ export class BillsService {
     private readonly stock: StockService,
     private readonly inventoryPort: InventoryPort,
     private readonly numbering: NumberingService,
+    private readonly access: BranchAccessService,
+    private readonly snapshots: InvoiceSnapshotService,
   ) {}
 
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
@@ -94,6 +106,9 @@ export class BillsService {
       subtotalMinor: calc.subtotal.toString(),
       taxMinor: calc.tax.toString(),
       totalMinor: calc.total.toString(),
+      billDiscountMinor: calc.billDiscount.toString(),
+      taxCodeIds: calc.taxCodeIds.map((id) => id ?? null),
+      priceInclusive: calc.priceInclusive,
       tax: calc.taxLedger.map((t) => ({
         ledgerId: t.ledgerId,
         minor: t.minor.toString(),
@@ -110,12 +125,15 @@ export class BillsService {
   }
 
   async create(tenant: TenantContext, dto: CreateBillDto) {
+    await this.access.assertCanPost(tenant, dto.branchId);
     const hash = hashOf({ ...dto, idempotencyKey: undefined });
     const calc = await this.calculate(tenant, dto);
     const total = billTotal({
       itemMinor: calc.net,
       taxMinor: calc.taxLedger.map((t) => t.minor),
     });
+    if (total === 0n)
+      throw new BadRequestException('A bill must have a value above nil');
     const payments = dto.payments ?? [];
     try {
       assertPaid(
@@ -128,8 +146,11 @@ export class BillsService {
         throw new BadRequestException(e.message);
       throw e;
     }
+    const snapshot = await this.snapshots.take(tenant, dto.partyId);
     const result = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction((tx) => this.createWithin(tenant, tx, dto, hash, calc)),
+      db.transaction((tx) =>
+        this.createWithin(tenant, tx, dto, hash, calc, snapshot),
+      ),
     );
     return result;
   }
@@ -140,6 +161,7 @@ export class BillsService {
     dto: CreateBillDto,
     hash: string,
     calc: Calc,
+    snapshot: object,
   ) {
     const [prior] = await tx
       .select()
@@ -196,12 +218,34 @@ export class BillsService {
       if (!facts.has(l.itemId))
         throw new NotFoundException('An item was not found');
     await this.assertLots(tx, dto, facts);
+    const hsn = await this.taxes.hsnCodes(
+      tx,
+      [...facts.values()].flatMap((f) => (f.hsnCodeId ? [f.hsnCodeId] : [])),
+    );
+    if (dto.couponCode) await this.redeem(tx, dto, calc);
+    if (dto.draftId) {
+      const used = await tx
+        .delete(retailBillDraft)
+        .where(eq(retailBillDraft.id, dto.draftId))
+        .returning({ id: retailBillDraft.id });
+      if (used.length === 0)
+        throw new ConflictException('That held bill was already billed');
+    }
+    if (dto.replacesBillId)
+      await this.returnWithin(tenant, tx, dto.replacesBillId, {
+        returnDate: dto.billDate,
+        reason: 'Replaced by a corrected bill',
+        idempotencyKey: `${dto.idempotencyKey}:replaced`,
+      });
 
     const billId = randomUUID();
-    const { formatted } = await this.numbering.next(tx, 'retail.bill', '', {
-      prefix: cfg.billPrefix,
-      padding: cfg.codePadding,
-    });
+    const series = dto.seriesId ? await this.series(tx, dto.seriesId) : null;
+    const { formatted } = await this.numbering.next(
+      tx,
+      'retail.bill',
+      series?.code ?? '',
+      { prefix: series?.prefix ?? cfg.billPrefix, padding: cfg.codePadding },
+    );
     const typeId = await this.accounting.voucherTypeIdOfKind(tx, 'sales');
     const voucher = await this.posting.postWithin(tx, {
       voucherTypeId: typeId,
@@ -227,6 +271,8 @@ export class BillsService {
                 side: 'debit' as const,
                 minor: unpaidMinor,
                 narration: `Retail bill ${formatted} (credit)`,
+                // Raises an open item, so later receipts and advances can be matched to this bill.
+                bill: { billNo: formatted },
               },
             ]
           : []),
@@ -315,6 +361,11 @@ export class BillsService {
         idempotencyKey: dto.idempotencyKey,
         requestHash: hash,
         createdBy: tenant.userId,
+        billDiscountMinor: calc.billDiscount,
+        couponCode: dto.couponCode,
+        seriesId: dto.seriesId,
+        replacesBillId: dto.replacesBillId,
+        invoiceSnapshot: snapshot,
       })
       .returning();
     await tx.insert(retailBillLine).values(
@@ -327,8 +378,11 @@ export class BillsService {
         lotId: l.lotId,
         unitPriceMinor: BigInt(l.unitPriceMinor),
         discountMinor: BigInt(l.discountMinor ?? '0'),
-        taxCodeId: l.taxCodeId,
+        taxCodeId: calc.taxCodeIds[i],
         amountMinor: calc.amounts[i],
+        billDiscountMinor: calc.shares[i],
+        hsnCode: hsn.get(facts.get(l.itemId)!.hsnCodeId ?? '') ?? null,
+        unitCode: facts.get(l.itemId)!.unitCode,
       })),
     );
     if (payments.length > 0) {
@@ -341,6 +395,46 @@ export class BillsService {
       );
     }
     return { ...toApi(row), replayed: false };
+  }
+
+  /** Counts the use under a row lock, so the last use of a coupon goes to one bill only. */
+  private async redeem(tx: NodePgDatabase, dto: CreateBillDto, calc: Calc) {
+    const coupon = await this.coupon(tx, dto.couponCode!, true);
+    this.rule(() => couponDiscount(coupon, calc.couponBase, dto.billDate));
+    await tx
+      .update(retailCoupon)
+      .set({ usedCount: coupon.usedCount + 1 })
+      .where(eq(retailCoupon.id, coupon.id));
+  }
+
+  private async coupon(db: NodePgDatabase, code: string, lock = false) {
+    const query = db
+      .select()
+      .from(retailCoupon)
+      .where(eq(sql`lower(${retailCoupon.code})`, code.toLowerCase()));
+    const [row] = await (lock ? query.for('update') : query);
+    if (!row) throw new NotFoundException('That coupon does not exist');
+    return row;
+  }
+
+  private async series(db: NodePgDatabase, id: string) {
+    const [row] = await db
+      .select()
+      .from(retailSeries)
+      .where(eq(retailSeries.id, id));
+    if (!row?.isActive)
+      throw new BadRequestException('That numbering series is not available');
+    return row;
+  }
+
+  private rule<T>(run: () => T): T {
+    try {
+      return run();
+    } catch (e) {
+      if (e instanceof RetailRuleError)
+        throw new BadRequestException(e.message);
+      throw e;
+    }
   }
 
   /**
@@ -376,58 +470,78 @@ export class BillsService {
   /** Takes a whole bill back: the sale journal is reversed and the stock returns at the cost it left at. */
   async returnBill(tenant: TenantContext, id: string, dto: ReturnBillDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction(async (tx) => {
-        const [bill] = await tx
-          .select()
-          .from(retailBill)
-          .where(eq(retailBill.id, id))
-          .for('update');
-        assertFound(bill, 'Bill');
-        if (bill.status === 'returned') {
-          if (
-            bill.returnReason === dto.reason &&
-            bill.returnedOn === dto.returnDate
-          )
-            return { ...toApi(bill), replayed: true };
-          throw new ConflictException('This bill was already returned');
-        }
-        if ((await returnedMinor(tx, [id])).has(id))
-          throw new ConflictException(
-            'Items of this bill were already returned: return the rest item by item',
-          );
-        const reversal = await this.posting.reverseWithin(tx, bill.voucherId, {
-          voucherDate: dto.returnDate,
-          narration: `Return of ${bill.number}: ${dto.reason}`,
-          idempotencyKey: `${dto.idempotencyKey}:voucher`,
-          actorId: tenant.userId,
-        });
-        const back = bill.stockDocumentId
-          ? await this.stock.reverseWithin(tenant, tx, bill.stockDocumentId, {
-              documentDate: dto.returnDate,
-              idempotencyKey: `${dto.idempotencyKey}:stock`,
-            })
-          : null;
-        const [row] = await tx
-          .update(retailBill)
-          .set({
-            status: 'returned',
-            returnedOn: dto.returnDate,
-            returnReason: dto.reason,
-            returnVoucherId: reversal.voucher.id,
-            returnStockDocumentId: back?.id,
-          })
-          .where(eq(retailBill.id, id))
-          .returning();
-        return { ...toApi(row), replayed: false };
-      }),
+      db.transaction((tx) => this.returnWithin(tenant, tx, id, dto)),
     );
   }
 
-  list(tenant: TenantContext, q: ListQueryDto) {
+  private async returnWithin(
+    tenant: TenantContext,
+    tx: NodePgDatabase,
+    id: string,
+    dto: ReturnBillDto,
+  ) {
+    const [bill] = await tx
+      .select()
+      .from(retailBill)
+      .where(eq(retailBill.id, id))
+      .for('update');
+    assertFound(bill, 'Bill');
+    await this.access.assertCanPost(tenant, bill.branchId);
+    if (bill.status === 'returned') {
+      if (
+        bill.returnReason === dto.reason &&
+        bill.returnedOn === dto.returnDate
+      )
+        return { ...toApi(bill), replayed: true };
+      throw new ConflictException('This bill was already returned');
+    }
+    if ((await returnedMinor(tx, [id])).has(id))
+      throw new ConflictException(
+        'Items of this bill were already returned: return the rest item by item',
+      );
+    const reversal = await this.posting.reverseWithin(tx, bill.voucherId, {
+      voucherDate: dto.returnDate,
+      narration: `Return of ${bill.number}: ${dto.reason}`,
+      idempotencyKey: `${dto.idempotencyKey}:voucher`,
+      actorId: tenant.userId,
+    });
+    const back = bill.stockDocumentId
+      ? await this.stock.reverseWithin(tenant, tx, bill.stockDocumentId, {
+          documentDate: dto.returnDate,
+          idempotencyKey: `${dto.idempotencyKey}:stock`,
+        })
+      : null;
+    const [row] = await tx
+      .update(retailBill)
+      .set({
+        status: 'returned',
+        returnedOn: dto.returnDate,
+        returnReason: dto.reason,
+        returnVoucherId: reversal.voucher.id,
+        returnStockDocumentId: back?.id,
+      })
+      .where(eq(retailBill.id, id))
+      .returning();
+    return { ...toApi(row), replayed: false };
+  }
+
+  async list(tenant: TenantContext, q: ListQueryDto) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(db, retailBill, q, LIST);
+      const page = await listAndCount(
+        db,
+        retailBill,
+        q,
+        LIST,
+        inBranches(retailBill.branchId, scope),
+      );
       const back = await returnedMinor(
         db,
+        page.rows.map((r) => r.id),
+      );
+      const done = await fullyReturned(
+        db,
+        'sale',
         page.rows.map((r) => r.id),
       );
       return {
@@ -435,6 +549,7 @@ export class BillsService {
         rows: page.rows.map((r) => ({
           ...toApi(r),
           returnedMinor: (back.get(r.id) ?? 0n).toString(),
+          fullyReturned: done.has(r.id),
         })),
       };
     });
@@ -449,12 +564,14 @@ export class BillsService {
   }
 
   private async getBill(tenant: TenantContext, id: string) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [bill] = await db
         .select()
         .from(retailBill)
         .where(eq(retailBill.id, id));
       assertFound(bill, 'Bill');
+      assertVisible(scope, bill.branchId, 'Bill');
       const lines = await db
         .select()
         .from(retailBillLine)
@@ -486,6 +603,10 @@ export class BillsService {
           quantity: l.quantity,
           unitPriceMinor: l.unitPriceMinor.toString(),
           discountMinor: l.discountMinor.toString(),
+          billDiscountMinor: l.billDiscountMinor.toString(),
+          hsnCode: l.hsnCode,
+          unitCode: l.unitCode,
+          lotId: l.lotId,
           taxCodeId: l.taxCodeId,
           amountMinor: l.amountMinor.toString(),
         })),
@@ -528,11 +649,30 @@ export class BillsService {
         throw new BadRequestException(e.message);
       throw e;
     }
+    const couponBase = amounts.reduce((x, y) => x + y, 0n);
+    let billDiscount = BigInt(dto.billDiscountMinor ?? '0');
+    if (dto.couponCode) {
+      const coupon = await this.tenantDb.withTenantDb(tenant, (db) =>
+        this.coupon(db, dto.couponCode!),
+      );
+      billDiscount += this.rule(() =>
+        couponDiscount(coupon, couponBase, dto.billDate),
+      );
+    }
+    const shares = this.rule(() =>
+      spreadDiscount(amounts, billDiscount, currency(baseCurrency)),
+    );
+    // Tax, refunds and the invoice all work from the value after the bill discount.
+    amounts = amounts.map((x, i) => x - shares[i]);
     const resolvedTax = await this.tenantDb.withTenantDb(tenant, (db) =>
       Promise.all(
         dto.lines.map(async (l) => {
           if (l.taxCodeId !== undefined) {
-            return { taxCodeId: l.taxCodeId, priceIncludesTax: undefined };
+            // null is "no tax"; only a code left out takes the item's default.
+            return {
+              taxCodeId: l.taxCodeId ?? undefined,
+              priceIncludesTax: undefined,
+            };
           }
           const eff = await this.inventoryPort.effectiveTaxCode(
             db,
@@ -573,6 +713,11 @@ export class BillsService {
       net,
       taxLedger,
       taxLines: plan?.taxLines,
+      taxCodeIds: resolvedTax.map((r) => r.taxCodeId),
+      shares,
+      billDiscount,
+      couponBase,
+      priceInclusive,
       subtotal,
       tax,
       total: subtotal + tax,
@@ -586,6 +731,11 @@ interface Calc {
   net: bigint[];
   taxLedger: Array<{ ledgerId: string; minor: bigint }>;
   taxLines: Parameters<PostingService['postWithin']>[1]['taxLines'];
+  taxCodeIds: Array<string | undefined>;
+  shares: bigint[];
+  billDiscount: bigint;
+  couponBase: bigint;
+  priceInclusive: boolean;
   subtotal: bigint;
   tax: bigint;
   total: bigint;

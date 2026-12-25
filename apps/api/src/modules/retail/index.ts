@@ -1,2 +1,10 @@
 // Public surface of the retail module. Other modules import from here only.
 export { RetailModule } from './retail.module';
+export { BillsService } from './bills.service';
+export { PurchasesService } from './purchases.service';
+export {
+  BillLineDto,
+  BillPaymentDto,
+  MAX_RETAIL_LINES,
+} from './dto/retail.dto';
+export { RetailSettingsService } from './settings.service';

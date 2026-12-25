@@ -19,7 +19,11 @@ import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { BillsService } from './bills.service';
 import { BillPreviewDto, CreateBillDto, ReturnBillDto } from './dto/retail.dto';
+import { invoicePdf } from './prints/invoice.print';
 import { billPdf } from './prints/retail.print';
+import { NotificationsService } from '../notifications/notifications.service';
+import { EmailBillDto } from './dto/billing.dto';
+import { RetailSettingsService } from './settings.service';
 
 /** Counter bills. A posted bill is never edited: a return takes the whole bill back. */
 @TenantModuleController('retail', 'retail/bills')
@@ -27,6 +31,8 @@ export class BillsController {
   constructor(
     private readonly bills: BillsService,
     private readonly pdf: PdfService,
+    private readonly settings: RetailSettingsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   @Get()
@@ -68,6 +74,58 @@ export class BillsController {
       await this.pdf.render(t, doc),
       safeFileName(doc.fileName, 'bill'),
     );
+  }
+
+  /** The full-page tax invoice (or bill of supply); `:id/pdf` stays the till receipt. */
+  @Get(':id/invoice')
+  @Permissions('retail:bills:read')
+  async invoiceOf(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const doc = invoicePdf(
+      await this.bills.get(t, id),
+      await this.settings.get(t),
+      this.pdf.localeFor(lang),
+    );
+    sendPdf(
+      res,
+      await this.pdf.render(t, doc),
+      safeFileName(doc.fileName, 'invoice'),
+    );
+  }
+
+  /** Sends the invoice PDF to an address the user types; nothing is sent on its own. */
+  @Post(':id/email')
+  @HttpCode(202)
+  @Permissions('retail:bills:create')
+  async email(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EmailBillDto,
+  ) {
+    this.notifications.assertEnabled(t);
+    const bill = await this.bills.get(t, id);
+    const doc = invoicePdf(
+      bill,
+      await this.settings.get(t),
+      this.pdf.localeFor(undefined),
+    );
+    await this.notifications.sendEmail(
+      t,
+      dto.to,
+      `${doc.title} ${bill.number}`,
+      `Please find ${doc.title.toLowerCase()} ${bill.number} attached.`,
+      [
+        {
+          filename: `${doc.fileName}.pdf`,
+          content: await this.pdf.render(t, doc),
+        },
+      ],
+    );
+    return { queued: true };
   }
 
   @Get(':id')

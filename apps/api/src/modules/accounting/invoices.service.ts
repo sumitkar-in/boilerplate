@@ -299,7 +299,10 @@ export class InvoicesService {
         purchaseInvoiceLines({
           partyLedgerId: ctx.partyLedgerId!,
           billNo: dto.billNo,
-          items: tax ? tax.items : items,
+          // A free line of a stock purchase books nothing; tax rows keep their line numbers.
+          items: (tax ? tax.items : items).filter(
+            (i) => !stockClearingLedgerId || i.minor > 0n,
+          ),
           tax: tax?.ledgerLines,
           dueDate,
         }),

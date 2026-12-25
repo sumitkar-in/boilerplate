@@ -1,0 +1,700 @@
+# HRMS, payroll and attendance checklist
+
+Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Status checked against code on 2026-12-24; nothing was run.
+
+`[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
+
+Totals: 46 in code, 88 partial, 451 missing.
+
+Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
+
+## Phases
+
+- H0 Foundations: employee-to-user link, PII encryption
+- H1 First People build: documents, designations, grades, addresses, family, probation
+- H1b People extras: personal fields, emergency contacts, education, experience, org chart, cost centres, business units, teams, transfers, entities
+- H2 Holidays and leave
+- H3 Shifts, punches, attendance, regularisation
+- H4 Employee and manager self-service
+- H5 Payroll and compliance gaps
+- H6 Expenses, loans and advances
+- H7 Recruitment, onboarding, exit, performance, learning
+- H8 Helpdesk, engagement, assets, letters, workflows, reports, security and access
+- H9 Integrations, mobile, AI
+
+## Known gaps in existing code
+
+- **G1** Employees have no user-id link; users are matched by email. Blocks self-service; unsafe for payslips and bank data.
+- **G2** `hr_identifiers` values (PAN, Aadhaar, bank account) are masked on read; no encryption found.
+- **G3** People services check that a branch is usable but apply no user branch access to reads or lists.
+- **G4** `gratuityDue` has no caller, so gratuity is accrued but never paid out.
+- **G5** No EPS/EPF split, EDLI or admin charges, although `docs/PLAN.md` 17.4 describes them.
+- **G6** `web/hrms` calls `/hrms/...` but there is no `hrms` API module; `people` replaced it. `packages/contracts/src/hrms.ts` and ADR 0105-hr-01 are leftovers.
+- **G7** Two ADRs are numbered 0105.
+- **G8** `docs/adr/PROGRESS.md` still says HRMS is not started.
+
+## 1. Employee Management (Core HRMS)
+
+- [x] **1.1** Centralised employee database (people, built) - `api/employees/employees.controller.ts`. employee list and CRUD.
+- [x] **1.2** Employee profiles and employee ID generation (people, built) - `api/people/entities/hr.ts`. hr_profiles with numbered employee code.
+- [ ] **1.3** Personal information management (people, H1b) - Partial: has name, phone, email, code; missing date of birth, gender, marital status. `api/people/entities/hr.ts`.
+- [ ] **1.4** Contact details and emergency contacts (people, H1b) - Partial: has phone, email; missing emergency contacts. `api/employees/employees.controller.ts`.
+- [ ] **1.5** Employee photograph and documents (people, H1) - Missing. documents module is a wiki, not employee files.
+- [ ] **1.6** Permanent and current address (people, H1) - Missing.
+- [ ] **1.7** Educational qualifications (people, H1b) - Missing.
+- [ ] **1.8** Professional experience (people, H1b) - Missing.
+- [ ] **1.9** Employment history (people, H1b) - Partial: has join, leave, rehire history and stints; missing transfer, promotion and designation changes. `api/people/identifiers.service.ts`.
+- [ ] **1.10** Department and designation management (people, H1) - Partial: has department CRUD; free-text designation; missing designation master. `api/departments/departments.controller.ts`.
+- [ ] **1.11** Employee grade and hierarchy (people, H1) - Partial: has manager hierarchy; missing grades. `api/employees/entities/employee.ts`.
+- [x] **1.12** Reporting manager assignment (people, built) - `api/employees/employees.controller.ts`. managerId with change history.
+- [ ] **1.13** Employment type (Full-time, Part-time, Contract, Intern) (people, H1b) - Partial: has permanent, contract, intern, consultant; missing full-time and part-time. `packages/contracts/src/people.ts`.
+- [ ] **1.14** Joining date and confirmation date (people, H1) - Partial: has joining date; missing confirmation date. `api/people/entities/hr.ts`.
+- [ ] **1.15** Probation period management (people, H1) - Missing.
+- [ ] **1.16** Employment status tracking (people, H1b) - Partial: has active or left, payroll or non-payroll; missing probation, notice, suspended. `api/people/people.controller.ts`.
+- [ ] **1.17** Employee transfer and promotion (people, H1b) - Missing.
+- [x] **1.18** Employee profile custom fields (people, built) - `api/employees/employees.controller.ts`. employee custom fields.
+- [ ] **1.19** Document expiry tracking (people, H1) - Missing.
+- [x] **1.20** Employee directory (people, built) - `web/employees/pages/EmployeePage.tsx`. HR-facing list; no self-service directory.
+- [ ] **1.21** Employee family and dependent details (people, H1) - Missing.
+- [ ] **1.22** Bank account information (people, H0) - Partial: has bank account and bank code, masked on read; missing encryption at rest, change approval. `api/people/identifiers.service.ts`.
+- [ ] **1.23** PAN, Aadhaar and UAN details (people, H0) - Partial: has PAN and Aadhaar formats, PF and insurance numbers; missing UAN as its own field; encryption at rest. `api/people/rules/presets.ts`.
+- [ ] **1.24** Employee asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`.
+- [ ] **1.25** Employee notes and remarks (people, H1b) - Missing.
+
+## 2. Organisation Structure Management
+
+- [ ] **2.1** Company management (people, H1b) - Partial: has one company profile per tenant; missing several companies (ADR 0113: tenant or branch). `core/org/company-profile.controller.ts`.
+- [ ] **2.2** Multiple legal entities (people, H1b) - Missing. see ADR 0113 (proposed).
+- [x] **2.3** Multiple branches and locations (people, built) - `core/org/branches.controller.ts`.
+- [x] **2.4** Department management (people, built) - `api/departments/departments.controller.ts`.
+- [ ] **2.5** Designation management (people, H1) - Partial: has free-text designation; missing master list. `api/people/entities/hr.ts`.
+- [ ] **2.6** Job roles and grades (people, H1) - Missing.
+- [x] **2.7** Reporting hierarchy (people, built) - `api/employees/entities/employee.ts`. manager chain.
+- [ ] **2.8** Organisation chart (people, H1b) - Missing.
+- [ ] **2.9** Cost centre management (people, H1b) - Missing.
+- [ ] **2.10** Business unit management (people, H1b) - Missing.
+- [ ] **2.11** Team management (people, H1b) - Missing.
+- [ ] **2.12** Location-wise employee allocation (people, H1b) - Partial: has branchId on profile; missing location rules and transfers history. `api/people/entities/hr.ts`.
+- [ ] **2.13** Inter-department transfers (people, H1b) - Partial: has department can be edited; missing transfer record with effective date. `api/employees/employees.controller.ts`.
+- [ ] **2.14** Branch-wise employee management (people, H1b) - Partial: has branch on profile; missing branch-filtered lists and access. `api/people/entities/hr.ts`.
+- [ ] **2.15** Employee headcount tracking (people, H1b) - Missing.
+
+## 3. Recruitment & Applicant Tracking (ATS)
+
+- [ ] **3.1** Job requisition management (recruitment, H7) - Missing.
+- [ ] **3.2** Job posting management (recruitment, H7) - Missing.
+- [ ] **3.3** Career portal (recruitment, H7) - Missing.
+- [ ] **3.4** Candidate database (recruitment, H7) - Missing.
+- [ ] **3.5** Resume upload and parsing (recruitment, H7) - Missing.
+- [ ] **3.6** Applicant tracking pipeline (recruitment, H7) - Missing.
+- [ ] **3.7** Candidate status management (recruitment, H7) - Missing.
+- [ ] **3.8** Interview scheduling (recruitment, H7) - Missing.
+- [ ] **3.9** Interview panel assignment (recruitment, H7) - Missing.
+- [ ] **3.10** Interview feedback (recruitment, H7) - Missing.
+- [ ] **3.11** Interview evaluation forms (recruitment, H7) - Missing.
+- [ ] **3.12** Candidate communication (recruitment, H7) - Missing.
+- [ ] **3.13** Offer letter generation (recruitment, H7) - Missing.
+- [ ] **3.14** Offer acceptance tracking (recruitment, H7) - Missing.
+- [ ] **3.15** Background verification (recruitment, H7) - Missing.
+- [ ] **3.16** Recruitment analytics (recruitment, H7) - Missing.
+- [ ] **3.17** Recruitment source tracking (recruitment, H7) - Missing.
+- [ ] **3.18** Referral-based recruitment (recruitment, H7) - Missing.
+- [ ] **3.19** Recruitment approval workflow (recruitment, H7) - Missing.
+- [ ] **3.20** Candidate-to-employee conversion (recruitment, H7) - Missing.
+
+## 4. Employee Onboarding
+
+- [ ] **4.1** Digital onboarding portal (onboarding, H7) - Missing.
+- [ ] **4.2** New employee registration (onboarding, H7) - Missing.
+- [ ] **4.3** Online information collection (onboarding, H7) - Missing.
+- [ ] **4.4** Document submission (onboarding, H7) - Missing.
+- [ ] **4.5** Document verification (onboarding, H7) - Missing.
+- [ ] **4.6** Aadhaar/PAN collection (people, H0) - Partial: has PAN and Aadhaar formats, PF and insurance numbers; missing UAN as its own field; encryption at rest. `api/people/rules/presets.ts`. Same as 1.23.
+- [ ] **4.7** Bank details collection (people, H0) - Partial: has bank account and bank code, masked on read; missing encryption at rest, change approval. `api/people/identifiers.service.ts`. Same as 1.22.
+- [ ] **4.8** Employment agreement generation (onboarding, H7) - Missing.
+- [ ] **4.9** Offer letter generation (recruitment, H7) - Missing. Same as 3.13.
+- [ ] **4.10** Appointment letter generation (onboarding, H7) - Missing.
+- [ ] **4.11** Policy acknowledgement (onboarding, H7) - Missing.
+- [ ] **4.12** Digital signature integration (onboarding, H7) - Missing.
+- [ ] **4.13** Welcome email and notifications (onboarding, H7) - Missing.
+- [ ] **4.14** Employee handbook (onboarding, H7) - Missing.
+- [ ] **4.15** Onboarding checklist (onboarding, H7) - Missing.
+- [ ] **4.16** Asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`. Same as 1.24.
+- [ ] **4.17** System access provisioning (onboarding, H7) - Partial: has user creation and invites; missing provisioning checklist tied to joining. `core/auth/auth.controller.ts`.
+- [ ] **4.18** Induction and orientation scheduling (onboarding, H7) - Missing.
+- [ ] **4.19** Probation tracking (people, H1) - Missing. Same as 1.15.
+- [ ] **4.20** Onboarding task assignment (onboarding, H7) - Missing.
+
+## 5. Attendance Management
+
+- [ ] **5.1** Daily attendance tracking (attendance, H3) - Missing.
+- [ ] **5.2** Manual attendance entry (attendance, H3) - Missing.
+- [ ] **5.3** Biometric attendance integration (attendance, H3) - Missing. pending plan decision 6.
+- [ ] **5.4** Face recognition attendance (attendance, H3) - Missing. pending plan decision 6.
+- [ ] **5.5** Mobile app attendance (attendance, H3) - Missing.
+- [ ] **5.6** GPS-based attendance (attendance, H3) - Missing. pending plan decision 6.
+- [ ] **5.7** Geofencing-based attendance (attendance, H3) - Missing. pending plan decision 6.
+- [ ] **5.8** QR code attendance (attendance, H3) - Missing.
+- [ ] **5.9** Web-based attendance (attendance, H3) - Missing.
+- [ ] **5.10** IP-based attendance restrictions (attendance, H3) - Missing.
+- [ ] **5.11** RFID attendance (attendance, H3) - Missing. pending plan decision 6.
+- [ ] **5.12** Punch-in and punch-out (attendance, H3) - Missing.
+- [ ] **5.13** Multiple punch entries (attendance, H3) - Missing.
+- [ ] **5.14** First-in and last-out calculation (attendance, H3) - Missing.
+- [ ] **5.15** Break time tracking (attendance, H3) - Missing.
+- [ ] **5.16** Working hours calculation (attendance, H3) - Missing.
+- [ ] **5.17** Overtime calculation (attendance, H3) - Missing.
+- [ ] **5.18** Late arrival tracking (attendance, H3) - Missing.
+- [ ] **5.19** Early departure tracking (attendance, H3) - Missing.
+- [ ] **5.20** Missing punch management (attendance, H3) - Missing.
+- [ ] **5.21** Half-day calculation (attendance, H3) - Missing.
+- [ ] **5.22** Full-day calculation (attendance, H3) - Missing.
+- [ ] **5.23** Weekly off management (attendance, H3) - Missing.
+- [ ] **5.24** Holiday calendar (attendance, H3) - Missing. calendar holds events, not a holiday master.
+- [ ] **5.25** Shift-based attendance (attendance, H3) - Missing.
+- [ ] **5.26** Night shift attendance (attendance, H3) - Missing.
+- [ ] **5.27** Cross-midnight shift handling (attendance, H3) - Missing.
+- [ ] **5.28** Grace period configuration (attendance, H3) - Missing.
+- [ ] **5.29** Attendance regularisation requests (attendance, H3) - Missing.
+- [ ] **5.30** Attendance correction approvals (attendance, H3) - Missing.
+- [ ] **5.31** On-duty attendance (attendance, H3) - Missing.
+- [ ] **5.32** Work-from-home attendance (attendance, H3) - Missing.
+- [ ] **5.33** Outdoor duty tracking (attendance, H3) - Missing.
+- [ ] **5.34** Field employee attendance (attendance, H3) - Missing.
+- [ ] **5.35** Real-time attendance dashboard (attendance, H3) - Missing.
+- [ ] **5.36** Department-wise attendance reports (attendance, H3) - Missing.
+- [ ] **5.37** Employee-wise attendance reports (attendance, H3) - Missing.
+- [ ] **5.38** Attendance audit logs (attendance, H3) - Missing.
+
+## 6. Shift & Roster Management
+
+- [ ] **6.1** Fixed shift management (attendance, H3) - Missing.
+- [ ] **6.2** Rotational shift management (attendance, H3) - Missing.
+- [ ] **6.3** Flexible shift management (attendance, H3) - Missing.
+- [ ] **6.4** General shift configuration (attendance, H3) - Missing.
+- [ ] **6.5** Day and night shifts (attendance, H3) - Missing.
+- [ ] **6.6** Split shifts (attendance, H3) - Missing.
+- [ ] **6.7** Multiple shift timings (attendance, H3) - Missing.
+- [ ] **6.8** Employee shift assignment (attendance, H3) - Missing.
+- [ ] **6.9** Department-wise shift allocation (attendance, H3) - Missing.
+- [ ] **6.10** Branch-wise shift allocation (attendance, H3) - Missing.
+- [ ] **6.11** Weekly roster planning (attendance, H3) - Missing.
+- [ ] **6.12** Monthly roster planning (attendance, H3) - Missing.
+- [ ] **6.13** Automated shift scheduling (attendance, H3) - Missing.
+- [ ] **6.14** Shift swapping requests (attendance, H3) - Missing.
+- [ ] **6.15** Shift change approval (attendance, H3) - Missing.
+- [ ] **6.16** Temporary shift assignment (attendance, H3) - Missing.
+- [ ] **6.17** Shift rotation rules (attendance, H3) - Missing.
+- [ ] **6.18** Shift overlap management (attendance, H3) - Missing.
+- [ ] **6.19** Shift allowance configuration (payroll, H5) - Missing. Same as 8.20.
+- [ ] **6.20** Shift-wise attendance calculation (attendance, H3) - Missing.
+- [ ] **6.21** Holiday shift management (attendance, H3) - Missing.
+- [ ] **6.22** Weekly off rotation (attendance, H3) - Missing.
+- [ ] **6.23** Shift shortage alerts (attendance, H3) - Missing.
+
+## 7. Leave Management
+
+- [ ] **7.1** Leave type configuration (leave, H2) - Missing.
+- [ ] **7.2** Casual leave (leave, H2) - Missing.
+- [ ] **7.3** Sick leave (leave, H2) - Missing.
+- [ ] **7.4** Earned leave (leave, H2) - Missing.
+- [ ] **7.5** Privilege leave (leave, H2) - Missing.
+- [ ] **7.6** Paid leave (leave, H2) - Missing.
+- [ ] **7.7** Unpaid leave / LOP (leave, H2) - Missing.
+- [ ] **7.8** Maternity leave (leave, H2) - Missing.
+- [ ] **7.9** Paternity leave (leave, H2) - Missing.
+- [ ] **7.10** Bereavement leave (leave, H2) - Missing.
+- [ ] **7.11** Compensatory off (leave, H2) - Missing.
+- [ ] **7.12** Marriage leave (leave, H2) - Missing.
+- [ ] **7.13** Restricted holidays (leave, H2) - Missing.
+- [ ] **7.14** Optional holidays (leave, H2) - Missing.
+- [ ] **7.15** Leave balance management (leave, H2) - Missing.
+- [ ] **7.16** Leave accrual rules (leave, H2) - Missing.
+- [ ] **7.17** Monthly and annual leave allocation (leave, H2) - Missing.
+- [ ] **7.18** Leave carry-forward (leave, H2) - Missing.
+- [ ] **7.19** Leave encashment (leave, H2) - Missing.
+- [ ] **7.20** Leave expiry (leave, H2) - Missing.
+- [ ] **7.21** Negative leave balance rules (leave, H2) - Missing.
+- [ ] **7.22** Half-day leave (leave, H2) - Missing.
+- [ ] **7.23** Short leave (leave, H2) - Missing.
+- [ ] **7.24** Hourly leave (leave, H2) - Missing.
+- [ ] **7.25** Sandwich leave policy (leave, H2) - Missing.
+- [ ] **7.26** Leave application (leave, H2) - Missing.
+- [ ] **7.27** Leave cancellation (leave, H2) - Missing.
+- [ ] **7.28** Leave approval workflow (leave, H2) - Missing.
+- [ ] **7.29** Multi-level leave approvals (leave, H2) - Missing.
+- [ ] **7.30** Team leave calendar (leave, H2) - Missing.
+- [ ] **7.31** Leave conflict detection (leave, H2) - Missing.
+- [ ] **7.32** Holiday calendar integration (leave, H2) - Missing.
+- [ ] **7.33** Leave reports (leave, H2) - Missing.
+- [ ] **7.34** Automatic attendance adjustment (leave, H2) - Missing.
+
+## 8. Payroll Management
+
+- [x] **8.1** Monthly payroll processing (payroll, built) - `api/payroll/runs.service.ts`.
+- [ ] **8.2** Weekly payroll processing (payroll, H5) - Missing.
+- [ ] **8.3** Daily wage payroll (payroll, H5) - Partial: has proration by active and unpaid days; missing daily wage pay type. `api/payroll/domain/engine.ts`.
+- [ ] **8.4** Hourly wage payroll (payroll, H5) - Missing.
+- [x] **8.5** Salary structure configuration (payroll, built) - `api/payroll/structures.service.ts`.
+- [x] **8.6** Employee-wise salary structure (payroll, built) - `api/payroll/structures.service.ts`. append-only assignments.
+- [ ] **8.7** Grade-wise salary structure (payroll, H5) - Missing.
+- [ ] **8.8** Department-wise salary structure (payroll, H5) - Missing.
+- [x] **8.9** Fixed and variable salary components (payroll, built) - `api/payroll/components.service.ts`. formula components.
+- [ ] **8.10** Basic salary (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [ ] **8.11** HRA (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [ ] **8.12** Dearness allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [ ] **8.13** Conveyance allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [ ] **8.14** Medical allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [ ] **8.15** Special allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
+- [ ] **8.16** Performance incentives (payroll, H5) - Partial: has component or manual arrear; missing incentive input. `api/payroll/components.service.ts`.
+- [ ] **8.17** Bonus calculation (payroll, H5) - Partial: has monthly statutory bonus accrual; missing bonus payout run, performance bonus. `api/payroll/domain/statutory.ts`.
+- [ ] **8.18** Commission calculation (payroll, H5) - Missing.
+- [ ] **8.19** Overtime payment (payroll, H5) - Missing. no overtime source.
+- [ ] **8.20** Night shift allowance (payroll, H5) - Missing.
+- [ ] **8.21** Attendance-based salary calculation (payroll, H5) - Partial: has active days from stints plus manual unpaid days; missing attendance feed. `api/payroll/runs.service.ts`.
+- [ ] **8.22** Leave without pay calculation (payroll, H5) - Partial: has unpaid days typed per run; missing leave feed. `api/payroll/runs.service.ts`.
+- [x] **8.23** Arrear calculation (payroll, built) - `api/payroll/adjustments.service.ts`. manual arrear adjustments.
+- [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
+- [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
+- [ ] **8.26** Salary hold and release (payroll, H5) - Partial: has payroll and non-payroll status by month; missing hold and release of one payslip. `api/people/identifiers.service.ts`.
+- [ ] **8.27** Full and final settlement (payroll, H5) - Missing. gratuityDue exists but has no caller.
+- [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
+- [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.
+- [ ] **8.30** Reimbursement adjustment (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`.
+- [ ] **8.31** Retroactive payroll adjustments (payroll, H5) - Partial: has supplementary run and arrears; missing automatic back-dated recalculation. `api/payroll/runs.service.ts`.
+- [x] **8.32** Payroll preview (payroll, built) - `api/payroll/runs.service.ts`. draft run reviewed before approval.
+- [x] **8.33** Payroll approval workflow (payroll, built) - `api/payroll/runs.service.ts`. preparer cannot approve (setting).
+- [x] **8.34** Payroll locking (payroll, built) - `api/payroll/runs.service.ts`.
+- [x] **8.35** Payroll reprocessing (payroll, built) - `api/payroll/runs.service.ts`. draft re-run; supplementary after approval.
+- [x] **8.36** Payslip generation (payroll, built) - `api/payroll/prints/payroll.print.ts`.
+- [ ] **8.37** Bulk payslip generation (payroll, H5) - Partial: has one PDF per employee; missing bulk generate and send. `api/payroll/payroll.controller.ts`.
+- [ ] **8.38** Salary register (payroll, H5) - Partial: has per-run component totals; missing salary register report and export. `api/payroll/runs.service.ts`.
+- [ ] **8.39** Payroll audit trail (payroll, H5) - Partial: has preparer, approver, timestamps, rule snapshot; missing verified audit events for every payroll change. `api/payroll/runs.service.ts`.
+- [ ] **8.40** Department-wise payroll reports (payroll, H5) - Missing.
+- [ ] **8.41** Branch-wise payroll reports (payroll, H5) - Missing.
+- [x] **8.42** Payroll history (payroll, built) - `web/payroll/pages/RunsPage.tsx`. run list and detail.
+
+## 9. Statutory Compliance & Taxation (India)
+
+- [x] **9.1** PF calculation and management (payroll, built) - `api/payroll/domain/statutory.ts`. planning default, unverified.
+- [x] **9.2** Employee PF contribution (payroll, built) - `api/payroll/domain/statutory.ts`.
+- [ ] **9.3** Employer PF contribution (payroll, H5) - Partial: has employer PF rate; missing EPS and EPF split. `api/payroll/domain/statutory.ts`.
+- [ ] **9.4** EPS calculation (payroll, H5) - Missing. described in docs/PLAN.md, not in code.
+- [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Missing.
+- [ ] **9.6** UAN management (payroll, H5) - Partial: has PF number field; missing UAN. `api/people/rules/presets.ts`.
+- [ ] **9.7** ECR preparation (payroll, H5) - Missing.
+- [ ] **9.8** ESIC calculation (payroll, H5) - Partial: has ESI with wage ceiling, unverified; missing contribution periods. `api/payroll/domain/statutory.ts`.
+- [x] **9.9** Employee and employer ESIC contributions (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
+- [ ] **9.10** ESIC IP number management (payroll, H5) - Partial: has insurance number identifier; missing ESIC-specific label and export. `api/people/identifiers.service.ts`.
+- [x] **9.11** Professional Tax calculation (payroll, built) - `api/payroll/domain/statutory.ts`.
+- [ ] **9.12** State-wise Professional Tax slabs (payroll, H5) - Partial: has state-keyed slabs, West Bengal seeded; missing other states, slab editor. `api/payroll/rules/presets.ts`.
+- [x] **9.13** TDS on salary calculation (payroll, built) - `api/payroll/domain/tds.ts`. projection, rebate, surcharge, cess.
+- [x] **9.14** Income tax regime selection (payroll, built) - `api/payroll/runs.service.ts`. regime per assignment.
+- [x] **9.15** Old and new tax regime (payroll, built) - `api/payroll/rules/presets.ts`. unverified preset.
+- [ ] **9.16** Employee investment declarations (payroll, H5) - Missing.
+- [ ] **9.17** Tax-saving investment proofs (payroll, H5) - Missing.
+- [ ] **9.18** HRA exemption calculation (payroll, H5) - Missing.
+- [ ] **9.19** Section 80C deductions (payroll, H5) - Missing.
+- [ ] **9.20** Section 80D deductions (payroll, H5) - Missing.
+- [ ] **9.21** Other eligible exemptions and deductions (payroll, H5) - Missing.
+- [ ] **9.22** Form 16 generation (payroll, H5) - Missing.
+- [ ] **9.23** Form 12BA (payroll, H5) - Missing.
+- [ ] **9.24** Form 24Q data preparation (payroll, H5) - Missing.
+- [x] **9.25** Labour welfare fund (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
+- [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly gratuity accrual; missing payout on exit. `api/payroll/domain/statutory.ts`.
+- [ ] **9.27** Bonus compliance (payroll, H5) - Partial: has bonus accrual; missing payment register, due date. `api/payroll/domain/statutory.ts`.
+- [ ] **9.28** Minimum wage compliance (payroll, H5) - Missing.
+- [ ] **9.29** State-wise minimum wage configuration (payroll, H5) - Missing.
+- [ ] **9.30** Applicable labour law compliance (payroll, H5) - Missing.
+- [ ] **9.31** Statutory registers (payroll, H5) - Missing.
+- [ ] **9.32** Compliance due-date reminders (payroll, H5) - Missing.
+- [ ] **9.33** Statutory reports and exports (payroll, H5) - Partial: has component totals and payment file; missing statutory formats. `api/payroll/runs.service.ts`.
+
+## 10. Employee Self-Service (ESS)
+
+- [ ] **10.1** Employee login portal (people, H0) - Partial: has user login and invites; missing employee-user link (matched by email only). `core/auth/auth.controller.ts`.
+- [ ] **10.2** Employee mobile application (people, H4) - Partial: has mobile app shell and employee screens; missing self-service. `mob/employees`.
+- [ ] **10.3** View personal profile (people, H4) - Missing.
+- [ ] **10.4** Update personal information (people, H4) - Missing.
+- [ ] **10.5** Update contact details (people, H4) - Missing.
+- [ ] **10.6** Update bank details with approval (people, H4) - Missing.
+- [ ] **10.7** View attendance records (people, H4) - Missing.
+- [ ] **10.8** View punch-in/punch-out history (people, H4) - Missing.
+- [ ] **10.9** View leave balances (people, H4) - Missing.
+- [ ] **10.10** Apply for leave (leave, H2) - Missing. Same as 7.26.
+- [ ] **10.11** Track leave approvals (people, H4) - Missing.
+- [ ] **10.12** Request attendance correction (people, H4) - Missing.
+- [ ] **10.13** Apply for regularisation (attendance, H3) - Missing. Same as 5.29.
+- [ ] **10.14** View salary slips (people, H4) - Missing. payslip PDF route is admin only.
+- [ ] **10.15** Download salary slips (people, H4) - Missing.
+- [ ] **10.16** View tax deductions (people, H4) - Missing.
+- [ ] **10.17** Submit investment declarations (people, H4) - Missing.
+- [ ] **10.18** Upload investment proofs (people, H4) - Missing.
+- [ ] **10.19** Submit reimbursement claims (expenses, H6) - Missing. Same as 12.1.
+- [ ] **10.20** Apply for salary advance (loans, H6) - Partial: has loan accounts; missing employee request screen. `api/loans/lifecycle.service.ts`. Same as 13.2.
+- [ ] **10.21** View company holidays (attendance, H3) - Missing. calendar holds events, not a holiday master. Same as 5.24.
+- [ ] **10.22** View shift schedules (people, H4) - Missing.
+- [ ] **10.23** Download HR documents (people, H4) - Missing.
+- [ ] **10.24** Raise HR requests (people, H4) - Missing.
+- [ ] **10.25** Submit grievances (people, H4) - Missing.
+- [ ] **10.26** Access company policies (people, H4) - Missing.
+- [ ] **10.27** View announcements (people, H4) - Missing.
+- [ ] **10.28** Employee feedback (people, H4) - Missing.
+
+## 11. Manager Self-Service (MSS)
+
+- [ ] **11.1** Team attendance dashboard (people, H4) - Missing.
+- [ ] **11.2** Team leave calendar (leave, H2) - Missing. Same as 7.30.
+- [ ] **11.3** Employee leave approvals (leave, H2) - Missing. Same as 7.28.
+- [ ] **11.4** Attendance correction approvals (attendance, H3) - Missing. Same as 5.30.
+- [ ] **11.5** Overtime approvals (people, H4) - Missing.
+- [ ] **11.6** Shift assignment (people, H4) - Missing.
+- [ ] **11.7** Shift change approvals (people, H4) - Missing.
+- [ ] **11.8** Team performance monitoring (people, H4) - Missing.
+- [ ] **11.9** Employee information access (people, H4) - Missing.
+- [ ] **11.10** Team task assignment (people, H4) - Partial: has task assignment; missing team scoping by reporting manager. `api/tasks/tasks.controller.ts`.
+- [ ] **11.11** Employee appraisal reviews (people, H4) - Missing.
+- [ ] **11.12** Team headcount reports (people, H4) - Missing.
+- [ ] **11.13** Pending approval dashboard (people, H4) - Missing.
+- [ ] **11.14** Employee transfer requests (people, H4) - Missing.
+- [ ] **11.15** Team payroll summary (permission-controlled) (people, H4) - Missing.
+
+## 12. Expense & Reimbursement Management
+
+- [ ] **12.1** Employee expense claims (expenses, H6) - Missing.
+- [ ] **12.2** Travel expense claims (expenses, H6) - Missing.
+- [ ] **12.3** Food and meal reimbursements (expenses, H6) - Missing.
+- [ ] **12.4** Fuel reimbursements (expenses, H6) - Missing.
+- [ ] **12.5** Mobile and internet reimbursements (expenses, H6) - Missing.
+- [ ] **12.6** Medical reimbursements (expenses, H6) - Missing.
+- [ ] **12.7** Business expense claims (expenses, H6) - Missing.
+- [ ] **12.8** Expense category management (expenses, H6) - Missing.
+- [ ] **12.9** Receipt and invoice upload (expenses, H6) - Missing.
+- [ ] **12.10** OCR-based receipt extraction (expenses, H6) - Missing.
+- [ ] **12.11** Expense policy configuration (expenses, H6) - Missing.
+- [ ] **12.12** Expense limits (expenses, H6) - Missing.
+- [ ] **12.13** Mileage calculation (expenses, H6) - Missing.
+- [ ] **12.14** Approval workflows (expenses, H6) - Missing.
+- [ ] **12.15** Claim rejection and resubmission (expenses, H6) - Missing.
+- [ ] **12.16** Reimbursement tracking (expenses, H6) - Missing.
+- [ ] **12.17** Reimbursement through payroll (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`. Same as 8.30.
+- [ ] **12.18** Reimbursement reports (expenses, H6) - Missing.
+
+## 13. Loan & Salary Advance Management
+
+- [x] **13.1** Employee loan creation (loans, built) - `api/loans/loans.controller.ts`.
+- [ ] **13.2** Salary advance requests (loans, H6) - Partial: has loan accounts; missing employee request screen. `api/loans/lifecycle.service.ts`.
+- [ ] **13.3** Loan eligibility rules (loans, H6) - Missing.
+- [ ] **13.4** Loan approval workflows (loans, H6) - Missing.
+- [x] **13.5** Interest configuration (loans, built) - `api/loans/products.service.ts`.
+- [x] **13.6** EMI calculation (loans, built) - `api/loans/domain/loans.ts`.
+- [x] **13.7** Monthly salary deductions (loans, built) - `api/payroll/runs.service.ts`.
+- [x] **13.8** Loan repayment schedule (loans, built) - `api/loans/loans.controller.ts`.
+- [x] **13.9** Outstanding loan balance (loans, built) - `api/loans/loans.controller.ts`.
+- [x] **13.10** Early repayment (loans, built) - `api/loans/loans.controller.ts`. prepay.
+- [ ] **13.11** Loan closure (loans, H6) - Partial: has repay and prepay to zero; missing closure verified as a status and letter. `api/loans/lifecycle.service.ts`.
+- [ ] **13.12** Loan statement (loans, H6) - Partial: has schedule and events; missing printable statement. `api/loans/loans.controller.ts`.
+- [ ] **13.13** Advance salary adjustment (loans, H6) - Partial: has manual recovery; missing advance ledger. `api/payroll/adjustments.service.ts`.
+- [ ] **13.14** Loan reports (loans, H6) - Missing.
+
+## 14. Performance Management
+
+- [ ] **14.1** Employee goal setting (performance, H7) - Missing.
+- [ ] **14.2** KPI management (performance, H7) - Missing.
+- [ ] **14.3** OKR management (performance, H7) - Missing.
+- [ ] **14.4** Performance review cycles (performance, H7) - Missing.
+- [ ] **14.5** Annual performance appraisal (performance, H7) - Missing.
+- [ ] **14.6** Half-yearly appraisals (performance, H7) - Missing.
+- [ ] **14.7** Quarterly appraisals (performance, H7) - Missing.
+- [ ] **14.8** Self-assessment (performance, H7) - Missing.
+- [ ] **14.9** Manager assessment (performance, H7) - Missing.
+- [ ] **14.10** 360-degree feedback (performance, H7) - Missing.
+- [ ] **14.11** Peer reviews (performance, H7) - Missing.
+- [ ] **14.12** Competency assessment (performance, H7) - Missing.
+- [ ] **14.13** Performance rating scales (performance, H7) - Missing.
+- [ ] **14.14** Performance improvement plans (performance, H7) - Missing.
+- [ ] **14.15** Goal tracking (performance, H7) - Missing.
+- [ ] **14.16** Review approval workflow (performance, H7) - Missing.
+- [ ] **14.17** Promotion recommendations (performance, H7) - Missing.
+- [ ] **14.18** Increment recommendations (performance, H7) - Missing.
+- [ ] **14.19** Performance analytics (performance, H7) - Missing.
+
+## 15. Training & Learning Management (LMS)
+
+- [ ] **15.1** Training programme management (learning, H7) - Missing.
+- [ ] **15.2** Course catalogue (learning, H7) - Missing.
+- [ ] **15.3** Training calendar (learning, H7) - Missing.
+- [ ] **15.4** Employee training assignment (learning, H7) - Missing.
+- [ ] **15.5** Online learning modules (learning, H7) - Missing.
+- [ ] **15.6** Video-based training (learning, H7) - Missing.
+- [ ] **15.7** Document-based training (learning, H7) - Missing.
+- [ ] **15.8** Quiz and assessments (learning, H7) - Missing.
+- [ ] **15.9** Certification management (learning, H7) - Missing.
+- [ ] **15.10** Training completion tracking (learning, H7) - Missing.
+- [ ] **15.11** Mandatory compliance training (learning, H7) - Missing.
+- [ ] **15.12** Skill development programmes (learning, H7) - Missing.
+- [ ] **15.13** Training feedback (learning, H7) - Missing.
+- [ ] **15.14** Training attendance (learning, H7) - Missing.
+- [ ] **15.15** Training cost management (learning, H7) - Missing.
+- [ ] **15.16** Employee skill matrix (learning, H7) - Missing.
+
+## 16. Employee Communication & Engagement
+
+- [ ] **16.1** Company announcements (engagement, H8) - Missing.
+- [ ] **16.2** Department-wise announcements (engagement, H8) - Missing.
+- [ ] **16.3** Branch-wise announcements (engagement, H8) - Missing.
+- [ ] **16.4** Internal notice board (engagement, H8) - Missing.
+- [x] **16.5** Employee directory (people, built) - `web/employees/pages/EmployeePage.tsx`. HR-facing list; no self-service directory. Same as 1.20.
+- [ ] **16.6** Birthday reminders (engagement, H8) - Missing.
+- [ ] **16.7** Work anniversary reminders (engagement, H8) - Missing.
+- [x] **16.8** Company event calendar (engagement, built) - `api/calendar/calendar.controller.ts`. general calendar events.
+- [ ] **16.9** Employee polls (engagement, H8) - Missing.
+- [ ] **16.10** Surveys and feedback (engagement, H8) - Missing.
+- [ ] **16.11** Employee recognition (engagement, H8) - Missing.
+- [ ] **16.12** Rewards and badges (engagement, H8) - Missing.
+- [ ] **16.13** Employee engagement programmes (engagement, H8) - Missing.
+- [ ] **16.14** Internal communication (engagement, H8) - Missing.
+- [x] **16.15** Email notifications (integrations, built) - `api/notifications/notifications.service.ts`. Same as 25.9.
+- [ ] **16.16** WhatsApp notifications (integrations, H9) - Missing. Same as 25.7.
+- [ ] **16.17** Push notifications (engagement, H8) - Missing.
+- [ ] **16.18** SMS notifications (integrations, H9) - Missing. Same as 25.8.
+
+## 17. Asset & IT Management
+
+- [ ] **17.1** Employee asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`. Same as 1.24.
+- [ ] **17.2** Laptop and desktop tracking (assets, H8) - Partial: has generic asset register with serial number; missing IT device fields. `api/assets/entities/asset.ts`.
+- [ ] **17.3** Mobile device tracking (assets, H8) - Partial: has generic asset; missing mobile-specific fields. `api/assets/entities/asset.ts`.
+- [ ] **17.4** SIM card allocation (assets, H8) - Missing.
+- [ ] **17.5** ID card management (assets, H8) - Missing.
+- [ ] **17.6** Access card management (assets, H8) - Missing.
+- [ ] **17.7** Software licence allocation (assets, H8) - Missing.
+- [ ] **17.8** Asset issue and return (assets, H8) - Partial: has custodian change; missing issue and return with acknowledgement. `api/assets/assets.controller.ts`.
+- [x] **17.9** Asset transfer (assets, built) - `api/assets/assets.controller.ts`. custody history.
+- [ ] **17.10** Asset maintenance (assets, H8) - Missing.
+- [ ] **17.11** Asset warranty tracking (assets, H8) - Partial: has warranty expiry date; missing alerts. `api/assets/entities/asset.ts`.
+- [ ] **17.12** Asset condition tracking (assets, H8) - Partial: has condition field; missing condition history. `api/assets/entities/asset.ts`.
+- [ ] **17.13** Asset acknowledgement (assets, H8) - Missing.
+- [ ] **17.14** Lost or damaged asset reporting (assets, H8) - Partial: has write-off disposal; missing lost or damaged report. `api/assets/disposals.service.ts`.
+- [ ] **17.15** Asset recovery during exit (exit, H7) - Missing. Same as 19.9.
+- [x] **17.16** Asset register (assets, built) - `api/assets/assets.controller.ts`.
+
+## 18. Document & Letter Management
+
+- [ ] **18.1** Employee document repository (people, H8) - Missing. documents module is a wiki.
+- [ ] **18.2** Document categorisation (people, H8) - Missing.
+- [ ] **18.3** Document version management (people, H8) - Partial: has wiki page revisions; missing employee document versions. `api/documents/entities/document-revision.ts`.
+- [ ] **18.4** Offer letter templates (recruitment, H7) - Missing. Same as 3.13.
+- [ ] **18.5** Appointment letter templates (onboarding, H7) - Missing. Same as 4.10.
+- [ ] **18.6** Confirmation letters (people, H8) - Missing.
+- [ ] **18.7** Promotion letters (people, H8) - Missing.
+- [ ] **18.8** Increment letters (people, H8) - Missing.
+- [ ] **18.9** Transfer letters (people, H8) - Missing.
+- [ ] **18.10** Warning letters (people, H8) - Missing.
+- [ ] **18.11** Experience certificates (exit, H7) - Missing. Same as 19.19.
+- [ ] **18.12** Relieving letters (exit, H7) - Missing. Same as 19.20.
+- [ ] **18.13** Resignation acceptance letters (people, H8) - Missing.
+- [ ] **18.14** Salary certificates (people, H8) - Missing.
+- [ ] **18.15** Employment verification letters (people, H8) - Missing.
+- [ ] **18.16** Automated document generation (people, H8) - Missing.
+- [ ] **18.17** Digital signatures (onboarding, H7) - Missing. Same as 4.12.
+- [ ] **18.18** Document expiry reminders (people, H1) - Missing. Same as 1.19.
+- [ ] **18.19** Document access permissions (people, H8) - Missing.
+
+## 19. Employee Exit & Full and Final Settlement
+
+- [ ] **19.1** Resignation submission (exit, H7) - Missing.
+- [ ] **19.2** Resignation approval (exit, H7) - Missing.
+- [ ] **19.3** Notice period configuration (exit, H7) - Missing.
+- [ ] **19.4** Notice period tracking (exit, H7) - Missing.
+- [ ] **19.5** Notice period buyout (exit, H7) - Missing.
+- [ ] **19.6** Exit interview (exit, H7) - Missing.
+- [ ] **19.7** Clearance workflow (exit, H7) - Missing.
+- [ ] **19.8** Department-wise NOC (exit, H7) - Missing.
+- [ ] **19.9** IT asset recovery (exit, H7) - Missing.
+- [ ] **19.10** Access revocation checklist (exit, H7) - Missing.
+- [ ] **19.11** Leave encashment (leave, H2) - Missing. Same as 7.19.
+- [ ] **19.12** Salary payable calculation (exit, H7) - Partial: has proration by active days; missing final settlement calculation. `api/payroll/domain/engine.ts`.
+- [ ] **19.13** Pending reimbursement settlement (exit, H7) - Missing.
+- [ ] **19.14** Loan and advance recovery (exit, H7) - Partial: has loan instalment recovery in regular runs; missing recovery of the whole balance on exit. `api/payroll/runs.service.ts`.
+- [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: has monthly gratuity accrual; missing payout on exit. `api/payroll/domain/statutory.ts`. Same as 9.26.
+- [ ] **19.16** Notice period deduction (exit, H7) - Missing.
+- [ ] **19.17** Full and final settlement (payroll, H5) - Missing. gratuityDue exists but has no caller. Same as 8.27.
+- [ ] **19.18** Final payslip (exit, H7) - Missing.
+- [ ] **19.19** Experience certificate (exit, H7) - Missing.
+- [ ] **19.20** Relieving letter (exit, H7) - Missing.
+- [ ] **19.21** Employee exit analytics (exit, H7) - Missing.
+- [ ] **19.22** Alumni employee database (exit, H7) - Missing.
+
+## 20. HR Helpdesk & Grievance Management
+
+- [ ] **20.1** Employee HR ticket creation (helpdesk, H8) - Missing.
+- [ ] **20.2** Ticket categories (helpdesk, H8) - Missing.
+- [ ] **20.3** Ticket priority (helpdesk, H8) - Missing.
+- [ ] **20.4** Ticket assignment (helpdesk, H8) - Missing.
+- [ ] **20.5** HR team assignment (helpdesk, H8) - Missing.
+- [ ] **20.6** Ticket status tracking (helpdesk, H8) - Missing.
+- [ ] **20.7** SLA configuration (helpdesk, H8) - Missing.
+- [ ] **20.8** Ticket escalation (helpdesk, H8) - Missing.
+- [ ] **20.9** Internal comments (helpdesk, H8) - Missing.
+- [ ] **20.10** Employee attachments (helpdesk, H8) - Missing.
+- [ ] **20.11** Grievance registration (helpdesk, H8) - Missing.
+- [ ] **20.12** Confidential complaints (helpdesk, H8) - Missing.
+- [ ] **20.13** Anonymous feedback (where appropriate) (helpdesk, H8) - Missing.
+- [ ] **20.14** Complaint resolution workflow (helpdesk, H8) - Missing.
+- [ ] **20.15** Employee query history (helpdesk, H8) - Missing.
+- [ ] **20.16** Helpdesk analytics (helpdesk, H8) - Missing.
+
+## 21. Workflow & Automation
+
+- [ ] **21.1** Custom approval workflows (core/workflow, H8) - Partial: has status transition helper only; missing configurable approval chains. `core/workflow/workflow.ts`.
+- [ ] **21.2** Multi-level approvals (core/workflow, H8) - Missing.
+- [ ] **21.3** Department-based approvals (core/workflow, H8) - Missing.
+- [ ] **21.4** Designation-based approvals (core/workflow, H8) - Missing.
+- [ ] **21.5** Branch-based approvals (core/workflow, H8) - Missing.
+- [ ] **21.6** Conditional approval rules (core/workflow, H8) - Missing.
+- [ ] **21.7** Leave approval automation (core/workflow, H8) - Missing.
+- [ ] **21.8** Attendance approval automation (core/workflow, H8) - Missing.
+- [ ] **21.9** Payroll approval automation (core/workflow, H8) - Partial: has two-person approval; missing multi-level rules. `api/payroll/runs.service.ts`.
+- [ ] **21.10** Expense approval automation (core/workflow, H8) - Missing.
+- [ ] **21.11** Employee onboarding automation (core/workflow, H8) - Missing.
+- [ ] **21.12** Employee exit automation (core/workflow, H8) - Missing.
+- [ ] **21.13** Automated reminders (core/workflow, H8) - Partial: has cron scheduling and tenant sweep; missing HR reminders. `core/scheduling/scheduling.module.ts`.
+- [ ] **21.14** Scheduled notifications (core/workflow, H8) - Missing.
+- [ ] **21.15** Escalation rules (core/workflow, H8) - Missing.
+- [ ] **21.16** Custom business rules (core/workflow, H8) - Missing.
+- [ ] **21.17** Workflow audit history (core/workflow, H8) - Partial: has tenant audit trail; missing approval step history. `core/audit/audit-trail.controller.ts`.
+
+## 22. Reports & Analytics
+
+- [ ] **22.1** Employee headcount report (reports, H8) - Missing.
+- [ ] **22.2** New joiners report (reports, H8) - Missing.
+- [ ] **22.3** Employee attrition report (reports, H8) - Missing.
+- [ ] **22.4** Employee turnover report (reports, H8) - Missing.
+- [ ] **22.5** Department-wise employee report (reports, H8) - Missing.
+- [ ] **22.6** Branch-wise employee report (reports, H8) - Missing.
+- [ ] **22.7** Attendance summary (reports, H8) - Missing.
+- [ ] **22.8** Late arrival report (reports, H8) - Missing.
+- [ ] **22.9** Early departure report (reports, H8) - Missing.
+- [ ] **22.10** Absenteeism report (reports, H8) - Missing.
+- [ ] **22.11** Overtime report (reports, H8) - Missing.
+- [ ] **22.12** Leave utilisation report (reports, H8) - Missing.
+- [ ] **22.13** Leave liability report (reports, H8) - Missing.
+- [ ] **22.14** Payroll summary (reports, H8) - Partial: has per-run summary; missing period and department views. `api/payroll/runs.service.ts`.
+- [ ] **22.15** Salary register (payroll, H5) - Partial: has per-run component totals; missing salary register report and export. `api/payroll/runs.service.ts`. Same as 8.38.
+- [ ] **22.16** PF and ESIC reports (reports, H8) - Missing.
+- [ ] **22.17** TDS reports (reports, H8) - Missing.
+- [ ] **22.18** Professional Tax reports (reports, H8) - Missing.
+- [ ] **22.19** Employee cost analysis (reports, H8) - Missing.
+- [ ] **22.20** Department-wise salary expenses (reports, H8) - Missing.
+- [ ] **22.21** Reimbursement reports (reports, H8) - Missing.
+- [ ] **22.22** Employee performance reports (reports, H8) - Missing.
+- [ ] **22.23** Recruitment funnel reports (reports, H8) - Missing.
+- [ ] **22.24** Training reports (reports, H8) - Missing.
+- [ ] **22.25** Employee engagement reports (reports, H8) - Missing.
+- [ ] **22.26** Full and final settlement reports (reports, H8) - Missing.
+- [ ] **22.27** Custom report builder (reports, H8) - Missing.
+- [ ] **22.28** Excel, CSV and PDF export (reports, H8) - Partial: has CSV export for employees, people profiles, payment file; missing Excel and PDF for reports. `api/employees/employees.controller.ts`.
+- [ ] **22.29** Dashboard with charts and KPIs (reports, H8) - Missing.
+
+## 23. Multi-Company & Multi-Branch Management
+
+- [ ] **23.1** Multiple company management (core/org, H8) - Missing.
+- [ ] **23.2** Multiple legal entities (people, H1b) - Missing. see ADR 0113 (proposed). Same as 2.2.
+- [ ] **23.3** Multiple GST/PAN registrations where applicable (core/org, H8) - Missing.
+- [x] **23.4** Multiple branches (core/org, built) - `core/org/branches.controller.ts`.
+- [ ] **23.5** Branch-wise employee management (core/org, H8) - Partial: has branch on profile; missing branch scoping in people lists. `api/people/entities/hr.ts`.
+- [ ] **23.6** Centralised HR dashboard (core/org, H8) - Missing.
+- [ ] **23.7** Company-specific payroll configuration (core/org, H8) - Missing.
+- [ ] **23.8** Branch-specific attendance policies (core/org, H8) - Missing.
+- [ ] **23.9** Location-based holidays (core/org, H8) - Missing.
+- [ ] **23.10** Location-based shifts (core/org, H8) - Missing.
+- [ ] **23.11** Company-specific leave policies (core/org, H8) - Missing.
+- [ ] **23.12** Inter-company employee transfers (core/org, H8) - Missing.
+- [ ] **23.13** Consolidated reports (core/org, H8) - Missing.
+- [ ] **23.14** Company-wise access restrictions (core/org, H8) - Partial: has user branch access service; missing use in people and payroll. `core/org/branch-access.service.ts`.
+- [ ] **23.15** Centralised employee directory (core/org, H8) - Partial: has one directory per tenant; missing cross-company view. `api/employees/employees.controller.ts`.
+
+## 24. Security & Access Management
+
+- [x] **24.1** Role-based access control (core, built) - `core/rbac/permissions.ts`.
+- [ ] **24.2** Custom roles and permissions (core, H8) - Partial: has owner, admin, member, viewer; missing custom roles. `packages/contracts/src/rbac.ts`.
+- [ ] **24.3** HR administrator role (core, H8) - Missing.
+- [ ] **24.4** Payroll administrator role (core, H8) - Missing.
+- [ ] **24.5** Attendance manager role (core, H8) - Missing.
+- [ ] **24.6** Department manager role (core, H8) - Missing.
+- [ ] **24.7** Employee role (core, H8) - Missing.
+- [ ] **24.8** Branch administrator role (core, H8) - Missing.
+- [ ] **24.9** Field-level permissions (core, H8) - Partial: has separate permission for identifiers, masked values; missing general field-level rules. `api/people/identifiers.service.ts`.
+- [ ] **24.10** Salary information restrictions (core, H8) - Partial: has payroll permissions; missing salary masking by role. `api/payroll/payroll.controller.ts`.
+- [ ] **24.11** Sensitive document access control (core, H8) - Missing.
+- [x] **24.12** Multi-factor authentication (core, built) - `core/auth/auth.controller.ts`. TOTP two-factor.
+- [ ] **24.13** Single sign-on (core, H8) - Missing.
+- [ ] **24.14** Login history (core, H8) - Missing.
+- [ ] **24.15** Device management (core, H8) - Missing.
+- [ ] **24.16** IP restrictions (core, H8) - Missing.
+- [ ] **24.17** Audit logs (core, H8) - Partial: has audit trail and export; missing coverage check for HR actions. `core/audit/audit-trail.controller.ts`.
+- [ ] **24.18** Data encryption (core, H0) - Partial: has masking; missing encryption of PII at rest. `api/people/identifiers.service.ts`.
+- [ ] **24.19** Automated database backups (core, H8) - Missing.
+- [ ] **24.20** Data retention policies (core, H8) - Missing.
+- [ ] **24.21** Session management (core, H8) - Partial: has rotating refresh tokens and logout; missing session list and remote sign-out. `core/auth/auth.controller.ts`.
+
+## 25. Integrations & Hardware Support
+
+- [ ] **25.1** Biometric attendance devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.3.
+- [ ] **25.2** ZKTeco integration (integrations, H9) - Missing.
+- [ ] **25.3** eSSL integration (integrations, H9) - Missing.
+- [ ] **25.4** RFID devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.11.
+- [ ] **25.5** Face recognition devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
+- [ ] **25.6** GPS attendance integration (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
+- [ ] **25.7** WhatsApp Business API (integrations, H9) - Missing.
+- [ ] **25.8** SMS gateway (integrations, H9) - Missing.
+- [x] **25.9** Email integration (integrations, built) - `api/notifications/notifications.service.ts`.
+- [ ] **25.10** Accounting software integration (integrations, H9) - Partial: has payroll journal posted to Accounting; missing external accounting export. `api/payroll/runs.service.ts`.
+- [ ] **25.11** Tally integration (integrations, H9) - Missing.
+- [ ] **25.12** Banking and payout APIs (integrations, H9) - Missing.
+- [ ] **25.13** Salary disbursement integration (integrations, H9) - Partial: has generic bank CSV; missing bank-specific formats and payout API. `api/payroll/payroll.controller.ts`.
+- [ ] **25.14** Payment gateway integration (integrations, H9) - Missing.
+- [ ] **25.15** E-signature integration (onboarding, H7) - Missing. Same as 4.12.
+- [ ] **25.16** REST API (integrations, H9) - Partial: has REST API with Swagger decorators; missing public API keys. `apps/api/src/main.ts`.
+- [ ] **25.17** Webhooks (integrations, H9) - Partial: has outbound webhook job; missing subscriptions, signing, retries per event. `api/notifications/notifications.service.ts`.
+- [ ] **25.18** Third-party application integration (integrations, H9) - Missing.
+
+## 26. Mobile Application
+
+- [ ] **26.1** Employee mobile app (mobile, H9) - Partial: has employee list screens; missing self-service app. `mob/employees`.
+- [ ] **26.2** HR administrator mobile app (mobile, H9) - Missing.
+- [ ] **26.3** Manager mobile app (mobile, H9) - Missing.
+- [ ] **26.4** Mobile punch-in/punch-out (attendance, H3) - Missing. Same as 5.5.
+- [ ] **26.5** GPS attendance (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
+- [ ] **26.6** Geofencing (attendance, H3) - Missing. pending plan decision 6. Same as 5.7.
+- [ ] **26.7** Face verification (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
+- [ ] **26.8** Mobile leave application (leave, H2) - Missing. Same as 7.26.
+- [ ] **26.9** Mobile attendance correction (mobile, H9) - Missing.
+- [ ] **26.10** Payslip access (mobile, H9) - Missing.
+- [ ] **26.11** Expense submission (expenses, H6) - Missing. Same as 12.1.
+- [ ] **26.12** Document upload (mobile, H9) - Missing.
+- [ ] **26.13** Approval notifications (mobile, H9) - Missing.
+- [ ] **26.14** Shift schedule access (mobile, H9) - Missing.
+- [ ] **26.15** Company announcements (mobile, H9) - Missing.
+- [ ] **26.16** Employee directory (mobile, H9) - Partial: has employee list; missing self-service directory. `mob/employees`.
+- [ ] **26.17** Offline attendance capture with synchronisation (mobile, H9) - Missing.
+
+## 27. Advanced AI Features
+
+- [ ] **27.1** AI-powered resume screening (ai, H9) - Missing.
+- [ ] **27.2** AI candidate matching (ai, H9) - Missing.
+- [ ] **27.3** Automated job description generation (ai, H9) - Missing.
+- [ ] **27.4** AI attendance anomaly detection (ai, H9) - Missing.
+- [ ] **27.5** Attendance pattern analysis (ai, H9) - Missing.
+- [ ] **27.6** AI payroll anomaly detection (ai, H9) - Missing.
+- [ ] **27.7** Automated payroll reconciliation (ai, H9) - Missing.
+- [ ] **27.8** AI-powered HR chatbot (ai, H9) - Missing.
+- [ ] **27.9** Natural language HR queries (ai, H9) - Missing.
+- [ ] **27.10** AI employee attrition prediction (ai, H9) - Missing.
+- [ ] **27.11** Employee engagement analysis (ai, H9) - Missing.
+- [ ] **27.12** AI performance insights (ai, H9) - Missing.
+- [ ] **27.13** Automated HR document generation (ai, H9) - Missing.
+- [ ] **27.14** OCR-based document extraction (ai, H9) - Missing.
+- [ ] **27.15** Automated payslip explanation (ai, H9) - Missing.
+- [ ] **27.16** Workforce demand forecasting (ai, H9) - Missing.
+- [ ] **27.17** AI-powered workforce analytics (ai, H9) - Missing.

@@ -196,8 +196,11 @@ export class StockService {
             name: ivItem.name,
             isStocked: ivItem.isStocked,
             tracking: ivItem.tracking,
+            hsnCodeId: ivItem.hsnCodeId,
+            unitCode: ivUom.code,
           })
           .from(ivItem)
+          .leftJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
           .where(inArray(ivItem.id, [...ids]))
       : [];
     return new Map(rows.map((r) => [r.id, r]));
@@ -217,6 +220,15 @@ export class StockService {
           .where(inArray(ivLot.id, [...ids]))
       : [];
     return new Map(rows.map((r) => [r.id, r]));
+  }
+
+  /** The stock value a document took out, in minor units. */
+  async issuedValue(tx: NodePgDatabase, documentId: string): Promise<bigint> {
+    const moves = await tx
+      .select({ value: ivStockMove.valueDeltaMinor })
+      .from(ivStockMove)
+      .where(eq(ivStockMove.documentId, documentId));
+    return moves.reduce((s, m) => s - m.value, 0n);
   }
 
   /**

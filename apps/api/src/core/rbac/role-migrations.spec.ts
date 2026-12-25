@@ -10,6 +10,7 @@ import {
   LOANS_ROLE_PERMISSIONS,
   ORG_ROLE_PERMISSIONS,
   RETAIL_ROLE_PERMISSIONS,
+  SALES_ROLE_PERMISSIONS,
 } from '@boilerplate/contracts';
 
 const CORE_MIGRATIONS = join(__dirname, '../../../../../drizzle/core');
@@ -46,6 +47,7 @@ describe.each([
   ['payroll', ['0021_payroll_role_permissions.sql'], PAYROLL_ROLE_PERMISSIONS],
   ['loans', ['0019_loans_role_permissions.sql'], LOANS_ROLE_PERMISSIONS],
   ['retail', ['0017_retail_role_permissions.sql'], RETAIL_ROLE_PERMISSIONS],
+  ['sales', ['0023_sales_role_permissions.sql'], SALES_ROLE_PERMISSIONS],
 ] as const)('%s role-grant migrations', (_module, files, roles) => {
   it.each(Object.entries(roles))(
     'grant every %s permission and nothing else',

@@ -10,14 +10,40 @@ import {
 } from "../../api/retail";
 import { cartReady, toBillLines, type CartLine } from "./cart";
 
+/** What a bill carries besides its lines and payments. */
+export type BillExtras = {
+  billDiscountMinor: string;
+  couponCode: string;
+  seriesId: string;
+  draftId: string;
+  replacesBillId: string;
+};
+const NO_EXTRAS: BillExtras = {
+  billDiscountMinor: "0",
+  couponCode: "",
+  seriesId: "",
+  draftId: "",
+  replacesBillId: "",
+};
+
+/** The optional fields, leaving out what was not filled in. */
+const priced = (e: BillExtras) => ({
+  ...(BigInt(e.billDiscountMinor || "0") > 0n
+    ? { billDiscountMinor: e.billDiscountMinor }
+    : {}),
+  ...(e.couponCode.trim() ? { couponCode: e.couponCode.trim() } : {}),
+});
+
 /** Wait this long after the last change before asking the server for the totals. */
 const PREVIEW_DELAY_MS = 300;
-const today = () => new Date().toISOString().slice(0, 10);
+/** The shop's own calendar day: `toISOString` would give yesterday in the hours after midnight. */
+const today = () => new Date().toLocaleDateString("en-CA");
 
 /** The state of the counter: the cart, the live totals from the server, the payments, and posting the bill. */
 export function useCounter(
   onPosted: (bill: Bill) => void,
   warehouseId?: string,
+  branchId?: string,
 ) {
   const { t } = useTranslation();
   const { showToast } = useToast();
@@ -28,6 +54,7 @@ export function useCounter(
   const [paid, setPaid] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<BillPreview | null>(null);
   const [saving, setSaving] = useState(false);
+  const [extras, setExtras] = useState<BillExtras>(NO_EXTRAS);
 
   useEffect(() => {
     if (!cartReady(cart)) {
@@ -39,6 +66,7 @@ export function useCounter(
         billDate: today(),
         ...(partyId ? { partyId } : {}),
         priceInclusive: inclusive,
+        ...priced(extras),
         lines: toBillLines(cart),
       })
         .then(setPreview)
@@ -51,7 +79,7 @@ export function useCounter(
         });
     }, PREVIEW_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [cart, partyId, inclusive, showToast, t]);
+  }, [cart, partyId, inclusive, extras, showToast, t]);
 
   const total = preview ? BigInt(preview.totalMinor) : 0n;
   const received = Object.values(paid).reduce(
@@ -68,7 +96,14 @@ export function useCounter(
         billDate: today(),
         priceInclusive: inclusive,
         ...(warehouseId ? { warehouseId } : {}),
+        ...(branchId ? { branchId } : {}),
         ...(partyId ? { partyId } : {}),
+        ...priced(extras),
+        ...(extras.seriesId ? { seriesId: extras.seriesId } : {}),
+        ...(extras.draftId ? { draftId: extras.draftId } : {}),
+        ...(extras.replacesBillId
+          ? { replacesBillId: extras.replacesBillId }
+          : {}),
         lines: toBillLines(cart),
         payments: Object.entries(paid)
           .filter(([, v]) => BigInt(v || "0") > 0n)
@@ -79,6 +114,7 @@ export function useCounter(
       setPartyId("");
       setPaid({});
       setPreview(null);
+      setExtras(NO_EXTRAS);
       showToast(t("retail.counter.posted", { number: bill.number }), "success");
       onPosted(bill);
     } catch (e) {
@@ -100,6 +136,17 @@ export function useCounter(
     preview,
     balance,
     saving,
+    extras,
+    setExtras,
+    /** Everything on screen, ready to hold as a draft. */
+    draftBody: () => ({
+      billDate: today(),
+      priceInclusive: inclusive,
+      ...(partyId ? { partyId } : {}),
+      ...(branchId ? { branchId } : {}),
+      ...priced(extras),
+      lines: toBillLines(cart),
+    }),
     canPost:
       !!preview &&
       total > 0n &&

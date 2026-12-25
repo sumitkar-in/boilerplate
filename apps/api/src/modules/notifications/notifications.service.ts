@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import {
@@ -37,11 +37,18 @@ export class NotificationsService {
     );
   }
 
+  /** The send log exists only where the module is on: a user's own "send" is refused plainly otherwise. */
+  assertEnabled(tenant: TenantContext) {
+    if (!tenant.enabledFeatures.has('notifications'))
+      throw new ConflictException('Turn on Notifications to send email');
+  }
+
   async sendEmail(
     tenant: TenantContext,
     recipient: string,
     subject: string,
     body: string,
+    attachments: Array<{ filename: string; content: Buffer }> = [],
   ) {
     let logId = '';
     await this.tenantDb.withTenantDb(tenant, async (db) => {
@@ -57,14 +64,27 @@ export class NotificationsService {
       logId = inserted.id;
     });
 
-    await this.queue.add('email', {
-      type: 'email',
-      tenant,
-      logId,
-      recipient,
-      subject,
-      body,
-    });
+    await this.queue.add(
+      'email',
+      {
+        type: 'email',
+        tenant,
+        logId,
+        recipient,
+        subject,
+        body,
+        ...(attachments.length > 0 && {
+          attachments: attachments.map((f) => ({
+            filename: f.filename,
+            contentBase64: f.content.toString('base64'),
+          })),
+        }),
+      },
+      // A job that carries a document is not kept once it has run.
+      attachments.length > 0
+        ? { removeOnComplete: true, removeOnFail: true }
+        : {},
+    );
 
     return logId;
   }

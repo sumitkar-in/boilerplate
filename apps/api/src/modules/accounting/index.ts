@@ -9,3 +9,5 @@ export { InvoicesService } from './invoices.service';
 export { TaxService } from './tax.service';
 export { taxBreakupBlocks } from './prints/tax-breakup';
 export type { TaxBreakupLine } from './prints/tax-breakup';
+export { scopeCondition } from './branch-scope';
+export { AllocationsService } from './allocations.service';

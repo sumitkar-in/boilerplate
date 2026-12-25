@@ -37,6 +37,10 @@ export function RetailSettingsForm() {
         ...edits,
         salesLedgerId: edits.salesLedgerId || undefined,
         defaultWarehouseId: edits.defaultWarehouseId || undefined,
+        // "Choose" clears it: purchase returns then book no variance.
+        ...("purchaseVarianceLedgerId" in edits
+          ? { purchaseVarianceLedgerId: edits.purchaseVarianceLedgerId || null }
+          : {}),
       });
       setEdits({});
       showToast(t("retail.settings.saved"), "success");
@@ -55,6 +59,12 @@ export function RetailSettingsForm() {
           value={form.salesLedgerId ?? ""}
           options={options(ledgers)}
           onChange={(e) => set({ salesLedgerId: e.target.value })}
+        />
+        <Select
+          label={t("retail.settings.varianceLedger")}
+          value={form.purchaseVarianceLedgerId ?? ""}
+          options={options(ledgers)}
+          onChange={(e) => set({ purchaseVarianceLedgerId: e.target.value })}
         />
         <Select
           label={t("retail.settings.warehouse")}

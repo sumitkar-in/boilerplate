@@ -37,6 +37,8 @@ import {
   replayOf,
   returnedQuantities,
 } from './return-store';
+import { BranchAccessService } from '../../core/org';
+import { assertVisible } from './branch';
 import { RetailSettingsService } from './settings.service';
 
 type Line = typeof retailPurchaseLine.$inferSelect;
@@ -55,12 +57,15 @@ export class PurchaseReturnsService {
     private readonly taxes: TaxService,
     private readonly stock: StockService,
     private readonly numbering: NumberingService,
+    private readonly access: BranchAccessService,
   ) {}
 
   /** What was received and not yet sent back. */
   async source(tenant: TenantContext, purchaseId: string) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const { purchase, lines, returned } = await this.load(db, purchaseId);
+      assertVisible(scope, purchase.branchId, 'Purchase');
       const facts = await this.stock.itemFacts(
         db,
         lines.map((l) => l.itemId),
@@ -95,9 +100,11 @@ export class PurchaseReturnsService {
   }
 
   async preview(tenant: TenantContext, id: string, lines: ReturnLineDto[]) {
+    const scope = await this.access.scope(tenant);
     const tax = await this.taxLines(tenant, id);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const source = await this.load(db, id);
+      assertVisible(scope, source.purchase.branchId, 'Purchase');
       const t = totalsOf(this.pick(source, tax, lines).map((p) => p.share));
       return {
         currency: source.purchase.currency,
@@ -126,6 +133,7 @@ export class PurchaseReturnsService {
         if (prior) return prior;
         const source = await this.load(tx, purchaseId);
         const { purchase } = source;
+        await this.access.assertCanPost(tenant, purchase.branchId);
         if (dto.returnDate < purchase.purchaseDate)
           throw new BadRequestException(
             'A return cannot be before the purchase',
@@ -142,50 +150,6 @@ export class PurchaseReturnsService {
           { prefix: cfg.purchaseReturnPrefix, padding: cfg.codePadding },
         );
         const narration = `Purchase return ${formatted} of ${purchase.number}`;
-        // The original bill: one credit to the supplier, debits to stock received not billed and input tax.
-        const original = await this.posting.linesWithin(tx, purchase.voucherId);
-        const supplier = original.find((l) => l.creditMinor > 0n);
-        const clearing = original.find(
-          (l) =>
-            l.debitMinor > 0n && !tax.some((r) => r.ledgerId === l.ledgerId),
-        );
-        if (!supplier || !clearing)
-          throw new ConflictException('The purchase posted nothing to reverse');
-        const voucher = await this.posting.postWithin(tx, {
-          voucherTypeId: await this.accounting.voucherTypeIdOfKind(
-            tx,
-            'debit_note',
-          ),
-          voucherDate: dto.returnDate,
-          currency: purchase.currency,
-          narration,
-          branchId: purchase.branchId ?? undefined,
-          idempotencyKey: `${dto.idempotencyKey}:voucher`,
-          source: { type: 'retail_return', id },
-          actorId: tenant.userId,
-          taxLines: shares.flatMap((s, i) =>
-            s.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
-          ),
-          lines: [
-            {
-              ledgerId: supplier.ledgerId,
-              side: 'debit' as const,
-              minor: total,
-              narration,
-            },
-            ...shares.map((s) => ({
-              ledgerId: clearing.ledgerId,
-              side: 'credit' as const,
-              minor: s.net,
-              narration,
-            })),
-            ...byLedger(shares).map((t) => ({
-              ...t,
-              side: 'credit' as const,
-              narration: 'Tax',
-            })),
-          ].filter((l) => l.minor > 0n),
-        });
         const out = await this.stock.postWithin(tenant, tx, 'purchase_return', {
           documentDate: dto.returnDate,
           currency: purchase.currency,
@@ -198,6 +162,78 @@ export class PurchaseReturnsService {
             lotId: p.lotId,
           })),
         });
+        // Stock leaves at today's cost, the supplier is debited at the purchase cost.
+        const cost = await this.stock.issuedValue(tx, out.id);
+        const net = shares.reduce((s, x) => s + x.net, 0n);
+        const variance = cfg.purchaseVarianceLedgerId ? net - cost : 0n;
+        // The original bill: one credit to the supplier, debits to stock received not billed and input tax.
+        const original = await this.posting.linesWithin(tx, purchase.voucherId);
+        const supplier = original.find((l) => l.creditMinor > 0n);
+        const clearing = original.find(
+          (l) =>
+            l.debitMinor > 0n && !tax.some((r) => r.ledgerId === l.ledgerId),
+        );
+        if (!supplier || !clearing)
+          throw new ConflictException('The purchase posted nothing to reverse');
+        // Free goods are worth nothing to the supplier, but their stock value still has to leave
+        // the clearing ledger when there is a variance ledger to take it.
+        const voucher =
+          total === 0n && variance === 0n
+            ? null
+            : await this.posting.postWithin(tx, {
+                voucherTypeId: await this.accounting.voucherTypeIdOfKind(
+                  tx,
+                  'debit_note',
+                ),
+                voucherDate: dto.returnDate,
+                currency: purchase.currency,
+                narration,
+                branchId: purchase.branchId ?? undefined,
+                idempotencyKey: `${dto.idempotencyKey}:voucher`,
+                source: { type: 'retail_return', id },
+                actorId: tenant.userId,
+                taxLines: shares.flatMap((s, i) =>
+                  s.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
+                ),
+                lines: [
+                  {
+                    ledgerId: supplier.ledgerId,
+                    side: 'debit' as const,
+                    minor: total,
+                    narration,
+                  },
+                  // With a variance ledger the clearing ledger gets the stock value, so nothing is left in it.
+                  ...(variance === 0n
+                    ? shares.map((s) => ({
+                        ledgerId: clearing.ledgerId,
+                        side: 'credit' as const,
+                        minor: s.net,
+                        narration,
+                      }))
+                    : [
+                        {
+                          ledgerId: clearing.ledgerId,
+                          side: 'credit' as const,
+                          minor: cost,
+                          narration,
+                        },
+                        {
+                          ledgerId: cfg.purchaseVarianceLedgerId!,
+                          side:
+                            variance > 0n
+                              ? ('credit' as const)
+                              : ('debit' as const),
+                          minor: variance > 0n ? variance : -variance,
+                          narration,
+                        },
+                      ]),
+                  ...byLedger(shares).map((t) => ({
+                    ...t,
+                    side: 'credit' as const,
+                    narration: 'Tax',
+                  })),
+                ].filter((l) => l.minor > 0n),
+              });
         return insertReturn(
           tx,
           {
@@ -210,7 +246,7 @@ export class PurchaseReturnsService {
             partyId: purchase.partyId,
             currency: purchase.currency,
             reason: dto.reason,
-            voucherId: voucher.voucher.id,
+            voucherId: voucher?.voucher.id,
             stockDocumentId: out.id,
             idempotencyKey: dto.idempotencyKey,
             requestHash: hash,

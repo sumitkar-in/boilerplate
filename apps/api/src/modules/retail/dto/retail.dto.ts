@@ -57,7 +57,7 @@ export class BillLineDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  taxCodeId?: string;
+  taxCodeId?: string | null;
 
   @ApiPropertyOptional({
     description:
@@ -98,6 +98,19 @@ export class BillPreviewDto {
   @IsBoolean()
   priceInclusive?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Money off the whole bill, before tax.',
+  })
+  @IsOptional()
+  @IsMoneyMinor()
+  billDiscountMinor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  couponCode?: string;
+
   @ApiProperty({ type: [BillLineDto] })
   @IsArray()
   @ArrayMinSize(1)
@@ -120,6 +133,23 @@ export class CreateBillDto extends BillPreviewDto {
   @ValidateNested({ each: true })
   @Type(() => BillPaymentDto)
   payments?: BillPaymentDto[];
+
+  @ApiPropertyOptional({ description: 'Number from this series.' })
+  @IsOptional()
+  @IsUUID()
+  seriesId?: string;
+
+  @ApiPropertyOptional({ description: 'The held draft this bill comes from.' })
+  @IsOptional()
+  @IsUUID()
+  draftId?: string;
+
+  @ApiPropertyOptional({
+    description: 'A bill to take back and replace with this one.',
+  })
+  @IsOptional()
+  @IsUUID()
+  replacesBillId?: string;
 
   @ApiProperty()
   @IsString()
@@ -163,7 +193,7 @@ export class PurchaseLineDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
-  taxCodeId?: string;
+  taxCodeId?: string | null;
 }
 
 export class CreatePurchaseDto extends KeyDto {
@@ -274,6 +304,15 @@ export class UpdateRetailSettingsDto {
   @IsUUID()
   salesLedgerId?: string | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Where a purchase return books the gap between stock cost and purchase cost.',
+  })
+  @IsOptional()
+  @IsUUID()
+  purchaseVarianceLedgerId?: string | null;
+
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsUUID()
@@ -315,6 +354,44 @@ export class UpdateRetailSettingsDto {
   @Min(1)
   @Max(12)
   codePadding?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9/_-]{0,12}$/)
+  advancePrefix?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  invoiceTitle?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  invoiceTerms?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  invoiceFooter?: string | null;
+
+  @ApiPropertyOptional({ enum: ['A4', 'A5'] })
+  @IsOptional()
+  @IsIn(['A4', 'A5'])
+  invoicePaper?: 'A4' | 'A5';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  invoiceShowHsn?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  invoiceShowDiscount?: boolean;
 
   @ApiPropertyOptional({
     description:

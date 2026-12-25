@@ -1,25 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { Button, Input } from "@boilerplate/ui-common";
-import { LotPicker } from "../../../../core/components/lots/LotPicker";
+import { Button } from "@boilerplate/ui-common";
 import type { ReturnSource } from "../../api/returns";
+import { ReturnLineRows } from "./ReturnLineRows";
 import type { Entry } from "./useReturn";
 
 type Props = {
   lines: ReturnSource["lines"];
-  entries: Record<number, Entry>;
+  entries: Record<number, Entry[]>;
   /** Set for a purchase return, where the lot of a tracked item is chosen. */
   lotWarehouseId?: string;
-  onChange: (entries: Record<number, Entry>) => void;
+  onChange: (entries: Record<number, Entry[]>) => void;
 };
 
 /** How much of each line comes back. */
 export function ReturnLines(p: Props) {
   const { t } = useTranslation();
-  const edit = (lineNo: number, patch: Partial<Entry>) =>
-    p.onChange({
-      ...p.entries,
-      [lineNo]: Object.assign({ quantity: "" }, p.entries[lineNo], patch),
-    });
   const all = () =>
     p.onChange(
       Object.fromEntries(
@@ -27,7 +22,7 @@ export function ReturnLines(p: Props) {
           .filter((l) => Number(l.returnableQuantity) > 0)
           .map((l) => [
             l.lineNo,
-            { ...p.entries[l.lineNo], quantity: l.returnableQuantity },
+            [{ ...p.entries[l.lineNo]?.[0], quantity: l.returnableQuantity }],
           ]),
       ),
     );
@@ -37,40 +32,13 @@ export function ReturnLines(p: Props) {
         {t("retail.returns.all")}
       </Button>
       {p.lines.map((l) => (
-        <div
+        <ReturnLineRows
           key={l.lineNo}
-          className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_8rem]"
-        >
-          <div className="min-w-0">
-            <div className="truncate font-medium">{l.item}</div>
-            <div className="text-xs opacity-70">
-              {l.sku} ·{" "}
-              {t("retail.returns.left", {
-                left: l.returnableQuantity,
-                of: l.quantity,
-              })}
-            </div>
-          </div>
-          {p.lotWarehouseId !== undefined &&
-          l.tracking &&
-          l.tracking !== "none" ? (
-            <LotPicker
-              itemId={l.itemId}
-              warehouseId={p.lotWarehouseId}
-              value={p.entries[l.lineNo]?.lotId ?? ""}
-              onChange={(lotId) => edit(l.lineNo, { lotId })}
-            />
-          ) : (
-            <span />
-          )}
-          <Input
-            label={t("retail.counter.quantity")}
-            value={p.entries[l.lineNo]?.quantity ?? ""}
-            inputMode="decimal"
-            disabled={Number(l.returnableQuantity) <= 0}
-            onChange={(e) => edit(l.lineNo, { quantity: e.target.value })}
-          />
-        </div>
+          line={l}
+          entries={p.entries[l.lineNo] ?? []}
+          lotWarehouseId={p.lotWarehouseId}
+          onChange={(rows) => p.onChange({ ...p.entries, [l.lineNo]: rows })}
+        />
       ))}
     </div>
   );

@@ -45,6 +45,8 @@ import {
   replayOf,
   returnedQuantities,
 } from './return-store';
+import { BranchAccessService } from '../../core/org';
+import { assertVisible } from './branch';
 import { RetailSettingsService } from './settings.service';
 
 type Bill = typeof retailBill.$inferSelect;
@@ -64,12 +66,15 @@ export class SalesReturnsService {
     private readonly taxes: TaxService,
     private readonly stock: StockService,
     private readonly numbering: NumberingService,
+    private readonly access: BranchAccessService,
   ) {}
 
   /** What is left to return on a bill, and how much money can still be handed back. */
   async source(tenant: TenantContext, billId: string) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const { bill, lines, returned } = await this.load(db, billId);
+      assertVisible(scope, bill.branchId, 'Bill');
       const facts = await this.stock.itemFacts(
         db,
         lines.map((l) => l.itemId),
@@ -97,9 +102,11 @@ export class SalesReturnsService {
   }
 
   async preview(tenant: TenantContext, billId: string, lines: ReturnLineDto[]) {
+    const scope = await this.access.scope(tenant);
     const tax = await this.taxLines(tenant, billId);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const source = await this.load(db, billId);
+      assertVisible(scope, source.bill.branchId, 'Bill');
       const t = totalsOf(this.pick(source, tax, lines).map((p) => p.share));
       return {
         currency: source.bill.currency,
@@ -128,6 +135,7 @@ export class SalesReturnsService {
         if (prior) return prior;
         const source = await this.load(tx, billId);
         const { bill } = source;
+        await this.access.assertCanPost(tenant, bill.branchId);
         if (dto.returnDate < bill.billDate)
           throw new BadRequestException('A return cannot be before the sale');
         const picked = this.pick(source, tax, dto.lines);
@@ -161,54 +169,58 @@ export class SalesReturnsService {
         );
         if (!salesLedger)
           throw new ConflictException('The sale posted no income to reverse');
-        const voucher = await this.posting.postWithin(tx, {
-          voucherTypeId: await this.accounting.voucherTypeIdOfKind(
-            tx,
-            'credit_note',
-          ),
-          voucherDate: dto.returnDate,
-          currency: bill.currency,
-          narration,
-          branchId: bill.branchId ?? undefined,
-          idempotencyKey: `${dto.idempotencyKey}:voucher`,
-          source: { type: 'retail_return', id },
-          actorId: tenant.userId,
-          taxLines: picked.flatMap((p, i) =>
-            p.share.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
-          ),
-          lines: [
-            ...picked.map((p) => ({
-              ledgerId: salesLedger.ledgerId,
-              side: 'debit' as const,
-              minor: p.share.net,
-              narration,
-            })),
-            ...taxBack.map((t) => ({
-              ...t,
-              side: 'debit' as const,
-              narration: 'Tax',
-            })),
-            ...refunds.map((r) => ({
-              ledgerId: ledgers.get(r.modeId)!,
-              side: 'credit' as const,
-              minor: BigInt(r.amountMinor),
-              narration,
-            })),
-            ...(onAccount > 0n
-              ? [
-                  {
-                    ledgerId: await this.accounting.receivableLedgerId(
-                      tx,
-                      bill.partyId!,
-                    ),
-                    side: 'credit' as const,
-                    minor: onAccount,
+        // A return of free items is worth nothing: the goods come back and no voucher is posted.
+        const voucher =
+          total === 0n
+            ? null
+            : await this.posting.postWithin(tx, {
+                voucherTypeId: await this.accounting.voucherTypeIdOfKind(
+                  tx,
+                  'credit_note',
+                ),
+                voucherDate: dto.returnDate,
+                currency: bill.currency,
+                narration,
+                branchId: bill.branchId ?? undefined,
+                idempotencyKey: `${dto.idempotencyKey}:voucher`,
+                source: { type: 'retail_return', id },
+                actorId: tenant.userId,
+                taxLines: picked.flatMap((p, i) =>
+                  p.share.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
+                ),
+                lines: [
+                  ...picked.map((p) => ({
+                    ledgerId: salesLedger.ledgerId,
+                    side: 'debit' as const,
+                    minor: p.share.net,
                     narration,
-                  },
-                ]
-              : []),
-          ].filter((l) => l.minor > 0n),
-        });
+                  })),
+                  ...taxBack.map((t) => ({
+                    ...t,
+                    side: 'debit' as const,
+                    narration: 'Tax',
+                  })),
+                  ...refunds.map((r) => ({
+                    ledgerId: ledgers.get(r.modeId)!,
+                    side: 'credit' as const,
+                    minor: BigInt(r.amountMinor),
+                    narration,
+                  })),
+                  ...(onAccount > 0n
+                    ? [
+                        {
+                          ledgerId: await this.accounting.receivableLedgerId(
+                            tx,
+                            bill.partyId!,
+                          ),
+                          side: 'credit' as const,
+                          minor: onAccount,
+                          narration,
+                        },
+                      ]
+                    : []),
+                ].filter((l) => l.minor > 0n),
+              });
         const stockDocumentId = await this.backToStock(
           tenant,
           tx,
@@ -232,7 +244,7 @@ export class SalesReturnsService {
             partyId: bill.partyId,
             currency: bill.currency,
             reason: dto.reason,
-            voucherId: voucher.voucher.id,
+            voucherId: voucher?.voucher.id,
             stockDocumentId,
             idempotencyKey: dto.idempotencyKey,
             requestHash: hash,

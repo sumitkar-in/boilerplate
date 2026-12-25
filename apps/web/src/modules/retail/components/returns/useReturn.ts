@@ -22,18 +22,21 @@ export function useReturn(kind: ReturnKind, id: string) {
   const keyFor = useIdempotentKey(`${kind}-return`);
   const loadSource = useCallback(() => returnSource(kind, id), [kind, id]);
   const { data: source } = useAsyncData(loadSource, t("retail.failed"));
-  const [entries, setEntries] = useState<Record<number, Entry>>({});
+  const [entries, setEntries] = useState<Record<number, Entry[]>>({});
   const [date, setDate] = useState(today());
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const lines: ReturnLineInput[] = Object.entries(entries)
-    .filter(([, e]) => Number(e.quantity) > 0)
-    .map(([lineNo, e]) => ({
-      lineNo: Number(lineNo),
-      quantity: e.quantity,
-      ...(e.lotId ? { lotId: e.lotId } : {}),
-    }));
+  const lines: ReturnLineInput[] = Object.entries(entries).flatMap(
+    ([lineNo, rows]) =>
+      rows
+        .filter((e) => Number(e.quantity) > 0)
+        .map((e) => ({
+          lineNo: Number(lineNo),
+          quantity: e.quantity,
+          ...(e.lotId ? { lotId: e.lotId } : {}),
+        })),
+  );
   const price = useCallback(
     (key: string) => previewReturn(kind, id, JSON.parse(key)),
     [kind, id],

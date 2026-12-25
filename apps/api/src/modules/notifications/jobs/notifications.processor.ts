@@ -75,6 +75,10 @@ export class NotificationsProcessor extends WorkerHost {
       to: data.recipient,
       subject: data.subject,
       text: data.body,
+      attachments: data.attachments?.map((a) => ({
+        filename: a.filename,
+        content: Buffer.from(a.contentBase64, 'base64'),
+      })),
     });
     this.logger.info(
       `Email ${data.logId} sent via ${result.via} (message ${result.messageId ?? 'unknown'})`,

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
 import { openPdf } from "../../../core/pdf";
+import { BranchSelect } from "../../accounting";
+import { BillOptions } from "../components/counter/BillOptions";
 import { CartTable } from "../components/counter/CartTable";
 import { CustomerModal } from "../components/counter/CustomerModal";
 import { addToCart } from "../components/counter/cart";
@@ -26,6 +28,7 @@ export function CounterPage() {
   const { data: settings } = useAsyncData(getSettings, t("retail.failed"));
   const [selectedWarehouseId, setSelectedWarehouseId] = useState("");
   const [addingCustomer, setAddingCustomer] = useState(false);
+  const [branchId, setBranchId] = useState("");
   const activeWarehouseId =
     selectedWarehouseId ||
     settings?.defaultWarehouseId ||
@@ -35,6 +38,7 @@ export function CounterPage() {
     (bill) =>
       void openPdf(`/retail/bills/${bill.id}/pdf`).catch(() => undefined),
     activeWarehouseId,
+    branchId,
   );
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
@@ -59,6 +63,9 @@ export function CounterPage() {
           onChange={counter.setCart}
         />
       </section>
+      <div className="flex flex-col gap-3">
+        <BranchSelect value={branchId} onChange={setBranchId} />
+        <BillOptions counter={counter} currency={currency} />
       <PaymentPanel
         currency={currency}
         preview={counter.preview}
@@ -79,6 +86,7 @@ export function CounterPage() {
         onPaid={counter.setPaid}
         onPost={() => void counter.post()}
       />
+      </div>
       <CustomerModal
         open={addingCustomer}
         onClose={() => setAddingCustomer(false)}

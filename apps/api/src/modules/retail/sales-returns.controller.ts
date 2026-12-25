@@ -6,6 +6,8 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Headers,
+  Res,
 } from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
@@ -15,6 +17,9 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { CreateSalesReturnDto, ReturnPreviewDto } from './dto/returns.dto';
 import { SalesReturnsService } from './sales-returns.service';
 import { ReturnsService } from './returns.service';
+import type { Response } from 'express';
+import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
+import { returnPdf } from './prints/retail.print';
 
 /** Items of a bill coming back; each return is its own posted document. */
 @TenantModuleController('retail', 'retail/sales-returns')
@@ -22,6 +27,7 @@ export class SalesReturnsController {
   constructor(
     private readonly sales: SalesReturnsService,
     private readonly returns: ReturnsService,
+    private readonly pdf: PdfService,
   ) {}
 
   @Get()
@@ -58,6 +64,25 @@ export class SalesReturnsController {
     @Body() dto: CreateSalesReturnDto,
   ) {
     return this.sales.create(t, id, dto);
+  }
+
+  @Get(':id/pdf')
+  @Permissions('retail:bills:read')
+  async pdfOf(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const doc = returnPdf(
+      await this.returns.get(t, 'sale', id),
+      this.pdf.localeFor(lang),
+    );
+    sendPdf(
+      res,
+      await this.pdf.render(t, doc),
+      safeFileName(doc.fileName, 'sales-return'),
+    );
   }
 
   @Get(':id')

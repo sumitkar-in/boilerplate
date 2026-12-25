@@ -83,6 +83,19 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | AC-02 | Party tax id history is append-only; an opening balance is a dated voucher | Old ids stay provable; no editable balances |
 | AC-03 | Cost centres are append-only allocations beside voucher lines | Split lines without multiplying ledgers |
 | AC-04 | A bank account owns a ledger; matches are append-only and must total the statement line | Books tie to the bank without editing posted data |
+| RT-02 | Retail tills, shifts and cash close (proposed, ADR 0108) | Not yet accepted |
+| RT-03 | Quotations and orders live in a sales module (proposed, ADR 0109) | Not yet accepted |
+| RT-04 | Issued invoices are corrected by new documents (proposed, ADR 0110) | Not yet accepted |
+| RT-05 | Online payments go through PaymentPort (proposed, ADR 0111) | Not yet accepted |
+| RT-06 | Offline billing is deferred (proposed, ADR 0112) | Not yet accepted |
+| RT-07 | Multiple businesses: branches inside one tenant (proposed, ADR 0113) | Not yet accepted |
+| HR-02 | Employees are linked to logins explicitly (proposed, ADR 0114) | Not yet accepted |
+| HR-03 | Leave and attendance are separate modules (proposed, ADR 0115) | Not yet accepted |
+| HR-04 | One shared approval engine (proposed, ADR 0116) | Not yet accepted |
+| HR-05 | Employee PII is encrypted; documents have their own store (proposed, ADR 0117) | Not yet accepted |
+| HR-06 | Biometric and location capture need consent and are off by default (proposed, ADR 0118) | Not yet accepted |
+| HR-07 | `people` replaces the `hrms` leftovers (proposed, ADR 0119) | Not yet accepted |
+| HR-08 | Later HR areas are separate modules (proposed, ADR 0120) | Not yet accepted |
 | 0104 | LN-01 Loans, mortgages and deposits module | Loans | Proposed |
 | 0105 | PE-01 People core profile, identifiers and histories | People | Proposed |
 | 0106 | PR-01 Payroll | Payroll | Proposed |
