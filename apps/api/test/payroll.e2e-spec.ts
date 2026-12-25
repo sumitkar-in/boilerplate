@@ -1,3 +1,8 @@
+import { PdfService } from '../src/core/pdf';
+import { StorageService } from '../src/core/storage/storage.service';
+import { PayrollCsvProcessor } from '../src/modules/payroll/jobs/payroll-csv.processor';
+import { PaymentsService } from '../src/modules/payroll/payments.service';
+import { RunsService } from '../src/modules/payroll/runs.service';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -1047,6 +1052,29 @@ describe('Payroll (e2e)', () => {
         .toString(),
     ).toBe(run.totalNetMinor);
     await post(`/payroll/runs/${run.id}/register`).expect(201);
+    // The worker's side, run by hand.
+    const worker = new PayrollCsvProcessor(
+      app.get(PaymentsService, { strict: false }),
+      app.get(StorageService, { strict: false }),
+      app.get(RunsService, { strict: false }),
+      app.get(PdfService, { strict: false }),
+    );
+    for (const name of ['salary-register', 'payslips']) {
+      const made = await worker.process({
+        id: name,
+        name,
+        data: {
+          tenant: { ...tenant, tenantSlug: 'payroll' },
+          runId: run.id,
+          locale: 'en-IN',
+        },
+      } as never);
+      expect(made.rowCount).toBeGreaterThan(0);
+      const { buffer } = await app
+        .get(StorageService, { strict: false })
+        .getFileBuffer(made.key);
+      expect(buffer.length).toBeGreaterThan(100);
+    }
   });
 
   it('settles a leaver once, before the month run', async () => {
@@ -1755,6 +1783,62 @@ describe('Payroll (e2e)', () => {
     await lock();
     const whole = (await frozen()).find((r) => r.employee_id === person)!;
     expect(whole.unpaid_units).toBeGreaterThan(alone.unpaid_units);
+  });
+
+  it('keeps someone in ESI to the end of the contribution period', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'attendance', false);
+    const component = async (code: string) =>
+      (
+        await post('/payroll/components', {
+          code,
+          name: code,
+          kind: 'deduction',
+          calc: 'statutory',
+          statutory: 'esi_employee',
+          payableLedgerId: netPay,
+        }).expect(ok(201))
+      ).body.id as string;
+    const ee = await component('ESI_T');
+    const structure = (
+      await post('/payroll/structures', {
+        code: 'ESIT',
+        name: 'With ESI',
+        componentIds: [comp.BASIC, ee],
+      }).expect(ok(201))
+    ).body.id as string;
+    // April to September is one period. Under the ceiling in May, over it from June.
+    const person = await worker(
+      '2024-05',
+      () => structure,
+      '2000000',
+      '2024-01-01',
+    );
+    const esi = async (month: string) => {
+      const run = (await post('/payroll/runs', { month }).expect(ok(201))).body;
+      const amount = (
+        run.payslips as Array<{
+          employeeId: string;
+          lines: Array<{ componentCode: string; amountMinor: string }>;
+        }>
+      )
+        .find((p) => p.employeeId === person)!
+        .lines.find((l) => l.componentCode === 'ESI_T')?.amountMinor;
+      await post(`/payroll/runs/${run.id}/approve`, {
+        idempotencyKey: `esi-${month}`,
+      }).expect(ok(201));
+      return amount;
+    };
+    expect(await esi('2024-05')).toBe('15000');
+    await post(`/payroll/employees/${person}/assignments`, {
+      structureId: structure,
+      effectiveFrom: '2024-06-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '4000000' }],
+    }).expect(ok(201));
+    expect(await esi('2024-06')).toBe('30000');
+    expect(await esi('2024-10')).toBeUndefined();
   });
 
   it('adds the default earnings that are missing, once', async () => {

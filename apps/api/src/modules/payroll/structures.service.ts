@@ -247,6 +247,8 @@ export class StructuresService {
             tdsRegime: dto.tdsRegime,
             payBasis: dto.payBasis,
             ptState: dto.ptState?.toUpperCase(),
+            // Membership does not change with a pay revision unless it is said to.
+            pensionExempt: dto.pensionExempt ?? prev?.pensionExempt,
             createdBy: tenant.userId,
           })
           .returning();

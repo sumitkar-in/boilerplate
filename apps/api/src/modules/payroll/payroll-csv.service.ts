@@ -14,6 +14,7 @@ import {
   type RegisterJobData,
 } from './jobs/payroll-csv.types';
 import { PaymentsService } from './payments.service';
+import { RunsService } from './runs.service';
 
 const JOB_RETENTION = { age: 24 * 60 * 60 };
 
@@ -25,6 +26,7 @@ export class PayrollCsvService {
     private readonly queue: Queue<PaymentFileJobData | RegisterJobData>,
     private readonly storage: StorageService,
     private readonly payments: PaymentsService,
+    private readonly runs: RunsService,
   ) {}
 
   /** Claims who is to be paid first, so a missing bank account fails here and not in a job nobody watches. */
@@ -41,6 +43,14 @@ export class PayrollCsvService {
     return this.add('salary-register', tenant, { runId });
   }
 
+  /** Payslips are issued only once a run is approved. */
+  async payslips(tenant: TenantContext, runId: string, locale: string) {
+    const run = await this.runs.get(tenant, runId);
+    if (run.status === 'draft')
+      throw new BadRequestException('Approve the run before issuing payslips');
+    return this.add('payslips', tenant, { runId, locale });
+  }
+
   /** Builds an earlier batch's file again: after a failed or expired job, or for another copy. */
   async rebuild(tenant: TenantContext, runId: string, batchId: string) {
     await this.payments.rows(tenant, runId, batchId);
@@ -52,9 +62,9 @@ export class PayrollCsvService {
   }
 
   private async add(
-    name: 'payment-file' | 'salary-register',
+    name: 'payment-file' | 'salary-register' | 'payslips',
     tenant: TenantContext,
-    data: { runId: string; batch?: string },
+    data: { runId: string; batch?: string; locale?: string },
   ) {
     const job = await this.queue.add(
       name,

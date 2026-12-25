@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 183 in code, 94 partial, 308 missing.
+Totals: 186 in code, 91 partial, 308 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -267,7 +267,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.34** Payroll locking (payroll, built) - `api/payroll/runs.service.ts`.
 - [x] **8.35** Payroll reprocessing (payroll, built) - `api/payroll/runs.service.ts`. draft re-run; supplementary after approval.
 - [x] **8.36** Payslip generation (payroll, built) - `api/payroll/prints/payroll.print.ts`.
-- [ ] **8.37** Bulk payslip generation (payroll, H5) - Partial: has one PDF per employee; missing bulk generate and send. `api/payroll/payroll.controller.ts`.
+- [ ] **8.37** Bulk payslip generation (payroll, H5) - Partial: all payslips of an approved run as one PDF, built in the worker; missing sending them to employees. `api/payroll/jobs/payroll-csv.processor.ts`.
 - [x] **8.38** Salary register (payroll, H5) - payroll: a run exports its salary register, a column per component, built in the worker. `api/payroll/domain/register.ts`.
 - [ ] **8.39** Payroll audit trail (payroll, H5) - Partial: has preparer, approver, timestamps, rule snapshot; missing verified audit events for every payroll change. `api/payroll/runs.service.ts`.
 - [x] **8.40** Department-wise payroll reports (payroll, H5) - payroll: run totals by department, as each person was placed when calculated. `api/payroll/domain/breakdown.ts`.
@@ -279,11 +279,11 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.1** PF calculation and management (payroll, built) - `api/payroll/domain/statutory.ts`. planning default, unverified.
 - [x] **9.2** Employee PF contribution (payroll, built) - `api/payroll/domain/statutory.ts`.
 - [x] **9.3** Employer PF contribution (payroll, H5) - payroll: employer provident fund splits into EPF and pension so the two add to the employer total; rates are unverified dated rules. `api/payroll/domain/statutory.ts`.
-- [ ] **9.4** EPS calculation (payroll, H5) - Partial: has pension share with its wage ceiling as its own component; missing per-person exclusion from the pension scheme. `api/payroll/domain/statutory.ts`.
+- [x] **9.4** EPS calculation (payroll, H5) - Pension share with its wage ceiling as its own component; a person can be kept out of the scheme on their pay assignment. `api/payroll/domain/engine.ts`.
 - [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Partial: has EDLI and administration charge components per person; missing the establishment minimum charge. `api/payroll/domain/statutory.ts`.
-- [ ] **9.6** UAN management (payroll, H5) - Partial: has PF number field; missing UAN. `api/people/rules/presets.ts`.
+- [x] **9.6** UAN management (payroll, H5) - UAN and PF member number as encrypted identifiers. `api/people/identifiers.service.ts`.
 - [ ] **9.7** ECR preparation (payroll, H5) - Missing.
-- [ ] **9.8** ESIC calculation (payroll, H5) - Partial: has ESI with wage ceiling, unverified; missing contribution periods. `api/payroll/domain/statutory.ts`.
+- [x] **9.8** ESIC calculation (payroll, H5) - ESI with wage ceiling and contribution periods, from dated unverified rules. `api/payroll/slip.service.ts`.
 - [x] **9.9** Employee and employer ESIC contributions (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
 - [ ] **9.10** ESIC IP number management (payroll, H5) - Partial: has insurance number identifier; missing ESIC-specific label and export. `api/people/identifiers.service.ts`.
 - [x] **9.11** Professional Tax calculation (payroll, built) - `api/payroll/domain/statutory.ts`.

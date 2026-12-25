@@ -13,6 +13,13 @@ export type PaymentFileJobData = {
   batch: string;
 };
 
+/** All the payslips of one approved run, as one PDF. */
+export type PayslipsJobData = {
+  tenant: CsvJobTenant;
+  runId: string;
+  locale: string;
+};
+
 /** The salary register of one run. */
 export type RegisterJobData = { tenant: CsvJobTenant; runId: string };
 

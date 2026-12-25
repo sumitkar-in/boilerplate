@@ -96,6 +96,7 @@ export const prAssignment = pgTable('pr_assignments', {
     .default('monthly')
     .$type<'monthly' | 'daily' | 'hourly'>(),
   ptState: varchar('pt_state', { length: 8 }),
+  pensionExempt: boolean('pension_exempt').notNull().default(false),
   createdBy: uuid('created_by'),
   createdAt: stamp(),
 });

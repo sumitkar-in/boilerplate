@@ -75,3 +75,24 @@ export function payslipPdf(p: PayslipPrint, locale: string): PdfDocument {
     ],
   };
 }
+
+/** Every payslip of a run in one file, each starting on its own page. */
+export function payslipBookPdf(
+  month: string,
+  slips: PayslipPrint[],
+  locale: string,
+): PdfDocument {
+  const docs = slips.map((s) => payslipPdf(s, locale));
+  return {
+    title: `Payslips ${month}`,
+    locale,
+    size: 'A4',
+    fileName: `payslips-${month}`,
+    footerNote: docs[0]?.footerNote,
+    blocks: docs.flatMap((d, i) => [
+      ...(i ? [{ type: 'pageBreak' as const }] : []),
+      { type: 'heading' as const, text: d.subtitle! },
+      ...d.blocks,
+    ]),
+  };
+}

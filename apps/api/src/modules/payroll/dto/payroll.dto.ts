@@ -133,6 +133,10 @@ export class AssignDto {
   @IsString()
   @MaxLength(8)
   ptState?: string;
+  @ApiPropertyOptional({ description: 'Not a member of the pension scheme' })
+  @IsOptional()
+  @IsBoolean()
+  pensionExempt?: boolean;
   @ApiPropertyOptional({
     enum: ['monthly', 'daily', 'hourly'],
     description: 'For daily and hourly pay the amounts are rates.',
