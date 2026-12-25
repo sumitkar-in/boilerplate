@@ -73,10 +73,12 @@ export class DiscountsService {
     if (limitBp === null) return { discountBp: 0, limitBp, over: false };
     const ids = dto.lines.map((l) => l.itemId);
     const facts = await this.stock.itemFacts(db, ids);
-    const special = dto.partyId
-      ? (await this.prices.pricesWithin(db, dto.partyId, ids, dto.billDate))
-          .prices
-      : {};
+    const { prices: special } = await this.prices.pricesWithin(
+      db,
+      { partyId: dto.partyId, branchId: dto.branchId },
+      ids,
+      dto.billDate,
+    );
     const amount = (quantity: string, minor: bigint) =>
       lineAmount(
         quantity,

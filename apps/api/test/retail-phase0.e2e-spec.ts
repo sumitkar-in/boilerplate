@@ -1721,4 +1721,360 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     );
     await get('/accounting/reports/books?kind=other').expect(400);
   });
+
+  it('reports figures that tie out with the bills and the day report', async () => {
+    type Report = {
+      columns: Array<{ key: string }>;
+      rows: Array<Record<string, string>>;
+      totals: Record<string, string>;
+    };
+    const url = (query: string) =>
+      `/retail/reports/table?from=${DATE}&to=${DATE}&${query}`;
+    const report = async (query: string, token?: string) =>
+      (await get(url(query), token).expect(200)).body as Report;
+    const day = (await get(`/retail/reports/day?date=${DATE}`).expect(200))
+      .body as {
+      returnedMinor: string;
+    };
+    const sales = await report('kind=sales');
+    const returned = (await get(`/retail/bills?limit=500`).expect(200)).body
+      .rows as Array<{ billDate: string; totalMinor: string }>;
+    // Billed today, less everything taken back today.
+    const billed = returned
+      .filter((b) => b.billDate === DATE)
+      .reduce((s, b) => s + BigInt(b.totalMinor), 0n);
+    expect(sales.totals.total).toBe(String(billed - BigInt(day.returnedMinor)));
+    for (const by of [
+      'week',
+      'month',
+      'product',
+      'category',
+      'customer',
+      'branch',
+    ]) {
+      const other = await report(`kind=sales&groupBy=${by}`);
+      expect([by, other.totals.total]).toEqual([by, sales.totals.total]);
+    }
+
+    const custom = await report(
+      'kind=sales&groupBy=month,product&measures=quantity,total',
+    );
+    expect(custom.columns.map((c) => c.key)).toEqual([
+      'month',
+      'product',
+      'quantity',
+      'total',
+    ]);
+    expect(Object.keys(custom.rows[0]).sort()).toEqual([
+      'month',
+      'product',
+      'quantity',
+      'total',
+    ]);
+    expect((await report('kind=sales&match=no-such-name')).rows).toEqual([]);
+
+    const mine = await report('kind=sales', member);
+    expect(mine.rows.length).toBeGreaterThan(0);
+    for (const keys of [
+      Object.keys(mine.rows[0]),
+      mine.columns.map((c) => c.key),
+    ]) {
+      expect(keys).not.toContain('cost');
+      expect(keys).not.toContain('margin');
+    }
+    await post('/retail/reports/saved', { name: 'No definition' }).expect(400);
+
+    await report('kind=purchases&groupBy=supplier');
+    expect((await report('kind=payments')).rows.length).toBeGreaterThan(0);
+    // Tax collected follows the same returns and reversals as the sales behind it.
+    const collected = (await report('kind=tax')).rows
+      .filter((r) => r.direction === 'Collected on sales')
+      .reduce((sum, r) => sum + BigInt(r.tax), 0n);
+    expect(String(collected)).toBe(sales.totals.tax);
+    await get(url('kind=payments&groupBy=day')).expect(400);
+    await get(url('kind=sales&groupBy=day,week,month,product')).expect(400);
+    await get(
+      `/retail/reports/table?from=2024-01-01&to=${DATE}&kind=sales`,
+    ).expect(400);
+
+    const saved = await post('/retail/reports/saved', {
+      name: 'Monthly products',
+      definition: { kind: 'sales', groupBy: 'month,product' },
+    }).expect(201);
+    const list = (await get('/retail/reports/saved').expect(200)).body;
+    expect(list).toHaveLength(1);
+    await as(
+      api().delete(`/api/v1/retail/reports/saved/${saved.body.id}`),
+      member,
+    ).expect(403);
+    await as(
+      api().delete(`/api/v1/retail/reports/saved/${saved.body.id}`),
+      undefined,
+    ).expect(200);
+
+    // Payment modes agree with the day report, which counts the advances taken that day too.
+    const modes = (await get(`/retail/reports/day?date=${DATE}`).expect(200))
+      .body.byMode as Array<{ name: string; amountMinor: string }>;
+    for (const row of (await report('kind=payments')).rows)
+      expect([row.mode, row.net]).toEqual([
+        row.mode,
+        modes.find((m) => m.name === row.mode)?.amountMinor,
+      ]);
+    for (const format of ['csv', 'xlsx', 'pdf']) {
+      const file = await get(
+        `/retail/reports/table/export?from=${DATE}&to=${DATE}&kind=sales&groupBy=product&format=${format}`,
+      ).expect(200);
+      expect(file.headers['content-disposition']).toContain(`.${format}`);
+    }
+  });
+
+  it('reports cost, margin, purchases and zero-rated sales through their returns', async () => {
+    type Report = { rows: Array<Record<string, string>> };
+    const rows = async (query: string) =>
+      (
+        (
+          await get(
+            `/retail/reports/table?from=${DATE}&to=${DATE}&${query}`,
+          ).expect(200)
+        ).body as Report
+      ).rows;
+    const uomId = (await get('/inventory/uoms?limit=1').expect(200)).body
+      .rows[0].id as string;
+    const fresh = (
+      await post('/inventory/items', {
+        name: 'Margin probe',
+        kind: 'goods',
+        isStocked: true,
+        baseUomId: uomId,
+      }).expect(201)
+    ).body.id as string;
+    const bought = await purchase([
+      { itemId: fresh, quantity: '2', unitCostMinor: '700', taxCodeId: null },
+    ]).expect(201);
+    await receive(bought.body.id);
+    const probe = async (kind: string) =>
+      (await rows(`kind=${kind}&groupBy=product&match=margin probe`))[0];
+    expect(await probe('purchases')).toMatchObject({
+      net: '1400',
+      total: '1400',
+    });
+    await post(`/retail/purchase-returns/source/${bought.body.id}`, {
+      ...returning(1),
+      warehouseId: warehouse,
+    }).expect(201);
+    expect(await probe('purchases')).toMatchObject({ total: '700' });
+
+    const sold = await bill([line(fresh, '1000', { taxCodeId: null })]);
+    expect(sold.status).toBe(201);
+    expect(await probe('sales')).toMatchObject({
+      net: '1000',
+      cost: '700',
+      margin: '300',
+    });
+    await post(`/retail/sales-returns/source/${sold.body.id}`, {
+      ...returning(1),
+      refunds: [{ modeId: cash, amountMinor: '1000' }],
+    }).expect(201);
+    expect(await probe('sales')).toMatchObject({
+      net: '0',
+      cost: '0',
+      margin: '0',
+    });
+
+    const zero = (
+      (await get('/accounting/tax-codes?limit=50').expect(200)).body
+        .rows as Array<{ id: string; rateClass: string }>
+    ).find((c) => c.rateClass === 'zero');
+    if (!zero) throw new Error('the preset has no zero-rated code');
+    const zeroBase = async () =>
+      (await rows('kind=tax'))
+        .filter(
+          (r) =>
+            r.rate === '0%' &&
+            r.direction === 'Collected on sales' &&
+            // Each component carries the whole taxable value, so one of them is enough.
+            r.component === 'PART-A',
+        )
+        .reduce((sum, r) => sum + BigInt(r.net), 0n);
+    const before = await zeroBase();
+    const free = await bill([line(sample, '500', { taxCodeId: zero.id })]);
+    expect(free.status).toBe(201);
+    expect((await zeroBase()) - before).toBe(500n);
+    await post(`/retail/sales-returns/source/${free.body.id}`, {
+      ...returning(1),
+      refunds: [{ modeId: cash, amountMinor: '500' }],
+    }).expect(201);
+    expect((await zeroBase()) - before).toBe(0n);
+  });
+
+  it('filters document lists by branch without widening what a user may see', async () => {
+    const ids = async (url: string, t?: string) =>
+      (
+        (await get(url, t).expect(200)).body.rows as Array<{
+          branchId: string | null;
+        }>
+      ).map((r) => r.branchId);
+    for (const list of [
+      'bills',
+      'purchases',
+      'grns',
+      'advances',
+      'sales-returns',
+      'purchase-returns',
+    ]) {
+      const inA = await ids(`/retail/${list}?limit=100&branchId=${a}`);
+      expect([list, inA.every((x) => x === a)]).toEqual([list, true]);
+      // The member belongs to A only: asking for B yields nothing.
+      expect([
+        list,
+        await ids(`/retail/${list}?branchId=${b}`, member),
+      ]).toEqual([list, []]);
+    }
+    expect((await ids(`/retail/bills?branchId=${b}`)).length).toBeGreaterThan(
+      0,
+    );
+    await get('/retail/bills?branchId=nonsense').expect(400);
+    const mine = (await get('/retail/reports/branches', member).expect(200))
+      .body as Array<{ id: string }>;
+    expect(mine.map((x) => x.id)).toEqual([a]);
+  });
+
+  it('charges the branch price, and judges discounts against it', async () => {
+    const on = `date=${DATE}&itemIds=${item}`;
+    const price = (more: object, priceMinor: string) =>
+      post('/retail/prices', {
+        itemId: item,
+        priceMinor,
+        validFrom: DATE,
+        ...more,
+      });
+    await price({ branchId: a }, '900').expect(201);
+    await price({}, '900').expect(400);
+    await price({ branchId: randomUUID() }, '900').expect(404);
+    await price({ branchId: a }, '910').expect(409);
+    const effective = async (query: string, t?: string) =>
+      (await get(`/retail/prices/effective?${on}${query}`, t).expect(200)).body
+        .prices as Record<string, string>;
+    expect((await effective(`&branchId=${a}`))[item]).toBe('900');
+    expect((await effective(`&branchId=${b}`))[item]).toBeUndefined();
+    expect((await effective(''))[item]).toBeUndefined();
+    await get(`/retail/prices/effective?${on}&branchId=${b}`, member).expect(
+      404,
+    );
+
+    // At the branch price is no discount there; under it is.
+    await put('/retail/settings', { memberDiscountLimitBp: 0 }).expect(200);
+    const over = async (unitPrice: string) =>
+      (
+        await post(
+          '/retail/bills/preview',
+          {
+            billDate: DATE,
+            branchId: a,
+            lines: [line(item, unitPrice, { taxCodeId: null })],
+          },
+          member,
+        ).expect(200)
+      ).body.discount.over as boolean;
+    expect(await over('900')).toBe(false);
+    expect(await over('899')).toBe(true);
+    await put('/retail/settings', { memberDiscountLimitBp: null }).expect(200);
+  });
+
+  it('shows branches consolidated, on the home figures and by cashier', async () => {
+    type Totals = { byBranch: Record<string, string>; totalMinor: string };
+    const sheet = (
+      await get(
+        `/accounting/reports/by-branch/balance-sheet?to=${DATE}`,
+      ).expect(200)
+    ).body as { assetTotals: Totals; balanced: boolean };
+    const whole = (
+      await get(`/accounting/reports/balance-sheet?asOf=${DATE}`).expect(200)
+    ).body as { assets: { totalMinor: string } };
+    expect(sheet.balanced).toBe(true);
+    expect(sheet.assetTotals.totalMinor).toBe(whole.assets.totalMinor);
+
+    const month = `${DATE.slice(0, 7)}-01`;
+    const overview = (
+      await get(`/retail/reports/dashboard?date=${DATE}`).expect(200)
+    ).body as { monthMinor: string };
+    const byBranch = (
+      await get(
+        `/retail/reports/table?from=${month}&to=${DATE}&kind=sales&groupBy=branch`,
+      ).expect(200)
+    ).body as { totals: { total: string } };
+    expect(overview.monthMinor).toBe(byBranch.totals.total);
+    const theirs = (
+      await get(`/retail/reports/dashboard?date=${DATE}`, member).expect(200)
+    ).body as { branches: Array<{ id: string }> };
+    expect(theirs.branches.map((x) => x.id)).toEqual([a]);
+
+    const cashiers = (await get('/retail/bills/cashiers').expect(200))
+      .body as Array<{ id: string; name: string }>;
+    expect(cashiers.length).toBeGreaterThan(0);
+    for (const c of cashiers) {
+      const rows = (
+        await get(`/retail/bills?limit=100&cashierId=${c.id}`).expect(200)
+      ).body.rows as Array<{ createdBy: string; cashierName: string }>;
+      expect(rows.length).toBeGreaterThan(0);
+      expect(
+        rows.every((r) => r.createdBy === c.id && r.cashierName === c.name),
+      ).toBe(true);
+    }
+  });
+
+  it('taxes a bill from the jurisdiction of the branch that makes it', async () => {
+    const components = async (branchId: string) =>
+      (
+        await post('/retail/bills/preview', {
+          billDate: DATE,
+          branchId,
+          partyId: vendorInState,
+          lines: [line(item, '1000', { taxCodeId: code })],
+        }).expect(200)
+      ).body as { taxLines?: Array<{ component: string }>; taxMinor: string };
+    const vendorInState = (
+      await post('/accounting/parties', {
+        code: 'C-STATE',
+        name: 'Buyer in state A',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id as string;
+    await put(`/accounting/parties/${vendorInState}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+    }).expect(200);
+    await patch(`/org/branches/${b}`, { jurisdictionCode: 'ST-B' }).expect(200);
+    const near = (await components(a)).taxLines!.map((l) => l.component);
+    const far = (await components(b)).taxLines!.map((l) => l.component);
+    expect(near).not.toEqual(far);
+    expect(near.length).toBeGreaterThan(far.length);
+
+    // Each branch files under its own registration.
+    const [first, second] = ['29ABCDE1234F1ZW', '07ABCDE1234F1Z2'];
+    await patch(`/org/branches/${a}`, { taxRegistrationRef: first }).expect(
+      200,
+    );
+    await patch(`/org/branches/${b}`, { taxRegistrationRef: second }).expect(
+      200,
+    );
+    for (const branchId of [a, b])
+      expect(
+        (
+          await bill([line(item, '1000', { taxCodeId: code })], {
+            branchId,
+            partyId: vendorInState,
+          })
+        ).status,
+      ).toBe(201);
+    const filed = async (gstin: string) =>
+      (
+        await get(
+          `/accounting/tax/returns?report=sales-register&from=${DATE}&to=${DATE}&gstin=${gstin}&limit=500`,
+        ).expect(200)
+      ).body as { gstins: string[]; total: number };
+    const one = await filed(first);
+    expect(one.gstins).toEqual(expect.arrayContaining([first, second]));
+    expect((await filed(second)).total).toBe(1);
+    expect(one.total).toBe(1);
+  });
 });

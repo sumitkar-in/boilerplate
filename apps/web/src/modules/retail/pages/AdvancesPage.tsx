@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import type { ServerTableQuery } from "@boilerplate/ui-common";
+import { useBranchFilter } from "../components/useBranchFilter";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
@@ -16,6 +19,11 @@ export function AdvancesPage() {
     advance: Advance;
     reload: () => unknown;
   } | null>(null);
+  const branch = useBranchFilter<Advance>();
+  const load = useCallback(
+    (q: ServerTableQuery) => listAdvances(q, branch.branchId),
+    [branch.branchId],
+  );
   const columns = useMemo(
     () => [
       textColumn<Advance>("number", t("retail.number"), (r) => r.number),
@@ -42,21 +50,25 @@ export function AdvancesPage() {
         emptyMessage={t("retail.billing.noAdvances")}
         searchPlaceholder={t("retail.search")}
         loadFailed={t("retail.failed")}
-        load={listAdvances}
-        columns={columns}
+        key={branch.branchId}
+        load={load}
+        columns={[...columns, ...branch.columns]}
         rowKey={(r) => r.id}
-        toolbar={(reload) =>
-          canWrite ? (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setAdding({ reload })}
-            >
-              <Plus size={14} aria-hidden="true" />
-              {t("retail.billing.newAdvance")}
-            </Button>
-          ) : undefined
-        }
+        toolbar={(reload) => (
+          <>
+            {branch.filter()}
+            {canWrite ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setAdding({ reload })}
+              >
+                <Plus size={14} aria-hidden="true" />
+                {t("retail.billing.newAdvance")}
+              </Button>
+            ) : undefined}
+          </>
+        )}
         actions={(r, reload) =>
           canWrite && BigInt(r.usedMinor) < BigInt(r.amountMinor) ? (
             <Button

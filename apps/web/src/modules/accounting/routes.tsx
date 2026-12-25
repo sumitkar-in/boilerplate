@@ -1,3 +1,4 @@
+import { BranchReportsPage } from "./pages/BranchReportsPage";
 import { Navigate, type RouteObject } from "react-router-dom";
 import { AccountingLayout } from "./components/AccountingNav";
 import { ChartPage } from "./pages/ChartPage";
@@ -60,6 +61,7 @@ const routes: RouteObject[] = [
       { path: "profit-loss", element: <ProfitLossPage /> },
       { path: "balance-sheet", element: <BalanceSheetPage /> },
       { path: "cash-flow", element: <CashFlowPage /> },
+      { path: "by-branch", element: <BranchReportsPage /> },
       { path: "bank-accounts", element: <BankAccountsPage /> },
       { path: "reconciliation", element: <ReconciliationPage /> },
       { path: "branches", element: <BranchesPage /> },

@@ -20,7 +20,8 @@ export function offlinePreview(
       (inclusive || !l.taxCodeId) &&
       // Nothing off the price: a discount limit cannot be checked without the server.
       BigInt(l.discountMinor || "0") === 0n &&
-      BigInt(l.unitPriceMinor) >= BigInt(l.listPriceMinor ?? l.unitPriceMinor),
+      BigInt(l.unitPriceMinor) >=
+        BigInt(l.floorPriceMinor ?? l.listPriceMinor ?? l.unitPriceMinor),
   );
   if (!simple || cart.length === 0 || !currency) return null;
   if (BigInt(billDiscountMinor || "0") !== 0n) return null;

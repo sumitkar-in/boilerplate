@@ -1,3 +1,4 @@
+import { balanceSheetByBranch } from './branch-columns';
 import {
   UNASSIGNED,
   columnTotals,
@@ -85,5 +86,35 @@ describe('columnTotals', () => {
       byBranch: { A: 0n, B: 0n, none: 0n },
       total: 0n,
     });
+  });
+});
+
+describe('balanceSheetByBranch', () => {
+  const cell = (
+    ledgerId: string,
+    nature: string,
+    branchKey: string,
+    net: bigint,
+  ) => ({
+    ledgerId,
+    code: ledgerId,
+    name: ledgerId,
+    nature,
+    branchKey,
+    net,
+  });
+
+  it('balances each branch with its profit to date', () => {
+    const b = balanceSheetByBranch(
+      [
+        cell('cash', 'asset', 'a', 150n),
+        cell('loan', 'liability', 'a', -100n),
+        cell('sales', 'income', 'a', -50n),
+      ],
+      ['a', 'b'],
+    );
+    expect(b.assetTotals.byBranch).toEqual({ a: 150n, b: 0n });
+    expect(b.profit.byBranch).toEqual({ a: 50n, b: 0n });
+    expect(b.balanced).toBe(true);
   });
 });

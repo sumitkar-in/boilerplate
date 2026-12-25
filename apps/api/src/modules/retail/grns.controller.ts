@@ -1,9 +1,9 @@
+import { BranchListQueryDto } from './dto/list.dto';
 import { Get, Headers, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
-import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { GrnsService } from './grns.service';
@@ -19,7 +19,7 @@ export class GrnsController {
 
   @Get()
   @Permissions('retail:grns:read')
-  list(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+  list(@CurrentTenant() t: TenantContext, @Query() q: BranchListQueryDto) {
     return this.grns.list(t, q);
   }
 

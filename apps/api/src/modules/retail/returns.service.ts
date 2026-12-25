@@ -1,10 +1,10 @@
+import type { BranchListQueryDto } from './dto/list.dto';
 import { Injectable } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { BranchAccessService, type BranchScope } from '../../core/org';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
-import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TaxDocumentsService, TaxService } from '../accounting';
@@ -61,15 +61,32 @@ export class ReturnsService {
   async list(
     tenant: TenantContext,
     kind: 'sale' | 'purchase',
-    q: ListQueryDto,
+    q: BranchListQueryDto,
   ) {
     const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const page = await listAndCount(db, retailReturn, q, LIST, [
         eq(retailReturn.kind, kind),
         ...ofBranches(db, kind, scope),
+        ...(q.branchId ? ofBranches(db, kind, [q.branchId]) : []),
       ]);
-      return { ...page, rows: page.rows.map(returnToApi) };
+      // A return has no branch of its own: it is its bill's or purchase's.
+      const source = kind === 'sale' ? retailBill : retailPurchase;
+      const ids = page.rows.map((r) => r.sourceId);
+      const found = ids.length
+        ? await db
+            .select({ id: source.id, branchId: source.branchId })
+            .from(source)
+            .where(inArray(source.id, ids))
+        : [];
+      const branch = new Map(found.map((f) => [f.id, f.branchId]));
+      return {
+        ...page,
+        rows: page.rows.map((r) => ({
+          ...returnToApi(r),
+          branchId: branch.get(r.sourceId) ?? null,
+        })),
+      };
     });
   }
 

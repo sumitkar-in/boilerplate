@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import type { ServerTableQuery } from "@boilerplate/ui-common";
+import { useBranchFilter } from "../components/useBranchFilter";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ServerListPage } from "@boilerplate/ui-common";
@@ -17,6 +20,11 @@ const LOADERS = {
 /** Posted returns. A new one starts from its bill or purchase. */
 function ReturnsPage({ kind }: { kind: ReturnKind }) {
   const { t } = useTranslation();
+  const branch = useBranchFilter<ReturnDocument>();
+  const load = useCallback(
+    (q: ServerTableQuery) => LOADERS[kind](q, branch.branchId),
+    [kind, branch.branchId],
+  );
   const columns = useMemo(
     () => [
       textColumn<ReturnDocument>("number", t("retail.number"), (r) => r.number),
@@ -46,8 +54,10 @@ function ReturnsPage({ kind }: { kind: ReturnKind }) {
       emptyMessage={t(`retail.returns.empty.${kind}`)}
       searchPlaceholder={t("retail.search")}
       loadFailed={t("retail.failed")}
-      load={LOADERS[kind]}
-      columns={columns}
+      key={branch.branchId}
+      load={load}
+      columns={[...columns, ...branch.columns]}
+      toolbar={() => branch.filter()}
       rowKey={(r) => r.id}
       actions={(r) => (
         <PdfButton

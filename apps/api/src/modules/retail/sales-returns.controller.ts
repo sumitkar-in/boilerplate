@@ -1,3 +1,4 @@
+import { BranchListQueryDto } from './dto/list.dto';
 import {
   Body,
   Get,
@@ -12,7 +13,6 @@ import {
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
-import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { ExchangeService } from './exchange.service';
 import {
@@ -38,7 +38,7 @@ export class SalesReturnsController {
 
   @Get()
   @Permissions('retail:bills:read')
-  list(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+  list(@CurrentTenant() t: TenantContext, @Query() q: BranchListQueryDto) {
     return this.returns.list(t, 'sale', q);
   }
 

@@ -5,6 +5,8 @@ import { dayReport } from "../api/retail";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+import { ReportExplorer } from "../components/reports/ReportExplorer";
+
 /** One day at the counter: bills, returns, sales, tax and how the money came in. */
 export function DayReportPage() {
   const { t } = useTranslation();
@@ -41,6 +43,7 @@ export function DayReportPage() {
           {data.byMode.map((m) => row(m.name, money(m.amountMinor)))}
         </>
       )}
+      <ReportExplorer />
     </section>
   );
 }

@@ -40,6 +40,7 @@ export type Terminal = {
 };
 export type CashierRow = {
   userId: string;
+  employeeName: string | null;
   name: string;
   bills: number;
   salesMinor: string;

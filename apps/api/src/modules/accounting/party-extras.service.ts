@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { AuditLogService } from '../../core/common/audit-log.service';
@@ -132,6 +132,17 @@ export class PartyExtrasService {
         .where(eq(acParty.id, partyId));
       return { partyId, profileType };
     });
+  }
+
+  /** Party names by id, for reports outside this module. */
+  async namesOf(db: NodePgDatabase, ids: readonly string[]) {
+    const rows = ids.length
+      ? await db
+          .select({ id: acParty.id, name: acParty.name })
+          .from(acParty)
+          .where(inArray(acParty.id, [...ids]))
+      : [];
+    return new Map(rows.map((r) => [r.id, r.name]));
   }
 
   async groupOf(db: NodePgDatabase, partyId: string) {

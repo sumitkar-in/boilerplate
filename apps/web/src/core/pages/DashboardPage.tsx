@@ -16,6 +16,7 @@ import {
   type TenantSettings,
 } from "../api-client";
 import { BpqlChartsPanel } from "../../modules/bpql/components/BpqlChartsPanel";
+import { RetailOverview } from "../../modules/retail/components/RetailOverview";
 import { listBpqlTables, type BpqlTable } from "../../modules/bpql/api";
 function titleCase(key: string): string {
   return key.replace(
@@ -158,6 +159,12 @@ export function DashboardPage() {
             </div>
           )}
         </section>
+      )}
+
+      {enabledFeatureKeys.has("retail") && (
+        <div className="card" style={{ marginTop: "24px" }}>
+          <RetailOverview reportsPath="/retail/reports" />
+        </div>
       )}
 
       {/* Render any BPQL charts pinned to the dashboard */}

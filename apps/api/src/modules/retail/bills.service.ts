@@ -1,3 +1,5 @@
+import { UsersService } from '../../core/users/users.service';
+import type { BillListQueryDto } from './dto/list.dto';
 import { DiscountsService } from './discounts.service';
 import { RegisterClaimService } from './register-claim.service';
 import { gstNumberProblem } from './domain/gst-number';
@@ -8,7 +10,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -106,6 +108,7 @@ export class BillsService {
     private readonly inventoryPort: InventoryPort,
     private readonly numbering: NumberingService,
     private readonly access: BranchAccessService,
+    private readonly users: UsersService,
     private readonly snapshots: InvoiceSnapshotService,
     private readonly credit: PartyCreditService,
     private readonly loyalty: LoyaltyService,
@@ -720,16 +723,31 @@ export class BillsService {
     return { ...toApi(row), replayed: false };
   }
 
-  async list(tenant: TenantContext, q: ListQueryDto) {
+  async cashiers(tenant: TenantContext) {
     const scope = await this.access.scope(tenant);
+    const found = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .selectDistinct({ id: retailBill.createdBy })
+        .from(retailBill)
+        .where(and(...inBranches(retailBill.branchId, scope))),
+    );
+    const names = await this.users.namesOf(found.flatMap((f) => f.id ?? []));
+    return [...names]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async list(tenant: TenantContext, q: BillListQueryDto) {
+    const scope = await this.access.scope(tenant);
+    const chosen = q.branchId
+      ? inBranches(retailBill.branchId, [q.branchId])
+      : [];
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(
-        db,
-        retailBill,
-        q,
-        LIST,
-        inBranches(retailBill.branchId, scope),
-      );
+      const page = await listAndCount(db, retailBill, q, LIST, [
+        ...inBranches(retailBill.branchId, scope),
+        ...chosen,
+        ...(q.cashierId ? [eq(retailBill.createdBy, q.cashierId)] : []),
+      ]);
       const back = await returnedMinor(
         db,
         page.rows.map((r) => r.id),
@@ -739,10 +757,14 @@ export class BillsService {
         'sale',
         page.rows.map((r) => r.id),
       );
+      const names = await this.users.namesOf(
+        page.rows.flatMap((r) => r.createdBy ?? []),
+      );
       return {
         ...page,
         rows: page.rows.map((r) => ({
           ...toApi(r),
+          cashierName: names.get(r.createdBy ?? '') ?? '',
           returnedMinor: (back.get(r.id) ?? 0n).toString(),
           fullyReturned: done.has(r.id),
         })),

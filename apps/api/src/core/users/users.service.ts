@@ -27,6 +27,15 @@ export class UsersService {
     return new Map(rows.map((r) => [r.id, r.fullName?.trim() || r.email]));
   }
 
+  async emailsOf(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(inArray(users.id, ids));
+    return new Map(rows.map((r) => [r.id, r.email.toLowerCase()]));
+  }
+
   async findByEmail(email: string): Promise<UserRecord | undefined> {
     const [user] = await this.db
       .select()

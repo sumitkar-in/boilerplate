@@ -101,6 +101,16 @@ export class ReportsController {
     return this.byBranch.profitLoss(tenant, q);
   }
 
+  @Get('by-branch/balance-sheet')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({ description: 'The balance sheet with one column a branch.' })
+  balanceSheetByBranch(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: ByBranchQueryDto,
+  ) {
+    return this.byBranch.balanceSheet(tenant, q);
+  }
+
   @Get('by-branch/trial-balance')
   @Permissions('accounting:reports:read')
   @ApiOkResponse({

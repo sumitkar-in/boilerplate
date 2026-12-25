@@ -225,4 +225,19 @@ export class EmployeesService {
         .map(([key, value]) => [key, value == null ? '' : String(value)]),
     );
   }
+
+  /** Employee names by email, lower case: how another module knows which employee a login is. */
+  async namesByEmail(
+    tenant: TenantContext,
+    emails: string[],
+  ): Promise<Map<string, string>> {
+    if (emails.length === 0) return new Map();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ name: employee.name, email: employee.email })
+        .from(employee)
+        .where(inArray(sql`lower(${employee.email})`, emails)),
+    );
+    return new Map(rows.map((r) => [r.email.toLowerCase(), r.name]));
+  }
 }

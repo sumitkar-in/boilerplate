@@ -1,4 +1,5 @@
 import type { PdfBrand } from '../../../core/pdf/pdf.types';
+import { majorText } from '../domain/format';
 import type { ReceiptRow } from '../domain/escpos';
 import type { InvoiceSnapshot } from '../invoice-snapshot';
 import type { BillPrint } from './retail.print';
@@ -6,22 +7,11 @@ import type { BillPrint } from './retail.print';
 /** A thermal printer has no rupee sign, so amounts carry plain letters. */
 const SYMBOLS: Record<string, string> = { INR: 'Rs.' };
 
-const amount = (minor: string, currency: string) => {
-  const digits = new Intl.NumberFormat('en', {
-    style: 'currency',
-    currency,
-  }).resolvedOptions().maximumFractionDigits!;
-  const negative = minor.startsWith('-');
-  const text = minor.replace('-', '').padStart(digits + 1, '0');
-  const whole = text.slice(0, text.length - digits);
-  return `${negative ? '-' : ''}${whole}${digits ? `.${text.slice(-digits)}` : ''}`;
-};
-
 export function receiptRows(
   b: BillPrint & { invoiceSnapshot?: unknown },
   brand: PdfBrand,
 ): ReceiptRow[] {
-  const m = (minor: string) => amount(minor, b.currency);
+  const m = (minor: string) => majorText(minor, b.currency);
   const seller = (b.invoiceSnapshot as InvoiceSnapshot | null)?.seller;
   const head: ReceiptRow[] = [
     { left: brand.name, center: true, bold: true },

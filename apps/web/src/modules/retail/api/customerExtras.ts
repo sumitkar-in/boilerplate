@@ -19,12 +19,14 @@ export type Price = {
   itemId: string;
   partyId: string | null;
   groupId: string | null;
+  branchId: string | null;
   priceMinor: string;
   currency: string;
   validFrom: string;
 };
 export type PriceBody = {
   itemId: string;
+  branchId?: string;
   partyId?: string;
   groupId?: string;
   priceMinor: string;
@@ -54,14 +56,18 @@ export const removeGroup = (id: string) =>
 export const assignGroup = (partyId: string, groupId: string | null) =>
   apiFetch(`${BASE}/${partyId}/group`, { method: "PUT", body: { groupId } });
 
-export const customerPrices = (
-  partyId: string,
+export const effectivePrices = (
+  who: { partyId?: string; branchId?: string },
   itemIds: string[],
   date: string,
-) =>
-  apiFetch<{ prices: Record<string, string> }>(
-    `${BASE}/${partyId}/prices?itemIds=${itemIds.join(",")}&date=${date}`,
+) => {
+  const query = new URLSearchParams({ itemIds: itemIds.join(","), date });
+  if (who.partyId) query.set("partyId", who.partyId);
+  if (who.branchId) query.set("branchId", who.branchId);
+  return apiFetch<{ prices: Record<string, string> }>(
+    `/retail/prices/effective?${query}`,
   ).then((p) => p.prices);
+};
 
 export const listPrices = (q: ServerTableQuery) =>
   apiFetch<Page<Price>>(`/retail/prices${buildQueryString(q)}`);

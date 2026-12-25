@@ -1,3 +1,4 @@
+import type { BranchListQueryDto } from './dto/list.dto';
 import {
   BadRequestException,
   ConflictException,
@@ -8,7 +9,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
-import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { NumberingService } from '../../core/numbering';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -202,29 +202,40 @@ export class GrnsService {
     );
   }
 
-  async list(tenant: TenantContext, q: ListQueryDto) {
+  async list(tenant: TenantContext, q: BranchListQueryDto) {
     const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const inScopeOnly = inBranches(retailPurchase.branchId, scope).map((c) =>
+      // A GRN has no branch of its own: it is its purchase's.
+      const conditions = [
+        ...inBranches(retailPurchase.branchId, scope),
+        ...(q.branchId
+          ? inBranches(retailPurchase.branchId, [q.branchId])
+          : []),
+      ].map((c) =>
         inArray(
           retailGrn.purchaseId,
           db.select({ id: retailPurchase.id }).from(retailPurchase).where(c),
         ),
       );
-      const page = await listAndCount(db, retailGrn, q, LIST, inScopeOnly);
+      const page = await listAndCount(db, retailGrn, q, LIST, conditions);
       const ids = [...new Set(page.rows.map((g) => g.purchaseId))];
       const purchases = ids.length
         ? await db
-            .select({ id: retailPurchase.id, number: retailPurchase.number })
+            .select({
+              id: retailPurchase.id,
+              number: retailPurchase.number,
+              branchId: retailPurchase.branchId,
+            })
             .from(retailPurchase)
             .where(inArray(retailPurchase.id, ids))
         : [];
-      const num = new Map(purchases.map((p) => [p.id, p.number]));
+      const of = new Map(purchases.map((p) => [p.id, p]));
       return {
         ...page,
         rows: page.rows.map((g) => ({
           ...g,
-          purchaseNumber: num.get(g.purchaseId) ?? '',
+          purchaseNumber: of.get(g.purchaseId)?.number ?? '',
+          branchId: of.get(g.purchaseId)?.branchId ?? null,
         })),
       };
     });

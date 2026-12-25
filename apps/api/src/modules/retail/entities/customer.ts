@@ -14,6 +14,7 @@ export const retailPrice = pgTable('retail_prices', {
   itemId: uuid('item_id').notNull(),
   partyId: uuid('party_id'),
   groupId: uuid('group_id'),
+  branchId: uuid('branch_id'),
   priceMinor: bigint('price_minor', { mode: 'bigint' }).notNull(),
   currency: char('currency', { length: 3 }).notNull(),
   validFrom: date('valid_from').notNull(),

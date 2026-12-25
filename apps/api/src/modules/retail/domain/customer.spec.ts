@@ -13,6 +13,33 @@ const price = (who: object, validFrom: string, priceMinor: bigint) => ({
   ...who,
 });
 
+describe('pickPrice by branch', () => {
+  const rows = [
+    price({ branchId: 'north' }, '2026-01-01', 95n),
+    price({ groupId: 'g' }, '2026-01-01', 90n),
+    price({ groupId: 'g', branchId: 'north' }, '2026-01-01', 88n),
+    price({ partyId: 'p' }, '2026-01-01', 80n),
+  ];
+  const on = '2026-06-01';
+
+  it('puts the customer before the group before the branch', () => {
+    const north = { branchId: 'north' };
+    expect(pickPrice(rows, { ...north, partyId: 'p', groupId: 'g' }, on)).toBe(
+      80n,
+    );
+    expect(pickPrice(rows, { ...north, partyId: 'x', groupId: 'g' }, on)).toBe(
+      88n,
+    );
+    expect(pickPrice(rows, north, on)).toBe(95n);
+  });
+
+  it('never applies a price of another branch', () => {
+    expect(pickPrice(rows, { groupId: 'g', branchId: 'south' }, on)).toBe(90n);
+    expect(pickPrice(rows, { branchId: 'south' }, on)).toBeNull();
+    expect(pickPrice(rows, {}, on)).toBeNull();
+  });
+});
+
 describe('pickPrice', () => {
   const rows = [
     price({ groupId: 'g' }, '2026-01-01', 90n),

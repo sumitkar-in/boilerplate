@@ -8,6 +8,7 @@ import {
   SearchableSelect,
   useToast,
 } from "@boilerplate/ui-common";
+import { BranchSelect } from "../../accounting";
 import { createPrice } from "../api/customerExtras";
 
 type Option = { value: string; label: string };
@@ -25,6 +26,7 @@ export function PriceModal(p: Props) {
   const { showToast } = useToast();
   const [itemId, setItemId] = useState("");
   const [buyer, setBuyer] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [priceMinor, setPrice] = useState("0");
   const [validFrom, setFrom] = useState(() =>
     new Date().toLocaleDateString("en-CA"),
@@ -37,7 +39,8 @@ export function PriceModal(p: Props) {
         itemId,
         priceMinor,
         validFrom,
-        ...(kind === "c" ? { partyId: id } : { groupId: id }),
+        ...(id ? (kind === "c" ? { partyId: id } : { groupId: id }) : {}),
+        ...(branchId ? { branchId } : {}),
       });
       p.onSaved();
       p.onClose();
@@ -58,7 +61,7 @@ export function PriceModal(p: Props) {
           </Button>
           <Button
             variant="primary"
-            disabled={!itemId || !buyer || !validFrom}
+            disabled={!itemId || !(buyer || branchId) || !validFrom}
             onClick={() => void save()}
           >
             {t("retail.save")}
@@ -79,6 +82,7 @@ export function PriceModal(p: Props) {
           options={p.buyers}
           onValueChange={setBuyer}
         />
+        <BranchSelect value={branchId} onChange={setBranchId} />
         <MoneyInput
           label={t("retail.prices.price")}
           currency={p.currency}

@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import type { ServerTableQuery } from "@boilerplate/ui-common";
+import { useBranchFilter } from "../components/useBranchFilter";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
@@ -25,6 +28,11 @@ export function PurchasesPage() {
     id: string;
     reload: () => unknown;
   } | null>(null);
+  const branch = useBranchFilter<Purchase>();
+  const load = useCallback(
+    (q: ServerTableQuery) => listPurchases(q, branch.branchId),
+    [branch.branchId],
+  );
   const columns = useMemo(
     () => [
       textColumn<Purchase>("number", t("retail.number"), (r) => r.number),
@@ -57,21 +65,25 @@ export function PurchasesPage() {
         emptyMessage={t("retail.purchases.empty")}
         searchPlaceholder={t("retail.search")}
         loadFailed={t("retail.failed")}
-        load={listPurchases}
-        columns={columns}
+        key={branch.branchId}
+        load={load}
+        columns={[...columns, ...branch.columns]}
         rowKey={(r) => r.id}
-        toolbar={(reload) =>
-          canWrite ? (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setAdding(() => reload)}
-            >
-              <Plus size={14} aria-hidden="true" />
-              {t("retail.purchases.new")}
-            </Button>
-          ) : undefined
-        }
+        toolbar={(reload) => (
+          <>
+            {branch.filter()}
+            {canWrite ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setAdding(() => reload)}
+              >
+                <Plus size={14} aria-hidden="true" />
+                {t("retail.purchases.new")}
+              </Button>
+            ) : undefined}
+          </>
+        )}
         actions={(r, reload) => (
           <div className="flex gap-1">
             <PdfButton path={`/retail/purchases/${r.id}/pdf`} variant="ghost" />

@@ -14,6 +14,8 @@ export type CartLine = {
   taxCodeId: string;
   /** The item's own price; a customer's special price replaces it only while `autoPrice` holds. */
   listPriceMinor?: string;
+  /** A customer's or branch's price now on the line: an offline sale may not go under it. */
+  floorPriceMinor?: string;
   autoPrice?: boolean;
 };
 

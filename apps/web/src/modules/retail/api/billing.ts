@@ -1,7 +1,5 @@
-import {
-  buildQueryString,
-  type ServerTableQuery,
-} from "@boilerplate/ui-common";
+import { listQuery } from "./listQuery";
+import { type ServerTableQuery } from "@boilerplate/ui-common";
 import { apiFetch } from "../../../core/api-client";
 import type { BillPreviewBody, Page } from "./retail";
 
@@ -34,6 +32,7 @@ type DraftBill = BillPreviewBody & {
   seriesId?: string;
 };
 export type Advance = {
+  branchId?: string | null;
   id: string;
   number: string;
   advanceDate: string;
@@ -75,8 +74,8 @@ export const saveDraft = (id: string, body: Parameters<typeof addDraft>[0]) =>
 export const removeDraft = (id: string) =>
   apiFetch(`/retail/drafts/${id}`, { method: "DELETE" });
 
-export const listAdvances = (q: ServerTableQuery) =>
-  apiFetch<Page<Advance>>(`/retail/advances${buildQueryString(q)}`);
+export const listAdvances = (q: ServerTableQuery, branchId?: string) =>
+  apiFetch<Page<Advance>>(`/retail/advances${listQuery(q, branchId)}`);
 export const addAdvance = (body: {
   advanceDate: string;
   partyId: string;

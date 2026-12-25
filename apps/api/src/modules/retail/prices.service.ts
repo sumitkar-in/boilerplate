@@ -1,6 +1,8 @@
+import { BranchAccessService, BranchesService } from '../../core/org';
+import { assertVisible } from './branch';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -22,6 +24,8 @@ export class PricesService {
     private readonly tenantDb: TenantDbService,
     private readonly accounting: AccountingSettingsService,
     private readonly extras: PartyExtrasService,
+    private readonly access: BranchAccessService,
+    private readonly branches: BranchesService,
   ) {}
 
   list(tenant: TenantContext, q: ListQueryDto) {
@@ -40,8 +44,14 @@ export class PricesService {
   }
 
   async create(tenant: TenantContext, dto: CreatePriceDto) {
-    if (Boolean(dto.partyId) === Boolean(dto.groupId))
-      throw new BadRequestException('Choose a customer or a group');
+    if (dto.partyId && dto.groupId)
+      throw new BadRequestException('Choose a customer or a group, not both');
+    if (!dto.partyId && !dto.groupId && !dto.branchId)
+      throw new BadRequestException('Choose a customer, a group or a branch');
+    if (dto.branchId) {
+      await this.access.assertCanPost(tenant, dto.branchId);
+      await this.branches.findOne(tenant, dto.branchId);
+    }
     const { baseCurrency } = await this.accounting.get(tenant);
     if (!baseCurrency)
       throw new BadRequestException(
@@ -70,42 +80,40 @@ export class PricesService {
     });
   }
 
-  /** The special price of each asked item for this customer on this date; items without one are left out. */
-  forCustomer(
+  /** The special price of each asked item on this date; items without one are left out. */
+  async effective(
     tenant: TenantContext,
-    partyId: string,
+    who: { partyId?: string; branchId?: string },
     itemIds: string[],
     date: string,
   ) {
+    if (who.branchId) {
+      const scope = await this.access.scope(tenant);
+      assertVisible(scope, who.branchId, 'Branch');
+    }
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      this.pricesWithin(db, partyId, itemIds, date),
+      this.pricesWithin(db, who, itemIds, date),
     );
   }
 
   async pricesWithin(
     db: NodePgDatabase,
-    partyId: string,
+    who: { partyId?: string; branchId?: string },
     itemIds: string[],
     date: string,
   ) {
-    const groupId = await this.extras.groupOf(db, partyId);
+    const groupId = who.partyId
+      ? await this.extras.groupOf(db, who.partyId)
+      : null;
     const rows = await db
       .select()
       .from(retailPrice)
-      .where(
-        and(
-          inArray(retailPrice.itemId, itemIds),
-          or(
-            eq(retailPrice.partyId, partyId),
-            groupId ? eq(retailPrice.groupId, groupId) : undefined,
-          ),
-        ),
-      );
+      .where(inArray(retailPrice.itemId, itemIds));
     const prices: Record<string, string> = {};
     for (const itemId of itemIds) {
       const price = pickPrice(
         rows.filter((r) => r.itemId === itemId),
-        { partyId, groupId },
+        { partyId: who.partyId, groupId, branchId: who.branchId },
         date,
       );
       if (price !== null) prices[itemId] = price.toString();

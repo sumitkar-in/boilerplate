@@ -1,3 +1,7 @@
+import { CashierFilter } from "../components/CashierFilter";
+import { useCallback } from "react";
+import type { ServerTableQuery } from "@boilerplate/ui-common";
+import { useBranchFilter } from "../components/useBranchFilter";
 import { IndianRupee } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,10 +28,17 @@ export function BillsPage() {
     bill: Bill;
     reload: () => unknown;
   } | null>(null);
+  const branch = useBranchFilter<Bill>();
+  const [cashierId, setCashierId] = useState("");
+  const load = useCallback(
+    (q: ServerTableQuery) => listBills(q, branch.branchId, cashierId),
+    [branch.branchId, cashierId],
+  );
   const columns = useMemo(
     () => [
       textColumn<Bill>("number", t("retail.number"), (r) => r.number),
       textColumn<Bill>("date", t("retail.date"), (r) => r.billDate),
+      textColumn<Bill>("cashier", t("retail.cashier.column"), (r) => r.cashierName ?? ""),
       moneyColumn<Bill>(
         "tax",
         t("retail.tax"),
@@ -64,8 +75,15 @@ export function BillsPage() {
         emptyMessage={t("retail.bills.empty")}
         searchPlaceholder={t("retail.search")}
         loadFailed={t("retail.failed")}
-        load={listBills}
-        columns={columns}
+        key={`${branch.branchId}:${cashierId}`}
+        load={load}
+        columns={[...columns, ...branch.columns]}
+        toolbar={() => (
+          <>
+            {branch.filter()}
+            <CashierFilter value={cashierId} onChange={setCashierId} />
+          </>
+        )}
         rowKey={(r) => r.id}
         actions={(r, reload) => (
           <div className="flex gap-1">

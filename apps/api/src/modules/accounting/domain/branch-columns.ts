@@ -102,3 +102,39 @@ export function trialBalanceByBranch(
       totals.total === 0n && columns.every((k) => totals.byBranch[k] === 0n),
   };
 }
+
+/**
+ * Assets against liabilities and equity per branch, at a date. Income less expense that no closing journal has
+ * moved yet is shown as profit to date, so each column balances on its own.
+ */
+export function balanceSheetByBranch(
+  cells: readonly LedgerNet[],
+  columns: readonly string[],
+) {
+  const of = (nature: string, sign: 1n | -1n) =>
+    pivot(
+      cells.filter((c) => c.nature === nature),
+      columns,
+      () => sign,
+    );
+  const assets = of('asset', 1n);
+  const liabilities = of('liability', -1n);
+  const equity = of('equity', -1n);
+  const assetTotals = columnTotals(assets, columns);
+  const liabilityTotals = columnTotals(liabilities, columns);
+  const equityTotals = columnTotals(equity, columns);
+  const { profit } = profitLossByBranch(cells, columns);
+  const balances = (k: string) =>
+    assetTotals.byBranch[k] ===
+    liabilityTotals.byBranch[k] + equityTotals.byBranch[k] + profit.byBranch[k];
+  return {
+    assets,
+    liabilities,
+    equity,
+    assetTotals,
+    liabilityTotals,
+    equityTotals,
+    profit,
+    balanced: columns.every(balances),
+  };
+}

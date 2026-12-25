@@ -1,7 +1,5 @@
-import {
-  buildQueryString,
-  type ServerTableQuery,
-} from "@boilerplate/ui-common";
+import { listQuery } from "./listQuery";
+import { type ServerTableQuery } from "@boilerplate/ui-common";
 import { apiFetch } from "../../../core/api-client";
 import type { BillPreviewBody, Page, PaymentInput, Totals } from "./retail";
 
@@ -41,6 +39,7 @@ export type ReturnBody = {
   warehouseId?: string;
 };
 export type ReturnDocument = {
+  branchId?: string | null;
   id: string;
   number: string;
   sourceNumber: string;
@@ -53,8 +52,9 @@ export type ReturnDocument = {
 
 const base = (kind: ReturnKind) => `/retail/${kind}-returns`;
 
-export const listReturns = (kind: ReturnKind) => (q: ServerTableQuery) =>
-  apiFetch<Page<ReturnDocument>>(`${base(kind)}${buildQueryString(q)}`);
+export const listReturns =
+  (kind: ReturnKind) => (q: ServerTableQuery, branchId?: string) =>
+    apiFetch<Page<ReturnDocument>>(`${base(kind)}${listQuery(q, branchId)}`);
 export const returnSource = (kind: ReturnKind, id: string) =>
   apiFetch<ReturnSource>(`${base(kind)}/source/${id}`);
 export const previewReturn = (

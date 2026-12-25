@@ -88,7 +88,7 @@ export function useCounter(
   const [preview, setPreview] = useState<BillPreview | null>(null);
   const [saving, setSaving] = useState(false);
   const [extras, setExtras] = useState<BillExtras>(NO_EXTRAS);
-  useCustomerPrices(cart, setCart, partyId, today());
+  useCustomerPrices(cart, setCart, { partyId, branchId }, today());
   // An address and points belong to one customer: another customer starts without them.
   const changeParty = useCallback((id: string) => {
     setPartyId(id);
@@ -104,6 +104,7 @@ export function useCounter(
       previewBill({
         billDate: today(),
         ...(partyId ? { partyId } : {}),
+        ...(branchId ? { branchId } : {}),
         priceInclusive: inclusive,
         ...priced(extras),
         lines: toBillLines(cart),
@@ -132,7 +133,7 @@ export function useCounter(
         });
     }, PREVIEW_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [cart, partyId, inclusive, extras, showToast, t]);
+  }, [branchId, cart, partyId, inclusive, extras, showToast, t]);
 
   const total = preview ? BigInt(preview.totalMinor) : 0n;
   const received = Object.values(paid).reduce(

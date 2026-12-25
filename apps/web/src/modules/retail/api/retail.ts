@@ -1,7 +1,5 @@
-import {
-  buildQueryString,
-  type ServerTableQuery,
-} from "@boilerplate/ui-common";
+import { listQuery } from "./listQuery";
+import { type ServerTableQuery } from "@boilerplate/ui-common";
 import { apiFetch } from "../../../core/api-client";
 
 export type Page<T> = { rows: T[]; total: number };
@@ -42,6 +40,8 @@ export type BillPreview = {
   taxLines?: BillTaxLine[];
 };
 export type Bill = {
+  cashierName?: string;
+  branchId?: string | null;
   id: string;
   partyId: string | null;
   /** Returned on a new bill when the sale passes the customer's credit limit. */
@@ -99,11 +99,21 @@ export const createBill = (
     replacesBillId?: string;
   },
 ) => apiFetch<Bill>("/retail/bills", { method: "POST", body });
-export const listBills = (q: ServerTableQuery) =>
-  apiFetch<Page<Bill>>(`/retail/bills${buildQueryString(q)}`);
+export const listBills = (
+  q: ServerTableQuery,
+  branchId?: string,
+  cashierId?: string,
+) => {
+  const query = listQuery(q, branchId);
+  const cashier = cashierId ? `${query ? "&" : "?"}cashierId=${cashierId}` : "";
+  return apiFetch<Page<Bill>>(`/retail/bills${query}${cashier}`);
+};
+export const billCashiers = () =>
+  apiFetch<Array<{ id: string; name: string }>>("/retail/bills/cashiers");
 export const getBill = (id: string) =>
   apiFetch<BillDetail>(`/retail/bills/${id}`);
 export type Purchase = {
+  branchId?: string | null;
   id: string;
   number: string;
   supplierBillNo: string;
@@ -166,6 +176,7 @@ export type GrnBody = {
   }>;
 };
 export type Grn = {
+  branchId?: string | null;
   id: string;
   number: string;
   purchaseId: string;
@@ -173,8 +184,8 @@ export type Grn = {
   receiptDate: string;
 };
 
-export const listPurchases = (q: ServerTableQuery) =>
-  apiFetch<Page<Purchase>>(`/retail/purchases${buildQueryString(q)}`);
+export const listPurchases = (q: ServerTableQuery, branchId?: string) =>
+  apiFetch<Page<Purchase>>(`/retail/purchases${listQuery(q, branchId)}`);
 export const getPurchase = (id: string) =>
   apiFetch<PurchaseDetail>(`/retail/purchases/${id}`);
 export const createPurchase = (body: PurchaseBody) =>
@@ -184,8 +195,8 @@ export const previewPurchase = (
 ) => apiFetch<Totals>("/retail/purchases/preview", { method: "POST", body });
 export const receivePurchase = (id: string, body: GrnBody) =>
   apiFetch<Grn>(`/retail/purchases/${id}/receive`, { method: "POST", body });
-export const listGrns = (q: ServerTableQuery) =>
-  apiFetch<Page<Grn>>(`/retail/grns${buildQueryString(q)}`);
+export const listGrns = (q: ServerTableQuery, branchId?: string) =>
+  apiFetch<Page<Grn>>(`/retail/grns${listQuery(q, branchId)}`);
 
 export type RetailSettings = {
   memberDiscountLimitBp: number | null;

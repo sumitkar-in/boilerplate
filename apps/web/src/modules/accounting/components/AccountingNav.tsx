@@ -27,6 +27,7 @@ const GROUPS = [
       "profit-loss",
       "balance-sheet",
       "cash-flow",
+      "by-branch",
       "gst-returns",
       "withholding",
       "einvoices",
