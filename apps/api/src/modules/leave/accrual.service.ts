@@ -229,21 +229,47 @@ export class LeaveAccrualService {
       .from(leaveRequest)
       .where(
         and(
-          eq(leaveRequest.employeeId, account.employeeId),
-          eq(leaveRequest.leaveTypeId, account.leaveTypeId),
-          eq(leaveRequest.leaveYear, year),
+          this.requestsOf(account, year),
           inArray(leaveRequest.status, ['pending', 'approved']),
           lt(leaveRequest.fromDate, cutoff),
         ),
       );
+    const [{ balance, encashed }] = await tx
+      .select({
+        balance: sql<number>`coalesce(sum(${leaveEntry.units}), 0)::int`,
+        encashed: sql<number>`coalesce(-sum(${leaveEntry.units}) filter (where ${leaveEntry.kind} = 'encashment'), 0)::int`,
+      })
+      .from(leaveEntry)
+      .where(this.entries(account, year));
+    const [{ waiting }] = await tx
+      .select({
+        waiting: sql<number>`coalesce(sum(${leaveRequest.units}), 0)::int`,
+      })
+      .from(leaveRequest)
+      .where(
+        and(this.requestsOf(account, year), eq(leaveRequest.status, 'pending')),
+      );
+    // Encashed days are used too, and lapsing never takes more than is still there.
+    const lapsed = Math.min(
+      lapsedCarry(carried.units, used + encashed),
+      Math.max(balance - waiting, 0),
+    );
     return this.post(tx, account, [
       {
         kind: 'expiry',
-        units: -lapsedCarry(carried.units, used),
+        units: -lapsed,
         periodKey: CARRY_EXPIRY,
         leaveYear: year,
       },
     ]);
+  }
+
+  private requestsOf(account: Account, year: number) {
+    return and(
+      eq(leaveRequest.employeeId, account.employeeId),
+      eq(leaveRequest.leaveTypeId, account.leaveTypeId),
+      eq(leaveRequest.leaveYear, year),
+    );
   }
 
   private entries(account: Account, year: number) {

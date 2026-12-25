@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gte, lte } from 'drizzle-orm';
+import { groupBy } from '../../core/common/group-by';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { countLeaveUnits, LeaveRuleError } from './domain/leave-days';
+import { unpaidUnits } from './domain/unpaid';
+import { RosterService } from '../people';
 import { leaveHoliday, leaveRequest, leaveType } from './entities/leave';
 import { LeaveSetupService } from './setup.service';
 
@@ -12,13 +14,17 @@ export class UnpaidLeaveService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly setup: LeaveSetupService,
+    private readonly roster: RosterService,
   ) {}
 
-  /** Leave units by employee for `YYYY-MM`. A request crossing the month end counts only its days inside it. */
-  forMonth(tenant: TenantContext, month: string) {
-    const from = `${month}-01`;
+  /** Leave units by employee for `YYYY-MM`, within their employment. */
+  async forMonth(tenant: TenantContext, month: string) {
     const [y, m] = month.split('-').map(Number);
-    const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const period = {
+      first: `${month}-01`,
+      last: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10),
+    };
+    const employment = await this.roster.employment(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const rows = await db
         .select({ request: leaveRequest, type: leaveType })
@@ -28,42 +34,32 @@ export class UnpaidLeaveService {
           and(
             eq(leaveRequest.status, 'approved'),
             eq(leaveType.isPaid, false),
-            lte(leaveRequest.fromDate, to),
-            gte(leaveRequest.toDate, from),
+            lte(leaveRequest.fromDate, period.last),
+            gte(leaveRequest.toDate, period.first),
           ),
         );
       const { weeklyOff } = await this.setup.readSettings(db);
-      const holidays = new Set(
-        (
-          await db
-            .select()
-            .from(leaveHoliday)
-            .where(eq(leaveHoliday.isOptional, false))
-        ).map((h) => h.holidayDate),
-      );
+      const holidays = await db
+        .select()
+        .from(leaveHoliday)
+        .where(eq(leaveHoliday.isOptional, false));
+      const calendar = {
+        weeklyOff,
+        holidays: new Set(holidays.map((h) => h.holidayDate)),
+      };
       const units = new Map<string, number>();
-      for (const { request, type } of rows) {
-        const inside = request.fromDate >= from && request.toDate <= to;
-        let used = request.units;
-        if (!inside) {
-          try {
-            used = countLeaveUnits(
-              request.fromDate > from ? request.fromDate : from,
-              request.toDate < to ? request.toDate : to,
-              false,
-              { weeklyOff, holidays },
-              type.countNonWorking,
-            );
-          } catch (e) {
-            // Only days off fell inside this month.
-            if (!(e instanceof LeaveRuleError)) throw e;
-            used = 0;
-          }
-        }
-        units.set(
-          request.employeeId,
-          (units.get(request.employeeId) ?? 0) + used,
-        );
+      for (const [employeeId, own] of groupBy(
+        rows,
+        (r) => r.request.employeeId,
+      )) {
+        const requests = own.map(({ request, type }) => ({
+          fromDate: request.fromDate,
+          toDate: request.toDate,
+          units: request.units,
+          countNonWorking: type.countNonWorking,
+        }));
+        const stints = employment.get(employeeId) ?? [];
+        units.set(employeeId, unpaidUnits(requests, stints, period, calendar));
       }
       return units;
     });

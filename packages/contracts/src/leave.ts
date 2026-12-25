@@ -34,7 +34,12 @@ export const LEAVE_TYPE_PRESETS = [
   { name: "Earned leave" },
   { name: "Privilege leave" },
   { name: "Paid leave" },
-  { name: "Unpaid leave", isPaid: false, allowNegative: true },
+  {
+    name: "Unpaid leave",
+    isPaid: false,
+    allowNegative: true,
+    countNonWorking: true,
+  },
   { name: "Maternity leave", countNonWorking: true },
   { name: "Paternity leave" },
   { name: "Bereavement leave" },

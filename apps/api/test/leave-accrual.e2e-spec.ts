@@ -28,7 +28,8 @@ describe('Leave accrual (e2e)', () => {
       await send('get', `/leave/balances/${employeeId}?year=${year}`).expect(
         200,
       )
-    ).body[0].balance as number;
+    ).body.find((b: { leaveTypeId: string }) => b.leaveTypeId === typeId)
+      .balance as number;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -87,6 +88,38 @@ describe('Leave accrual (e2e)', () => {
     await run('2025-07-01');
     // The carried leave lapsed; April to July remain.
     expect(await balance(2025)).toBe(4 * 1250);
+  });
+
+  it('does not lapse carried leave that was already encashed', async () => {
+    const type = (
+      await send('post', '/leave/types', { name: 'Privilege' }).expect(201)
+    ).body.id as string;
+    await send('post', `/leave/types/${type}/policies`, {
+      effectiveFrom: '2024-04-01',
+      accrual: 'yearly',
+      annualUnits: 4000,
+      carryForwardMaxUnits: 4000,
+      carryForwardExpiryMonths: 3,
+      encashMaxUnits: 4000,
+    }).expect(201);
+    await run('2024-06-01');
+    await run('2025-04-02');
+    await send('post', '/leave/encashments', {
+      employeeId,
+      leaveTypeId: type,
+      leaveYear: 2025,
+      units: 4000,
+    }).expect(201);
+    await run('2025-07-01');
+    const balances = await send(
+      'get',
+      `/leave/balances/${employeeId}?year=2025`,
+    ).expect(200);
+    const own = balances.body.find(
+      (b: { leaveTypeId: string }) => b.leaveTypeId === type,
+    );
+    // This year's grant of 4 days is still there; nothing more was taken for the lapse.
+    expect(own.balance).toBe(4000);
   });
 
   it('encashes within the cap and the balance', async () => {
