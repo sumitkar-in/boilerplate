@@ -60,6 +60,18 @@ export interface StoreOrder {
 
 export class StoreOrderError extends Error {}
 
+/** ISO 3166-2 codes that shops send where the Indian state list is abbreviated differently. */
+const SHOP_STATE_CODES: Record<string, string> = {
+  'IN-UT': 'UK',
+  'IN-OR': 'OD',
+  'IN-CT': 'CG',
+  'IN-TG': 'TS',
+  'IN-DH': 'DD',
+  'IN-DN': 'DD',
+};
+export const shopState = (country: string, state: string) =>
+  SHOP_STATE_CODES[`${country}-${state}`.toUpperCase()] ?? state;
+
 type Json = Record<string, unknown>;
 
 const rows = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);

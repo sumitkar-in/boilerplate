@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
   Button,
+  Input,
   Select,
   ServerListPage,
   useAccess,
@@ -26,6 +27,9 @@ export function OnlineOrdersPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [status, setStatus] = useState("");
+  const [billDate, setBillDate] = useState(
+    new Date().toLocaleDateString("en-CA"),
+  );
   const load = useCallback(
     (q: ServerTableQuery) => listStoreOrders(q, status),
     [status],
@@ -66,18 +70,26 @@ export function OnlineOrdersPage() {
         columns={columns}
         rowKey={(r) => r.id}
         toolbar={() => (
-          <Select
-            aria-label={t("retail.stores.status")}
-            value={status}
-            options={[
-              { value: "", label: t("retail.stores.allStatuses") },
-              ...ORDER_STATUSES.map((s) => ({
-                value: s,
-                label: t(`retail.stores.statuses.${s}`),
-              })),
-            ]}
-            onChange={(e) => setStatus(e.target.value)}
-          />
+          <>
+            <Input
+              label={t("retail.stores.billDate")}
+              type="date"
+              value={billDate}
+              onChange={(e) => setBillDate(e.target.value)}
+            />
+            <Select
+              aria-label={t("retail.stores.status")}
+              value={status}
+              options={[
+                { value: "", label: t("retail.stores.allStatuses") },
+                ...ORDER_STATUSES.map((s) => ({
+                  value: s,
+                  label: t(`retail.stores.statuses.${s}`),
+                })),
+              ]}
+              onChange={(e) => setStatus(e.target.value)}
+            />
+          </>
         )}
         actions={(r, reload) =>
           r.billId ? (
@@ -93,7 +105,9 @@ export function OnlineOrdersPage() {
               <Button
                 size="sm"
                 variant="primary"
-                onClick={() => void act(() => billStoreOrder(r.id), reload)}
+                onClick={() =>
+                  void act(() => billStoreOrder(r.id, billDate), reload)
+                }
               >
                 {t("retail.stores.raiseBill")}
               </Button>

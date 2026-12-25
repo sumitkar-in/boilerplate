@@ -49,8 +49,11 @@ export const listStoreOrders = (q: ServerTableQuery, status: string) =>
   apiFetch<{ rows: StoreOrder[]; total: number }>(
     `${BASE}/orders${buildQueryString({ ...q, ...(status && { status }) })}`,
   );
-export const billStoreOrder = (id: string) =>
-  apiFetch<{ billId: string }>(`${BASE}/orders/${id}/bill`, { method: "POST" });
+export const billStoreOrder = (id: string, billDate: string) =>
+  apiFetch<{ billId: string }>(`${BASE}/orders/${id}/bill`, {
+    method: "POST",
+    body: { billDate },
+  });
 export const ignoreStoreOrder = (id: string) =>
   apiFetch(`${BASE}/orders/${id}/ignore`, { method: "POST" });
 

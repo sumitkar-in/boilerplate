@@ -2318,7 +2318,8 @@ export const en = {
       },
       stores: {
         shops: "Connected shops",
-        help: "In the shop, create a webhook for orders that posts JSON to the address below, signed with the same secret. Bills are matched to items by SKU.",
+        help: "In the shop, send order webhooks as JSON to the address below, signed with the same secret. Shopify: the Order creation and Order update events. WooCommerce: two webhooks, Order created and Order updated, with the same address and secret. Bills are matched to items by SKU.",
+        billDate: "Date for new bills",
         add: "Connect a shop",
         edit: "Edit shop",
         enable: "Switch on",

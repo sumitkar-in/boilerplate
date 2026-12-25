@@ -13,6 +13,7 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
+  BillStoreOrderDto,
   CreateStoreDto,
   StoreOrderListDto,
   UpdateStoreDto,
@@ -61,8 +62,9 @@ export class StoresController {
   bill(
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: BillStoreOrderDto,
   ) {
-    return this.orders.bill(t, id);
+    return this.orders.bill(t, id, dto.billDate);
   }
 
   @Post('orders/:id/ignore')

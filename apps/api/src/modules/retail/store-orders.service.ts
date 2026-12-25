@@ -5,42 +5,65 @@ import {
   HttpException,
   Injectable,
 } from '@nestjs/common';
-import { eq, isNotNull, isNull, not, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  type SQL,
+} from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import { TenantDbService } from '../../core/database/tenant-db.service';
+import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TaxService } from '../accounting';
 import { StockService } from '../inventory';
 import { BillsService } from './bills.service';
-import { minorOf, unitAndDiscount, type StoreLine } from './domain/store-order';
+import { inBranches } from './branch';
+import {
+  minorOf,
+  unitAndDiscount,
+  type StoreLine,
+  shopState,
+} from './domain/store-order';
 import type { StoreOrderStatus } from './domain/store-status';
 import type { BillPreviewDto, CreateBillDto } from './dto/retail.dto';
 import type { StoreOrderListDto } from './dto/store.dto';
+import { retailBill } from './entities/retail';
 import { retailStoreConnection, retailStoreOrder } from './entities/store';
+import { fullyReturned, returnedMinor } from './returned';
 
 type Order = typeof retailStoreOrder.$inferSelect;
 type Store = typeof retailStoreConnection.$inferSelect;
 
-const statusOf = (o: Order): StoreOrderStatus => {
+const statusOf = (o: Order, returned: boolean): StoreOrderStatus => {
   if (o.billId)
-    return o.cancelled || o.partRefunded ? 'return_needed' : 'billed';
+    return (o.cancelled || o.partRefunded) && !returned
+      ? 'return_needed'
+      : 'billed';
   if (o.cancelled) return 'cancelled';
   if (o.ignored) return 'ignored';
   return o.paid ? 'ready' : 'unpaid';
 };
 
-/** The same reading as `statusOf`, as a filter. */
-function inStatus(status: StoreOrderStatus): SQL[] {
+/** The same reading as `statusOf`, as a filter; `owed` are the orders whose goods are still to come back. */
+function inStatus(status: StoreOrderStatus, owed: string[]): SQL[] {
   const t = retailStoreOrder;
   const unbilled = [isNull(t.billId), eq(t.cancelled, false)];
   const waiting = [...unbilled, eq(t.ignored, false)];
-  const returned = or(eq(t.cancelled, true), eq(t.partRefunded, true))!;
   switch (status) {
     case 'billed':
-      return [isNotNull(t.billId), not(returned)];
+      return [
+        isNotNull(t.billId),
+        ...(owed.length ? [notInArray(t.id, owed)] : []),
+      ];
     case 'return_needed':
-      return [isNotNull(t.billId), returned];
+      return [inArray(t.id, owed)];
     case 'cancelled':
       return [isNull(t.billId), eq(t.cancelled, true)];
     case 'ignored':
@@ -73,38 +96,80 @@ export class StoreOrdersService {
     private readonly bills: BillsService,
     private readonly stock: StockService,
     private readonly taxes: TaxService,
+    private readonly access: BranchAccessService,
   ) {}
 
   async list(tenant: TenantContext, q: StoreOrderListDto) {
+    const scope = await this.access.scope(tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      const page = await listAndCount(
-        db,
-        retailStoreOrder,
-        q,
-        LIST,
-        q.status ? inStatus(q.status) : [],
+      const stores = await db
+        .select()
+        .from(retailStoreConnection)
+        .where(and(...inBranches(retailStoreConnection.branchId, scope)));
+      const mine = inArray(
+        retailStoreOrder.connectionId,
+        stores.map((s) => s.id),
       );
-      const stores = new Map(
-        (await db.select().from(retailStoreConnection)).map((s) => [
-          s.id,
-          s.name,
-        ]),
-      );
+      // Billed orders the shop has since cancelled or refunded, and whether the goods have come back.
+      const flagged = await db
+        .select()
+        .from(retailStoreOrder)
+        .where(
+          and(
+            mine,
+            isNotNull(retailStoreOrder.billId),
+            or(
+              eq(retailStoreOrder.cancelled, true),
+              eq(retailStoreOrder.partRefunded, true),
+            ),
+          ),
+        );
+      const returned = await this.returnedOrders(db, flagged);
+      const owed = flagged.filter((o) => !returned.has(o.id)).map((o) => o.id);
+      const page = await listAndCount(db, retailStoreOrder, q, LIST, [
+        mine,
+        ...(q.status ? inStatus(q.status, owed) : []),
+      ]);
+      const names = new Map(stores.map((s) => [s.id, s.name]));
       return {
         ...page,
         rows: page.rows.map((o) => ({
           id: o.id,
-          store: stores.get(o.connectionId) ?? '',
+          store: names.get(o.connectionId) ?? '',
           number: o.number,
           orderedOn: o.orderedOn,
           currency: o.content.currency,
           total: o.content.total,
-          status: statusOf(o),
+          status: statusOf(o, returned.has(o.id)),
           problem: o.problem,
           billId: o.billId,
         })),
       };
     });
+  }
+
+  /** A cancelled order needs its whole bill back; a partly refunded one, at least something of it. */
+  private async returnedOrders(db: NodePgDatabase, orders: Order[]) {
+    const ids = orders.flatMap((o) => o.billId ?? []);
+    if (!ids.length) return new Set<string>();
+    const reversed = await db
+      .select({ id: retailBill.id })
+      .from(retailBill)
+      .where(
+        and(inArray(retailBill.id, ids), eq(retailBill.status, 'returned')),
+      );
+    const whole = new Set([
+      ...reversed.map((b) => b.id),
+      ...(await fullyReturned(db, 'sale', ids)),
+    ]);
+    const some = await returnedMinor(db, ids);
+    return new Set(
+      orders
+        .filter(
+          (o) => whole.has(o.billId!) || (!o.cancelled && some.has(o.billId!)),
+        )
+        .map((o) => o.id),
+    );
   }
 
   async ignore(tenant: TenantContext, id: string) {
@@ -115,7 +180,7 @@ export class StoreOrdersService {
   }
 
   /** Posts the bill for an order, or records why it cannot be. */
-  async bill(tenant: TenantContext, id: string) {
+  async bill(tenant: TenantContext, id: string, billDate?: string) {
     const { order, store } = await this.find(tenant, id);
     if (order.billId) return { billId: order.billId };
     this.assertBillable(order);
@@ -123,9 +188,15 @@ export class StoreOrdersService {
       const jurisdiction = await this.taxes.regionOfAddress(
         tenant,
         order.content.country,
-        order.content.state,
+        shopState(order.content.country, order.content.state),
       );
-      const draft = await this.draft(tenant, order, store);
+      // The day it is raised, not the day it was ordered: that period may since be locked.
+      const draft = await this.draft(
+        tenant,
+        order,
+        store,
+        billDate ?? new Date().toISOString().slice(0, 10),
+      );
       const preview = await this.bills.preview(tenant, draft, jurisdiction);
       // Catches what the mapping gets wrong: tax, discounts, rounding.
       if (preview.currency !== order.content.currency)
@@ -207,6 +278,7 @@ export class StoreOrdersService {
     tenant: TenantContext,
     order: Order,
     store: Store,
+    billDate: string,
   ): Promise<BillPreviewDto> {
     const { content } = order;
     const money = (v: string) => {
@@ -255,7 +327,7 @@ export class StoreOrdersService {
       });
     }
     return {
-      billDate: order.orderedOn,
+      billDate,
       priceInclusive: content.taxIncluded,
       ...(store.branchId ? { branchId: store.branchId } : {}),
       ...(store.warehouseId ? { warehouseId: store.warehouseId } : {}),
@@ -264,6 +336,7 @@ export class StoreOrdersService {
   }
 
   private async find(tenant: TenantContext, id: string) {
+    const scope = await this.access.scope(tenant);
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select({ order: retailStoreOrder, store: retailStoreConnection })
@@ -272,7 +345,12 @@ export class StoreOrdersService {
           retailStoreConnection,
           eq(retailStoreConnection.id, retailStoreOrder.connectionId),
         )
-        .where(eq(retailStoreOrder.id, id)),
+        .where(
+          and(
+            eq(retailStoreOrder.id, id),
+            ...inBranches(retailStoreConnection.branchId, scope),
+          ),
+        ),
     );
     return assertFound(row, 'Online order');
   }

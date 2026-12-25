@@ -56,6 +56,7 @@ import {
   EXCHANGE_KIND,
   retailPaymentMode,
 } from './entities/retail';
+import { retailStoreOrder } from './entities/store';
 import { fullyReturned, returnedMinor } from './returned';
 import { BranchAccessService } from '../../core/org';
 import { assertVisible, inBranches } from './branch';
@@ -341,12 +342,22 @@ export class BillsService {
       if (used.length === 0)
         throw new ConflictException('That held bill was already billed');
     }
-    if (dto.replacesBillId)
+    if (dto.replacesBillId) {
+      // The replacement would lose the delivery state the shop gave, and the order would keep the old bill.
+      const [ordered] = await tx
+        .select({ id: retailStoreOrder.id })
+        .from(retailStoreOrder)
+        .where(eq(retailStoreOrder.billId, dto.replacesBillId));
+      if (ordered)
+        throw new ConflictException(
+          'This bill came from an online order: return it instead of replacing it',
+        );
       await this.returnWithin(tenant, tx, dto.replacesBillId, {
         returnDate: dto.billDate,
         reason: 'Replaced by a corrected bill',
         idempotencyKey: `${dto.idempotencyKey}:replaced`,
       });
+    }
 
     // Checked after a replaced bill is taken back, so its own debt is not counted twice.
     const warnings =

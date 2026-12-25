@@ -108,6 +108,12 @@ export class TaxDocumentsService {
       const home =
         branch?.jurisdictionCode ??
         (branch?.entityId ? undefined : settings?.jurisdictionCode);
+      const [original] = a.originalVoucherId
+        ? await db
+            .select({ placeOfSupply: acTaxDocument.placeOfSupply })
+            .from(acTaxDocument)
+            .where(eq(acTaxDocument.voucherId, a.originalVoucherId))
+        : [];
       return {
         // Another company never files under the main company's number.
         sellerGstin:
@@ -116,8 +122,10 @@ export class TaxDocumentsService {
         buyerGstin: isGstin(party?.taxId)
           ? party.taxId!.trim().toUpperCase()
           : null,
+        // A note that corrects a document is supplied where that document was.
         placeOfSupply:
           a.counterpartyJurisdiction ??
+          original?.placeOfSupply ??
           own?.jurisdictionCode ??
           (isGstin(party?.taxId) ? party.taxId!.trim().slice(0, 2) : null) ??
           (own?.supplyType === 'overseas' ? null : home) ??

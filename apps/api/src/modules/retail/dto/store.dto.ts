@@ -6,6 +6,7 @@ import {
 } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsDateString,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -13,6 +14,7 @@ import {
   IsUUID,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 import {
@@ -60,14 +62,43 @@ export class CreateStoreDto {
   shippingItemId?: string;
 }
 
+/** A field left out is kept; null is not a way to leave one out where a value is required. */
+const given = () => ValidateIf((_, v) => v !== undefined);
+
 /** Everything but the shop it is; a secret is given only to replace it. */
 export class UpdateStoreDto extends PartialType(
-  OmitType(CreateStoreDto, ['provider'] as const),
+  OmitType(CreateStoreDto, ['provider', 'name', 'modeId', 'secret'] as const),
 ) {
   @ApiPropertyOptional()
-  @IsOptional()
+  @given()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  name?: string;
+
+  @ApiPropertyOptional()
+  @given()
+  @IsUUID()
+  modeId?: string;
+
+  @ApiPropertyOptional()
+  @given()
+  @IsString()
+  @MinLength(16)
+  @MaxLength(255)
+  secret?: string;
+
+  @ApiPropertyOptional()
+  @given()
   @IsBoolean()
   isActive?: boolean;
+}
+
+export class BillStoreOrderDto {
+  @ApiPropertyOptional({ description: 'Today when left out.' })
+  @IsOptional()
+  @IsDateString()
+  billDate?: string;
 }
 
 export class StoreOrderListDto extends ListQueryDto {

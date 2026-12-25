@@ -2,6 +2,8 @@ import { INestApplication } from '@nestjs/common';
 import { createHmac, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import type { TenantContext } from '../src/core/tenants/tenant-context';
+import { TaxDocumentsService } from '../src/modules/accounting';
 import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
 import { createTestApp } from './utils/test-app';
 import {
@@ -22,6 +24,7 @@ describe('Retail: orders from online shops (e2e)', () => {
   let shopify: string;
   let woo: string;
   let mode: string;
+  let item: string;
   let bank: string;
   let path: string;
 
@@ -145,14 +148,16 @@ describe('Retail: orders from online shops (e2e)', () => {
         qtyScale: 0,
       }).expect(201)
     ).body.id;
-    await post('/inventory/items', {
-      name: 'Pen',
-      sku: 'PEN',
-      kind: 'goods',
-      isStocked: false,
-      baseUomId: uom,
-      taxCodeId,
-    }).expect(201);
+    item = (
+      await post('/inventory/items', {
+        name: 'Pen',
+        sku: 'PEN',
+        kind: 'goods',
+        isStocked: false,
+        baseUomId: uom,
+        taxCodeId,
+      }).expect(201)
+    ).body.id;
     bank = await ledger('SHOPBANK', 'asset', 'Cash');
     await put('/retail/settings', {
       salesLedgerId: await ledger('SALES', 'income', 'Sales'),
@@ -262,6 +267,57 @@ describe('Retail: orders from online shops (e2e)', () => {
     expect((await find(abroad)).problem).toMatch(/this country/);
   });
 
+  it('takes goods back under the tax and state they were sold in', async () => {
+    const credit = async (province_code: string) => {
+      const o = await received(
+        order({ shipping_address: { country_code: 'IN', province_code } }),
+      );
+      await (await raise(o)).send().expect(200);
+      const billId = (await find(o)).billId!;
+      const back = await post(`/retail/sales-returns/source/${billId}`, {
+        returnDate: TODAY,
+        reason: 'sent back',
+        idempotencyKey: randomUUID(),
+        lines: [{ lineNo: 1, quantity: '1' }],
+        refunds: [{ modeId: mode, amountMinor: '11800' }],
+      }).expect(201);
+      const row = (
+        await get(`/retail/sales-returns/${back.body.id}`).expect(200)
+      ).body;
+      const tax = await app
+        .get(TaxDocumentsService)
+        .of(
+          { schemaName: tenant.schemaName } as TenantContext,
+          row.voucherId as string,
+        );
+      return {
+        place: tax.document.placeOfSupply,
+        parts: (row.taxLines as Array<{ component: string }>)
+          .map((l) => l.component)
+          .sort(),
+      };
+    };
+    const near = await credit('MH');
+    const far = await credit('TG');
+    expect([near.place, far.place]).toEqual(['27', '36']);
+    expect(near.parts).toHaveLength(2);
+    expect(far.parts).toHaveLength(1);
+  });
+
+  it('refuses to replace a bill raised from an online order', async () => {
+    const o = await received(order());
+    await (await raise(o)).send().expect(200);
+    const line = { itemId: item, quantity: '1', unitPriceMinor: '10000' };
+    const res = await post('/retail/bills', {
+      billDate: TODAY,
+      lines: [line],
+      replacesBillId: (await find(o)).billId,
+      payments: [{ modeId: mode, amountMinor: '11800' }],
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+    expect(res.body.message).toMatch(/online order/);
+  });
+
   it('keeps tax-inclusive amounts that do not divide, and coupons', async () => {
     const o = await received(
       order(
@@ -312,6 +368,18 @@ describe('Retail: orders from online shops (e2e)', () => {
     await (await raise('W501')).send().expect(200);
   });
 
+  it('follows a cancelled order the buyer then pays for', async () => {
+    const o = order({ financial_status: 'pending' });
+    await received({ ...o, cancelled_at: `${TODAY}T10:30:00+05:30` });
+    expect((await find(o.name)).status).toBe('cancelled');
+    await received({
+      ...o,
+      financial_status: 'paid',
+      updated_at: `${TODAY}T11:00:00+05:30`,
+    });
+    expect((await find(o.name)).status).toBe('ready');
+  });
+
   it('ignores an older delivery and flags what is cancelled after billing', async () => {
     const o = order();
     await received(o);
@@ -327,6 +395,50 @@ describe('Retail: orders from online shops (e2e)', () => {
       await get('/retail/stores/orders?status=return_needed').expect(200)
     ).body;
     expect(filtered.total).toBe(1);
+    await post(`/retail/bills/${(await find(o.name)).billId}/return`, {
+      returnDate: TODAY,
+      reason: 'cancelled in the shop',
+      idempotencyKey: randomUUID(),
+    }).expect(200);
+    expect((await find(o.name)).status).toBe('billed');
+    expect(
+      (await get('/retail/stores/orders?status=return_needed').expect(200)).body
+        .total,
+    ).toBe(0);
+  });
+
+  it('shows a member only the shops of their branches', async () => {
+    const branch = async (code: string) =>
+      (await post('/org/branches', { code, name: code }).expect(201)).body
+        .id as string;
+    const [mine, theirs] = [await branch('MINE'), await branch('THEIRS')];
+    await patch(`/retail/stores/${woo}`, { branchId: theirs }).expect(200);
+    const email = `member-${tenant.slug}@e2e.test`;
+    const password = 'E2eMemberPassw0rd!';
+    await post('/auth/users', { email, role: 'member', password }).expect(201);
+    const member = await login({
+      ...tenant,
+      ownerEmail: email,
+      ownerPassword: password,
+    });
+    const id = JSON.parse(
+      Buffer.from(member.split('.')[1], 'base64url').toString(),
+    ).sub as string;
+    await put(`/org/users/${id}/branches`, { branchIds: [mine] }).expect(200);
+    const hidden = await find('W501');
+    const seen = await as(
+      api().get('/api/v1/retail/stores/orders?limit=100'),
+      tenant,
+      member,
+    ).expect(200);
+    expect(
+      (seen.body.rows as Array<{ number: string }>).map((r) => r.number),
+    ).not.toContain('W501');
+    await as(
+      api().post(`/api/v1/retail/stores/orders/${hidden.id}/ignore`),
+      tenant,
+      member,
+    ).expect(404);
   });
 
   it('keeps each tenant to its own shops and orders', async () => {
@@ -352,6 +464,8 @@ describe('Retail: orders from online shops (e2e)', () => {
     await fromShopify(order()).expect(401);
     await patch(`/retail/stores/${shopify}`, { isActive: true }).expect(200);
     await patch(`/retail/stores/${shopify}`, {}).expect(400);
+    await patch(`/retail/stores/${shopify}`, { modeId: null }).expect(400);
+    await patch(`/retail/stores/${shopify}`, { name: null }).expect(400);
     jest
       .spyOn(app.get(FeatureFlagsService), 'isEnabled')
       .mockResolvedValue(false);

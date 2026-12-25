@@ -8,6 +8,7 @@ import {
 import type { ConfigType } from '@nestjs/config';
 import { eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { SecretCipher } from '../../core/common/crypto/secret-cipher';
 import { mailConfig } from '../../core/config/mail.config';
@@ -193,6 +194,10 @@ export class StoresService {
     const t = retailStoreOrder;
     // Figures change only until billed, and only for a delivery no older than the one held.
     const newer = sql`${t.billId} IS NULL AND excluded.changed_at >= ${t.changedAt}`;
+    const latest = (held: AnyPgColumn, sent: string) => {
+      const next = sql`excluded.${sql.identifier(sent)}`;
+      return sql`CASE WHEN ${newer} THEN ${next} WHEN ${t.billId} IS NULL THEN ${held} ELSE ${held} OR ${next} END`;
+    };
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .insert(retailStoreOrder)
@@ -202,10 +207,11 @@ export class StoresService {
           set: {
             content: sql`CASE WHEN ${newer} THEN excluded.content ELSE ${t.content} END`,
             changedAt: sql`CASE WHEN ${newer} THEN excluded.changed_at ELSE ${t.changedAt} END`,
-            // Deliveries can arrive out of order: payment, cancellation and refund are never taken back.
-            paid: sql`${t.paid} OR excluded.paid`,
-            cancelled: sql`${t.cancelled} OR excluded.cancelled`,
-            partRefunded: sql`${t.partRefunded} OR excluded.part_refunded`,
+            // Until billed the newest delivery says where the order stands: a shop can cancel an unpaid order
+            // and still take the money later. After billing, a cancellation or refund is never taken back.
+            paid: latest(t.paid, 'paid'),
+            cancelled: latest(t.cancelled, 'cancelled'),
+            partRefunded: latest(t.partRefunded, 'part_refunded'),
             updatedAt: new Date(),
           },
         }),
