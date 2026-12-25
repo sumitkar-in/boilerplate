@@ -262,8 +262,10 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
   - Suspension is recorded and shown, and does not change pay. Stopping or reducing pay is still done in payroll.
   - The reason for a change is kept with the change, not in the history, which members can read.
   - Due changes are applied hourly by the worker (`PEOPLE_JOB_CHANGES_CRON`).
+- After review: only the requester may add to a waiting bank change; suspension shows only to those with `people:suspensions`; imports record department and manager changes. Branch and department are only labels on payslips (cost breakdowns), so a run computed after a transfer files the earlier month under the new one.
 - [x] 1.22: a replacement bank account or code waits for approval (migration 0016). Decisions:
   - The first entry applies directly; only a replacement waits. Account and code changed together become one request.
   - Without an approval chain, any admin other than the requester and the employee decides, not the line manager.
   - A company with a single admin cannot replace bank details until it adds a second one.
   - Payroll pays to the current details until approval.
+- [x] 1.24: "My assets" with confirmation of receipt (assets migration 0003). A new hand-over needs confirming again; moving an asset between places does not. Self-service needs People turned on. Section 1 is complete.

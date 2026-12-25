@@ -144,7 +144,6 @@ describe('Retail: customers sent to HubSpot (e2e)', () => {
     refuse = '';
     expect(await run()).toBe(0);
   });
-
   it('keeps each tenant to its own connection', async () => {
     expect((await status(other, otherToken)).connected).toBe(false);
     expect(await run(other)).toBe(0);

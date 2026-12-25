@@ -16,6 +16,7 @@ import { hrSuspension } from './entities/hr-job-change';
 export function statusWhere(
   status: 'active' | HrEmploymentStatus,
   today: string,
+  seeSuspensions: boolean,
 ): SQL[] {
   const left = and(
     isNotNull(hrProfile.leavingDate),
@@ -29,7 +30,9 @@ export function statusWhere(
   if (status === 'active') return [employed];
   const suspended = sql`exists (select 1 from ${hrSuspension} where ${hrSuspension.employeeId} = ${hrProfile.employeeId} and ${hrSuspension.fromDate} <= ${today} and (${hrSuspension.toDate} is null or ${hrSuspension.toDate} >= ${today}))`;
   if (status === 'suspended') return [employed, suspended];
-  const working = [employed, sql`not ${suspended}`];
+  const working = seeSuspensions
+    ? [employed, sql`not ${suspended}`]
+    : [employed];
   if (status === 'notice')
     return [...working, isNotNull(hrProfile.leavingDate)];
   const staying = [...working, isNull(hrProfile.leavingDate)];

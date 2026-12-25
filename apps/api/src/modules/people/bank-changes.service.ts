@@ -3,7 +3,7 @@ import {
   HR_BANK_KINDS,
   peoplePermission,
 } from '@boilerplate/contracts';
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ApprovalsService } from '../../core/approvals';
@@ -33,8 +33,8 @@ export class BankChangesService {
   ) {}
 
   /**
-   * Called with a new value of a bank kind, inside the caller's transaction. A first entry is left to the
-   * caller to write; anything that would replace a stored value is held here. Returns true when held.
+   * Called with a new value of a bank kind, inside the caller's transaction. A first entry is `write`, left
+   * to the caller. Anything that would replace a stored value is `held`; the stored value again is `unchanged`.
    */
   async hold(
     tx: NodePgDatabase,
@@ -42,7 +42,7 @@ export class BankChangesService {
     employeeId: string,
     kind: string,
     value: string,
-  ): Promise<boolean> {
+  ): Promise<'write' | 'held' | 'unchanged'> {
     const scope = { tenantId: tenant.tenantId, employeeId, kind };
     // Locks the employee's bank rows, so two requests cannot both take the pending slot.
     const stored = await tx
@@ -61,11 +61,18 @@ export class BankChangesService {
         ),
       )
       .for('update');
-    if (!current && !pending) return false;
+    if (!current && !pending) return 'write';
+
+    const same = !!current && this.pii.open(scope, current.value) === value;
+    if (same && !pending?.proposed[kind]) return 'unchanged';
+    // Adding to another person's request would make the adder its requester, and free them to approve it.
+    if (pending && pending.requestedBy !== tenant.userId)
+      throw new ConflictException(
+        "Another person's bank change is waiting. Approve or reject it first",
+      );
 
     const proposed: ProposedBank = { ...pending?.proposed };
-    if (current && this.pii.open(scope, current.value) === value)
-      delete proposed[kind];
+    if (same) delete proposed[kind];
     else
       proposed[kind] = {
         value: this.pii.seal(scope, value),
@@ -83,7 +90,7 @@ export class BankChangesService {
         pending.id,
       );
     }
-    if (!Object.keys(proposed).length) return true;
+    if (!Object.keys(proposed).length) return 'unchanged';
 
     const [change] = await tx
       .insert(hrBankChange)
@@ -100,11 +107,12 @@ export class BankChangesService {
       overridePermission: peoplePermission('identifiers', 'update'),
       fallbackSteps: [{ approver: { type: 'role', roleKey: 'admin' } }],
     });
-    return true;
+    return 'held';
   }
 
   /** The change waiting for a decision, with old and new values masked. */
   async pending(tenant: TenantContext, employeeId: string) {
+    const today = await this.clock.today(tenant);
     const change = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db
         .select()
@@ -120,7 +128,6 @@ export class BankChangesService {
         .select()
         .from(hrIdentifier)
         .where(eq(hrIdentifier.employeeId, employeeId));
-      const today = await this.clock.today(tenant);
       const values: { kind: string; from: string | null; to: string }[] = [];
       for (const [kind, next] of Object.entries(row.proposed)) {
         const rule = await this.rules.formatFor(db, kind, today);

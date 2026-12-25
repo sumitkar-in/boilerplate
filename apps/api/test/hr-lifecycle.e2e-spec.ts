@@ -1,3 +1,5 @@
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { EmployeesService } from '../src/modules/employees/employees.service';
 import { INestApplication } from '@nestjs/common';
 import { Client } from 'pg';
 import request from 'supertest';
@@ -61,7 +63,7 @@ describe('HR transfers, promotions and status (e2e)', () => {
   beforeAll(async () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({
-      features: ['people', 'employees', 'departments'],
+      features: ['people', 'employees', 'departments', 'accounting', 'assets'],
     });
     token = (
       await api()
@@ -90,6 +92,22 @@ describe('HR transfers, promotions and status (e2e)', () => {
     );
     const profile = (await get(`/people/profiles/${id}`).expect(200)).body;
     expect(profile.workTime).toBe('part_time');
+  });
+
+  it('records department changes made by a CSV import', async () => {
+    const id = await hire();
+    const stores = await named('/departments', 'Stores');
+    const record = await app.get(EmployeesService).placementRecorder(context());
+    await app
+      .get(TenantDbService)
+      .withTenantDb(context(), (db) =>
+        record(db, id, { departmentId: null }, { departmentId: stores }),
+      );
+    expect((await history(id)).filter((h) => h.event === 'change')).toEqual([
+      expect.objectContaining({
+        changes: { departmentId: { from: null, to: stores } },
+      }),
+    ]);
   });
 
   it('applies a due transfer once, and a future one only when it falls due', async () => {
@@ -180,6 +198,12 @@ describe('HR transfers, promotions and status (e2e)', () => {
         .send({ email, password })
         .expect(201)
     ).body.accessToken as string;
+    // Somebody else may not add to the request, which would leave its first author free to approve it.
+    await request(app.getHttpServer())
+      .put(`/api/v1${url}`)
+      .set('Authorization', `Bearer ${other}`)
+      .send({ kind: 'bank_account', value: '999900001111' })
+      .expect(409);
     await request(app.getHttpServer())
       .post(`/api/v1${approve}`)
       .set('Authorization', `Bearer ${other}`)
@@ -188,6 +212,76 @@ describe('HR transfers, promotions and status (e2e)', () => {
     await drainEvents(app, tenant);
     expect(await stored()).toBe('777788889999');
     expect((await get(view).expect(200)).body.change).toBeNull();
+    expect((await set('777788889999').expect(200)).body.pending).toBe(false);
+
+    // A rejection leaves the current details; the employee concerned may not decide at all.
+    expect((await set('123412341234').expect(200)).body.pending).toBe(true);
+    const next = (await get(view).expect(200)).body.change as {
+      approvalId: string;
+    };
+    await request(app.getHttpServer())
+      .post(`/api/v1/approvals/requests/${next.approvalId}/reject`)
+      .set('Authorization', `Bearer ${other}`)
+      .send({})
+      .expect(200);
+    await drainEvents(app, tenant);
+    expect(await stored()).toBe('777788889999');
+
+    const checkerId = (
+      JSON.parse(Buffer.from(other.split('.')[1], 'base64url').toString()) as {
+        sub: string;
+      }
+    ).sub;
+    await auth(api().put(`/api/v1/people/profiles/${id}/user-link`))
+      .send({ userId: checkerId })
+      .expect(200);
+    expect((await set('555566667777').expect(200)).body.pending).toBe(true);
+    const own = (await get(view).expect(200)).body.change as {
+      approvalId: string;
+    };
+    await request(app.getHttpServer())
+      .post(`/api/v1/approvals/requests/${own.approvalId}/approve`)
+      .set('Authorization', `Bearer ${other}`)
+      .send({})
+      .expect(403);
+  });
+
+  it('keeps suspension from those who may not read it', async () => {
+    const id = await hire();
+    await post(`/people/profiles/${id}/suspensions`, {
+      fromDate: '2026-01-01',
+      reason: 'Inquiry',
+    }).expect(201);
+    const email = `viewer-${tenant.slug}@e2e.test`;
+    const password = 'E2eTest!2345';
+    await post('/auth/users', { email, password, role: 'member' }).expect(201);
+    const member = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+    const as = (url: string) =>
+      api().get(`/api/v1${url}`).set('Authorization', `Bearer ${member}`);
+    const seen = await as(`/people/profiles/${id}`).expect(200);
+    expect(seen.body.status).toBe('probation');
+    await as('/people/profiles?status=suspended').expect(403);
+    await api()
+      .post('/api/v1/people/profiles/export')
+      .set('Authorization', `Bearer ${member}`)
+      .send({ status: 'suspended' })
+      .expect(403);
+    await post('/people/profiles/export', {
+      status: 'probation',
+      workTime: 'part_time',
+    }).expect(201);
+    // Cleared so that the status test below counts only its own.
+    const open = (await get(`/people/profiles/${id}/suspensions`).expect(200))
+      .body as { id: string }[];
+    await post(`/people/profiles/${id}/suspensions/${open[0].id}/end`, {
+      toDate: '2026-02-01',
+    }).expect(201);
   });
 
   it('works out each status and filters by it with a matching total', async () => {

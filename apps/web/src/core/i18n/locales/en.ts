@@ -2,12 +2,14 @@ import { tasksEn } from "./tasks.en";
 import { visitorsEn } from "./visitors.en";
 import { attendanceEn } from "./attendance.en";
 import { leaveEn } from "./leave.en";
+import { onboardingEn } from "./onboarding.en";
 export const en = {
   translation: {
     tasks: tasksEn,
     visitors: visitorsEn,
     attendance: attendanceEn,
     leave: leaveEn,
+    onboarding: onboardingEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:
@@ -1861,8 +1863,17 @@ export const en = {
         categories: "Categories",
         locations: "Locations",
         depreciation: "Depreciation",
+        mine: "My assets",
       },
       loadFailed: "Could not load assets",
+      mine: {
+        name: "Asset",
+        serial: "Serial number",
+        received: "Received on",
+        status: "Confirmed on",
+        acknowledge: "Confirm receipt",
+        empty: "Nothing is assigned to you",
+      },
       search: "Search",
       cancel: "Cancel",
       save: "Save",

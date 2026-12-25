@@ -39,12 +39,15 @@ const listConfig: ListQueryConfig = {
 export type ReportingListener = (tenant: TenantContext) => Promise<unknown>;
 
 export type PlacementChanges = Record<string, { from: unknown; to: unknown }>;
-export type PlacementListener = (
+export type PlacementWriter = (
   tx: NodePgDatabase,
-  tenant: TenantContext,
   employeeId: string,
   changes: PlacementChanges,
 ) => Promise<void>;
+/** Called before the write starts, so it may look things up; returns nothing when it has no interest. */
+export type PlacementListener = (
+  tenant: TenantContext,
+) => Promise<PlacementWriter | null>;
 type Placement = { departmentId?: string | null; managerId?: string | null };
 
 export type DeletionGuard = (
@@ -147,6 +150,24 @@ export class EmployeesService {
     return new Map(rows.map((r) => [r.id, r.name]));
   }
 
+  /** A list page with each row's employee name beside its id. */
+  async named<T extends { employeeId: string }, P extends { rows: T[] }>(
+    tenant: TenantContext,
+    page: P,
+  ) {
+    const names = await this.namesOf(
+      tenant,
+      page.rows.map((r) => r.employeeId),
+    );
+    return {
+      ...page,
+      rows: page.rows.map((r) => ({
+        ...r,
+        employeeName: names.get(r.employeeId) ?? '',
+      })),
+    };
+  }
+
   async findOne(tenant: TenantContext, id: string) {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.select().from(employee).where(eq(employee.id, id)).limit(1),
@@ -223,6 +244,7 @@ export class EmployeesService {
       // doesn't wipe the row's other custom values.
       patch.customFields = sql`${employee.customFields} || ${JSON.stringify(clean)}::jsonb`;
     }
+    const record = await this.placementRecorder(tenant);
     const row = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {
         const [current] = await db
@@ -256,12 +278,7 @@ export class EmployeesService {
             newManagerId,
           });
         }
-        if (current && updatedRow) {
-          const changes = placementDiff(current, updatedRow);
-          if (Object.keys(changes).length)
-            for (const changed of this.placementListeners)
-              await changed(db, tenant, id, changes);
-        }
+        if (current && updatedRow) await record(db, id, current, updatedRow);
         return updatedRow;
       }),
     );
@@ -322,6 +339,25 @@ export class EmployeesService {
   }
 
   private readonly placementListeners: PlacementListener[] = [];
+
+  /** For whatever writes department or manager: call first, then hand it each row before and after. */
+  async placementRecorder(tenant: TenantContext) {
+    const writers: PlacementWriter[] = [];
+    for (const listener of this.placementListeners) {
+      const writer = await listener(tenant);
+      if (writer) writers.push(writer);
+    }
+    return async (
+      db: NodePgDatabase,
+      employeeId: string,
+      before: Placement,
+      after: Placement,
+    ) => {
+      const changes = placementDiff(before, after);
+      if (!Object.keys(changes).length) return;
+      for (const write of writers) await write(db, employeeId, changes);
+    };
+  }
 
   /** Told, inside the same transaction, when a department or manager is edited. */
   onPlacementChange(listener: PlacementListener) {

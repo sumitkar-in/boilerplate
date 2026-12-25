@@ -13,3 +13,14 @@ export const assetsCustodyHistory = pgTable('assets_custody_history', {
     .notNull()
     .defaultNow(),
 });
+
+export const assetsCustodyAcknowledgement = pgTable(
+  'assets_custody_acknowledgements',
+  {
+    historyId: uuid('history_id').primaryKey(),
+    acknowledgedBy: uuid('acknowledged_by').notNull(),
+    acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);

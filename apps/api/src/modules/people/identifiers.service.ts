@@ -98,6 +98,41 @@ export class IdentifiersService {
     );
   }
 
+  /** Checks and seals a value that is waiting for approval, without storing it as the employee's own. */
+  async prepare(
+    tenant: TenantContext,
+    employeeId: string,
+    dto: SetIdentifierDto,
+  ) {
+    const rule = await this.tenantDb.withTenantDb(tenant, async (db) =>
+      this.rules.formatFor(db, dto.kind, await this.clock.today(tenant)),
+    );
+    if (!rule)
+      throw new BadRequestException(`No format is defined for ${dto.kind}`);
+    try {
+      const value = normaliseIdentifier(dto.value, rule);
+      return {
+        sealed: this.seal(tenant, employeeId, dto.kind, value),
+        masked: maskIdentifier(value, rule.visible),
+      };
+    } catch (e) {
+      if (e instanceof HrRuleError) throw new BadRequestException(e.message);
+      throw e;
+    }
+  }
+
+  open(
+    tenant: TenantContext,
+    employeeId: string,
+    kind: string,
+    sealed: string,
+  ) {
+    return this.pii.open(
+      { tenantId: tenant.tenantId, employeeId, kind },
+      sealed,
+    );
+  }
+
   /** Checks the format, stores the normalised value, and warns (never blocks) when another employee has the same tax id. */
   async set(tenant: TenantContext, employeeId: string, dto: SetIdentifierDto) {
     await this.employees.findOne(tenant, employeeId);
@@ -118,15 +153,15 @@ export class IdentifiersService {
             throw new BadRequestException(e.message);
           throw e;
         }
-        if (
-          isBankKind(dto.kind) &&
-          (await this.bank.hold(tx, tenant, employeeId, dto.kind, value))
-        )
+        const held = isBankKind(dto.kind)
+          ? await this.bank.hold(tx, tenant, employeeId, dto.kind, value)
+          : 'write';
+        if (held !== 'write')
           return {
             kind: dto.kind,
             value: maskIdentifier(value, rule.visible),
             warnings: [] as HrWarning[],
-            pending: true,
+            pending: held === 'held',
           };
         const stored = {
           value: this.pii.seal(

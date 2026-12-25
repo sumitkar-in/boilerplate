@@ -64,12 +64,17 @@ export class PeopleCsvProcessor extends WorkerHost {
     const tenant = this.ctx(job.data.tenant);
     const rows: string[][] = [EXPORT_HEADER];
     for (let offset = 0; ; offset += PAGE_SIZE) {
-      const page = await this.profiles.findAll(tenant, {
-        limit: PAGE_SIZE,
-        offset,
-        status: job.data.status,
-        type: job.data.type as never,
-      });
+      const page = await this.profiles.findAll(
+        tenant,
+        {
+          limit: PAGE_SIZE,
+          offset,
+          status: job.data.status,
+          type: job.data.type as never,
+          workTime: job.data.workTime,
+        },
+        job.data.seeSuspensions,
+      );
       for (const r of page.rows) {
         const email = (await this.employees.findOne(tenant, r.employeeId))
           .email;

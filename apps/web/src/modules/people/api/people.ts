@@ -167,6 +167,7 @@ export async function exportProfilesCsv(filter: HrFilters): Promise<Blob> {
       body: {
         status: filter.status || undefined,
         type: filter.type || undefined,
+        workTime: filter.workTime || undefined,
       },
     },
   );

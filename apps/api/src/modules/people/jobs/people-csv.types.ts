@@ -1,3 +1,5 @@
+import type { HrEmploymentStatus, HrWorkTime } from '@boilerplate/contracts';
+
 export const PEOPLE_CSV_QUEUE = 'people-csv';
 
 export type CsvJobTenant = {
@@ -8,8 +10,10 @@ export type CsvJobTenant = {
 
 export type PeopleCsvExportJobData = {
   tenant: CsvJobTenant;
-  status?: 'active' | 'left';
+  status?: 'active' | HrEmploymentStatus;
   type?: string;
+  workTime?: HrWorkTime;
+  seeSuspensions?: boolean;
 };
 export type PeopleCsvImportJobData = { tenant: CsvJobTenant; csv: string };
 export type PeopleCsvJobData = PeopleCsvExportJobData | PeopleCsvImportJobData;

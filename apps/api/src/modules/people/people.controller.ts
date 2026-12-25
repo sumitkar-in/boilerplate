@@ -1,3 +1,5 @@
+import { peoplePermission } from '@boilerplate/contracts';
+import { permits } from '../../core/approvals';
 import {
   Body,
   Get,
@@ -33,6 +35,9 @@ import { PeopleSettingsService } from './people-settings.service';
 import { IdentifiersService } from './identifiers.service';
 import { ProfilesService } from './profiles.service';
 import { RulesService } from './rules.service';
+
+const seesSuspensions = (t: TenantContext) =>
+  permits(t, peoplePermission('suspensions', 'read'));
 
 @TenantModuleController('people', 'people')
 export class PeopleController {
@@ -76,7 +81,7 @@ export class PeopleController {
   @Post('profiles/export')
   @Permissions('people:profiles:read')
   exportCsv(@CurrentTenant() t: TenantContext, @Body() dto: CsvExportDto) {
-    return this.csv.enqueueExport(t, dto);
+    return this.csv.enqueueExport(t, dto, seesSuspensions(t));
   }
 
   @Post('profiles/import')
@@ -107,7 +112,7 @@ export class PeopleController {
   @Get('profiles')
   @Permissions('people:profiles:read')
   listProfiles(@CurrentTenant() t: TenantContext, @Query() q: ProfileQueryDto) {
-    return this.profiles.findAll(t, q);
+    return this.profiles.findAll(t, q, seesSuspensions(t));
   }
 
   @Post('profiles')
@@ -125,7 +130,7 @@ export class PeopleController {
     @CurrentTenant() t: TenantContext,
     @Param('employeeId', ParseUUIDPipe) id: string,
   ) {
-    return this.profiles.findOne(t, id);
+    return this.profiles.findOne(t, id, seesSuspensions(t));
   }
 
   @Patch('profiles/:employeeId')
