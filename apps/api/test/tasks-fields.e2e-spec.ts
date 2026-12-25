@@ -137,8 +137,8 @@ describe('Task dates, reporter, requests and reminders (e2e)', () => {
     );
     const published: Array<{ type: string; payload: unknown }> = [];
     const processor = new TaskReminderProcessor(
-      { getActiveTenants: async () => [context] } as never,
-      { isEnabled: async () => true } as never,
+      { getActiveTenants: () => Promise.resolve([context]) } as never,
+      { isEnabled: () => Promise.resolve(true) } as never,
       tenantDb,
       {
         publish: async (
@@ -157,7 +157,7 @@ describe('Task dates, reporter, requests and reminders (e2e)', () => {
 
     const send = jest
       .spyOn(app.get(NotificationsService), 'sendEmail')
-      .mockResolvedValue(undefined as never);
+      .mockResolvedValue(undefined);
     await tenantDb.withTenantDb(context, (tx) =>
       app
         .get(TaskNotificationsHandler)

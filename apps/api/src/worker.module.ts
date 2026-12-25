@@ -72,6 +72,7 @@ import { WebhooksProcessor } from './modules/notifications/jobs/webhooks.process
 import { NotificationsProcessor } from './modules/notifications/jobs/notifications.processor';
 import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.types';
 import { TaskReminderCron } from './modules/tasks/cron/task-reminder.cron';
+import { TaskPeopleService } from './modules/tasks/task-people.service';
 import { TaskReminderProcessor } from './modules/tasks/cron/task-reminder.processor';
 import { TASK_REMINDER_QUEUE } from './modules/tasks/cron/task-reminder.types';
 import { TaskCsvProcessor } from './modules/tasks/jobs/task-csv.processor';
@@ -202,6 +203,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     TaskCsvProcessor,
     TaskReminderCron,
     TaskReminderProcessor,
+    TaskPeopleService,
     RecurringInvoicesCron,
     RecurringInvoicesProcessor,
     LowStockCron,
