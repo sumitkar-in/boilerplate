@@ -26,6 +26,8 @@ export const hrShift = pgTable('hr_shifts', {
   overtimeAfterMinutes: integer('overtime_after_minutes'),
   isFlexible: boolean('is_flexible').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true),
+  // Fewer people than this on a date is a shortage.
+  minStaff: integer('min_staff').notNull().default(0),
   createdAt: createdAt(),
 });
 

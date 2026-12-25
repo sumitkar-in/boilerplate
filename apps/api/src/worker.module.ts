@@ -28,6 +28,13 @@ import {
 } from './modules/leave/cron/leave-accrual.cron';
 import { LeaveAccrualCronProcessor } from './modules/leave/cron/leave-accrual-cron.processor';
 import { TenantsModule } from './core/tenants/tenants.module';
+import { AttendanceModule } from './modules/attendance';
+import {
+  ATTENDANCE_DAYS_QUEUE,
+  AttendanceDaysCron,
+} from './modules/attendance/cron/attendance-days.cron';
+import { AttendanceDaysProcessor } from './modules/attendance/cron/attendance-days.processor';
+import { EmployeesModule } from './modules/employees/employees.module';
 import { LedgerVerifyCron } from './modules/accounting/cron/ledger-verify.cron';
 import { LedgerVerifyCronProcessor } from './modules/accounting/cron/ledger-verify-cron.processor';
 import { LEDGER_VERIFY_QUEUE } from './modules/accounting/cron/ledger-verify.types';
@@ -44,7 +51,6 @@ import { STOCK_VERIFY_QUEUE } from './modules/inventory/cron/stock-verify.types'
 import { InventoryCsvProcessor } from './modules/inventory/jobs/inventory-csv.processor';
 import { INVENTORY_CSV_QUEUE } from './modules/inventory/jobs/inventory-csv.types';
 import { DepartmentsModule } from './modules/departments/departments.module';
-import { EmployeesModule } from './modules/employees/employees.module';
 import { PeopleCsvProcessor } from './modules/people/jobs/people-csv.processor';
 import { PEOPLE_CSV_QUEUE } from './modules/people/jobs/people-csv.types';
 import { LeaveModule } from './modules/leave/leave.module';
@@ -117,6 +123,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     InventoryModule,
     PeopleModule,
     LeaveModule,
+    AttendanceModule,
     PayrollModule,
     NotificationsModule,
     TasksModule,
@@ -138,6 +145,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     BullModule.registerQueue({ name: LEDGER_VERIFY_QUEUE }),
     BullModule.registerQueue({ name: LEAVE_ACCRUAL_QUEUE }),
+    BullModule.registerQueue({ name: ATTENDANCE_DAYS_QUEUE }),
     BullModule.registerQueue({ name: APPROVAL_REMINDERS_QUEUE }),
     RetailModule,
     SalesModule,
@@ -153,6 +161,8 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     TenantSweepService,
     LedgerVerifyCron,
     LeaveAccrualCron,
+    AttendanceDaysCron,
+    AttendanceDaysProcessor,
     LeaveAccrualCronProcessor,
     ApprovalRemindersCron,
     ApprovalRemindersProcessor,

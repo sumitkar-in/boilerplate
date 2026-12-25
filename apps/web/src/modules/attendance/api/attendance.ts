@@ -51,3 +51,137 @@ export async function assignmentTargets() {
   );
   return { employee, department, branch };
 }
+
+export type Day = {
+  employeeId: string;
+  employeeName?: string;
+  workDate: string;
+  status: string;
+  firstIn: string | null;
+  lastOut: string | null;
+  workedMinutes: number;
+  lateMinutes: number;
+  earlyMinutes: number;
+  overtimeMinutes: number;
+};
+export type Punch = { id: string; punchedAt: string; source: string };
+
+export const punchNow = (body: object = {}) =>
+  apiFetch<Punch>("/attendance/me/punches", { method: "POST", body });
+export const myPunches = () => apiFetch<Punch[]>("/attendance/me/punches");
+export const listDays = (
+  scope: "me" | "team" | "all",
+  from: string,
+  to: string,
+) => {
+  const path = scope === "all" ? "days" : `${scope}/days`;
+  return apiFetch<Day[]>(`/attendance/${path}?from=${from}&to=${to}`);
+};
+export const recalculate = (from: string, to: string) =>
+  apiFetch<{ days: number }>("/attendance/days/recalculate", {
+    method: "POST",
+    body: { from, to },
+  });
+export const startTracking = (trackingFrom: string) =>
+  apiFetch<unknown>("/attendance/settings", {
+    method: "PATCH",
+    body: { trackingFrom },
+  });
+export const addPunch = (body: object) =>
+  apiFetch<unknown>("/attendance/punches", { method: "POST", body });
+
+export type AttendanceRequest = {
+  id: string;
+  kind: string;
+  fromDate: string;
+  toDate: string;
+  status: string;
+};
+export const myRequests = () =>
+  apiFetch<AttendanceRequest[]>("/attendance/me/requests");
+export const applyRequest = (body: object) =>
+  apiFetch<unknown>("/attendance/me/requests", { method: "POST", body });
+
+export type Pending = { id: string; title: string };
+export const pendingRequests = () =>
+  apiFetch<{ rows: Pending[] }>(
+    "/approvals/inbox?subject=attendance.request&limit=50",
+  ).then((r) => r.rows);
+export const decide = (id: string, decision: "approve" | "reject") =>
+  apiFetch<unknown>(`/approvals/requests/${id}/${decision}`, {
+    method: "POST",
+    body: {},
+  });
+
+export const lockMonth = (month: string, acceptMissingPunches: boolean) =>
+  apiFetch<unknown>("/attendance/periods", {
+    method: "POST",
+    body: { month, acceptMissingPunches },
+  });
+
+export type PlanDay = {
+  employeeId: string;
+  employeeName?: string;
+  workDate: string;
+  shiftId: string | null;
+  off: boolean;
+};
+export type Shortage = {
+  date: string;
+  shift: string;
+  needed: number;
+  planned: number;
+};
+export type Rotation = { id: string; name: string };
+
+export const roster = (from: string, to: string) =>
+  apiFetch<PlanDay[]>(`/attendance/roster?from=${from}&to=${to}`);
+export const shortages = (from: string, to: string) =>
+  apiFetch<Shortage[]>(`/attendance/roster/shortages?from=${from}&to=${to}`);
+export const listRotations = () =>
+  apiFetch<Rotation[]>("/attendance/rotations");
+export const addRotation = (body: object) =>
+  apiFetch<unknown>("/attendance/rotations", { method: "POST", body });
+export const setRoster = (body: object) =>
+  apiFetch<unknown>("/attendance/roster", { method: "POST", body });
+export const generateRoster = (body: object) =>
+  apiFetch<unknown>("/attendance/roster/generate", { method: "POST", body });
+/** Colleagues to swap with; empty when the caller may not list people. */
+export const colleagues = () => rows("/employees").catch(() => [] as Named[]);
+
+export type TodayPerson = {
+  employeeId: string;
+  employeeName: string;
+  state: "in" | "out" | "leave" | "not_in";
+};
+export type SummaryRow = {
+  employeeId: string;
+  employeeName: string;
+  departmentId: string | null;
+  present: number;
+  halfDay: number;
+  absent: number;
+  leave: number;
+  lateDays: number;
+  overtimeMinutes: number;
+};
+export const today = () =>
+  apiFetch<{ date: string; people: TodayPerson[] }>("/attendance/dashboard");
+export const summary = (from: string, to: string) =>
+  apiFetch<SummaryRow[]>(`/attendance/reports/summary?from=${from}&to=${to}`);
+export const departments = () =>
+  rows("/departments").catch(() => [] as Named[]);
+
+export const updateSettings = (body: object) =>
+  apiFetch<unknown>("/attendance/settings", { method: "PATCH", body });
+export const addGeofence = (body: object) =>
+  apiFetch<unknown>("/attendance/geofences", { method: "POST", body });
+export const punchCode = () =>
+  apiFetch<{ code: string; validForSeconds: number }>("/attendance/punch-code");
+export const myConsent = () =>
+  apiFetch<{ consented: boolean }>("/attendance/me/location-consent");
+export const setConsent = (agree: boolean) =>
+  apiFetch<unknown>("/attendance/me/location-consent", {
+    method: agree ? "POST" : "DELETE",
+    ...(agree && { body: {} }),
+  });

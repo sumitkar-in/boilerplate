@@ -15,6 +15,7 @@ import {
 } from "../api/attendance";
 import { AssignForm } from "../components/AssignForm";
 import { AssignmentList } from "../components/AssignmentList";
+import { CaptureSettings } from "../components/CaptureSettings";
 import { ShiftForm } from "../components/ShiftForm";
 import { toClock } from "../minutes";
 
@@ -52,6 +53,7 @@ export function ShiftsPage() {
           </Button>
         </div>
       )}
+      {canConfigure && <CaptureSettings />}
       <h3>{t("attendance.shifts")}</h3>
       <ul>
         {shifts.data?.map((s) => (

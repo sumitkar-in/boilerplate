@@ -1,6 +1,10 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { sql } from 'drizzle-orm';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { drainEvents } from './utils/drain-events';
+import { AttendancePeriodsService } from '../src/modules/attendance';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -15,7 +19,7 @@ describe('Attendance (e2e)', () => {
   let employeeId: string;
 
   const send = (
-    method: 'get' | 'post' | 'patch' | 'delete',
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
     path: string,
     body?: object,
   ) =>
@@ -94,5 +98,351 @@ describe('Attendance (e2e)', () => {
     expect(await on('2030-03-01')).toBe('General');
     // No employee record is linked to the owner's login.
     await send('get', '/attendance/me/shift').expect(404);
+  });
+
+  it('computes days from punches, holidays and leave, and never changes a punch', async () => {
+    // The default shift above is 09:00 to 18:00 in UTC; 7 to 11 January 2030 is Monday to Friday.
+    await send('patch', '/attendance/settings', {
+      trackingFrom: '2020-01-01',
+    }).expect(200);
+    await send('post', '/attendance/shift-assignments', {
+      shiftId: (await send('get', '/attendance/shifts').expect(200)).body.find(
+        (x: { name: string }) => x.name === 'General',
+      ).id,
+      targetType: 'employee',
+      targetId: employeeId,
+      fromDate: '2024-01-01',
+      toDate: '2024-12-31',
+    }).expect(201);
+    await send('post', '/leave/holidays', {
+      holidayDate: '2024-01-09',
+      name: 'Founders day',
+    }).expect(201);
+    const punch = (punchedAt: string) =>
+      send('post', '/attendance/punches', { employeeId, punchedAt });
+    await punch('2024-01-08T09:30:00Z').expect(201);
+    await punch('2024-01-08T09:30:20Z').expect(409);
+    await punch('2024-01-08T19:00:00Z').expect(201);
+    await punch('2024-01-10T09:00:00Z').expect(201);
+    await send('post', '/attendance/days/recalculate', {
+      from: '2024-01-08',
+      to: '2024-01-11',
+      employeeId,
+    }).expect(200);
+    const days = (
+      await send(
+        'get',
+        `/attendance/days?from=2024-01-08&to=2024-01-11&employeeId=${employeeId}`,
+      ).expect(200)
+    ).body;
+    expect(days.map((d: { status: string }) => d.status)).toEqual([
+      'present',
+      'holiday',
+      'missing_punch',
+      'absent',
+    ]);
+    expect(days[0]).toMatchObject({
+      lateMinutes: 30,
+      workedMinutes: 570,
+      employeeName: 'Shift Worker',
+    });
+    await expect(
+      app
+        .get(TenantDbService, { strict: false })
+        .withTenantDb(tenant, (db) => db.execute(sql`delete from hr_punches`)),
+    ).rejects.toThrow();
+  });
+
+  it('lets a member punch for themselves only, and shows a manager their line', async () => {
+    const login = async (email: string, password: string) =>
+      (
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .set('x-tenant-id', tenant.slug)
+          .send({ email, password })
+          .expect(201)
+      ).body.accessToken as string;
+    const person = async (name: string, managerId?: string) => {
+      const email = `${name}-${tenant.slug}@e2e.test`;
+      const password = 'MemberPass123!';
+      await send('post', '/auth/users', {
+        email,
+        password,
+        role: 'member',
+      }).expect(201);
+      const id = (
+        await send('post', '/employees', {
+          name,
+          phone: '+15550009100',
+          email,
+          managerId,
+        }).expect(201)
+      ).body.id as string;
+      const memberToken = await login(email, password);
+      const userId = (
+        await request(app.getHttpServer())
+          .get('/api/v1/auth/me')
+          .set('Authorization', `Bearer ${memberToken}`)
+          .expect(200)
+      ).body.userId as string;
+      await send('post', '/people/profiles', {
+        employeeId: id,
+        joiningDate: '2024-01-01',
+      }).expect(201);
+      await send('put', `/people/profiles/${id}/user-link`, {
+        userId,
+      }).expect(200);
+      return { id, token: memberToken };
+    };
+    const boss = await person('boss');
+    const worker = await person('worker', boss.id);
+    const other = await person('other');
+    const as = (who: { token: string }, method: 'get' | 'post', path: string) =>
+      request(app.getHttpServer())
+        [method](`/api/v1/attendance${path}`)
+        .set('Authorization', `Bearer ${who.token}`);
+    // The time is the server's: a caller cannot send one.
+    await as(worker, 'post', '/me/punches')
+      .send({ punchedAt: '2020-01-01T00:00:00Z' })
+      .expect(400);
+    // Network allow-list, then the rotating code, then location with consent.
+    const set = (body: object) =>
+      send('patch', '/attendance/settings', body).expect(200);
+    await send('patch', '/attendance/settings', {
+      allowedIps: ['office'],
+    }).expect(400);
+    await set({ allowedIps: ['192.0.2.0/24'] });
+    await as(worker, 'post', '/me/punches').send({}).expect(403);
+    await set({ allowedIps: [] });
+    await as(worker, 'post', '/me/punches')
+      .send({ source: 'qr', code: 'nope' })
+      .expect(403);
+    await as(worker, 'post', '/me/location-consent').expect(400);
+    expect(
+      (await send('get', '/attendance/settings').expect(200)).body,
+    ).not.toHaveProperty('codeSecret');
+    await send('post', '/attendance/geofences', {
+      name: 'Office',
+      latitude: 22.5726,
+      longitude: 88.3639,
+      radiusMetres: 200,
+    }).expect(201);
+    await set({ locationCapture: true, geofenceRequired: true });
+    const here = { latitude: 22.5726, longitude: 88.3639 };
+    // Not yet agreed: the location is ignored, so the fence cannot be met.
+    await as(worker, 'post', '/me/punches').send(here).expect(403);
+    await as(worker, 'post', '/me/location-consent').expect(200);
+    await as(worker, 'post', '/me/punches')
+      .send({ latitude: 23, longitude: 88 })
+      .expect(403);
+    await as(other, 'post', '/me/punches').send(here).expect(403);
+    await as(worker, 'post', '/me/punches')
+      .send({ ...here, source: 'mobile' })
+      .expect(201);
+    await set({ locationCapture: false, geofenceRequired: false });
+    const code = (await send('get', '/attendance/punch-code').expect(200)).body
+      .code;
+    await as(other, 'post', '/me/punches')
+      .send({ source: 'qr', code })
+      .expect(201);
+    const batch = {
+      punches: [
+        {
+          employeeCode: 'NOBODY',
+          punchedAt: '2024-05-01T09:00:00Z',
+          externalId: 'd1',
+        },
+      ],
+    };
+    expect(
+      (await send('post', '/attendance/punches/import', batch).expect(200))
+        .body,
+    ).toEqual({ added: 0, unknown: ['NOBODY'] });
+    const worked = (
+      await send('get', `/people/profiles/${worker.id}`).expect(200)
+    ).body.employeeCode as string;
+    batch.punches[0].employeeCode = worked;
+    for (const added of [1, 0])
+      expect(
+        (await send('post', '/attendance/punches/import', batch).expect(200))
+          .body.added,
+      ).toBe(added);
+    const punched = await as(boss, 'post', '/me/punches').send({}).expect(201);
+    const today = punched.body.punchedAt.slice(0, 10) as string;
+    const range = `from=${today}&to=${today}`;
+    const ids = async (who: { token: string }) =>
+      (await as(who, 'get', `/team/days?${range}`).expect(200)).body.map(
+        (d: { employeeId: string }) => d.employeeId,
+      );
+    expect(await ids(boss)).toContain(worker.id);
+
+    // A missed day is corrected only once the manager approves.
+    const ask = (body: object) => as(worker, 'post', '/me/requests').send(body);
+    const correction = {
+      kind: 'regularisation',
+      fromDate: '2024-03-05',
+      inAt: '2024-03-05T09:00:00Z',
+      outAt: '2024-03-05T18:00:00Z',
+      reason: 'Forgot to punch',
+    };
+    await ask({ ...correction, inAt: '2024-04-01T09:00:00Z' }).expect(400);
+    const asked = await ask(correction).expect(201);
+    await ask(correction).expect(409);
+    await ask({
+      kind: 'work_from_home',
+      fromDate: '2024-03-06',
+      reason: 'Plumber',
+    }).expect(201);
+    const inbox = async () =>
+      (
+        await request(app.getHttpServer())
+          .get('/api/v1/approvals/inbox?subject=attendance.request&limit=50')
+          .set('Authorization', `Bearer ${boss.token}`)
+          .expect(200)
+      ).body.rows as { id: string; subjectId: string }[];
+    for (const item of await inbox())
+      await request(app.getHttpServer())
+        .post(`/api/v1/approvals/requests/${item.id}/approve`)
+        .set('Authorization', `Bearer ${boss.token}`)
+        .send({})
+        .expect(200);
+    await drainEvents(app, tenant);
+    await send('post', '/attendance/shift-assignments', {
+      shiftId: (await send('get', '/attendance/shifts').expect(200)).body.find(
+        (x: { name: string }) => x.name === 'General',
+      ).id,
+      targetType: 'employee',
+      targetId: worker.id,
+      fromDate: '2024-01-01',
+    }).expect(201);
+    await send('post', '/attendance/days/recalculate', {
+      from: '2024-03-05',
+      to: '2024-03-06',
+      employeeId: worker.id,
+    }).expect(200);
+    const corrected = (
+      await as(worker, 'get', '/me/days?from=2024-03-05&to=2024-03-06').expect(
+        200,
+      )
+    ).body;
+    expect(
+      corrected.map((d: { status: string; duty: string | null }) => [
+        d.status,
+        d.duty,
+      ]),
+    ).toEqual([
+      ['present', null],
+      ['present', 'work_from_home'],
+    ]);
+    expect(asked.body.status).toBe('pending');
+    expect(await ids(other)).toEqual([]);
+    await as(worker, 'get', `/days?${range}`).expect(403);
+    await as(worker, 'post', '/punches')
+      .send({ employeeId: other.id, punchedAt: '2024-01-01T09:00:00Z' })
+      .expect(403);
+  });
+
+  it('locks a finished month and then refuses changes to it', async () => {
+    const lock = (body: object) =>
+      send('post', '/attendance/periods', { month: '2024-01', ...body });
+    await lock({ month: '2090-01' }).expect(400);
+    // 10 January has only one punch.
+    await lock({}).expect(409);
+    await lock({ acceptMissingPunches: true }).expect(201);
+    await lock({ acceptMissingPunches: true }).expect(409);
+    const month = await app
+      .get(AttendancePeriodsService, { strict: false })
+      .summaries(tenant, '2024-01');
+    expect(month!.get(employeeId)!.unpaidUnits).toBeGreaterThan(0);
+    await send('post', '/attendance/punches', {
+      employeeId,
+      punchedAt: '2024-01-11T09:00:00Z',
+    }).expect(409);
+    const again = await send('post', '/attendance/days/recalculate', {
+      from: '2024-01-08',
+      to: '2024-01-11',
+      employeeId,
+    }).expect(200);
+    expect(again.body.days).toBe(0);
+    await send('post', '/attendance/periods/2024-01/reopen', {}).expect(400);
+    await send('post', '/attendance/periods/2024-01/reopen', {
+      reason: 'Missed punch found',
+    }).expect(200);
+    await send('post', '/attendance/punches', {
+      employeeId,
+      punchedAt: '2024-01-11T09:00:00Z',
+    }).expect(201);
+  });
+
+  it('rosters a rotation over assignments and reports shortages', async () => {
+    const shifts = (await send('get', '/attendance/shifts').expect(200)).body;
+    const id = (name: string) =>
+      shifts.find((x: { name: string }) => x.name === name).id as string;
+    const rotation = (
+      await send('post', '/attendance/rotations', {
+        name: 'Two on one off',
+        pattern: [id('General'), id('Night'), null],
+      }).expect(201)
+    ).body.id;
+    // Night then General the next morning is fine here: the night ends at 06:00 and General starts at 09:00.
+    await send('post', '/attendance/roster/generate', {
+      rotationId: rotation,
+      employeeIds: [employeeId],
+      from: '2031-03-03',
+      to: '2031-03-06',
+    }).expect(200);
+    const plan = (
+      await send(
+        'get',
+        `/attendance/roster?from=2031-03-03&to=2031-03-06&employeeId=${employeeId}`,
+      ).expect(200)
+    ).body;
+    expect(plan.map((p: { shiftId: string | null }) => p.shiftId)).toEqual([
+      id('General'),
+      id('Night'),
+      null,
+      id('General'),
+    ]);
+    await send('patch', `/attendance/shifts/${id('Night')}`, {
+      minStaff: 2,
+    }).expect(200);
+    const short = (
+      await send(
+        'get',
+        '/attendance/roster/shortages?from=2031-03-04&to=2031-03-04',
+      ).expect(200)
+    ).body;
+    expect(short).toEqual([
+      expect.objectContaining({ shift: 'Night', needed: 2, planned: 1 }),
+    ]);
+  });
+
+  it('shows today, a range summary and the trail', async () => {
+    const today = (await send('get', '/attendance/dashboard').expect(200)).body;
+    expect(today.people.some((p: { state: string }) => p.state === 'in')).toBe(
+      true,
+    );
+    const range = 'from=2024-01-08&to=2024-01-11';
+    const summary = (
+      await send('get', `/attendance/reports/summary?${range}`).expect(200)
+    ).body;
+    expect(
+      summary.find((r: { employeeId: string }) => r.employeeId === employeeId),
+    ).toMatchObject({
+      present: 1,
+      missingPunch: 2,
+      absent: 0,
+      lateDays: 1,
+    });
+    const trail = (
+      await send(
+        'get',
+        `/attendance/reports/audit?${range}&employeeId=${employeeId}`,
+      ).expect(200)
+    ).body;
+    expect(trail.punches.length).toBeGreaterThan(0);
+    expect(trail.periods.map((p: { action: string }) => p.action)).toContain(
+      'reopen',
+    );
   });
 });

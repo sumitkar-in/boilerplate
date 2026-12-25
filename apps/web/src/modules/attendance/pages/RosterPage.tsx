@@ -1,0 +1,84 @@
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button, useAccess, useAsyncData } from "@boilerplate/ui-common";
+import {
+  colleagues,
+  listRotations,
+  listShifts,
+  roster,
+  shortages,
+} from "../api/attendance";
+import { MonthPicker } from "../components/MonthPicker";
+import { RosterForm, type RosterFormKind } from "../components/RosterForm";
+import { RosterGrid } from "../components/RosterGrid";
+import { weekDates } from "../week";
+
+const FORMS: RosterFormKind[] = ["set", "rotation", "generate"];
+
+export function RosterPage() {
+  const { t } = useTranslation();
+  const { canConfigure } = useAccess();
+  const [offset, setOffset] = useState(0);
+  const [form, setForm] = useState<RosterFormKind | null>(null);
+  const dates = weekDates(offset);
+  const [from, to] = [dates[0], dates[6]];
+  const failed = t("attendance.failed");
+  const plan = useAsyncData(
+    useCallback(() => roster(from, to), [from, to]),
+    failed,
+  );
+  const short = useAsyncData(
+    useCallback(() => shortages(from, to), [from, to]),
+    failed,
+  );
+  const shifts = useAsyncData(listShifts, failed);
+  const rotations = useAsyncData(listRotations, failed);
+  const people = useAsyncData(colleagues, failed);
+  const reload = () =>
+    void Promise.all([plan.reload(), short.reload(), rotations.reload()]);
+
+  return (
+    <>
+      {canConfigure && (
+        <div className="mb-3 flex gap-2">
+          {FORMS.map((kind) => (
+            <Button key={kind} size="sm" onClick={() => setForm(kind)}>
+              {t(`attendance.rosterForms.${kind}`)}
+            </Button>
+          ))}
+        </div>
+      )}
+      <MonthPicker
+        label={`${from} – ${to}`}
+        onStep={(by) => setOffset((n) => n + by)}
+      />
+      <RosterGrid
+        dates={dates}
+        plan={plan.data ?? []}
+        shifts={shifts.data ?? []}
+      />
+      {!!short.data?.length && (
+        <>
+          <h3>{t("attendance.shortages")}</h3>
+          <ul>
+            {short.data.map((s) => (
+              <li key={`${s.date}:${s.shift}`}>
+                {s.date} · {s.shift} · {s.planned}/{s.needed}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {form && (
+        <RosterForm
+          kind={form}
+          people={people.data ?? []}
+          shifts={shifts.data ?? []}
+          rotations={rotations.data ?? []}
+          onClose={() => setForm(null)}
+          onDone={reload}
+        />
+      )}
+    </>
+  );
+}

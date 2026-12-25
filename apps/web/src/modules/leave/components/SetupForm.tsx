@@ -95,7 +95,7 @@ export function SetupForm({ kind, types, onClose, onDone }: Props) {
       select(
         "accrual",
         label("accrual"),
-        LEAVE_ACCRUAL_KINDS.map((k) => ({ value: k, label: label(k) })),
+        options(LEAVE_ACCRUAL_KINDS.map((k) => ({ id: k, name: label(k) }))),
       ),
       number("annualDays", true),
       number("carryForwardDays"),

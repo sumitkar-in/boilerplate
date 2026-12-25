@@ -105,12 +105,14 @@ const asRule = <T>(fn: () => T): T => {
 
 /** A month's payroll: prepared as a draft, approved by someone else (which posts one journal), then locked. */
 import { UnpaidLeaveService } from '../leave';
+import { AttendancePeriodsService } from '../attendance';
 import { LEAVE_UNITS_PER_DAY } from '@boilerplate/contracts';
 
 @Injectable()
 export class RunsService {
   constructor(
     private readonly leave: UnpaidLeaveService,
+    private readonly attendance: AttendancePeriodsService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: PayrollSettingsService,
     private readonly rules: PayrollRulesService,
@@ -126,10 +128,21 @@ export class RunsService {
     private readonly flags: FeatureFlagsService,
   ) {}
 
-  /** Approved unpaid leave from Leave when it is on; days entered on the run replace it for that person. */
+  /**
+   * Unpaid days from one source, never two: the locked attendance month when Attendance is on (it already includes
+   * leave), otherwise Leave. Days entered on the run replace either for that person.
+   */
   private async unpaidDays(tenant: TenantContext, dto: PrepareRunDto) {
     const days = new Map<string, number>();
-    if (tenant.enabledFeatures.has('leave'))
+    if (tenant.enabledFeatures.has('attendance')) {
+      const month = await this.attendance.summaries(tenant, dto.month);
+      if (!month)
+        throw new ConflictException(
+          `Lock attendance for ${dto.month} before preparing its payroll`,
+        );
+      for (const [id, row] of month)
+        days.set(id, row.unpaidUnits / LEAVE_UNITS_PER_DAY);
+    } else if (tenant.enabledFeatures.has('leave'))
       for (const [id, units] of await this.leave.forMonth(tenant, dto.month))
         days.set(id, units / LEAVE_UNITS_PER_DAY);
     for (const u of dto.unpaid ?? []) days.set(u.employeeId, u.days);

@@ -23,3 +23,12 @@ export function toSegments(pairs: [string, string][]) {
       return { start, end };
     });
 }
+
+/** A typed date and clock time on this device as an instant; an out at or before the in is the next day. */
+export function toInstant(date: unknown, time: unknown, after?: unknown) {
+  if (!date || !time) return undefined;
+  const at = new Date(`${String(date)}T${String(time).padStart(5, "0")}`);
+  if (after && toMinutes(String(time)) <= toMinutes(String(after)))
+    at.setDate(at.getDate() + 1);
+  return at.toISOString();
+}
