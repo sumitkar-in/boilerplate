@@ -71,7 +71,11 @@ export function RequestTable({ scope, types, toolbar, onChanged }: Props) {
     sortable: false,
   });
   const button = (row: LeaveRequest, decision: Decision, label: string) => (
-    <Button size="sm" variant="ghost" onClick={() => void act(row.id, decision)}>
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => void act(row.id, decision)}
+    >
       {t(label)}
     </Button>
   );
@@ -86,7 +90,9 @@ export function RequestTable({ scope, types, toolbar, onChanged }: Props) {
     ),
     column("from", t("leave.from"), (r) => r.fromDate),
     column("to", t("leave.to"), (r) => r.toDate),
-    column("days", t("leave.length"), (r) => String(r.units / LEAVE_UNITS_PER_DAY)),
+    column("days", t("leave.length"), (r) =>
+      String(r.units / LEAVE_UNITS_PER_DAY),
+    ),
     {
       ...column("status", t("leave.status"), (r) => r.status),
       render: (r) => (

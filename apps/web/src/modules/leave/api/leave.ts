@@ -73,10 +73,7 @@ export const decidePending = (id: string, decision: "approve" | "reject") =>
     method: "POST",
     body: {},
   });
-export const addPolicy = ({
-  leaveTypeId,
-  ...body
-}: Record<string, unknown>) =>
+export const addPolicy = ({ leaveTypeId, ...body }: Record<string, unknown>) =>
   apiFetch<unknown>(`/leave/types/${String(leaveTypeId)}/policies`, {
     method: "POST",
     body,

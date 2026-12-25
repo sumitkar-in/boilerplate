@@ -46,6 +46,8 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - H2: a new `leave` module (as the checklist assigns), no ADR written yet for the boundary. Leave is counted in whole half-days. Half days are one date only; a request may not cross a leave year. Approval is by the reporting manager or a `leave:*` administrator, never one's own. No presets are seeded.
 - Browser pass (25 Dec 2026, owner and member): visitor check-in, check-out and pre-register; linking a login; applying and approving leave. It found and fixed hidden visit actions and a Setup tab shown to members. HR documents, masters and leave setup forms were not clicked through.
 
+- H2 browser pass (owner and member): presets, policy, encashment, comp-off claim and approval, calendar, reports. A local tenant needs `scripts/database/migrate-module.js leave` to pick up the new leave migrations.
+- Attendance (H3) builds to ADR 0118 while it is still only proposed: off by default, consent recorded, no biometric templates.
 - H2.3: a policy starts on its effective date and never back-fills; monthly leave posts at the start of the month, so a leaving date recorded later does not claw it back. Only people with an HR profile accrue. A negative balance is neither carried nor cleared at year end.
 - A1: the engine publishes `approvals.request.decided`; the owning module applies it in the worker, so a record shows its old status for a moment. The inbox is immediately correct. The person who files a request can never decide it, even when filing for someone else.
 

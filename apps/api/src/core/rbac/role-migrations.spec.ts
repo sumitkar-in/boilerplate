@@ -9,6 +9,7 @@ import {
   PEOPLE_ROLE_PERMISSIONS,
   INVENTORY_ROLE_PERMISSIONS,
   LEAVE_ROLE_PERMISSIONS,
+  ATTENDANCE_ROLE_PERMISSIONS,
   LOANS_ROLE_PERMISSIONS,
   ORG_ROLE_PERMISSIONS,
   RETAIL_ROLE_PERMISSIONS,
@@ -60,6 +61,11 @@ describe.each([
     { admin: APPROVALS_ROLE_PERMISSIONS.admin },
   ],
   ['leave', ['0026_leave_role_permissions.sql'], LEAVE_ROLE_PERMISSIONS],
+  [
+    'attendance',
+    ['0028_attendance_role_permissions.sql'],
+    ATTENDANCE_ROLE_PERMISSIONS,
+  ],
 ] as const)('%s role-grant migrations', (_module, files, roles) => {
   it.each(Object.entries(roles))(
     'grant every %s permission and nothing else',
