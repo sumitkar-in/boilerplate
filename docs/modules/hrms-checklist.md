@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 99 in code, 92 partial, 394 missing.
+Totals: 108 in code, 92 partial, 385 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -168,22 +168,22 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 6. Shift & Roster Management
 
-- [ ] **6.1** Fixed shift management (attendance, H3) - Missing.
+- [x] **6.1** Fixed shift management (attendance, H3) - dated assignment of a fixed shift
 - [ ] **6.2** Rotational shift management (attendance, H3) - Missing.
 - [ ] **6.3** Flexible shift management (attendance, H3) - Missing.
-- [ ] **6.4** General shift configuration (attendance, H3) - Missing.
-- [ ] **6.5** Day and night shifts (attendance, H3) - Missing.
-- [ ] **6.6** Split shifts (attendance, H3) - Missing.
-- [ ] **6.7** Multiple shift timings (attendance, H3) - Missing.
-- [ ] **6.8** Employee shift assignment (attendance, H3) - Missing.
-- [ ] **6.9** Department-wise shift allocation (attendance, H3) - Missing.
-- [ ] **6.10** Branch-wise shift allocation (attendance, H3) - Missing.
+- [x] **6.4** General shift configuration (attendance, H3) - shift setup
+- [x] **6.5** Day and night shifts (attendance, H3) - a shift may end past midnight
+- [x] **6.6** Split shifts (attendance, H3) - two segments
+- [x] **6.7** Multiple shift timings (attendance, H3) - multiple named shifts
+- [x] **6.8** Employee shift assignment (attendance, H3) - assignment to an employee
+- [x] **6.9** Department-wise shift allocation (attendance, H3) - assignment to a department
+- [x] **6.10** Branch-wise shift allocation (attendance, H3) - assignment to the branch on the HR profile
 - [ ] **6.11** Weekly roster planning (attendance, H3) - Missing.
 - [ ] **6.12** Monthly roster planning (attendance, H3) - Missing.
 - [ ] **6.13** Automated shift scheduling (attendance, H3) - Missing.
 - [ ] **6.14** Shift swapping requests (attendance, H3) - Missing.
 - [ ] **6.15** Shift change approval (attendance, H3) - Missing.
-- [ ] **6.16** Temporary shift assignment (attendance, H3) - Missing.
+- [x] **6.16** Temporary shift assignment (attendance, H3) - assignment with an end date
 - [ ] **6.17** Shift rotation rules (attendance, H3) - Missing.
 - [ ] **6.18** Shift overlap management (attendance, H3) - Missing.
 - [ ] **6.19** Shift allowance configuration (payroll, H5) - Missing. Same as 8.20.
