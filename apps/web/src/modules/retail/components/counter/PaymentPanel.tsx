@@ -12,6 +12,7 @@ import type { BillPreview, PaymentMode } from "../../api/retail";
 import { ModeExtras } from "./ModeExtras";
 
 type Props = {
+  branchId?: string;
   currency: string;
   preview: BillPreview | null;
   modes: PaymentMode[];
@@ -155,6 +156,7 @@ export function PaymentPanel(p: Props) {
               </Button>
             </div>
             <ModeExtras
+              branchId={p.branchId}
               mode={m}
               amountMinor={
                 BigInt(p.paid[m.id] || "0") > 0n

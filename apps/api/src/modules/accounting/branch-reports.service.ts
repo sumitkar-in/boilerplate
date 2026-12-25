@@ -1,7 +1,14 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
-import { BranchAccessService, BranchesService, inScope } from '../../core/org';
+import {
+  BranchAccessService,
+  BranchesService,
+  inScope,
+  LegalEntitiesService,
+  MAIN_ENTITY,
+  type BranchScope,
+} from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   UNASSIGNED,
@@ -49,6 +56,7 @@ export class BranchReportsService {
     private readonly tenantDb: TenantDbService,
     private readonly branches: BranchesService,
     private readonly access: BranchAccessService,
+    private readonly companies: LegalEntitiesService,
   ) {}
 
   private async data(
@@ -111,6 +119,8 @@ export class BranchReportsService {
       branchKey: branchId ?? UNASSIGNED,
       net: BigInt(r.net),
     }));
+    if (q.by === 'company')
+      return this.byCompany(tenant, q, raw.currency, cells, list, scope);
     return {
       currency: raw.currency,
       from: q.from ?? null,
@@ -123,6 +133,36 @@ export class BranchReportsService {
           : []),
       ],
       cells,
+    };
+  }
+
+  /** The same figures with one column per company; what has no branch is the main company's. */
+  private async byCompany(
+    tenant: TenantContext,
+    q: ByBranchQueryDto,
+    currency: string | null,
+    cells: LedgerNet[],
+    list: Array<{ id: string }>,
+    scope: BranchScope,
+  ) {
+    const [entities, of] = await Promise.all([
+      this.companies.all(tenant),
+      this.tenantDb.withTenantDb(tenant, (db) => this.companies.byBranch(db)),
+    ]);
+    const key = (branch: string) => of.get(branch) ?? MAIN_ENTITY;
+    // A limited user sees a company only through the branches they may see.
+    const seen = scope === null ? null : new Set(list.map((b) => key(b.id)));
+    const branches = [
+      { key: MAIN_ENTITY, code: MAIN_ENTITY, name: MAIN_ENTITY },
+      ...entities.map((e) => ({ key: e.id, code: e.code, name: e.name })),
+    ].filter((c) => !seen || seen.has(c.key));
+    return {
+      currency,
+      from: q.from ?? null,
+      to: q.to ?? null,
+      columns: branches.map((c) => c.key),
+      branches,
+      cells: cells.map((c) => ({ ...c, branchKey: key(c.branchKey) })),
     };
   }
 

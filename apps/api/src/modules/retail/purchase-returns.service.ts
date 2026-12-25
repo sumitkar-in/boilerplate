@@ -153,6 +153,11 @@ export class PurchaseReturnsService {
           { prefix: cfg.purchaseReturnPrefix, padding: cfg.codePadding },
         );
         const narration = `Purchase return ${formatted} of ${purchase.number}`;
+        await this.stock.assertSameCompany(
+          tx,
+          dto.warehouseId,
+          purchase.branchId,
+        );
         const out = await this.stock.postWithin(tenant, tx, 'purchase_return', {
           documentDate: dto.returnDate,
           currency: purchase.currency,

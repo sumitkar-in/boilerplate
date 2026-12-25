@@ -141,6 +141,21 @@ export class TaxService implements OnModuleInit {
     this.branches.addRegistrationCheck((db, r) =>
       this.assertRegistration(db, r),
     );
+    this.branches.addCompanyCheck(async (db, branchId) => {
+      const found = await db.execute(
+        sql`SELECT to_regclass('ac_vouchers') IS NOT NULL AS found`,
+      );
+      if (!found.rows[0]?.found) return;
+      const [posted] = await db
+        .select({ id: acVoucher.id })
+        .from(acVoucher)
+        .where(eq(acVoucher.branchId, branchId))
+        .limit(1);
+      if (posted)
+        throw new ConflictException(
+          'This branch has posted vouchers: it stays in its company. Open a new branch for the other one',
+        );
+    });
   }
 
   /** A branch's registration must fit the country in the tax settings. No accounting tables or country = no check. */

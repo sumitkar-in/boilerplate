@@ -10,7 +10,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { GatewayError } from '../../core/adapters/payment/payment.port';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
-import { BranchAccessService } from '../../core/org';
+import { BranchAccessService, LegalEntitiesService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AllocationsService, PartiesService } from '../accounting';
 import { AdvancesService } from './advances.service';
@@ -49,6 +49,7 @@ export class PaymentLinksService {
     private readonly parties: PartiesService,
     private readonly access: BranchAccessService,
     private readonly config: ConfigService,
+    private readonly companies: LegalEntitiesService,
   ) {}
 
   /** What the bill still owes, and its links, newest first. */
@@ -94,6 +95,10 @@ export class PaymentLinksService {
       (OPEN as readonly string[]).includes(l.status),
     );
     if (live) return live;
+    if (await this.companies.forBranch(tenant, bill.branchId))
+      throw new ConflictException(
+        'Payment links are set up for the main company only',
+      );
     const party = await this.parties.contact(tenant, bill.partyId);
     const reference = `PL${randomBytes(9).toString('hex').toUpperCase()}`;
     const days = this.config.getOrThrow<number>('payment.linkDays');

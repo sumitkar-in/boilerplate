@@ -2077,4 +2077,124 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect((await filed(second)).total).toBe(1);
     expect(one.total).toBe(1);
   });
+
+  it('keeps a second company apart in seller, stock, money and reports', async () => {
+    const entity = (
+      await post('/org/legal-entities', {
+        code: 'SECOND',
+        name: 'Second Traders',
+        panNumber: 'PQRST5678K',
+        address: '9 Dock Road',
+      }).expect(201)
+    ).body.id as string;
+    // A GSTIN of another PAN is not this company's.
+    await post('/org/legal-entities', {
+      code: 'BAD',
+      name: 'Bad',
+      panNumber: 'PQRST5678K',
+      gstin: '29ABCDE1234F1ZW',
+    }).expect(400);
+    const branch = (
+      await post('/org/branches', {
+        code: 'S1',
+        name: 'Second shop',
+        entityId: entity,
+      }).expect(201)
+    ).body.id as string;
+    await patch(`/org/branches/${branch}`, {
+      taxRegistrationRef: '29ABCDE1234F1ZW',
+    }).expect(400);
+    // Branch a has posted vouchers, so it stays where it is.
+    const other = (
+      await post('/org/legal-entities', {
+        code: 'THIRD',
+        name: 'Third',
+      }).expect(201)
+    ).body.id as string;
+    await patch(`/org/branches/${a}`, { entityId: other }).expect(409);
+
+    const own = (
+      await post('/inventory/warehouses', {
+        code: 'S1W',
+        name: 'Second store',
+        branchId: branch,
+        isDefault: true,
+      }).expect(201)
+    ).body.id as string;
+    // Neither company's documents move the other's goods.
+    const crossed = await bill([line(item, '1000', { taxCodeId: code })], {
+      branchId: branch,
+      warehouseId: warehouse,
+    });
+    expect(crossed.status).toBe(409);
+    await post('/inventory/transfers', {
+      fromWarehouseId: warehouse,
+      toWarehouseId: own,
+      dispatchDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines: [{ itemId: item, quantity: '1' }],
+    }).expect(409);
+
+    const p = await purchase(
+      [{ itemId: item, quantity: '5', unitCostMinor: '100', taxCodeId: null }],
+      { branchId: branch },
+    ).expect(201);
+    const lines = (await get(`/retail/purchases/${p.body.id}`).expect(200)).body
+      .lines as Array<{ id: string; quantity: string }>;
+    const grn = (warehouseId: string) =>
+      post(`/retail/purchases/${p.body.id}/receive`, {
+        warehouseId,
+        receiptDate: DATE,
+        idempotencyKey: randomUUID(),
+        lines: lines.map((l) => ({
+          purchaseLineId: l.id,
+          quantity: l.quantity,
+        })),
+      });
+    await grn(warehouse).expect(409);
+    await grn(own).expect(201);
+
+    const sold = await bill([line(item, '1000', { taxCodeId: null })], {
+      branchId: branch,
+      warehouseId: own,
+    });
+    expect(sold.status).toBe(201);
+    const seller = async () =>
+      (await get(`/retail/bills/${sold.body.id as string}`).expect(200)).body
+        .invoiceSnapshot.seller as { name?: string; gstin: string | null };
+    // With no GSTIN of its own it prints none, never the main company's.
+    expect(await seller()).toMatchObject({
+      name: 'Second Traders',
+      gstin: null,
+    });
+    await patch(`/org/legal-entities/${entity}`, { name: 'Renamed' }).expect(
+      200,
+    );
+    expect((await seller()).name).toBe('Second Traders');
+    await get(`/retail/bills/${sold.body.id as string}/invoice`).expect(200);
+
+    const report = (by: string, kind: string) =>
+      get(
+        `/accounting/reports/by-branch/${kind}?from=${DATE}&to=${DATE}&by=${by}`,
+      ).expect(200);
+    const byCompany = (await report('company', 'profit-loss')).body as {
+      branches: Array<{ key: string }>;
+      profit: { byBranch: Record<string, string>; totalMinor: string };
+    };
+    expect(byCompany.branches.map((c) => c.key)).toEqual([
+      'main',
+      entity,
+      other,
+    ]);
+    expect(byCompany.profit.totalMinor).toBe(
+      (await report('branch', 'profit-loss')).body.profit.totalMinor,
+    );
+    expect(
+      Object.values(byCompany.profit.byBranch).reduce(
+        (sum, v) => sum + BigInt(v),
+        0n,
+      ),
+    ).toBe(BigInt(byCompany.profit.totalMinor));
+    await report('company', 'balance-sheet');
+  });
 });

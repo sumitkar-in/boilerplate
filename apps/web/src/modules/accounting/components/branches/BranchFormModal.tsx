@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BRANCH_TYPES, type BranchType } from "@boilerplate/contracts";
 import { SchemaFormModal, type SchemaFieldSpec } from "@boilerplate/ui-common";
 import type { Branch, BranchInput } from "../../api/branches";
+import { companyField, useCompanies } from "./companyField";
 import { useCompanyRegions } from "../tax/useRegions";
 
 type Props = {
@@ -16,6 +17,7 @@ export function BranchFormModal({ branch, onClose, onSave }: Props) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const editing = branch !== null;
+  const companies = useCompanies();
   // Present only for a country with a tax number of its own (GST in India).
   const { options, regionLabel, taxIdName } = useCompanyRegions();
   const registration: SchemaFieldSpec[] = taxIdName
@@ -85,6 +87,7 @@ export function BranchFormModal({ branch, onClose, onSave }: Props) {
       maxLength: 255,
     },
     ...registration,
+    ...companyField(t, companies, branch),
   ];
 
   async function submit(values: Record<string, unknown>) {
@@ -105,9 +108,12 @@ export function BranchFormModal({ branch, onClose, onSave }: Props) {
         jurisdictionCode: text("jurisdictionCode") || null,
       }),
     };
-    const ok = await onSave(
-      editing ? common : { code: text("code"), ...common },
-    );
+    const entityId = text("entityId") || null;
+    const body = {
+      ...common,
+      ...(companies.length > 0 && (editing || entityId) && { entityId }),
+    };
+    const ok = await onSave(editing ? body : { code: text("code"), ...body });
     setSaving(false);
     if (ok) onClose();
   }
@@ -132,6 +138,7 @@ export function BranchFormModal({ branch, onClose, onSave }: Props) {
         managerName: branch?.managerName ?? "",
         taxRegistrationRef: branch?.taxRegistrationRef ?? "",
         jurisdictionCode: branch?.jurisdictionCode ?? "",
+        entityId: branch?.entityId ?? "",
       }}
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}

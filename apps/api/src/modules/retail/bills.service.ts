@@ -203,6 +203,7 @@ export class BillsService {
       tenant,
       dto.partyId,
       dto.shipToId,
+      dto.branchId,
     );
     return { calc, total, snapshot };
   }
@@ -249,6 +250,7 @@ export class BillsService {
       throw new ConflictException(
         'Choose a warehouse or set the default warehouse in the retail settings',
       );
+    await this.stock.assertSameCompany(tx, warehouseId, dto.branchId);
     if (!cfg.salesLedgerId)
       throw new ConflictException(
         'Set the sales ledger in the retail settings first',

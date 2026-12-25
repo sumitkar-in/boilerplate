@@ -100,13 +100,11 @@ export class VouchersController {
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
-    const doc = voucherPdf(
-      await this.vouchers.printData(tenant, id),
-      this.pdf.localeFor(lang),
-    );
+    const found = await this.vouchers.printData(tenant, id);
+    const doc = voucherPdf(found, this.pdf.localeFor(lang));
     sendPdf(
       res,
-      await this.pdf.render(tenant, doc),
+      await this.pdf.render(tenant, { ...doc, branchId: found.branchId }),
       safeFileName(doc.fileName, 'voucher'),
     );
   }

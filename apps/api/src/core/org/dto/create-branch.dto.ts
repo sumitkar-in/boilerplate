@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
 } from 'class-validator';
@@ -90,4 +91,11 @@ export class CreateBranchDto {
   @IsString()
   @MaxLength(32)
   jurisdictionCode?: string;
+
+  @ApiPropertyOptional({
+    description: 'Company of the branch; none is the main one.',
+  })
+  @IsOptional()
+  @IsUUID()
+  entityId?: string;
 }

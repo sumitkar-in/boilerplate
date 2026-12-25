@@ -107,7 +107,10 @@ export class TaxDocumentsService {
         : undefined;
       const home = branch?.jurisdictionCode ?? settings?.jurisdictionCode;
       return {
-        sellerGstin: branch?.taxRegistrationRef ?? profile.gstNumber ?? null,
+        // Another company never files under the main company's number.
+        sellerGstin:
+          branch?.taxRegistrationRef ??
+          (branch?.entityId ? null : (profile.gstNumber ?? null)),
         buyerGstin: isGstin(party?.taxId)
           ? party.taxId!.trim().toUpperCase()
           : null,

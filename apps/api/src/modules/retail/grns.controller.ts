@@ -31,10 +31,11 @@ export class GrnsController {
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
-    const doc = grnPdf(await this.grns.get(t, id), this.pdf.localeFor(lang));
+    const found = await this.grns.get(t, id);
+    const doc = grnPdf(found, this.pdf.localeFor(lang));
     sendPdf(
       res,
-      await this.pdf.render(t, doc),
+      await this.pdf.render(t, { ...doc, branchId: found.branchId }),
       safeFileName(doc.fileName, 'grn'),
     );
   }

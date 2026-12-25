@@ -124,8 +124,14 @@ export class ReturnsService {
         db,
         lines.map((l) => l.itemId),
       );
+      const source = kind === 'sale' ? retailBill : retailPurchase;
+      const [from] = await db
+        .select({ branchId: source.branchId })
+        .from(source)
+        .where(eq(source.id, row.sourceId));
       return {
         ...returnToApi(row),
+        branchId: from?.branchId ?? null,
         refunds: refunds.map((r) => ({
           name: r.name,
           amountMinor: r.amountMinor.toString(),

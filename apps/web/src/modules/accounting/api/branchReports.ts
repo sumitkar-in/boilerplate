@@ -26,8 +26,15 @@ export type BranchReport = {
   profit?: Totals;
 };
 
-export const branchReport = (kind: BranchKind, from: string, to: string) => {
-  const query = new URLSearchParams();
+export type ColumnsBy = "branch" | "company";
+
+export const branchReport = (
+  kind: BranchKind,
+  from: string,
+  to: string,
+  by: ColumnsBy = "branch",
+) => {
+  const query = new URLSearchParams({ by });
   if (from) query.set("from", from);
   if (to) query.set("to", to);
   return apiFetch<BranchReport>(

@@ -1,6 +1,6 @@
 # ADR 0113 — RT-07: Multiple businesses: branches inside one tenant
 
-- Status: proposed
+- Status: superseded by ADR 0125
 - Alignment with boilerplate: Adopted
 - Date: 2026-12-24
 - Deciders: Sumit

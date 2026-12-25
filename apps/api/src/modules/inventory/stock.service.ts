@@ -14,7 +14,7 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency, type RoundingMode } from '../../core/money';
 import { NumberingService } from '../../core/numbering';
-import { BranchAccessService } from '../../core/org';
+import { BranchAccessService, LegalEntitiesService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { StockDocumentDto, StockLineDto } from './dto/stock.dto';
 import {
@@ -132,6 +132,7 @@ export class StockService {
     private readonly access: BranchAccessService,
     private readonly audit: AuditLogService,
     private readonly journal: StockJournalService,
+    private readonly companies: LegalEntitiesService,
   ) {}
 
   async post(tenant: TenantContext, type: DocumentType, dto: StockDocumentDto) {
@@ -233,6 +234,19 @@ export class StockService {
       .from(ivStockMove)
       .where(eq(ivStockMove.documentId, documentId));
     return moves.reduce((s, m) => s - m.value, 0n);
+  }
+
+  /** Goods move only on documents of the company that holds them. */
+  async assertSameCompany(
+    tx: NodePgDatabase,
+    warehouseId: string,
+    branchId: string | null | undefined,
+  ) {
+    const held = await branchOfWarehouses(tx, [warehouseId]);
+    if (!(await this.companies.sameCompany(tx, [held, branchId])))
+      throw new ConflictException(
+        "The warehouse belongs to another company: choose one of this document's own",
+      );
   }
 
   /** Cost of what each document moved, per item: positive for goods out, negative for goods back. */

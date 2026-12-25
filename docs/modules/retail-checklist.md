@@ -170,7 +170,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 ## 10. Multi-Branch & Business Management
 
-- [ ] **10.1** Multiple business entities (core, 7) - Not built. One tenant covers one legal entity with branches; separate companies are separate tenants. A company dimension needs a decision (ADR 0113, proposed)
+- [x] **10.1** Multiple business entities (core, -) - Companies group branches (ADR 0125): own name, GSTIN and printed header; P&L, trial balance and balance sheet per company and combined. Shared chart, parties, items and numbering; no inter-company eliminations; UPI and gateway for the main company only
 - [x] **10.2** Multiple branches and outlets (core, -) - C/org
 - [x] **10.3** Centralised dashboard (core, -) - Home page: sales today and this month, bills, purchases, sales by branch, top products
 - [x] **10.4** Branch-wise billing (retail, -) - Branch chosen on counter, POS and purchases; branch column and filter on bills, purchases, GRNs, returns and advances

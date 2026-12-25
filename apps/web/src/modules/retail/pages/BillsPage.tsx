@@ -38,7 +38,11 @@ export function BillsPage() {
     () => [
       textColumn<Bill>("number", t("retail.number"), (r) => r.number),
       textColumn<Bill>("date", t("retail.date"), (r) => r.billDate),
-      textColumn<Bill>("cashier", t("retail.cashier.column"), (r) => r.cashierName ?? ""),
+      textColumn<Bill>(
+        "cashier",
+        t("retail.cashier.column"),
+        (r) => r.cashierName ?? "",
+      ),
       moneyColumn<Bill>(
         "tax",
         t("retail.tax"),

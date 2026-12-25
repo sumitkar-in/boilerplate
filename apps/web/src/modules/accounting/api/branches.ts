@@ -17,6 +17,7 @@ export type Branch = {
   managerName?: string | null;
   taxRegistrationRef?: string | null;
   jurisdictionCode?: string | null;
+  entityId?: string | null;
   isActive: boolean;
 };
 
@@ -66,6 +67,7 @@ export type BranchInput = {
   managerName?: string | null;
   taxRegistrationRef?: string | null;
   jurisdictionCode?: string | null;
+  entityId?: string | null;
   isActive?: boolean;
 };
 export const listBranchPage = (p: { limit: number; offset: number }) =>

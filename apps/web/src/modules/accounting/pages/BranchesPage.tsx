@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { Plus, Warehouse } from "lucide-react";
+import { Building2, Plus, Warehouse } from "lucide-react";
 import { INVENTORY_FEATURE_KEY } from "@boilerplate/contracts";
 import {
   AdvancedDataTable,
@@ -79,6 +79,14 @@ export function BranchesPage() {
           toolbarActions={
             hasStock || canConfigure ? (
               <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate("/accounting/companies")}
+                >
+                  <Building2 size={14} aria-hidden="true" />
+                  {t("accounting.companies.title")}
+                </Button>
                 {hasStock && (
                   <Button
                     variant="outline"

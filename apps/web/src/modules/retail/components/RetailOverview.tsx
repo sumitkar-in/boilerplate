@@ -44,7 +44,7 @@ export function RetailOverview({ reportsPath }: { reportsPath: string }) {
     );
 
   return (
-    <section aria-label={t("retail.overview.title")}>
+    <section className="card mt-6" aria-label={t("retail.overview.title")}>
       <div className="flex items-baseline justify-between">
         <h2 className="font-semibold">{t("retail.overview.title")}</h2>
         <Link to={reportsPath}>{t("retail.overview.reports")}</Link>

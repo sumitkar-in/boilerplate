@@ -162,9 +162,7 @@ export function DashboardPage() {
       )}
 
       {enabledFeatureKeys.has("retail") && (
-        <div className="card" style={{ marginTop: "24px" }}>
-          <RetailOverview reportsPath="/retail/reports" />
-        </div>
+        <RetailOverview reportsPath="/retail/reports" />
       )}
 
       {/* Render any BPQL charts pinned to the dashboard */}

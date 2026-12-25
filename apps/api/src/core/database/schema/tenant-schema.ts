@@ -112,6 +112,34 @@ export const numberSeries = pgTable(
 
 // core/org: branches (ADR 0089). Referenced by id only; no foreign keys from other tables.
 // Keep in sync with drizzle/tenant/0003_branches.sql and 0007_branch_contact.sql.
+// core/org: further companies run inside the tenant. Keep in sync with drizzle/tenant/0009_legal_entities.sql.
+export const legalEntities = pgTable(
+  'legal_entities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: varchar('code', { length: 32 }).notNull(),
+    name: varchar('name', { length: 255 }).notNull(),
+    gstin: varchar('gstin', { length: 15 }),
+    panNumber: varchar('pan_number', { length: 10 }),
+    jurisdictionCode: varchar('jurisdiction_code', { length: 32 }),
+    address: text('address'),
+    city: varchar('city', { length: 120 }),
+    pinCode: varchar('pin_code', { length: 16 }),
+    phone: varchar('phone', { length: 32 }),
+    email: varchar('email', { length: 255 }),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('uq_legal_entities_code_lower').on(sql`lower(${t.code})`),
+  ],
+);
+
 export const branches = pgTable(
   'branches',
   {
@@ -119,6 +147,10 @@ export const branches = pgTable(
     code: varchar('code', { length: 32 }).notNull(),
     name: varchar('name', { length: 255 }).notNull(),
     address: text('address'),
+    /** Null: the main company. */
+    entityId: uuid('entity_id').references(() => legalEntities.id, {
+      onDelete: 'restrict',
+    }),
     branchType: varchar('branch_type', { length: 16 })
       .notNull()
       .default('branch'),

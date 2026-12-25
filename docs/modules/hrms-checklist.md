@@ -63,8 +63,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 2. Organisation Structure Management
 
-- [ ] **2.1** Company management (people, H1b) - Partial: has one company profile per tenant; missing several companies (ADR 0113: tenant or branch). `core/org/company-profile.controller.ts`.
-- [ ] **2.2** Multiple legal entities (people, H1b) - Missing. see ADR 0113 (proposed).
+- [ ] **2.1** Company management (people, H1b) - Partial: has one company profile per tenant; missing several companies (ADR 0125 adds `core/org` legal entities; people records do not use them yet). `core/org/company-profile.controller.ts`.
+- [ ] **2.2** Multiple legal entities (people, H1b) - Partial: `core/org` legal entities exist (ADR 0125); people records do not use them.
 - [x] **2.3** Multiple branches and locations (people, built) - `core/org/branches.controller.ts`.
 - [x] **2.4** Department management (people, built) - `api/departments/departments.controller.ts`.
 - [ ] **2.5** Designation management (people, H1) - Partial: has free-text designation; missing master list. `api/people/entities/hr.ts`.
@@ -599,7 +599,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 23. Multi-Company & Multi-Branch Management
 
 - [ ] **23.1** Multiple company management (core/org, H8) - Missing.
-- [ ] **23.2** Multiple legal entities (people, H1b) - Missing. see ADR 0113 (proposed). Same as 2.2.
+- [ ] **23.2** Multiple legal entities (people, H1b) - Partial: `core/org` legal entities exist (ADR 0125); people records do not use them. Same as 2.2.
 - [ ] **23.3** Multiple GST/PAN registrations where applicable (core/org, H8) - Missing.
 - [x] **23.4** Multiple branches (core/org, built) - `core/org/branches.controller.ts`.
 - [ ] **23.5** Branch-wise employee management (core/org, H8) - Partial: has branch on profile; missing branch scoping in people lists. `api/people/entities/hr.ts`.

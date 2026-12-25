@@ -14,6 +14,7 @@ import { BankAccountsPage } from "./pages/BankAccountsPage";
 import { ReconciliationPage } from "./pages/ReconciliationPage";
 import { CostCentresPage } from "./pages/CostCentresPage";
 import { BranchesPage } from "./pages/BranchesPage";
+import { CompaniesPage } from "./pages/CompaniesPage";
 import { TrialBalancePage } from "./pages/TrialBalancePage";
 import { ProfitLossPage } from "./pages/ProfitLossPage";
 import { BalanceSheetPage } from "./pages/BalanceSheetPage";
@@ -65,6 +66,7 @@ const routes: RouteObject[] = [
       { path: "bank-accounts", element: <BankAccountsPage /> },
       { path: "reconciliation", element: <ReconciliationPage /> },
       { path: "branches", element: <BranchesPage /> },
+      { path: "companies", element: <CompaniesPage /> },
       { path: "cost-centres", element: <CostCentresPage /> },
     ],
   },
