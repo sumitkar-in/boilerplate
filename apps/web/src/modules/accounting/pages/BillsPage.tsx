@@ -11,6 +11,7 @@ import { listBills, type Bill, type BillFilters } from "../api/receivables";
 import { BillActions } from "../components/receivables/BillActions";
 import { BillDialogs } from "../components/receivables/BillDialogs";
 import { BillFiltersBar } from "../components/receivables/BillFilters";
+import { ExportButtons } from "../components/ExportButtons";
 import { usePagedList } from "../components/receivables/usePagedList";
 
 const plain = { filterable: false, sortable: false } as const;
@@ -116,6 +117,9 @@ export function BillsPage() {
           setFilters(next);
         }}
       />
+      <div className="px-4 py-2">
+        <ExportButtons resource="bills" query={filters} />
+      </div>
       <div className="ui-page-body">
         <AdvancedDataTable<Bill>
           data={data?.rows ?? []}
