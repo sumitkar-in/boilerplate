@@ -157,6 +157,10 @@ type Job = { state: string; error: string | null };
 /** The file is built by the worker: queue it, poll until it is ready, then fetch it. */
 async function fileFrom(path: string): Promise<Blob> {
   const { jobId } = await post<{ jobId: string }>(path);
+  return fileOf(jobId);
+}
+
+async function fileOf(jobId: string): Promise<Blob> {
   const deadline = Date.now() + POLL_TIMEOUT_MS;
   for (;;) {
     const job = await apiFetch<Job>(`/payroll/jobs/${jobId}`);
@@ -290,5 +294,15 @@ export const lockLeaver = (
     acceptMissingPunches: acceptAll,
     acceptUnpaidOvertime: acceptAll,
   });
-export const allPayslips = (runId: string) =>
-  fileFrom(`/payroll/runs/${runId}/payslips-file`);
+/** A large run comes as several files: the first answer says how many. */
+export async function allPayslips(runId: string): Promise<Blob[]> {
+  const files: Blob[] = [];
+  for (let part = 1, parts = 1; part <= parts; part++) {
+    const made = await post<{ jobId: string; parts: number }>(
+      `/payroll/runs/${runId}/payslips-file?part=${part}`,
+    );
+    parts = made.parts;
+    files.push(await fileOf(made.jobId));
+  }
+  return files;
+}

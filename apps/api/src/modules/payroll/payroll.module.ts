@@ -1,3 +1,6 @@
+import { ConfigModule } from '@nestjs/config';
+import { pdfConfig } from '../../core/config/pdf.config';
+import { PayslipPages } from './prints/payslip-pages';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { AccountingModule } from '../accounting';
@@ -22,6 +25,7 @@ import { StructuresService } from './structures.service';
 
 @Module({
   imports: [
+    ConfigModule.forFeature(pdfConfig),
     AccountingModule,
     EmployeesModule,
     LoansCoreModule,
@@ -32,6 +36,7 @@ import { StructuresService } from './structures.service';
   ],
   controllers: [PayrollController],
   providers: [
+    PayslipPages,
     PayrollSettingsService,
     PayrollRulesService,
     ComponentsService,
