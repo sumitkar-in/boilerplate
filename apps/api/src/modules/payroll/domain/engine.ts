@@ -130,6 +130,7 @@ export interface EngineInput {
     ytdTaxableMinor: bigint;
     ytdWithheldMinor: bigint;
     monthsRemaining: number;
+    age?: number;
     /** One-off pay of this month already paid, and taxed, by an earlier run. */
     paidOneOffTaxableMinor?: bigint;
   };
@@ -529,6 +530,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
           oneOffTaxableMinor: oneOff + (input.tds.paidOneOffTaxableMinor ?? 0n),
           monthsRemaining: input.tds.monthsRemaining,
           ytdWithheldMinor: input.tds.ytdWithheldMinor,
+          age: input.tds.age,
         },
         regime,
         cur,

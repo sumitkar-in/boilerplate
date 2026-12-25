@@ -17,6 +17,23 @@ export interface SnapshotRule {
   verified: boolean;
 }
 
+/** A copy of `held` with only the named fields taken from `next`; a dot goes one level down. */
+export function mergeChanges(held: unknown, next: unknown, paths: string[]) {
+  const out = structuredClone(held) as Record<string, unknown>;
+  for (const path of paths) {
+    const keys = path.split('.');
+    let to = out;
+    let from = next as Record<string, unknown>;
+    for (const k of keys.slice(0, -1)) {
+      to = (to[k] ??= {}) as Record<string, unknown>;
+      from = from[k] as Record<string, unknown>;
+    }
+    const last = keys.at(-1)!;
+    to[last] = from[last];
+  }
+  return out;
+}
+
 @Injectable()
 export class PayrollRulesService {
   constructor(
@@ -57,11 +74,11 @@ export class PayrollRulesService {
             )
             .orderBy(desc(prRulePack.effectiveFrom))
             .limit(1);
-          const set = preset.value as Record<string, unknown>;
-          value = {
-            ...(held?.value ?? set),
-            ...Object.fromEntries(preset.changes.map((f) => [f, set[f]])),
-          };
+          value = mergeChanges(
+            held?.value ?? preset.value,
+            preset.value,
+            preset.changes,
+          );
         }
         const added = await db
           .insert(prRulePack)

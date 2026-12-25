@@ -128,6 +128,10 @@ export interface TdsRegime {
   rebateMaxMinor: string;
   cessBp: number;
   surcharge: Array<{ aboveMinor: string; rateBp: number }>;
+  /** Tax just past the rebate limit is held to the income above it. */
+  marginalRelief?: boolean;
+  /** Higher exemptions by age in the tax year: nothing is payable up to `exemptMinor`. */
+  ageExemptions?: Array<{ fromAge: number; exemptMinor: string }>;
 }
 export interface TdsRule {
   regimes: Record<'new' | 'old', TdsRegime>;
@@ -258,6 +262,35 @@ export const RULE_PRESETS: Array<{
     key: 'esi_period',
     value: { startMonths: [4, 10] } satisfies EsiPeriodRule,
     source: 'planning default: ESI contribution periods',
+  },
+  {
+    key: 'tds',
+    effectiveFrom: '2026-04-01',
+    changes: [
+      'regimes.new.marginalRelief',
+      'regimes.old.marginalRelief',
+      'regimes.old.surcharge',
+      'regimes.old.ageExemptions',
+    ],
+    value: {
+      regimes: {
+        new: { marginalRelief: true },
+        old: {
+          marginalRelief: false,
+          surcharge: [
+            { aboveMinor: '500000000', rateBp: 1000 },
+            { aboveMinor: '1000000000', rateBp: 1500 },
+            { aboveMinor: '2000000000', rateBp: 2500 },
+            { aboveMinor: '5000000000', rateBp: 3700 },
+          ],
+          ageExemptions: [
+            { fromAge: 60, exemptMinor: '30000000' },
+            { fromAge: 80, exemptMinor: '50000000' },
+          ],
+        },
+      },
+    },
+    source: 'old regime rates: incometaxindia.gov.in and incometax.gov.in',
   },
   {
     key: 'pf_rounding',

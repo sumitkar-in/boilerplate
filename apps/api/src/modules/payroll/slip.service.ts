@@ -46,6 +46,16 @@ const RULE_USERS = [
   { name: 'income tax', rules: /^tds/, components: /^tds$/ },
 ];
 
+/** Age reached by the end of the tax year (April to March) a month falls in; 0 when not known. */
+function ageInTaxYear(dateOfBirth: string | null, month: string) {
+  if (!dateOfBirth) return 0;
+  const [year, m] = month.split('-').map(Number);
+  const [born, bm, bd] = dateOfBirth.split('-').map(Number);
+  const end = m >= 4 ? year + 1 : year;
+  // Born on 1 April counts as reaching the age the day before.
+  return end - born - (bm > 4 || (bm === 4 && bd > 1) ? 1 : 0);
+}
+
 /** Days of a month before a date that fall inside an employment stint, out of all the month's employed days. */
 function daysBefore(
   stints: { joinedOn: string; leftOn: string | null }[],
@@ -187,6 +197,7 @@ export class SlipService {
       daysInMonth: number;
       activeDays: number;
       stints: { joinedOn: string; leftOn: string | null }[];
+      dateOfBirth: string | null;
       leaving: boolean;
     },
   ) {
@@ -276,6 +287,7 @@ export class SlipService {
             ),
             ytdWithheldMinor: mineYtd.reduce((t, p) => t + p.slip.tdsMinor, 0n),
             monthsRemaining: r.leaving ? 1 : monthsRemaining,
+            age: ageInTaxYear(r.dateOfBirth, ctx.month),
             paidOneOffTaxableMinor: b?.oneOffTaxable ?? 0n,
           },
         }),
