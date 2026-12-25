@@ -13,20 +13,13 @@ import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { boundedKey } from '../../core/common/idempotency-key';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events';
-import { currency } from '../../core/money';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AccountingSettingsService, PostingService } from '../accounting';
 import { EmployeesService } from '../employees';
 import { AccountsService, LifecycleService } from '../loans';
 import { RosterService } from '../people';
 import { AdjustmentsService } from './adjustments.service';
-import {
-  calculatePayslip,
-  type Adjustment,
-  type ComponentDef,
-  type ComponentKind,
-} from './domain/engine';
-import { PayrollRuleError } from './domain/formula';
+import { type ComponentKind } from './domain/engine';
 import { journalLines } from './domain/journal';
 import type { PrepareRunDto, RunActionDto } from './dto/payroll.dto';
 import {
@@ -38,39 +31,22 @@ import {
   prRunLine,
   prStructureLine,
 } from './entities/payroll';
+import {
+  ADJUSTMENT_LINE,
+  DEDUCTION_ADJUSTMENTS,
+  EARNING_ADJUSTMENTS,
+  LOAN_RECOVERY_CODE,
+  SlipService,
+  asRule,
+  type Baseline,
+  type BaselineLine,
+  type SlipContext,
+} from './slip.service';
 import { PayrollSettingsService } from './payroll-settings.service';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
 
 const MONTHS_PER_YEAR = 12;
-/** Lines that come from adjustments, not components: a correction never nets them against the first run. */
-const EARNING_ADJUSTMENTS = new Set(['ARREAR', 'REIMBURSEMENT']);
-/** How each adjustment kind shows on a payslip. */
-const ADJUSTMENT_LINE: Record<
-  string,
-  { code: string; kind: 'earning' | 'deduction' }
-> = {
-  arrear: { code: 'ARREAR', kind: 'earning' },
-  reimbursement: { code: 'REIMBURSEMENT', kind: 'earning' },
-  recovery: { code: 'RECOVERY', kind: 'deduction' },
-};
-const DEDUCTION_ADJUSTMENTS = new Set(['RECOVERY', 'LOAN_RECOVERY']);
-const LOAN_RECOVERY_CODE = 'LOAN_RECOVERY';
-
-/** What the month's approved runs have already paid one employee, component by component. */
-interface BaselineLine {
-  amount: bigint;
-  name: string;
-  kind: ComponentKind;
-}
-interface Baseline {
-  lines: Map<string, BaselineLine>;
-  gross: bigint;
-  deductions: bigint;
-  employer: bigint;
-  taxable: bigint;
-  tds: bigint;
-}
 const listConfig: ListQueryConfig = {
   fields: {
     month: prRun.month,
@@ -93,14 +69,6 @@ const out = <T extends Record<string, unknown>>(row: T): Wire<T> =>
 const lastDayOf = (month: string) => {
   const [y, m] = month.split('-').map(Number);
   return `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
-};
-const asRule = <T>(fn: () => T): T => {
-  try {
-    return fn();
-  } catch (e) {
-    if (e instanceof PayrollRuleError) throw new BadRequestException(e.message);
-    throw e;
-  }
 };
 
 /** A month's payroll: prepared as a draft, approved by someone else (which posts one journal), then locked. */
@@ -126,6 +94,7 @@ export class RunsService {
     private readonly loans: AccountsService,
     private readonly lifecycle: LifecycleService,
     private readonly flags: FeatureFlagsService,
+    private readonly slips: SlipService,
   ) {}
 
   /**
@@ -430,166 +399,32 @@ export class RunsService {
         let cur: string | undefined;
         let totals = { gross: 0n, net: 0n, employer: 0n };
         let written = 0;
+        const ctx: SlipContext = {
+          tenant,
+          month: dto.month,
+          lastDay,
+          kind,
+          settings: s,
+          components: comps,
+          structureLines: structLines,
+          monthsRemaining,
+          prior,
+          pending,
+          baseline,
+          dues,
+          unpaid,
+        };
         for (const r of roster) {
-          const found = await this.structures.inForce(
-            db,
-            r.employeeId,
-            lastDay,
-          );
-          if (!found) {
-            skipped.push({ employeeId: r.employeeId, reason: 'NO_ASSIGNMENT' });
+          const made = await this.slips.build(db, ctx, r);
+          if (made.skip) {
+            skipped.push({ employeeId: r.employeeId, reason: made.skip });
             continue;
           }
-          const { assignment, values } = found;
+          const { assignment, slip, lines, sums, recoveries, mine } = made;
           if (cur && cur !== assignment.currency)
             throw new BadRequestException('One run pays in one currency');
           cur = assignment.currency;
-          const inStructure = new Set(
-            structLines
-              .filter((l) => l.structureId === assignment.structureId)
-              .map((l) => l.componentId),
-          );
-          const comp = comps.filter((c) => inStructure.has(c.id));
-          const byId = new Map(comps.map((c) => [c.id, c]));
-          const { rules, snapshot } = await this.rules.inForce(
-            db,
-            s.rulePack,
-            lastDay,
-            assignment.ptState ?? s.ptState,
-          );
-          for (const sn of snapshot) snapshotKeys.set(sn.key, sn);
-          const mine = pending.filter((a) => a.employeeId === r.employeeId);
-          const adj: Adjustment[] = mine.map((a) => ({
-            code: ADJUSTMENT_LINE[a.kind].code,
-            name: a.reason,
-            kind: ADJUSTMENT_LINE[a.kind].kind,
-            amountMinor: a.amountMinor,
-            taxable: a.taxable,
-          }));
-          const mineYtd = prior.filter(
-            (p) => p.slip.employeeId === r.employeeId,
-          );
-          const calc = (extra: Adjustment[]) =>
-            asRule(() =>
-              calculatePayslip({
-                currency: currency(assignment.currency),
-                mode: s.roundingMode,
-                components: comp.map(toDef),
-                fixedAmounts: new Map(
-                  values.map((v) => [
-                    byId.get(v.componentId)!.code,
-                    v.amountMinor,
-                  ]),
-                ),
-                month: dto.month,
-                daysInMonth: r.daysInMonth,
-                activeDays: r.activeDays,
-                unpaidDays: unpaid.get(r.employeeId) ?? 0,
-                rules,
-                adjustments: [...adj, ...extra],
-                tds: {
-                  regime: (assignment.tdsRegime ?? s.tdsRegime) as
-                    'new' | 'old',
-                  ytdTaxableMinor: mineYtd.reduce(
-                    (t, p) => t + p.slip.taxableMinor,
-                    0n,
-                  ),
-                  ytdWithheldMinor: mineYtd.reduce(
-                    (t, p) => t + p.slip.tdsMinor,
-                    0n,
-                  ),
-                  monthsRemaining,
-                },
-              }),
-            );
-          let slip = calc([]);
-          const recoveries: Array<{
-            accountId: string;
-            accountNo: string;
-            amountMinor: bigint;
-          }> = [];
-          if (kind === 'regular') {
-            let room = slip.netMinor > 0n ? slip.netMinor : 0n;
-            for (const d of dues.get(r.employeeId) ?? []) {
-              if (room <= 0n) break;
-              if (d.currency !== assignment.currency) continue;
-              const take = d.dueMinor < room ? d.dueMinor : room;
-              recoveries.push({
-                accountId: d.accountId,
-                accountNo: d.accountNo,
-                amountMinor: take,
-              });
-              room -= take;
-            }
-            if (recoveries.length) {
-              if (!s.loanRecoveryLedgerId)
-                throw new ConflictException(
-                  'Set the loan recovery ledger in payroll settings first',
-                );
-              slip = calc([
-                {
-                  code: LOAN_RECOVERY_CODE,
-                  name: 'Loan recovery',
-                  kind: 'deduction',
-                  amountMinor: recoveries.reduce(
-                    (t, x) => t + x.amountMinor,
-                    0n,
-                  ),
-                  taxable: false,
-                },
-              ]);
-            }
-          }
-          const tds = comp.find((c) => c.statutory === 'tds');
-          const tdsNow = tds
-            ? (slip.lines.find((l) => l.code === tds.code)?.amountMinor ?? 0n)
-            : 0n;
-          // A correction carries only the difference from what the month's approved runs already paid.
-          const b = baseline.get(r.employeeId);
-          let lines = slip.lines;
-          let sums = {
-            gross: slip.grossMinor,
-            deductions: slip.deductionsMinor,
-            employer: slip.employerMinor,
-            taxable: slip.taxableMinor,
-            tds: tdsNow,
-          };
-          if (kind === 'supplementary') {
-            const had = b?.lines ?? new Map<string, BaselineLine>();
-            lines = slip.lines.map((l) =>
-              EARNING_ADJUSTMENTS.has(l.code) ||
-              DEDUCTION_ADJUSTMENTS.has(l.code)
-                ? l
-                : {
-                    ...l,
-                    amountMinor:
-                      l.amountMinor - (had.get(l.code)?.amount ?? 0n),
-                  },
-            );
-            for (const [code, h] of had)
-              if (!slip.lines.some((l) => l.code === code))
-                lines.push({
-                  code,
-                  name: h.name,
-                  kind: h.kind,
-                  amountMinor: -h.amount,
-                  taxable: false,
-                  countsInGross: false,
-                });
-            const gross = slip.grossMinor - (b?.gross ?? 0n);
-            const deductions = slip.deductionsMinor - (b?.deductions ?? 0n);
-            sums = {
-              gross,
-              deductions,
-              employer: slip.employerMinor - (b?.employer ?? 0n),
-              taxable: slip.taxableMinor - (b?.taxable ?? 0n),
-              tds: tdsNow - (b?.tds ?? 0n),
-            };
-            if (lines.every((l) => l.amountMinor === 0n)) {
-              skipped.push({ employeeId: r.employeeId, reason: 'NO_CHANGE' });
-              continue;
-            }
-          }
+          for (const sn of made.snapshot) snapshotKeys.set(sn.key, sn);
           const net = sums.gross - sums.deductions;
           const [row] = await db
             .insert(prPayslip)
@@ -926,16 +761,3 @@ export class RunsService {
     );
   }
 }
-
-const toDef = (c: typeof prComponent.$inferSelect): ComponentDef => ({
-  code: c.code,
-  name: c.name,
-  kind: c.kind as ComponentKind,
-  calc: c.calc as ComponentDef['calc'],
-  formula: c.formula,
-  statutory: c.statutory,
-  tags: c.tags,
-  taxable: c.taxable,
-  countsInGross: c.countsInGross,
-  prorate: c.prorate,
-});
