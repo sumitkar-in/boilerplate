@@ -10,6 +10,8 @@ import { PeopleController } from './people.controller';
 import { IdentifiersService } from './identifiers.service';
 import { MastersController } from './masters.controller';
 import { MastersService } from './masters.service';
+import { PersonalController } from './personal.controller';
+import { PersonalService } from './personal.service';
 import { PiiService } from './pii.service';
 import { ProfilesService } from './profiles.service';
 import { RosterService } from './roster.service';
@@ -23,7 +25,7 @@ import { RulesService } from './rules.service';
     NumberingModule,
     BullModule.registerQueue({ name: PEOPLE_CSV_QUEUE }),
   ],
-  controllers: [PeopleController, MastersController],
+  controllers: [PeopleController, MastersController, PersonalController],
   providers: [
     PeopleSettingsService,
     PeopleCsvService,
@@ -32,6 +34,7 @@ import { RulesService } from './rules.service';
     IdentifiersService,
     PiiService,
     MastersService,
+    PersonalService,
     RosterService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],

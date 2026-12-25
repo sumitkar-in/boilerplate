@@ -20,8 +20,8 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 ### H1 People
 
 - [x] H1.1 Designation and grade masters, assignable on HR profiles (1.10, 1.11, 2.5; 2.6 has grades only, no job roles)
-- [ ] H1.2 Probation and confirmation (1.14, 1.15, 4.19)
-- [ ] H1.3 Personal fields, addresses, emergency contacts, family (1.3, 1.4, 1.6, 1.21)
+- [x] H1.2 Probation and confirmation (1.14, 1.15, 4.19): setting, extension, confirm, `probationDueBy` filter
+- [x] H1.3 Personal fields, current and permanent address, emergency and family contacts (1.3, 1.4, 1.6, 1.21); admin-only `people:personal` permission
 - [ ] H1.4 Employee documents with expiry (1.5, 1.19, 18.18)
 
 ## Decisions

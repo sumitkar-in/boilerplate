@@ -292,6 +292,38 @@ describe('People designations and grades (e2e)', () => {
     await send('patch', `/people/profiles/${employee.body.id}`, {
       gradeId: grade.body.id,
     }).expect(400);
+    const base = `/people/profiles/${employee.body.id}/personal`;
+    const put = (path: string, body: object) =>
+      request(app.getHttpServer())
+        .put(`/api/v1${base}${path}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+    await put('', { dateOfBirth: '2999-01-01' }).expect(400);
+    await put('', { dateOfBirth: '1990-05-01', gender: 'female' }).expect(200);
+    const address = {
+      kind: 'current',
+      line1: '1 Road',
+      city: 'Pune',
+      country: 'IN',
+    };
+    await put('/address', address).expect(200);
+    await put('/address', { ...address, city: 'Mumbai' }).expect(200);
+    await send('post', `${base}/relations`, {
+      name: 'Kin',
+      relationship: 'parent',
+      isEmergencyContact: true,
+    }).expect(400);
+    await send('post', `${base}/relations`, {
+      name: 'Kin',
+      relationship: 'parent',
+      phone: '+15550001234',
+      isEmergencyContact: true,
+    }).expect(201);
+    const personal = await send('get', base).expect(200);
+    expect(personal.body.addresses).toHaveLength(1);
+    expect(personal.body.addresses[0].city).toBe('Mumbai');
+    expect(personal.body.relations).toHaveLength(1);
+
     const list = await send('get', '/people/designations').expect(200);
     expect(list.body.total).toBe(1);
   });

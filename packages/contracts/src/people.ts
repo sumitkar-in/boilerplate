@@ -3,6 +3,7 @@ export const PEOPLE_FEATURE_KEY = "people";
 export const PEOPLE_RESOURCES = [
   "profiles",
   "identifiers",
+  "personal",
   "history",
   "payroll-status",
   "rules",
@@ -47,3 +48,12 @@ export type HrHistoryEvent = (typeof HR_HISTORY_EVENTS)[number];
 
 export const HR_PAYROLL_STATUSES = ["payroll", "non_payroll"] as const;
 export type HrPayrollStatus = (typeof HR_PAYROLL_STATUSES)[number];
+
+export const HR_GENDERS = ["female", "male", "non_binary", "undisclosed"] as const;
+export type HrGender = (typeof HR_GENDERS)[number];
+export const HR_MARITAL_STATUSES = ["single", "married", "divorced", "widowed", "undisclosed"] as const;
+export type HrMaritalStatus = (typeof HR_MARITAL_STATUSES)[number];
+export const HR_ADDRESS_KINDS = ["current", "permanent"] as const;
+export type HrAddressKind = (typeof HR_ADDRESS_KINDS)[number];
+export const HR_RELATIONSHIPS = ["spouse", "child", "parent", "sibling", "friend", "other"] as const;
+export type HrRelationship = (typeof HR_RELATIONSHIPS)[number];
