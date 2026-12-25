@@ -194,20 +194,23 @@ export class WeeklyPayService {
           .filter((l) => l.structureId === assignment.structureId)
           .map((l) => l.componentId),
       );
-      // An amount that is not cut by time worked would be paid again every week; it waits for the month.
       const comps: ComponentDef[] = found.comps
         .filter((c) => inStructure.has(c.id))
-        .map(toDef)
-        .filter((c) => c.calc !== 'fixed' || c.prorate);
-      const codeOf = new Map(found.comps.map((c) => [c.id, c.code]));
+        .map(toDef);
+      const byId = new Map(found.comps.map((c) => [c.id, c]));
+      // A flat amount is not cut by time worked, so it would be paid again every week: it waits for the month.
+      // The component stays, since a formula may read it.
+      const rates = new Map(
+        values
+          .filter((v) => byId.get(v.componentId)?.prorate)
+          .map((v) => [byId.get(v.componentId)!.code, v.amountMinor]),
+      );
       const slip = asRule(() =>
         calculatePayslip({
           currency: currency(assignment.currency),
           mode: found.settings.roundingMode,
           components: comps,
-          fixedAmounts: new Map(
-            values.map((v) => [codeOf.get(v.componentId)!, v.amountMinor]),
-          ),
+          fixedAmounts: rates,
           month: part.month,
           // Daily and hourly pay goes by what was worked, not by the length of the month.
           daysInMonth: roster.find((r) => r.employeeId === person.employeeId)!

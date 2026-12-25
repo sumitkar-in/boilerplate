@@ -28,6 +28,8 @@ month's run remains the only statutory record.
   approved takes no weekly pay. When pay cannot bear the recovery it carries to the next month; a settlement takes
   it all.
 - Attendance: exposes a read of a few days of an open month. Missing punches and overtime wait for the month.
+- A flat (not pro-rated) amount waits for the month. A constant written inside a formula is still paid each week; the
+  month's run takes it back.
 - Not covered: monthly salaries paid weekly, and weekly statutory filing.
 
 ## Links

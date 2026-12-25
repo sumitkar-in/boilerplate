@@ -227,4 +227,67 @@ describe('Payroll commission from sales (e2e)', () => {
     // 2.5% of 200.00 and back again, plus 10% of 200.00.
     expect(await commission()).toMatchObject([{ amountMinor: '2000' }]);
   });
+
+  it('pays on the value before tax and after the bill discount, both ways', async () => {
+    await post('/accounting/tax/presets/install').expect(201);
+    await put('/accounting/tax/settings', { jurisdictionCode: 'ST-A' }).expect(
+      200,
+    );
+    const code = (
+      (await get('/accounting/tax-codes?limit=50').expect(200)).body
+        .rows as Array<{ id: string; rateClass: string }>
+    ).find((c) => c.rateClass === 'standard')!.id;
+    await pay();
+    const before = await commission();
+    expect(before).toEqual([]);
+    const draft = {
+      billDate: '2026-12-22',
+      priceInclusive: true,
+      billDiscountMinor: '2000',
+      lines: [
+        {
+          itemId: item,
+          quantity: '2',
+          unitPriceMinor: '10000',
+          taxCodeId: code,
+        },
+      ],
+    };
+    const priced = (await post('/retail/bills/preview', draft).expect(200))
+      .body as { subtotalMinor: string; taxMinor: string; totalMinor: string };
+    // 200.00 with tax inside, less 20.00 off: the value before tax is lower still.
+    expect(priced.totalMinor).toBe('18000');
+    expect(BigInt(priced.taxMinor)).toBeGreaterThan(0n);
+    const sold = (
+      await post('/retail/bills', {
+        ...draft,
+        idempotencyKey: randomUUID(),
+        salespersonId: person,
+        payments: [{ modeId: cash, amountMinor: '18000' }],
+      }).expect(201)
+    ).body.id;
+    expect(await commission()).toMatchObject([
+      { baseMinor: priced.subtotalMinor },
+    ]);
+    const url = `/retail/sales-returns/source/${sold}`;
+    const lines = [{ lineNo: 1, quantity: '1' }];
+    const back = (await post(`${url}/preview`, { lines }).expect(200)).body as {
+      subtotalMinor: string;
+      totalMinor: string;
+    };
+    await post(url, {
+      returnDate: '2026-12-23',
+      reason: 'damaged',
+      idempotencyKey: randomUUID(),
+      lines,
+      refunds: [{ modeId: cash, amountMinor: back.totalMinor }],
+    }).expect(201);
+    expect(await commission()).toMatchObject([
+      {
+        baseMinor: (
+          BigInt(priced.subtotalMinor) - BigInt(back.subtotalMinor)
+        ).toString(),
+      },
+    ]);
+  });
 });

@@ -258,4 +258,80 @@ describe('Payroll weekly wages (e2e)', () => {
       netMinor: '40000',
     });
   });
+
+  it('leaves a flat allowance to the month, even where a formula reads it', async () => {
+    const wages = (await get('/accounting/ledgers?search=WAGES').expect(200))
+      .body.rows[0].id as string;
+    const component = async (body: object) =>
+      (
+        await post('/payroll/components', {
+          kind: 'earning',
+          taxable: true,
+          countsInGross: true,
+          expenseLedgerId: wages,
+          ...body,
+        }).expect(201)
+      ).body.id as string;
+    // A flat allowance, and a formula that reads it: neither may break the week or repeat the flat part.
+    const flat = await component({
+      code: 'PHONE',
+      name: 'Phone',
+      calc: 'fixed',
+      prorate: false,
+    });
+    const share = await component({
+      code: 'PHONESHARE',
+      name: 'On phone',
+      calc: 'formula',
+      formula: 'PHONE * 2',
+    });
+    const listed = (await get('/payroll/components').expect(200)).body as
+      | Array<{ id: string; code: string }>
+      | { rows: Array<{ id: string; code: string }> };
+    const basic = (Array.isArray(listed) ? listed : listed.rows).find(
+      (c) => c.code === 'BASIC',
+    )!.id;
+    const structureId = (
+      await post('/payroll/structures', {
+        code: 'FLAT',
+        name: 'With a flat allowance',
+        componentIds: [basic, flat, share],
+      }).expect(201)
+    ).body.id;
+    const other = (
+      await post('/employees', {
+        name: 'Second Worker',
+        phone: '+919800000904',
+        email: 'second@example.com',
+      }).expect(201)
+    ).body.id;
+    await post('/people/profiles', {
+      employeeId: other,
+      joiningDate: '2026-01-01',
+    }).expect(201);
+    await post(`/people/profiles/${other}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2026-12',
+    }).expect(201);
+    await post(`/payroll/employees/${other}/assignments`, {
+      structureId,
+      effectiveFrom: '2026-12-01',
+      currency: 'INR',
+      payBasis: 'daily',
+      payFrequency: 'weekly',
+      values: [
+        { componentId: basic, amountMinor: '100000' },
+        { componentId: flat, amountMinor: '50000' },
+      ],
+    }).expect(201);
+    for (const at of ['09:00:00', '18:00:00'])
+      await post('/attendance/punches', {
+        employeeId: other,
+        punchedAt: `2026-12-07T${at}Z`,
+      }).expect(201);
+    const { rows } = (await week('2026-12-07')).body;
+    expect(rows).toMatchObject([
+      { earnedMinor: '100000', amountMinor: '80000' },
+    ]);
+  });
 });
