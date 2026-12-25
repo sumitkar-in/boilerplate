@@ -86,7 +86,12 @@ export function InventoryCsv({ exports, imports, onImported }: Props) {
         </Button>
       )}
       {canConfigure && (
-        <Button size="sm" disabled={busy} onClick={() => file.current?.click()}>
+        <Button
+          size="sm"
+          disabled={busy}
+          title={t(`inventory.csv.columns.${imports}`)}
+          onClick={() => file.current?.click()}
+        >
           {t(`inventory.csv.import.${imports}`)}
         </Button>
       )}

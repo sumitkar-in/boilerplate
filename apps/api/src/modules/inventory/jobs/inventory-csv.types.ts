@@ -76,6 +76,8 @@ export const INVENTORY_CSV_COLUMNS: Record<
       'quantity',
       'unitCostMinor',
       'amountMinor',
+      // Needed only until the stock has a currency.
+      'currency',
     ],
   },
   'stock-on-hand': {
