@@ -3,6 +3,7 @@ import {
   Body,
   Get,
   HttpCode,
+  Ip,
   Patch,
   Post,
   Query,
@@ -14,6 +15,7 @@ import { TenantModuleController } from '../../core/common/decorators/tenant-modu
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import { UserLinksService } from '../people';
+import { CaptureService } from './capture.service';
 import { AttendanceDaysService, datesBetween } from './days.service';
 import {
   AttendanceSettingsDto,
@@ -28,6 +30,11 @@ const OWN = "Acts only on the employee linked to the caller's login";
 // Two months: the longest range one request may read or rebuild.
 const MAX_DAYS = 62;
 const RECENT_PUNCHES = 20;
+
+function withoutSecret<T extends { codeSecret: string | null }>(row: T) {
+  const { codeSecret: _secret, ...rest } = row;
+  return rest;
+}
 
 function checked({ from, to }: DateRangeDto) {
   const length = datesBetween(from, to).length;
@@ -44,34 +51,44 @@ export class DaysController {
     private readonly settings: AttendanceSettingsService,
     private readonly employees: EmployeesService,
     private readonly links: UserLinksService,
+    private readonly capture: CaptureService,
   ) {}
 
   @Get('settings')
   @Permissions('attendance:settings:read')
-  getSettings(@CurrentTenant() t: TenantContext) {
-    return this.settings.get(t);
+  async getSettings(@CurrentTenant() t: TenantContext) {
+    return withoutSecret(await this.settings.get(t));
   }
 
   @Patch('settings')
   @Permissions('attendance:settings:update')
-  updateSettings(
+  async updateSettings(
     @CurrentTenant() t: TenantContext,
     @Body() dto: AttendanceSettingsDto,
   ) {
-    return this.settings.update(t, dto);
+    return withoutSecret(await this.settings.update(t, dto));
   }
 
   /** The time is the server's: a person cannot choose when they punched. */
   @Post('me/punches')
   @SharedAccess(OWN)
-  async punch(@CurrentTenant() t: TenantContext, @Body() dto: SelfPunchDto) {
+  async punch(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: SelfPunchDto,
+    @Ip() address: string,
+  ) {
     const me = await this.links.self(t);
-    return this.punches.record(t, {
-      employeeId: me.id,
-      punchedAt: new Date(),
-      source: dto.source ?? 'web',
-      note: dto.note,
-    });
+    const place = await this.capture.check(t, me.id, dto, address);
+    return this.punches.record(
+      t,
+      {
+        employeeId: me.id,
+        punchedAt: new Date(),
+        source: dto.source ?? 'web',
+        note: dto.note,
+      },
+      place,
+    );
   }
 
   @Get('me/punches')

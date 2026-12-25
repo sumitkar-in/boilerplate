@@ -52,6 +52,23 @@ export class RosterService {
     return row?.branchId ?? null;
   }
 
+  /** Employee ids for the codes a device knows people by. */
+  async idsByCode(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    codes: string[],
+  ): Promise<Map<string, string>> {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          code: hrProfile.employeeCode,
+          employeeId: hrProfile.employeeId,
+        })
+        .from(hrProfile)
+        .where(inArray(hrProfile.employeeCode, [...new Set(codes)])),
+    );
+    return new Map(rows.map((r) => [r.code, r.employeeId]));
+  }
+
   /** `month` is `YYYY-MM`. Employees on the payroll that month with at least one active day. */
   async forMonth(tenant: TenantContext, month: string): Promise<RosterEntry[]> {
     const from = `${month}-01`;

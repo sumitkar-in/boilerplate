@@ -6,6 +6,7 @@ import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.s
 import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
 import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { EmployeesService } from '../../employees';
+import { CaptureService } from '../capture.service';
 import { AttendanceDaysService } from '../days.service';
 import { ATTENDANCE_DAYS_QUEUE, RECALCULATE_JOB } from './attendance-days.cron';
 
@@ -29,6 +30,7 @@ export class AttendanceDaysProcessor extends WorkerHost {
     private readonly employees: EmployeesService,
     private readonly days: AttendanceDaysService,
     private readonly config: ConfigService,
+    private readonly capture: CaptureService,
   ) {
     super();
   }
@@ -49,6 +51,7 @@ export class AttendanceDaysProcessor extends WorkerHost {
         const from = new Date(Date.parse(today) - back * 86_400_000)
           .toISOString()
           .slice(0, 10);
+        await this.capture.purge(context);
         const ids = await this.employees.allIds(context);
         await this.days.recalculate(context, ids, from, today);
       } catch (e) {

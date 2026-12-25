@@ -205,9 +205,69 @@ describe('Attendance (e2e)', () => {
     await as(worker, 'post', '/me/punches')
       .send({ punchedAt: '2020-01-01T00:00:00Z' })
       .expect(400);
-    const punched = await as(worker, 'post', '/me/punches')
-      .send({})
+    // Network allow-list, then the rotating code, then location with consent.
+    const set = (body: object) =>
+      send('patch', '/attendance/settings', body).expect(200);
+    await send('patch', '/attendance/settings', {
+      allowedIps: ['office'],
+    }).expect(400);
+    await set({ allowedIps: ['192.0.2.0/24'] });
+    await as(worker, 'post', '/me/punches').send({}).expect(403);
+    await set({ allowedIps: [] });
+    await as(worker, 'post', '/me/punches')
+      .send({ source: 'qr', code: 'nope' })
+      .expect(403);
+    await as(worker, 'post', '/me/location-consent').expect(400);
+    expect(
+      (await send('get', '/attendance/settings').expect(200)).body,
+    ).not.toHaveProperty('codeSecret');
+    await send('post', '/attendance/geofences', {
+      name: 'Office',
+      latitude: 22.5726,
+      longitude: 88.3639,
+      radiusMetres: 200,
+    }).expect(201);
+    await set({ locationCapture: true, geofenceRequired: true });
+    const here = { latitude: 22.5726, longitude: 88.3639 };
+    // Not yet agreed: the location is ignored, so the fence cannot be met.
+    await as(worker, 'post', '/me/punches').send(here).expect(403);
+    await as(worker, 'post', '/me/location-consent').expect(200);
+    await as(worker, 'post', '/me/punches')
+      .send({ latitude: 23, longitude: 88 })
+      .expect(403);
+    await as(other, 'post', '/me/punches').send(here).expect(403);
+    await as(worker, 'post', '/me/punches')
+      .send({ ...here, source: 'mobile' })
       .expect(201);
+    await set({ locationCapture: false, geofenceRequired: false });
+    const code = (await send('get', '/attendance/punch-code').expect(200)).body
+      .code;
+    await as(other, 'post', '/me/punches')
+      .send({ source: 'qr', code })
+      .expect(201);
+    const batch = {
+      punches: [
+        {
+          employeeCode: 'NOBODY',
+          punchedAt: '2024-05-01T09:00:00Z',
+          externalId: 'd1',
+        },
+      ],
+    };
+    expect(
+      (await send('post', '/attendance/punches/import', batch).expect(200))
+        .body,
+    ).toEqual({ added: 0, unknown: ['NOBODY'] });
+    const worked = (
+      await send('get', `/people/profiles/${worker.id}`).expect(200)
+    ).body.employeeCode as string;
+    batch.punches[0].employeeCode = worked;
+    for (const added of [1, 0])
+      expect(
+        (await send('post', '/attendance/punches/import', batch).expect(200))
+          .body.added,
+      ).toBe(added);
+    const punched = await as(boss, 'post', '/me/punches').send({}).expect(201);
     const today = punched.body.punchedAt.slice(0, 10) as string;
     const range = `from=${today}&to=${today}`;
     const ids = async (who: { token: string }) =>

@@ -48,6 +48,9 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 
 - H2 browser pass (owner and member): presets, policy, encashment, comp-off claim and approval, calendar, reports. A local tenant needs `scripts/database/migrate-module.js leave` to pick up the new leave migrations.
 - H3.1: attendance requires People and Leave (there is no feature-dependency mechanism; enable all three). Shift precedence is employee, department, branch, default, then the latest start.
+- A locked month is never recalculated and takes no punches or requests; it can be reopened with a reason that is kept. Locking refuses waiting requests, and missing punches unless accepted (they are then paid).
+- With Attendance on, payroll refuses to prepare an unlocked month and reads unpaid days only from the lock; Leave is not added on top. Overtime is snapshotted but not yet priced.
+- A rostered day overrides assignments and the company weekly off, for attendance and for counting leave.
 - Attendance days: punches pair up as in and out whatever their source; a day with no shift, before the tracking start date or outside employment is not judged. The unpunched part of a shift break is taken off without pushing a stay below the half day.
 - Attendance (H3) builds to ADR 0118 while it is still only proposed: off by default, consent recorded, no biometric templates.
 - H2.3: a policy starts on its effective date and never back-fills; monthly leave posts at the start of the month, so a leaving date recorded later does not claw it back. Only people with an HR profile accrue. A negative balance is neither carried nor cleared at year end.
@@ -85,12 +88,11 @@ Each line lists the checklist items still open in that area; an item is ticked i
 
 - [x] H3.2 punches and day calculation: 5.1-2, 5.9, 5.12-23, 5.25-28, 7.34, 10.13, 11.4, 6.3, 6.20
 - [x] H3.3 regularisation and duty requests (5.20, 5.29-33)
-- [ ] Refuse requests and recalculation inside a locked period (with H3.4)
-- [ ] H3.4 period lock and payroll feed
 - [ ] H3.6 IP, QR, geofence, consent, device intake (5.3-8, 5.10-11, 25.x)
 - [ ] H3.7 dashboard, reports, mobile punch (5.35-38, 26.4-7)
 - [x] H3.1 shifts and assignments: 6.1, 6.4-10, 6.16
-- [ ] H3 §6 Shifts and rosters: 6.2-3, 6.11-15, 6.17-18, 6.20-23
+- [x] H3.4 period lock and payroll feed (7.34, 8.21)
+- [x] H3.5 rotations, rosters, swaps, shortages: 6.2, 6.11-15, 6.17-18, 6.21-23
 - [ ] H3 §10 Self-service: 10.13
 - [ ] H3 §11 Manager self-service: 11.4
 - [ ] H3 §25 Integrations: 25.1, 25.4-6

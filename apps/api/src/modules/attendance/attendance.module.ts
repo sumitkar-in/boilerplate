@@ -9,6 +9,8 @@ import { ATTENDANCE_DAYS_QUEUE } from './cron/attendance-days.cron';
 import { AttendanceLocksService } from './locks.service';
 import { PeriodsController } from './periods.controller';
 import { AttendancePeriodsService } from './periods.service';
+import { CaptureController } from './capture.controller';
+import { CaptureService } from './capture.service';
 import { AttendanceDayOff } from './day-off';
 import { RosterController } from './roster.controller';
 import { ShiftRosterService } from './roster.service';
@@ -35,6 +37,7 @@ import { ShiftsService } from './shifts.service';
     DaysController,
     RequestsController,
     PeriodsController,
+    CaptureController,
     RosterController,
   ],
   providers: [
@@ -42,6 +45,7 @@ import { ShiftsService } from './shifts.service';
     AttendanceSettingsService,
     AttendanceDaysService,
     PunchesService,
+    CaptureService,
     ShiftRosterService,
     AttendanceDayOff,
     AttendanceLocksService,
@@ -50,6 +54,11 @@ import { ShiftsService } from './shifts.service';
     AttendanceApprovalOutcome,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
-  exports: [ShiftsService, AttendanceDaysService, AttendancePeriodsService],
+  exports: [
+    ShiftsService,
+    AttendanceDaysService,
+    AttendancePeriodsService,
+    CaptureService,
+  ],
 })
 export class AttendanceModule {}

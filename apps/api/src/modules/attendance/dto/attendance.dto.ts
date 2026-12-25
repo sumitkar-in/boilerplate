@@ -13,23 +13,42 @@ import {
   Max,
   MaxLength,
   Min,
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsLatitude,
+  IsLongitude,
+  ValidateBy,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+import { isAddressRule } from '../domain/capture';
 import {
   ATTENDANCE_REQUEST_KINDS,
   PUNCH_SELF_SOURCES,
   type AttendanceRequestKind,
 } from '@boilerplate/contracts';
 
+// A code read at the door is a self punch too.
+const SELF_SOURCES = [...PUNCH_SELF_SOURCES, 'qr'] as const;
+
 export class SelfPunchDto {
-  @ApiPropertyOptional({ enum: PUNCH_SELF_SOURCES })
+  @ApiPropertyOptional({ enum: SELF_SOURCES })
   @IsOptional()
-  @IsIn(PUNCH_SELF_SOURCES)
-  source?: (typeof PUNCH_SELF_SOURCES)[number];
+  @IsIn(SELF_SOURCES)
+  source?: (typeof SELF_SOURCES)[number];
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   @MaxLength(500)
   note?: string;
+  @ApiPropertyOptional({ description: 'The rotating code, for source qr' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  code?: string;
+  @ApiPropertyOptional() @IsOptional() @IsLatitude() latitude?: number;
+  @ApiPropertyOptional() @IsOptional() @IsLongitude() longitude?: number;
 }
 
 export class ManualPunchDto {
@@ -51,6 +70,35 @@ export class DateRangeDto {
 }
 
 export class AttendanceSettingsDto {
+  @ApiPropertyOptional({ description: 'Addresses or CIDR ranges' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateBy(
+    {
+      name: 'addressRule',
+      validator: {
+        validate: (v: unknown) => typeof v === 'string' && isAddressRule(v),
+        defaultMessage: () => 'each entry is an address or a CIDR range',
+      },
+    },
+    { each: true },
+  )
+  allowedIps?: string[];
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() locationCapture?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() geofenceRequired?: boolean;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  locationRetentionDays?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(15)
+  @Max(3600)
+  codeSeconds?: number;
   @ApiPropertyOptional()
   @IsOptional()
   @IsDateString({ strict: true })
@@ -109,4 +157,34 @@ export class LockPeriodDto {
 
 export class ReopenPeriodDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
+}
+
+// One batch from a device collector.
+const MAX_BATCH = 500;
+
+export class GeofenceDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(120) name!: string;
+  @ApiProperty() @IsLatitude() latitude!: number;
+  @ApiProperty() @IsLongitude() longitude!: number;
+  @ApiProperty() @IsInt() @Min(10) @Max(100_000) radiusMetres!: number;
+}
+
+export class ImportPunchDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(64) employeeCode!: string;
+  @ApiProperty() @IsISO8601({ strict: true }) punchedAt!: string;
+  @ApiProperty({ description: "The device's own id for this punch" })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  externalId!: string;
+}
+
+export class ImportPunchesDto {
+  @ApiProperty({ type: [ImportPunchDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_BATCH)
+  @ValidateNested({ each: true })
+  @Type(() => ImportPunchDto)
+  punches!: ImportPunchDto[];
 }

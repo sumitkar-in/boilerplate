@@ -4,7 +4,9 @@ import type { PunchSource } from '@boilerplate/contracts';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AttendanceDaysService } from './days.service';
+import type { PunchPlace } from './capture.service';
 import { hrPunch } from './entities/attendance';
+import { hrPunchLocation } from './entities/capture';
 import { AttendanceLocksService } from './locks.service';
 import { AttendanceSettingsService } from './settings.service';
 
@@ -24,7 +26,44 @@ export class PunchesService {
     private readonly locks: AttendanceLocksService,
   ) {}
 
-  async record(tenant: TenantContext, punch: NewPunch) {
+  /** Device batches: unknown codes and locked months are reported, repeats are ignored. */
+  async import(
+    tenant: TenantContext,
+    batch: { employeeCode: string; punchedAt: string; externalId: string }[],
+    ids: Map<string, string>,
+  ) {
+    const unknown = [
+      ...new Set(
+        batch.map((p) => p.employeeCode).filter((code) => !ids.has(code)),
+      ),
+    ];
+    const rows = batch
+      .filter((p) => ids.has(p.employeeCode))
+      .map((p) => ({
+        employeeId: ids.get(p.employeeCode)!,
+        punchedAt: new Date(p.punchedAt),
+        source: 'device' as const,
+        externalId: p.externalId,
+        createdBy: tenant.userId,
+      }));
+    if (!rows.length) return { added: 0, unknown };
+    await this.locks.assertOpen(
+      tenant,
+      ...rows.map((r) => r.punchedAt.toISOString()),
+    );
+    const added = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.insert(hrPunch).values(rows).onConflictDoNothing().returning(),
+    );
+    for (const p of added)
+      await this.days.recalculateAround(tenant, p.employeeId, p.punchedAt);
+    return { added: added.length, unknown };
+  }
+
+  async record(
+    tenant: TenantContext,
+    punch: NewPunch,
+    place: PunchPlace | null = null,
+  ) {
     await this.locks.assertOpen(tenant, punch.punchedAt.toISOString());
     const { duplicateSeconds } = await this.settings.get(tenant);
     const window = duplicateSeconds * 1000;
@@ -46,6 +85,10 @@ export class PunchesService {
         .insert(hrPunch)
         .values({ ...punch, createdBy: tenant.userId })
         .returning();
+      if (place)
+        await db
+          .insert(hrPunchLocation)
+          .values({ punchId: created.id, ...place });
       return created;
     });
     await this.days.recalculateAround(tenant, punch.employeeId, row.punchedAt);

@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   timestamp,
@@ -18,6 +19,14 @@ export const hrAttendanceSettings = pgTable('hr_attendance_settings', {
   windowBeforeMinutes: integer('window_before_minutes').notNull().default(240),
   windowAfterMinutes: integer('window_after_minutes').notNull().default(360),
   duplicateSeconds: integer('duplicate_seconds').notNull().default(60),
+  allowedIps: jsonb('allowed_ips').notNull().default([]).$type<string[]>(),
+  locationCapture: boolean('location_capture').notNull().default(false),
+  geofenceRequired: boolean('geofence_required').notNull().default(false),
+  locationRetentionDays: integer('location_retention_days')
+    .notNull()
+    .default(90),
+  codeSeconds: integer('code_seconds').notNull().default(60),
+  codeSecret: varchar('code_secret', { length: 64 }),
   updatedAt: time('updated_at').notNull().defaultNow(),
 });
 
