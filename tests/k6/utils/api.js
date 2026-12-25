@@ -17,6 +17,8 @@ export function makeRequest(method, endpoint, payload = null, headers = {}) {
     res = http.get(url, params);
   } else if (method.toUpperCase() === 'POST') {
     res = http.post(url, payload ? JSON.stringify(payload) : null, params);
+  } else if (method.toUpperCase() === 'PUT') {
+    res = http.put(url, payload ? JSON.stringify(payload) : null, params);
   } else if (method.toUpperCase() === 'PATCH') {
     res = http.patch(url, payload ? JSON.stringify(payload) : null, params);
   } else if (method.toUpperCase() === 'DELETE') {

@@ -65,14 +65,8 @@ export function VoucherDraftsPage() {
     <section className="boilerplate-view-container" aria-label={t("accounting.drafts.title")}>
       <div className="ui-page-body">
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
-        <AdvancedDataTable<VoucherDraft>
-          data={data?.rows ?? []}
-          columns={columns}
-          rowKey={(r) => r.id}
-          isLoading={loading}
-          emptyMessage={t("accounting.drafts.empty")}
-          toolbarActions={
-            <Select
+        <div className="flex justify-end px-4 py-2">
+          <Select
               aria-label={t("accounting.drafts.status")}
               value={status}
               options={[
@@ -84,7 +78,14 @@ export function VoucherDraftsPage() {
                 setStatus(e.target.value);
               }}
             />
-          }
+        </div>
+        <AdvancedDataTable<VoucherDraft>
+          data={data?.rows ?? []}
+          columns={columns}
+          rowKey={(r) => r.id}
+          isLoading={loading}
+          emptyMessage={t("accounting.drafts.empty")}
+          enableToolbar={false}
           pagination={{
             page: table.page,
             pageSize: table.pageSize,

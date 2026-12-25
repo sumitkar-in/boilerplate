@@ -7,11 +7,11 @@ Status on 2026-12-25, branch `feat/accounting-phase0` (pushed, no pull request).
 | ID | Item | API and worker | Web screens |
 |---|---|---|---|
 | F-0 | Menu regrouped into the spec's sections | n/a | done |
-| F-1 | Voucher drafts (ADR 0128) | done | built, not checked in a browser |
-| F-2 | Voucher approval | done | built, not checked in a browser |
-| F-3 | Attachments on drafts and vouchers | done | built, not checked in a browser |
-| F-4 | CSV and PDF export of reports | done | built, not checked in a browser |
-| F-5 | Excel export and import | done | built, not checked in a browser |
+| F-1 | Voucher drafts (ADR 0128) | done | done, checked in a browser |
+| F-2 | Voucher approval | done | done, checked in a browser |
+| F-3 | Attachments on drafts and vouchers | done | done, checked in a browser |
+| F-4 | CSV and PDF export of reports | done | done, checked in a browser |
+| F-5 | Excel export and import | done | done, checked in a browser |
 | F-6 | Saved views and bulk actions | moved to after Phase 1 | |
 
 ### Checks
@@ -21,8 +21,10 @@ Status on 2026-12-25, branch `feat/accounting-phase0` (pushed, no pull request).
 - [x] API unit tests (946) and end-to-end tests (616)
 - [x] Worker starts
 - [x] k6 draft flow, Grafana panel and module notes written
-- [ ] Run the k6 scenario and look at the Grafana panel
-- [ ] Check the new screens in a browser
+- [x] New screens walked through in a browser with two users: draft, attach, edit, submit, approve, post, export, Excel import
+- [x] k6 draft flow run once (9 of 9 checks)
+- [ ] Look at the Grafana panel with Prometheus running
+- [ ] Member and viewer roles in the browser (covered by API tests only)
 
 ## Later phases
 
