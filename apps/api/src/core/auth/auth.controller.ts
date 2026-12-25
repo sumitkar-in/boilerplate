@@ -257,7 +257,8 @@ export class AuthController {
   @UseGuards(AuthThrottlerGuard)
   @Post('invites/accept')
   @ApiOkResponse({
-    description: 'Accepts an invitation and creates the invited user.',
+    description:
+      'Accepts an invitation. A new account sets its password; an existing one gives its current password.',
   })
   acceptInvite(
     @ResolvedTenant() tenant: ResolvedTenantIdentity,

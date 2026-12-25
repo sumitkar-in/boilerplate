@@ -3033,6 +3033,8 @@ export const en = {
       createBtn: "Create tenant",
     },
     acceptInvite: {
+      passwordHint:
+        "New here: choose a password of at least 8 characters with upper and lower case, a number and a symbol. Already have an account: enter its current password.",
       invalidLinkTitle: "Invalid invite link",
       invalidLinkMessage:
         "This link is missing its token or tenant — ask whoever invited you to resend it.",

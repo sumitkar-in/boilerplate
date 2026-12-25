@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { TenantsService } from '../src/core/tenants/tenants.service';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -15,7 +16,7 @@ describe('Auth (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    tenant = await provisionTestTenant({ features: ['notes'] });
+    tenant = await provisionTestTenant({ features: ['notes', 'employees'] });
   });
 
   afterAll(async () => {
@@ -115,6 +116,175 @@ describe('Auth (e2e)', () => {
         .get('/api/v1/notes')
         .set('Authorization', `Bearer ${memberAccessToken}`)
         .expect(200);
+    });
+  });
+
+  describe('invites and existing accounts', () => {
+    const http = () => request(app.getHttpServer());
+    const password = 'MemberPass1!';
+    let other: TestTenant;
+    let otherToken: string;
+    const login = (slug: string, email: string, pass: string) =>
+      http()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', slug)
+        .send({ email, password: pass });
+    const asOther = (path: string, body: object) =>
+      http()
+        .post(`/api/v1/auth/${path}`)
+        .set('Authorization', `Bearer ${otherToken}`)
+        .send(body);
+    const accept = (token: string, pass: string) =>
+      http()
+        .post('/api/v1/auth/invites/accept')
+        .set('x-tenant-id', other.slug)
+        .send({ token, password: pass, fullName: 'Someone Else' });
+
+    beforeAll(async () => {
+      other = await provisionTestTenant({ features: [] });
+      otherToken = (
+        await login(other.slug, other.ownerEmail, other.ownerPassword).expect(
+          201,
+        )
+      ).body.accessToken as string;
+    });
+    afterAll(async () => {
+      // People of the first tenant joined this one; the helper deletes users, so take them out first.
+      const client = new Client({
+        connectionString: process.env.DATABASE_URL,
+      });
+      await client.connect();
+      await client.query(
+        `DELETE FROM tenant_memberships WHERE tenant_id = $1 AND user_id IN
+           (SELECT user_id FROM tenant_memberships WHERE tenant_id = $2)`,
+        [other.tenantId, tenant.tenantId],
+      );
+      await client.end();
+      await teardownTestTenant(other);
+    });
+
+    it('never changes the password of an account that already has one', async () => {
+      const { inviteToken } = (
+        await asOther('invites', {
+          email: tenant.ownerEmail,
+          role: 'member',
+        }).expect(201)
+      ).body as { inviteToken: string };
+      await accept(inviteToken, 'Attacker#Pass2026').expect(401);
+      await login(other.slug, tenant.ownerEmail, 'Attacker#Pass2026').expect(
+        401,
+      );
+      await login(tenant.slug, tenant.ownerEmail, tenant.ownerPassword).expect(
+        201,
+      );
+      // The person themself joins with their own password.
+      await accept(inviteToken, tenant.ownerPassword).expect(201);
+      await login(other.slug, tenant.ownerEmail, tenant.ownerPassword).expect(
+        201,
+      );
+    });
+
+    it('still asks a new account for a strong password', async () => {
+      const { inviteToken } = (
+        await asOther('invites', {
+          email: `weak-${other.slug}@e2e.test`,
+          role: 'member',
+        }).expect(201)
+      ).body as { inviteToken: string };
+      await accept(inviteToken, 'weak').expect(400);
+      await accept(inviteToken, password).expect(201);
+    });
+
+    it('refuses to invite or create somebody who is already a member', async () => {
+      const body = { email: other.ownerEmail, role: 'member' };
+      await asOther('invites', body).expect(409);
+      await asOther('users', body).expect(409);
+      const me = await http()
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${otherToken}`)
+        .expect(200);
+      expect(me.body.role).toBe('owner');
+    });
+
+    it('limits password guesses per account, across invites', async () => {
+      const email = `member-${tenant.slug}@e2e.test`;
+      const invite = async () =>
+        (await asOther('invites', { email, role: 'member' }).expect(201)).body
+          .inviteToken as string;
+      for (let i = 0; i < 5; i += 1)
+        await accept(await invite(), `Wrong#Guess${i}`).expect(401);
+      await accept(await invite(), password).expect(429);
+    });
+  });
+
+  describe('accounts created for an employee', () => {
+    const http = () => request(app.getHttpServer());
+    const email = () => `hire-${tenant.slug}@e2e.test`;
+    const send = async (path: string, body: object) => {
+      const { accessToken } = await loginOwner();
+      return http()
+        .post(`/api/v1/${path}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(body);
+    };
+    const invite = async () =>
+      (await send('auth/invites', { email: email(), role: 'member' })).body
+        .inviteToken as string;
+    const accept = (token: string, password: string) =>
+      http()
+        .post('/api/v1/auth/invites/accept')
+        .set('x-tenant-id', tenant.slug)
+        .send({ token, password });
+
+    it('lets them join by invite, choosing their own password', async () => {
+      const created = await send('employees', {
+        name: 'New Hire',
+        phone: '+10000000000',
+        email: email(),
+      });
+      expect(created.status).toBe(201);
+      await accept(await invite(), 'HirePass1!').expect(201);
+      await http()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email: email(), password: 'HirePass1!' })
+        .expect(201);
+    });
+
+    it('does not create a user for an email that has an account', async () => {
+      const res = await send('auth/users', { email: email(), role: 'member' });
+      expect(res.status).toBe(409);
+    });
+
+    it('asks an existing account for its second factor', async () => {
+      const known = `second-factor-${tenant.slug}@e2e.test`;
+      const client = new Client({
+        connectionString: process.env.DATABASE_URL,
+      });
+      const first = (
+        await send('auth/users', {
+          email: known,
+          role: 'member',
+          password: 'KnownPass1!',
+        })
+      ).body as { userId: string };
+      await client.connect();
+      await client.query(
+        'UPDATE users SET two_factor_enabled = true WHERE id = $1',
+        [first.userId],
+      );
+      // Back to invited, as for a person who has not joined this tenant yet.
+      await client.query(
+        "UPDATE tenant_memberships SET status = 'invited' WHERE user_id = $1",
+        [first.userId],
+      );
+      await client.end();
+      const token = (
+        await send('auth/invites', { email: known, role: 'member' })
+      ).body.inviteToken as string;
+      const res = await accept(token, 'KnownPass1!').expect(201);
+      expect(res.body.twoFactorRequired).toBe(true);
+      expect(res.body.accessToken).toBeUndefined();
     });
   });
 
