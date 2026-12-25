@@ -19,6 +19,8 @@ export const acEinvoice = pgTable(
     signedQr: text('signed_qr'),
     validUpto: varchar('valid_upto', { length: 32 }),
     error: varchar('error', { length: 500 }),
+    cancelReason: varchar('cancel_reason', { length: 2 }),
+    cancelRemarks: varchar('cancel_remarks', { length: 100 }),
     transport: jsonb('transport').$type<Record<string, unknown>>(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()

@@ -2,10 +2,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -33,4 +35,19 @@ export class EinvoiceSubmitDto {
   @IsString()
   @Matches(/^[0-9A-Z]{15}$/i)
   transporterId?: string;
+}
+
+/** The portal's codes: 1 duplicate, 2 data entry mistake, 3 order cancelled, 4 other. */
+export const IRN_CANCEL_REASONS = ['1', '2', '3', '4'] as const;
+
+export class EinvoiceCancelDto {
+  @ApiProperty({ enum: IRN_CANCEL_REASONS })
+  @IsIn(IRN_CANCEL_REASONS)
+  reasonCode!: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  remarks!: string;
 }

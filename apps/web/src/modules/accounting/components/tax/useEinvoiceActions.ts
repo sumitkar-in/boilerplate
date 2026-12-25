@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useToast } from "@boilerplate/ui-common";
 import {
+  cancelIrn,
   getEinvoiceJson,
   submitEinvoice,
   type EinvoiceRow,
@@ -41,5 +42,18 @@ export function useEinvoiceActions(reload: () => unknown) {
       fail(e);
     }
   }
-  return { download, send };
+  async function cancel(
+    row: EinvoiceRow,
+    reasonCode: string,
+    remarks: string,
+  ) {
+    try {
+      await cancelIrn(row.voucherId, { reasonCode, remarks });
+      showToast(t("accounting.einvoice.cancelled"), "success");
+      await reload();
+    } catch (e) {
+      fail(e);
+    }
+  }
+  return { download, send, cancel };
 }

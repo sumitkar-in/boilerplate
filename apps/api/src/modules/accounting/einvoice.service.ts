@@ -30,7 +30,10 @@ import {
   type EinvoiceSource,
   type Transport,
 } from './domain/einvoice';
-import type { EinvoiceSubmitDto } from './dto/einvoice.dto';
+import type { EinvoiceCancelDto, EinvoiceSubmitDto } from './dto/einvoice.dto';
+import { todayUtc } from './clock';
+import { IRN_CANCEL_RULES, type IrnCancelData } from './rules/einvoice-cancel';
+import { AuditLogService } from '../../core/common/audit-log.service';
 import { acEinvoice } from './entities/einvoice';
 import { fromJobTenant, toJobTenant, type JobTenant } from './jobs/job-tenant';
 import { acParty } from './entities/party';
@@ -48,6 +51,7 @@ export type GspJobData = {
 };
 
 type DocType = GspJobData['type'];
+const HOUR_MS = 60 * 60 * 1000;
 
 /** E-invoices and e-way bills. Posting never depends on the provider: this only reads what was posted. */
 @Injectable()
@@ -58,6 +62,7 @@ export class EinvoiceService {
     private readonly companies: LegalEntitiesService,
     private readonly access: BranchAccessService,
     private readonly tenants: TenantsService,
+    private readonly audit: AuditLogService,
     @Inject(GSP_PROVIDER) private readonly gsp: GspProvider,
     @InjectQueue(ACCOUNTING_CSV_QUEUE) private readonly queue: Queue,
   ) {}
@@ -71,7 +76,10 @@ export class EinvoiceService {
       const where = and(
         inArray(acTaxDocument.kind, ['sales', 'sales_return']),
         sql`(${acTaxDocument.buyerGstin} IS NOT NULL OR ${acTaxDocument.supplyCategory} LIKE 'export%')`,
-        sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acTaxDocument.voucherId})`,
+        // A reversed document stays listed while its IRN still has to be cancelled.
+        sql`(NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acTaxDocument.voucherId})
+          OR EXISTS (SELECT 1 FROM ac_einvoices e WHERE e.voucher_id = ${acTaxDocument.voucherId}
+            AND e.doc_type = 'einvoice' AND e.status = 'generated'))`,
         scope === null ? undefined : inArray(acVoucher.branchId, [...scope]),
       );
       const join = eq(acVoucher.id, acTaxDocument.voucherId);
@@ -166,11 +174,12 @@ export class EinvoiceService {
             error: null,
             updatedAt: new Date(),
           },
-          // A number already issued is never asked for twice.
-          setWhere: sql`${acEinvoice.status} <> 'generated'`,
+          // A number already issued is never asked for twice, even after it is cancelled.
+          setWhere: sql`${acEinvoice.status} NOT IN ('generated', 'cancelled')`,
         })
         .returning();
-      if (!row) throw new ConflictException('This was already generated');
+      if (!row)
+        throw new ConflictException('This was already generated or cancelled');
     });
     await this.queue.add(
       GSP_SUBMIT_JOB,
@@ -184,6 +193,82 @@ export class EinvoiceService {
     return { status: 'pending' };
   }
 
+  /** Cancels an issued IRN at the government. The voucher is untouched: reverse it to undo the books. */
+  async cancel(
+    tenant: TenantContext,
+    voucherId: string,
+    dto: EinvoiceCancelDto,
+  ) {
+    const scope = await this.access.scope(tenant);
+    const irn = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [voucher] = await db
+        .select({ branchId: acVoucher.branchId })
+        .from(acVoucher)
+        .where(eq(acVoucher.id, voucherId));
+      assertFound(
+        voucher && inScope(scope, voucher.branchId) ? voucher : undefined,
+        'Document',
+      );
+      const sent = await db
+        .select()
+        .from(acEinvoice)
+        .where(eq(acEinvoice.voucherId, voucherId));
+      const found = sent.find((s) => s.docType === 'einvoice');
+      if (found?.status !== 'generated' || !found.reference)
+        throw new ConflictException('There is no issued IRN to cancel');
+      if (
+        sent.some(
+          (s) =>
+            s.docType === 'ewaybill' &&
+            (s.status === 'generated' || s.status === 'pending'),
+        )
+      )
+        throw new ConflictException(
+          'Cancel the e-way bill on the portal first: this IRN has one',
+        );
+      const { windowHours } = IRN_CANCEL_RULES.resolve<IrnCancelData>(
+        'accounting.einvoice.cancel',
+        todayUtc(),
+      ).data;
+      // The row is not written again after the number is issued, so this is when it was.
+      if (Date.now() - found.updatedAt.getTime() > windowHours * HOUR_MS)
+        throw new ConflictException(
+          `An IRN can be cancelled only within ${windowHours} hours: issue a credit note instead`,
+        );
+      return found.reference;
+    });
+    try {
+      await this.gsp.cancelIrn({ irn, ...dto });
+    } catch (e) {
+      if (e instanceof GspError) throw new ConflictException(e.message);
+      throw e;
+    }
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(acEinvoice)
+        .set({
+          status: 'cancelled',
+          cancelReason: dto.reasonCode,
+          cancelRemarks: dto.remarks,
+          error: null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(acEinvoice.voucherId, voucherId),
+            eq(acEinvoice.docType, 'einvoice'),
+          ),
+        ),
+    );
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.einvoice.cancelled',
+      metadata: { voucherId, reasonCode: dto.reasonCode },
+    });
+    return { status: 'cancelled' };
+  }
+
   /** Runs in the worker. */
   async send({ tenant: t, voucherId, type }: GspJobData) {
     const tenant = fromJobTenant(t);
@@ -194,7 +279,8 @@ export class EinvoiceService {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.select().from(acEinvoice).where(key),
     );
-    if (!row || row.status === 'generated') return;
+    if (!row || row.status === 'generated' || row.status === 'cancelled')
+      return;
     const set = (values: Partial<typeof acEinvoice.$inferInsert>) =>
       this.tenantDb.withTenantDb(tenant, (db) =>
         db

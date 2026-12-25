@@ -129,6 +129,19 @@ export const en = {
         distance: "Distance (km)",
         vehicle: "Vehicle number",
         queued: "Queued for sending",
+        cancelIrn: "Cancel IRN",
+        cancelTitle: "Cancel the IRN of {{documentNo}}",
+        cancelNote:
+          "This cancels the number at the government. Your books do not change: reverse the voucher too if the sale is off. The same document number cannot be sent again.",
+        cancelled: "IRN cancelled",
+        reason: "Reason",
+        reasons: {
+          "1": "Duplicate",
+          "2": "Data entry mistake",
+          "3": "Order cancelled",
+          "4": "Other",
+        },
+        remarks: "Remarks",
         columns: {
           documentNo: "Document no.",
           date: "Date",

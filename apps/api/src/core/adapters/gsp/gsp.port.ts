@@ -8,6 +8,11 @@ export interface GspProvider {
   generateEwayBill(
     bill: object,
   ): Promise<{ reference: string; validUpto: string }>;
+  cancelIrn(cancel: {
+    irn: string;
+    reasonCode: string;
+    remarks: string;
+  }): Promise<void>;
 }
 
 export const GSP_PROVIDER = Symbol('GSP_PROVIDER');

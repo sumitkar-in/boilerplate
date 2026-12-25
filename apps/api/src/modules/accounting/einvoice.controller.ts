@@ -12,7 +12,7 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { EinvoiceSubmitDto } from './dto/einvoice.dto';
+import { EinvoiceCancelDto, EinvoiceSubmitDto } from './dto/einvoice.dto';
 import { EinvoiceService } from './einvoice.service';
 
 @TenantModuleController('accounting', 'accounting/einvoices')
@@ -43,5 +43,16 @@ export class EinvoiceController {
     @Body() dto: EinvoiceSubmitDto,
   ) {
     return this.service.submit(tenant, voucherId, dto);
+  }
+
+  @Post(':voucherId/cancel')
+  @HttpCode(200)
+  @Permissions('accounting:vouchers:create')
+  cancel(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('voucherId', ParseUUIDPipe) voucherId: string,
+    @Body() dto: EinvoiceCancelDto,
+  ) {
+    return this.service.cancel(tenant, voucherId, dto);
   }
 }
