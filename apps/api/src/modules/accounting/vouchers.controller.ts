@@ -22,6 +22,8 @@ import { PostVoucherDto, ReverseVoucherDto } from './dto/post-voucher.dto';
 import { DraftApprovalService } from './draft-approval.service';
 import { PostingService } from './posting.service';
 import { toPostInput } from './voucher-input';
+import { VoucherListQueryDto } from './dto/voucher-list-query.dto';
+import { VoucherListService } from './voucher-list.service';
 import { AccountingSettingsService } from './settings.service';
 import { postResultToApi, VouchersService } from './vouchers.service';
 
@@ -35,6 +37,7 @@ export class VouchersController {
     private readonly posting: PostingService,
     private readonly pdf: PdfService,
     private readonly settings: AccountingSettingsService,
+    private readonly list: VoucherListService,
     private readonly approval: DraftApprovalService,
   ) {}
 
@@ -48,6 +51,18 @@ export class VouchersController {
     @Query() query: ListQueryDto,
   ) {
     return this.vouchers.findAll(tenant, query);
+  }
+
+  @Get('list')
+  @Permissions('accounting:vouchers:read')
+  @ApiOkResponse({
+    description: 'Posted vouchers and unposted drafts, newest first.',
+  })
+  combined(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: VoucherListQueryDto,
+  ) {
+    return this.list.list(tenant, query);
   }
 
   @Post()

@@ -5,6 +5,8 @@ import { validate } from 'class-validator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { BankAccountsService } from './bank-accounts.service';
+import { VoucherListQueryDto } from './dto/voucher-list-query.dto';
+import { VoucherListService } from './voucher-list.service';
 import { TaxCodesService } from './tax-codes.service';
 import { draftToApi, VoucherDraftsService } from './voucher-drafts.service';
 import { VoucherTypesService } from './voucher-types.service';
@@ -107,6 +109,7 @@ export class ReportExportService {
     private readonly taxCodes: TaxCodesService,
     private readonly bankAccounts: BankAccountsService,
     private readonly drafts: VoucherDraftsService,
+    private readonly vouchers: VoucherListService,
   ) {}
 
   async table(
@@ -179,6 +182,11 @@ export class ReportExportService {
             ifsc: 'IFSC',
             accountLast4: 'Account ends',
           },
+        );
+      case 'voucher-list':
+        return this.voucherList(
+          tenant,
+          await valid(VoucherListQueryDto, query),
         );
       case 'voucher-drafts':
         return this.draftList(tenant, await valid(ListQueryDto, query));
@@ -433,6 +441,36 @@ export class ReportExportService {
           }),
         ),
       ),
+    };
+  }
+
+  private async voucherList(
+    tenant: TenantContext,
+    q: VoucherListQueryDto,
+  ): Promise<ExportTable> {
+    const rows = await all((limit, offset) =>
+      this.vouchers.list(tenant, { ...q, limit, offset }),
+    );
+    return {
+      title: 'Vouchers',
+      columns: [
+        col('date', 'Date'),
+        col('number', 'Number'),
+        col('reference', 'Reference'),
+        col('kind', 'Type'),
+        col('status', 'Status'),
+        col('narration', 'Narration'),
+        amount('total', 'Amount'),
+      ],
+      rows: rows.map((v) => ({
+        date: v.voucherDate,
+        number: v.number,
+        reference: v.reference,
+        kind: v.kind,
+        status: v.status,
+        narration: v.narration,
+        total: money(v.currency)(v.totalMinor),
+      })),
     };
   }
 

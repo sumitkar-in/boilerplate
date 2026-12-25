@@ -16,6 +16,7 @@ export const ACCOUNTING_REPORT_RESOURCES = [
   'tax-codes',
   'bank-accounts',
   'voucher-drafts',
+  'voucher-list',
 ] as const;
 export type AccountingReportResource =
   (typeof ACCOUNTING_REPORT_RESOURCES)[number];
@@ -152,6 +153,7 @@ export const ACCOUNTING_CSV_PERMISSION: Record<
   'tax-codes': 'tax-codes',
   'bank-accounts': 'bank-accounts',
   'voucher-drafts': 'voucher-drafts',
+  'voucher-list': 'vouchers',
   tally: 'vouchers',
 };
 

@@ -2,6 +2,7 @@ import { BranchReportsPage } from "./pages/BranchReportsPage";
 import { Navigate, type RouteObject } from "react-router-dom";
 import { AccountingLayout } from "./components/AccountingNav";
 import { AccountGroupsPage } from "./pages/AccountGroupsPage";
+import { VoucherListPage } from "./pages/VoucherListPage";
 import { ChartPage } from "./pages/ChartPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { VoucherEntryPage } from "./pages/VoucherEntryPage";
@@ -37,6 +38,7 @@ const routes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to="chart" replace /> },
       { path: "chart", element: <ChartPage /> },
+      { path: "voucher-list", element: <VoucherListPage /> },
       { path: "account-groups", element: <AccountGroupsPage /> },
       { path: "documents", element: <DocumentsPage /> },
       { path: "vouchers", element: <VoucherEntryPage /> },

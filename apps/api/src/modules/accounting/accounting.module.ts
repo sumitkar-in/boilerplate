@@ -39,6 +39,7 @@ import { ReportsService } from './reports.service';
 import { SettingsController } from './settings.controller';
 import { AccountingSettingsService } from './settings.service';
 import { VouchersController } from './vouchers.controller';
+import { VoucherListService } from './voucher-list.service';
 import { VouchersService } from './vouchers.service';
 import { PartiesController } from './parties.controller';
 import { TaxController } from './tax.controller';
@@ -182,6 +183,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ReportsService,
     AccountingSettingsService,
     VouchersService,
+    VoucherListService,
     AccountingService,
     ChartService,
     GroupsService,

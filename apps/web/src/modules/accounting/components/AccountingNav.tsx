@@ -11,6 +11,7 @@ const GROUPS = [
       "account-groups",
       "ledger",
       "vouchers",
+      "voucher-list",
       "drafts",
       "day-book",
       "trial-balance",

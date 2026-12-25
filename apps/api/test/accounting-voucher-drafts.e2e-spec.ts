@@ -576,6 +576,29 @@ describe('Accounting voucher drafts (e2e)', () => {
     });
   });
 
+  it('lists vouchers and drafts together, each once', async () => {
+    const draft = await create({ narration: 'listed-draft' });
+    const posted = await create({ narration: 'listed-posted' });
+    await as(token)
+      .post(`/accounting/voucher-drafts/${posted.id}/post`)
+      .expect(200);
+    const find = async (query: string) =>
+      (await as(token).get(`/accounting/vouchers/list?${query}`).expect(200))
+        .body as { total: number; rows: Array<Record<string, string>> };
+    const both = await find('search=listed-');
+    expect(both.total).toBe(2);
+    expect(both.rows.map((r) => `${r.source}:${r.status}`).sort()).toEqual([
+      'draft:draft',
+      'voucher:posted',
+    ]);
+    const only = await find('search=listed-&status=draft');
+    expect(only.rows.map((r) => r.id)).toEqual([draft.id]);
+    const theirs = await as(otherToken)
+      .get('/accounting/vouchers/list?search=listed-')
+      .expect(200);
+    expect(theirs.body.total).toBe(0);
+  });
+
   it('keeps one tenant out of another', async () => {
     const draft = await create();
     await as(otherToken)

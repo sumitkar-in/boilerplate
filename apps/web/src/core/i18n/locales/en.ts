@@ -581,6 +581,7 @@ export const en = {
         empty: "Nothing outstanding.",
       },
       tabs: {
+        "voucher-list": "Voucher list",
         "account-groups": "Account groups",
         drafts: "Drafts",
         "by-branch": "By branch",
@@ -1071,6 +1072,21 @@ export const en = {
       },
       draftImport: {
         help: "Columns: reference, date, type, narration, ledger, debit, credit, lineNarration",
+      },
+      voucherList: {
+        anyStatus: "Any status",
+        reverse: "Reverse {{number}}",
+        reverseHelp: "A new voucher dated today undoes this one. Both stay in the books.",
+        reversed: "Reversed by {{number}}",
+        statuses: {
+          posted: "Posted",
+          reversed: "Reversed",
+          draft: "Draft",
+          submitted: "Waiting for approval",
+          rejected: "Rejected",
+          failed: "Failed",
+          cancelled: "Cancelled",
+        },
       },
       chart: {
         description: "Description",

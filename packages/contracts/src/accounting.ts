@@ -187,3 +187,7 @@ export type ActivityEntry = {
   actorName: string | null;
   text?: string;
 };
+
+/** `reversed` is a posted voucher that has a reversal; the rest are a draft's states. */
+export const VOUCHER_LIST_STATUSES = ['posted', 'reversed', 'draft', 'submitted', 'rejected', 'failed', 'cancelled'] as const;
+export type VoucherListStatus = (typeof VOUCHER_LIST_STATUSES)[number];
