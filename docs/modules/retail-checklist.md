@@ -170,17 +170,17 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 ## 10. Multi-Branch & Business Management
 
-- [ ] **10.1** Multiple business entities (core, 7) - Missing. See decision 2
+- [ ] **10.1** Multiple business entities (core, 7) - Not built. One tenant covers one legal entity with branches; separate companies are separate tenants. A company dimension needs a decision (ADR 0113, proposed)
 - [x] **10.2** Multiple branches and outlets (core, -) - C/org
-- [ ] **10.3** Centralised dashboard (core, 1b) - Partial: Workspace dashboard with BPQL charts; no retail KPIs
+- [x] **10.3** Centralised dashboard (core, -) - Home page: sales today and this month, bills, purchases, sales by branch, top products
 - [x] **10.4** Branch-wise billing (retail, -) - Branch chosen on counter, POS and purchases; branch column and filter on bills, purchases, GRNs, returns and advances
 - [x] **10.5** Centralised inventory (inventory, -) - I/ across warehouses
 - [x] **10.6** Inter-branch stock transfers (inventory, -) - I/transfers (same as section 3)
 - [x] **10.7** Branch-specific pricing (retail, -) - Retail > Prices with a branch; customer, then group, then branch price. Applied on counter and POS and to discount limits
-- [ ] **10.8** Branch-wise tax configuration (accounting, 3) - Partial: Branch jurisdiction stored; per-branch tax setup not verified
-- [ ] **10.9** Consolidated financial reports (accounting, 3) - Partial: Across branches of one tenant only
+- [x] **10.8** Branch-wise tax configuration (accounting, -) - Branch jurisdiction and GSTIN drive bill tax and GST returns per registration
+- [x] **10.9** Consolidated financial reports (accounting, -) - Accounting > By branch: profit and loss, trial balance, balance sheet, with total. Branches of one tenant
 - [x] **10.10** Branch-level permissions (core, 1b) - Code: user branch access (ADR 0092) applied to retail reads and writes
-- [ ] **10.11** Employee and cashier management (core, 1b) - Partial: Employees and members exist; no cashier link to bills report
+- [x] **10.11** Employee and cashier management (core, -) - Cashier column and filter on bills; cashier report shows the employee with the same email
 
 ## 11. User & Access Management
 

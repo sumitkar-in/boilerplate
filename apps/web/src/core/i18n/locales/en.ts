@@ -53,6 +53,24 @@ export const en = {
       noModules: "No feature modules are enabled for this tenant yet.",
     },
     accounting: {
+      byBranch: {
+        report: "Report",
+        from: "From",
+        to: "To",
+        ledger: "Ledger",
+        total: "All branches",
+        none: "No branch",
+        failed: "Could not load the report",
+        sections: {
+          income: "Total income",
+          expense: "Total expense",
+          assets: "Total assets",
+          liabilities: "Total liabilities",
+          equity: "Total equity",
+          ledgers: "Total",
+          profit: "Profit",
+        },
+      },
       withholding: {
         tdsSection: "TDS section",
         tcsSection: "TCS section",
@@ -102,7 +120,8 @@ export const en = {
         to: "To",
         export: "Export CSV",
         note: "Figures for GSTIN {{gstin}}, from posted documents. Check them before filing. Not included: tax on advances and reverse charge on your own sales.",
-        excluded: "{{count}} older document(s) with tax have no GST details and are not included.",
+        excluded:
+          "{{count}} older document(s) with tax have no GST details and are not included.",
         columns: {
           date: "Date",
           documentNo: "Document no.",
@@ -529,6 +548,7 @@ export const en = {
         empty: "Nothing outstanding.",
       },
       tabs: {
+        "by-branch": "By branch",
         "gst-returns": "GST returns",
         withholding: "TDS / TCS",
         einvoices: "E-invoice / E-way bill",
@@ -1445,7 +1465,8 @@ export const en = {
       warehouse: "Warehouse",
       defaultWarehouse: "Default",
       supplierBillNo: "Supplier's bill number",
-      challanNoStock: "A delivery challan does not move stock. Stock leaves when the bill is made.",
+      challanNoStock:
+        "A delivery challan does not move stock. Stock leaves when the bill is made.",
       payHint: "Enter what was paid. Leave empty to bill a customer on credit.",
       newSchedule: "New recurring invoice",
       name: "Name",
@@ -1494,6 +1515,17 @@ export const en = {
       },
     },
     retail: {
+      overview: {
+        title: "Retail today",
+        todaySales: "Sales today",
+        monthSales: "Sales this month",
+        monthBills: "Bills this month",
+        monthPurchases: "Purchases this month",
+        branches: "This month by branch",
+        top: "Top products this month",
+        reports: "All reports",
+      },
+      cashier: { column: "Cashier", all: "All cashiers" },
       lists: { branch: "Branch" },
       analytics: {
         title: "Sales, purchases and payments",
@@ -1516,7 +1548,8 @@ export const en = {
         saveAs: "Save as",
         save: "Save report",
         remove: "Remove saved report",
-        marginNote: "Items sold without stock carry no cost, so their margin is the full value.",
+        marginNote:
+          "Items sold without stock carry no cost, so their margin is the full value.",
         export: { csv: "CSV", xlsx: "Excel", pdf: "PDF" },
         cols: {
           day: "Day",
@@ -1552,7 +1585,8 @@ export const en = {
         kept: "No connection: the sale is kept and will be billed when it returns",
         provisional: "PROVISIONAL SLIP - not a tax invoice",
         note: "No connection. Take the full amount; the bill and its tax are made when it returns.",
-        beforeClose: "Send or settle the waiting sales before closing the register",
+        beforeClose:
+          "Send or settle the waiting sales before closing the register",
       },
       printer: {
         title: "Receipt printer on this computer",
@@ -1564,7 +1598,8 @@ export const en = {
         drawer: "Open cash drawer",
         forget: "Stop using it",
         failed: "The printer did not respond",
-        unsupported: "Direct printing needs Chrome or Edge. Receipts open as PDF.",
+        unsupported:
+          "Direct printing needs Chrome or Edge. Receipts open as PDF.",
       },
       discountLimit: {
         over: "A {{percent}}% discount is above your limit of {{limit}}%",
@@ -1593,7 +1628,15 @@ export const en = {
         byCashier: "By cashier",
         from: "From",
         to: "To",
-        cols: { cashier: "Cashier", bills: "Bills", sales: "Sales", returns: "Returns", returned: "Returned", difference: "Short or over" },
+        cols: {
+          cashier: "Cashier",
+          employee: "Employee",
+          bills: "Bills",
+          sales: "Sales",
+          returns: "Returns",
+          returned: "Returned",
+          difference: "Short or over",
+        },
         title: "Cash register",
         till: "Till",
         cashMode: "Cash payment mode",
@@ -1613,7 +1656,15 @@ export const en = {
         require: "Refuse cash unless the cashier has a register open",
         differenceLedger: "Cash short and over ledger",
         movementLedger: "Cash in and out ledger",
-        lines: { opening: "Opening float", sales: "Cash sales", advances: "Cash advances", paidIn: "Cash put in", refunds: "Cash refunded", paidOut: "Cash taken out", expected: "Should be in the drawer" },
+        lines: {
+          opening: "Opening float",
+          sales: "Cash sales",
+          advances: "Cash advances",
+          paidIn: "Cash put in",
+          refunds: "Cash refunded",
+          paidOut: "Cash taken out",
+          expected: "Should be in the drawer",
+        },
       },
       pay: {
         gateway: "Payment provider",
@@ -1630,7 +1681,18 @@ export const en = {
         makeLink: "Payment link",
         check: "Check payment",
         dismiss: "Dismiss",
-        states: { creating: "Being made", unknown: "Not confirmed by the provider", pending: "Waiting for payment", paid: "Paid, not yet recorded", posted: "Paid and recorded", mismatch: "Wrong amount paid", expired: "Expired", cancelled: "Cancelled", failed: "Failed", test: "Paid on a test account, nothing recorded" },
+        states: {
+          creating: "Being made",
+          unknown: "Not confirmed by the provider",
+          pending: "Waiting for payment",
+          paid: "Paid, not yet recorded",
+          posted: "Paid and recorded",
+          mismatch: "Wrong amount paid",
+          expired: "Expired",
+          cancelled: "Cancelled",
+          failed: "Failed",
+          test: "Paid on a test account, nothing recorded",
+        },
         kind: "Type",
         vpa: "UPI ID",
         payee: "Name payers see",
@@ -1641,7 +1703,14 @@ export const en = {
         utr: "Bank reference (UTR)",
         received: "Payment received",
         reference: "Transaction reference",
-        kinds: { cash: "Cash", card: "Card", upi: "UPI", bank: "Bank", gateway: "Payment gateway", other: "Other" },
+        kinds: {
+          cash: "Cash",
+          card: "Card",
+          upi: "UPI",
+          bank: "Bank",
+          gateway: "Payment gateway",
+          other: "Other",
+        },
       },
       suppliers: {
         title: "Suppliers",
@@ -2735,7 +2804,8 @@ export const en = {
       securityTitle: "Tenant security policy",
       securityRequireTwoFactorLabel:
         "Require two-factor authentication for members",
-      securitySessionTimeoutLabel: "Idle timeout minutes (web only, 0 turns it off)",
+      securitySessionTimeoutLabel:
+        "Idle timeout minutes (web only, 0 turns it off)",
       securityAllowedDomainsLabel: "Allowed email domains",
       securityAllowedDomainsPlaceholder: "example.com, company.com",
       securityOpenSettingsLink: "Open personal security settings",

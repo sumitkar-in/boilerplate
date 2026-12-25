@@ -8,6 +8,8 @@ const int = (name: string, fallback: number) => {
 /** Limits of the on-screen and exported reports. Defaults are declared here, once. */
 export const reportConfig = registerAs('report', () => ({
   /** The longest date range one report covers. */
+  /** How many best sellers the home page lists. */
+  topProducts: int('REPORT_TOP_PRODUCTS', 5),
   maxDays: int('REPORT_MAX_DAYS', 366),
   /** How many things one custom report may group by at once. */
   maxGroups: int('REPORT_MAX_GROUPS', 3),

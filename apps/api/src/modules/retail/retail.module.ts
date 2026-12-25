@@ -1,3 +1,5 @@
+import { EmployeesModule } from '../employees';
+import { DashboardService } from './dashboard.service';
 import { SavedReportsService } from './saved-reports.service';
 import { ConfigModule } from '@nestjs/config';
 import { reportConfig } from '../../core/config/report.config';
@@ -58,6 +60,7 @@ import { RetailSettingsService } from './settings.service';
     NotificationsModule,
     PaymentGatewayModule,
     UsersModule,
+    EmployeesModule,
   ],
   controllers: [
     ReportTablesController,
@@ -88,6 +91,7 @@ import { RetailSettingsService } from './settings.service';
     ExchangeService,
     ReportFactsService,
     ReportTablesService,
+    DashboardService,
     SavedReportsService,
     DiscountsService,
     GatewayAccountsService,

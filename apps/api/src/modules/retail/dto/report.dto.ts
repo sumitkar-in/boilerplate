@@ -103,3 +103,9 @@ export class SaveReportDto {
   @Type(() => ReportDefinitionDto)
   definition!: ReportDefinitionDto;
 }
+
+export class OverviewQueryDto {
+  @ApiProperty({ description: "The reader's own calendar day." })
+  @IsDateString()
+  date!: string;
+}

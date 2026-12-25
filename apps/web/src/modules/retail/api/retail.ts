@@ -40,6 +40,7 @@ export type BillPreview = {
   taxLines?: BillTaxLine[];
 };
 export type Bill = {
+  cashierName?: string;
   branchId?: string | null;
   id: string;
   partyId: string | null;
@@ -98,8 +99,17 @@ export const createBill = (
     replacesBillId?: string;
   },
 ) => apiFetch<Bill>("/retail/bills", { method: "POST", body });
-export const listBills = (q: ServerTableQuery, branchId?: string) =>
-  apiFetch<Page<Bill>>(`/retail/bills${listQuery(q, branchId)}`);
+export const listBills = (
+  q: ServerTableQuery,
+  branchId?: string,
+  cashierId?: string,
+) => {
+  const query = listQuery(q, branchId);
+  const cashier = cashierId ? `${query ? "&" : "?"}cashierId=${cashierId}` : "";
+  return apiFetch<Page<Bill>>(`/retail/bills${query}${cashier}`);
+};
+export const billCashiers = () =>
+  apiFetch<Array<{ id: string; name: string }>>("/retail/bills/cashiers");
 export const getBill = (id: string) =>
   apiFetch<BillDetail>(`/retail/bills/${id}`);
 export type Purchase = {

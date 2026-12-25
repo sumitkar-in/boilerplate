@@ -1,4 +1,4 @@
-# ADR 0124 — RT-07: Retail report builder inside the retail module
+# ADR 0124 — RT-08: Retail report builder inside the retail module
 
 - Status: proposed
 - Alignment with boilerplate: Extends

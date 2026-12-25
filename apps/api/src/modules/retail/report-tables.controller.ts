@@ -19,7 +19,9 @@ import {
   ReportExportDto,
   ReportQueryDto,
   SaveReportDto,
+  OverviewQueryDto,
 } from './dto/report.dto';
+import { DashboardService } from './dashboard.service';
 import { reportCsv, reportPdf, reportXlsx } from './prints/report.print';
 import { ReportTablesService } from './report-tables.service';
 import { SavedReportsService } from './saved-reports.service';
@@ -35,7 +37,14 @@ export class ReportTablesController {
     private readonly tables: ReportTablesService,
     private readonly pdf: PdfService,
     private readonly saved: SavedReportsService,
+    private readonly dashboard: DashboardService,
   ) {}
+
+  @Get('dashboard')
+  @Permissions('retail:reports:read')
+  overview(@CurrentTenant() t: TenantContext, @Query() q: OverviewQueryDto) {
+    return this.dashboard.overview(t, q.date);
+  }
 
   @Get('saved')
   @Permissions('retail:reports:read')

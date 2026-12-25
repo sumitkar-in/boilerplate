@@ -1,3 +1,4 @@
+import { EmployeesService } from '../employees';
 import { Injectable } from '@nestjs/common';
 import { and, count, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -24,6 +25,7 @@ export class CashiersService {
     private readonly tenantDb: TenantDbService,
     private readonly access: BranchAccessService,
     private readonly users: UsersService,
+    private readonly employees: EmployeesService,
   ) {}
 
   async report(tenant: TenantContext, from: string, to: string) {
@@ -125,10 +127,18 @@ export class CashiersService {
     });
 
     const names = await this.users.namesOf([...rows.keys()]);
+    // A cashier is the employee with the same email, when the shop keeps employees here.
+    const emails = tenant.enabledFeatures.has('employees')
+      ? await this.users.emailsOf([...rows.keys()])
+      : new Map<string, string>();
+    const staff = await this.employees.namesByEmail(tenant, [
+      ...emails.values(),
+    ]);
     return [...rows.values()]
       .map((r) => ({
         ...r,
         name: names.get(r.userId) ?? 'System',
+        employeeName: staff.get(emails.get(r.userId) ?? '') ?? null,
         salesMinor: r.salesMinor.toString(),
         returnedMinor: r.returnedMinor.toString(),
         differenceMinor: r.differenceMinor.toString(),

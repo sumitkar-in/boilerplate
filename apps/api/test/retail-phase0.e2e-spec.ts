@@ -1980,4 +1980,101 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(await over('899')).toBe(true);
     await put('/retail/settings', { memberDiscountLimitBp: null }).expect(200);
   });
+
+  it('shows branches consolidated, on the home figures and by cashier', async () => {
+    type Totals = { byBranch: Record<string, string>; totalMinor: string };
+    const sheet = (
+      await get(
+        `/accounting/reports/by-branch/balance-sheet?to=${DATE}`,
+      ).expect(200)
+    ).body as { assetTotals: Totals; balanced: boolean };
+    const whole = (
+      await get(`/accounting/reports/balance-sheet?asOf=${DATE}`).expect(200)
+    ).body as { assets: { totalMinor: string } };
+    expect(sheet.balanced).toBe(true);
+    expect(sheet.assetTotals.totalMinor).toBe(whole.assets.totalMinor);
+
+    const month = `${DATE.slice(0, 7)}-01`;
+    const overview = (
+      await get(`/retail/reports/dashboard?date=${DATE}`).expect(200)
+    ).body as { monthMinor: string };
+    const byBranch = (
+      await get(
+        `/retail/reports/table?from=${month}&to=${DATE}&kind=sales&groupBy=branch`,
+      ).expect(200)
+    ).body as { totals: { total: string } };
+    expect(overview.monthMinor).toBe(byBranch.totals.total);
+    const theirs = (
+      await get(`/retail/reports/dashboard?date=${DATE}`, member).expect(200)
+    ).body as { branches: Array<{ id: string }> };
+    expect(theirs.branches.map((x) => x.id)).toEqual([a]);
+
+    const cashiers = (await get('/retail/bills/cashiers').expect(200))
+      .body as Array<{ id: string; name: string }>;
+    expect(cashiers.length).toBeGreaterThan(0);
+    for (const c of cashiers) {
+      const rows = (
+        await get(`/retail/bills?limit=100&cashierId=${c.id}`).expect(200)
+      ).body.rows as Array<{ createdBy: string; cashierName: string }>;
+      expect(rows.length).toBeGreaterThan(0);
+      expect(
+        rows.every((r) => r.createdBy === c.id && r.cashierName === c.name),
+      ).toBe(true);
+    }
+  });
+
+  it('taxes a bill from the jurisdiction of the branch that makes it', async () => {
+    const components = async (branchId: string) =>
+      (
+        await post('/retail/bills/preview', {
+          billDate: DATE,
+          branchId,
+          partyId: vendorInState,
+          lines: [line(item, '1000', { taxCodeId: code })],
+        }).expect(200)
+      ).body as { taxLines?: Array<{ component: string }>; taxMinor: string };
+    const vendorInState = (
+      await post('/accounting/parties', {
+        code: 'C-STATE',
+        name: 'Buyer in state A',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id as string;
+    await put(`/accounting/parties/${vendorInState}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+    }).expect(200);
+    await patch(`/org/branches/${b}`, { jurisdictionCode: 'ST-B' }).expect(200);
+    const near = (await components(a)).taxLines!.map((l) => l.component);
+    const far = (await components(b)).taxLines!.map((l) => l.component);
+    expect(near).not.toEqual(far);
+    expect(near.length).toBeGreaterThan(far.length);
+
+    // Each branch files under its own registration.
+    const [first, second] = ['29ABCDE1234F1ZW', '07ABCDE1234F1Z2'];
+    await patch(`/org/branches/${a}`, { taxRegistrationRef: first }).expect(
+      200,
+    );
+    await patch(`/org/branches/${b}`, { taxRegistrationRef: second }).expect(
+      200,
+    );
+    for (const branchId of [a, b])
+      expect(
+        (
+          await bill([line(item, '1000', { taxCodeId: code })], {
+            branchId,
+            partyId: vendorInState,
+          })
+        ).status,
+      ).toBe(201);
+    const filed = async (gstin: string) =>
+      (
+        await get(
+          `/accounting/tax/returns?report=sales-register&from=${DATE}&to=${DATE}&gstin=${gstin}&limit=500`,
+        ).expect(200)
+      ).body as { gstins: string[]; total: number };
+    const one = await filed(first);
+    expect(one.gstins).toEqual(expect.arrayContaining([first, second]));
+    expect((await filed(second)).total).toBe(1);
+    expect(one.total).toBe(1);
+  });
 });

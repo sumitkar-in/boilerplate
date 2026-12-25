@@ -17,6 +17,7 @@ export function CashierReport({ currency }: { currency: string }) {
   );
   const heads = [
     "cashier",
+    "employee",
     "bills",
     "sales",
     "returns",
@@ -55,6 +56,7 @@ export function CashierReport({ currency }: { currency: string }) {
           {(data ?? []).map((r) => (
             <tr key={r.userId} className="border-t border-[var(--border)]">
               <td>{r.name}</td>
+              <td>{r.employeeName}</td>
               <td>{r.bills}</td>
               <td>{money(r.salesMinor)}</td>
               <td>{r.returns}</td>

@@ -5,6 +5,7 @@ import { BranchAccessService, BranchesService, inScope } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   UNASSIGNED,
+  balanceSheetByBranch,
   profitLossByBranch,
   trialBalanceByBranch,
   type ColumnRow,
@@ -50,7 +51,11 @@ export class BranchReportsService {
     private readonly access: BranchAccessService,
   ) {}
 
-  private async data(tenant: TenantContext, q: ByBranchQueryDto) {
+  private async data(
+    tenant: TenantContext,
+    q: ByBranchQueryDto,
+    withClosing = false,
+  ) {
     try {
       assertRange(q.from, q.to);
     } catch (e) {
@@ -80,7 +85,7 @@ export class BranchReportsService {
     if (q.from) where.push(gte(acVoucher.voucherDate, q.from));
     if (q.to) where.push(lte(acVoucher.voucherDate, q.to));
     // Year-end closing journals stay out of the branch profit and loss, as in the main one.
-    where.push(sql`NOT ${acVoucher.isClosing}`);
+    if (!withClosing) where.push(sql`NOT ${acVoucher.isClosing}`);
     const raw = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [s] = await db
         .select({ c: acSettings.baseCurrency })
@@ -134,6 +139,25 @@ export class BranchReportsService {
       expense: p.expense.map((r) => wire(r, d.columns)),
       expenseTotals: totalsWire(p.expenseTotals, d.columns),
       profit: totalsWire(p.profit, d.columns),
+    };
+  }
+
+  /** A balance sheet counts everything up to the date, closing journals included. */
+  async balanceSheet(tenant: TenantContext, q: ByBranchQueryDto) {
+    const d = await this.data(tenant, { to: q.to }, true);
+    const b = balanceSheetByBranch(d.cells, d.columns);
+    return {
+      currency: d.currency,
+      to: d.to,
+      branches: d.branches,
+      assets: b.assets.map((r) => wire(r, d.columns)),
+      assetTotals: totalsWire(b.assetTotals, d.columns),
+      liabilities: b.liabilities.map((r) => wire(r, d.columns)),
+      liabilityTotals: totalsWire(b.liabilityTotals, d.columns),
+      equity: b.equity.map((r) => wire(r, d.columns)),
+      equityTotals: totalsWire(b.equityTotals, d.columns),
+      profit: totalsWire(b.profit, d.columns),
+      balanced: b.balanced,
     };
   }
 

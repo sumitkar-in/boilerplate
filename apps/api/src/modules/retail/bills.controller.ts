@@ -1,4 +1,4 @@
-import { BranchListQueryDto } from './dto/list.dto';
+import { BillListQueryDto } from './dto/list.dto';
 import {
   Body,
   Get,
@@ -40,9 +40,16 @@ export class BillsController {
     private readonly notifications: NotificationsService,
   ) {}
 
+  /** Who has billed in the reader's branches, to filter the list by. */
+  @Get('cashiers')
+  @Permissions('retail:bills:read')
+  cashiers(@CurrentTenant() t: TenantContext) {
+    return this.bills.cashiers(t);
+  }
+
   @Get()
   @Permissions('retail:bills:read')
-  list(@CurrentTenant() t: TenantContext, @Query() q: BranchListQueryDto) {
+  list(@CurrentTenant() t: TenantContext, @Query() q: BillListQueryDto) {
     return this.bills.list(t, q);
   }
 

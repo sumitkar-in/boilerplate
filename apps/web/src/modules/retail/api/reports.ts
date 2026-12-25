@@ -76,3 +76,16 @@ export async function downloadReport(q: ReportQuery, format: ReportFormat) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+export type Overview = {
+  currency: string;
+  todayMinor: string;
+  monthMinor: string;
+  monthBills: number;
+  monthPurchasesMinor: string | null;
+  branches: Array<{ id: string; name: string; monthMinor: string }>;
+  top: Array<{ itemId: string; name: string; valueMinor: string }>;
+};
+
+export const retailOverview = (date: string) =>
+  apiFetch<Overview>(`/retail/reports/dashboard?date=${date}`);

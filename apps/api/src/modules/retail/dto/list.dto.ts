@@ -8,3 +8,10 @@ export class BranchListQueryDto extends ListQueryDto {
   @IsUUID()
   branchId?: string;
 }
+
+export class BillListQueryDto extends BranchListQueryDto {
+  @ApiPropertyOptional({ description: 'Only bills this person made.' })
+  @IsOptional()
+  @IsUUID()
+  cashierId?: string;
+}
