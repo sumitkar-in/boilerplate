@@ -1,0 +1,380 @@
+import { Injectable } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { AgeingService } from './ageing.service';
+import { BillsService } from './bills.service';
+import { CashFlowService } from './cash-flow.service';
+import type { ExportCell, ExportTable } from './domain/export-table';
+import { BillsQueryDto } from './dto/bills-query.dto';
+import {
+  AgeingQueryDto,
+  BalanceSheetQueryDto,
+  DayBookQueryDto,
+  LedgerReportQueryDto,
+  ProfitLossQueryDto,
+  TrialBalanceQueryDto,
+} from './dto/report-query.dto';
+import {
+  ACCOUNTING_CSV_LIMITS,
+  type AccountingReportResource,
+} from './jobs/accounting-csv.types';
+import { ReportsService } from './reports.service';
+
+type Node = {
+  name: string;
+  amountMinor: string;
+  ledgers: Array<{ code: string; name: string; amountMinor: string }>;
+  children: Node[];
+};
+type Row = Record<string, ExportCell>;
+const INDENT = '    ';
+
+const col = (key: string, header: string) => ({ key, header });
+const amount = (key: string, header: string) => ({ key, header, money: true });
+const money =
+  (currency: string | null) =>
+  (minor: string | null | undefined): ExportCell =>
+    currency && minor !== null && minor !== undefined
+      ? { money: { minor, currency } }
+      : null;
+
+/** The query was stored from a request body, so it is validated here like one. */
+async function valid<T extends object>(
+  type: new () => T,
+  raw: object,
+): Promise<T> {
+  const dto = plainToInstance(type, raw);
+  const problems = await validate(dto, {
+    whitelist: true,
+    forbidNonWhitelisted: false,
+  });
+  if (problems.length > 0)
+    throw new Error(
+      problems.flatMap((p) => Object.values(p.constraints ?? {})).join('; '),
+    );
+  return dto;
+}
+
+/** Reads every page of a paged report, refusing one too large to export. */
+async function all<T>(
+  page: (
+    limit: number,
+    offset: number,
+  ) => Promise<{ rows: T[]; total: number }>,
+): Promise<T[]> {
+  const { reportPageSize, maxReportRows } = ACCOUNTING_CSV_LIMITS;
+  const rows: T[] = [];
+  for (;;) {
+    const next = await page(reportPageSize, rows.length);
+    if (next.total > maxReportRows)
+      throw new Error(
+        `More than ${maxReportRows} rows: narrow the dates or filters`,
+      );
+    rows.push(...next.rows);
+    if (rows.length >= next.total || next.rows.length === 0) return rows;
+  }
+}
+
+/**
+ * A report as a table, for CSV, Excel and PDF. It reads through the same services as the screens, with the
+ * requester's branch limits.
+ */
+@Injectable()
+export class ReportExportService {
+  constructor(
+    private readonly reports: ReportsService,
+    private readonly ageing: AgeingService,
+    private readonly bills: BillsService,
+    private readonly cashFlow: CashFlowService,
+  ) {}
+
+  async table(
+    tenant: TenantContext,
+    resource: AccountingReportResource,
+    query: object,
+  ): Promise<ExportTable> {
+    switch (resource) {
+      case 'day-book':
+        return this.dayBook(tenant, await valid(DayBookQueryDto, query));
+      case 'ledger':
+        return this.ledger(tenant, await valid(LedgerReportQueryDto, query));
+      case 'trial-balance':
+        return this.trialBalance(
+          tenant,
+          await valid(TrialBalanceQueryDto, query),
+        );
+      case 'profit-loss':
+        return this.profitLoss(tenant, await valid(ProfitLossQueryDto, query));
+      case 'balance-sheet':
+        return this.balanceSheet(
+          tenant,
+          await valid(BalanceSheetQueryDto, query),
+        );
+      case 'cash-flow':
+        return this.cash(tenant, await valid(TrialBalanceQueryDto, query));
+      case 'ageing':
+        return this.aged(tenant, await valid(AgeingQueryDto, query));
+      case 'bills':
+        return this.billList(tenant, await valid(BillsQueryDto, query));
+    }
+  }
+
+  private async dayBook(
+    tenant: TenantContext,
+    q: DayBookQueryDto,
+  ): Promise<ExportTable> {
+    let currency: string | null = null;
+    let totalMinor = '0';
+    const rows = await all(async (limit, offset) => {
+      const page = await this.reports.dayBook(tenant, { ...q, limit, offset });
+      currency = page.currency;
+      totalMinor = page.rangeTotalMinor;
+      return page;
+    });
+    const m = money(currency);
+    return {
+      title: 'Day book',
+      columns: [
+        col('date', 'Date'),
+        col('number', 'Number'),
+        col('type', 'Type'),
+        col('narration', 'Narration'),
+        amount('total', 'Amount'),
+      ],
+      rows: [
+        ...rows.map((r) => ({
+          date: r.voucherDate,
+          number: r.number,
+          type: r.voucherTypeName,
+          narration: r.narration,
+          total: m(r.totalMinor),
+        })),
+        { narration: 'Total', total: m(totalMinor) },
+      ],
+    };
+  }
+
+  private async ledger(
+    tenant: TenantContext,
+    q: LedgerReportQueryDto,
+  ): Promise<ExportTable> {
+    let head!: Awaited<ReturnType<ReportsService['ledger']>>;
+    const rows = await all(async (limit, offset) => {
+      head = await this.reports.ledger(tenant, { ...q, limit, offset });
+      return head;
+    });
+    const m = money(head.currency);
+    const balance = (b: { minor: string; side: string }) => ({
+      balance: m(b.minor),
+      side: b.side,
+    });
+    return {
+      title: `Ledger ${head.ledger.code} ${head.ledger.name}`,
+      columns: [
+        col('date', 'Date'),
+        col('number', 'Number'),
+        col('narration', 'Particulars'),
+        amount('debit', 'Debit'),
+        amount('credit', 'Credit'),
+        amount('balance', 'Balance'),
+        col('side', 'Dr/Cr'),
+      ],
+      rows: [
+        { narration: 'Opening balance', ...balance(head.opening) },
+        ...rows.map((r) => ({
+          date: r.voucherDate,
+          number: r.number,
+          narration: r.narration,
+          debit: m(r.debitMinor),
+          credit: m(r.creditMinor),
+          ...balance(r.balance),
+        })),
+        {
+          narration: 'Closing balance',
+          debit: m(head.periodDebitMinor),
+          credit: m(head.periodCreditMinor),
+          ...balance(head.closing),
+        },
+      ],
+    };
+  }
+
+  private async trialBalance(
+    tenant: TenantContext,
+    q: TrialBalanceQueryDto,
+  ): Promise<ExportTable> {
+    const report = await this.reports.trialBalance(tenant, q);
+    const m = money(report.currency);
+    const keys = [
+      ['openingDebit', 'Opening debit'],
+      ['openingCredit', 'Opening credit'],
+      ['debit', 'Debit'],
+      ['credit', 'Credit'],
+      ['closingDebit', 'Closing debit'],
+      ['closingCredit', 'Closing credit'],
+    ] as const;
+    const amounts = (r: Record<`${(typeof keys)[number][0]}Minor`, string>) =>
+      Object.fromEntries(keys.map(([k]) => [k, m(r[`${k}Minor`])]));
+    return {
+      title: 'Trial balance',
+      columns: [
+        col('code', 'Code'),
+        col('name', 'Account'),
+        ...keys.map(([k, header]) => amount(k, header)),
+      ],
+      rows: [
+        ...report.rows.map((r) => ({
+          code: r.code,
+          name: r.name,
+          ...amounts(r),
+        })),
+        { name: 'Total', ...amounts(report.totals) },
+      ],
+    };
+  }
+
+  private async profitLoss(tenant: TenantContext, q: ProfitLossQueryDto) {
+    const r = await this.reports.profitLoss(tenant, q);
+    const m = money(r.currency);
+    return this.statement('Profit and loss', [
+      ...this.section('Income', r.income, m),
+      ...this.section('Expense', r.expense, m),
+      { name: 'Profit', amount: m(r.profitMinor) },
+    ]);
+  }
+
+  private async balanceSheet(tenant: TenantContext, q: BalanceSheetQueryDto) {
+    const r = await this.reports.balanceSheet(tenant, q);
+    const m = money(r.currency);
+    return this.statement('Balance sheet', [
+      ...this.section('Assets', r.assets, m),
+      ...this.section('Liabilities', r.liabilities, m),
+      ...this.section('Equity', r.equity, m),
+      { name: 'Profit to date', amount: m(r.profitToDateMinor) },
+      {
+        name: 'Total liabilities and equity',
+        amount: m(r.liabilitiesAndEquityMinor),
+      },
+    ]);
+  }
+
+  private async cash(tenant: TenantContext, q: TrialBalanceQueryDto) {
+    const r = await this.cashFlow.report(tenant, q);
+    const m = money(r.currency);
+    const part = (title: string, s: typeof r.operating): Row[] => [
+      { name: title, amount: m(s.totalMinor) },
+      ...s.lines.map((l) => ({
+        name: `${INDENT}${l.code} ${l.name}`,
+        amount: m(l.amountMinor),
+      })),
+    ];
+    return this.statement('Cash flow', [
+      { name: 'Profit', amount: m(r.profitMinor) },
+      ...part('Operating activities', r.operating),
+      ...part('Investing activities', r.investing),
+      ...part('Financing activities', r.financing),
+      { name: 'Opening cash', amount: m(r.openingCashMinor) },
+      { name: 'Net change', amount: m(r.netChangeMinor) },
+      { name: 'Closing cash', amount: m(r.closingCashMinor) },
+    ]);
+  }
+
+  private async aged(
+    tenant: TenantContext,
+    q: AgeingQueryDto,
+  ): Promise<ExportTable> {
+    const r = await this.ageing.ageing(tenant, q);
+    const m = money(r.currency);
+    const buckets = (values: string[]) =>
+      Object.fromEntries(values.map((v, i) => [`b${i}`, m(v)]));
+    return {
+      title: `Ageing (${r.direction}) as of ${r.asOf}`,
+      columns: [
+        col('code', 'Code'),
+        col('name', 'Party'),
+        ...r.buckets.map((b, i) => amount(`b${i}`, b)),
+        amount('total', 'Total'),
+      ],
+      rows: [
+        ...r.rows.map((row) => ({
+          code: row.partyCode,
+          name: row.partyName,
+          ...buckets(row.bucketsMinor),
+          total: m(row.totalMinor),
+        })),
+        { name: 'Total', ...buckets(r.totalsMinor), total: m(r.totalMinor) },
+      ],
+    };
+  }
+
+  private async billList(
+    tenant: TenantContext,
+    q: BillsQueryDto,
+  ): Promise<ExportTable> {
+    const rows = await all((limit, offset) =>
+      this.bills.list(tenant, { ...q, limit, offset }),
+    );
+    return {
+      title: 'Bills',
+      columns: [
+        col('billNo', 'Bill number'),
+        col('billDate', 'Bill date'),
+        col('dueDate', 'Due date'),
+        col('party', 'Party'),
+        col('direction', 'Direction'),
+        amount('amount', 'Amount'),
+        amount('allocated', 'Settled'),
+        amount('outstanding', 'Outstanding'),
+        col('status', 'Status'),
+      ],
+      rows: rows.map((raw) => {
+        const b = raw as typeof raw & Record<string, string>;
+        const m = money(b.currency);
+        return {
+          billNo: b.billNo,
+          billDate: b.billDate,
+          dueDate: b.dueDate,
+          party: b.partyName,
+          direction: b.direction,
+          amount: m(b.amountMinor),
+          allocated: m(b.allocatedMinor),
+          outstanding: m(b.outstandingMinor),
+          status: b.status,
+        };
+      }),
+    };
+  }
+
+  private section(
+    title: string,
+    s: { totalMinor: string; groups: unknown[] },
+    m: ReturnType<typeof money>,
+  ): Row[] {
+    const rows: Row[] = [{ name: title, amount: m(s.totalMinor) }];
+    const walk = (nodes: Node[], depth: number) => {
+      for (const n of nodes) {
+        rows.push({
+          name: INDENT.repeat(depth) + n.name,
+          amount: m(n.amountMinor),
+        });
+        for (const l of n.ledgers)
+          rows.push({
+            name: `${INDENT.repeat(depth + 1)}${l.code} ${l.name}`,
+            amount: m(l.amountMinor),
+          });
+        walk(n.children, depth + 1);
+      }
+    };
+    walk(s.groups as Node[], 1);
+    return rows;
+  }
+
+  private statement(title: string, rows: Row[]): ExportTable {
+    return {
+      title,
+      columns: [col('name', 'Particulars'), amount('amount', 'Amount')],
+      rows,
+    };
+  }
+}

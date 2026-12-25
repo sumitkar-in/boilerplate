@@ -69,6 +69,7 @@ import { CostCentresController } from './cost-centres.controller';
 import { CostCentresService } from './cost-centres.service';
 import { BankAccountsController } from './bank-accounts.controller';
 import { BankAccountsService } from './bank-accounts.service';
+import { ReportExportService } from './report-export.service';
 import { MulterModule } from '@nestjs/platform-express';
 import { attachmentsConfig, type AttachmentsConfig } from '../../core/config';
 import { AccountingAttachmentsController } from './attachments.controller';
@@ -122,6 +123,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     UqcController,
   ],
   providers: [
+    ReportExportService,
     AccountingAttachmentsService,
     DraftApprovalService,
     DraftApprovalHandler,
@@ -174,6 +176,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // Other modules access this module's data through AccountingService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
+    ReportExportService,
     AccountingService,
     AccountingSettingsService,
     PostingService,

@@ -11,13 +11,24 @@ import {
   ACCOUNTING_CSV_IMPORTABLE,
   ACCOUNTING_CSV_LIMITS,
   ACCOUNTING_CSV_RESOURCES,
+  ACCOUNTING_EXPORT_FORMATS,
+  ACCOUNTING_REPORT_RESOURCES,
   type AccountingCsvResource,
+  type AccountingExportFormat,
+  type AccountingExportResource,
 } from '../jobs/accounting-csv.types';
 
 export class ExportAccountingCsvDto {
-  @ApiProperty({ enum: ACCOUNTING_CSV_RESOURCES })
-  @IsIn([...ACCOUNTING_CSV_RESOURCES])
-  resource!: AccountingCsvResource;
+  @ApiProperty({
+    enum: [...ACCOUNTING_CSV_RESOURCES, ...ACCOUNTING_REPORT_RESOURCES],
+  })
+  @IsIn([...ACCOUNTING_CSV_RESOURCES, ...ACCOUNTING_REPORT_RESOURCES])
+  resource!: AccountingExportResource;
+
+  @ApiProperty({ required: false, enum: ACCOUNTING_EXPORT_FORMATS })
+  @IsOptional()
+  @IsIn([...ACCOUNTING_EXPORT_FORMATS])
+  format?: AccountingExportFormat;
 
   @ApiProperty({
     required: false,

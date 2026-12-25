@@ -17,6 +17,8 @@ import {
   type AccountingCsvExportResult,
   type AccountingCsvJobData,
   type AccountingCsvResource,
+  type AccountingExportFormat,
+  type AccountingExportResource,
   type BankStatementJobData,
 } from './jobs/accounting-csv.types';
 import { toJobTenant } from './jobs/job-tenant';
@@ -37,7 +39,7 @@ export class AccountingCsvService {
 
   private require(
     t: TenantContext,
-    csvResource: AccountingCsvResource,
+    csvResource: AccountingExportResource,
     action: 'read' | 'create',
   ) {
     const resource = ACCOUNTING_CSV_PERMISSION[csvResource];
@@ -50,8 +52,9 @@ export class AccountingCsvService {
 
   async enqueueExport(
     t: TenantContext,
-    resource: AccountingCsvResource,
+    resource: AccountingExportResource,
     query: Record<string, unknown> = {},
+    format: AccountingExportFormat = 'csv',
   ) {
     this.require(t, resource, 'read');
     let normalized: Record<string, unknown>;
@@ -63,7 +66,7 @@ export class AccountingCsvService {
     }
     const job = await this.queue.add(
       'export',
-      { tenant: toJobTenant(t), resource, query: normalized },
+      { tenant: toJobTenant(t), resource, query: normalized, format },
       { removeOnComplete: retention, removeOnFail: retention },
     );
     return { jobId: String(job.id) };
@@ -120,7 +123,7 @@ export class AccountingCsvService {
     const job = await this.ownedJob(t, jobId);
     if (job.name !== 'export')
       throw new BadRequestException('Not an export job');
-    this.require(t, job.data.resource as AccountingCsvResource, 'read');
+    this.require(t, job.data.resource as AccountingExportResource, 'read');
     if ((await job.getState()) !== 'completed')
       throw new BadRequestException('Export is not finished yet');
     const result = job.returnvalue as AccountingCsvExportResult;

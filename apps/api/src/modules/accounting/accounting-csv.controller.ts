@@ -22,13 +22,14 @@ export class AccountingCsvController {
 
   @Post('export')
   @ApiCreatedResponse({
-    description: 'Enqueues a CSV export; returns a job id.',
+    description:
+      'Enqueues an export of a list or report as CSV or PDF; returns a job id.',
   })
   exportCsv(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: ExportAccountingCsvDto,
   ) {
-    return this.csv.enqueueExport(tenant, dto.resource, dto.query);
+    return this.csv.enqueueExport(tenant, dto.resource, dto.query, dto.format);
   }
 
   @Post('import')
@@ -59,7 +60,10 @@ export class AccountingCsvController {
     @Res() res: Response,
   ) {
     const { buffer, fileName } = await this.csv.download(tenant, jobId);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Type',
+      fileName.endsWith('.pdf') ? 'application/pdf' : 'text/csv; charset=utf-8',
+    );
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.send(buffer);
   }
