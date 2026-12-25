@@ -100,7 +100,7 @@ Copy `.env.example` to `.env` and configure the required variables:
 cp .env.example .env
 ```
 
-The API does not start until `MFA_KEYS` is set, and stored secrets cannot be saved without `SMTP_SECRET_KEYS`. Give each its own key and put the printed lines in `.env`:
+The API does not start until `MFA_KEYS` is set, and stored secrets cannot be saved without `SMTP_SECRET_KEYS`. Employee PAN, Aadhaar, UAN and bank numbers also need `HR_PII_KEYS` and `HR_PII_INDEX_KEY` (see `.env.example`). Give each its own key and put the printed lines in `.env`:
 
 ```bash
 echo "MFA_KEYS=1:$(openssl rand -hex 32)"
