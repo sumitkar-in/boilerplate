@@ -76,6 +76,7 @@ import { NOTIFICATIONS_QUEUE } from './modules/notifications/jobs/notifications.
 import { TaskReminderCron } from './modules/tasks/cron/task-reminder.cron';
 import { DigestCron } from './modules/notifications/cron/digest.cron';
 import { DigestCronProcessor } from './modules/notifications/cron/digest-cron.processor';
+import { notificationConfig } from './core/config/notification.config';
 import { DIGEST_QUEUE } from './modules/notifications/jobs/digest.types';
 import { TaskPeopleService } from './modules/tasks/task-people.service';
 import { TaskReminderProcessor } from './modules/tasks/cron/task-reminder.processor';
@@ -126,6 +127,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
 @Module({
   imports: [
     BullModule.registerQueue({ name: DIGEST_QUEUE }),
+    ConfigModule.forFeature(notificationConfig),
     ConfigModule.forRoot({
       isGlobal: true,
       ignoreEnvFile: true,
