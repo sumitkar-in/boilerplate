@@ -208,3 +208,21 @@ export type TaskRecurrence = {
   active: boolean;
   lastError: string | null;
 };
+
+export type ScheduleItem = {
+  id: string;
+  taskKey: string;
+  title: string;
+  type: TaskType;
+  startDate: string | null;
+  dueDate: string | null;
+  completedAt: string | null;
+  assigneeId?: string | null;
+  blockedBy?: string[];
+};
+
+export type RoadmapItem = ScheduleItem & {
+  projectName: string;
+  total: number;
+  done: number;
+};

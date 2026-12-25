@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Plus, Trash2 } from "lucide-react";
 import {
@@ -11,6 +11,7 @@ import {
 import { tdsReturnFile } from "../api/payroll";
 import { listChallans, removeChallan, type Challan } from "../api/returns";
 import { ChallanModal } from "../components/ChallanModal";
+import { CompanyPicker } from "../components/CompanyPicker";
 import { col, drawn } from "../components/col";
 import { money, saveBlob } from "../components/money";
 import { QuarterExport } from "../components/QuarterExport";
@@ -20,7 +21,9 @@ export function ReturnsPage() {
   const { canConfigure } = useAccess();
   const { showToast } = useToast();
   const failed = t("payroll.loadFailed");
-  const { data, reload } = useAsyncData(listChallans, failed);
+  const [company, setCompany] = useState("main");
+  const load = useCallback(() => listChallans(company), [company]);
+  const { data, reload } = useAsyncData(load, failed);
   const [open, setOpen] = useState(false);
   const run = (work: () => Promise<unknown>) =>
     work().catch((e: unknown) =>
@@ -62,13 +65,14 @@ export function ReturnsPage() {
       aria-label={t("payroll.tabs.returns")}
     >
       <div className="ui-page-body">
+        <CompanyPicker value={company} onChange={setCompany} />
         {canConfigure && (
           <QuarterExport
             icon={<Download size={14} aria-hidden="true" />}
             onExport={(year, quarter) =>
               run(async () =>
                 saveBlob(
-                  await tdsReturnFile(year, quarter),
+                  await tdsReturnFile(year, quarter, company),
                   `salary-tax-${year}-q${quarter}.csv`,
                 ),
               )
@@ -92,6 +96,7 @@ export function ReturnsPage() {
       </div>
       {open && (
         <ChallanModal
+          company={company}
           onClose={() => setOpen(false)}
           onDone={() => void reload()}
         />

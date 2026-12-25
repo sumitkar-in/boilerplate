@@ -34,12 +34,22 @@ export class PdfService {
   /** The tenant's name, colour, logo and company details, as printed at the top of every page. */
   async brandOf(
     tenant: TenantContext,
-    issuer: { branchId?: string | null; issuerName?: string } = {},
+    issuer: {
+      branchId?: string | null;
+      entityId?: string | null;
+      issuerName?: string;
+    } = {},
   ): Promise<PdfBrand> {
     const [settings, profile, entity] = await Promise.all([
       this.tenants.getSettings(tenant.tenantId),
       this.company.get(tenant),
-      this.companies.forBranch(tenant, issuer.branchId),
+      issuer.entityId === undefined
+        ? this.companies.forBranch(tenant, issuer.branchId)
+        : issuer.entityId === null
+          ? null
+          : this.companies
+              .all(tenant)
+              .then((all) => all.find((e) => e.id === issuer.entityId) ?? null),
     ]);
     if (entity)
       return {

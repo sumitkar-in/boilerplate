@@ -45,10 +45,16 @@ export class EmployeeCsvService {
   async enqueueExport(
     tenant: TenantContext,
     query: Partial<QueryEmployeesDto>,
+    only: string[] | null = null,
   ) {
     const job = await this.queue.add(
       'export',
-      { tenant: this.toJobTenant(tenant), query },
+      {
+        tenant: this.toJobTenant(tenant),
+        query,
+        only,
+        requestedBy: tenant.userId,
+      },
       { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
     );
     return { jobId: String(job.id) };
@@ -73,6 +79,12 @@ export class EmployeeCsvService {
       throw new NotFoundException('Job not found');
     }
     return job;
+  }
+
+  async assertRequestedBy(tenant: TenantContext, jobId: string) {
+    const job = await this.getOwnedJob(tenant, jobId);
+    if ((job.data as { requestedBy?: string }).requestedBy !== tenant.userId)
+      throw new NotFoundException('Job not found');
   }
 
   async getStatus(tenant: TenantContext, jobId: string) {

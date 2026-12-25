@@ -143,6 +143,7 @@ export class DeclarationsController {
       { ...slip, month: run.month, currency: run.currency },
       this.pdf.localeFor(lang),
     );
+    doc.entityId = slip.entityId;
     sendPdf(
       res,
       await this.pdf.render(t, doc),

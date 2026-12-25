@@ -13,6 +13,7 @@ import {
   removeHoliday,
   seedTypes,
 } from "../api/leave";
+import { HolidayQuotaButton } from "../components/HolidayQuotaButton";
 import { SetupForm, type SetupFormKind } from "../components/SetupForm";
 
 const FORMS: SetupFormKind[] = [
@@ -57,6 +58,7 @@ export function SetupPage() {
           <Button size="sm" variant="ghost" onClick={() => void seed()}>
             {t("leave.setup.seed")}
           </Button>
+          <HolidayQuotaButton />
           {FORMS.map((kind) => (
             <Button key={kind} size="sm" onClick={() => setForm(kind)}>
               {t(`leave.setup.${kind}`)}

@@ -1,3 +1,6 @@
+import { NotificationsService } from '../src/modules/notifications';
+import { ShortageAlertsService } from '../src/modules/attendance/shortage-alerts.service';
+import type { TenantContext } from '../src/core/tenants/tenant-context';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -472,6 +475,27 @@ describe('Attendance (e2e)', () => {
     expect(short).toEqual([
       expect.objectContaining({ shift: 'Night', needed: 2, planned: 1 }),
     ]);
+
+    // Nobody to tell means no alert; with an address, one per shift and day however often it runs.
+    const alerts = app.get(ShortageAlertsService, { strict: false });
+    const send1 = jest
+      .spyOn(app.get(NotificationsService, { strict: false }), 'sendEmail')
+      .mockResolvedValue('');
+    const context = {
+      tenantId: tenant.tenantId,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      enabledFeatures: new Set(['people', 'leave', 'attendance']),
+    } as unknown as TenantContext;
+    expect(await alerts.run(context, '2031-03-04')).toBe(0);
+    await send('patch', '/attendance/settings', {
+      shortageAlertEmails: ['lead@example.com'],
+      shortageAlertDays: 1,
+    }).expect(200);
+    expect(await alerts.run(context, '2031-03-04')).toBe(1);
+    expect(await alerts.run(context, '2031-03-04')).toBe(0);
+    expect(send1).toHaveBeenCalledTimes(1);
+    send1.mockRestore();
   });
 
   it('shows today, a range summary and the trail', async () => {
@@ -503,5 +527,54 @@ describe('Attendance (e2e)', () => {
     expect(trail.periods.map((p: { action: string }) => p.action)).toContain(
       'reopen',
     );
+  });
+
+  it('takes a located check-in only on approved outdoor duty', async () => {
+    const me = (
+      await send('post', '/employees', {
+        name: 'Field Staff',
+        phone: '+15550009555',
+        email: tenant.ownerEmail,
+      }).expect(201)
+    ).body.id as string;
+    const userId = (
+      JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as {
+        sub: string;
+      }
+    ).sub;
+    await send('post', '/people/profiles', {
+      employeeId: me,
+      joiningDate: '2025-01-01',
+    }).expect(201);
+    await send('put', `/people/profiles/${me}/user-link`, { userId }).expect(
+      200,
+    );
+    const place = { latitude: 22.5726, longitude: 88.3639 };
+    await send('post', '/attendance/me/field-checkins', place).expect(409);
+    await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute(
+          sql`insert into hr_attendance_requests (employee_id, kind, from_date, to_date, reason, status)
+            values (${me}, 'outdoor', current_date - 1, current_date + 1, 'site', 'approved')`,
+        ),
+      );
+    await send('patch', '/attendance/settings', {
+      locationCapture: true,
+    }).expect(200);
+    await send('post', '/attendance/me/field-checkins', place).expect(400);
+    await send('post', '/attendance/me/location-consent').expect(200);
+    await send('post', '/attendance/me/field-checkins', place).expect(201);
+    await send('post', '/attendance/me/field-checkins', place).expect(409);
+    const today = new Date().toISOString().slice(0, 10);
+    const list = (
+      await send(
+        'get',
+        `/attendance/field-checkins?from=${today}&to=${today}`,
+      ).expect(200)
+    ).body;
+    expect(list.rows).toEqual([
+      expect.objectContaining({ employeeName: 'Field Staff', ...place }),
+    ]);
   });
 });

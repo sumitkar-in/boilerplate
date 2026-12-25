@@ -2,6 +2,7 @@
 export { TaxDocumentsService } from './tax-documents.service';
 export { AccountingModule } from './accounting.module';
 export { AccountingService } from './accounting.service';
+export { CostCentresService } from './cost-centres.service';
 export { AccountingSettingsService } from './settings.service';
 export { PartiesService } from './parties.service';
 export { accountingMeta } from './accounting.meta';

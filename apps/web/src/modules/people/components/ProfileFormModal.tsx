@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SchemaFormModal,
@@ -6,7 +6,18 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { HR_EMPLOYEE_TYPES, HR_WORK_TIMES } from "@boilerplate/contracts";
-import { activeMasters, allEmployees, createProfile } from "../api/people";
+import { allEmployees, createProfile } from "../api/people";
+import { usePlacementOptions } from "./usePlacementOptions";
+
+const PICKS = [
+  "branchId",
+  "designationId",
+  "gradeId",
+  "jobRoleId",
+  "businessUnitId",
+  "costCentreId",
+] as const;
+type PickKey = (typeof PICKS)[number];
 
 /** Gives an existing employee its HR profile; the employee code is issued by the server. */
 export function ProfileFormModal({
@@ -20,19 +31,15 @@ export function ProfileFormModal({
   const { showToast } = useToast();
   const failed = t("people.loadFailed");
   const { data: employees } = useAsyncData(allEmployees, failed);
-  const loadMasters = useCallback(
-    () => Promise.all([activeMasters("designations"), activeMasters("grades")]),
-    [],
-  );
-  const { data: masters } = useAsyncData(loadMasters, failed);
+  const options = usePlacementOptions();
   const [saving, setSaving] = useState(false);
-  const pick = (key: string, label: string, index: 0 | 1) => ({
+  const pick = (key: PickKey) => ({
     key,
-    label,
+    label: t(`people.job.fields.${key}`),
     type: "select" as const,
     options: [
       { value: "", label: t("people.masters.none") },
-      ...(masters?.[index] ?? []).map((m) => ({ value: m.id, label: m.name })),
+      ...(options?.[key] ?? []).map((m) => ({ value: m.id, label: m.name })),
     ],
   });
 
@@ -43,8 +50,7 @@ export function ProfileFormModal({
         employeeId: v.employeeId,
         type: v.type,
         workTime: v.workTime,
-        designationId: v.designationId || undefined,
-        gradeId: v.gradeId || undefined,
+        ...Object.fromEntries(PICKS.map((k) => [k, v[k] || undefined])),
         joiningDate: String(v.joiningDate).trim(),
       });
       showToast(t("people.profiles.created"), "success");
@@ -99,8 +105,7 @@ export function ProfileFormModal({
             label: t(`people.workTimes.${x}`),
           })),
         },
-        pick("designationId", t("people.profiles.designation"), 0),
-        pick("gradeId", t("people.profiles.grade"), 1),
+        ...PICKS.map(pick),
         {
           key: "joiningDate",
           label: t("people.profiles.joiningDate"),

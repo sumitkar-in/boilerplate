@@ -270,6 +270,31 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
   - Payroll pays to the current details until approval.
 - [x] 1.24: "My assets" with confirmation of receipt (assets migration 0003). A new hand-over needs confirming again; moving an asset between places does not. Self-service needs People turned on. Section 1 is complete.
 
+## Organisation structure (section 2), 2026-12-25
+
+- [x] 2.1, 2.6, 2.8 to 2.15 (people migrations 0017, 0018). 2.2 stays partial: payroll documents use the main company's employer details.
+- Cost centres are Accounting's; People keeps only the id and needs Accounting on.
+- A person's company is derived from their branch, so the two cannot disagree.
+- Branch limits apply to People and Employees screens. Holders of `org:*` (admins) are never limited, someone with no branch is hidden from limited users, and a limited user cannot import CSV.
+- Teams give no approval or access rights.
+
+## Attendance, shift, leave and payroll open rows, 2026-12-25
+
+- [x] 5.38: audit screen (administrators). A month with approved payroll cannot be reopened; corrections are payroll adjustments. One person's freeze is still reopened through the API only.
+- [x] 6.19: shift allowance screen on Payroll settings; amounts are in minor units like other payroll forms.
+- [x] 6.23: shortage emails go out from the nightly attendance sweep (attendance migration 0012); no addresses means no alerts.
+- [x] 7.13, 7.14: one claim flow for optional and restricted holidays (leave migration 0005, quota 2 by default). A claim can be withdrawn until the day.
+- [x] 7.31, 7.33: conflict warning lists names and dates only; leave balances export through the worker.
+- [x] 5.8: QR is a link scanned with the phone camera; signing in on the way keeps the link. A code that expires while signing in must be scanned again. 5.3, 5.4 and 5.11 stay partial until device models are known.
+- [x] 5.34: check-ins are button presses during approved outdoor duty (attendance migration 0013); there is deliberately no location trail.
+- [x] 8.28, 8.30: claims live in Payroll (`pr_claims`, migration 0020) and use the shared approvals engine. Generated adjustments carry a source (paid once) and roll forward past an approved month. Advance instalments that would make net pay negative wait; a final settlement takes them all.
+- [x] 8.17: no minimum-days or minimum-bonus rule is applied; the dated `bonus` rule only has eligibility ceiling, calculation ceiling and rate.
+- [x] 2.2, 23.2: `pr_payslips.entity_id` (payroll 0021) is stamped at preparation from the branch as of the month end (later transfers are undone, plain edits are not). Further companies keep TAN in `pr_company_tax`, PAN on the company. Run journals are not split by company.
+- [x] Review fixes: a bonus top-up is no longer dropped; correction runs leave advance instalments alone; claim amounts are typed as money.
+
+## Needs my approval
+- Nothing that was skipped needs a destructive action. Device integrations (5.3, 5.4, 5.11) need the device models and vendor access from you; no biometric templates will be stored.
+
 ## Employee Self-Service (checklist section 10)
 
 ### Checklist
@@ -280,8 +305,39 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [ ] 5. Mobile self-service (10.2)
 
 ### Blocked
-- 10.19 reimbursement claims and 10.20 salary advance: being built by another session on `feat/hrms-org`, not merged. Not rebuilt here.
+- 10.19 and 10.20: were blocked on `feat/hrms-org`; merged into `main` by that session, now ticked.
 
 ### Needs my approval
 - Replying to the other local session ("Visitor management flow"): its message gave migration numbers and overlapping files. Nothing sent since the working rules arrived.
 - Removing the `boilerplate-ess` worktree and feature branches after merge (deletion).
+
+## Tasks and work management (docs/modules/tasks-checklist.md)
+
+Row marks and notes live in the checklist; this is the order of work and what stands in the way.
+
+### Work queue
+- [x] Statuses, transitions, WIP limits, history (4.1, 4.2, 4.4)
+- [x] Private projects (12.1, project level)
+- [x] Fields, reminders, clone/move/archive, checklists, hierarchy (1.1 to 1.6)
+- [x] Milestones, releases, sections, components, categories, folders (1.9, 2.3, 5.5)
+- [x] Templates and repeating tasks (1.7, 2.2)
+- [x] Calendar, timeline, Gantt, roadmap, My Tasks, grouping, shared views (3.1 to 3.4, 5.4, 9.3)
+- [x] Review fixes, and tests for rows ticked from the code survey (5.3, 6.3, 8.2, 12.4)
+- [ ] Access: cross-project tasks, task-level permissions, guests, teams and groups (2.6, 12.1, 6.6, 2.1, 12.3)
+- [ ] Notifications: inbox, in-app, preferences, digests (7.1 to 7.4)
+- [ ] Workflow: approvals, automation rules, escalation, timesheets (4.3, 4.5, 4.6, 8.3)
+- [ ] Search and planning (9.1, 9.2, 9.4, 5.1, 5.6, 5.7, 2.5)
+- [ ] Collaboration and time (1.4, 6.1, 6.2, 6.4, 6.5, 8.1, 8.4)
+- [ ] Reports (10.1 to 10.6)
+- [ ] Intake and platform (11.1 to 11.4, 12.5, 13.1 to 13.6)
+- [ ] AI (14.1 to 14.5)
+
+### Blocked
+- 12.2 single sign-on: needs an identity provider account.
+- 12.6 tenant billing: paid service, needs a payment provider account.
+- 7.1 mobile push, 13.2 chat/calendar/code repository apps, 11.2 inbound email: need accounts and keys.
+- Section 14 with a live model: needs an LLM key.
+
+### Needs my approval
+- Removing the two Docker containers started for testing (`claude_clean_pg`, `claude_clean_redis`).
+- Already approved: the five public routes (11.1, 11.2, 12.2, 12.3, 13.2).

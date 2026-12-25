@@ -13,6 +13,9 @@ export type JobPlacement = {
   branchId?: string;
   designationId?: string;
   gradeId?: string;
+  jobRoleId?: string;
+  businessUnitId?: string;
+  costCentreId?: string;
 };
 
 export const hrJobChange = pgTable('hr_job_changes', {

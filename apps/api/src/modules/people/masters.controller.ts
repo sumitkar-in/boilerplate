@@ -70,4 +70,57 @@ export class MastersController {
   ) {
     return this.masters.updateGrade(t, id, dto);
   }
+
+  @Get('job-roles')
+  @Permissions('people:profiles:read')
+  listJobRoles(@CurrentTenant() t: TenantContext, @Query() q: ListQueryDto) {
+    return this.masters.plain(t, 'job-roles', q);
+  }
+
+  @Post('job-roles')
+  @Permissions('people:settings:update')
+  createJobRole(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: CreateDesignationDto,
+  ) {
+    return this.masters.createPlain(t, 'job-roles', dto);
+  }
+
+  @Patch('job-roles/:id')
+  @Permissions('people:settings:update')
+  updateJobRole(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateDesignationDto,
+  ) {
+    return this.masters.updatePlain(t, 'job-roles', id, dto);
+  }
+
+  @Get('business-units')
+  @Permissions('people:profiles:read')
+  listBusinessUnits(
+    @CurrentTenant() t: TenantContext,
+    @Query() q: ListQueryDto,
+  ) {
+    return this.masters.plain(t, 'business-units', q);
+  }
+
+  @Post('business-units')
+  @Permissions('people:settings:update')
+  createBusinessUnit(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: CreateDesignationDto,
+  ) {
+    return this.masters.createPlain(t, 'business-units', dto);
+  }
+
+  @Patch('business-units/:id')
+  @Permissions('people:settings:update')
+  updateBusinessUnit(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateDesignationDto,
+  ) {
+    return this.masters.updatePlain(t, 'business-units', id, dto);
+  }
 }

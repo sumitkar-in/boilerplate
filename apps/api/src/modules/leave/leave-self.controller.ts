@@ -1,3 +1,4 @@
+import { HolidayClaimsService } from './holiday-claims.service';
 import {
   Body,
   Get,
@@ -26,7 +27,35 @@ const DECIDER =
 /** Self-service and manager routes: open to every member, narrowed by the service. */
 @TenantModuleController('leave')
 export class LeaveSelfController {
-  constructor(private readonly requests: LeaveRequestsService) {}
+  constructor(
+    private readonly requests: LeaveRequestsService,
+    private readonly holidayClaims: HolidayClaimsService,
+  ) {}
+
+  @Get('me/optional-holidays')
+  @SharedAccess(OWN)
+  optionalHolidays(@CurrentTenant() t: TenantContext) {
+    return this.holidayClaims.mine(t);
+  }
+
+  @Post('me/optional-holidays/:holidayId/claim')
+  @SharedAccess(OWN)
+  claimHoliday(
+    @CurrentTenant() t: TenantContext,
+    @Param('holidayId', ParseUUIDPipe) holidayId: string,
+  ) {
+    return this.holidayClaims.claim(t, holidayId);
+  }
+
+  @Post('me/holiday-claims/:id/withdraw')
+  @HttpCode(200)
+  @SharedAccess(OWN)
+  withdrawHoliday(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.holidayClaims.withdraw(t, id);
+  }
 
   @Get('me/balances')
   @SharedAccess(OWN)

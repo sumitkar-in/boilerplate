@@ -27,6 +27,11 @@ export const hrAttendanceSettings = pgTable('hr_attendance_settings', {
     .default(90),
   codeSeconds: integer('code_seconds').notNull().default(60),
   codeSecret: varchar('code_secret', { length: 64 }),
+  shortageAlertEmails: jsonb('shortage_alert_emails')
+    .notNull()
+    .default([])
+    .$type<string[]>(),
+  shortageAlertDays: integer('shortage_alert_days').notNull().default(2),
   updatedAt: time('updated_at').notNull().defaultNow(),
 });
 
@@ -64,4 +69,14 @@ export const hrAttendanceDay = pgTable(
     unpaidLeaveUnits: integer('unpaid_leave_units').notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.employeeId, t.workDate] })],
+);
+
+export const hrShortageAlert = pgTable(
+  'hr_shortage_alerts',
+  {
+    shiftId: uuid('shift_id').notNull(),
+    workDate: date('work_date', { mode: 'string' }).notNull(),
+    sentAt: time('sent_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.shiftId, t.workDate] })],
 );

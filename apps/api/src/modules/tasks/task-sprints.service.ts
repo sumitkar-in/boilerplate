@@ -116,7 +116,13 @@ export class TaskSprintsService {
         const moved = await tx
           .update(task)
           .set({ sprintId: target, updatedAt: new Date() })
-          .where(and(eq(task.sprintId, id), isNull(task.completedAt)))
+          .where(
+            and(
+              eq(task.sprintId, id),
+              isNull(task.completedAt),
+              isNull(task.archivedAt),
+            ),
+          )
           .returning({ id: task.id });
         const [row] = await tx
           .update(taskSprint)
@@ -149,7 +155,7 @@ export class TaskSprintsService {
           completedAt: task.completedAt,
         })
         .from(task)
-        .where(eq(task.sprintId, id));
+        .where(and(eq(task.sprintId, id), isNull(task.archivedAt)));
       return burndown(tasks, sprint.startDate, sprint.endDate);
     });
   }

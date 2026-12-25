@@ -1,4 +1,6 @@
+import type { TaskGroupBy } from "@boilerplate/contracts";
 import { useContext } from "react";
+import { useGroupName } from "./grouping";
 import { StatusesContext } from "../hooks/useStatuses";
 import {
   AdvancedDataTable,
@@ -16,12 +18,15 @@ export function ListView({
   employeeById,
   onOpen,
   onDelete,
+  groupBy = "none",
 }: {
   list: ReturnType<typeof useTaskList>;
   employeeById: Map<string, Employee>;
   onOpen: (task: Task) => void;
   onDelete: (task: Task) => void;
+  groupBy?: TaskGroupBy;
 }) {
+  const groupName = useGroupName(groupBy, employeeById);
   const { t } = useTranslation();
   const statuses = useContext(StatusesContext);
   const { table, selected, setSelected } = list;
@@ -57,6 +62,9 @@ export function ListView({
         />
       ),
     },
+    ...(groupBy === "none"
+      ? []
+      : [{ key: "group", title: t("tasks.groupBy.title"), render: groupName }]),
     {
       ...text("taskKey", (task) => task.taskKey),
       render: (task) => (
@@ -69,7 +77,8 @@ export function ListView({
     text(
       "status",
       (task) =>
-        statuses.find((s) => s.key === task.status)?.name ?? task.status,
+        statuses.find((s) => s.key === task.status)?.name ??
+        task.status.replaceAll("_", " "),
     ),
     text("priority", (task) => t(`tasks.priority.${task.priority}`)),
     {

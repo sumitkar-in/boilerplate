@@ -99,6 +99,7 @@ export type PayAdjustment = {
 export type PayRule = {
   id: string;
   key: string;
+  value: unknown;
   effectiveFrom: string;
   verified: boolean;
   source: string | null;
@@ -114,6 +115,8 @@ export type PayrollSettings = {
   separateApprover: boolean;
   netPayableLedgerId: string | null;
   loanRecoveryLedgerId: string | null;
+  advanceLedgerId: string | null;
+  advanceMaxInstalments: number;
 };
 export type Ledger = { id: string; code: string; name: string };
 export type Payee = {
@@ -213,6 +216,13 @@ export const putSettings = (body: object) =>
 export const listRules = () => apiFetch<PayRule[]>("/payroll/rules");
 export const installRules = () =>
   post<{ installed: number }>("/payroll/rules/install");
+export type ShiftAllowance = {
+  perDayMinor: Record<string, string>;
+  counts?: unknown;
+};
+/** Shifts belong to Attendance; without it there are none to pay for. */
+export const allShifts = () =>
+  apiFetch<Array<{ id: string; name: string }>>("/attendance/shifts");
 export const addRule = (body: object) => post("/payroll/rules", body);
 
 export const allLedgers = () =>
@@ -311,15 +321,23 @@ export async function allPayslips(runId: string): Promise<Blob[]> {
 }
 
 /** The month's provident fund return, as the portal takes it. */
-export const ecrFile = async (month: string) => {
-  const { jobId } = await post<{ jobId: string }>("/payroll/ecr", { month });
+export const ecrFile = async (month: string, company?: string) => {
+  const { jobId } = await post<{ jobId: string }>("/payroll/ecr", {
+    month,
+    company,
+  });
   return fileOf(jobId);
 };
 
-export const tdsReturnFile = async (year: number, quarter: number) => {
+export const tdsReturnFile = async (
+  year: number,
+  quarter: number,
+  company?: string,
+) => {
   const { jobId } = await post<{ jobId: string }>("/payroll/tds-return", {
     year,
     quarter,
+    company,
   });
   return fileOf(jobId);
 };

@@ -8,6 +8,7 @@ import {
   type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
 import { balanceReport, type BalanceRow } from "../api/leave";
+import { ExportBalancesButton } from "../components/ExportBalancesButton";
 
 const AMOUNTS = [
   "granted",
@@ -58,13 +59,16 @@ export function ReportsPage() {
       isLoading={loading}
       emptyMessage={t("leave.report.empty")}
       toolbarActions={
-        <input
-          className="ui-input"
-          type="number"
-          aria-label={t("leave.setup.year")}
-          value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
-        />
+        <>
+          <ExportBalancesButton year={year} />
+          <input
+            className="ui-input"
+            type="number"
+            aria-label={t("leave.setup.year")}
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+          />
+        </>
       }
       pagination={{
         page: table.page,

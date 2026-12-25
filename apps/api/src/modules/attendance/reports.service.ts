@@ -1,3 +1,4 @@
+import { UsersService } from '../../core/users/users.service';
 import { Injectable } from '@nestjs/common';
 import { and, between, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -22,6 +23,7 @@ export class AttendanceReportsService {
     private readonly leave: LeaveCalendarService,
     private readonly clock: TenantClock,
     private readonly tenants: TenantsService,
+    private readonly users: UsersService,
   ) {}
 
   /** Who is in today, who is on leave and who has not punched yet. Read straight from punches, so it is live. */
@@ -123,12 +125,21 @@ export class AttendanceReportsService {
   /** The trail: every punch with where it came from and who entered it, and every lock and reopening. */
   async audit(tenant: TenantContext, q: RangeListDto) {
     const { limit = 50, offset = 0 } = q;
+    const searched = q.search
+      ? await this.employees.matching(tenant, { search: q.search })
+      : null;
     const where = and(
+      searched
+        ? inArray(
+            hrPunch.employeeId,
+            searched.map((p) => p.id),
+          )
+        : undefined,
       gte(hrPunch.punchedAt, new Date(Date.parse(q.from))),
       lt(hrPunch.punchedAt, new Date(Date.parse(q.to) + DAY_MS)),
       q.employeeId ? eq(hrPunch.employeeId, q.employeeId) : undefined,
     );
-    return this.tenantDb.withTenantDb(tenant, async (db) => ({
+    const trail = await this.tenantDb.withTenantDb(tenant, async (db) => ({
       rows: await db
         .select()
         .from(hrPunch)
@@ -137,13 +148,42 @@ export class AttendanceReportsService {
         .limit(limit)
         .offset(offset),
       total: await db.$count(hrPunch, where),
-      limit,
-      offset,
       periods: await db
         .select()
         .from(hrAttendancePeriodLog)
         .orderBy(desc(hrAttendancePeriodLog.createdAt))
         .limit(limit),
     }));
+    // A person's own lock names them by id inside the reason.
+    const inReason = (reason: string | null) =>
+      reason?.match(/^[0-9a-f-]{36}(?=[ :])/)?.[0];
+    const names = await this.employees.namesOf(tenant, [
+      ...trail.rows.map((r) => r.employeeId),
+      ...trail.periods.flatMap((p) => inReason(p.reason) ?? []),
+    ]);
+    const emails = await this.users.emailsOf(
+      [
+        ...trail.rows.map((r) => r.createdBy),
+        ...trail.periods.map((p) => p.actorId),
+      ].flatMap((id) => id ?? []),
+    );
+    return {
+      ...trail,
+      limit,
+      offset,
+      rows: trail.rows.map((r) => ({
+        ...r,
+        employeeName: names.get(r.employeeId) ?? '',
+        enteredBy: (r.createdBy && emails.get(r.createdBy)) ?? null,
+      })),
+      periods: trail.periods.map((p) => {
+        const id = inReason(p.reason);
+        return {
+          ...p,
+          reason: id ? p.reason!.replace(id, names.get(id) ?? id) : p.reason,
+          by: emails.get(p.actorId) ?? null,
+        };
+      }),
+    };
   }
 }

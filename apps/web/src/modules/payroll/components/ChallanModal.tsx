@@ -8,9 +8,11 @@ const LINES = [0, 1, 2];
 
 /** A tax deposit and the months of tax it pays. */
 export function ChallanModal({
+  company,
   onClose,
   onDone,
 }: {
+  company: string;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -23,6 +25,7 @@ export function ChallanModal({
     const text = (k: string) => String(v[k] ?? "").trim();
     try {
       await addChallan({
+        entityId: company === "main" ? undefined : company,
         bsrCode: text("bsrCode"),
         serial: text("serial"),
         depositedOn: text("depositedOn"),

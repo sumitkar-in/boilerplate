@@ -1,4 +1,5 @@
-import { Body, Delete, Get, HttpCode, Post } from '@nestjs/common';
+import { FieldCheckinsService } from './field-checkins.service';
+import { Body, Delete, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { SharedAccess } from '../../core/common/decorators/shared-access.decorator';
@@ -6,7 +7,12 @@ import { TenantModuleController } from '../../core/common/decorators/tenant-modu
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { RosterService as PeopleRoster, UserLinksService } from '../people';
 import { CaptureService } from './capture.service';
-import { GeofenceDto, ImportPunchesDto } from './dto/attendance.dto';
+import {
+  GeofenceDto,
+  ImportPunchesDto,
+  FieldCheckinDto,
+  RangeListDto,
+} from './dto/attendance.dto';
 import { PunchesService } from './punches.service';
 
 const OWN = "Acts only on the employee linked to the caller's login";
@@ -14,6 +20,7 @@ const OWN = "Acts only on the employee linked to the caller's login";
 @TenantModuleController('attendance')
 export class CaptureController {
   constructor(
+    private readonly checkins: FieldCheckinsService,
     private readonly capture: CaptureService,
     private readonly punches: PunchesService,
     private readonly links: UserLinksService,
@@ -59,6 +66,29 @@ export class CaptureController {
   async withdraw(@CurrentTenant() t: TenantContext) {
     const me = await this.links.self(t);
     return this.capture.setConsent(t, me.id, false);
+  }
+
+  @Get('me/field-checkins')
+  @SharedAccess(OWN)
+  async myCheckins(@CurrentTenant() t: TenantContext) {
+    const me = await this.links.self(t);
+    return this.checkins.mine(t, me.id);
+  }
+
+  @Post('me/field-checkins')
+  @SharedAccess(OWN)
+  async checkIn(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: FieldCheckinDto,
+  ) {
+    const me = await this.links.self(t);
+    return this.checkins.add(t, me.id, dto);
+  }
+
+  @Get('field-checkins')
+  @Permissions('attendance:locations:read')
+  checkinList(@CurrentTenant() t: TenantContext, @Query() q: RangeListDto) {
+    return this.checkins.list(t, q);
   }
 
   /**

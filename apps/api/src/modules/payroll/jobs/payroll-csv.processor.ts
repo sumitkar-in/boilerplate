@@ -10,6 +10,7 @@ import { toCsv } from '../../../core/common/csv';
 import { PdfService } from '../../../core/pdf';
 import { StorageService } from '../../../core/storage/storage.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
+import { MAIN_COMPANY, payslipParts } from '../domain/companies';
 import { registerRows } from '../domain/register';
 import { EcrService } from '../ecr.service';
 import { PaymentsService } from '../payments.service';
@@ -22,6 +23,9 @@ import {
   type PaymentFileResult,
   type PayslipsJobData,
 } from './payroll-csv.types';
+
+const suffix = (company?: string) =>
+  company && company !== MAIN_COMPANY ? `-${company.slice(0, 8)}` : '';
 
 const HEADER = [
   'Employee Code',
@@ -113,15 +117,17 @@ export class PayrollCsvProcessor extends WorkerHost {
     const { runId, locale, part, size } =
       job.data as unknown as PayslipsJobData;
     const run = await this.runs.get(tenant, runId);
+    const own = payslipParts(run.payslips, size)[part - 1] ?? [];
     const doc = payslipBookPdf(
       run.month,
-      run.payslips.slice((part - 1) * size, part * size).map((p) => ({
+      own.map((p) => ({
         ...p,
         month: run.month,
         currency: run.currency,
       })),
       locale,
     );
+    doc.entityId = own[0]?.entityId ?? null;
     const fileName = `payslips-${run.month}-${runId.slice(0, 8)}-${part}.pdf`;
     const uploaded = await this.storage.uploadFile({
       tenantId: job.data.tenant.tenantId,
@@ -138,9 +144,9 @@ export class PayrollCsvProcessor extends WorkerHost {
 
   private async ecr(job: Job<PaymentFileJobData>) {
     const tenant = job.data.tenant as unknown as TenantContext;
-    const { month } = job.data as unknown as EcrJobData;
-    const file = await this.returns.file(tenant, month);
-    const fileName = `ecr-${month}.txt`;
+    const { month, company } = job.data as unknown as EcrJobData;
+    const file = await this.returns.file(tenant, month, company);
+    const fileName = `ecr-${month}${suffix(company)}.txt`;
     // Exactly the bytes the portal reads: no byte order mark and no quoting.
     const uploaded = await this.storage.uploadFile({
       tenantId: job.data.tenant.tenantId,
@@ -153,11 +159,11 @@ export class PayrollCsvProcessor extends WorkerHost {
 
   private async tdsReturn(job: Job<PaymentFileJobData>) {
     const tenant = job.data.tenant as unknown as TenantContext;
-    const { year, quarter } = job.data as unknown as TdsJobData;
-    const file = await this.taxReturns.file(tenant, year, quarter);
+    const { year, quarter, company } = job.data as unknown as TdsJobData;
+    const file = await this.taxReturns.file(tenant, year, quarter, company);
     return this.upload(
       job,
-      `salary-tax-${year}-q${quarter}.csv`,
+      `salary-tax-${year}-q${quarter}${suffix(company)}.csv`,
       file.rows,
       file.employees,
     );

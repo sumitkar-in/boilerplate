@@ -72,8 +72,11 @@ export class PeopleCsvProcessor extends WorkerHost {
           status: job.data.status,
           type: job.data.type as never,
           workTime: job.data.workTime,
+          branch: job.data.branch,
+          company: job.data.company,
         },
         job.data.seeSuspensions,
+        job.data.branches,
       );
       for (const r of page.rows) {
         const email = (await this.employees.findOne(tenant, r.employeeId))

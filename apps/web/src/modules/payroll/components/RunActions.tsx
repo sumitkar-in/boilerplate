@@ -12,6 +12,7 @@ import {
   salaryRegister,
   type PayRunDetail,
 } from "../api/payroll";
+import { CompanyPicker } from "./CompanyPicker";
 import { correctPastMonths } from "./correctPastMonths";
 import { saveBlob } from "./money";
 
@@ -26,6 +27,7 @@ export function RunActions({
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [company, setCompany] = useState("main");
   const key = useRef(`payroll-approve-${crypto.randomUUID()}`);
 
   async function go(work: () => Promise<unknown>, done: string) {
@@ -148,12 +150,18 @@ export function RunActions({
         </Button>
       )}
       {run.status !== "draft" && (
+        <CompanyPicker value={company} onChange={setCompany} />
+      )}
+      {run.status !== "draft" && (
         <Button
           disabled={busy}
           onClick={() =>
             void go(
               async () =>
-                saveBlob(await ecrFile(run.month), `ecr-${run.month}.txt`),
+                saveBlob(
+                  await ecrFile(run.month, company),
+                  `ecr-${run.month}.txt`,
+                ),
               "payroll.runs.fileReady",
             )
           }

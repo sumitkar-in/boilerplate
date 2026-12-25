@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 236 in code, 85 partial, 264 missing.
+Totals: 262 in code, 66 partial, 257 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -63,21 +63,21 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 2. Organisation Structure Management
 
-- [ ] **2.1** Company management (people, H1b) - Partial: has one company profile per tenant; missing several companies (ADR 0125 adds `core/org` legal entities; people records do not use them yet). `core/org/company-profile.controller.ts`.
-- [ ] **2.2** Multiple legal entities (people, H1b) - Partial: `core/org` legal entities exist (ADR 0125); people records do not use them.
+- [x] **2.1** Company management (people, H1b) - further companies are kept in `core/org`; a person belongs to the company of their branch, shown in filters and headcount. `api/people/profiles.service.ts`.
+- [x] **2.2** Multiple legal entities (people, H1b) - each payslip is stamped with the company that paid it; payslips, the yearly statement, the tax return and the provident fund return carry that company only, with its own TAN and PAN. Salary cost is still posted to the books in one journal per run, not split by company. `api/payroll/companies.service.ts`.
 - [x] **2.3** Multiple branches and locations (people, built) - `core/org/branches.controller.ts`.
 - [x] **2.4** Department management (people, built) - `api/departments/departments.controller.ts`.
 - [x] **2.5** Designation management (people, H1) - `api/people/masters.service.ts`.
-- [ ] **2.6** Job roles and grades (people, H1) - Missing.
+- [x] **2.6** Job roles and grades (people, H1) - job roles and grades as masters on the profile. `api/people/masters.service.ts`.
 - [x] **2.7** Reporting hierarchy (people, built) - `api/employees/entities/employee.ts`. manager chain.
-- [ ] **2.8** Organisation chart (people, H1b) - Missing.
-- [ ] **2.9** Cost centre management (people, H1b) - Missing.
-- [ ] **2.10** Business unit management (people, H1b) - Missing.
-- [ ] **2.11** Team management (people, H1b) - Missing.
-- [ ] **2.12** Location-wise employee allocation (people, H1b) - Partial: has branchId on profile; missing location rules and transfers history. `api/people/entities/hr.ts`.
-- [ ] **2.13** Inter-department transfers (people, H1b) - Partial: has department can be edited; missing transfer record with effective date. `api/employees/employees.controller.ts`.
-- [ ] **2.14** Branch-wise employee management (people, H1b) - Partial: has branch on profile; missing branch-filtered lists and access. `api/people/entities/hr.ts`.
-- [ ] **2.15** Employee headcount tracking (people, H1b) - Missing.
+- [x] **2.8** Organisation chart (people, H1b) - reporting tree of the people employed today. `api/people/org-views.service.ts`.
+- [x] **2.9** Cost centre management (people, H1b) - the profile points to Accounting's cost centres. `api/people/masters.service.ts`.
+- [x] **2.10** Business unit management (people, H1b) - business units as a master on the profile. `api/people/masters.service.ts`.
+- [x] **2.11** Team management (people, H1b) - teams with a lead and dated membership. `api/people/teams.service.ts`.
+- [x] **2.12** Location-wise employee allocation (people, H1b) - branch on the profile, filtered lists including nobody, moves recorded by transfers. `api/people/profiles.service.ts`.
+- [x] **2.13** Inter-department transfers (people, H1b) - transfers with an effective date and history. `api/people/job-changes.service.ts`.
+- [x] **2.14** Branch-wise employee management (people, H1b) - branch-limited users see only their branches on People and Employees screens; Attendance, Leave and Payroll screens are not limited. `api/people/branch-scope.ts`.
+- [x] **2.15** Employee headcount tracking (people, H1b) - current counts by each dimension and month-end totals. `api/people/org-views.service.ts`.
 
 ## 3. Recruitment & Applicant Tracking (ATS)
 
@@ -134,7 +134,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.5** Mobile app attendance (attendance, H3) - punch from the mobile app
 - [x] **5.6** GPS-based attendance (attendance, H3) - location kept with consent, off by default
 - [x] **5.7** Geofencing-based attendance (attendance, H3) - geofences, optionally required
-- [ ] **5.8** QR code attendance (attendance, H3) - Partial: rotating code typed at punch; no QR image or camera scan
+- [x] **5.8** QR code attendance (attendance, H3) - the door screen shows a rotating QR (needs WEB_URL) that opens the punch page with the code filled in; typing the code still works. `web/attendance/components/DoorCode.tsx`.
 - [x] **5.9** Web-based attendance (attendance, H3) - punch from the web
 - [x] **5.10** IP-based attendance restrictions (attendance, H3) - allow-list of addresses and ranges
 - [ ] **5.11** RFID attendance (attendance, H3) - Partial: same intake; no card-reader connector
@@ -160,11 +160,11 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.31** On-duty attendance (attendance, H3) - on-duty request
 - [x] **5.32** Work-from-home attendance (attendance, H3) - work-from-home request
 - [x] **5.33** Outdoor duty tracking (attendance, H3) - outdoor duty request
-- [ ] **5.34** Field employee attendance (attendance, H3) - Partial: outdoor duty requests; no location trail for field staff
+- [x] **5.34** Field employee attendance (attendance, H3) - located check-ins on days of approved outdoor duty, with consent, kept for the location retention period and seen only with `attendance:locations:read`. No background tracking. `api/attendance/field-checkins.service.ts`.
 - [x] **5.35** Real-time attendance dashboard (attendance, H3) - today view counts who is in, out, on leave or not in; refreshed on open
 - [x] **5.36** Department-wise attendance reports (attendance, H3) - range summary filtered by department
 - [x] **5.37** Employee-wise attendance reports (attendance, H3) - range summary per person
-- [ ] **5.38** Attendance audit logs (attendance, H3) - Partial: punch trail and lock log available through the API; no screen, and no reopen button.
+- [x] **5.38** Attendance audit logs (attendance, H3) - audit screen with the punch trail, locks and reopenings; reopening needs a reason and is refused once payroll is approved. `api/attendance/reports.service.ts`.
 
 ## 6. Shift & Roster Management
 
@@ -186,11 +186,11 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **6.16** Temporary shift assignment (attendance, H3) - assignment with an end date
 - [x] **6.17** Shift rotation rules (attendance, H3) - cycle with days off and stagger
 - [x] **6.18** Shift overlap management (attendance, H3) - a night shift running into the next is refused
-- [ ] **6.19** Shift allowance configuration (payroll, H5) - Partial: set through the payroll rules API; no screen
+- [x] **6.19** Shift allowance configuration (payroll, H5) - set per shift from a date on Payroll settings; each change is a new dated rule. `web/payroll/components/ShiftAllowanceSection.tsx`.
 - [x] **6.20** Shift-wise attendance calculation (attendance, H3) - per shift thresholds
 - [x] **6.21** Holiday shift management (attendance, H3) - a rostered holiday is judged as a holiday; work counts as extra
 - [x] **6.22** Weekly off rotation (attendance, H3) - days off follow the rotation
-- [ ] **6.23** Shift shortage alerts (attendance, H3) - Partial: shortages are listed on the roster screen; no notification
+- [x] **6.23** Shift shortage alerts (attendance, H3) - the nightly sweep emails chosen addresses once for each short shift and day; needs Notifications. `api/attendance/shortage-alerts.service.ts`.
 
 ## 7. Leave Management
 
@@ -206,8 +206,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.10** Bereavement leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
 - [x] **7.11** Compensatory off (leave, H2) - claim for a worked weekly off or holiday, approved, then credited
 - [x] **7.12** Marriage leave (leave, H2) - preset via `/leave/types/seed-default`; entitlement is the tenant's accrual policy
-- [ ] **7.13** Restricted holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
-- [ ] **7.14** Optional holidays (leave, H2) - Partial: holidays can be marked optional; no claim flow. `api/leave/setup.service.ts`.
+- [x] **7.13** Restricted holidays (leave, H2) - claimed on My leave up to a yearly quota, approved, and a holiday for that person in leave, attendance and pay. `api/leave/holiday-claims.service.ts`.
+- [x] **7.14** Optional holidays (leave, H2) - claimed on My leave up to a yearly quota, approved, and a holiday for that person in leave, attendance and pay. `api/leave/holiday-claims.service.ts`.
 - [x] **7.15** Leave balance management (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.16** Leave accrual rules (leave, H2) - monthly or yearly accrual policies, dated; nightly worker job
 - [x] **7.17** Monthly and annual leave allocation (leave, H2) - policy-driven accrual plus manual allocation
@@ -224,9 +224,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.28** Leave approval workflow (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.29** Multi-level leave approvals (leave, H2) - approval chains with several steps
 - [x] **7.30** Team leave calendar (leave, H2) - team calendar screen (month list)
-- [ ] **7.31** Leave conflict detection (leave, H2) - Partial: overlaps with the employee own leave are refused; no team-level conflict check
+- [x] **7.31** Leave conflict detection (leave, H2) - approvers see who else in the department or team is away on those dates; it warns and does not block. `api/leave/overview.service.ts`.
 - [x] **7.32** Holiday calendar integration (leave, H2) - `api/leave/setup.service.ts`.
-- [ ] **7.33** Leave reports (leave, H2) - Partial: balance report by type; no export
+- [x] **7.33** Leave reports (leave, H2) - balance report by type with a CSV export. `api/leave/jobs/leave-csv.processor.ts`.
 - [x] **7.34** Automatic attendance adjustment (leave, H2) - approved leave sets the day
 
 ## 8. Payroll Management
@@ -247,7 +247,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.14** Medical allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.15** Special allowance (payroll, H5) - payroll: shipped as a default earning the tenant can add in one step, then rename, formulate and map to ledgers. `api/payroll/rules/default-components.ts`.
 - [x] **8.16** Performance incentives (payroll, H5) - entered per person per month and paid once
-- [ ] **8.17** Bonus calculation (payroll, H5) - Partial: monthly accrual and a per-person payout; no bonus calculation run
+- [x] **8.17** Bonus calculation (payroll, H5) - the year is worked out from approved payslips under the dated bonus rule, less bonus already paid, reviewed, then paid once per person with a month's run. `api/payroll/bonus.service.ts`.
 - [ ] **8.18** Commission calculation (payroll, H5) - Partial: commission is entered per person; not calculated from sales
 - [x] **8.19** Overtime payment (payroll, H5) - approved overtime priced at the full-month wage by a dated, unverified rule
 - [x] **8.20** Night shift allowance (payroll, H5) - per-shift, per-day amounts from the dated shift_allowance rule, paid on approved attendance
@@ -258,9 +258,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
 - [x] **8.26** Salary hold and release (payroll, H5) - payroll: one payslip can be held after approval and released; every payslip goes into one bank file only, and a file can be rebuilt. `api/payroll/payments.service.ts`.
 - [x] **8.27** Full and final settlement (payroll, H5) - Settlement run: last pay, adjustments, loans, gratuity, unused leave and due date; notice pay is entered as an adjustment. `api/payroll/runs.service.ts`.
-- [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
+- [x] **8.28** Salary advance adjustment (payroll, H5) - the employee asks, their approver decides, payroll pays it from a chosen ledger and it is recovered in monthly instalments; one that does not fit a month waits for the next. `api/payroll/claims.service.ts`.
 - [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.
-- [ ] **8.30** Reimbursement adjustment (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`.
+- [x] **8.30** Reimbursement adjustment (payroll, H5) - claims with a receipt and a category (which names the expense ledger), approved and then paid with the next run. `api/payroll/claims.service.ts`.
 - [x] **8.31** Retroactive payroll adjustments (payroll, H5) - payroll: a supplementary run carries arrears, and pay dated in an earlier month prepares draft corrections, oldest month first. `api/payroll/recalculation.service.ts`.
 - [x] **8.32** Payroll preview (payroll, built) - `api/payroll/runs.service.ts`. draft run reviewed before approval.
 - [x] **8.33** Payroll approval workflow (payroll, built) - `api/payroll/runs.service.ts`. preparer cannot approve (setting).
@@ -330,8 +330,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **10.16** View tax deductions (people, H4) - Payroll > My tax
 - [x] **10.17** Submit investment declarations (people, H4) - Payroll > My tax
 - [x] **10.18** Upload investment proofs (people, H4) - Payroll > My tax
-- [ ] **10.19** Submit reimbursement claims (expenses, H6) - Missing. Same as 12.1.
-- [ ] **10.20** Apply for salary advance (loans, H6) - Partial: has loan accounts; missing employee request screen. `api/loans/lifecycle.service.ts`. Same as 13.2.
+- [x] **10.19** Submit reimbursement claims (expenses, H6) - Payroll > My claims
+- [x] **10.20** Apply for salary advance (loans, H6) - salary advance request with approval, Payroll > My claims
 - [x] **10.21** View company holidays (attendance, H3) - `api/leave/setup.service.ts`.
 - [x] **10.22** View shift schedules (people, H4) - Attendance > Mine, the month's shifts and days off
 - [x] **10.23** Download HR documents (people, H4) - own uploads and files HR has shared, in My profile
@@ -599,7 +599,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 23. Multi-Company & Multi-Branch Management
 
 - [ ] **23.1** Multiple company management (core/org, H8) - Missing.
-- [ ] **23.2** Multiple legal entities (people, H1b) - Partial: `core/org` legal entities exist (ADR 0125); people records do not use them. Same as 2.2.
+- [x] **23.2** Multiple legal entities (people, H1b) - people records follow their branch's company, as do payroll documents and returns (see 2.2). `api/payroll/companies.service.ts`.
 - [ ] **23.3** Multiple GST/PAN registrations where applicable (core/org, H8) - Missing.
 - [x] **23.4** Multiple branches (core/org, built) - `core/org/branches.controller.ts`.
 - [ ] **23.5** Branch-wise employee management (core/org, H8) - Partial: has branch on profile; missing branch scoping in people lists. `api/people/entities/hr.ts`.

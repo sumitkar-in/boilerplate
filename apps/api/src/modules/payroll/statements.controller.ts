@@ -20,6 +20,7 @@ import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { UserLinksService } from '../people';
 import { PerquisiteDto } from './dto/perquisite.dto';
+import { CompanyQueryDto } from './dto/company.dto';
 import { PerquisitesService } from './perquisites.service';
 import { statementPdf } from './prints/statement.print';
 import { StatementService } from './statement.service';
@@ -55,6 +56,15 @@ export class StatementsController {
     return this.perquisites.remove(t, id);
   }
 
+  @Get('me/statement/companies')
+  @SharedAccess(
+    'Only the signed-in person, found by their linked employee record',
+  )
+  async myCompanies(@CurrentTenant() t: TenantContext) {
+    const me = await this.links.self(t);
+    return this.statements.companiesOf(t, me.id);
+  }
+
   @Get('me/statement')
   @SharedAccess(
     'Only the signed-in person, found by their linked employee record',
@@ -62,11 +72,12 @@ export class StatementsController {
   async mine(
     @CurrentTenant() t: TenantContext,
     @Query('year', new DefaultValuePipe(0), ParseIntPipe) year: number,
+    @Query() q: CompanyQueryDto,
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
     const me = await this.links.self(t);
-    await this.send(t, me.id, year, lang, res);
+    await this.send(t, me.id, year, q.company, lang, res);
   }
 
   @Get('employees/:id/statement')
@@ -75,21 +86,29 @@ export class StatementsController {
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Query('year', new DefaultValuePipe(0), ParseIntPipe) year: number,
+    @Query() q: CompanyQueryDto,
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {
-    await this.send(t, id, year, lang, res);
+    await this.send(t, id, year, q.company, lang, res);
   }
 
   private async send(
     t: TenantContext,
     employeeId: string,
     year: number,
+    company: string | undefined,
     lang: string | undefined,
     res: Response,
   ) {
-    const data = await this.statements.of(t, employeeId, year || undefined);
+    const data = await this.statements.of(
+      t,
+      employeeId,
+      year || undefined,
+      company,
+    );
     const doc = statementPdf(data, this.pdf.localeFor(lang));
+    doc.entityId = data.entityId;
     sendPdf(
       res,
       await this.pdf.render(t, doc),

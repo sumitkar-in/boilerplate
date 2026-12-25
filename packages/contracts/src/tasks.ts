@@ -117,3 +117,8 @@ export type TaskRepeatFrequency = (typeof TASK_REPEAT_FREQUENCIES)[number];
 
 export const TASK_REPEAT_LIMITS = { interval: 365, dueInDays: 365 } as const;
 export const TASK_TEMPLATE_LIMIT = 200;
+
+/** Most bars a calendar, timeline or Gantt chart draws at once. */
+export const TASK_SCHEDULE_LIMIT = 500;
+export const TASK_GROUP_BY = ['none', 'primaryAssigneeId', 'priority', 'type', 'sectionId'] as const;
+export type TaskGroupBy = (typeof TASK_GROUP_BY)[number];

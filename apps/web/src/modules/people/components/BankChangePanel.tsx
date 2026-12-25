@@ -21,6 +21,8 @@ export function BankChangePanel({
   const { canConfigure } = useAccess();
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
+  // The server applies the outcome in the background, so say so instead of showing the old state as open.
+  const [decided, setDecided] = useState(false);
   // Read again whenever the identifiers are: saving one may have held a change.
   const load = useCallback(
     () => getBankChange(employeeId),
@@ -35,6 +37,7 @@ export function BankChangePanel({
     try {
       await decideBankChange(change!.approvalId!, decision);
       showToast(t("people.bank.decided"), "success");
+      setDecided(true);
       await reload();
     } catch (e) {
       showToast(
@@ -56,8 +59,8 @@ export function BankChangePanel({
           </li>
         ))}
       </ul>
-      <p>{t("people.bank.note")}</p>
-      {canConfigure && change.approvalId && (
+      <p>{t(decided ? "people.bank.applying" : "people.bank.note")}</p>
+      {!decided && canConfigure && change.approvalId && (
         <div className="flex gap-2">
           <Button disabled={busy} onClick={() => void decide("approve")}>
             {t("people.bank.approve")}

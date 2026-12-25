@@ -188,7 +188,9 @@ export const updateSettings = (body: object) =>
 export const addGeofence = (body: object) =>
   apiFetch<unknown>("/attendance/geofences", { method: "POST", body });
 export const punchCode = () =>
-  apiFetch<{ code: string; validForSeconds: number }>("/attendance/punch-code");
+  apiFetch<{ code: string; validForSeconds: number; qr: string | null }>(
+    "/attendance/punch-code",
+  );
 export const myConsent = () =>
   apiFetch<{ consented: boolean }>("/attendance/me/location-consent");
 export const setConsent = (agree: boolean) =>
@@ -202,6 +204,8 @@ export type CaptureRules = {
   locationCapture: boolean;
   geofenceRequired: boolean;
   locationRetentionDays: number;
+  shortageAlertEmails: string[];
+  shortageAlertDays: number;
 };
 export const captureRules = () =>
   apiFetch<CaptureRules>("/attendance/settings");
@@ -238,3 +242,49 @@ export const punchHistory = (from: string, to: string) =>
   apiFetch<Punch[]>(`/attendance/me/punches?from=${from}&to=${to}`);
 export const myRoster = (from: string, to: string) =>
   apiFetch<RosterDay[]>(`/attendance/me/roster?from=${from}&to=${to}`);
+export type AuditPunch = {
+  id: string;
+  employeeName: string;
+  punchedAt: string;
+  source: string;
+  note: string | null;
+  enteredBy: string | null;
+};
+export type PeriodEvent = {
+  id: string;
+  month: string;
+  action: "lock" | "reopen";
+  reason: string | null;
+  by: string | null;
+  createdAt: string;
+};
+export const auditTrail = (from: string, to: string, q: ServerTableQuery) =>
+  apiFetch<{ rows: AuditPunch[]; total: number; periods: PeriodEvent[] }>(
+    `/attendance/reports/audit${buildQueryString({ ...q, from, to })}`,
+  );
+export const lockedMonths = () =>
+  apiFetch<Array<{ month: string; lockedAt: string }>>("/attendance/periods");
+export const reopenMonth = (month: string, reason: string) =>
+  apiFetch(`/attendance/periods/${month}/reopen`, {
+    method: "POST",
+    body: { reason },
+  });
+
+export type FieldCheckin = {
+  id: string;
+  checkedAt: string;
+  latitude: number;
+  longitude: number;
+  note: string | null;
+};
+export const myCheckins = () =>
+  apiFetch<{
+    blocked: "duty" | "off" | "consent" | null;
+    rows: FieldCheckin[];
+  }>("/attendance/me/field-checkins");
+export const checkIn = (body: object) =>
+  apiFetch("/attendance/me/field-checkins", { method: "POST", body });
+export const checkinPage = (from: string, to: string, q: ServerTableQuery) =>
+  apiFetch<ServerPage<FieldCheckin & { employeeName: string }>>(
+    `/attendance/field-checkins${buildQueryString({ ...q, from, to })}`,
+  );

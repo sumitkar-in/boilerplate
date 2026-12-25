@@ -1,6 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsNotEmpty,
+  IsOptional,
   IsObject,
   IsString,
   Matches,
@@ -26,4 +28,9 @@ export class SaveViewDto extends SavedViewKeyDto {
   @ApiProperty({ type: Object })
   @IsObject()
   state!: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Offer it to everyone in the company' })
+  @IsOptional()
+  @IsBoolean()
+  shared?: boolean;
 }

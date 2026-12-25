@@ -5,6 +5,11 @@ export const HR_TABS = [
   "profiles",
   "designations",
   "grades",
+  "job-roles",
+  "business-units",
+  "teams",
+  "org-chart",
+  "headcount",
   "rules",
 ] as const;
 
@@ -12,5 +17,7 @@ export const HR_TABS = [
 export const HR_ADMIN_TABS = new Set<string>([
   "designations",
   "grades",
+  "job-roles",
+  "business-units",
   "rules",
 ]);

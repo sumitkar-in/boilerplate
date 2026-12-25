@@ -10,6 +10,8 @@ import { Plus, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setProjectStarred } from "../api";
+import { MyTasks } from "../components/MyTasks";
+import { Roadmap } from "../components/schedule/Roadmap";
 import { ProjectView } from "../components/ProjectView";
 import { SettingsDialog } from "../components/settings/SettingsDialog";
 import { useAction } from "../hooks/useAction";
@@ -24,6 +26,7 @@ export function TasksPage() {
   const [settingsFor, setSettingsFor] = useState<string | null>(null);
   const [creating, setCreating] = useState<TaskStatus | null>(null);
   const { project } = workspace;
+  const [scope, setScope] = useState("project");
 
   return (
     <section
@@ -58,10 +61,20 @@ export function TasksPage() {
             </div>
           }
         />
-        {project ? (
+        <Tabs
+          items={["project", "mine", "roadmap"].map((id) => ({
+            id,
+            label: t(`tasks.scope.${id}`),
+          }))}
+          activeId={scope}
+          onChange={setScope}
+        />
+        {scope === "mine" && <MyTasks />}
+        {scope === "roadmap" && <Roadmap />}
+        {scope !== "project" ? null : project ? (
           <>
             <Tabs
-              items={["board", "list", "sprints"].map((id) => ({ id, label: t(`tasks.view.${id}`) }))}
+              items={["board", "list", "calendar", "timeline", "gantt", "sprints"].map((id) => ({ id, label: t(`tasks.view.${id}`) }))}
               activeId={workspace.view}
               onChange={workspace.setView}
             />

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
-import { permits } from '../../core/approvals';
+import { ApprovalsService, permits } from '../../core/approvals';
+import { LEAVE_SUBJECT } from './ledger';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
@@ -24,6 +25,7 @@ export class LeaveOverviewService {
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
     private readonly links: UserLinksService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   /** Leave asked for or granted in a period: everyone's for administrators, the reporting line's otherwise. */
@@ -84,6 +86,77 @@ export class LeaveOverviewService {
       })),
       holidays,
     };
+  }
+
+  /**
+   * Who else is away, or has asked to be, on a request's dates: colleagues in the same department or under the
+   * same manager. Names and dates only, never the kind of leave. Answered for requests the caller may see.
+   */
+  async conflicts(tenant: TenantContext, ids: string[]) {
+    const everyone = permits(tenant, 'leave:requests:read');
+    const reports = everyone
+      ? null
+      : new Set(
+          await this.employees.reportIds(
+            tenant,
+            (await this.links.self(tenant)).id,
+          ),
+        );
+    const people = await this.employees.reportingLines(tenant);
+    const person = new Map(people.map((p) => [p.id, p]));
+    // Someone further up a chain sees the warning for what they were asked to decide.
+    const assigned = await this.approvals.assignedToMe(
+      tenant,
+      LEAVE_SUBJECT,
+      ids,
+    );
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const asked = await db
+        .select()
+        .from(leaveRequest)
+        .where(inArray(leaveRequest.id, ids));
+      const result: Record<
+        string,
+        Array<{ name: string; fromDate: string; toDate: string }>
+      > = {};
+      for (const request of asked) {
+        const own = person.get(request.employeeId);
+        const mayAsk =
+          !reports || assigned.has(request.id) || reports.has(own?.id ?? '');
+        if (!own || !mayAsk) continue;
+        const peers = people
+          .filter(
+            (p) =>
+              p.id !== own.id &&
+              ((own.departmentId && p.departmentId === own.departmentId) ||
+                (own.managerId && p.managerId === own.managerId)),
+          )
+          .map((p) => p.id);
+        if (!peers.length) continue;
+        const away = await db
+          .select({
+            employeeId: leaveRequest.employeeId,
+            fromDate: leaveRequest.fromDate,
+            toDate: leaveRequest.toDate,
+          })
+          .from(leaveRequest)
+          .where(
+            and(
+              inArray(leaveRequest.employeeId, peers),
+              inArray(leaveRequest.status, ['pending', 'approved']),
+              lte(leaveRequest.fromDate, request.toDate),
+              gte(leaveRequest.toDate, request.fromDate),
+            ),
+          )
+          .orderBy(asc(leaveRequest.fromDate));
+        result[request.id] = away.map((a) => ({
+          name: person.get(a.employeeId)?.name ?? '',
+          fromDate: a.fromDate,
+          toDate: a.toDate,
+        }));
+      }
+      return result;
+    });
   }
 
   /** One row per employee and type for a leave year, with the ledger split by what moved it. */

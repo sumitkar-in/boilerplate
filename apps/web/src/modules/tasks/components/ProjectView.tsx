@@ -1,4 +1,4 @@
-import type { TaskStatus } from "@boilerplate/contracts";
+import type { TaskGroupBy, TaskStatus } from "@boilerplate/contracts";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Task, TaskProject } from "../api";
@@ -9,7 +9,10 @@ import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
 import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskList } from "../hooks/useTaskList";
 import type { Workspace } from "../hooks/useWorkspace";
-import { Board } from "./Board";
+import { CalendarView } from "./schedule/CalendarView";
+import { TimelineView } from "./schedule/TimelineView";
+import { Swimlanes } from "./Swimlanes";
+import { ViewBar } from "./ViewBar";
 import { BulkBar } from "./BulkBar";
 import { CsvActions } from "./CsvActions";
 import { DeleteTaskDialog } from "./DeleteTaskDialog";
@@ -48,6 +51,7 @@ export function ProjectView({
   );
   const list = useTaskList(project.id, filters.query);
   const [deleting, setDeleting] = useState<Task | null>(null);
+  const [groupBy, setGroupBy] = useState<TaskGroupBy>("none");
   const open = (task: Task) => navigate(`/tasks/${task.taskKey}`);
   const reload = () => {
     void board.reload();
@@ -57,22 +61,43 @@ export function ProjectView({
   return (
     <StatusesContext.Provider value={statuses}>
       <GroupingsContext.Provider value={groupings}>
-      {workspace.view !== "sprints" && (
+      {(workspace.view === "board" || workspace.view === "list") && (
         <>
           <FilterBar state={filters} employees={employees} />
+          <ViewBar
+            view={workspace.view}
+            groupBy={groupBy}
+            filters={filters}
+            onView={workspace.setView}
+            onGroupBy={(next) => {
+              setGroupBy(next);
+              list.table.onSortChange(
+                next === "none" ? null : { key: next, direction: "asc" },
+              );
+            }}
+          />
           <CsvActions projectId={project.id} onImported={reload} />
         </>
       )}
       {workspace.view === "board" && (
-        <Board board={board} employeeById={byId} onCreate={onCreate} onOpen={open} onDelete={setDeleting} />
+        <Swimlanes groupBy={groupBy} board={board} employeeById={byId} onCreate={onCreate} onOpen={open} onDelete={setDeleting} />
       )}
       {workspace.view === "list" && (
         <>
           {list.selected.length > 0 && (
             <BulkBar ids={list.selected} sprints={workspace.sprints} employees={employees} onDone={reload} />
           )}
-          <ListView list={list} employeeById={byId} onOpen={open} onDelete={setDeleting} />
+          <ListView groupBy={groupBy} list={list} employeeById={byId} onOpen={open} onDelete={setDeleting} />
         </>
+      )}
+      {workspace.view === "calendar" && <CalendarView projectId={project.id} />}
+      {(workspace.view === "timeline" || workspace.view === "gantt") && (
+        <TimelineView
+          key={workspace.view}
+          projectId={project.id}
+          gantt={workspace.view === "gantt"}
+          employeeById={byId}
+        />
       )}
       {workspace.view === "sprints" && (
         <SprintsView projectId={project.id} sprints={workspace.sprints} reload={workspace.reload} />

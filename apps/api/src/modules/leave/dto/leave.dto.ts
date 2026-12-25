@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -29,6 +29,13 @@ import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 const MAX_UNITS = 366 * LEAVE_UNITS_PER_DAY;
 
 export class LeaveSettingsDto {
+  @ApiPropertyOptional({ description: 'Optional holidays each a year' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  optionalHolidayQuota?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
@@ -158,4 +165,19 @@ export class LeaveRequestQueryDto extends ListQueryDto {
   @IsOptional()
   @IsIn(LEAVE_REQUEST_STATUSES)
   status?: LeaveRequestStatus;
+}
+
+export class ConflictQueryDto {
+  @ApiProperty({ description: 'Leave request ids, comma separated' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',') : value,
+  )
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  ids!: string[];
+}
+
+export class BalanceExportDto {
+  @ApiProperty() @IsInt() @Min(2000) @Max(2100) year!: number;
 }

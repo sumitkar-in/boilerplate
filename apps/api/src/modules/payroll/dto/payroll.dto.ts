@@ -1,3 +1,4 @@
+import { COMPANY_PARAM } from '../domain/companies';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   PAYROLL_ADJUSTMENT_KINDS,
@@ -24,6 +25,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsDefined,
 } from 'class-validator';
 import { IsMoneyMinor } from '../../../core/money';
 
@@ -156,7 +158,7 @@ export class HoldDto {
 
 export class RuleDto {
   @ApiProperty({ example: 'pt.WB' }) @IsString() @MaxLength(32) key!: string;
-  @ApiProperty() value!: unknown;
+  @ApiProperty() @IsDefined() value!: unknown;
   @ApiProperty() @IsDateString({ strict: true }) effectiveFrom!: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() verified?: boolean;
   @ApiPropertyOptional()
@@ -274,10 +276,21 @@ export class UpdatePayrollSettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() separateApprover?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsUUID() netPayableLedgerId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() loanRecoveryLedgerId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() advanceLedgerId?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  advanceMaxInstalments?: number;
 }
 
 export class EcrDto {
   @ApiProperty({ example: '2026-04' })
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
   month!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(COMPANY_PARAM)
+  company?: string;
 }

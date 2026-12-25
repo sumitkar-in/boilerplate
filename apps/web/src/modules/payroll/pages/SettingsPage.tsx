@@ -14,8 +14,10 @@ import {
   listRules,
   type PayRule,
 } from "../api/payroll";
+import { CompanyTans } from "../components/CompanyTans";
 import { col } from "../components/col";
 import { SettingsForm } from "../components/SettingsForm";
+import { ShiftAllowanceSection } from "../components/ShiftAllowanceSection";
 
 /** Payroll defaults, and the dated statutory rules every run reads. Presets are planning defaults until verified. */
 export function SettingsPage() {
@@ -69,6 +71,11 @@ export function SettingsPage() {
             {t("payroll.edit")}
           </Button>
         )}
+        {canConfigure && <CompanyTans />}
+        <ShiftAllowanceSection
+          rules={rules ?? []}
+          onSaved={() => void reloadRules()}
+        />
         <h3>{t("payroll.settings.rules")}</h3>
         <AdvancedDataTable<PayRule>
           data={rules ?? []}

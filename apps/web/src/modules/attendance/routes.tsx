@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router-dom";
 import { AttendanceLayout } from "./components/AttendanceLayout";
+import { AuditPage } from "./pages/AuditPage";
 import { MyAttendancePage } from "./pages/MyAttendancePage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { RosterPage } from "./pages/RosterPage";
@@ -17,6 +18,7 @@ const routes: RouteObject[] = [
       { path: "roster", element: <RosterPage /> },
       { path: "reports", element: <ReportsPage /> },
       { path: "shifts", element: <ShiftsPage /> },
+      { path: "audit", element: <AuditPage /> },
     ],
   },
 ];

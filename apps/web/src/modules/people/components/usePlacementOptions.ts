@@ -9,6 +9,9 @@ export const PLACEMENT_KEYS = [
   "branchId",
   "designationId",
   "gradeId",
+  "jobRoleId",
+  "businessUnitId",
+  "costCentreId",
   "managerId",
 ] as const;
 export type PlacementKey = (typeof PLACEMENT_KEYS)[number];
@@ -19,15 +22,35 @@ export function usePlacementOptions(): PlacementOptions | null {
   const { t } = useTranslation();
   const load = useCallback(async () => {
     const or = (list: Promise<Named[]>) => list.catch(() => [] as Named[]);
-    const [departmentId, branchId, designationId, gradeId, managerId] =
-      await Promise.all([
-        or(namedList("/departments")),
-        or(namedList("/org/branches")),
-        or(activeMasters("designations")),
-        or(activeMasters("grades")),
-        or(allEmployees()),
-      ]);
-    return { departmentId, branchId, designationId, gradeId, managerId };
+    const [
+      departmentId,
+      branchId,
+      designationId,
+      gradeId,
+      jobRoleId,
+      businessUnitId,
+      costCentreId,
+      managerId,
+    ] = await Promise.all([
+      or(namedList("/departments")),
+      or(namedList("/org/branches")),
+      or(activeMasters("designations")),
+      or(activeMasters("grades")),
+      or(activeMasters("job-roles")),
+      or(activeMasters("business-units")),
+      or(namedList("/accounting/cost-centres")),
+      or(allEmployees()),
+    ]);
+    return {
+      departmentId,
+      branchId,
+      designationId,
+      gradeId,
+      jobRoleId,
+      businessUnitId,
+      costCentreId,
+      managerId,
+    };
   }, []);
   return useAsyncData(load, t("people.loadFailed")).data ?? null;
 }

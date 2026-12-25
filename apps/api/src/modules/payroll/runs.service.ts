@@ -1,3 +1,4 @@
+import { LegalEntitiesService } from '../../core/org';
 import type { SettlementDeadlineRule } from './rules/presets';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
@@ -118,6 +119,7 @@ export class RunsService {
     private readonly lifecycle: LifecycleService,
     private readonly flags: FeatureFlagsService,
     private readonly slips: SlipService,
+    private readonly entities: LegalEntitiesService,
   ) {}
 
   /**
@@ -448,9 +450,14 @@ export class RunsService {
         )),
       ].map(([id, p]) => [id, p.departmentId]),
     );
+    // As of the month's end, so pay prepared after a transfer still belongs where the person was.
     const branches = await this.roster.branchesOf(
       tenant,
       roster.map((r) => r.employeeId),
+      lastDay,
+    );
+    const entities = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.entities.byBranch(db),
     );
     const earlierMonths = exit
       ? await this.roster.payrollMonthsBefore(
@@ -574,6 +581,8 @@ export class RunsService {
             : [],
         );
         const baseline = new Map<string, Baseline>();
+        // A correction belongs to the company that paid what it corrects, whatever has been edited since.
+        const paidAs = new Map<string, string | null>();
         if (kind !== 'regular') {
           const paid = await db
             .select({ slip: prPayslip })
@@ -597,6 +606,11 @@ export class RunsService {
                 )
             : [];
           for (const { slip } of paid) {
+            paidAs.set(slip.employeeId, slip.entityId);
+            branches.set(
+              slip.employeeId,
+              (slip.inputs.branchId as string | null | undefined) ?? null,
+            );
             const b = baseline.get(slip.employeeId) ?? {
               lines: new Map<string, BaselineLine>(),
               gross: 0n,
@@ -687,6 +701,7 @@ export class RunsService {
           names,
           departments,
           branches,
+          entities,
         };
         for (const r of roster) {
           if (settled.has(r.employeeId)) {
@@ -710,6 +725,10 @@ export class RunsService {
             .values({
               runId: run.id,
               employeeId: r.employeeId,
+              entityId: paidAs.has(r.employeeId)
+                ? paidAs.get(r.employeeId)
+                : (ctx.entities.get(ctx.branches.get(r.employeeId) ?? '') ??
+                  null),
               employeeCode: r.employeeCode,
               employeeName: names.get(r.employeeId) ?? '',
               currency: assignment.currency,

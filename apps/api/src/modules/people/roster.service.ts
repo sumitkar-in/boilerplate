@@ -1,7 +1,8 @@
+import { hrEmploymentHistory } from './entities/hr';
 import { hrPersonal } from './entities/hr-personal';
 import { Injectable } from '@nestjs/common';
 import { PiiService } from './pii.service';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm';
 import { groupBy } from '../../core/common/group-by';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -73,6 +74,7 @@ export class RosterService {
   async branchesOf(
     tenant: Pick<TenantContext, 'schemaName'>,
     employeeIds: string[],
+    on?: string,
   ): Promise<Map<string, string | null>> {
     if (!employeeIds.length) return new Map();
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
@@ -84,7 +86,26 @@ export class RosterService {
         .from(hrProfile)
         .where(inArray(hrProfile.employeeId, employeeIds)),
     );
-    return new Map(rows.map((r) => [r.employeeId, r.branchId]));
+    const at = new Map(rows.map((r) => [r.employeeId, r.branchId]));
+    if (!on) return at;
+    // Undo the moves made after that day. A plain edit is a correction and stays.
+    const later = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrEmploymentHistory)
+        .where(
+          and(
+            inArray(hrEmploymentHistory.employeeId, employeeIds),
+            inArray(hrEmploymentHistory.event, ['transfer', 'promotion']),
+            gt(hrEmploymentHistory.eventDate, on),
+          ),
+        )
+        .orderBy(desc(hrEmploymentHistory.eventDate)),
+    );
+    for (const move of later)
+      if (move.changes?.branchId)
+        at.set(move.employeeId, move.changes.branchId.from as string | null);
+    return at;
   }
 
   /** Someone's latest employment stint. */

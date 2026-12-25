@@ -24,6 +24,9 @@ export type HrProfile = {
   status: HrEmploymentStatus;
   designation: string | null;
   branchId: string | null;
+  jobRoleId: string | null;
+  businessUnitId: string | null;
+  costCentreId: string | null;
   joiningDate: string;
   probationEndDate: string | null;
   confirmationDate: string | null;
@@ -36,7 +39,8 @@ export type HrMaster = {
   isActive: boolean;
   level?: number;
 };
-export type HrMasterKind = "designations" | "grades";
+export type HrMasterKind =
+  "designations" | "grades" | "job-roles" | "business-units";
 export type HrIdentifier = { kind: HrIdentifierKind; value: string };
 export type HrHistory = {
   id: string;
@@ -70,6 +74,8 @@ export type HrFilters = {
   type?: string;
   workTime?: string;
   status?: string;
+  branch?: string;
+  company?: string;
   joinedFrom?: string;
   joinedTo?: string;
 };
@@ -168,6 +174,8 @@ export async function exportProfilesCsv(filter: HrFilters): Promise<Blob> {
         status: filter.status || undefined,
         type: filter.type || undefined,
         workTime: filter.workTime || undefined,
+        branch: filter.branch || undefined,
+        company: filter.company || undefined,
       },
     },
   );

@@ -10,6 +10,9 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { IdentifiersService } from '../people';
+import { LegalEntitiesService } from '../../core/org';
+import { PayrollCompaniesService } from './companies.service';
+import { companyKey, MAIN_COMPANY } from './domain/companies';
 import { quarterMonths, unmatched } from './domain/tds-return';
 import type { ChallanDto } from './dto/tds-return.dto';
 import { prChallanAllocation, prTdsChallan } from './entities/challan';
@@ -43,16 +46,21 @@ export class TdsReturnService {
     private readonly identifiers: IdentifiersService,
     private readonly settings: PayrollSettingsService,
     private readonly rules: PayrollRulesService,
+    private readonly companies: PayrollCompaniesService,
+    private readonly entities: LegalEntitiesService,
   ) {}
 
-  challans(tenant: TenantContext) {
+  challans(tenant: TenantContext, company?: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const challans = await db
         .select()
         .from(prTdsChallan)
         .orderBy(desc(prTdsChallan.depositedOn));
       const allocations = await db.select().from(prChallanAllocation);
-      return challans.map((c) => ({
+      const own = company
+        ? challans.filter((c) => companyKey(c) === company)
+        : challans;
+      return own.map((c) => ({
         ...c,
         amountMinor: String(c.amountMinor),
         allocations: allocations
@@ -65,7 +73,9 @@ export class TdsReturnService {
     });
   }
 
-  addChallan(tenant: TenantContext, dto: ChallanDto) {
+  async addChallan(tenant: TenantContext, dto: ChallanDto) {
+    if (dto.entityId)
+      await this.entities.assertUsableEntity(tenant, dto.entityId);
     const allocated = dto.allocations.reduce(
       (t, a) => t + BigInt(a.amountMinor),
       0n,
@@ -114,7 +124,12 @@ export class TdsReturnService {
     });
   }
 
-  async file(tenant: TenantContext, year: number, quarter: number) {
+  async file(
+    tenant: TenantContext,
+    year: number,
+    quarter: number,
+    company = MAIN_COMPANY,
+  ) {
     const { s, rule, slips, deposits, challans } =
       await this.tenantDb.withTenantDb(tenant, async (db) => {
         const s = await this.settings.read(db);
@@ -143,14 +158,12 @@ export class TdsReturnService {
       throw new ConflictException(
         'Install the payroll rules first: tax return',
       );
-    if (!s.employerTan || !s.employerPan)
-      throw new ConflictException(
-        "Record the employer's TAN and PAN in payroll settings",
-      );
+    const employer = await this.companies.numbersOf(tenant, company);
 
     // A month's run counts in its month, so it matches the year-to-date tax. A later correction or settlement
     // counts when it was approved, so that a quarter already filed does not change.
     const counted: Array<(typeof slips)[number] & { month: string }> = [];
+    // Every company's, for what someone earned elsewhere in the year before joining this one.
     for (const row of slips)
       counted.push({
         ...row,
@@ -160,12 +173,17 @@ export class TdsReturnService {
             : (await this.clock.today(tenant, row.run.approvedAt!)).slice(0, 7),
       });
     const months = quarterMonths(year, s.fyStartMonth, quarter);
-    const inQuarter = counted.filter((c) => months.includes(c.month));
+    const ours = counted.filter((c) => companyKey(c.slip) === company);
+    const inQuarter = ours.filter((c) => months.includes(c.month));
     const withheld = new Map<string, bigint>();
     for (const { slip, month } of inQuarter)
       withheld.set(month, (withheld.get(month) ?? 0n) + slip.tdsMinor);
     const deposited = new Map<string, bigint>();
-    for (const d of deposits)
+    const under = new Set(
+      challans.filter((c) => companyKey(c) === company).map((c) => c.id),
+    );
+    const paidIn = deposits.filter((d) => under.has(d.challanId));
+    for (const d of paidIn)
       deposited.set(d.month, (deposited.get(d.month) ?? 0n) + d.amountMinor);
     const amount = (minor: bigint) => minorToDecimal(String(minor), INR);
     const off = unmatched(months, withheld, deposited);
@@ -182,10 +200,12 @@ export class TdsReturnService {
       throw new ConflictException('Nothing was paid in that quarter');
 
     const year_ = quarter === LAST_QUARTER;
-    const wholeYear = counted.filter((c) =>
-      [1, 2, 3, 4]
-        .flatMap((q) => quarterMonths(year, s.fyStartMonth, q))
-        .includes(c.month),
+    const yearMonths = [1, 2, 3, 4].flatMap((q) =>
+      quarterMonths(year, s.fyStartMonth, q),
+    );
+    const wholeYear = ours.filter((c) => yearMonths.includes(c.month));
+    const elsewhere = counted.filter(
+      (c) => yearMonths.includes(c.month) && companyKey(c.slip) !== company,
     );
     const everyone = year_ ? wholeYear : inQuarter;
     const ids = [...new Set(everyone.map((c) => c.slip.employeeId))];
@@ -206,12 +226,12 @@ export class TdsReturnService {
         rule.section,
         `${year}-${String((year + 1) % 100).padStart(2, '0')}`,
         String(quarter),
-        s.employerTan,
-        s.employerPan,
+        employer.tan,
+        employer.pan,
       ],
       [],
       ['Challan', 'BSR code', 'Deposited on', 'Month', 'Amount'],
-      ...deposits
+      ...paidIn
         .filter((d) => months.includes(d.month))
         .map((d) => {
           const c = challans.find((x) => x.id === d.challanId)!;
@@ -233,7 +253,8 @@ export class TdsReturnService {
         amount(slip.tdsMinor),
       ]),
     ];
-    if (year_) rows.push([], ...this.annual(wholeYear, pans, amount));
+    if (year_)
+      rows.push([], ...this.annual(wholeYear, elsewhere, pans, amount));
     return {
       rows,
       employees: new Set(inQuarter.map((c) => c.slip.employeeId)).size,
@@ -242,7 +263,11 @@ export class TdsReturnService {
 
   /** Each person's year, with the deductions as last applied. */
   private annual(
-    slips: Array<{ slip: typeof prPayslip.$inferSelect }>,
+    slips: Array<{ slip: typeof prPayslip.$inferSelect; month: string }>,
+    elsewhere: Array<{
+      slip: typeof prPayslip.$inferSelect;
+      month: string;
+    }>,
     pans: ReadonlyMap<string, string>,
     amount: (minor: bigint) => string,
   ) {
@@ -263,6 +288,15 @@ export class TdsReturnService {
       ...[...by].map(([id, own]) => {
         const last = own.at(-1)!;
         const tax = (last.inputs as { tax?: SavedTax }).tax;
+        const joined = slips
+          .filter((x) => x.slip.employeeId === id)
+          .map((x) => x.month)
+          .sort()[0];
+        const before = elsewhere.filter(
+          (x) => x.slip.employeeId === id && x.month < joined,
+        );
+        const earlier = (pick: (s: typeof last) => bigint) =>
+          before.reduce((t, x) => t + pick(x.slip), 0n);
         const sum = (pick: (s: typeof last) => bigint) =>
           own.reduce((t, s) => t + pick(s), 0n);
         return [
@@ -271,8 +305,13 @@ export class TdsReturnService {
           tax?.regime ?? '',
           amount(sum((s) => s.taxableMinor)),
           amount(sum((s) => s.tdsMinor)),
-          amount(BigInt(tax?.previousIncomeMinor ?? '0')),
-          amount(BigInt(tax?.previousTdsMinor ?? '0')),
+          amount(
+            BigInt(tax?.previousIncomeMinor ?? '0') +
+              earlier((s) => s.taxableMinor),
+          ),
+          amount(
+            BigInt(tax?.previousTdsMinor ?? '0') + earlier((s) => s.tdsMinor),
+          ),
           Object.entries(tax?.parts ?? {})
             .map(([k, v]) => `${k}=${amount(BigInt(v))}`)
             .join(' '),

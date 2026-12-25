@@ -4,12 +4,24 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { and, asc, desc, eq, gte, isNull, lte, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  notInArray,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { NumberingService } from '../../core/numbering';
-import { BranchesService } from '../../core/org';
+import { BranchesService, LegalEntitiesService } from '../../core/org';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
@@ -52,6 +64,9 @@ const TRACKED = [
   'designationId',
   'gradeId',
   'branchId',
+  'jobRoleId',
+  'businessUnitId',
+  'costCentreId',
 ] as const;
 const asRule = <T>(fn: () => T): T => {
   try {
@@ -72,6 +87,7 @@ export class ProfilesService {
     private readonly employees: EmployeesService,
     private readonly branches: BranchesService,
     private readonly masters: MastersService,
+    private readonly entities: LegalEntitiesService,
     private readonly suspensions: SuspensionsService,
   ) {}
 
@@ -80,14 +96,24 @@ export class ProfilesService {
     tenant: TenantContext,
     q: ProfileQueryDto,
     seeSuspensions = false,
+    onlyBranches: readonly string[] | null = null,
   ) {
     if (q.status === 'suspended' && !seeSuspensions)
       throw new ForbiddenException('You may not see suspensions');
     const extra: SQL[] = [];
+    if (onlyBranches)
+      extra.push(inArray(hrProfile.branchId, [...onlyBranches]));
     if (q.type) extra.push(eq(hrProfile.type, q.type));
     const today = await this.clock.today(tenant);
     if (q.status) extra.push(...statusWhere(q.status, today, seeSuspensions));
     if (q.workTime) extra.push(eq(hrProfile.workTime, q.workTime));
+    if (q.branch)
+      extra.push(
+        q.branch === 'none'
+          ? isNull(hrProfile.branchId)
+          : eq(hrProfile.branchId, q.branch),
+      );
+    if (q.company) extra.push(await this.companyWhere(tenant, q.company));
     if (q.joinedFrom) extra.push(gte(hrProfile.joiningDate, q.joinedFrom));
     if (q.joinedTo) extra.push(lte(hrProfile.joiningDate, q.joinedTo));
     if (q.probationDueBy)
@@ -119,6 +145,19 @@ export class ProfilesService {
     return { ...page, rows };
   }
 
+  /** The company follows from the branch; no branch, or a branch of no company, is the main one. */
+  private async companyWhere(tenant: TenantContext, company: string) {
+    const byBranch = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.entities.byBranch(db),
+    );
+    const of = [...byBranch].filter(
+      ([, e]) => company === 'main' || e === company,
+    );
+    const ids = of.map(([branchId]) => branchId);
+    if (company !== 'main') return inArray(hrProfile.branchId, ids);
+    return or(isNull(hrProfile.branchId), notInArray(hrProfile.branchId, ids))!;
+  }
+
   async findOne(
     tenant: TenantContext,
     employeeId: string,
@@ -148,6 +187,7 @@ export class ProfilesService {
     const today = await this.clock.today(tenant);
     await this.employees.findOne(tenant, dto.employeeId);
     asRule(() => validateDates(dto.joiningDate, null, today));
+    await this.masters.assertCostCentre(tenant, dto.costCentreId);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         if (dto.branchId) await this.branches.assertUsable(tx, [dto.branchId]);
@@ -203,6 +243,7 @@ export class ProfilesService {
     dto: UpdateProfileDto,
   ) {
     const today = await this.clock.today(tenant);
+    await this.masters.assertCostCentre(tenant, dto.costCentreId);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [cur] = await tx

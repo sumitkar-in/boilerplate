@@ -135,6 +135,28 @@ export class ApprovalsService {
     return row;
   }
 
+  /** Which of these subjects the signed-in person was asked to decide. */
+  async assignedToMe(tenant: TenantContext, subject: string, ids: string[]) {
+    if (!ids.length) return new Set<string>();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: approvalRequest.subjectId })
+        .from(approvalRequest)
+        .innerJoin(
+          approvalAssignee,
+          eq(approvalAssignee.requestId, approvalRequest.id),
+        )
+        .where(
+          and(
+            eq(approvalRequest.subject, subject),
+            inArray(approvalRequest.subjectId, ids),
+            eq(approvalAssignee.userId, tenant.userId),
+          ),
+        ),
+    );
+    return new Set(rows.map((r) => r.id));
+  }
+
   /** Approves or rejects the current step. The row lock makes a double click decide once. */
   async decide(
     tenant: TenantContext,

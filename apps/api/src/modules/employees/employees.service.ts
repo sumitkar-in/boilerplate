@@ -50,6 +50,11 @@ export type PlacementListener = (
 ) => Promise<PlacementWriter | null>;
 type Placement = { departmentId?: string | null; managerId?: string | null };
 
+/** The employees a caller is limited to, or null for all. */
+export type VisibilityRule = (
+  tenant: TenantContext,
+) => Promise<string[] | null>;
+
 export type DeletionGuard = (
   tenant: TenantContext,
   employeeId: string,
@@ -73,10 +78,39 @@ export class EmployeesService {
     private readonly membershipsService: MembershipsService,
   ) {}
 
-  findAll(tenant: TenantContext, query: QueryEmployeesDto) {
+  private readonly visibilityRules: VisibilityRule[] = [];
+
+  restrictVisibility(rule: VisibilityRule) {
+    this.visibilityRules.push(rule);
+  }
+
+  /** For screens only: jobs and other modules' calculations always cover everyone. */
+  async visibleIds(tenant: TenantContext): Promise<string[] | null> {
+    let ids: string[] | null = null;
+    for (const rule of this.visibilityRules) {
+      const allowed = await rule(tenant);
+      if (allowed === null) continue;
+      const set = new Set(allowed);
+      ids = ids === null ? allowed : ids.filter((id) => set.has(id));
+    }
+    return ids;
+  }
+
+  async assertVisible(tenant: TenantContext, id: string) {
+    const ids = await this.visibleIds(tenant);
+    if (ids && !ids.includes(id))
+      throw new NotFoundException('Employee not found');
+  }
+
+  findAll(
+    tenant: TenantContext,
+    query: QueryEmployeesDto,
+    only: string[] | null = null,
+  ) {
     const extra = query.departmentId
       ? [eq(employee.departmentId, query.departmentId)]
       : [];
+    if (only) extra.push(inArray(employee.id, only));
     return this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(db, employee, query, listConfig, extra),
     );
@@ -89,6 +123,21 @@ export class EmployeesService {
       db.select({ id: employee.id }).from(employee),
     );
     return rows.map((r) => r.id);
+  }
+
+  /** Everyone with who they report to, for the organisation views. */
+  reportingLines(tenant: Pick<TenantContext, 'schemaName'>) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          id: employee.id,
+          name: employee.name,
+          managerId: employee.managerId,
+          departmentId: employee.departmentId,
+        })
+        .from(employee)
+        .orderBy(asc(employee.name), asc(employee.id)),
+    );
   }
 
   /** Name and department by id, for reports that group by department. */

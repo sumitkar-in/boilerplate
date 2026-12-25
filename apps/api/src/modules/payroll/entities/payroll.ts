@@ -28,6 +28,10 @@ export const prSettings = pgTable('pr_settings', {
   separateApprover: boolean('separate_approver').notNull().default(true),
   netPayableLedgerId: uuid('net_payable_ledger_id'),
   loanRecoveryLedgerId: uuid('loan_recovery_ledger_id'),
+  advanceLedgerId: uuid('advance_ledger_id'),
+  advanceMaxInstalments: integer('advance_max_instalments')
+    .notNull()
+    .default(12),
   proofCutoffMonth: integer('proof_cutoff_month'),
   employerTan: varchar('employer_tan', { length: 10 }),
   employerPan: varchar('employer_pan', { length: 10 }),
@@ -193,6 +197,7 @@ export const prPayslip = pgTable('pr_payslips', {
   id: uuid('id').primaryKey().defaultRandom(),
   runId: uuid('run_id').notNull(),
   employeeId: uuid('employee_id').notNull(),
+  entityId: uuid('entity_id'),
   employeeCode: varchar('employee_code', { length: 32 }).notNull().default(''),
   employeeName: varchar('employee_name', { length: 255 }).notNull().default(''),
   currency: char('currency', { length: 3 }).notNull(),
@@ -257,6 +262,8 @@ export const prAdjustment = pgTable('pr_adjustments', {
   expenseLedgerId: uuid('expense_ledger_id'),
   payableLedgerId: uuid('payable_ledger_id'),
   appliedRunId: uuid('applied_run_id'),
+  source: varchar('source', { length: 16 }),
+  sourceId: varchar('source_id', { length: 96 }),
   createdBy: uuid('created_by'),
   createdAt: stamp(),
 });

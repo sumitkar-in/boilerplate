@@ -1,3 +1,4 @@
+import { EmployeeScopeInterceptor } from './branch-scope';
 import {
   Body,
   Delete,
@@ -6,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  UseInterceptors,
 } from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
@@ -14,6 +16,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AddressDto, PersonalDto, RelationDto } from './dto/personal.dto';
 import { PersonalService } from './personal.service';
 
+@UseInterceptors(EmployeeScopeInterceptor)
 @TenantModuleController('people', 'people/profiles/:employeeId/personal')
 export class PersonalController {
   constructor(private readonly personal: PersonalService) {}
