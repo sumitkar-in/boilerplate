@@ -1,7 +1,11 @@
 import { Workbook } from 'exceljs';
 import { toXlsx, xlsxRows } from './xlsx';
 
-const limits = { maxRows: 100, maxUnpackedBytes: 10 * 1024 * 1024 };
+const limits = {
+  maxRows: 100,
+  maxColumns: 10,
+  maxUnpackedBytes: 10 * 1024 * 1024,
+};
 
 describe('xlsx', () => {
   it('keeps amounts exact and never makes a formula', async () => {
@@ -37,6 +41,13 @@ describe('xlsx', () => {
       ['001', 'A'],
       ['007', 'B'],
     ]);
+  });
+
+  it('refuses a sheet that is too wide', async () => {
+    const book = new Workbook();
+    book.addWorksheet('s').getCell('XFD1').value = 'x';
+    const file = Buffer.from(await book.xlsx.writeBuffer());
+    await expect(xlsxRows(file, limits)).rejects.toThrow('columns');
   });
 
   it('refuses files that are too big or not workbooks', async () => {

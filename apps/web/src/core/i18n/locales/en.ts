@@ -632,6 +632,8 @@ export const en = {
         reject: "Reject",
         note: "Note (required to reject)",
         failed: "The action failed",
+      cannotEdit:
+        "This draft has lines this form cannot show, so it cannot be edited here. You can still post, submit or cancel it from the drafts list.",
         history: { submit: "Submitted", approve: "Approved", reject: "Rejected", withdraw: "Withdrawn" },
         done: {
           save: "Draft saved",

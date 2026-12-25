@@ -99,6 +99,19 @@ export class EnvSchema {
   @IsOptional()
   API_KEY_RATE_LIMIT: number = 120;
 
+  /** Limits on supporting documents; defaults are in attachments.config.ts. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  ATTACHMENT_MAX_BYTES?: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  ATTACHMENT_MAX_PER_RECORD?: number;
+
   /** When the worker asks providers about unpaid payment links. */
   @IsString()
   @IsOptional()
