@@ -27,8 +27,9 @@ function createDbMock() {
 function createDeps() {
   const usersService = {
     findOrCreateByEmail: jest.fn(),
-    findOrCreateWithPassword: jest.fn(),
+    createWithPassword: jest.fn(),
     findByEmail: jest.fn(),
+    verifyPassword: jest.fn(),
     setPassword: jest.fn().mockResolvedValue(undefined),
     updateProfile: jest.fn().mockResolvedValue(undefined),
   };
@@ -48,7 +49,13 @@ function createDeps() {
     }),
   };
   const auditLogService = { log: jest.fn().mockResolvedValue(undefined) };
+  const authService = { login: jest.fn() };
+  const attempts = {
+    increment: jest.fn().mockResolvedValue({ isBlocked: false }),
+  };
   return {
+    authService,
+    attempts,
     usersService,
     tenantsService,
     membershipsService,
@@ -69,6 +76,8 @@ function makeService(dbOverride?: ReturnType<typeof createDbMock>) {
     deps.tokenService as never,
     deps.auditLogService as never,
     authConfigMock as never,
+    deps.authService as never,
+    deps.attempts,
   );
   return { service, dbMock, ...deps };
 }
@@ -124,8 +133,10 @@ describe('InvitesService', () => {
   describe('createTenantUser()', () => {
     it('creates an active membership and returns a temporary password when none is given', async () => {
       const { service, usersService, membershipsService } = makeService();
-      usersService.findOrCreateWithPassword.mockResolvedValue({
-        user: { id: 'u2', email: 'new@demo.test', fullName: null },
+      usersService.createWithPassword.mockResolvedValue({
+        id: 'u2',
+        email: 'new@demo.test',
+        fullName: null,
       });
 
       const result = await service.createTenantUser('t1', 'creator-1', {
@@ -154,13 +165,15 @@ describe('InvitesService', () => {
           role: 'member',
         }),
       ).rejects.toThrow(BadRequestException);
-      expect(usersService.findOrCreateWithPassword).not.toHaveBeenCalled();
+      expect(usersService.createWithPassword).not.toHaveBeenCalled();
     });
 
     it('omits temporaryPassword from the result when the caller supplied one', async () => {
       const { service, usersService } = makeService();
-      usersService.findOrCreateWithPassword.mockResolvedValue({
-        user: { id: 'u2', email: 'new@demo.test', fullName: null },
+      usersService.createWithPassword.mockResolvedValue({
+        id: 'u2',
+        email: 'new@demo.test',
+        fullName: null,
       });
 
       const result = await service.createTenantUser('t1', 'creator-1', {
@@ -171,6 +184,19 @@ describe('InvitesService', () => {
 
       expect(result.temporaryPassword).toBeUndefined();
     });
+  });
+
+  it('refuses to create a user for an email that already has an account', async () => {
+    const { service, usersService, membershipsService } = makeService();
+    usersService.findByEmail.mockResolvedValue({ id: 'u9' });
+
+    await expect(
+      service.createTenantUser('t1', 'creator-1', {
+        email: 'known@demo.test',
+        role: 'member',
+      }),
+    ).rejects.toThrow('already has an account');
+    expect(membershipsService.createMembership).not.toHaveBeenCalled();
   });
 
   describe('acceptInvite()', () => {

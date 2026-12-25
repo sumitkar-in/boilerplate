@@ -41,6 +41,17 @@ export function AcceptInvitePage() {
         password,
         fullName.trim() || undefined,
       );
+      if (result.twoFactorRequired) {
+        navigate("/login/2fa", {
+          state: {
+            partialToken: result.partialToken,
+            returnTo: "/",
+            tenantSlug,
+            fallbackLoginPath: "/login",
+          },
+        });
+        return;
+      }
       setSession({
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
@@ -78,9 +89,9 @@ export function AcceptInvitePage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            minLength={8}
           />
         </label>
+        <p className="hint-text">{t("acceptInvite.passwordHint")}</p>
         <button type="submit" className="button" disabled={submitting}>
           {submitting
             ? t("acceptInvite.joining")

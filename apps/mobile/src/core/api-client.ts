@@ -231,7 +231,10 @@ export function apiAcceptInvite(
   token: string,
   password: string,
   fullName?: string,
-): Promise<{ accessToken: string; refreshToken: string }> {
+): Promise<
+  | { twoFactorRequired?: false; accessToken: string; refreshToken: string }
+  | { twoFactorRequired: true; partialToken: string }
+> {
   return apiFetch('/auth/invites/accept', {
     method: 'POST',
     tenantSlug,

@@ -37,7 +37,11 @@ export type TenantContextValue = {
   enabledFeatureKeys: Set<string>;
   login: (tenantSlug: string, email: string, password: string) => Promise<LoginOutcome>;
   loginSuperAdmin: (email: string, password: string) => Promise<LoginOutcome>;
-  verifyTwoFactor: (partialToken: string, code: string) => Promise<void>;
+  verifyTwoFactor: (
+    partialToken: string,
+    code: string,
+    tenantSlug?: string,
+  ) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
 };
