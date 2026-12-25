@@ -200,3 +200,12 @@ Each line lists the checklist items still open in that area; an item is ticked i
 - [ ] H9 §25 Integrations: 25.2-3, 25.7-8, 25.10-14, 25.16-18
 - [ ] H9 §26 Mobile: 26.1-3, 26.9-10, 26.12-17
 - [ ] H9 §27 AI: 27.1-17
+
+## Payroll rows after final settlement (2026-12-25)
+
+- [x] 9.8 ESI contribution periods. Cover is judged on the full month's wage, and on contributions net of corrections. Tenants must run Payroll > install rules to get `esi_period`; preparing with ESI refuses until they do.
+- [x] 9.4 Pension scheme exclusion on the pay assignment.
+- [x] 9.6 UAN identifier.
+- [ ] 8.37 All payslips as PDF files of up to 50 each. Sending them to employees is not built.
+
+Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the layout from EPFO's current specification), then 8.39 audit events, then 9.16-9.24 (check the Income-tax Act 2025 mapping first).
