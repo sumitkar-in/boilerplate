@@ -13,6 +13,7 @@ import {
   type EsiRule,
   type GratuityExitRule,
   type GratuityRule,
+  type SettlementDeadlineRule,
   type LwfRule,
   type StatutoryCounts,
   type OvertimeRule,
@@ -69,6 +70,7 @@ export interface Rules {
   bonus?: BonusRule;
   gratuity?: GratuityRule;
   gratuityExit?: GratuityExitRule;
+  settlementDeadline?: SettlementDeadlineRule;
   tds?: TdsRule;
   overtime?: OvertimeRule;
   encashment?: EncashmentRule;

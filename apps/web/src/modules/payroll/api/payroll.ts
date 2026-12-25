@@ -34,6 +34,7 @@ export type PayStructure = {
 };
 export type PayRun = {
   employeeName?: string | null;
+  payBy?: string | null;
   id: string;
   month: string;
   kind: string;

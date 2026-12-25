@@ -91,7 +91,7 @@ export function RunDetailPage() {
           {run.kind === "supplementary"
             ? ` · ${t("payroll.runs.correction")}`
             : run.kind === "settlement"
-              ? ` · ${t("payroll.runs.settlement")}: ${run.payslips[0]?.employeeName ?? ""}`
+              ? ` · ${t("payroll.runs.settlement")}: ${run.payslips[0]?.employeeName ?? ""}${run.payBy ? ` · ${t("payroll.runs.payBy", { date: run.payBy })}` : ""}`
               : ""}
         </h2>
         <p>

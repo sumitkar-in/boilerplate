@@ -88,7 +88,9 @@ Settlement rules chosen: it takes the person out of other drafts; a moved leavin
 
 A per-person attendance lock (`POST /attendance/periods/:month/people/:employeeId`) freezes a leaver's days, punches, requests and leave up to their last day; the month's lock keeps that snapshot while the leaving date stands, and drops it if the exit was cancelled or moved. It can be reopened for one person with a reason.
 
-Left: the settlement deadline, and notice-period calculation.
+The settlement run shows the date pay is due (`settlement_deadline` rule, unverified, calendar days).
+
+Left: notice-period calculation (19.16), gratuity on death or disablement and for daily or hourly pay, the tax exemption on leave paid out at exit.
 
 - Run kind `settlement`: one person, one per employment stint; an ordinary payslip, so holds and bank files work. No approved regular run needed; nets what was already paid for the month.
 - No double pay either way: regular prepare skips a settled person; approval refuses if another run paid them since the draft, or the leaving date changed; earlier months must be approved first.
