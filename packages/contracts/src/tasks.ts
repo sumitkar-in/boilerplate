@@ -127,3 +127,53 @@ export const TASK_TEMPLATE_LIMIT = 200;
 export const TASK_SCHEDULE_LIMIT = 500;
 export const TASK_GROUP_BY = ['none', 'primaryAssigneeId', 'priority', 'type', 'sectionId'] as const;
 export type TaskGroupBy = (typeof TASK_GROUP_BY)[number];
+
+export const TASK_RULE_TRIGGERS = [
+  'created',
+  'status_changed',
+  'overdue',
+  'in_status_for',
+] as const;
+export type TaskRuleTrigger = (typeof TASK_RULE_TRIGGERS)[number];
+
+export const TASK_RULE_ACTIONS = [
+  'set_status',
+  'set_priority',
+  'add_label',
+  'assign',
+  'notify',
+] as const;
+export type TaskRuleActionType = (typeof TASK_RULE_ACTIONS)[number];
+
+export const TASK_ASSIGN_STRATEGIES = [
+  'person',
+  'round_robin',
+  'least_loaded',
+] as const;
+export type TaskAssignStrategy = (typeof TASK_ASSIGN_STRATEGIES)[number];
+
+export const TASK_NOTIFY_TARGETS = ['managers', 'assignees'] as const;
+export type TaskNotifyTarget = (typeof TASK_NOTIFY_TARGETS)[number];
+
+export const TASK_RULE_LIMITS = {
+  perProject: 50,
+  actions: 5,
+  hours: 8760,
+} as const;
+
+export interface TaskRuleConditions {
+  priority?: string;
+  type?: string;
+  label?: string;
+  unassigned?: boolean;
+}
+
+export interface TaskRuleAction {
+  type: TaskRuleActionType;
+  status?: string;
+  priority?: string;
+  label?: string;
+  strategy?: TaskAssignStrategy;
+  employeeId?: string;
+  to?: TaskNotifyTarget;
+}

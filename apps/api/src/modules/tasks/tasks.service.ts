@@ -450,12 +450,24 @@ export class TasksService {
     return this.apply(tx, caller, id, { status }, true);
   }
 
+  /** A rule's change: an ordinary edit by its owner that remembers which rules led to it. */
+  applyRuled(
+    tx: NodePgDatabase,
+    caller: TenantContext,
+    id: string,
+    dto: UpdateTaskDto,
+    ruleChain: string[],
+  ) {
+    return this.apply(tx, caller, id, dto, false, ruleChain);
+  }
+
   private async apply(
     tx: NodePgDatabase,
     caller: TenantContext,
     id: string,
     dto: UpdateTaskDto,
     approved = false,
+    ruleChain: string[] = [],
   ): Promise<TaskRow & { pendingApproval?: string }> {
     const { userId } = caller;
     const before = await requireTask(tx, caller, id, 'edit');
@@ -599,7 +611,16 @@ export class TasksService {
     });
     await this.events.publish(tx, {
       type: TASK_EVENTS.updated,
-      payload: { taskId: id, fields: change.fields },
+      payload: {
+        taskId: id,
+        fields: change.fields,
+        // Both ends, so two quick moves are not both read as the latest one.
+        ...(row.status !== before.status && {
+          fromStatus: before.status,
+          toStatus: row.status,
+        }),
+        ruleChain,
+      },
       actorId: userId,
     });
     return result;

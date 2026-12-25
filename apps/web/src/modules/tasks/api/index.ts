@@ -1,3 +1,8 @@
+import type {
+  TaskRuleAction,
+  TaskRuleConditions,
+  TaskRuleTrigger,
+} from "@boilerplate/contracts";
 import type { TaskLinkType, TaskStatus } from "@boilerplate/contracts";
 import { buildQueryString } from "@boilerplate/ui-common";
 import { apiDownload, apiFetch } from "../../../core/api-client";
@@ -277,3 +282,43 @@ export const listShownTasks = (projectId: string) =>
   apiFetch<Array<Task & { statusName: string | null }>>(
     `/tasks/projects/${projectId}/shown`,
   );
+
+export interface TaskRuleInput {
+  name: string;
+  trigger: TaskRuleTrigger;
+  triggerStatus?: string;
+  triggerHours?: number;
+  conditions: TaskRuleConditions;
+  actions: TaskRuleAction[];
+  enabled: boolean;
+}
+export interface TaskRule extends Omit<
+  TaskRuleInput,
+  "triggerStatus" | "triggerHours"
+> {
+  id: string;
+  triggerStatus: string | null;
+  triggerHours: number | null;
+}
+export interface TaskRuleRun {
+  id: string;
+  taskKey: string;
+  outcome: "done" | "refused" | "skipped";
+  detail: string | null;
+  createdAt: string;
+}
+export const listRules = (projectId: string) =>
+  apiFetch<TaskRule[]>(`/tasks/projects/${projectId}/rules`);
+export const saveRule = (
+  projectId: string,
+  id: string | undefined,
+  input: TaskRuleInput,
+) =>
+  apiFetch<TaskRule>(
+    id ? `/tasks/rules/${id}` : `/tasks/projects/${projectId}/rules`,
+    { method: id ? "PUT" : "POST", body: input },
+  );
+export const removeRule = (id: string) =>
+  apiFetch<unknown>(`/tasks/rules/${id}`, { method: "DELETE" });
+export const listRuleRuns = (id: string) =>
+  apiFetch<TaskRuleRun[]>(`/tasks/rules/${id}/runs`);

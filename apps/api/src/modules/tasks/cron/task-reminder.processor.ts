@@ -10,10 +10,12 @@ import { EventsService } from '../../../core/events';
 import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
 import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
 import { task } from '../entities/task';
+import { TaskRuleEngine } from '../task-rule-engine.service';
 import { taskReminder } from '../entities/task-reminder';
 import {
   TASK_PERSONAL_REMINDER_JOB,
   TASK_REMINDER_QUEUE,
+  TASK_RULE_JOB,
 } from './task-reminder.types';
 
 /** Worker-only consumer. Each task is reminded once until its due date changes. */
@@ -27,6 +29,7 @@ export class TaskReminderProcessor extends WorkerHost {
     private readonly tenantDb: TenantDbService,
     private readonly events: EventsService,
     private readonly config: ConfigService,
+    private readonly rules: TaskRuleEngine,
   ) {
     super();
   }
@@ -42,6 +45,10 @@ export class TaskReminderProcessor extends WorkerHost {
       try {
         reminded += await this.tenantDb.withTenantDb(tenant, (db) =>
           db.transaction(async (tx) => {
+            if (job?.name === TASK_RULE_JOB) {
+              await this.rules.sweep(tx, tenant);
+              return 0;
+            }
             if (job?.name === TASK_PERSONAL_REMINDER_JOB)
               return this.personal(tx);
             const due = await tx

@@ -220,3 +220,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Question:** where is the gate? **Advice:** beside the requirement checks in create and update, not inside them, so restoring an archived task is not refused. **Chosen:** as advised. The task stays put while it waits; the rest of the same change is saved.
 - **Question:** who approves? **Advice:** any one project manager, else the owner; refuse the request if nobody else could decide. **Chosen:** as advised, through a `project_managers` approver that only the tasks module sets. A tenant's own chain for `tasks.status` takes precedence.
 - **Question:** what if things changed before the answer? **Chosen:** the move is made as the requester with their access as it is then; if the task moved, filled its limit or is no longer theirs, the request closes as out of date and they are told.
+
+## Tasks: automation rules
+
+- **Question:** whose access does a rule use? **Advice:** its owner's, looked up at run time. **Chosen:** as advised, see the task rules ADR.
+- **Question:** what stops loops and repeats? **Chosen:** the chain of rules travels in the event; a rule skips its own chain and chains stop at `TASKS_RULE_MAX_DEPTH`. A unique run per rule, task and event (or waiting period) makes replays harmless.
+- **Question:** how far back does a new time rule reach? **Chosen:** it applies to every open task that already qualifies, once each. Overdue backlogs are what a manager writes it for.

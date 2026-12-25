@@ -148,6 +148,7 @@ describe('Task dates, reporter, requests and reminders (e2e)', () => {
         },
       } as never,
       app.get(ConfigService),
+      {} as never,
     );
     const sweep = () =>
       processor.process({ name: TASK_PERSONAL_REMINDER_JOB } as never);

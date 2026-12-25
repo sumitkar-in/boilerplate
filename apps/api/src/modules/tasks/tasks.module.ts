@@ -1,3 +1,6 @@
+import { TaskRulesService } from './task-rules.service';
+import { TaskRuleEngine } from './task-rule-engine.service';
+import { TaskRuleHandler } from './events/task-rule.handler';
 import { ApprovalsModule } from '../../core/approvals';
 import { TaskApprovalsService } from './task-approvals.service';
 import { TaskApprovalHandler } from './events/task-approval.handler';
@@ -62,7 +65,10 @@ import { TasksService } from './tasks.service';
     TaskAudience,
     TaskApprovalsService,
     TaskApprovalHandler,
+    TaskRulesService,
+    TaskRuleEngine,
+    TaskRuleHandler,
   ],
-  exports: [TasksService],
+  exports: [TaskRuleEngine, TasksService],
 })
 export class TasksModule {}

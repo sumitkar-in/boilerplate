@@ -155,6 +155,17 @@ export class EnvSchema {
   @IsOptional()
   TASKS_PERSONAL_REMINDER_CRON = '* * * * *';
 
+  /** How often time-triggered task rules are checked. */
+  @IsOptional()
+  @IsString()
+  TASKS_RULE_CRON = '*/15 * * * *';
+
+  /** How many rules may follow one another before the chain stops. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  TASKS_RULE_MAX_DEPTH = 3;
+
   /** How often repeating tasks that have come due are made. */
   @IsString()
   @IsOptional()

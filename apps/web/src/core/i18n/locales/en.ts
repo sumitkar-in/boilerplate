@@ -2127,6 +2127,7 @@ export const en = {
         tasks_reminder_due: "Your own reminders",
         tasks_approval_requested: "A task waits for your approval",
         tasks_approval_decided: "Your approval request is decided",
+        tasks_rule: "A task rule fired",
       },
     },
     userGroups: {

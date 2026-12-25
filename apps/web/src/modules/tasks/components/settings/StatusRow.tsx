@@ -86,7 +86,7 @@ export function StatusRow({
             save({ requirements: keys as TaskStatusRow["requirements"] })
           }
         />
-        <label className="flex items-center gap-2">
+        <label className="checkbox-row">
           <input
             type="checkbox"
             checked={status.requiresApproval}

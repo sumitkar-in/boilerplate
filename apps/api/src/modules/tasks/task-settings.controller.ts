@@ -54,11 +54,14 @@ import { TaskGroupingsService } from './task-groupings.service';
 import { TaskSharesService } from './task-shares.service';
 import { TaskMembersService } from './task-members.service';
 import { TaskStatusesService } from './task-statuses.service';
+import { TaskRulesService } from './task-rules.service';
+import { SaveRuleDto } from './dto/rule.dto';
 
 @TenantModuleController('tasks')
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly rules: TaskRulesService,
     private readonly members: TaskMembersService,
     private readonly shares: TaskSharesService,
     private readonly groupings: TaskGroupingsService,
@@ -69,6 +72,53 @@ export class TaskSettingsController {
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
   ) {}
+
+  @Get('projects/:id/rules')
+  @Permissions('modules:read')
+  listRules(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.rules.list(tenant, id);
+  }
+
+  @Post('projects/:id/rules')
+  @Permissions('modules:update')
+  createRule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveRuleDto,
+  ) {
+    return this.rules.create(tenant, id, dto);
+  }
+
+  @Put('rules/:id')
+  @Permissions('modules:update')
+  updateRule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveRuleDto,
+  ) {
+    return this.rules.update(tenant, id, dto);
+  }
+
+  @Delete('rules/:id')
+  @Permissions('modules:update')
+  removeRule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.rules.remove(tenant, id);
+  }
+
+  @Get('rules/:id/runs')
+  @Permissions('modules:read')
+  ruleRuns(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.rules.runs(tenant, id);
+  }
 
   @Get('projects')
   @GuestAccess()
