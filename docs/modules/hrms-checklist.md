@@ -164,7 +164,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **5.35** Real-time attendance dashboard (attendance, H3) - today view counts who is in, out, on leave or not in; refreshed on open
 - [x] **5.36** Department-wise attendance reports (attendance, H3) - range summary filtered by department
 - [x] **5.37** Employee-wise attendance reports (attendance, H3) - range summary per person
-- [ ] **5.38** Attendance audit logs (attendance, H3) - Partial: punch trail and lock log available through the API; no screen, and no reopen button.
+- [x] **5.38** Attendance audit logs (attendance, H3) - audit screen with the punch trail, locks and reopenings; reopening needs a reason and is refused once payroll is approved. `api/attendance/reports.service.ts`.
 
 ## 6. Shift & Roster Management
 

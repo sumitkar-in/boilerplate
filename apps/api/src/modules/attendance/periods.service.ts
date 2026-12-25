@@ -34,6 +34,14 @@ import {
 } from './entities/period';
 import { hrAttendanceRequest } from './entities/request';
 
+/** Why a locked month (or one person's) may no longer be opened, or null. Runs inside the reopening transaction. */
+export type ReopenGuard = (
+  db: NodePgDatabase,
+  tenant: TenantContext,
+  month: string,
+  employeeId: string | null,
+) => Promise<string | null>;
+
 export function monthDates(month: string) {
   const [year, number] = month.split('-').map(Number);
   const days = new Date(Date.UTC(year, number, 0)).getUTCDate();
@@ -51,6 +59,25 @@ export class AttendancePeriodsService {
     private readonly leaveCalendar: LeaveCalendarService,
     private readonly roster: RosterService,
   ) {}
+
+  private readonly reopenGuards: ReopenGuard[] = [];
+
+  /** Whoever settles money on a locked month refuses its reopening here, without Attendance knowing about them. */
+  blockReopen(guard: ReopenGuard) {
+    this.reopenGuards.push(guard);
+  }
+
+  private async assertMayReopen(
+    tx: NodePgDatabase,
+    tenant: TenantContext,
+    month: string,
+    employeeId: string | null = null,
+  ) {
+    for (const guard of this.reopenGuards) {
+      const refusal = await guard(tx, tenant, month, employeeId);
+      if (refusal) throw new ConflictException(refusal);
+    }
+  }
 
   list(tenant: TenantContext) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
@@ -286,6 +313,7 @@ export class AttendancePeriodsService {
           .from(hrAttendancePeriod)
           .where(eq(hrAttendancePeriod.month, month));
         if (period) throw new ConflictException(`Reopen ${month} first`);
+        await this.assertMayReopen(tx, tenant, month, employeeId);
         const [row] = await this.thaw(tx, month, employeeId);
         assertFound(row, 'Lock');
         await tx.insert(hrAttendancePeriodLog).values({
@@ -371,6 +399,7 @@ export class AttendancePeriodsService {
   reopen(tenant: TenantContext, month: string, reason: string) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
+        await this.assertMayReopen(tx, tenant, month);
         const [row] = await tx
           .delete(hrAttendancePeriod)
           .where(eq(hrAttendancePeriod.month, month))

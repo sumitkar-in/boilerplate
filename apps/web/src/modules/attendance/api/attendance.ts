@@ -227,3 +227,31 @@ const pageParams = ({ search, limit, offset }: ServerTableQuery) =>
     offset: String(offset),
     ...(search && { search }),
   }).toString();
+
+export type AuditPunch = {
+  id: string;
+  employeeName: string;
+  punchedAt: string;
+  source: string;
+  note: string | null;
+  enteredBy: string | null;
+};
+export type PeriodEvent = {
+  id: string;
+  month: string;
+  action: "lock" | "reopen";
+  reason: string | null;
+  by: string | null;
+  createdAt: string;
+};
+export const auditTrail = (from: string, to: string, q: ServerTableQuery) =>
+  apiFetch<{ rows: AuditPunch[]; total: number; periods: PeriodEvent[] }>(
+    `/attendance/reports/audit${buildQueryString({ ...q, from, to })}`,
+  );
+export const lockedMonths = () =>
+  apiFetch<Array<{ month: string; lockedAt: string }>>("/attendance/periods");
+export const reopenMonth = (month: string, reason: string) =>
+  apiFetch(`/attendance/periods/${month}/reopen`, {
+    method: "POST",
+    body: { reason },
+  });

@@ -277,3 +277,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - A person's company is derived from their branch, so the two cannot disagree.
 - Branch limits apply to People and Employees screens. Holders of `org:*` (admins) are never limited, someone with no branch is hidden from limited users, and a limited user cannot import CSV.
 - Teams give no approval or access rights.
+
+## Attendance, shift, leave and payroll open rows, 2026-12-25
+
+- [x] 5.38: audit screen (administrators). A month with approved payroll cannot be reopened; corrections are payroll adjustments. One person's freeze is still reopened through the API only.

@@ -1787,6 +1787,14 @@ describe('Payroll (e2e)', () => {
       reason: 'again',
     }).expect(ok(200));
     expect(await frozen()).toEqual([alone]);
+    // Their settlement is approved, so their frozen days can no longer be opened.
+    const held = await post(
+      `/attendance/periods/2025-03/people/${person}/reopen`,
+      {
+        reason: 'too late',
+      },
+    ).expect(409);
+    expect(held.body.message).toMatch(/already approved/);
     // The exit is cancelled: the month takes their whole month, not the half that was frozen.
     await leaves(person, null);
     await lock();

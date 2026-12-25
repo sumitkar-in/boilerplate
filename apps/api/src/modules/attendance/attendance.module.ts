@@ -1,3 +1,4 @@
+import { UsersModule } from '../../core/users/users.module';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { TenantsModule } from '../../core/tenants/tenants.module';
@@ -28,6 +29,7 @@ import { ShiftsService } from './shifts.service';
 /** Needs People (who works) and Leave (the holiday calendar and approved leave). */
 @Module({
   imports: [
+    UsersModule,
     EmployeesModule,
     PeopleModule,
     LeaveModule,

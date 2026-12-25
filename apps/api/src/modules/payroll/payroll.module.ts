@@ -1,3 +1,4 @@
+import { AttendanceReopenGuard } from './attendance-reopen.guard';
 import { PerquisitesService } from './perquisites.service';
 import { StatementService } from './statement.service';
 import { StatementsController } from './statements.controller';
@@ -57,6 +58,7 @@ import { StructuresService } from './structures.service';
   ],
   providers: [
     PayslipPages,
+    AttendanceReopenGuard,
     DeclarationsService,
     PerquisitesService,
     StatementService,
