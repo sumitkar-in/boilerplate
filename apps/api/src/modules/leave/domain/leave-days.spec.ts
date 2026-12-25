@@ -43,6 +43,18 @@ describe('leave days', () => {
     expect(isWorkingDay('2026-12-25', calendar)).toBe(false);
   });
 
+  it('lets a personal plan override the company calendar', () => {
+    const own = {
+      ...calendar,
+      overrides: new Map([
+        ['2026-12-24', true],
+        ['2026-12-25', false],
+      ]),
+    };
+    expect(isWorkingDay('2026-12-24', own)).toBe(false);
+    expect(isWorkingDay('2026-12-25', own)).toBe(true);
+  });
+
   it('names the leave year by its starting calendar year', () => {
     expect(leaveYearOf('2027-03-31', 4)).toBe(2026);
     expect(leaveYearOf('2027-04-01', 4)).toBe(2027);

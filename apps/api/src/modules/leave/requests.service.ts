@@ -17,6 +17,7 @@ import { UserLinksService } from '../people';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
   countLeaveUnits,
+  type Calendar,
   hourUnits,
   isWorkingDay,
   leaveYearOf,
@@ -34,6 +35,7 @@ import {
   leaveType,
 } from './entities/leave';
 import { LEAVE_SUBJECT, lockEmployeeLeave, postEntry } from './ledger';
+import { DayOffRegistry } from './day-off.registry';
 import { LeaveSetupService } from './setup.service';
 
 const listConfig: ListQueryConfig = {
@@ -54,6 +56,7 @@ export class LeaveRequestsService {
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
     private readonly setup: LeaveSetupService,
+    private readonly daysOff: DayOffRegistry,
     private readonly links: UserLinksService,
     private readonly clock: TenantClock,
     private readonly approvals: ApprovalsService,
@@ -145,7 +148,16 @@ export class LeaveRequestsService {
         const year = leaveYearOf(dto.fromDate, settings.yearStartMonth);
         if (leaveYearOf(dto.toDate, settings.yearStartMonth) !== year)
           throw new BadRequestException('Apply separately for each leave year');
-        const units = await this.count(tx, dto, settings, type);
+        const units = await this.count(tx, dto, settings, type, (base) =>
+          this.daysOff.calendarFor(
+            tx,
+            tenant,
+            base,
+            employeeId,
+            dto.fromDate,
+            dto.toDate,
+          ),
+        );
         await this.assertNoOverlap(tx, employeeId, dto);
         if (!type.allowNegative) {
           const { available } = await this.balanceOf(
@@ -248,6 +260,7 @@ export class LeaveRequestsService {
     dto: ApplyLeaveDto,
     { weeklyOff, dayMinutes }: { weeklyOff: number[]; dayMinutes: number },
     type: typeof leaveType.$inferSelect,
+    personal: (base: Calendar) => Promise<Calendar>,
   ) {
     const rows = await tx
       .select()
@@ -259,10 +272,10 @@ export class LeaveRequestsService {
           lte(leaveHoliday.holidayDate, dto.toDate),
         ),
       );
-    const calendar = {
+    const calendar = await personal({
       weeklyOff,
       holidays: new Set(rows.map((r) => r.holidayDate)),
-    };
+    });
     try {
       if (dto.hours !== undefined) {
         if (!type.allowHours)

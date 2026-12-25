@@ -6,6 +6,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { unpaidUnits } from './domain/unpaid';
 import { RosterService } from '../people';
 import { leaveHoliday, leaveRequest, leaveType } from './entities/leave';
+import { DayOffRegistry } from './day-off.registry';
 import { LeaveSetupService } from './setup.service';
 
 /** What Payroll asks Leave: how much approved unpaid leave fell in a month. */
@@ -15,6 +16,7 @@ export class UnpaidLeaveService {
     private readonly tenantDb: TenantDbService,
     private readonly setup: LeaveSetupService,
     private readonly roster: RosterService,
+    private readonly daysOff: DayOffRegistry,
   ) {}
 
   /** Leave units by employee for `YYYY-MM`, within their employment. */
@@ -59,7 +61,15 @@ export class UnpaidLeaveService {
           countNonWorking: type.countNonWorking,
         }));
         const stints = employment.get(employeeId) ?? [];
-        units.set(employeeId, unpaidUnits(requests, stints, period, calendar));
+        const personal = await this.daysOff.calendarFor(
+          db,
+          tenant,
+          calendar,
+          employeeId,
+          period.first,
+          period.last,
+        );
+        units.set(employeeId, unpaidUnits(requests, stints, period, personal));
       }
       return units;
     });

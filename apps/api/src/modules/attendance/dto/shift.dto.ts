@@ -65,6 +65,12 @@ export class ShiftDto {
   @Min(0)
   @Max(DAY)
   overtimeAfterMinutes?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10_000)
+  minStaff?: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isFlexible?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
 }

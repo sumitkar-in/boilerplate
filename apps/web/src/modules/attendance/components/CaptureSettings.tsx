@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button, useToast } from "@boilerplate/ui-common";
+import { addGeofence, punchCode, updateSettings } from "../api/attendance";
+import { FormModal } from "./FormModal";
+
+/** Where punches may come from: networks, work locations and the code shown at the door. */
+export function CaptureSettings() {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const [form, setForm] = useState<"rules" | "fence" | null>(null);
+  const [code, setCode] = useState("");
+  const label = (key: string) => t(`attendance.fields.${key}`);
+  const text = (key: string, type?: "number" | "checkbox") => ({
+    key,
+    label: label(key),
+    type,
+  });
+
+  async function showCode() {
+    try {
+      setCode((await punchCode()).code);
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("attendance.failed"),
+        "error",
+      );
+    }
+  }
+
+  return (
+    <div className="mb-3 flex items-center gap-2">
+      <Button size="sm" onClick={() => setForm("rules")}>
+        {t("attendance.captureRules")}
+      </Button>
+      <Button size="sm" onClick={() => setForm("fence")}>
+        {t("attendance.addLocation")}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => void showCode()}>
+        {t("attendance.showCode")}
+      </Button>
+      {code && <strong>{code}</strong>}
+      {form === "rules" && (
+        <FormModal
+          title={t("attendance.captureRules")}
+          fields={[
+            text("allowedIps"),
+            text("locationCapture", "checkbox"),
+            text("geofenceRequired", "checkbox"),
+            text("locationRetentionDays", "number"),
+          ]}
+          onSubmit={(v) =>
+            updateSettings({
+              allowedIps: String(v.allowedIps ?? "")
+                .split(",")
+                .map((x) => x.trim())
+                .filter(Boolean),
+              locationCapture: Boolean(v.locationCapture),
+              geofenceRequired: Boolean(v.geofenceRequired),
+              locationRetentionDays: v.locationRetentionDays
+                ? Number(v.locationRetentionDays)
+                : undefined,
+            })
+          }
+          onClose={() => setForm(null)}
+          onDone={() => undefined}
+        />
+      )}
+      {form === "fence" && (
+        <FormModal
+          title={t("attendance.addLocation")}
+          fields={[
+            text("name"),
+            text("latitude", "number"),
+            text("longitude", "number"),
+            text("radiusMetres", "number"),
+          ]}
+          onSubmit={(v) =>
+            addGeofence({
+              name: v.name,
+              latitude: Number(v.latitude),
+              longitude: Number(v.longitude),
+              radiusMetres: Number(v.radiusMetres),
+            })
+          }
+          onClose={() => setForm(null)}
+          onDone={() => undefined}
+        />
+      )}
+    </div>
+  );
+}

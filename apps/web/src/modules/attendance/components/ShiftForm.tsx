@@ -11,6 +11,7 @@ const NUMBERS = [
   "graceInMinutes",
   "graceOutMinutes",
   "overtimeAfterMinutes",
+  "minStaff",
 ];
 
 export function ShiftForm(props: Props) {

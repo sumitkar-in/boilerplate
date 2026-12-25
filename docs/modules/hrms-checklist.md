@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 108 in code, 92 partial, 385 missing.
+Totals: 160 in code, 102 partial, 323 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -127,50 +127,50 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 5. Attendance Management
 
-- [ ] **5.1** Daily attendance tracking (attendance, H3) - Missing.
-- [ ] **5.2** Manual attendance entry (attendance, H3) - Missing.
-- [ ] **5.3** Biometric attendance integration (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.4** Face recognition attendance (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.5** Mobile app attendance (attendance, H3) - Missing.
-- [ ] **5.6** GPS-based attendance (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.7** Geofencing-based attendance (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.8** QR code attendance (attendance, H3) - Missing.
-- [ ] **5.9** Web-based attendance (attendance, H3) - Missing.
-- [ ] **5.10** IP-based attendance restrictions (attendance, H3) - Missing.
-- [ ] **5.11** RFID attendance (attendance, H3) - Missing. pending plan decision 6.
-- [ ] **5.12** Punch-in and punch-out (attendance, H3) - Missing.
-- [ ] **5.13** Multiple punch entries (attendance, H3) - Missing.
-- [ ] **5.14** First-in and last-out calculation (attendance, H3) - Missing.
-- [ ] **5.15** Break time tracking (attendance, H3) - Missing.
-- [ ] **5.16** Working hours calculation (attendance, H3) - Missing.
-- [ ] **5.17** Overtime calculation (attendance, H3) - Missing.
-- [ ] **5.18** Late arrival tracking (attendance, H3) - Missing.
-- [ ] **5.19** Early departure tracking (attendance, H3) - Missing.
-- [ ] **5.20** Missing punch management (attendance, H3) - Missing.
-- [ ] **5.21** Half-day calculation (attendance, H3) - Missing.
-- [ ] **5.22** Full-day calculation (attendance, H3) - Missing.
-- [ ] **5.23** Weekly off management (attendance, H3) - Missing.
+- [x] **5.1** Daily attendance tracking (attendance, H3) - computed days; nightly worker job
+- [x] **5.2** Manual attendance entry (attendance, H3) - administrator adds a punch
+- [ ] **5.3** Biometric attendance integration (attendance, H3) - Partial: authenticated batch intake by employee code; no vendor connector
+- [ ] **5.4** Face recognition attendance (attendance, H3) - Partial: same intake; no face-device connector
+- [x] **5.5** Mobile app attendance (attendance, H3) - punch from the mobile app
+- [x] **5.6** GPS-based attendance (attendance, H3) - location kept with consent, off by default
+- [x] **5.7** Geofencing-based attendance (attendance, H3) - geofences, optionally required
+- [ ] **5.8** QR code attendance (attendance, H3) - Partial: rotating code typed at punch; no QR image or camera scan
+- [x] **5.9** Web-based attendance (attendance, H3) - punch from the web
+- [x] **5.10** IP-based attendance restrictions (attendance, H3) - allow-list of addresses and ranges
+- [ ] **5.11** RFID attendance (attendance, H3) - Partial: same intake; no card-reader connector
+- [x] **5.12** Punch-in and punch-out (attendance, H3) - punch in and out
+- [x] **5.13** Multiple punch entries (attendance, H3) - punches pair up
+- [x] **5.14** First-in and last-out calculation (attendance, H3) - first in and last out
+- [x] **5.15** Break time tracking (attendance, H3) - gaps between punches, or the shift break
+- [x] **5.16** Working hours calculation (attendance, H3) - worked minutes
+- [x] **5.17** Overtime calculation (attendance, H3) - beyond the shift threshold
+- [x] **5.18** Late arrival tracking (attendance, H3) - beyond the grace
+- [x] **5.19** Early departure tracking (attendance, H3) - beyond the grace
+- [x] **5.20** Missing punch management (attendance, H3) - flagged, then corrected by request
+- [x] **5.21** Half-day calculation (attendance, H3) - shift half-day threshold
+- [x] **5.22** Full-day calculation (attendance, H3) - shift full-day threshold
+- [x] **5.23** Weekly off management (attendance, H3) - weekly offs from leave settings
 - [x] **5.24** Holiday calendar (attendance, H3) - `api/leave/setup.service.ts`. one tenant-wide calendar.
-- [ ] **5.25** Shift-based attendance (attendance, H3) - Missing.
-- [ ] **5.26** Night shift attendance (attendance, H3) - Missing.
-- [ ] **5.27** Cross-midnight shift handling (attendance, H3) - Missing.
-- [ ] **5.28** Grace period configuration (attendance, H3) - Missing.
-- [ ] **5.29** Attendance regularisation requests (attendance, H3) - Missing.
-- [ ] **5.30** Attendance correction approvals (attendance, H3) - Missing.
-- [ ] **5.31** On-duty attendance (attendance, H3) - Missing.
-- [ ] **5.32** Work-from-home attendance (attendance, H3) - Missing.
-- [ ] **5.33** Outdoor duty tracking (attendance, H3) - Missing.
-- [ ] **5.34** Field employee attendance (attendance, H3) - Missing.
-- [ ] **5.35** Real-time attendance dashboard (attendance, H3) - Missing.
-- [ ] **5.36** Department-wise attendance reports (attendance, H3) - Missing.
-- [ ] **5.37** Employee-wise attendance reports (attendance, H3) - Missing.
-- [ ] **5.38** Attendance audit logs (attendance, H3) - Missing.
+- [x] **5.25** Shift-based attendance (attendance, H3) - days are judged against the assigned shift
+- [x] **5.26** Night shift attendance (attendance, H3) - night shifts
+- [x] **5.27** Cross-midnight shift handling (attendance, H3) - punch goes to the shift that claims it
+- [x] **5.28** Grace period configuration (attendance, H3) - per shift
+- [x] **5.29** Attendance regularisation requests (attendance, H3) - correct-punches request
+- [x] **5.30** Attendance correction approvals (attendance, H3) - through the approval engine
+- [x] **5.31** On-duty attendance (attendance, H3) - on-duty request
+- [x] **5.32** Work-from-home attendance (attendance, H3) - work-from-home request
+- [x] **5.33** Outdoor duty tracking (attendance, H3) - outdoor duty request
+- [ ] **5.34** Field employee attendance (attendance, H3) - Partial: outdoor duty requests; no location trail for field staff
+- [x] **5.35** Real-time attendance dashboard (attendance, H3) - today view counts who is in, out, on leave or not in; refreshed on open
+- [x] **5.36** Department-wise attendance reports (attendance, H3) - range summary filtered by department
+- [x] **5.37** Employee-wise attendance reports (attendance, H3) - range summary per person
+- [x] **5.38** Attendance audit logs (attendance, H3) - punch trail and lock log
 
 ## 6. Shift & Roster Management
 
 - [x] **6.1** Fixed shift management (attendance, H3) - dated assignment of a fixed shift
-- [ ] **6.2** Rotational shift management (attendance, H3) - Missing.
-- [ ] **6.3** Flexible shift management (attendance, H3) - Missing.
+- [x] **6.2** Rotational shift management (attendance, H3) - rotation patterns
+- [x] **6.3** Flexible shift management (attendance, H3) - flexible shifts have no late or early
 - [x] **6.4** General shift configuration (attendance, H3) - shift setup
 - [x] **6.5** Day and night shifts (attendance, H3) - a shift may end past midnight
 - [x] **6.6** Split shifts (attendance, H3) - two segments
@@ -178,19 +178,19 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **6.8** Employee shift assignment (attendance, H3) - assignment to an employee
 - [x] **6.9** Department-wise shift allocation (attendance, H3) - assignment to a department
 - [x] **6.10** Branch-wise shift allocation (attendance, H3) - assignment to the branch on the HR profile
-- [ ] **6.11** Weekly roster planning (attendance, H3) - Missing.
-- [ ] **6.12** Monthly roster planning (attendance, H3) - Missing.
-- [ ] **6.13** Automated shift scheduling (attendance, H3) - Missing.
-- [ ] **6.14** Shift swapping requests (attendance, H3) - Missing.
-- [ ] **6.15** Shift change approval (attendance, H3) - Missing.
+- [x] **6.11** Weekly roster planning (attendance, H3) - week grid and roster setting
+- [x] **6.12** Monthly roster planning (attendance, H3) - rosters can be set two months at a time; the grid shows a week
+- [x] **6.13** Automated shift scheduling (attendance, H3) - generated from a rotation, optionally staggered
+- [x] **6.14** Shift swapping requests (attendance, H3) - swap request
+- [x] **6.15** Shift change approval (attendance, H3) - shift change and swap go through approval
 - [x] **6.16** Temporary shift assignment (attendance, H3) - assignment with an end date
-- [ ] **6.17** Shift rotation rules (attendance, H3) - Missing.
-- [ ] **6.18** Shift overlap management (attendance, H3) - Missing.
+- [x] **6.17** Shift rotation rules (attendance, H3) - cycle with days off and stagger
+- [x] **6.18** Shift overlap management (attendance, H3) - a night shift running into the next is refused
 - [ ] **6.19** Shift allowance configuration (payroll, H5) - Missing. Same as 8.20.
-- [ ] **6.20** Shift-wise attendance calculation (attendance, H3) - Missing.
-- [ ] **6.21** Holiday shift management (attendance, H3) - Missing.
-- [ ] **6.22** Weekly off rotation (attendance, H3) - Missing.
-- [ ] **6.23** Shift shortage alerts (attendance, H3) - Missing.
+- [x] **6.20** Shift-wise attendance calculation (attendance, H3) - per shift thresholds
+- [x] **6.21** Holiday shift management (attendance, H3) - a rostered holiday is judged as a holiday; work counts as extra
+- [x] **6.22** Weekly off rotation (attendance, H3) - days off follow the rotation
+- [ ] **6.23** Shift shortage alerts (attendance, H3) - Partial: shortages are listed on the roster screen; no notification
 
 ## 7. Leave Management
 
@@ -227,7 +227,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **7.31** Leave conflict detection (leave, H2) - Partial: overlaps with the employee own leave are refused; no team-level conflict check
 - [x] **7.32** Holiday calendar integration (leave, H2) - `api/leave/setup.service.ts`.
 - [ ] **7.33** Leave reports (leave, H2) - Partial: balance report by type; no export
-- [ ] **7.34** Automatic attendance adjustment (leave, H2) - Missing.
+- [x] **7.34** Automatic attendance adjustment (leave, H2) - approved leave sets the day
 
 ## 8. Payroll Management
 
@@ -251,7 +251,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.18** Commission calculation (payroll, H5) - Missing.
 - [ ] **8.19** Overtime payment (payroll, H5) - Missing. no overtime source.
 - [ ] **8.20** Night shift allowance (payroll, H5) - Missing.
-- [ ] **8.21** Attendance-based salary calculation (payroll, H5) - Partial: has active days from stints plus manual unpaid days; missing attendance feed. `api/payroll/runs.service.ts`.
+- [x] **8.21** Attendance-based salary calculation (payroll, H5) - payroll pays from the locked attendance month
 - [x] **8.22** Leave without pay calculation (payroll, H5) - run reads approved unpaid leave; typed days override it
 - [x] **8.23** Arrear calculation (payroll, built) - `api/payroll/adjustments.service.ts`. manual arrear adjustments.
 - [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
@@ -318,13 +318,13 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **10.4** Update personal information (people, H4) - Missing.
 - [ ] **10.5** Update contact details (people, H4) - Missing.
 - [ ] **10.6** Update bank details with approval (people, H4) - Missing.
-- [ ] **10.7** View attendance records (people, H4) - Missing.
+- [x] **10.7** View attendance records (people, H4) - own month
 - [ ] **10.8** View punch-in/punch-out history (people, H4) - Missing.
 - [x] **10.9** View leave balances (people, H4) - `api/leave/requests.service.ts`.
 - [x] **10.10** Apply for leave (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **10.11** Track leave approvals (people, H4) - `api/leave/requests.service.ts`.
-- [ ] **10.12** Request attendance correction (people, H4) - Missing.
-- [ ] **10.13** Apply for regularisation (attendance, H3) - Missing. Same as 5.29.
+- [x] **10.12** Request attendance correction (people, H4) - correct-punches request
+- [x] **10.13** Apply for regularisation (attendance, H3) - own month
 - [ ] **10.14** View salary slips (people, H4) - Missing. payslip PDF route is admin only.
 - [ ] **10.15** Download salary slips (people, H4) - Missing.
 - [ ] **10.16** View tax deductions (people, H4) - Missing.
@@ -343,10 +343,10 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 11. Manager Self-Service (MSS)
 
-- [ ] **11.1** Team attendance dashboard (people, H4) - Missing.
+- [x] **11.1** Team attendance dashboard (people, H4) - today view and team days
 - [x] **11.2** Team leave calendar (leave, H2) - team calendar screen (month list)
 - [x] **11.3** Employee leave approvals (leave, H2) - `api/leave/requests.service.ts`.
-- [ ] **11.4** Attendance correction approvals (attendance, H3) - Missing. Same as 5.30.
+- [x] **11.4** Attendance correction approvals (attendance, H3) - reporting line, or everyone for administrators
 - [ ] **11.5** Overtime approvals (people, H4) - Missing.
 - [ ] **11.6** Shift assignment (people, H4) - Missing.
 - [ ] **11.7** Shift change approvals (people, H4) - Missing.
@@ -640,12 +640,12 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 25. Integrations & Hardware Support
 
-- [ ] **25.1** Biometric attendance devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.3.
+- [ ] **25.1** Biometric attendance devices (attendance, H3) - Partial: generic punch intake; no vendor connector
 - [ ] **25.2** ZKTeco integration (integrations, H9) - Missing.
 - [ ] **25.3** eSSL integration (integrations, H9) - Missing.
-- [ ] **25.4** RFID devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.11.
+- [ ] **25.4** RFID devices (attendance, H3) - Partial: generic punch intake; no vendor connector
 - [ ] **25.5** Face recognition devices (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
-- [ ] **25.6** GPS attendance integration (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
+- [ ] **25.6** GPS attendance integration (attendance, H3) - Partial: consented location on web punches; no third-party GPS integration
 - [ ] **25.7** WhatsApp Business API (integrations, H9) - Missing.
 - [ ] **25.8** SMS gateway (integrations, H9) - Missing.
 - [x] **25.9** Email integration (integrations, built) - `api/notifications/notifications.service.ts`.
@@ -664,9 +664,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **26.1** Employee mobile app (mobile, H9) - Partial: has employee list screens; missing self-service app. `mob/employees`.
 - [ ] **26.2** HR administrator mobile app (mobile, H9) - Missing.
 - [ ] **26.3** Manager mobile app (mobile, H9) - Missing.
-- [ ] **26.4** Mobile punch-in/punch-out (attendance, H3) - Missing. Same as 5.5.
-- [ ] **26.5** GPS attendance (attendance, H3) - Missing. pending plan decision 6. Same as 5.6.
-- [ ] **26.6** Geofencing (attendance, H3) - Missing. pending plan decision 6. Same as 5.7.
+- [x] **26.4** Mobile punch-in/punch-out (attendance, H3) - mobile punch; type-checked, not run on a device
+- [ ] **26.5** GPS attendance (attendance, H3) - Partial: the API accepts a consented location; the app needs expo-location to send it
+- [ ] **26.6** Geofencing (attendance, H3) - Partial: same as 26.5
 - [ ] **26.7** Face verification (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
 - [x] **26.8** Mobile leave application (leave, H2) - mobile balances, apply and withdraw; type-checked, not run on a device
 - [ ] **26.9** Mobile attendance correction (mobile, H9) - Missing.
