@@ -39,6 +39,12 @@ export function EntryFields({ kind, f, ledgers: usable, currency }: Props) {
           value={f.date}
           onChange={(e) => f.setDate(e.target.value)}
         />
+        <Input
+          label={t("accounting.entry.reference")}
+          maxLength={64}
+          value={f.reference}
+          onChange={(e) => f.setReference(e.target.value)}
+        />
         <BranchSelect value={f.branchId} onChange={f.setBranchId} />
         {kind !== "journal" && (
           <Select

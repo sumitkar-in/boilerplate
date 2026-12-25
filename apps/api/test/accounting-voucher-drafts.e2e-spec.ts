@@ -1,3 +1,5 @@
+import { fromJobTenant } from '../src/modules/accounting/jobs/job-tenant';
+import { DraftImportService } from '../src/modules/accounting/draft-import.service';
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
@@ -523,6 +525,55 @@ describe('Accounting voucher drafts (e2e)', () => {
     ]);
     expect(res.body[1].text).toBe('Checked against the bill');
     expect(res.body[1].actorName).toBeTruthy();
+  });
+
+  it('keeps a reference, limits how far back an entry may go, and imports drafts once', async () => {
+    const posted = await as(token)
+      .post('/accounting/vouchers', {
+        ...body({ reference: 'BILL-7' }),
+        idempotencyKey: randomUUID(),
+      })
+      .expect(201);
+    expect(posted.body.reference).toBe('BILL-7');
+
+    await as(token)
+      .put('/accounting/settings/backdating', { days: 3 })
+      .expect(200);
+    await as(token)
+      .post('/accounting/vouchers', {
+        ...body({ voucherDate: '2020-01-01' }),
+        idempotencyKey: randomUUID(),
+      })
+      .expect(400);
+    await as(token)
+      .put('/accounting/settings/backdating', { days: null })
+      .expect(200);
+
+    // The same context the worker builds from a job.
+    const ctx = fromJobTenant({
+      tenantId: tenant.tenantId,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      userId: '00000000-0000-4000-8000-000000000001',
+      allBranches: true,
+    });
+    const row = (line: number, raw: Record<string, string>) => ({ line, raw });
+    const head = { reference: 'IMP-1', date: '2026-06-01', type: 'JV' };
+    const rows = [
+      row(2, { ...head, ledger: 'SYS-SUSPENSE', debit: '12.50' }),
+      row(3, { ...head, ledger: 'SYS-ROUND-OFF', credit: '12.50' }),
+      row(4, { ...head, reference: 'BILL-7', ledger: 'x', debit: '1' }),
+    ];
+    const importer = app.get(DraftImportService, { strict: false });
+    expect(await importer.import(ctx, rows)).toMatchObject({
+      created: 1,
+      existing: 1,
+      errors: [],
+    });
+    expect(await importer.import(ctx, rows)).toMatchObject({
+      created: 0,
+      existing: 2,
+    });
   });
 
   it('keeps one tenant out of another', async () => {

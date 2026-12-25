@@ -22,6 +22,7 @@ import { PostVoucherDto, ReverseVoucherDto } from './dto/post-voucher.dto';
 import { DraftApprovalService } from './draft-approval.service';
 import { PostingService } from './posting.service';
 import { toPostInput } from './voucher-input';
+import { AccountingSettingsService } from './settings.service';
 import { postResultToApi, VouchersService } from './vouchers.service';
 
 const toApi = postResultToApi;
@@ -33,6 +34,7 @@ export class VouchersController {
     private readonly vouchers: VouchersService,
     private readonly posting: PostingService,
     private readonly pdf: PdfService,
+    private readonly settings: AccountingSettingsService,
     private readonly approval: DraftApprovalService,
   ) {}
 
@@ -59,6 +61,7 @@ export class VouchersController {
     @Body() dto: PostVoucherDto,
   ) {
     await this.approval.assertDirectPost(tenant, dto.voucherTypeId);
+    await this.settings.assertEntryDate(tenant, dto.voucherDate);
     return toApi(
       await this.posting.post(tenant, toPostInput(dto, dto.idempotencyKey)),
     );

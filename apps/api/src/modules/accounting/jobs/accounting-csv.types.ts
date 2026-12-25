@@ -45,6 +45,21 @@ export type AccountingCsvResource = (typeof ACCOUNTING_CSV_RESOURCES)[number];
 export type AccountingExportResource =
   AccountingCsvResource | AccountingReportResource;
 
+/** Voucher lines come in as drafts, grouped by reference; drafts are exported by the report path. */
+export const DRAFT_IMPORT_RESOURCE = 'voucher-drafts';
+export type AccountingImportResource =
+  AccountingCsvResource | typeof DRAFT_IMPORT_RESOURCE;
+export const DRAFT_IMPORT_COLUMNS = [
+  'reference',
+  'date',
+  'type',
+  'narration',
+  'ledger',
+  'debit',
+  'credit',
+  'lineNarration',
+] as const;
+
 /** GST reports can be exported only; their columns come from the report itself. */
 export const ACCOUNTING_CSV_IMPORTABLE = [
   'ledgers',
@@ -52,6 +67,7 @@ export const ACCOUNTING_CSV_IMPORTABLE = [
   'cost-centres',
   'hsn-codes',
   'uqc',
+  DRAFT_IMPORT_RESOURCE,
 ] as const;
 
 /** Limits of one CSV job, declared once. A request body can never raise them. */
@@ -157,7 +173,7 @@ export type AccountingCsvExportJobData = {
 };
 export type AccountingCsvImportJobData = {
   tenant: AccountingCsvTenant;
-  resource: AccountingCsvResource;
+  resource: AccountingImportResource;
   /** One of the two: CSV text, or an .xlsx file in base64. */
   csv?: string;
   xlsx?: string;

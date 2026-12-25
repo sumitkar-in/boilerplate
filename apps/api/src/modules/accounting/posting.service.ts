@@ -53,6 +53,7 @@ export interface PostVoucherInput {
   voucherDate: string;
   currency: string;
   narration?: string;
+  reference?: string;
   lines: readonly DraftLine[];
   idempotencyKey: string;
   /** The document in another module this voucher was posted for, so it can link back to it. */
@@ -480,6 +481,7 @@ export class PostingService {
         number: issued.formatted,
         voucherDate: input.voucherDate,
         narration,
+        reference: input.reference?.trim() || null,
         currency: input.currency,
         totalMinor: total,
         idempotencyKey: input.idempotencyKey,

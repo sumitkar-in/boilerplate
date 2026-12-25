@@ -21,6 +21,7 @@ export interface VoucherDraftPayload {
   voucherDate: string;
   currency: string;
   narration?: string;
+  reference?: string;
   branchId?: string;
   lines: Array<{
     ledgerId: string;

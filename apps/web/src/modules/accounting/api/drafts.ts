@@ -102,3 +102,11 @@ export const removeAttachment = (id: string) =>
   apiFetch(`${FILES}/${id}`, { method: "DELETE" });
 export const fetchAttachment = (id: string) =>
   apiDownload(`${FILES}/${id}/download`);
+
+export const getAccountingSettings = () =>
+  apiFetch<{ backdateDays: number | null }>("/accounting/settings");
+export const setBackdating = (days: number | null) =>
+  apiFetch("/accounting/settings/backdating", {
+    method: "PUT",
+    body: { days },
+  });

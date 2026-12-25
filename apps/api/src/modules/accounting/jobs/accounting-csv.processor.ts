@@ -6,6 +6,7 @@ import { StorageService } from '../../../core/storage/storage.service';
 import { BankStatementsService } from '../bank-statements.service';
 import { CostCentresService } from '../cost-centres.service';
 import { HsnCodesService, UqcService } from '../tax-masters.service';
+import { DraftImportService } from '../draft-import.service';
 import { csvSource } from './csv-sources';
 import { PartiesService } from '../parties.service';
 import { LedgersService } from '../ledgers.service';
@@ -15,6 +16,8 @@ import {
   ACCOUNTING_CSV_QUEUE,
   ACCOUNTING_EXPORT_TYPES,
   ACCOUNTING_REPORT_RESOURCES,
+  DRAFT_IMPORT_COLUMNS,
+  DRAFT_IMPORT_RESOURCE,
   type AccountingCsvResource,
   type AccountingReportResource,
   type AccountingCsvExportJobData,
@@ -59,6 +62,7 @@ export class AccountingCsvProcessor extends WorkerHost {
     private readonly reports: ReportExportService,
     private readonly pdf: PdfService,
     private readonly tally: TallyExportService,
+    private readonly drafts: DraftImportService,
   ) {
     super();
   }
@@ -201,7 +205,10 @@ export class AccountingCsvProcessor extends WorkerHost {
     if (!header) throw new Error('The file is empty');
     if (body.length > L.maxImportRows)
       throw new Error(`The file has more than ${L.maxImportRows} rows`);
-    const columns = ACCOUNTING_CSV_COLUMNS[resource].import;
+    const columns: readonly string[] =
+      resource === DRAFT_IMPORT_RESOURCE
+        ? DRAFT_IMPORT_COLUMNS
+        : ACCOUNTING_CSV_COLUMNS[resource].import;
     const keys = header.map((h) =>
       columns.find((c) => c.toLowerCase() === h.trim().toLowerCase()),
     );
@@ -213,13 +220,29 @@ export class AccountingCsvProcessor extends WorkerHost {
         result.errors.push({ line, message });
     };
 
-    for (const [i, cells] of body.entries()) {
-      const line = i + 2;
+    const read = (cells: string[]) => {
       const raw: Record<string, string> = {};
       keys.forEach((key, idx) => {
         const value = (cells[idx] ?? '').trim();
         if (key && value !== '') raw[key] = value;
       });
+      return raw;
+    };
+    if (resource === DRAFT_IMPORT_RESOURCE) {
+      const done = await this.drafts.import(
+        tenant,
+        body.map((cells, i) => ({ line: i + 2, raw: read(cells) })),
+      );
+      result.created = done.created;
+      result.existing = done.existing;
+      for (const e of done.errors) fail(e.line, e.message);
+      await job.updateProgress(100);
+      return result;
+    }
+
+    for (const [i, cells] of body.entries()) {
+      const line = i + 2;
+      const raw = read(cells);
       try {
         result[await this.source(resource).save(tenant, raw)] += 1;
       } catch (e) {

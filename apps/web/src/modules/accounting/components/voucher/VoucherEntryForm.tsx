@@ -19,6 +19,8 @@ type Props = {
   currency: string;
   ledgers: LedgerOption[];
   onPosted: (voucher: PostedVoucher) => void;
+  /** What a new voucher starts filled with, when copying another. */
+  startFrom?: VoucherDraft["payload"];
   /** Set while editing a saved draft. */
   draft?: VoucherDraft;
   needsApproval: boolean;
@@ -32,12 +34,18 @@ export function VoucherEntryForm({
   ledgers,
   onPosted,
   draft,
+  startFrom,
   needsApproval,
 }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const { canWrite } = useAccess();
-  const f = useVoucherEntry(kind, voucherTypeId, currency, draft?.payload);
+  const f = useVoucherEntry(
+    kind,
+    voucherTypeId,
+    currency,
+    draft?.payload ?? startFrom,
+  );
   const usable = ledgers.filter((l) => !l.isSystem);
 
   async function onSubmit() {

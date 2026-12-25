@@ -84,6 +84,7 @@ import { UsersModule } from '../../core/users/users.module';
 import { DraftApprovalService } from './draft-approval.service';
 import { DraftApprovalHandler } from './events/draft-approval.handler';
 import { VoucherDraftsController } from './voucher-drafts.controller';
+import { DraftImportService } from './draft-import.service';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
 @Module({
@@ -140,6 +141,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     DraftApprovalService,
     DraftApprovalHandler,
     VoucherDraftsService,
+    DraftImportService,
     BankAccountsService,
     CostCentresService,
     CrmLeadConvertedHandler,
@@ -190,6 +192,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // Other modules access this module's data through AccountingService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
+    DraftImportService,
     ReportExportService,
     TallyExportService,
     LedgersService,

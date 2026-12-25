@@ -43,6 +43,7 @@ export function useVoucherEntry(
 ) {
   const [date, setDate] = useState(() => initial?.voucherDate ?? today());
   const [narration, setNarration] = useState(initial?.narration ?? "");
+  const [reference, setReference] = useState(initial?.reference ?? "");
   const [branchId, setBranchId] = useState(initial?.branchId ?? "");
   const [state, setState] = useState<EntryState>(
     () =>
@@ -58,6 +59,7 @@ export function useVoucherEntry(
     voucherDate: date,
     currency,
     ...(narration.trim() && { narration: narration.trim() }),
+    ...(reference.trim() && { reference: reference.trim() }),
     ...(branchId && { branchId }),
     lines: buildLines(kind, state),
   });
@@ -78,6 +80,7 @@ export function useVoucherEntry(
   function reset() {
     attempt.current = null;
     setNarration("");
+    setReference("");
     setState(fresh());
   }
 
@@ -94,6 +97,8 @@ export function useVoucherEntry(
     setDate,
     narration,
     setNarration,
+    reference,
+    setReference,
     branchId,
     setBranchId,
     state,

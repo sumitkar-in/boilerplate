@@ -1,3 +1,4 @@
+import type { AccountingImportResource } from '../jobs/accounting-csv.types';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsIn,
@@ -43,7 +44,7 @@ export class ExportAccountingCsvDto {
 export class ImportAccountingCsvDto {
   @ApiProperty({ enum: ACCOUNTING_CSV_IMPORTABLE })
   @IsIn([...ACCOUNTING_CSV_IMPORTABLE])
-  resource!: AccountingCsvResource;
+  resource!: AccountingImportResource;
 
   @ApiProperty({ description: 'Raw CSV text. First row is the header row.' })
   @IsString()
@@ -55,5 +56,5 @@ export class ImportAccountingCsvDto {
 export class ImportAccountingFileDto {
   @ApiProperty({ enum: ACCOUNTING_CSV_IMPORTABLE })
   @IsIn([...ACCOUNTING_CSV_IMPORTABLE])
-  resource!: AccountingCsvResource;
+  resource!: AccountingImportResource;
 }

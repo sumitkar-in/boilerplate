@@ -1,3 +1,4 @@
+import { assertNotBackdated } from './backdating-check';
 import {
   BadRequestException,
   ConflictException,
@@ -136,6 +137,7 @@ export class VoucherDraftsService {
           `A ${draft.kind} voucher needs no approval: post it`,
         );
       this.assertBalanced(draft);
+      await assertNotBackdated(tx, draft.voucherDate);
       const request = await this.approvals.submit(tx, tenant, {
         subject: VOUCHER_DRAFT_SUBJECT,
         subjectId: draft.id,
@@ -256,6 +258,7 @@ export class VoucherDraftsService {
           `A ${draft.kind} voucher needs approval: submit it`,
         );
       this.assertBalanced(draft);
+      await assertNotBackdated(tx, draft.voucherDate);
       posted = await this.postDraft(tx, draft);
       return draftToApi(await this.markPosted(tx, id, posted.voucher.id));
     });

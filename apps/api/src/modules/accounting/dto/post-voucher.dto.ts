@@ -129,6 +129,14 @@ export class PostVoucherDto {
   narration?: string;
 
   @ApiPropertyOptional({
+    description: "The business's own reference, such as a bill or file number.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reference?: string;
+
+  @ApiPropertyOptional({
     description: 'Optional branch (core/org). Must exist and be active.',
   })
   @IsOptional()

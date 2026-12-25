@@ -13,6 +13,7 @@ export type VoucherInput = {
   voucherDate: string;
   currency: string;
   narration?: string;
+  reference?: string;
   lines: VoucherLineInput[];
   idempotencyKey: string;
   branchId?: string;

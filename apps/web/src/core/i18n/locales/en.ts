@@ -404,6 +404,7 @@ export const en = {
         reset: "Use standard",
       },
       entry: {
+        reference: "Reference",
         debit: "Debit",
         credit: "Credit",
         noType:
@@ -632,6 +633,7 @@ export const en = {
         },
       },
       drafts: {
+        duplicate: "Duplicate",
         title: "Voucher drafts",
         detail: "Voucher draft",
         empty: "No drafts",
@@ -1062,6 +1064,13 @@ export const en = {
         target: "Merge into",
         opening: "Opening balance: {{name}}",
         merge: "Merge: {{name}}",
+      },
+      backdating: {
+        title: "Backdating",
+        days: "Days a voucher may be dated back (empty for no limit)",
+      },
+      draftImport: {
+        help: "Columns: reference, date, type, narration, ledger, debit, credit, lineNarration",
       },
       chart: {
         description: "Description",

@@ -10,7 +10,8 @@ export interface CsvActionButtonsProps {
   /** File types the import picker offers. */
   accept?: string;
   onImportFile: (file: File) => void;
-  onExport: () => void;
+  /** Leave out where there is nothing to export. */
+  onExport?: () => void;
 }
 
 export const CsvActionButtons: React.FC<CsvActionButtonsProps> = ({
@@ -52,7 +53,8 @@ export const CsvActionButtons: React.FC<CsvActionButtonsProps> = ({
           </Button>
         </>
       )}
-      <Button
+      {onExport && (
+        <Button
         size="sm"
         variant="outline"
         disabled={busy}
@@ -61,6 +63,7 @@ export const CsvActionButtons: React.FC<CsvActionButtonsProps> = ({
         <FileDown size={14} aria-hidden="true" />
         {exportLabel}
       </Button>
+      )}
     </>
   );
 };

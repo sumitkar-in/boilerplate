@@ -24,9 +24,12 @@ export function VoucherEntryPage() {
   const [last, setLast] = useState<PostedVoucher | null>(null);
   const [query] = useSearchParams();
   const draftId = query.get("draft");
+  // A copy starts a new voucher from a saved one: nothing of the original changes.
+  const copyId = query.get("copy");
   const load = useCallback(
     async () => ({
       draft: draftId ? await getDraft(draftId) : undefined,
+      copy: copyId ? await getDraft(copyId) : undefined,
       approval: await getDraftApproval(),
       periods: await getPeriods(),
       types: (
@@ -34,7 +37,7 @@ export function VoucherEntryPage() {
       ).rows,
       ledgers: (await listLedgers()).rows,
     }),
-    [draftId],
+    [draftId, copyId],
   );
   const { data, loading, error, reload } = useAsyncData(
     load,
@@ -42,10 +45,11 @@ export function VoucherEntryPage() {
   );
   const currency = data?.periods.baseCurrency ?? null;
   const draft = data?.draft;
-  const shown = (draft?.kind as EntryKind | undefined) ?? kind;
+  const source = draft ?? data?.copy;
+  const shown = (source?.kind as EntryKind | undefined) ?? kind;
   const type = data?.types.find((x) =>
-    draft
-      ? x.id === draft.payload.voucherTypeId
+    source
+      ? x.id === source.payload.voucherTypeId
       : x.kind === shown && x.isActive,
   );
 
@@ -59,7 +63,7 @@ export function VoucherEntryPage() {
     >
       <div className="flex flex-col gap-4">
         <Tabs
-          items={(draft ? [shown] : KINDS).map((k) => ({
+          items={(source ? [shown] : KINDS).map((k) => ({
             id: k,
             label: t(`accounting.voucherTypes.kinds.${k}`),
           }))}
@@ -100,9 +104,17 @@ export function VoucherEntryPage() {
         )}
         {data && currency && type && (
           <VoucherEntryForm
-            key={draft?.id ?? shown}
+            key={source?.id ?? shown}
             kind={shown}
             draft={draft}
+            // Today's date and no reference: both belong to the new voucher.
+            startFrom={
+              data.copy && {
+                ...data.copy.payload,
+                voucherDate: new Date().toISOString().slice(0, 10),
+                reference: undefined,
+              }
+            }
             needsApproval={data.approval.kinds.includes(shown)}
             voucherTypeId={type.id}
             currency={currency}

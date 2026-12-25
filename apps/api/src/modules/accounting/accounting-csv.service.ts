@@ -1,3 +1,4 @@
+import type { AccountingImportResource } from './jobs/accounting-csv.types';
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
@@ -74,7 +75,7 @@ export class AccountingCsvService {
 
   async enqueueImport(
     t: TenantContext,
-    resource: AccountingCsvResource,
+    resource: AccountingImportResource,
     file: { csv: string } | { xlsx: string },
   ) {
     this.require(t, resource, 'create');

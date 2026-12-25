@@ -5,6 +5,7 @@ import { Eye } from "lucide-react";
 import { VOUCHER_DRAFT_STATUSES } from "@boilerplate/contracts";
 import {
   AdvancedDataTable,
+  useAccess,
   Button,
   encodeListFilters,
   ErrorState,
@@ -15,6 +16,7 @@ import {
 } from "@boilerplate/ui-common";
 import { SavedViews } from "../../../core/components/SavedViews";
 import { listDrafts, type VoucherDraft } from "../api/drafts";
+import { DraftImportButton } from "../components/drafts/DraftImportButton";
 import { DraftBulkBar } from "../components/drafts/DraftBulkBar";
 import { DraftDetail } from "../components/drafts/DraftDetail";
 import { DRAFT_TONE } from "../components/drafts/draftStatus";
@@ -25,6 +27,7 @@ import { ExportButtons } from "../components/ExportButtons";
 export function VoucherDraftsPage() {
   const { t } = useTranslation();
   const [query, setQuery] = useSearchParams();
+  const { canWrite } = useAccess();
   const [status, setStatus] = useState("");
   const [ticked, setTicked] = useState<string[]>([]);
   const filters = useMemo(
@@ -94,7 +97,8 @@ export function VoucherDraftsPage() {
               }}
             />
         </div>
-        <div className="px-4 pb-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-2">
+          {canWrite && <DraftImportButton onImported={() => void reload()} />}
           <ExportButtons
             resource="voucher-drafts"
             query={{ filters: filters.filters }}

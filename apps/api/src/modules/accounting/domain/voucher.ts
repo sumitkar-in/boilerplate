@@ -98,6 +98,8 @@ export interface PostFingerprint {
   source?: { type: string; id: string };
   /** ADR 0091. Joins the hash only when present, so every existing request still replays. */
   branchId?: string;
+  /** Joins the hash only when present. */
+  reference?: string;
   /** Joins the hash only when present, like the branch. */
   taxLines?: readonly TaxLineDraft[];
   lines: readonly DraftLine[];
@@ -137,6 +139,8 @@ export function requestHash(f: PostFingerprint): string {
     }
   }
   if (f.branchId) parts.push('branch', f.branchId);
+  // Added only when given, so requests made before references existed still replay.
+  if (f.reference) parts.push('reference', f.reference);
   for (const t of f.taxLines ?? []) {
     parts.push(
       'tax',

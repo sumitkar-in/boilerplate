@@ -15,6 +15,8 @@ import {
 import { AccountingSettingsService } from './settings.service';
 
 // Governed by the periods permissions: admins configure the books, everyone can read them.
+import { BackdatingDto } from './dto/backdating.dto';
+
 @TenantModuleController('accounting', 'accounting/settings')
 export class SettingsController {
   constructor(
@@ -70,6 +72,16 @@ export class SettingsController {
     @Body() dto: AgeingEdgesDto,
   ) {
     return this.settings.putAgeingEdges(tenant, dto.edges ?? null);
+  }
+
+  @Put('backdating')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({ description: 'How far back a voucher may be entered.' })
+  putBackdating(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: BackdatingDto,
+  ) {
+    return this.settings.putBackdating(tenant, dto.days);
   }
 
   @Put('system-ledgers')

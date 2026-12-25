@@ -1,3 +1,4 @@
+import { assertNotBackdated } from './backdating-check';
 import { acBankSettings } from './entities/bank-account';
 import {
   BadRequestException,
@@ -46,6 +47,7 @@ export class AccountingSettingsService {
       baseCurrency: row?.baseCurrency ?? null,
       ageingEdges: row?.ageingEdges ?? null,
       defaultAgeingEdges: [...DEFAULT_EDGES],
+      backdateDays: row?.backdateDays ?? null,
     };
   }
 
@@ -97,6 +99,28 @@ export class AccountingSettingsService {
       metadata: { edges: valid },
     });
     return this.get(tenant);
+  }
+
+  async putBackdating(tenant: TenantContext, days: number | null) {
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(acSettings)
+        .set({ backdateDays: days })
+        .where(eq(acSettings.id, true)),
+    );
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.settings.backdating',
+      metadata: { days },
+    });
+    return this.get(tenant);
+  }
+
+  assertEntryDate(tenant: TenantContext, voucherDate: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      assertNotBackdated(db, voucherDate),
+    );
   }
 
   /** The ledger that plays `role`, or 409 when the books have not mapped it (install the default chart). */

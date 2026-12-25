@@ -86,6 +86,12 @@ export function DraftActions({ draft, needsApproval, onDone }: Props) {
             </Button>
           </>
         )}
+        {canWrite && (
+          <Button size="sm" variant="outline" disabled={busy}
+            onClick={() => navigate(`../vouchers?copy=${draft.id}`)}>
+            {t("accounting.drafts.duplicate")}
+          </Button>
+        )}
         {draft.status !== "posted" && draft.status !== "cancelled" && (
           <Button size="sm" variant="ghost" disabled={busy}
             onClick={() => void act("cancel")}>
