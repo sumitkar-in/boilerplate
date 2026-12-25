@@ -52,15 +52,16 @@ export function useVoucherEntry(
   const attempt = useRef<{ body: string; key: string } | null>(null);
   const patch = (p: Partial<EntryState>) => setState((s) => ({ ...s, ...p }));
 
-  const body = (key: string) => ({
+  /** What a draft stores too: it has no key, because posting derives one from the draft. */
+  const fields = (): DraftInput => ({
     voucherTypeId,
     voucherDate: date,
     currency,
-    idempotencyKey: key,
     ...(narration.trim() && { narration: narration.trim() }),
     ...(branchId && { branchId }),
     lines: buildLines(kind, state),
   });
+  const body = (key: string) => ({ ...fields(), idempotencyKey: key });
 
   async function submit(): Promise<PostedVoucher> {
     setSaving(true);
@@ -80,14 +81,9 @@ export function useVoucherEntry(
     setState(fresh());
   }
 
-  /** What a draft stores: the same voucher without a key, which posting derives from the draft. */
-  const draft = (): DraftInput => {
-    const { idempotencyKey: _key, ...rest } = body("");
-    return rest;
-  };
 
   return {
-    draft,
+    draft: fields,
     date,
     setDate,
     narration,
