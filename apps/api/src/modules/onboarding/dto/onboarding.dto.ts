@@ -71,6 +71,18 @@ export class UpdateTaskDto {
   startsAt?: string | null;
 }
 
+export class SessionDto {
+  @IsDateString() startsAt!: string;
+  @IsDateString() endsAt!: string;
+  @IsOptional() @IsString() @MaxLength(512) location?: string;
+
+  /** Who attends besides the new joiner. */
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsUUID(undefined, { each: true })
+  attendeeUserIds!: string[];
+}
+
 export class LetterTemplateDto {
   @IsIn(ONBOARDING_LETTER_KINDS) kind!: OnboardingLetterKind;
   @IsString() @IsNotEmpty() @MaxLength(255) name!: string;

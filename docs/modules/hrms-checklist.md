@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 223 in code, 86 partial, 276 missing.
+Totals: 224 in code, 85 partial, 276 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -121,7 +121,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **4.15** Onboarding checklist (onboarding, H7) - `api/onboarding/templates.service.ts`.
 - [x] **4.16** Asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/assets/my-assets.service.ts`. Same as 1.24.
 - [x] **4.17** System access provisioning (onboarding, H7) - Invitation to sign in from the joining record, and checklist steps for other access; other systems are not provisioned automatically. `api/onboarding/access.service.ts`.
-- [ ] **4.18** Induction and orientation scheduling (onboarding, H7) - Partial: an induction step can be given a person and a time; missing calendar entry and attendee list. `api/onboarding/journeys.service.ts`.
+- [x] **4.18** Induction and orientation scheduling (onboarding, H7) - An induction step becomes a company calendar entry with a time, place and attendees. `api/onboarding/induction.service.ts`.
 - [x] **4.19** Probation tracking (people, H1) - `api/people/profiles.service.ts`. Same as 1.15.
 - [x] **4.20** Onboarding task assignment (onboarding, H7) - Manager steps are assigned automatically; HR and IT steps are assigned by hand. `api/onboarding/journeys.service.ts`.
 

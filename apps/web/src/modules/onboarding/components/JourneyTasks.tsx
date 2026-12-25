@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useAsyncData } from "@boilerplate/ui-common";
+import { Button, useAsyncData, useTenant } from "@boilerplate/ui-common";
 import { apiListMembers } from "../../../core/api-client";
 import { updateTask, type Task } from "../api/onboarding";
 import type { OnboardingJourneyStatus } from "@boilerplate/contracts";
-import { field, picker } from "./fields";
+import { assignForm } from "./assignForm";
 import { FormModal, type FormSpec } from "./FormModal";
 import { Line, Section } from "./Section";
+import { SessionModal } from "./SessionModal";
 import { useAct } from "./useAct";
 
 const members = () =>
@@ -17,8 +18,11 @@ const members = () =>
 export function JourneyTasks({
   tasks,
   journeyStatus,
+  joinerUserId,
   onChanged,
 }: {
+  /** Always invited to sessions, so not offered in the list. */
+  joinerUserId: string | null;
   journeyStatus: OnboardingJourneyStatus;
   tasks: Task[];
   onChanged: () => void;
@@ -26,27 +30,12 @@ export function JourneyTasks({
   const { t } = useTranslation();
   const act = useAct();
   const [form, setForm] = useState<FormSpec | null>(null);
+  const [session, setSession] = useState<Task | null>(null);
+  const { enabledFeatureKeys } = useTenant();
+  const hasSession = (task: Task) =>
+    task.kind === "induction" && enabledFeatureKeys.has("calendar");
   const people = useAsyncData(members, t("onboarding.loadFailed"));
 
-  const edit = (task: Task): FormSpec => ({
-    title: task.title,
-    fields: [
-      {
-        ...picker("assigneeUserId", t("onboarding.assignee"), people.data ?? []),
-        required: false,
-      },
-      field("startsAt", t("onboarding.startsAt"), { type: "datetime-local" }),
-    ],
-    initial: {
-      assigneeUserId: task.assigneeUserId ?? "",
-      startsAt: task.startsAt ? toLocal(task.startsAt) : "",
-    },
-    submit: ({ assigneeUserId, startsAt }) =>
-      updateTask(task.id, {
-        assigneeUserId,
-        startsAt: startsAt ? new Date(String(startsAt)).toISOString() : startsAt,
-      }),
-  });
   const set = (task: Task, status: string) =>
     void act(() => updateTask(task.id, { status })).then(onChanged);
 
@@ -70,38 +59,72 @@ export function JourneyTasks({
             {(journeyStatus === "active" ||
               (journeyStatus === "completed" && !task.isRequired)) && (
               <>
-            <Button size="sm" variant="ghost" onClick={() => setForm(edit(task))}>
-              {t("onboarding.assign")}
-            </Button>
-            {task.status === "pending" ? (
-              <>
-                <Button size="sm" variant="ghost" onClick={() => set(task, "skipped")}>
-                  {t("onboarding.skip")}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    setForm(
+                      assignForm(t, task, people.data ?? [], !hasSession(task)),
+                    )
+                  }
+                >
+                  {t("onboarding.assign")}
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => set(task, "done")}>
-                  {t("onboarding.markDone")}
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" variant="ghost" onClick={() => set(task, "pending")}>
-                {t("onboarding.reopen")}
-              </Button>
-            )}
+                {hasSession(task) && task.status === "pending" && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setSession(task)}
+                  >
+                    {t("onboarding.session.schedule")}
+                  </Button>
+                )}
+                {task.status === "pending" ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => set(task, "skipped")}
+                    >
+                      {t("onboarding.skip")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => set(task, "done")}
+                    >
+                      {t("onboarding.markDone")}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => set(task, "pending")}
+                  >
+                    {t("onboarding.reopen")}
+                  </Button>
+                )}
               </>
             )}
           </Line>
         ))}
       </ul>
+      {session && (
+        <SessionModal
+          task={session}
+          people={(people.data ?? []).filter((p) => p.id !== joinerUserId)}
+          onClose={() => setSession(null)}
+          onDone={onChanged}
+        />
+      )}
       {form && (
-        <FormModal form={form} onClose={() => setForm(null)} onDone={onChanged} />
+        <FormModal
+          form={form}
+          onClose={() => setForm(null)}
+          onDone={onChanged}
+        />
       )}
     </Section>
   );
-}
-
-/** An ISO time as the value a datetime-local input takes. */
-function toLocal(iso: string) {
-  const date = new Date(iso);
-  const shifted = date.getTime() - date.getTimezoneOffset() * 60_000;
-  return new Date(shifted).toISOString().slice(0, 16);
 }

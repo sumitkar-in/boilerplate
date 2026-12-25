@@ -36,7 +36,11 @@ export type Journey = {
 };
 export type JourneyDetail = Journey & {
   tasks: Task[];
-  access: { status: "none" | "invited" | "active"; linked: boolean };
+  access: {
+    status: "none" | "invited" | "active";
+    linked: boolean;
+    userId: string | null;
+  };
 };
 export type Step = {
   title: string;
@@ -105,8 +109,10 @@ const send = <T = unknown>(
   path: string,
   body: object = {},
 ) => apiFetch<T>(path, { method, body });
-const paged = <T>(path: string) => (q: Partial<ServerTableQuery> = {}) =>
-  get<Page<T>>(`${path}${buildQueryString(q)}`);
+const paged =
+  <T>(path: string) =>
+  (q: Partial<ServerTableQuery> = {}) =>
+    get<Page<T>>(`${path}${buildQueryString(q)}`);
 /** Saves a new record, or replaces the one with this id. */
 const save = (path: string, body: object, id?: string) =>
   id ? send("PUT", `${path}/${id}`, body) : send("POST", path, body);
@@ -126,6 +132,9 @@ export const inviteJoiner = (id: string) =>
 export const updateTask = (id: string, body: object) =>
   send("PATCH", `${at}/tasks/${id}`, body);
 
+export const scheduleSession = (taskId: string, body: object) =>
+  send("PUT", `${at}/tasks/${taskId}/session`, body);
+
 export const listTemplates = paged<Template>(`${at}/templates`);
 export const saveTemplate = (body: object, id?: string) =>
   save(`${at}/templates`, body, id);
@@ -142,8 +151,7 @@ export const issueLetter = (body: object) =>
   send("POST", `${at}/letters`, body);
 export const withdrawLetter = (id: string) =>
   send("POST", `${at}/letters/${id}/withdraw`);
-export const letterPdf = (id: string) =>
-  apiDownload(`${at}/letters/${id}/pdf`);
+export const letterPdf = (id: string) => apiDownload(`${at}/letters/${id}/pdf`);
 
 export const listPolicies = paged<Policy>(`${at}/policies`);
 export const savePolicy = (body: object, id?: string) =>
