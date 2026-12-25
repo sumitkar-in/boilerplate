@@ -26,6 +26,8 @@ export const hrProfile = pgTable('hr_profiles', {
   employeeCode: varchar('employee_code', { length: 32 }).notNull(),
   type: varchar('type', { length: 16 }).notNull().default('permanent'),
   designation: varchar('designation', { length: 255 }),
+  designationId: uuid('designation_id'),
+  gradeId: uuid('grade_id'),
   branchId: uuid('branch_id'),
   joiningDate: date('joining_date', { mode: 'string' }).notNull(),
   leavingDate: date('leaving_date', { mode: 'string' }),

@@ -17,6 +17,13 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - [x] H0.1 Employee-to-user link (gap G1): `employees.user_id`, admin link route, `GET /employees/me`
 - [x] H0.2 PII encryption at rest for identifiers (gap G2; 24.18). 1.22/1.23 stay open: bank-change approval and a UAN field are not built
 
+### H1 People
+
+- [x] H1.1 Designation and grade masters, assignable on HR profiles (1.10, 1.11, 2.5; 2.6 has grades only, no job roles)
+- [ ] H1.2 Probation and confirmation (1.14, 1.15, 4.19)
+- [ ] H1.3 Personal fields, addresses, emergency contacts, family (1.3, 1.4, 1.6, 1.21)
+- [ ] H1.4 Employee documents with expiry (1.5, 1.19, 18.18)
+
 ## Decisions
 
 - Commits skip the pre-commit hook (`--no-verify`), as requested. Lint, unit and e2e tests are run by hand per task; `pnpm audit` is not being run per commit.

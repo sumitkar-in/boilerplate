@@ -34,6 +34,8 @@ export class CreateProfileDto {
   @IsString()
   @MaxLength(255)
   designation?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() designationId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() gradeId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
   @ApiProperty({ example: '2026-04-01' })
   @IsDateString({ strict: true })
@@ -50,6 +52,8 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(255)
   designation?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() designationId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() gradeId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() branchId?: string;
   @ApiPropertyOptional({
     description: 'Set to leave, null to reactivate.',

@@ -34,6 +34,7 @@ import type {
   UpdateProfileDto,
 } from './dto/people.dto';
 import { hrEmploymentHistory, hrProfile, hrStint } from './entities/hr';
+import { MastersService } from './masters.service';
 import { PeopleSettingsService } from './people-settings.service';
 
 const listConfig: ListQueryConfig = {
@@ -66,6 +67,7 @@ export class ProfilesService {
     private readonly settings: PeopleSettingsService,
     private readonly employees: EmployeesService,
     private readonly branches: BranchesService,
+    private readonly masters: MastersService,
   ) {}
 
   async findAll(tenant: TenantContext, q: ProfileQueryDto) {
@@ -115,6 +117,7 @@ export class ProfilesService {
           .where(eq(hrProfile.employeeId, dto.employeeId));
         if (dup)
           throw new ConflictException('This employee already has a profile');
+        const master = await this.masters.resolve(tx, dto);
         const { codePrefix, codePadding } = await this.settings.read(tx);
         const { formatted } = await this.numbering.next(tx, SERIES, '', {
           prefix: codePrefix,
@@ -122,7 +125,7 @@ export class ProfilesService {
         });
         const [row] = await tx
           .insert(hrProfile)
-          .values({ ...dto, employeeCode: formatted })
+          .values({ ...dto, ...master, employeeCode: formatted })
           .returning();
         await tx.insert(hrStint).values({
           employeeId: dto.employeeId,
@@ -161,10 +164,12 @@ export class ProfilesService {
         const { leavingDate: _l, leaveReason: _r, ...rest } = dto;
         void _l;
         void _r;
+        const master = await this.masters.resolve(tx, dto);
         const [row] = await tx
           .update(hrProfile)
           .set({
             ...rest,
+            ...master,
             leavingDate: leaving,
             isActive: isActiveFor(leaving),
             updatedAt: new Date(),

@@ -24,6 +24,13 @@ export type HrProfile = {
   leavingDate: string | null;
   isActive: boolean;
 };
+export type HrMaster = {
+  id: string;
+  name: string;
+  isActive: boolean;
+  level?: number;
+};
+export type HrMasterKind = "designations" | "grades";
 export type HrIdentifier = { kind: HrIdentifierKind; value: string };
 export type HrHistory = {
   id: string;
@@ -108,6 +115,21 @@ export const addPayrollStatus = (employeeId: string, body: object) =>
     method: "POST",
     body,
   });
+export const listMasters = (kind: HrMasterKind, q: ServerTableQuery) =>
+  apiFetch<ListResult<HrMaster>>(`/people/${kind}${buildQueryString(q)}`);
+export const saveMaster = (
+  kind: HrMasterKind,
+  id: string | null,
+  body: object,
+) =>
+  id
+    ? apiFetch<HrMaster>(`/people/${kind}/${id}`, { method: "PATCH", body })
+    : apiFetch<HrMaster>(`/people/${kind}`, { method: "POST", body });
+/** Everything selectable, for a form's dropdown. */
+export const activeMasters = (kind: HrMasterKind) =>
+  listMasters(kind, { limit: PICKER_PAGE, offset: 0 }).then((r) =>
+    r.rows.filter((row) => row.isActive),
+  );
 export const listRules = () => apiFetch<HrRule[]>("/people/rules");
 export const allEmployees = () =>
   apiFetch<ListResult<EmployeeOption>>(
