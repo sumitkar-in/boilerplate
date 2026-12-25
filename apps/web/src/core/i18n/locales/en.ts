@@ -2903,7 +2903,20 @@ export const en = {
       verifyButton: "Verify",
       invalidCode: "Invalid code",
     },
-    tenantSettings: {
+    apiKeys: {
+    title: "API keys",
+    hint: "Lets another system call the API. A key acts as you, limited to the permissions you tick that you still hold.",
+    name: "Key name",
+    expires: "Expires on (optional)",
+    filter: "Find a permission",
+    create: "Create key",
+    once: "Copy this key now. It is not shown again:",
+    detail: "Made by {{by}}. Last used {{used}}. Expires {{expires}}.",
+    revoke: "Revoke key",
+    revoked: "Revoked",
+    failed: "Something went wrong",
+  },
+  tenantSettings: {
       title: "Tenant settings",
       subtitle:
         "Manage tenant branding, dashboard, navigation, policies, and common workspace defaults.",

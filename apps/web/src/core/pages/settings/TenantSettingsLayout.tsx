@@ -4,6 +4,7 @@ import {
   Bell,
   Building2,
   Database,
+  KeyRound,
   History,
   LayoutDashboard,
   Link as LinkIcon,
@@ -62,6 +63,7 @@ const SECTIONS = [
     labelKey: "tenantSettings.sectionIntegrations",
     icon: LinkIcon,
   },
+  { path: "api-keys", labelKey: "apiKeys.title", icon: KeyRound },
   { path: "data", labelKey: "tenantSettings.sectionData", icon: Database },
 ] as const;
 

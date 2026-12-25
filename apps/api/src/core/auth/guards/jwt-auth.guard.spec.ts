@@ -18,7 +18,7 @@ describe('JwtAuthGuard', () => {
 
   beforeEach(() => {
     reflector = new Reflector();
-    guard = new JwtAuthGuard(reflector);
+    guard = new JwtAuthGuard(reflector, {} as never);
   });
 
   it('allows a @Public() route regardless of request.user', () => {

@@ -1,3 +1,4 @@
+import { MemberAccessService } from '../tenants/member-access.service';
 import { AuthContextMiddleware } from './auth-context.middleware';
 import { getTenantContext } from '../tenants/tenant-context';
 
@@ -57,10 +58,14 @@ describe('AuthContextMiddleware', () => {
     const middleware = new AuthContextMiddleware(
       jwtService as never,
       tenantsService as never,
-      membershipsService as never,
-      tenantRolesService as never,
+      new MemberAccessService(
+        usersService as never,
+        membershipsService as never,
+        tenantRolesService as never,
+      ),
       featureFlagsService as never,
       usersService as never,
+      {} as never,
     );
     return {
       middleware,
