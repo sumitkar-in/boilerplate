@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import { clearPayslipCache } from './payslip-cache';
 import {
   SESSION_STORAGE_KEYS,
   type ListResponse,
@@ -112,6 +113,7 @@ export function clearSession(): void {
   cachedRefreshToken = null;
   cachedTenantSlug = null;
   cachedBackup = null;
+  clearPayslipCache();
 
   for (const key of SESSION_KEYS) queueWrite(() => store.remove(key));
   queueWrite(() => AsyncStorage.removeItem(PROFILE_KEY));

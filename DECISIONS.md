@@ -56,3 +56,4 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | Mobile: payslip PDF | Use a download helper, else add Expo file and sharing packages | Added `expo-file-system` and `expo-sharing`; token in a header, cached file deleted | No helper existed |
 | Mobile: only the first module was reachable | - | Added a Home menu to the shell | New screens would otherwise be unreachable |
 | Mobile: text and scope | Follow existing screens; HR queues stay on web | English literals, employee features only | The app has no translation library |
+| Mobile: when to delete the payslip PDF | Deleting right after sharing can break "Open PDF" on Android | Before the next download and at logout | The chosen app may read the file later |
