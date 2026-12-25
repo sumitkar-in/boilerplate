@@ -328,6 +328,7 @@ export class PurchasesService {
           itemId: l.itemId,
           sku: facts.get(l.itemId)?.sku ?? '',
           item: facts.get(l.itemId)?.name ?? '',
+          tracking: facts.get(l.itemId)?.tracking ?? 'none',
           quantity: l.quantity,
           receivedQuantity: l.receivedQuantity,
           unitCostMinor: l.unitCostMinor.toString(),

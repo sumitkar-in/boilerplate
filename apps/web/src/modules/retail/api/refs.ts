@@ -73,8 +73,15 @@ export const createCustomer = (body: {
 export const taxCodeRefs = () =>
   all("/accounting/tax-codes").catch(() => [] as Ref[]);
 
-/** The item with exactly this barcode or SKU, or null. */
-export const lookupItem = (code: string) =>
-  apiFetch<{ item: ItemRef | null }>(
+/** A serial, IMEI or batch a scan named, with where it is in stock. */
+export type ScannedUnit = {
+  lotId: string;
+  lotNo: string;
+  stock: Array<{ warehouseId: string; warehouse: string; quantity: string }>;
+};
+
+/** What a code names: a product by barcode or SKU, or one unit by serial or IMEI. */
+export const lookupCode = (code: string) =>
+  apiFetch<{ item: ItemRef | null; lot?: ScannedUnit }>(
     `/inventory/items/by-code?code=${encodeURIComponent(code)}`,
-  ).then((r) => r.item);
+  );

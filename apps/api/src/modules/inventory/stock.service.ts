@@ -220,6 +220,7 @@ export class StockService {
             id: ivLot.id,
             itemId: ivLot.itemId,
             lotNo: ivLot.lotNo,
+            imei2: ivLot.imei2,
             expiryDate: ivLot.expiryDate,
           })
           .from(ivLot)

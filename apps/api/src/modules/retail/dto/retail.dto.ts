@@ -255,6 +255,12 @@ export class GrnLotDto {
   @MaxLength(64)
   lotNo!: string;
 
+  @ApiPropertyOptional({ description: 'Second IMEI of a dual SIM phone.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  imei2?: string;
+
   @ApiPropertyOptional({ example: '2027-06-30' })
   @IsOptional()
   @IsDateString()

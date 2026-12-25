@@ -1,18 +1,19 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Button,
   DateInput,
   Input,
   Modal,
-  MoneyInput,
   SearchableSelect,
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
+import type { ItemTracking } from "../../../core/lots";
 import { useIdempotentKey } from "../../../core/hooks/useIdempotentKey";
 import { warehouseRefs } from "../api/refs";
+import { ReceiveLotRows } from "./ReceiveLotRows";
 import { getPurchase, receivePurchase, type GrnLotInput } from "../api/retail";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -57,6 +58,20 @@ export function ReceiveModal({
     }));
   };
 
+  /** Scanned serials or IMEIs, one unit each; blank rows give way to them. */
+  const addUnits = (
+    lineId: string,
+    units: Array<{ lotNo: string; imei2: string }>,
+  ) => {
+    setLotsByLine((cur) => ({
+      ...cur,
+      [lineId]: [
+        ...(cur[lineId] ?? []).filter((x) => x.lotNo.trim()),
+        ...units.map((u) => ({ ...u, quantity: "1" })),
+      ],
+    }));
+  };
+
   const editLot = (
     lineId: string,
     idx: number,
@@ -90,6 +105,7 @@ export function ReceiveModal({
               .filter((x) => x.lotNo.trim() && Number(x.quantity) > 0)
               .map((x) => ({
                 lotNo: x.lotNo.trim(),
+                ...(x.imei2?.trim() ? { imei2: x.imei2.trim() } : {}),
                 quantity: x.quantity.trim(),
                 ...(x.mfgDate ? { mfgDate: x.mfgDate } : {}),
                 ...(x.expiryDate ? { expiryDate: x.expiryDate } : {}),
@@ -189,62 +205,15 @@ export function ReceiveModal({
                 </Button>
               </div>
 
-              {lineLots.map((lot, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-1 sm:grid-cols-[1.2fr_5rem_8.5rem_8.5rem_7.5rem_auto] items-end gap-2 border-t border-[var(--border)] pt-2"
-                >
-                  <Input
-                    label={idx === 0 ? t("inventory.lots.lotNo") : undefined}
-                    placeholder="BATCH-01"
-                    value={lot.lotNo}
-                    onChange={(e) =>
-                      editLot(l.id, idx, { lotNo: e.target.value })
-                    }
-                  />
-                  <Input
-                    label={idx === 0 ? t("retail.counter.quantity") : undefined}
-                    value={lot.quantity}
-                    inputMode="decimal"
-                    onChange={(e) =>
-                      editLot(l.id, idx, { quantity: e.target.value })
-                    }
-                  />
-                  <DateInput
-                    label={idx === 0 ? t("inventory.lots.mfgDate") : undefined}
-                    value={lot.mfgDate ?? ""}
-                    onChange={(mfgDate) => editLot(l.id, idx, { mfgDate })}
-                  />
-                  <DateInput
-                    label={
-                      idx === 0 ? t("inventory.lots.expiryDate") : undefined
-                    }
-                    value={lot.expiryDate ?? ""}
-                    onChange={(expiryDate) =>
-                      editLot(l.id, idx, { expiryDate })
-                    }
-                  />
-                  <MoneyInput
-                    label={
-                      idx === 0 ? t("inventory.items.salePrice") : undefined
-                    }
-                    currency={data?.currency ?? "INR"}
-                    value={lot.salePriceMinor ?? "0"}
-                    onChange={(salePriceMinor) =>
-                      editLot(l.id, idx, { salePriceMinor })
-                    }
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-[36px]"
-                    aria-label={t("retail.remove")}
-                    onClick={() => removeLot(l.id, idx)}
-                  >
-                    <Trash2 size={14} aria-hidden="true" />
-                  </Button>
-                </div>
-              ))}
+              <ReceiveLotRows
+                tracking={(l.tracking ?? "none") as ItemTracking}
+                lots={lineLots}
+                received={lineQty}
+                currency={data?.currency ?? "INR"}
+                onEdit={(idx, patch) => editLot(l.id, idx, patch)}
+                onRemove={(idx) => removeLot(l.id, idx)}
+                onScan={(units) => addUnits(l.id, units)}
+              />
             </div>
           );
         })}

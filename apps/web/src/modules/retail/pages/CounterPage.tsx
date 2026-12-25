@@ -41,7 +41,7 @@ export function CounterPage() {
     activeWarehouseId,
     branchId,
   );
-  const { add, addCode } = useAddItem(counter);
+  const { add, addCode } = useAddItem(counter, activeWarehouseId);
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
       <section

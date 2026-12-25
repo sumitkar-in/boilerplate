@@ -8,6 +8,8 @@ export type { ItemTracking, LotFieldKind };
 export type LotRow = {
   key: string;
   lotNo: string;
+  /** Second IMEI of a dual SIM phone. */
+  imei2: string;
   quantity: string;
   expiryDate: string;
   attributes: Record<string, string>;
@@ -16,6 +18,7 @@ export type LotRow = {
 export const blankLot = (quantity = ""): LotRow => ({
   key: crypto.randomUUID(),
   lotNo: "",
+  imei2: "",
   quantity,
   expiryDate: "",
   attributes: {},
@@ -24,6 +27,7 @@ export const blankLot = (quantity = ""): LotRow => ({
 /** The lot as the API takes it (lines of a stock document or a goods received note). */
 export const lotBody = (r: LotRow) => ({
   lotNo: r.lotNo.trim(),
+  imei2: r.imei2.trim() || undefined,
   expiryDate: r.expiryDate || undefined,
   attributes: Object.fromEntries(
     Object.entries(r.attributes).filter(([, v]) => v.trim() !== ""),
@@ -61,3 +65,11 @@ export const getAvailableLots = (itemId: string, warehouseId: string) =>
 /** One serial or IMEI number is one unit; a batch holds many. */
 export const isSingleUnit = (tracking: ItemTracking) =>
   tracking === "serial" || tracking === "imei";
+
+/** Scanned or pasted units, one to a line; a second IMEI follows the first after a comma. */
+export const parseUnits = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.split(",").map((part) => part.trim()))
+    .filter(([first]) => first)
+    .map(([lotNo, imei2 = ""]) => ({ lotNo, imei2 }));

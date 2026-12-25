@@ -6,19 +6,28 @@ export type LotRow = {
   id: string;
   itemId: string;
   sku: string;
-  itemName: string;
+  item: string;
   tracking: string;
+  unit: string;
   lotNo: string;
+  imei2: string | null;
   mfgDate: string | null;
   expiryDate: string | null;
-  purchasePriceMinor: string | null;
   salePriceMinor: string | null;
-  qtyOnHand: string;
-  scale: number;
-  unit: string;
-  notes: string | null;
-  attributes: Record<string, string>;
+  quantity: string;
 };
+
+export type LotMovement = {
+  documentId: string;
+  number: string;
+  date: string;
+  narration: string | null;
+  warehouse: string;
+  quantity: string;
+};
+
+export const getLotHistory = (id: string) =>
+  apiFetch<LotMovement[]>(`/inventory/lots/${id}/history`);
 
 export type LotField = {
   id: string;
@@ -64,12 +73,7 @@ export const listLots = (q: {
 
 export const updateLot = (
   id: string,
-  body: {
-    mfgDate?: string | null;
-    expiryDate?: string | null;
-    salePriceMinor?: string | null;
-    notes?: string | null;
-  },
+  body: { salePriceMinor?: string | null; imei2?: string },
 ) => apiFetch(`/inventory/lots/${id}`, { method: "PATCH", body });
 
 export const listLotFields = () =>

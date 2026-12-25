@@ -8,6 +8,7 @@ import {
   SearchableSelect,
 } from "@boilerplate/ui-common";
 import { LotPicker } from "../../../../core/components/lots/LotPicker";
+import { isSingleUnit, type ItemTracking } from "../../../../core/lots";
 import type { BillTaxLine } from "../../api/retail";
 import type { CartLine } from "./cart";
 
@@ -54,6 +55,7 @@ export function CartRow(p: Props) {
           label={t("retail.counter.quantity")}
           value={l.quantity}
           inputMode="decimal"
+          disabled={isSingleUnit((l.tracking ?? "none") as ItemTracking)}
           onChange={(e) => p.onEdit({ quantity: e.target.value })}
         />
         <MoneyInput

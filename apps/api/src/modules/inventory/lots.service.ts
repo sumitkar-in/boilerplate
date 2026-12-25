@@ -106,7 +106,10 @@ export class LotsService {
     const where: SQL | undefined = and(
       q.itemId ? eq(ivLot.itemId, q.itemId) : undefined,
       q.search
-        ? ilike(ivLot.lotNo, `%${q.search.replace(/[%_]/g, '')}%`)
+        ? or(
+            ilike(ivLot.lotNo, `%${q.search.replace(/[%_]/g, '')}%`),
+            ilike(ivLot.imei2, `%${q.search.replace(/[%_]/g, '')}%`),
+          )
         : undefined,
     );
     return this.tenantDb.withTenantDb(tenant, async (db) => {
@@ -116,7 +119,10 @@ export class LotsService {
           itemId: ivLot.itemId,
           sku: ivItem.sku,
           item: ivItem.name,
+          tracking: ivItem.tracking,
+          unit: ivUom.code,
           lotNo: ivLot.lotNo,
+          imei2: ivLot.imei2,
           expiryDate: ivLot.expiryDate,
           mfgDate: ivLot.mfgDate,
           unitCostMinor: sql<string | null>`${ivLot.unitCostMinor}::text`,

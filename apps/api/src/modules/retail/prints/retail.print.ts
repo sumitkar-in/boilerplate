@@ -1,3 +1,4 @@
+import { unitText } from './unit-text';
 import type { PdfDocument } from '../../../core/pdf';
 import { taxBreakupBlocks, type TaxBreakupLine } from '../../accounting';
 
@@ -14,6 +15,9 @@ export interface BillPrint {
   totalMinor: string;
   lines: Array<{
     item: string;
+    tracking?: string;
+    lotNo?: string | null;
+    imei2?: string | null;
     quantity: string;
     unitPriceMinor: string;
     discountMinor: string;
@@ -44,7 +48,7 @@ export function billPdf(b: BillPrint, locale: string): PdfDocument {
           { key: 'amount', header: 'Amount', weight: 2 },
         ],
         rows: b.lines.map((l) => ({
-          item: l.item,
+          item: [l.item, unitText(l)].filter(Boolean).join('\n'),
           qty: l.quantity,
           amount: m(l.amountMinor),
         })),

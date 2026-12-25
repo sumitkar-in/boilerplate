@@ -32,7 +32,7 @@ export function assertLotNumber(tracking: ItemTracking, lotNo: string): string {
   if (tracking === 'imei') {
     if (text.length !== IMEI_DIGITS || !luhnValid(text))
       throw new LotRuleError(
-        `An IMEI is ${IMEI_DIGITS} digits with a valid check digit`,
+        `${text}: an IMEI is ${IMEI_DIGITS} digits with a valid check digit`,
       );
   }
   return text;

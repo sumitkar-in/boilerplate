@@ -1,3 +1,4 @@
+import { unitText } from './unit-text';
 import type { PdfBrand } from '../../../core/pdf/pdf.types';
 import { majorText } from '../domain/format';
 import type { ReceiptRow } from '../domain/escpos';
@@ -26,10 +27,10 @@ export function receiptRows(
   ];
   return [
     ...head,
-    ...b.lines.map((l) => ({
-      left: `${l.item} x ${l.quantity}`,
-      right: m(l.amountMinor),
-    })),
+    ...b.lines.flatMap((l) => [
+      { left: `${l.item} x ${l.quantity}`, right: m(l.amountMinor) },
+      ...(unitText(l) ? [{ left: `  ${unitText(l)}` }] : []),
+    ]),
     'rule',
     { left: 'Subtotal', right: m(b.subtotalMinor) },
     ...(b.taxLines ?? []).map((t) => ({

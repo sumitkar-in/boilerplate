@@ -374,4 +374,76 @@ describe('Retail: line discounts and item-by-item returns (e2e)', () => {
     expect(lot.quantity).toMatch(/^5(\.0+)?$/);
     await balanced();
   });
+  it('receives phones by IMEI, sells one by scanning its second number and prints both', async () => {
+    const [one, two, spare] = [
+      '861536030196001',
+      '356938035643809',
+      '490154203237518',
+    ];
+    const uom = (await get('/inventory/uoms').expect(200)).body.rows[0].id;
+    const phone = (
+      await post('/inventory/items', {
+        name: 'Handset',
+        kind: 'goods',
+        isStocked: true,
+        baseUomId: uom,
+        tracking: 'imei',
+      }).expect(201)
+    ).body.id as string;
+    const purchase = (
+      await post('/retail/purchases', {
+        partyId: vendor,
+        supplierBillNo: 'IMEI-1',
+        purchaseDate: '2026-12-11',
+        idempotencyKey: randomUUID(),
+        lines: [{ itemId: phone, quantity: '2', unitCostMinor: '5000' }],
+      }).expect(201)
+    ).body.id as string;
+    const bought = (await get(`/retail/purchases/${purchase}`).expect(200))
+      .body;
+    expect(bought.lines[0].tracking).toBe('imei');
+    await post(`/retail/purchases/${purchase}/receive`, {
+      warehouseId: warehouse,
+      receiptDate: '2026-12-11',
+      idempotencyKey: randomUUID(),
+      lines: [
+        {
+          purchaseLineId: bought.lines[0].id,
+          quantity: '2',
+          lots: [
+            { quantity: '1', lotNo: one, imei2: two },
+            { quantity: '1', lotNo: spare },
+          ],
+        },
+      ],
+    }).expect(201);
+    const scanned = (
+      await get(`/inventory/items/by-code?code=${two}`).expect(200)
+    ).body;
+    expect(scanned.lot.lotNo).toBe(one);
+    const sold = (
+      await post('/retail/bills', {
+        billDate: '2026-12-11',
+        idempotencyKey: randomUUID(),
+        lines: [
+          {
+            itemId: phone,
+            quantity: '1',
+            unitPriceMinor: '9000',
+            taxCodeId: null,
+            lotId: scanned.lot.lotId,
+          },
+        ],
+        payments: [{ modeId: cashMode, amountMinor: '9000' }],
+      }).expect(201)
+    ).body;
+    const bill = (await get(`/retail/bills/${sold.id}`).expect(200)).body;
+    expect(bill.lines[0]).toMatchObject({ lotNo: one, imei2: two });
+    const printed = (await get(`/retail/bills/${sold.id}/escpos`).expect(200))
+      .body.data as string;
+    const text = Buffer.from(printed, 'base64').toString('latin1');
+    expect(text).toContain(one);
+    expect(text).toContain(two);
+    await get(`/retail/bills/${sold.id}/invoice`).expect(200);
+  });
 });

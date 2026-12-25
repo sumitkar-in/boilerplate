@@ -1,3 +1,4 @@
+import { unitText } from './unit-text';
 import type { PdfColumn, PdfDocument } from '../../../core/pdf';
 import { supplyEndorsement } from '../domain/gst-number';
 import { taxBreakupBlocks, type TaxBreakupLine } from '../../accounting';
@@ -15,6 +16,9 @@ export interface InvoicePrint {
   invoiceSnapshot: unknown;
   lines: Array<{
     item: string;
+    tracking?: string;
+    lotNo?: string | null;
+    imei2?: string | null;
     quantity: string;
     unitPriceMinor: string;
     discountMinor: string;
@@ -123,7 +127,7 @@ export function invoicePdf(
         columns,
         rows: bill.lines.map((l, i) => ({
           gst: `${rate(i + 1)}%`,
-          item: l.item,
+          item: [l.item, unitText(l)].filter(Boolean).join('\n'),
           hsn: l.hsnCode ?? '',
           qty: `${l.quantity} ${l.unitCode ?? ''}`.trim(),
           rate: m(l.unitPriceMinor),
