@@ -1067,6 +1067,8 @@ describe('Payroll (e2e)', () => {
           tenant: { ...tenant, tenantSlug: 'payroll' },
           runId: run.id,
           locale: 'en-IN',
+          part: 1,
+          size: 50,
         },
       } as never);
       expect(made.rowCount).toBeGreaterThan(0);
@@ -1839,6 +1841,23 @@ describe('Payroll (e2e)', () => {
     }).expect(ok(201));
     expect(await esi('2024-06')).toBe('30000');
     expect(await esi('2024-10')).toBeUndefined();
+    // Over the ceiling and joining mid-month, or with days unpaid: a small part month does not bring them in.
+    const late = await worker(
+      '2024-11',
+      () => structure,
+      '4000000',
+      '2024-11-25',
+    );
+    const run = (
+      await post('/payroll/runs', { month: '2024-11' }).expect(ok(201))
+    ).body;
+    const slip = run.payslips.find(
+      (p: { employeeId: string }) => p.employeeId === late,
+    );
+    expect(Number(slip.grossMinor)).toBeLessThan(2_100_000);
+    expect(
+      slip.lines.map((l: { componentCode: string }) => l.componentCode),
+    ).not.toContain('ESI_T');
   });
 
   it('adds the default earnings that are missing, once', async () => {

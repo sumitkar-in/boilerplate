@@ -281,7 +281,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.3** Employer PF contribution (payroll, H5) - payroll: employer provident fund splits into EPF and pension so the two add to the employer total; rates are unverified dated rules. `api/payroll/domain/statutory.ts`.
 - [x] **9.4** EPS calculation (payroll, H5) - Pension share with its wage ceiling as its own component; a person can be kept out of the scheme on their pay assignment. `api/payroll/domain/engine.ts`.
 - [ ] **9.5** EDLI and applicable administrative charges (payroll, H5) - Partial: has EDLI and administration charge components per person; missing the establishment minimum charge. `api/payroll/domain/statutory.ts`.
-- [x] **9.6** UAN management (payroll, H5) - UAN and PF member number as encrypted identifiers. `api/people/identifiers.service.ts`.
+- [x] **9.6** UAN management (payroll, H5) - UAN and PF member number as identifiers, sealed when PII encryption is set up. `api/people/identifiers.service.ts`.
 - [ ] **9.7** ECR preparation (payroll, H5) - Missing.
 - [x] **9.8** ESIC calculation (payroll, H5) - ESI with wage ceiling and contribution periods, from dated unverified rules. `api/payroll/slip.service.ts`.
 - [x] **9.9** Employee and employer ESIC contributions (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.

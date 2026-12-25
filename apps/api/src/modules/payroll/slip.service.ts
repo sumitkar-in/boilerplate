@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { and, eq, gt, gte, inArray, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import {
   prAdjustment,
   prComponent,
@@ -407,9 +407,16 @@ export class SlipService {
     const codes = components
       .filter((c) => c.statutory?.startsWith('esi_'))
       .map((c) => c.code);
-    if (!codes.length || !rules.esiPeriod) return false;
-    const [paid] = await db
-      .select({ id: prRunLine.id })
+    if (!codes.length) return false;
+    if (!rules.esiPeriod)
+      throw new ConflictException(
+        'Install the payroll rules first: ESI contribution period',
+      );
+    // Net of corrections: a month whose contribution was reversed gives no cover.
+    const [{ paid }] = await db
+      .select({
+        paid: sql<string>`coalesce(sum(${prRunLine.amountMinor}), 0)`,
+      })
       .from(prRunLine)
       .innerJoin(prPayslip, eq(prPayslip.id, prRunLine.payslipId))
       .innerJoin(prRun, eq(prRun.id, prPayslip.runId))
@@ -418,16 +425,14 @@ export class SlipService {
           eq(prPayslip.employeeId, employeeId),
           inArray(prRun.status, ['approved', 'locked']),
           inArray(prRunLine.componentCode, codes),
-          gt(prRunLine.amountMinor, 0n),
           gte(
             prRun.month,
             contributionPeriodStart(month, rules.esiPeriod.startMonths),
           ),
           lt(prRun.month, month),
         ),
-      )
-      .limit(1);
-    return !!paid;
+      );
+    return BigInt(paid) > 0n;
   }
 
   /** The gratuity lines of a settlement, worked on the full month's wage as payroll itself would work it out. */

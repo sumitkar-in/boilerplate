@@ -254,6 +254,14 @@ export function calculatePayslip(input: EngineInput): Payslip {
       .filter((c) => c.kind === 'earning' && pred(c) && amounts.has(c.code))
       .reduce((s, c) => s + amounts.get(c.code)!, 0n);
   const gross = sum((c) => c.countsInGross);
+  // ESI cover goes by the wage for a whole month: a part month must not pull someone in.
+  let esiGross = gross;
+  if (basis === 'monthly') {
+    const full = evaluateAll(new Rational(1n), new Map());
+    esiGross = input.components
+      .filter((c) => c.kind === 'earning' && c.countsInGross)
+      .reduce((t, c) => t + (full.get(c.code) ?? 0n), 0n);
+  }
   const wage = sum((c) => c.tags.includes(WAGE_TAG));
   // Statutory wages and eligibility read the regular pay; arrears do not move PF, ESI or the professional tax slab.
   const taxableRegular = sum((c) => c.taxable);
@@ -401,7 +409,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
           c.statutory === 'esi_employee' ? 'employee' : 'employer',
           cur,
           mode,
-          gross + extra('esiEligibility'),
+          esiGross + extra('esiEligibility'),
           input.esiCovered,
         );
         [amount, warn] = [s.amountMinor, s.warning];

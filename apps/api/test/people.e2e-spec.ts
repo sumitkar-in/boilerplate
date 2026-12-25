@@ -117,6 +117,21 @@ describe('People (e2e)', () => {
     expect(active.rows.length).toBeGreaterThan(0);
   });
 
+  it('takes a universal account number of twelve digits only', async () => {
+    const [someone] = (await get('/employees?limit=1').expect(200)).body
+      .rows as Array<{
+      id: string;
+    }>;
+    await put(`/people/profiles/${someone.id}/identifiers`, {
+      kind: 'uan',
+      value: '12345',
+    }).expect(400);
+    await put(`/people/profiles/${someone.id}/identifiers`, {
+      kind: 'uan',
+      value: '1009 0000 0001',
+    }).expect(200);
+  });
+
   it('stores identifiers normalised, shows them masked and warns on a duplicate tax id', async () => {
     const a = await employee();
     const b = await employee();
