@@ -3524,6 +3524,7 @@ export const en = {
       disableFailed: "Could not disable 2FA",
     },
     membersSettings: {
+      guest: "Guest (only projects they are added to)",
       title: "Members",
       subtitle: "Manage workspace access and invite new teammates.",
       columnEmail: "Email",

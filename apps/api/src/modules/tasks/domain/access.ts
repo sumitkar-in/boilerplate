@@ -1,3 +1,4 @@
+import { EXTERNAL_GUEST_ROLE } from '@boilerplate/contracts';
 import type {
   TaskProjectRole,
   TaskProjectVisibility,
@@ -7,11 +8,22 @@ import type {
 export type Caller = {
   userId: string;
   role: string;
+  /** Required, so no path can forget that it may be a guest. */
+  roleKey: string;
   isSuperAdmin?: boolean;
 };
 
-export const ACCESS_LEVELS = ['none', 'view', 'edit', 'manage'] as const;
+export const ACCESS_LEVELS = [
+  'none',
+  'view',
+  'comment',
+  'edit',
+  'manage',
+] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
+
+export const isGuest = (caller: Caller) =>
+  caller.roleKey === EXTERNAL_GUEST_ROLE && !caller.isSuperAdmin;
 
 export const seesEveryProject = (caller: Caller) =>
   caller.role === 'owner' || caller.role === 'admin' || !!caller.isSuperAdmin;
@@ -35,6 +47,11 @@ export function accessLevel(
   member: TaskProjectRole | undefined,
   caller: Caller,
 ): AccessLevel {
+  // A guest gets only what a membership gives, open project or not, and never more than commenting.
+  if (isGuest(caller)) {
+    if (!member) return 'none';
+    return member === 'viewer' ? 'view' : 'comment';
+  }
   if (visibility === 'open' || seesEveryProject(caller)) return 'manage';
   return member ? BY_ROLE[member] : 'none';
 }

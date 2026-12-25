@@ -6,9 +6,11 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { EXTERNAL_GUEST_ROLE } from '@boilerplate/contracts';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator';
+import { GUEST_ACCESS_KEY } from '../../common/decorators/guest-access.decorator';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
 import { REQUIRE_FEATURE_KEY } from '../../common/decorators/require-feature.decorator';
 import { ROLES_KEY } from '../../common/decorators/roles.decorator';
@@ -42,6 +44,7 @@ export class JwtAuthGuard implements CanActivate {
       Request & {
         user?: {
           enrollmentOnly?: boolean;
+          roleKey?: string;
           sessionType?: string;
           apiKeyId?: string;
         };
@@ -57,6 +60,15 @@ export class JwtAuthGuard implements CanActivate {
       !this.reflector.get<boolean>('mfa-enrollment-route', context.getHandler())
     )
       throw new ForbiddenException('Complete two-factor enrollment first');
+    // Deny by default, so a route added later is closed to guests until someone decides otherwise.
+    if (
+      request.user.roleKey === EXTERNAL_GUEST_ROLE &&
+      !this.reflector.getAllAndOverride<boolean>(GUEST_ACCESS_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    )
+      throw new ForbiddenException('Guests cannot use this');
     if (
       request.user.sessionType === 'impersonation' &&
       this.reflector.get<boolean>('mfa-management', context.getHandler())

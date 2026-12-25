@@ -1,11 +1,11 @@
+import { GuestTasks } from "../components/GuestTasks";
 import type { TaskStatus } from "@boilerplate/contracts";
 import {
   Button,
   EmptyState,
   PageHeader,
   ProjectSidebarList,
-  Tabs,
-} from "@boilerplate/ui-common";
+  Tabs, useTenant } from "@boilerplate/ui-common";
 import { Plus, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,11 @@ import { useFilters } from "../hooks/useFilters";
 import { useWorkspace } from "../hooks/useWorkspace";
 
 export function TasksPage() {
+  const { user } = useTenant();
+  return user?.isGuest ? <GuestTasks /> : <Workbench />;
+}
+
+function Workbench() {
   const { t } = useTranslation();
   const run = useAction();
   const workspace = useWorkspace();

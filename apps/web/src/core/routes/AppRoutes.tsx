@@ -1,4 +1,4 @@
-import { Navigate, useParams, useRoutes, type RouteObject } from "react-router-dom";
+import { Navigate, useParams, useRoutes, type RouteObject, useLocation } from "react-router-dom";
 import { useTenant } from "@boilerplate/ui-common";
 import { AppShell } from "../layout/AppShell";
 import { ServiceUnavailable } from "../components/ServiceUnavailable";
@@ -37,6 +37,15 @@ function LegacyTaskRedirect() {
   return <Navigate to={`/tasks/${taskKey}`} replace />;
 }
 
+/** The dashboard, except for a guest, whose home is their tasks. */
+function Home() {
+  const { user } = useTenant();
+  const { pathname } = useLocation();
+  if (!user?.isGuest) return <DashboardPage />;
+  // Without the Tasks module there is nowhere else to send them.
+  return pathname === "/tasks" ? null : <Navigate to="/tasks" replace />;
+}
+
 export function AppRoutes() {
   const { status, enabledFeatureKeys } = useTenant();
   const { routeObjects, navItems, loading } =
@@ -65,7 +74,7 @@ export function AppRoutes() {
             {
               element: <AppShell navItems={navItems} />,
               children: [
-                { index: true, element: <DashboardPage /> },
+                { index: true, element: <Home /> },
 
                 {
                   path: "admin",
@@ -166,7 +175,7 @@ export function AppRoutes() {
                 },
                 { path: "task/:taskKey", element: <LegacyTaskRedirect /> },
                 ...routeObjects,
-                { path: "*", element: <DashboardPage /> },
+                { path: "*", element: <Home /> },
               ],
             },
           ],

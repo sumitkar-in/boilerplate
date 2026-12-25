@@ -101,7 +101,11 @@ export const tasksEn = {
     add: "Show in another project",
     choose: "Choose a project",
     fromOthers: "From other projects",
-    readOnly: "Shared with you to view. It belongs to a project you are not in.",
+    readOnly: "You can read this task but not change it.",
+  },
+  guest: {
+    title: "Tasks shared with you",
+    empty: "Nothing has been shared with you yet.",
   },
   restrict: {
     title: "Who can see this task",

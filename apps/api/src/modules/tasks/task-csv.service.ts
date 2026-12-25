@@ -87,6 +87,7 @@ function toJobTenant(tenant: TenantContext): TaskCsvTenant {
     schemaName: tenant.schemaName,
     userId: tenant.userId,
     role: tenant.role,
+    roleKey: tenant.roleKey,
     isSuperAdmin: tenant.isSuperAdmin,
   };
 }

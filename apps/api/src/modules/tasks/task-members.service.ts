@@ -1,4 +1,7 @@
-import { TASK_PROJECT_MEMBER_LIMIT } from '@boilerplate/contracts';
+import {
+  EXTERNAL_GUEST_ROLE,
+  TASK_PROJECT_MEMBER_LIMIT,
+} from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -55,6 +58,8 @@ export class TaskMembersService {
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await requireProject(tx, tenant, projectId, 'manage');
+        if (dto.role === 'manager' && (await this.isGuest(tenant, dto.userId)))
+          throw new BadRequestException('A guest cannot manage a project');
         const members = await tx
           .select()
           .from(taskProjectMember)
@@ -159,6 +164,19 @@ export class TaskMembersService {
         );
       return { ok: true as const };
     });
+  }
+
+  private async isGuest(tenant: TenantContext, userId: string) {
+    const [row] = await this.coreDb
+      .select({ roleKey: tenantMemberships.roleKey })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, tenant.tenantId),
+          eq(tenantMemberships.userId, userId),
+        ),
+      );
+    return row?.roleKey === EXTERNAL_GUEST_ROLE;
   }
 
   private assertManagerLeft(

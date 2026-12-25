@@ -10,6 +10,10 @@ export type CurrentUser = {
   twoFactorEnabled: boolean;
   twoFactorSetupRequired?: boolean;
   factorReplacedAt?: string;
+  /** An outside guest: the shell shows only what guests may use. */
+  isGuest?: boolean;
+  /** Set for guests, who cannot read it from the company settings. */
+  sessionTimeoutMinutes?: number;
   // Platform-wide — true regardless of which tenant is currently active.
   // See apps/api/src/core/auth/auth-context.middleware.ts.
   isSuperAdmin: boolean;

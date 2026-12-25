@@ -1,3 +1,4 @@
+import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
 import {
   Body,
   Delete,
@@ -70,6 +71,7 @@ export class TaskSettingsController {
   ) {}
 
   @Get('projects')
+  @GuestAccess()
   @Permissions('modules:read')
   listProjects(@CurrentTenant() tenant: TenantContext) {
     return this.projects.list(tenant);
@@ -215,6 +217,7 @@ export class TaskSettingsController {
   }
 
   @Get('statuses')
+  @GuestAccess()
   @Permissions('modules:read')
   listStatuses(
     @CurrentTenant() tenant: TenantContext,

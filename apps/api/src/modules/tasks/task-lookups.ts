@@ -4,6 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   accessLevel,
   allows,
+  isGuest,
   seesEveryProject,
   type AccessLevel,
   type Caller,
@@ -73,7 +74,7 @@ export async function hiddenProjectIds(
     .from(taskProject)
     .where(
       and(
-        eq(taskProject.visibility, 'private'),
+        isGuest(caller) ? undefined : eq(taskProject.visibility, 'private'),
         not(holdsProjectRole(taskProject.id, caller.userId)),
       ),
     );

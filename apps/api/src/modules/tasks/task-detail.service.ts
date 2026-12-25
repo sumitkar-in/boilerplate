@@ -9,7 +9,10 @@ import { taskComment } from './entities/task-comment';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
 import { taskStatus } from './entities/task-status';
-import { requireProject, requireTask } from './task-lookups';
+import { accessLevel, isGuest, type AccessLevel } from './domain/access';
+import { taskProject } from './entities/task-project';
+import { projectRole } from './project-roles';
+import { requireTask } from './task-lookups';
 import { taskChecklistItem } from './entities/task-checklist-item';
 import { visibleTasks } from './task-visibility';
 import { TaskPeopleService } from './task-people.service';
@@ -83,29 +86,28 @@ export class TaskDetailService {
             eq(taskStatus.key, found.status),
           ),
         );
-      // Seen only because it is shown elsewhere: the page then offers nothing of the home project.
-      const homeHidden = await requireProject(db, tenant, found.projectId).then(
-        () => false,
-        (e: unknown) => {
-          if (e instanceof NotFoundException) return true;
-          throw e;
-        },
-      );
+      // What the caller may do here; seen only through another project means to view.
+      const access = await this.access(db, tenant, found.projectId);
+      const guest = isGuest(tenant);
       return {
         ...found,
         statusName: status?.name ?? found.status,
-        homeHidden,
+        access,
         checklist,
         currentUserId: tenant.userId,
         comments: comments.map((c) => ({
           ...c,
           authorName: nameOf(c.authorUserId),
         })),
-        activity: activity.map((a) => ({
+        // Who did what and how long it took stays inside the company.
+        activity: (guest ? [] : activity).map((a) => ({
           ...a,
           actorName: nameOf(a.actorUserId),
         })),
-        timeLogs: timeLogs.map((t) => ({ ...t, userName: nameOf(t.userId) })),
+        timeLogs: (guest ? [] : timeLogs).map((t) => ({
+          ...t,
+          userName: nameOf(t.userId),
+        })),
         attachments,
         links: await this.links(db, found.id, seen),
         subtasks: await db
@@ -120,6 +122,20 @@ export class TaskDetailService {
           .orderBy(asc(taskCustomField.createdAt)),
       };
     });
+  }
+
+  private async access(
+    db: NodePgDatabase,
+    tenant: TenantContext,
+    projectId: string,
+  ): Promise<AccessLevel> {
+    const [project] = await db
+      .select({ visibility: taskProject.visibility })
+      .from(taskProject)
+      .where(eq(taskProject.id, projectId));
+    const role = await projectRole(db, projectId, tenant.userId);
+    const level = accessLevel(project.visibility, role, tenant);
+    return level === 'none' ? 'view' : level;
   }
 
   private async links(db: NodePgDatabase, taskId: string, seen?: SQL) {

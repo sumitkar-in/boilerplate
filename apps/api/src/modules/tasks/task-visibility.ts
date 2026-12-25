@@ -1,5 +1,5 @@
 import { and, eq, or, sql, type SQL } from 'drizzle-orm';
-import { seesEveryProject, type Caller } from './domain/access';
+import { isGuest, seesEveryProject, type Caller } from './domain/access';
 import { task } from './entities/task';
 import { taskProjectLink } from './entities/task-project-link';
 import { taskProject } from './entities/task-project';
@@ -13,6 +13,13 @@ import { holdsProjectRole } from './project-roles';
 export function visibleTasks(caller: Caller): SQL | undefined {
   if (seesEveryProject(caller)) return undefined;
   const me = caller.userId;
+  const listed = sql`exists (select 1 from ${taskViewer} where ${taskViewer.taskId} = ${task.id} and ${taskViewer.userId} = ${me})`;
+  // A guest: their own projects only, and no way past a restriction but being named.
+  if (isGuest(caller))
+    return and(
+      holdsProjectRole(task.projectId, me),
+      or(eq(task.restricted, false), eq(task.createdBy, me), listed),
+    );
   const inProject = or(
     sql`not exists (select 1 from ${taskProject} where ${taskProject.id} = ${task.projectId} and ${taskProject.visibility} = 'private')`,
     holdsProjectRole(task.projectId, me),
@@ -22,7 +29,7 @@ export function visibleTasks(caller: Caller): SQL | undefined {
   const past = or(
     eq(task.restricted, false),
     eq(task.createdBy, me),
-    sql`exists (select 1 from ${taskViewer} where ${taskViewer.taskId} = ${task.id} and ${taskViewer.userId} = ${me})`,
+    listed,
     holdsProjectRole(task.projectId, me, 'manager'),
   );
   return and(inProject, past);

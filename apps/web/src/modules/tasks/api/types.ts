@@ -131,8 +131,8 @@ export type TaskChecklistItem = { id: string; title: string; done: boolean };
 
 export type TaskDetail = Task & {
   statusName: string;
-  /** Seen only through another project; its own is closed to you. */
-  homeHidden: boolean;
+  /** What you may do with this task. */
+  access: "view" | "comment" | "edit" | "manage";
   currentUserId: string;
   comments: TaskComment[];
   activity: TaskActivity[];

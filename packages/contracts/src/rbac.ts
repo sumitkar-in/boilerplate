@@ -95,6 +95,12 @@ export const CASHIER_ROLE_PERMISSIONS: readonly string[] = [
   'accounting:tax-codes:read',
 ];
 
+/**
+ * An outside person: refused by every route that does not say it is for guests (`@GuestAccess()`), and limited in
+ * Tasks to the projects they are added to. The key is reserved so a tenant's own "guest" role is never affected.
+ */
+export const EXTERNAL_GUEST_ROLE = 'external-guest';
+
 export const DEFAULT_TENANT_ROLES = [
   {
     key: 'owner',
@@ -129,6 +135,13 @@ export const DEFAULT_TENANT_ROLES = [
     name: 'Cashier',
     description: 'Bill and take payment at the counter',
     permissions: CASHIER_ROLE_PERMISSIONS,
+    isSystem: true,
+  },
+  {
+    key: EXTERNAL_GUEST_ROLE,
+    name: 'Guest',
+    description: 'An outside person who sees only the projects they are added to',
+    permissions: [] as readonly string[],
     isSystem: true,
   },
 ] as const;
@@ -172,6 +185,7 @@ export function hasPermission(
 }
 
 export function toLegacyTenantRole(roleKey: string): TenantRole {
+  if (roleKey === EXTERNAL_GUEST_ROLE) return 'viewer';
   if (roleKey === 'owner' || roleKey === 'admin' || roleKey === 'viewer') {
     return roleKey;
   }

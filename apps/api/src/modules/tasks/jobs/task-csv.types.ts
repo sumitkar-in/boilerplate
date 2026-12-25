@@ -7,6 +7,7 @@ export type TaskCsvTenant = {
   userId: string;
   /** The rights the job was queued with. */
   role: string;
+  roleKey: string;
   isSuperAdmin: boolean;
 };
 

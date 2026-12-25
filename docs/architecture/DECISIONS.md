@@ -191,3 +191,9 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: links when privacy changes
 
 - **Question:** what happens to "shown in" links when a task becomes private? **Advice:** drop them. **Chosen:** removed when the home project turns private or the task moves into a private one. **Why:** otherwise a link made while it was open keeps showing it.
+
+## Tasks: guests
+
+- **Question:** how are guests kept out of everything else? **Advice:** default deny, not a check per route. **Chosen:** every route refuses the guest role unless marked for guests; a test calls every route as a guest. **Why:** many routes need no permission, and new ones must start closed.
+- **Question:** what may a guest do in a project? **Advice:** invited projects only, read and comment at most. **Chosen:** viewer role reads, member role comments, never manages; no time logs or history; cannot mention people. **Why:** those are for the company.
+- **Question:** which role key? **Advice:** a reserved one. **Chosen:** `external-guest`. **Why:** a tenant may already have its own "guest" role.

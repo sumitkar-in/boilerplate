@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 30 in code, 21 partial, 28 missing, of 79.
+Totals: 31 in code, 21 partial, 27 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Totals: 30 in code, 21 partial, 28 missing, of 79.
 | Views | 4 | 0 | 0 |
 | Workflow | 3 | 0 | 3 |
 | Agile and planning | 4 | 1 | 2 |
-| Collaboration | 1 | 2 | 3 |
+| Collaboration | 2 | 2 | 2 |
 | Notifications | 0 | 1 | 3 |
 | Time tracking | 1 | 1 | 2 |
 | Search and filters | 1 | 3 | 0 |
@@ -79,7 +79,7 @@ Totals: 30 in code, 21 partial, 28 missing, of 79.
 - [x] **6.3** Activity history
 - [ ] **6.4** Proofing and annotation on files
 - [ ] **6.5** Shared documents and wiki pages - The platform has Documents and Notes modules, not linked to tasks.
-- [ ] **6.6** Guest and client access
+- [x] **6.6** Guest and client access - Invite as a guest; they see only the projects they are added to, read and comment, and are refused everywhere else.
 
 ## 7. Notifications
 

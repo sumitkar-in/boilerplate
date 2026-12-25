@@ -96,7 +96,10 @@ export class TaskRecurrenceProcessor extends WorkerHost {
             .for('update');
           if (!row || !row.active || row.nextOn > today) return false;
           const [member] = await this.coreDb
-            .select({ role: tenantMemberships.role })
+            .select({
+              role: tenantMemberships.role,
+              roleKey: tenantMemberships.roleKey,
+            })
             .from(tenantMemberships)
             .where(
               and(
@@ -113,7 +116,7 @@ export class TaskRecurrenceProcessor extends WorkerHost {
           }
           await this.tasks.insertFrom(
             tx,
-            { userId: row.createdBy, role: member.role },
+            { userId: row.createdBy, ...member },
             row.projectId,
             row.content,
             row.dueInDays === null

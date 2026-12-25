@@ -15,6 +15,8 @@ export type Task = {
 };
 
 export type TaskDetail = Task & {
+  access: "view" | "comment" | "edit" | "manage";
+  statusName: string;
   checklist: Array<{ id: string; title: string; done: boolean }>;
   comments: Array<{ id: string; authorName: string | null; body: string }>;
 };

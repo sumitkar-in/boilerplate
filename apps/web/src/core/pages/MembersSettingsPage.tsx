@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { TENANT_ROLE_KEYS, type TenantRole } from "@boilerplate/contracts";
+import {
+  EXTERNAL_GUEST_ROLE,
+  TENANT_ROLE_KEYS,
+  type TenantRole,
+} from "@boilerplate/contracts";
 import {
   AdvancedDataTable,
   Button,
@@ -326,7 +330,18 @@ export function MembersSettingsPage() {
             label={t("membersSettings.roleLabel")}
             value={role}
             onChange={(e) => setRole(e.target.value as TenantRole)}
-            options={ROLES.map((r) => ({ label: r, value: r }))}
+            options={[
+              ...ROLES.map((r) => ({ label: r, value: r })),
+              // A guest has to be invited as one: a viewer could read every module until changed.
+              ...(mode === "invite"
+                ? [
+                    {
+                      label: t("membersSettings.guest"),
+                      value: EXTERNAL_GUEST_ROLE,
+                    },
+                  ]
+                : []),
+            ]}
           />
           <Button type="submit" variant="primary" disabled={submitting}>
             {submitting

@@ -22,17 +22,12 @@ import { useEmployees } from "../hooks/useEmployees";
 import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
 import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskDetail } from "../hooks/useTaskDetail";
+import type { TaskDetail, TaskInput, TaskSprint } from "../api";
 
 export function TaskDetailPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { taskKey = "" } = useParams<{ taskKey: string }>();
   const { task, error, sprints, reload, update } = useTaskDetail(taskKey);
-  const { employees } = useEmployees();
-  const { statuses } = useStatuses(task?.homeHidden ? undefined : task?.projectId);
-  const { groupings } = useGroupings(task?.homeHidden ? undefined : task?.projectId);
-  const [deleting, setDeleting] = useState(false);
-
   if (error)
     return (
       <section>
@@ -46,11 +41,40 @@ export function TaskDetailPage() {
       </section>
     );
   if (!task) return <section aria-busy="true" />;
-  if (task.homeHidden) return <SharedTask key={task.id} task={task} />;
+  if (task.access === "view" || task.access === "comment")
+    return <SharedTask key={task.id} task={task} reload={reload} />;
+  return (
+    <TaskEditor
+      key={task.id}
+      task={task}
+      sprints={sprints}
+      reload={reload}
+      update={update}
+    />
+  );
+}
+
+/** The full page. Separate, so that nothing a reader may not load is asked for. */
+function TaskEditor({
+  task,
+  sprints,
+  reload,
+  update,
+}: {
+  task: TaskDetail;
+  sprints: TaskSprint[];
+  reload: () => Promise<void>;
+  update: (patch: TaskInput) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { employees } = useEmployees();
+  const { statuses } = useStatuses(task.projectId);
+  const { groupings } = useGroupings(task.projectId);
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <section
-      key={task.id}
       aria-label={task.taskKey}
       className="task-detail-page"
     >

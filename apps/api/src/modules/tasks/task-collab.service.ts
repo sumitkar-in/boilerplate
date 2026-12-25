@@ -23,6 +23,7 @@ import type {
 import { taskActivity } from './entities/task-activity';
 import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
 import { taskComment } from './entities/task-comment';
+import { isGuest } from './domain/access';
 import { requireTask } from './task-lookups';
 
 const ALLOWED_TYPES = new Set([
@@ -56,7 +57,10 @@ export class TaskCollabService {
   addComment(tenant: TenantContext, taskId: string, dto: TaskCommentDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        await requireTask(tx, tenant, taskId, 'edit');
+        await requireTask(tx, tenant, taskId, 'comment');
+        // Mentioning would let an outsider pick who gets mail.
+        if (isGuest(tenant) && dto.mentionIds?.length)
+          throw new BadRequestException('Guests cannot mention people');
         const [comment] = await tx
           .insert(taskComment)
           .values({
@@ -90,7 +94,9 @@ export class TaskCollabService {
     dto: TaskCommentDto,
   ) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireTask(db, tenant, taskId, 'edit');
+      await requireTask(db, tenant, taskId, 'comment');
+      if (isGuest(tenant) && dto?.mentionIds?.length)
+        throw new BadRequestException('Guests cannot mention people');
       const own = await this.ownComment(db, tenant, taskId, commentId);
       const [row] = await db
         .update(taskComment)
@@ -107,7 +113,7 @@ export class TaskCollabService {
 
   removeComment(tenant: TenantContext, taskId: string, commentId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireTask(db, tenant, taskId, 'edit');
+      await requireTask(db, tenant, taskId, 'comment');
       await this.ownComment(db, tenant, taskId, commentId);
       await db.delete(taskComment).where(eq(taskComment.id, commentId));
       return { ok: true as const };

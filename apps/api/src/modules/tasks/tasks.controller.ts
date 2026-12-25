@@ -1,3 +1,4 @@
+import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
 import {
   Body,
   Delete,
@@ -72,6 +73,7 @@ export class TasksController {
   ) {}
 
   @Get()
+  @GuestAccess()
   @Permissions('modules:read')
   findAll(
     @CurrentTenant() tenant: TenantContext,
@@ -144,6 +146,7 @@ export class TasksController {
   }
 
   @Get('by-key/:taskKey')
+  @GuestAccess()
   @Permissions('modules:read')
   findByKey(
     @CurrentTenant() tenant: TenantContext,
@@ -153,6 +156,7 @@ export class TasksController {
   }
 
   @Get(':id')
+  @GuestAccess()
   @Permissions('modules:read')
   findOne(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
     return this.details.findById(tenant, id);
@@ -185,6 +189,7 @@ export class TasksController {
   }
 
   @Post(':id/comments')
+  @GuestAccess()
   @Permissions('modules:update')
   addComment(
     @CurrentTenant() tenant: TenantContext,
@@ -195,6 +200,7 @@ export class TasksController {
   }
 
   @Patch(':id/comments/:commentId')
+  @GuestAccess()
   @Permissions('modules:update')
   updateComment(
     @CurrentTenant() tenant: TenantContext,
@@ -206,6 +212,7 @@ export class TasksController {
   }
 
   @Delete(':id/comments/:commentId')
+  @GuestAccess()
   @Permissions('modules:update')
   removeComment(
     @CurrentTenant() tenant: TenantContext,
@@ -271,6 +278,7 @@ export class TasksController {
   }
 
   @Get(':id/attachments/:attachmentId')
+  @GuestAccess()
   @Permissions('modules:read')
   async download(
     @CurrentTenant() tenant: TenantContext,

@@ -48,6 +48,8 @@ export function TaskDetailScreen() {
 
   if (!task) return error ? <NativeErrorText message={error} /> : <NativeLoadingView />;
 
+  const canEdit = task.access === 'edit' || task.access === 'manage';
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <NativeErrorText message={error} />
@@ -64,8 +66,9 @@ export function TaskDetailScreen() {
           .join(' · ')}
       </Text>
       <Text style={styles.body}>{task.description}</Text>
+      {!canEdit && <Text style={styles.body}>{task.statusName}</Text>}
       <View style={styles.row}>
-        {statuses.map(({ key: status, name }) => (
+        {(canEdit ? statuses : []).map(({ key: status, name }) => (
           <NativeButton
             key={status}
             size="sm"
@@ -79,7 +82,9 @@ export function TaskDetailScreen() {
           key={item.id}
           size="sm"
           label={`${item.done ? '[x]' : '[ ]'} ${item.title}`}
-          onPress={() => void run(() => setChecklistItem(task.id, item.id, !item.done))}
+          onPress={() => {
+            if (canEdit) void run(() => setChecklistItem(task.id, item.id, !item.done));
+          }}
         />
       ))}
       {task.comments.map((item) => (
@@ -87,17 +92,21 @@ export function TaskDetailScreen() {
           {item.authorName ?? 'System'}: {item.body}
         </Text>
       ))}
-      <NativeTextField label="Comment" value={comment} onChangeText={setComment} multiline />
-      <NativeButton
-        label="Add comment"
-        onPress={() => {
-          if (!comment.trim()) return;
-          void run(async () => {
-            await addComment(task.id, comment);
-            setComment('');
-          });
-        }}
-      />
+      {task.access !== 'view' && (
+        <>
+          <NativeTextField label="Comment" value={comment} onChangeText={setComment} multiline />
+          <NativeButton
+            label="Add comment"
+            onPress={() => {
+              if (!comment.trim()) return;
+              void run(async () => {
+                await addComment(task.id, comment);
+                setComment('');
+              });
+            }}
+          />
+        </>
+      )}
     </ScrollView>
   );
 }
