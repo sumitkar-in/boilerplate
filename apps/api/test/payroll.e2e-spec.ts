@@ -1268,6 +1268,59 @@ describe('Payroll (e2e)', () => {
     expect((await balance(expense)) - before).toBe(9_000_000n);
   });
 
+  it('encashes what is left of leave in the settlement, once', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'leave', true);
+    const type = (
+      await post('/leave/types', { name: 'Earned exit' }).expect(201)
+    ).body.id as string;
+    await post(`/leave/types/${type}/policies`, {
+      effectiveFrom: '2025-04-01',
+      accrual: 'monthly',
+      annualUnits: 24_000,
+      encashMaxUnits: 5_000,
+    }).expect(201);
+    const leaver = await employee();
+    await post('/people/profiles', {
+      employeeId: leaver,
+      joiningDate: '2025-04-01',
+    }).expect(201);
+    await post(`/people/profiles/${leaver}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2025-08',
+    }).expect(201);
+    await post(`/payroll/employees/${leaver}/assignments`, {
+      structureId,
+      effectiveFrom: '2025-04-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '3000000' }],
+    }).expect(201);
+    await patch(`/people/profiles/${leaver}`, {
+      leavingDate: '2025-08-31',
+    }).expect(200);
+    const settle = async () =>
+      (
+        await post('/payroll/settlements', { employeeId: leaver }).expect(
+          (r) => {
+            if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+          },
+        )
+      ).body.payslips[0].lines as Array<{
+        componentCode: string;
+        amountMinor: string;
+      }>;
+    const paid = async () =>
+      (await settle()).filter((l) => l.componentCode === 'ENCASHMENT');
+    const first = await paid();
+    // Five months at two days each.
+    expect(first).toHaveLength(1);
+    expect(first[0].amountMinor).toBe('1000000');
+    expect((await paid()).map((l) => l.amountMinor)).toEqual([
+      first[0].amountMinor,
+    ]);
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

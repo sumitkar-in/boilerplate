@@ -348,9 +348,7 @@ export class RunsService {
       tenant,
       dto,
     );
-    const recorded = tenant.enabledFeatures.has('leave')
-      ? await this.accrual.encashments(tenant, lastDay)
-      : [];
+    const recorded = await this.encashable(tenant, lastDay, exit);
     const departments = new Map(
       [
         ...(await this.employees.placementsOf(
@@ -741,6 +739,64 @@ export class RunsService {
       tenant,
       { month: stint.leftOn.slice(0, 7), employeeIds: [employeeId] },
       { employeeId, joinedOn: stint.joinedOn, leftOn: stint.leftOn },
+    );
+  }
+
+  /**
+   * Encashed leave this run may pay. Days encashed because someone is leaving are paid only by their settlement,
+   * and are given back if the leaving date they were worked out for no longer stands.
+   */
+  private async encashable(
+    tenant: TenantContext,
+    lastDay: string,
+    exit?: { employeeId: string; leftOn: string },
+  ) {
+    if (!tenant.enabledFeatures.has('leave')) return [];
+    if (exit) {
+      await this.accrual.encashOnExit(tenant, exit.employeeId, exit.leftOn);
+      // Whatever date it was recorded on, all of theirs that is unpaid belongs in the settlement.
+      const all = await this.accrual.encashments(tenant, '9999-01-01');
+      const own = all.filter((e) => e.employeeId === exit.employeeId);
+      const moved = own.filter((e) => e.exitDate && e.exitDate !== exit.leftOn);
+      await this.undoUnpaid(tenant, moved);
+      return own.filter((e) => !moved.includes(e));
+    }
+    const all = await this.accrual.encashments(tenant, lastDay);
+    const exits = all.filter((e) => e.exitDate);
+    if (exits.length) {
+      const employment = await this.roster.employment(tenant);
+      await this.undoUnpaid(
+        tenant,
+        exits.filter(
+          (e) => employment.get(e.employeeId)?.at(-1)?.leftOn !== e.exitDate,
+        ),
+      );
+    }
+    return all.filter((e) => !e.exitDate);
+  }
+
+  private async undoUnpaid(tenant: TenantContext, entries: { id: string }[]) {
+    if (!entries.length) return;
+    const paid = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: prEncashmentPayment.leaveEntryId })
+        .from(prEncashmentPayment)
+        .leftJoin(prRun, eq(prRun.id, prEncashmentPayment.runId))
+        .where(
+          and(
+            inArray(
+              prEncashmentPayment.leaveEntryId,
+              entries.map((e) => e.id),
+            ),
+            // A draft has paid nothing yet; an entry without a run was settled outside payroll.
+            sql`${prRun.status} is distinct from 'draft'`,
+          ),
+        ),
+    );
+    const done = new Set(paid.map((p) => p.id));
+    await this.accrual.undoExitEncashments(
+      tenant,
+      entries.filter((e) => !done.has(e.id)).map((e) => e.id),
     );
   }
 
