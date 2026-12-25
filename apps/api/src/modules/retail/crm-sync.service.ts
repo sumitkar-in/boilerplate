@@ -18,7 +18,6 @@ import type { SaveCrmSyncDto } from './dto/crm-sync.dto';
 import { retailCrmSync } from './entities/crm-sync';
 
 type Customer = CrmCustomer & { id: string };
-
 /** Sends customers to the company's HubSpot account, one way (ADR 0131). */
 @Injectable()
 export class CrmSyncService {
