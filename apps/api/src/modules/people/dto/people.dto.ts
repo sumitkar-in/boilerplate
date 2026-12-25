@@ -1,4 +1,8 @@
 import {
+  HR_EMPLOYMENT_STATUSES,
+  HR_WORK_TIMES,
+  type HrEmploymentStatus,
+  type HrWorkTime,
   HR_EMPLOYEE_TYPES,
   HR_IDENTIFIER_KINDS,
   HR_PAYROLL_STATUSES,
@@ -24,6 +28,10 @@ import {
 import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 
 export class CreateProfileDto {
+  @ApiPropertyOptional({ enum: HR_WORK_TIMES })
+  @IsOptional()
+  @IsIn(HR_WORK_TIMES)
+  workTime?: HrWorkTime;
   @ApiProperty() @IsUUID() employeeId!: string;
   @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
   @IsOptional()
@@ -47,6 +55,10 @@ export class CreateProfileDto {
 }
 
 export class UpdateProfileDto {
+  @ApiPropertyOptional({ enum: HR_WORK_TIMES })
+  @IsOptional()
+  @IsIn(HR_WORK_TIMES)
+  workTime?: HrWorkTime;
   @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
   @IsOptional()
   @IsIn(HR_EMPLOYEE_TYPES)
@@ -89,14 +101,18 @@ export class RejoinDto {
 }
 
 export class ProfileQueryDto extends ListQueryDto {
+  @ApiPropertyOptional({ enum: HR_WORK_TIMES })
+  @IsOptional()
+  @IsIn(HR_WORK_TIMES)
+  workTime?: HrWorkTime;
   @ApiPropertyOptional({ enum: HR_EMPLOYEE_TYPES })
   @IsOptional()
   @IsIn(HR_EMPLOYEE_TYPES)
   type?: HrEmployeeType;
-  @ApiPropertyOptional({ enum: ['active', 'left'] })
+  @ApiPropertyOptional({ enum: ['active', ...HR_EMPLOYMENT_STATUSES] })
   @IsOptional()
-  @IsIn(['active', 'left'])
-  status?: 'active' | 'left';
+  @IsIn(['active', ...HR_EMPLOYMENT_STATUSES])
+  status?: 'active' | HrEmploymentStatus;
   @ApiPropertyOptional()
   @IsOptional()
   @IsDateString({ strict: true })

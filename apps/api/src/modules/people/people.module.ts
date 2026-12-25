@@ -1,3 +1,12 @@
+import { BankApprovalOutcome } from './bank-approval-outcome';
+import { BankChangesService } from './bank-changes.service';
+import { JOB_CHANGES_QUEUE } from './cron/job-changes.cron';
+import { JobChangesController } from './job-changes.controller';
+import { JobChangesService } from './job-changes.service';
+import { PlacementHistory } from './placement-history';
+import { SuspensionsService } from './suspensions.service';
+import { BackgroundController } from './background.controller';
+import { BackgroundService } from './background.service';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { NumberingModule } from '../../core/numbering';
@@ -31,7 +40,10 @@ import { RulesService } from './rules.service';
     TenantsModule,
     OrgModule,
     NumberingModule,
-    BullModule.registerQueue({ name: PEOPLE_CSV_QUEUE }),
+    BullModule.registerQueue(
+      { name: PEOPLE_CSV_QUEUE },
+      { name: JOB_CHANGES_QUEUE },
+    ),
   ],
   controllers: [
     PeopleController,
@@ -39,6 +51,8 @@ import { RulesService } from './rules.service';
     PersonalController,
     DocumentsController,
     SelfController,
+    BackgroundController,
+    JobChangesController,
   ],
   providers: [
     PeopleSettingsService,
@@ -51,6 +65,12 @@ import { RulesService } from './rules.service';
     PersonalService,
     DocumentsService,
     UserLinksService,
+    BackgroundService,
+    JobChangesService,
+    SuspensionsService,
+    PlacementHistory,
+    BankChangesService,
+    BankApprovalOutcome,
     PeopleGuards,
     PeopleApprovers,
     RosterService,
@@ -63,6 +83,8 @@ import { RulesService } from './rules.service';
     IdentifiersService,
     RosterService,
     UserLinksService,
+    // For the worker's daily sweep.
+    JobChangesService,
   ],
 })
 export class PeopleModule {}

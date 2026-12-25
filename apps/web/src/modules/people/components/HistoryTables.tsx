@@ -2,14 +2,18 @@ import { useTranslation } from "react-i18next";
 import { AdvancedDataTable } from "@boilerplate/ui-common";
 import type { HrHistory, HrPayrollEntry } from "../api/people";
 import { col } from "./col";
+import { describeChanges } from "./describeChanges";
+import type { PlacementOptions } from "./usePlacementOptions";
 
 /** The employment-event log and the payroll-status history of one employee. */
 export function HistoryTables({
   history,
   payroll,
+  options,
 }: {
   history: HrHistory[];
   payroll: HrPayrollEntry[];
+  options: PlacementOptions | null;
 }) {
   const { t } = useTranslation();
   return (
@@ -23,6 +27,9 @@ export function HistoryTables({
           col("date", t("people.history.date"), (r: HrHistory) => r.eventDate),
           col("event", t("people.history.event"), (r: HrHistory) =>
             t(`people.history.events.${r.event}`),
+          ),
+          col("details", t("people.history.details"), (r: HrHistory) =>
+            r.changes ? describeChanges(r.changes, options, t) : "",
           ),
         ]}
       />

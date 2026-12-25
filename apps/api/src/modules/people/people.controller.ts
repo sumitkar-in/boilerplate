@@ -27,6 +27,7 @@ import {
   UpdateHrSettingsDto,
   UpdateProfileDto,
 } from './dto/people.dto';
+import { BankChangesService } from './bank-changes.service';
 import { PeopleCsvService } from './people-csv.service';
 import { PeopleSettingsService } from './people-settings.service';
 import { IdentifiersService } from './identifiers.service';
@@ -41,6 +42,7 @@ export class PeopleController {
     private readonly rules: RulesService,
     private readonly settings: PeopleSettingsService,
     private readonly csv: PeopleCsvService,
+    private readonly bank: BankChangesService,
   ) {}
 
   @Get('settings')
@@ -188,6 +190,15 @@ export class PeopleController {
     @Body() dto: SetIdentifierDto,
   ) {
     return this.identifiers.set(t, id, dto);
+  }
+
+  @Get('profiles/:employeeId/bank-change')
+  @Permissions('people:identifiers:read')
+  async bankChange(
+    @CurrentTenant() t: TenantContext,
+    @Param('employeeId', ParseUUIDPipe) id: string,
+  ) {
+    return { change: await this.bank.pending(t, id) };
   }
 
   @Get('profiles/:employeeId/history')
