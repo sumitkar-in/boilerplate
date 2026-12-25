@@ -1,3 +1,6 @@
+import { PaymentGatewayModule } from '../../core/adapters/payment/payment.module';
+import { GatewayAccountsService } from './gateway-accounts.service';
+import { PaymentLinksService } from './payment-links.service';
 import { PaymentsController } from './payments.controller';
 import { UpiService } from './upi.service';
 import { SupplierRemindersService } from './supplier-reminders.service';
@@ -38,6 +41,7 @@ import { RetailSettingsService } from './settings.service';
     AccountingModule,
     InventoryModule,
     NotificationsModule,
+    PaymentGatewayModule,
   ],
   controllers: [
     GrnsController,
@@ -59,6 +63,8 @@ import { RetailSettingsService } from './settings.service';
     PricesService,
     SuppliersService,
     UpiService,
+    GatewayAccountsService,
+    PaymentLinksService,
     SupplierRemindersService,
     LoyaltyService,
     BillingService,
@@ -75,6 +81,7 @@ import { RetailSettingsService } from './settings.service';
     BillsService,
     PurchasesService,
     SupplierRemindersService,
+    PaymentLinksService,
   ],
 })
 export class RetailModule {}

@@ -42,6 +42,7 @@ export type BillPreview = {
 };
 export type Bill = {
   id: string;
+  partyId: string | null;
   /** Returned on a new bill when the sale passes the customer's credit limit. */
   warnings?: Array<{ code: string }>;
   number: string;

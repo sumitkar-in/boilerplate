@@ -1,3 +1,4 @@
+import { IndianRupee } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -11,12 +12,14 @@ import {
 } from "../components/billColumns";
 import { ReturnModal } from "../components/returns/ReturnModal";
 import { BillShare } from "../components/BillShare";
+import { PaymentLinkModal } from "../components/PaymentLinkModal";
 
 export function BillsPage() {
   const { t } = useTranslation();
   const { canConfigure } = useAccess();
   const navigate = useNavigate();
   const [sharing, setSharing] = useState("");
+  const [collecting, setCollecting] = useState("");
   const [returning, setReturning] = useState<{
     bill: Bill;
     reload: () => unknown;
@@ -66,6 +69,16 @@ export function BillsPage() {
         rowKey={(r) => r.id}
         actions={(r, reload) => (
           <div className="flex gap-1">
+            {r.partyId && r.status === "posted" && (
+              <Button
+                variant="ghost"
+                aria-label={t("retail.pay.collect")}
+                title={t("retail.pay.collect")}
+                onClick={() => setCollecting(r.id)}
+              >
+                <IndianRupee size={14} aria-hidden="true" />
+              </Button>
+            )}
             <PdfButton path={`/retail/bills/${r.id}/pdf`} variant="ghost" />
             <PdfButton
               path={`/retail/bills/${r.id}/invoice`}
@@ -96,6 +109,12 @@ export function BillsPage() {
           </div>
         )}
       />
+      {collecting && (
+        <PaymentLinkModal
+          billId={collecting}
+          onClose={() => setCollecting("")}
+        />
+      )}
       {sharing && <BillShare id={sharing} onClose={() => setSharing("")} />}
       {returning && (
         <ReturnModal

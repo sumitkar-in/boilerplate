@@ -11,6 +11,13 @@ import {
 } from './utils/test-db';
 
 const DATE = new Date().toISOString().slice(0, 10);
+import {
+  PAYMENT_GATEWAYS,
+  type PaymentGateways,
+} from '../src/core/adapters/payment/payment.port';
+import { ORG_BRANCH_ACCESS_BYPASS } from '@boilerplate/contracts';
+import type { fakeGateway } from '../src/core/adapters/payment/drivers/fake.driver';
+import { PaymentLinksService } from '../src/modules/retail/payment-links.service';
 import { SupplierRemindersService } from '../src/modules/retail/supplier-reminders.service';
 import { LowStockService } from '../src/modules/inventory/low-stock.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
@@ -1161,5 +1168,68 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       modeId: card.id,
       amountMinor: '100',
     }).expect(409);
+  });
+
+  it('collects a credit bill by payment link and books it once', async () => {
+    const fake = app.get<PaymentGateways>(PAYMENT_GATEWAYS, { strict: false })
+      .fake as ReturnType<typeof fakeGateway>;
+    const modes = (await get('/retail/payment-modes').expect(200)).body;
+    const saved = (
+      await put('/retail/payments/gateway', {
+        provider: 'fake',
+        isLive: false,
+        keyId: 'key-1',
+        secret: 'very-secret',
+        modeId: modes[0].id,
+        isActive: true,
+      }).expect(200)
+    ).body;
+    expect(JSON.stringify(saved)).not.toContain('very-secret');
+
+    const bills = (await get('/retail/bills?limit=100').expect(200)).body.rows;
+    let bill: { id: string } | undefined;
+    let due = '0';
+    for (const b of bills) {
+      const s = (await get(`/retail/payments/bills/${b.id}`).expect(200)).body;
+      if (s.dueMinor !== '0' && b.status === 'posted') {
+        bill = b;
+        due = s.dueMinor;
+        break;
+      }
+    }
+    expect(bill).toBeDefined();
+    const link = (
+      await post('/retail/payments/links', { billId: bill!.id }).expect(201)
+    ).body;
+    expect(link.status).toBe('pending');
+    // A second request gets the same link, not a second way to pay.
+    const again = await post('/retail/payments/links', { billId: bill!.id });
+    expect(again.body.id).toBe(link.id);
+
+    fake.set(link.providerId, {
+      state: 'paid',
+      paidMinor: BigInt(due),
+      currency: 'INR',
+      paymentId: 'pay_1',
+    });
+    const [one, two] = await Promise.all([
+      post(`/retail/payments/links/${link.id}/check`),
+      post(`/retail/payments/links/${link.id}/check`),
+    ]);
+    expect([one.status, two.status]).toEqual([201, 201]);
+    await app.get(PaymentLinksService).checkAll({
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      userId: '00000000-0000-0000-0000-000000000000',
+      permissions: new Set([ORG_BRANCH_ACCESS_BYPASS]),
+    } as unknown as TenantContext);
+    const after = (await get(`/retail/payments/bills/${bill!.id}`).expect(200))
+      .body;
+    expect(after.dueMinor).toBe('0');
+    expect(after.links[0].status).toBe('posted');
+    const advances = (await get('/retail/advances?limit=100').expect(200)).body
+      .rows as Array<{ reference: string }>;
+    expect(advances.filter((a) => a.reference === 'pay_1')).toHaveLength(1);
   });
 });

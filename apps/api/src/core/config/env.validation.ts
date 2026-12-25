@@ -62,6 +62,11 @@ export class EnvSchema {
   @IsOptional()
   SUPPLIER_REMINDER_CRON = '30 7 * * *';
 
+  /** When the worker asks providers about unpaid payment links. */
+  @IsString()
+  @IsOptional()
+  PAYMENT_LINK_CRON = '*/10 * * * *';
+
   /** Daily task due reminders, and how far ahead of the due date they are sent. */
   @IsString()
   @IsOptional()
