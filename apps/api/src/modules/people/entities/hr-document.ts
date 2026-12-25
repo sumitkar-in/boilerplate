@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   integer,
   pgTable,
@@ -21,6 +22,7 @@ export const hrDocument = pgTable('hr_employee_documents', {
   storageKey: varchar('storage_key', { length: 512 }).notNull(),
   expiresOn: date('expires_on', { mode: 'string' }),
   uploadedBy: uuid('uploaded_by').notNull(),
+  sharedWithEmployee: boolean('shared_with_employee').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
