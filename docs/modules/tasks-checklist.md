@@ -4,14 +4,14 @@ Status of the requested feature list, checked against the code on 2026-12-25 (`a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 9 in code, 31 partial, 39 missing, of 79.
+Totals: 12 in code, 31 partial, 36 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
 | Task and work item management | 3 | 6 | 2 |
 | Projects and organisation | 1 | 1 | 4 |
 | Views | 0 | 3 | 1 |
-| Workflow | 0 | 0 | 6 |
+| Workflow | 3 | 0 | 3 |
 | Agile and planning | 2 | 2 | 3 |
 | Collaboration | 1 | 2 | 3 |
 | Notifications | 0 | 1 | 3 |
@@ -55,10 +55,10 @@ Totals: 9 in code, 31 partial, 39 missing, of 79.
 
 ## 4. Workflow
 
-- [ ] **4.1** Custom statuses and transitions - Five fixed statuses; any status can move to any other.
-- [ ] **4.2** Transition rules, required fields and validations - Only input checks on fields.
+- [x] **4.1** Custom statuses and transitions - Each project names its statuses, orders them and says which may follow which (Project settings).
+- [x] **4.2** Transition rules, required fields and validations - A status can require an assignee, due date, description, points, estimate or done blockers.
 - [ ] **4.3** Approval flows - The platform has an approvals engine; tasks does not use it.
-- [ ] **4.4** Work-in-progress limits
+- [x] **4.4** Work-in-progress limits - Per status; refused when full, shown on the board column.
 - [ ] **4.5** Trigger-based automation rules - Task events are published but nothing lets a user write rules.
 - [ ] **4.6** Auto-assignment and escalation
 

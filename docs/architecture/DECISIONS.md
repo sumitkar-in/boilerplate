@@ -121,3 +121,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | RT-28 | Foreign-currency documents (ADR 0129) leave out GST and e-invoice details, credit and debit notes, period-end revaluation, a rate table and foreign counter sales; rates are typed per document | Each is its own piece of work; books stay in the base currency |
 | RT-29 | Shop orders (ADR 0130) are billed by a person, not automatically, and held unless the bill equals the shop total; untried against a real shop | |
 | RT-30 | Third-party CRM is HubSpot, customers outward only, matched on email, from Retail (ADR 0131); untried against a real account | |
+
+## Tasks: project statuses
+
+- A status has a project-chosen name and a fixed category (`todo`, `in_progress`, `done`). Code asks the category (`completed_at`), never the name.
+- Tasks keep the status key as text, so keys never change once made; renaming changes the name only.
+- A task moved to another project keeps its status key when that project has it, else takes the first status of the same category. Transition lists do not apply to such a move.
+- Status history starts at migration time: earlier changes were not recorded in a queryable form, so cycle time is only meaningful from then on.
