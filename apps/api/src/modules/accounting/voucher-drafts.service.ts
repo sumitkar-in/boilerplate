@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
@@ -18,6 +19,7 @@ import {
   VOUCHER_DRAFT_SUBJECT,
   type VoucherDraftKind,
 } from '@boilerplate/contracts';
+import type { VoucherDraftBulkAction } from '@boilerplate/contracts';
 import { scopeCondition } from './branch-scope';
 import { DraftApprovalService } from './draft-approval.service';
 import { VoucherRuleError, validateVoucher } from './domain/voucher';
@@ -157,6 +159,35 @@ export class VoucherDraftsService {
         .returning();
       return draftToApi(row);
     });
+  }
+
+  /**
+   * The same single-draft methods, one after another, so every rule applies to each. A refusal is reported for
+   * its draft and the rest carry on.
+   */
+  async bulk(
+    tenant: TenantContext,
+    action: VoucherDraftBulkAction,
+    ids: string[],
+  ) {
+    const needed = {
+      submit: 'accounting:voucher-drafts:update',
+      post: 'accounting:vouchers:create',
+      cancel: 'accounting:voucher-drafts:delete',
+    }[action];
+    if (!permits(tenant, needed))
+      throw new ForbiddenException(`Requires permission: ${needed}`);
+    const results: Array<{ id: string; ok: boolean; message?: string }> = [];
+    for (const id of ids) {
+      try {
+        await this[action](tenant, id);
+        results.push({ id, ok: true });
+      } catch (e) {
+        if (!(e instanceof HttpException)) throw e;
+        results.push({ id, ok: false, message: e.message });
+      }
+    }
+    return { results };
   }
 
   async create(tenant: TenantContext, dto: VoucherDraftDto) {

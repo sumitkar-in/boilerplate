@@ -255,3 +255,9 @@ export class UpdatePayrollSettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() netPayableLedgerId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() loanRecoveryLedgerId?: string;
 }
+
+export class EcrDto {
+  @ApiProperty({ example: '2026-04' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  month!: string;
+}

@@ -22,6 +22,7 @@ export type VoucherDraft = {
   failureReason: string | null;
   isMine: boolean;
   canDecide: boolean;
+  updatedAt: string;
   history?: Array<{ action: string; note: string | null; createdAt: string }>;
 };
 
@@ -33,6 +34,11 @@ export const listDrafts = (q: {
   offset: number;
 }) =>
   apiFetch<ListResult<VoucherDraft>>(`${BASE}${buildQueryString(q)}`);
+export const bulkDrafts = (action: string, ids: string[]) =>
+  apiFetch<{ results: Array<{ id: string; ok: boolean; message?: string }> }>(
+    `${BASE}/bulk`,
+    { method: "POST", body: { action, ids } },
+  );
 export const getDraft = (id: string) =>
   apiFetch<VoucherDraft>(`${BASE}/${id}`);
 export const saveDraft = (id: string | null, body: DraftInput) =>

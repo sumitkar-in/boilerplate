@@ -36,6 +36,50 @@ import type { PayLine, Rules } from './domain/engine';
 import type { RoundingMode } from '../../core/money';
 import { exitGratuity } from './gratuity-exit';
 
+const RULE_USERS = [
+  {
+    name: 'provident fund',
+    rules: /^(pf|eps|pf_rounding)$/,
+    components: /^(pf|eps|edli)_/,
+  },
+  { name: 'insurance', rules: /^esi/, components: /^esi_/ },
+  { name: 'income tax', rules: /^tds/, components: /^tds$/ },
+];
+
+/** Age reached by the end of the tax year (April to March) a month falls in; 0 when not known. */
+function ageInTaxYear(dateOfBirth: string | null, month: string) {
+  if (!dateOfBirth) return 0;
+  const [year, m] = month.split('-').map(Number);
+  const [born, bm, bd] = dateOfBirth.split('-').map(Number);
+  const end = m >= 4 ? year + 1 : year;
+  // Born on 1 April counts as reaching the age the day before.
+  return end - born - (bm > 4 || (bm === 4 && bd > 1) ? 1 : 0);
+}
+
+/** Days of a month before a date that fall inside an employment stint, out of all the month's employed days. */
+function daysBefore(
+  stints: { joinedOn: string; leftOn: string | null }[],
+  month: string,
+  date: string,
+) {
+  let days = 0;
+  let of = 0;
+  for (
+    let at = new Date(`${month}-01T00:00:00Z`);
+    at.toISOString().startsWith(month);
+    at.setUTCDate(at.getUTCDate() + 1)
+  ) {
+    const day = at.toISOString().slice(0, 10);
+    if (
+      !stints.some((s) => s.joinedOn <= day && (!s.leftOn || day <= s.leftOn))
+    )
+      continue;
+    of += 1;
+    if (day < date) days += 1;
+  }
+  return { days, of };
+}
+
 /** How each adjustment kind shows on a payslip. */
 export const ADJUSTMENT_LINE: Record<
   string,
@@ -152,6 +196,8 @@ export class SlipService {
       employeeId: string;
       daysInMonth: number;
       activeDays: number;
+      stints: { joinedOn: string; leftOn: string | null }[];
+      dateOfBirth: string | null;
       leaving: boolean;
     },
   ) {
@@ -184,7 +230,7 @@ export class SlipService {
     );
     const comp = comps.filter((c) => inStructure.has(c.id));
     const byId = new Map(comps.map((c) => [c.id, c]));
-    const { rules, snapshot } = await this.rules.inForce(
+    const { rules, snapshot, outdated } = await this.rules.inForce(
       db,
       s.rulePack,
       lastDay,
@@ -222,6 +268,7 @@ export class SlipService {
           month: ctx.month,
           esiCovered,
           pensionExempt: assignment.pensionExempt,
+          employedBefore: (date) => daysBefore(r.stints, ctx.month, date),
           daysInMonth: r.daysInMonth,
           activeDays: r.activeDays,
           unpaidDays: unpaid.get(r.employeeId) ?? 0,
@@ -240,6 +287,7 @@ export class SlipService {
             ),
             ytdWithheldMinor: mineYtd.reduce((t, p) => t + p.slip.tdsMinor, 0n),
             monthsRemaining: r.leaving ? 1 : monthsRemaining,
+            age: ageInTaxYear(r.dateOfBirth, ctx.month),
             paidOneOffTaxableMinor: b?.oneOffTaxable ?? 0n,
           },
         }),
@@ -375,6 +423,18 @@ export class SlipService {
     }
     if (kind !== 'regular' && lines.every((l) => l.amountMinor === 0n))
       return { skip: 'NO_CHANGE' as const };
+    // Each rule that is behind matters only to someone whose pay it works on.
+    const behind = [...outdated, ...(rules.pfRounding ? [] : ['pf_rounding'])];
+    const stale = RULE_USERS.filter(
+      (u) =>
+        behind.some((k) => u.rules.test(k)) &&
+        comp.some((c) => u.components.test(c.statutory ?? '')),
+    ).map((u) => u.name);
+    if (stale.length)
+      slip.warnings.push({
+        code: 'RULES_OUTDATED',
+        message: `The ${stale.join(' and ')} rules are older than the law: install the payroll rules`,
+      });
     return {
       assignment,
       slip,
@@ -387,6 +447,12 @@ export class SlipService {
         quantity: quantity.get(r.employeeId),
         overtime: overtime.get(r.employeeId),
         shiftDays: shiftDays.get(r.employeeId),
+        // Text, because jsonb holds no bigint.
+        pfWages: slip.pfWages && {
+          epfMinor: String(slip.pfWages.epfMinor),
+          epsMinor: String(slip.pfWages.epsMinor),
+          edliMinor: String(slip.pfWages.edliMinor),
+        },
       },
       componentIds: inStructure,
       recoveries,

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, or } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -61,6 +61,31 @@ export class IdentifiersService {
       }
       return out;
     });
+  }
+
+  /** One kind of identifier for many employees, in the clear. For statutory files only. */
+  async valuesOf(tenant: TenantContext, kind: string, employeeIds: string[]) {
+    if (!employeeIds.length) return new Map<string, string>();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrIdentifier)
+        .where(
+          and(
+            eq(hrIdentifier.kind, kind),
+            inArray(hrIdentifier.employeeId, employeeIds),
+          ),
+        ),
+    );
+    return new Map(
+      rows.map((r) => [
+        r.employeeId,
+        this.pii.open(
+          { tenantId: tenant.tenantId, employeeId: r.employeeId, kind },
+          r.value,
+        ),
+      ]),
+    );
   }
 
   /** Checks the format, stores the normalised value, and warns (never blocks) when another employee has the same tax id. */

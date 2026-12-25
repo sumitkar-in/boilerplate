@@ -14,6 +14,7 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { DraftBulkDto } from './dto/draft-bulk.dto';
 import { VoucherDraftDto } from './dto/voucher-draft.dto';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
@@ -37,6 +38,14 @@ export class VoucherDraftsController {
   @ApiCreatedResponse({ description: 'Saves a draft. No balance changes.' })
   create(@CurrentTenant() tenant: TenantContext, @Body() dto: VoucherDraftDto) {
     return this.drafts.create(tenant, dto);
+  }
+
+  @Post('bulk')
+  @HttpCode(200)
+  @Permissions('accounting:voucher-drafts:update')
+  @ApiOkResponse({ description: 'Submits, posts or cancels several drafts.' })
+  bulk(@CurrentTenant() tenant: TenantContext, @Body() dto: DraftBulkDto) {
+    return this.drafts.bulk(tenant, dto.action, dto.ids);
   }
 
   @Get(':id')

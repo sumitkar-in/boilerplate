@@ -464,6 +464,67 @@ describe('Accounting voucher drafts (e2e)', () => {
     });
   });
 
+  it('acts on several drafts and reports each one', async () => {
+    const first = await create();
+    const second = await create();
+    const missing = '00000000-0000-4000-8000-000000000009';
+    const res = await as(token)
+      .post('/accounting/voucher-drafts/bulk')
+      .send({ action: 'post', ids: [first.id, missing, second.id] })
+      .expect(200);
+    expect(res.body.results.map((r: { ok: boolean }) => r.ok)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    await as(otherToken)
+      .post('/accounting/voucher-drafts/bulk')
+      .send({ action: 'cancel', ids: [first.id] })
+      .expect(200)
+      .expect((r) => expect(r.body.results[0].ok).toBe(false));
+    await as(token)
+      .post('/accounting/voucher-drafts/bulk')
+      .send({ action: 'post', ids: [] })
+      .expect(400);
+  });
+
+  it('keeps comments and tells the history of a draft and its voucher', async () => {
+    const draft = await create();
+    const subject = { subjectType: 'voucher-draft', subjectId: draft.id };
+    await as(token)
+      .post('/accounting/activity/comments')
+      .send({ ...subject, body: '  Checked against the bill  ' })
+      .expect(201);
+    await as(token)
+      .post('/accounting/activity/comments')
+      .send({ ...subject, body: '   ' })
+      .expect(400);
+    await as(otherToken)
+      .post('/accounting/activity/comments')
+      .send({ ...subject, body: 'x' })
+      .expect(404);
+    await as(otherToken)
+      .get(
+        `/accounting/activity?subjectType=voucher-draft&subjectId=${draft.id}`,
+      )
+      .expect(404);
+    const posted = await as(token)
+      .post(`/accounting/voucher-drafts/${draft.id}/post`)
+      .expect(200);
+    const res = await as(token)
+      .get(
+        `/accounting/activity?subjectType=voucher&subjectId=${posted.body.voucherId}`,
+      )
+      .expect(200);
+    expect(res.body.map((x: { type: string }) => x.type)).toEqual([
+      'created',
+      'comment',
+      'posted',
+    ]);
+    expect(res.body[1].text).toBe('Checked against the bill');
+    expect(res.body[1].actorName).toBeTruthy();
+  });
+
   it('keeps one tenant out of another', async () => {
     const draft = await create();
     await as(otherToken)
