@@ -10,6 +10,7 @@ import {
   type TdsRule,
 } from '../rules/presets';
 import {
+  contributionPeriodStart,
   bonusAccrual,
   esi,
   gratuityAccrual,
@@ -126,5 +127,13 @@ describe('income tax withholding', () => {
         'HALF_UP',
       ),
     ).toBe(0n);
+  });
+});
+
+describe('ESI contribution periods', () => {
+  it('finds the start of the period a month falls in', () => {
+    expect(contributionPeriodStart('2026-09', [4, 10])).toBe('2026-04');
+    expect(contributionPeriodStart('2026-10', [4, 10])).toBe('2026-10');
+    expect(contributionPeriodStart('2027-02', [10, 4])).toBe('2026-10');
   });
 });

@@ -128,6 +128,7 @@ export type Assignment = {
   increaseMinor: string;
   currency: string;
   payBasis: string;
+  pensionExempt?: boolean;
 };
 
 const post = <T>(path: string, body: object = {}) =>
@@ -289,3 +290,5 @@ export const lockLeaver = (
     acceptMissingPunches: acceptAll,
     acceptUnpaidOvertime: acceptAll,
   });
+export const allPayslips = (runId: string) =>
+  fileFrom(`/payroll/runs/${runId}/payslips-file`);

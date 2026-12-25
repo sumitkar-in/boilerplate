@@ -184,6 +184,7 @@ export class AccountingCsvProcessor extends WorkerHost {
     const [header, ...body] = xlsx
       ? await xlsxRows(Buffer.from(xlsx, 'base64'), {
           maxRows: L.maxImportRows,
+          maxColumns: L.maxImportColumns,
           maxUnpackedBytes: L.maxXlsxUnpackedBytes,
         })
       : parseCsv(csv ?? '');

@@ -1,4 +1,4 @@
--- Voucher drafts (ADR 0127) for existing tenants. Admins already hold accounting:*. Additive and idempotent.
+-- Voucher drafts (ADR 0128) for existing tenants. Admins already hold accounting:*. Additive and idempotent.
 UPDATE tenant_roles r
 SET permissions = (
       SELECT COALESCE(jsonb_agg(DISTINCT p), '[]'::jsonb)

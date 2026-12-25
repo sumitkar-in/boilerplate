@@ -40,6 +40,16 @@ const money =
       ? { money: { minor, currency } }
       : null;
 
+const period = (query: object) => {
+  const q = query as { from?: string; to?: string; asOf?: string };
+  const parts = [
+    q.from && `From ${q.from}`,
+    q.to && `To ${q.to}`,
+    q.asOf && `As of ${q.asOf}`,
+  ].filter(Boolean);
+  return parts.length ? parts.join('  ') : 'All dates';
+};
+
 /** The query was stored from a request body, so it is validated here like one. */
 async function valid<T extends object>(
   type: new () => T,
@@ -91,6 +101,15 @@ export class ReportExportService {
   ) {}
 
   async table(
+    tenant: TenantContext,
+    resource: AccountingReportResource,
+    query: object,
+  ): Promise<ExportTable> {
+    const table = await this.build(tenant, resource, query);
+    return { ...table, subtitle: period(query) };
+  }
+
+  private async build(
     tenant: TenantContext,
     resource: AccountingReportResource,
     query: object,

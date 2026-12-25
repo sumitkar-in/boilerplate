@@ -25,6 +25,7 @@ export const FORMAT_PRESETS: Record<string, FormatRule> = {
     normalise: 'upper',
     visible: 4,
   },
+  uan: { pattern: '^[0-9]{12}$', normalise: 'digits', visible: 4 },
   insurance: { pattern: '^[0-9]{10,17}$', normalise: 'digits', visible: 4 },
   bank_account: { pattern: '^[0-9]{6,20}$', normalise: 'digits', visible: 4 },
   bank_code: {

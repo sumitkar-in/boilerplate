@@ -64,6 +64,15 @@ export function VoucherEntryForm({
     }
   }
 
+  if (f.unsupported)
+    return (
+      <Card>
+        <p role="alert" className="text-sm">
+          {t("accounting.drafts.cannotEdit")}
+        </p>
+      </Card>
+    );
+
   return (
     <Card>
       <div className="flex flex-col gap-4">

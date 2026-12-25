@@ -51,6 +51,7 @@ export const ACCOUNTING_CSV_IMPORTABLE = [
 export const ACCOUNTING_CSV_LIMITS = {
   exportPageSize: 1000,
   maxImportRows: 50_000,
+  maxImportColumns: 100,
   maxTallyVouchers: 20_000,
   maxReportedErrors: 50,
   maxCsvChars: 20 * 1024 * 1024,

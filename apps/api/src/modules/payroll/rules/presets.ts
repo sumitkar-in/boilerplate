@@ -18,6 +18,12 @@ export interface EpsRule {
   adminBp: number;
 }
 
+/** When ESI contribution periods begin. Cover lasts to the end of the period it was held in. */
+export interface EsiPeriodRule {
+  /** Calendar months, 1 to 12. */
+  startMonths: number[];
+}
+
 /** How soon a leaver's wages are due. */
 export interface SettlementDeadlineRule {
   /** Days after the last working day. */
@@ -212,6 +218,11 @@ export const RULE_PRESETS: Array<{
     // The law counts working days; calendar days can only make the date earlier.
     value: { days: 2 } satisfies SettlementDeadlineRule,
     source: 'planning default: wages on exit',
+  },
+  {
+    key: 'esi_period',
+    value: { startMonths: [4, 10] } satisfies EsiPeriodRule,
+    source: 'planning default: ESI contribution periods',
   },
   {
     key: 'overtime',

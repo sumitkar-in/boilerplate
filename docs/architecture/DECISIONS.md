@@ -83,6 +83,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | AC-02 | Party tax id history is append-only; an opening balance is a dated voucher | Old ids stay provable; no editable balances |
 | AC-03 | Cost centres are append-only allocations beside voucher lines | Split lines without multiplying ledgers |
 | AC-04 | A bank account owns a ledger; matches are append-only and must total the statement line | Books tie to the bank without editing posted data |
+| AC-07 | Unposted vouchers live in a drafts table and post once through the posting service; approval is per kind, off by default (ADR 0128) | Posted vouchers stay append-only, and nothing unapproved changes a balance |
 | RT-02 | Retail tills, shifts and cash close (proposed, ADR 0108) | Not yet accepted |
 | RT-03 | Quotations and orders live in a sales module (ADR 0109) | Accepted |
 | RT-04 | Issued invoices are corrected by new documents (ADR 0110) | Accepted |

@@ -99,7 +99,7 @@ function readCell(cell: Cell): string {
 /** The first sheet as rows of text, blank rows dropped. */
 export async function xlsxRows(
   file: Buffer,
-  limits: { maxRows: number; maxUnpackedBytes: number },
+  limits: { maxRows: number; maxColumns: number; maxUnpackedBytes: number },
 ): Promise<string[][]> {
   assertUnpackedSize(file, limits.maxUnpackedBytes);
   const book = new Workbook();
@@ -115,6 +115,11 @@ export async function xlsxRows(
     throw new XlsxError(`The sheet has more than ${limits.maxRows} rows`);
   const rows: string[][] = [];
   sheet.eachRow((row) => {
+    // One cell far to the right would otherwise make every column before it.
+    if (row.cellCount > limits.maxColumns)
+      throw new XlsxError(
+        `The sheet has more than ${limits.maxColumns} columns`,
+      );
     const cells: string[] = [];
     for (let i = 1; i <= row.cellCount; i += 1)
       cells.push(readCell(row.getCell(i)));

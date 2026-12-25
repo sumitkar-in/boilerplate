@@ -82,7 +82,13 @@ export function useVoucherEntry(
   }
 
 
+  // A draft this form cannot show as it is (made through the API) must not be saved over with a blank one.
+  const [unsupported] = useState(
+    () => !!initial && !stateFrom(kind, initial.lines, () => 0),
+  );
+
   return {
+    unsupported,
     draft: fields,
     date,
     setDate,

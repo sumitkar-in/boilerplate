@@ -168,6 +168,33 @@ describe('Accounting report exports (e2e)', () => {
     expect(csv.content.toString('utf8')).not.toContain('123.45');
   });
 
+  it('shows an export job only to the person who queued it', async () => {
+    const queued = (
+      await post('/accounting/csv/export', {
+        resource: 'trial-balance',
+      }).expect(201)
+    ).body as { jobId: string };
+    await auth(api().get(`/api/v1/accounting/csv/jobs/${queued.jobId}`)).expect(
+      200,
+    );
+
+    const email = `other-${tenant.slug}@e2e.test`;
+    const password = 'E2eUserPassw0rd!';
+    await post('/auth/users', { email, role: 'member', password }).expect(201);
+    const other = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+    for (const path of ['', '/download'])
+      await api()
+        .get(`/api/v1/accounting/csv/jobs/${queued.jobId}${path}`)
+        .set('Authorization', `Bearer ${other}`)
+        .expect(404);
+  });
+
   it('accepts a report export request and refuses an unknown format', async () => {
     await post('/accounting/csv/export', {
       resource: 'trial-balance',

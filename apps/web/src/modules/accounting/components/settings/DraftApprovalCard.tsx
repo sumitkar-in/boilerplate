@@ -42,7 +42,7 @@ export function DraftApprovalCard({ canConfigure }: { canConfigure: boolean }) {
         <p>{t("accounting.draftApproval.help")}</p>
         <div className="flex flex-wrap gap-4">
           {VOUCHER_DRAFT_KINDS.map((kind) => (
-            <label key={kind} className="flex items-center gap-2">
+            <label key={kind} className="flex flex-row! items-center gap-2">
               <input
                 type="checkbox"
                 checked={chosen.includes(kind)}

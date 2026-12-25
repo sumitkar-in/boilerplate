@@ -6,6 +6,7 @@ const PORTRAIT_COLUMNS = 5;
 
 export const toPdf = (table: ExportTable): PdfDocument => ({
   title: table.title,
+  subtitle: table.subtitle,
   locale: 'en-IN',
   orientation:
     table.columns.length > PORTRAIT_COLUMNS ? 'landscape' : 'portrait',

@@ -99,9 +99,17 @@ export class AccountingCsvService {
     return { jobId: String(job.id) };
   }
 
+  /**
+   * Only the person who queued a job sees it: job ids are sequential, and an export holds what that person's
+   * branches allow.
+   */
   private async ownedJob(t: TenantContext, jobId: string) {
     const job = await this.queue.getJob(jobId);
-    if (!job || job.data.tenant.tenantId !== t.tenantId)
+    if (
+      !job ||
+      job.data.tenant.tenantId !== t.tenantId ||
+      job.data.tenant.userId !== t.userId
+    )
       throw new NotFoundException('Job not found');
     return job;
   }

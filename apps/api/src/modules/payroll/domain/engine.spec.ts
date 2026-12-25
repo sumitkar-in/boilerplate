@@ -202,6 +202,12 @@ describe('calculatePayslip', () => {
       ),
     );
     expect(line(slip, 'EDLI')).toBe(7_500n);
+    // Outside the pension scheme the employer's share stays whole in the fund.
+    const outside = calculatePayslip({ ...input, pensionExempt: true });
+    expect(line(outside, 'PF_ER')).toBe(line(slip, 'PF_ER') + 124_950n);
+    expect(outside.lines.find((l) => l.code === 'EPS')?.amountMinor ?? 0n).toBe(
+      0n,
+    );
   });
 
   it('taxes one-off pay once, and the same whether it is paid now or was already', () => {
