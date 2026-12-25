@@ -4,6 +4,7 @@ import { apiFetch } from '../../../core/api-client';
 export type Task = {
   id: string;
   taskKey: string;
+  projectId: string;
   title: string;
   description: string;
   status: TaskStatus;
@@ -31,3 +32,7 @@ export const updateStatus = (id: string, status: TaskStatus) =>
   apiFetch<Task>(`/tasks/${id}`, { method: 'PATCH', body: { status } });
 export const addComment = (id: string, body: string) =>
   apiFetch(`/tasks/${id}/comments`, { method: 'POST', body: { body } });
+
+export type TaskStatusRow = { key: string; name: string };
+export const listStatuses = (projectId: string) =>
+  apiFetch<TaskStatusRow[]>(`/tasks/statuses?projectId=${projectId}`);

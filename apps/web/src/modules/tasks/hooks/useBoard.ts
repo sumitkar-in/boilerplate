@@ -1,6 +1,5 @@
 import {
   TASK_LIMITS,
-  TASK_STATUSES,
   type TaskStatus,
 } from "@boilerplate/contracts";
 import { useCallback, useEffect, useState } from "react";
@@ -10,13 +9,20 @@ import { useAction } from "./useAction";
 export type Column = { rows: Task[]; total: number };
 
 /** One server page per status column, ordered by card position. */
-export function useBoard(projectId: string, query: TaskListParams) {
+export function useBoard(
+  projectId: string,
+  query: TaskListParams,
+  /** The project's status keys in board order, comma separated. */
+  keys: string,
+) {
   const run = useAction();
   const [columns, setColumns] = useState<Record<string, Column>>({});
   const [pages, setPages] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
-    const statuses = query.status ? [query.status] : TASK_STATUSES;
+    const statuses = query.status
+      ? [query.status]
+      : keys.split(",").filter(Boolean);
     await run(async () => {
       const results = await Promise.all(
         statuses.map((status) =>
@@ -37,7 +43,7 @@ export function useBoard(projectId: string, query: TaskListParams) {
         Object.fromEntries(statuses.map((status, i) => [status, results[i]])),
       );
     });
-  }, [projectId, query, pages, run]);
+  }, [projectId, query, pages, keys, run]);
 
   useEffect(() => {
     void Promise.resolve().then(load);

@@ -1,10 +1,21 @@
-import { TASK_DONE_STATUS, TASK_EVENTS } from '@boilerplate/contracts';
+import { TASK_EVENTS } from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { and, eq, inArray, isNull, lt, max, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  max,
+  ne,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -22,6 +33,7 @@ import {
   positionBetween,
   reaches,
 } from './domain/task-rules';
+import { canMove, missingFor, type Candidate } from './domain/status-rules';
 import type { CreateTaskDto } from './dto/create-task.dto';
 import type { QueryTasksDto } from './dto/query-tasks.dto';
 import type {
@@ -30,15 +42,22 @@ import type {
   UpdateTaskDto,
 } from './dto/task-actions.dto';
 import { taskActivity } from './entities/task-activity';
+import { taskLink } from './entities/task-collab';
+import { taskStatus, taskStatusHistory } from './entities/task-status';
 import { taskCustomField } from './entities/task-custom-field';
 import { taskProject } from './entities/task-project';
 import { taskSprint } from './entities/task-sprint';
 import { task } from './entities/task';
 import { requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
+import { statusesOf, type TaskStatusRow } from './task-statuses.service';
 
 type TaskRow = typeof task.$inferSelect;
-type TaskValues = Partial<typeof task.$inferInsert>;
+type TaskValues = Partial<
+  Omit<typeof task.$inferInsert, 'completedAt'> & {
+    completedAt: Date | SQL | null;
+  }
+>;
 
 const listConfig: ListQueryConfig = {
   fields: {
@@ -130,21 +149,34 @@ export class TasksService {
       .set({ lastSequence: sql`${taskProject.lastSequence} + 1` })
       .where(eq(taskProject.id, project.id))
       .returning({ sequence: taskProject.lastSequence });
-    const status = dto.status ?? 'todo';
+    const statuses = await statusesOf(tx, project.id);
+    const status = dto.status
+      ? this.statusNamed(statuses, dto.status)
+      : (statuses.find((s) => s.key === 'todo') ??
+        statuses.find((s) => s.category === 'todo') ??
+        statuses[0]);
+    const assigned = resolveAssignment(
+      { primaryAssigneeId: null, assigneeIds: [] },
+      dto,
+    );
+    await this.assertEntry(tx, status, project.id, null, {
+      assigneeIds: assigned?.assigneeIds ?? [],
+      dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+      description: dto.description ?? '',
+      storyPoints: dto.storyPoints ?? null,
+      estimateMinutes: dto.estimateMinutes ?? null,
+    });
     const [row] = await tx
       .insert(task)
       .values({
         ...this.plainValues(dto),
-        ...(resolveAssignment(
-          { primaryAssigneeId: null, assigneeIds: [] },
-          dto,
-        ) ?? {}),
+        ...assigned,
         projectId: project.id,
         title: dto.title,
         taskKey: formatTaskKey(project.code, sequence),
-        status,
-        position: await this.endOfColumn(tx, project.id, status),
-        completedAt: status === TASK_DONE_STATUS ? new Date() : null,
+        status: status.key,
+        position: await this.endOfColumn(tx, project.id, status.key),
+        completedAt: status.category === 'done' ? sql`now()` : null,
         customFields: await this.customValues(
           tx,
           project.id,
@@ -152,6 +184,7 @@ export class TasksService {
         ),
       })
       .returning();
+    await this.recordStatus(tx, userId, row, status, null);
     await tx.insert(taskActivity).values({
       taskId: row.id,
       actorUserId: userId,
@@ -251,9 +284,34 @@ export class TasksService {
       sprintId,
       parentId,
     };
-    if (dto.status && dto.status !== before.status) {
-      values.completedAt = dto.status === TASK_DONE_STATUS ? new Date() : null;
-      values.position = await this.endOfColumn(tx, projectId, dto.status);
+    let entered: TaskStatusRow | undefined;
+    if ((dto.status && dto.status !== before.status) || moved) {
+      const statuses = await statusesOf(tx, projectId);
+      entered = await this.target(tx, statuses, before, projectId, dto.status);
+      if (!moved) {
+        const from = statuses.find((s) => s.key === before.status);
+        if (from && !canMove(from, entered.key))
+          throw new ConflictException(
+            `A task cannot go from "${from.name}" to "${entered.name}"`,
+          );
+      }
+      await this.assertEntry(tx, entered, projectId, id, {
+        assigneeIds: values.assigneeIds ?? before.assigneeIds,
+        dueDate: values.dueDate === undefined ? before.dueDate : values.dueDate,
+        description: values.description ?? before.description,
+        storyPoints:
+          values.storyPoints === undefined
+            ? before.storyPoints
+            : values.storyPoints,
+        estimateMinutes:
+          values.estimateMinutes === undefined
+            ? before.estimateMinutes
+            : values.estimateMinutes,
+      });
+      values.status = entered.key;
+      values.completedAt =
+        entered.category === 'done' ? (before.completedAt ?? sql`now()`) : null;
+      values.position = await this.endOfColumn(tx, projectId, entered.key);
     }
     if (dto.dueDate !== undefined) values.remindedAt = null;
     if (dto.customFields !== undefined || moved)
@@ -269,6 +327,8 @@ export class TasksService {
       .set({ ...values, updatedAt: new Date() })
       .where(eq(task.id, id))
       .returning();
+    if (entered && (row.status !== before.status || moved))
+      await this.recordStatus(tx, userId, row, entered, before.status);
     const change = describeChanges(before, row);
     if (!change.fields.length) return row;
     await tx.insert(taskActivity).values({
@@ -288,6 +348,104 @@ export class TasksService {
       actorId: userId,
     });
     return row;
+  }
+
+  private statusNamed(statuses: TaskStatusRow[], key: string) {
+    const found = statuses.find((s) => s.key === key);
+    if (!found)
+      throw new BadRequestException(`The project has no status "${key}"`);
+    return found;
+  }
+
+  /** The status asked for; a task moved to another project keeps its own, or the nearest the project has. */
+  private async target(
+    tx: NodePgDatabase,
+    statuses: TaskStatusRow[],
+    before: TaskRow,
+    projectId: string,
+    asked?: string,
+  ): Promise<TaskStatusRow> {
+    if (asked) return this.statusNamed(statuses, asked);
+    const same = statuses.find((s) => s.key === before.status);
+    if (same) return same;
+    const [old] = await tx
+      .select({ category: taskStatus.category })
+      .from(taskStatus)
+      .where(
+        and(
+          eq(taskStatus.projectId, before.projectId),
+          eq(taskStatus.key, before.status),
+        ),
+      );
+    return statuses.find((s) => s.category === old?.category) ?? statuses[0];
+  }
+
+  /** Refuses a task that lacks what the status asks for, or that would pass its work-in-progress limit. */
+  private async assertEntry(
+    tx: NodePgDatabase,
+    status: TaskStatusRow,
+    projectId: string,
+    taskId: string | null,
+    candidate: Candidate,
+  ) {
+    let blockers = 0;
+    if (taskId && status.requirements.includes('blockersDone')) {
+      const [row] = await tx
+        .select({ open: count() })
+        .from(taskLink)
+        .innerJoin(task, eq(task.id, taskLink.sourceTaskId))
+        .where(
+          and(
+            eq(taskLink.targetTaskId, taskId),
+            eq(taskLink.type, 'blocks'),
+            isNull(task.completedAt),
+          ),
+        );
+      blockers = row.open;
+    }
+    const missing = missingFor(status.requirements, candidate, blockers);
+    if (missing.length)
+      throw new ConflictException(
+        `"${status.name}" needs: ${missing.join(', ')}`,
+      );
+    if (status.wipLimit === null) return;
+    // Two entries at once must not both take the last place.
+    await tx
+      .select({ id: taskStatus.id })
+      .from(taskStatus)
+      .where(eq(taskStatus.id, status.id))
+      .for('update');
+    const [{ total }] = await tx
+      .select({ total: count() })
+      .from(task)
+      .where(
+        and(
+          eq(task.projectId, projectId),
+          eq(task.status, status.key),
+          taskId ? ne(task.id, taskId) : undefined,
+        ),
+      );
+    if (total >= status.wipLimit)
+      throw new ConflictException(
+        `"${status.name}" is at its limit of ${status.wipLimit}`,
+      );
+  }
+
+  private async recordStatus(
+    tx: NodePgDatabase,
+    userId: string,
+    row: TaskRow,
+    status: TaskStatusRow,
+    from: string | null,
+  ) {
+    await tx.insert(taskStatusHistory).values({
+      taskId: row.id,
+      projectId: row.projectId,
+      fromStatus: from,
+      toStatus: status.key,
+      toCategory: status.category,
+      changedBy: userId,
+    });
   }
 
   private plainValues(dto: UpdateTaskDto): TaskValues {

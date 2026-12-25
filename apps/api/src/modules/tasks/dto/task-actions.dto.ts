@@ -1,7 +1,7 @@
 import {
   TASK_LIMITS,
   TASK_PRIORITIES,
-  TASK_STATUSES,
+  TASK_STATUS_LIMITS,
   type TaskPriority,
   type TaskStatus,
 } from '@boilerplate/contracts';
@@ -31,7 +31,8 @@ export class BulkTaskIdsDto {
 
 export class BulkUpdateTasksDto extends BulkTaskIdsDto {
   @IsOptional()
-  @IsIn(TASK_STATUSES)
+  @IsString()
+  @MaxLength(TASK_STATUS_LIMITS.keyLength)
   status?: TaskStatus;
 
   @IsOptional()
@@ -48,7 +49,8 @@ export class BulkUpdateTasksDto extends BulkTaskIdsDto {
 }
 
 export class MoveTaskDto {
-  @IsIn(TASK_STATUSES)
+  @IsString()
+  @MaxLength(TASK_STATUS_LIMITS.keyLength)
   status!: TaskStatus;
 
   /** Card that ends up directly above the moved one. */

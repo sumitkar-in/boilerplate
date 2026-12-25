@@ -1,8 +1,42 @@
 export const TASKS_FEATURE_KEY = 'tasks';
 
-export const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'review', 'done'] as const;
-export type TaskStatus = (typeof TASK_STATUSES)[number];
-export const TASK_DONE_STATUS: TaskStatus = 'done';
+/** What a status means. Projects name their own statuses; code reads only the category. */
+export const TASK_STATUS_CATEGORIES = ['todo', 'in_progress', 'done'] as const;
+export type TaskStatusCategory = (typeof TASK_STATUS_CATEGORIES)[number];
+
+/** A status key, one of those of the task's project. */
+export type TaskStatus = string;
+
+/** What a new project starts with. */
+export const TASK_DEFAULT_STATUSES: ReadonlyArray<{
+  key: string;
+  name: string;
+  category: TaskStatusCategory;
+}> = [
+  { key: 'backlog', name: 'Backlog', category: 'todo' },
+  { key: 'todo', name: 'To do', category: 'todo' },
+  { key: 'in_progress', name: 'In progress', category: 'in_progress' },
+  { key: 'review', name: 'Review', category: 'in_progress' },
+  { key: 'done', name: 'Done', category: 'done' },
+];
+
+/** What a status may ask of a task before the task can enter it. */
+export const TASK_STATUS_REQUIREMENTS = [
+  'assignee',
+  'dueDate',
+  'description',
+  'storyPoints',
+  'estimateMinutes',
+  'blockersDone',
+] as const;
+export type TaskStatusRequirement = (typeof TASK_STATUS_REQUIREMENTS)[number];
+
+export const TASK_STATUS_LIMITS = {
+  keyLength: 32,
+  nameLength: 60,
+  perProject: 20,
+  wip: 1_000,
+} as const;
 
 export const TASK_PRIORITIES = ['lowest', 'low', 'medium', 'high', 'urgent'] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];

@@ -5,6 +5,7 @@ import type { Workspace } from "../../hooks/useWorkspace";
 import { listFields, type TaskCustomField } from "../../api";
 import { FieldsEditor } from "./FieldsEditor";
 import { ProjectForm } from "./ProjectForm";
+import { StatusesEditor } from "./StatusesEditor";
 
 export function SettingsDialog({
   workspace,
@@ -61,6 +62,9 @@ export function SettingsDialog({
           void workspace.reload();
         }}
       />
+      {project && (
+        <StatusesEditor key={`statuses-${project.id}`} projectId={project.id} />
+      )}
       {project && (
         <FieldsEditor
           key={`fields-${project.id}`}

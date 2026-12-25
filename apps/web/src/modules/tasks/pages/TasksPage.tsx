@@ -51,7 +51,7 @@ export function TasksPage() {
                 <Settings2 size={14} aria-hidden="true" />
                 {t("tasks.settings")}
               </Button>
-              <Button variant="primary" size="sm" disabled={!project || !!project.archivedAt} onClick={() => setCreating("todo")}>
+              <Button variant="primary" size="sm" disabled={!project || !!project.archivedAt} onClick={() => setCreating("")}>
                 <Plus size={14} aria-hidden="true" />
                 {t("tasks.newTask")}
               </Button>
@@ -72,6 +72,7 @@ export function TasksPage() {
               filters={filters}
               creating={creating}
               onCreate={setCreating}
+              statusVersion={settingsFor}
             />
           </>
         ) : (

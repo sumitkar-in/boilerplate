@@ -5,6 +5,7 @@ import type { Task, TaskProject } from "../api";
 import { useBoard } from "../hooks/useBoard";
 import { useEmployees } from "../hooks/useEmployees";
 import type { FilterState } from "../hooks/useFilters";
+import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskList } from "../hooks/useTaskList";
 import type { Workspace } from "../hooks/useWorkspace";
 import { Board } from "./Board";
@@ -23,16 +24,26 @@ export function ProjectView({
   filters,
   creating,
   onCreate,
+  statusVersion,
 }: {
   project: TaskProject;
   workspace: Workspace;
   filters: FilterState;
   creating: TaskStatus | null;
   onCreate: (status: TaskStatus | null) => void;
+  statusVersion: unknown;
 }) {
+  const { statuses } = useStatuses(project.id, statusVersion);
+  // An empty status asks for the project's usual first one.
+  const first =
+    statuses.find((s) => s.key === "todo")?.key ?? statuses[0]?.key ?? "";
   const navigate = useNavigate();
   const { employees, byId } = useEmployees();
-  const board = useBoard(project.id, filters.query);
+  const board = useBoard(
+    project.id,
+    filters.query,
+    statuses.map((s) => s.key).join(","),
+  );
   const list = useTaskList(project.id, filters.query);
   const [deleting, setDeleting] = useState<Task | null>(null);
   const open = (task: Task) => navigate(`/tasks/${task.taskKey}`);
@@ -42,7 +53,7 @@ export function ProjectView({
   };
 
   return (
-    <>
+    <StatusesContext.Provider value={statuses}>
       {workspace.view !== "sprints" && (
         <>
           <FilterBar state={filters} employees={employees} />
@@ -63,10 +74,10 @@ export function ProjectView({
       {workspace.view === "sprints" && (
         <SprintsView projectId={project.id} sprints={workspace.sprints} reload={workspace.reload} />
       )}
-      {creating && (
+      {creating !== null && first && (
         <TaskDialog
           projectId={project.id}
-          status={creating}
+          status={creating || first}
           sprints={workspace.sprints.filter((s) => s.status !== "closed")}
           fields={workspace.fields}
           employees={employees}
@@ -78,6 +89,6 @@ export function ProjectView({
         />
       )}
       <DeleteTaskDialog task={deleting} onClose={() => setDeleting(null)} onDeleted={reload} />
-    </>
+    </StatusesContext.Provider>
   );
 }

@@ -11,6 +11,7 @@ import type {
   TaskListParams,
   TaskProject,
   TaskSprint,
+  TaskStatusRow,
 } from "./types";
 
 export * from "./types";
@@ -125,3 +126,17 @@ export const getCsvJob = (jobId: string) =>
   apiFetch<CsvJob>(`/tasks/csv-jobs/${jobId}`);
 export const downloadExport = (jobId: string) =>
   apiDownload(`/tasks/csv-jobs/${jobId}/download`);
+
+export const listStatuses = (projectId: string) =>
+  apiFetch<TaskStatusRow[]>(`/tasks/statuses?projectId=${projectId}`);
+export const addStatus = (input: {
+  projectId: string;
+  name: string;
+  category: TaskStatusRow["category"];
+}) => post<TaskStatusRow>("/tasks/statuses", input);
+export const changeStatus = (
+  id: string,
+  input: Partial<Omit<TaskStatusRow, "id" | "key">>,
+) => patch<TaskStatusRow>(`/tasks/statuses/${id}`, input);
+export const removeStatus = (id: string, moveTo?: string) =>
+  remove(`/tasks/statuses/${id}${moveTo ? `?moveTo=${moveTo}` : ""}`);

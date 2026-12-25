@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { StatusesContext } from "../hooks/useStatuses";
 import {
   AdvancedDataTable,
   type AdvancedTableColumn,
@@ -21,6 +23,7 @@ export function ListView({
   onDelete: (task: Task) => void;
 }) {
   const { t } = useTranslation();
+  const statuses = useContext(StatusesContext);
   const { table, selected, setSelected } = list;
   const text = (
     key: keyof Task,
@@ -63,7 +66,11 @@ export function ListView({
       ),
     },
     text("title", (task) => task.title),
-    text("status", (task) => t(`tasks.status.${task.status}`)),
+    text(
+      "status",
+      (task) =>
+        statuses.find((s) => s.key === task.status)?.name ?? task.status,
+    ),
     text("priority", (task) => t(`tasks.priority.${task.priority}`)),
     {
       ...text("primaryAssigneeId", (task) =>

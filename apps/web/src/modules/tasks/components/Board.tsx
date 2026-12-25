@@ -1,10 +1,12 @@
-import { TASK_STATUSES, type TaskStatus } from "@boilerplate/contracts";
+import type { TaskStatus } from "@boilerplate/contracts";
 import { Button } from "@boilerplate/ui-common";
 import { Plus } from "lucide-react";
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../employees/api";
 import type { Task } from "../api";
 import type { useBoard } from "../hooks/useBoard";
+import { StatusesContext } from "../hooks/useStatuses";
 import { BoardCard } from "./BoardCard";
 
 export function Board({
@@ -21,7 +23,8 @@ export function Board({
   onDelete: (task: Task) => void;
 }) {
   const { t } = useTranslation();
-  const statuses = TASK_STATUSES.filter((status) => board.columns[status]);
+  const all = useContext(StatusesContext);
+  const statuses = all.filter((status) => board.columns[status.key]);
 
   function arrow(status: TaskStatus, rows: Task[], index: number, key: string) {
     const task = rows[index];
@@ -38,18 +41,18 @@ export function Board({
         beforeId: rows[index + 2]?.id,
       });
     const step = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
-    const next = TASK_STATUSES[TASK_STATUSES.indexOf(status) + step];
-    if (step && next) void board.move(task.id, { status: next });
+    const next = all[all.findIndex((s) => s.key === status) + step];
+    if (step && next) void board.move(task.id, { status: next.key });
   }
 
   return (
     <div className="flex items-start gap-3 overflow-x-auto pb-2">
-      {statuses.map((status) => {
+      {statuses.map(({ key: status, name, wipLimit }) => {
         const { rows, total } = board.columns[status];
         return (
           <section
             key={status}
-            aria-label={t(`tasks.status.${status}`)}
+            aria-label={name}
             className="flex min-w-[220px] flex-1 flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] p-2"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
@@ -60,7 +63,7 @@ export function Board({
             }}
           >
             <h3 className="m-0 text-xs font-semibold">
-              {t(`tasks.status.${status}`)} ({total})
+              {name} ({wipLimit ? `${total}/${wipLimit}` : total})
             </h3>
             {rows.map((task, index) => (
               <BoardCard

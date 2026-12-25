@@ -1,8 +1,4 @@
-import {
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-  TASK_TYPES,
-} from '@boilerplate/contracts';
+import { TASK_PRIORITIES, TASK_TYPES } from '@boilerplate/contracts';
 
 export const TASK_CSV_HEADER = [
   'Key',
@@ -21,7 +17,8 @@ export interface ParsedTaskRow {
   title: string;
   description?: string;
   type?: (typeof TASK_TYPES)[number];
-  status?: (typeof TASK_STATUSES)[number];
+  /** A status key of the project; checked when the row is created. */
+  status?: string;
   priority?: (typeof TASK_PRIORITIES)[number];
   assigneeEmail?: string;
   labels?: string[];
@@ -69,7 +66,10 @@ export function parseTaskRow(
     title,
     description: get('description') || undefined,
     type: oneOf(TASK_TYPES, get('type'), 'type'),
-    status: oneOf(TASK_STATUSES, get('status'), 'status'),
+    status:
+      get('status')
+        .toLowerCase()
+        .replace(/[\s-]+/g, '_') || undefined,
     priority: oneOf(TASK_PRIORITIES, get('priority'), 'priority'),
     assigneeEmail: get('assignee email').toLowerCase() || undefined,
     labels: get('labels')

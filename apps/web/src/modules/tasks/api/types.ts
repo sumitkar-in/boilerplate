@@ -4,6 +4,8 @@ import type {
   TaskPriority,
   TaskSprintStatus,
   TaskStatus,
+  TaskStatusCategory,
+  TaskStatusRequirement,
   TaskType,
 } from "@boilerplate/contracts";
 
@@ -140,4 +142,15 @@ export type CsvJob = {
     skipped?: number;
     errors?: Array<{ line: number; message: string }>;
   } | null;
+};
+
+export type TaskStatusRow = {
+  id: string;
+  key: string;
+  name: string;
+  category: TaskStatusCategory;
+  position: number;
+  wipLimit: number | null;
+  allowedTo: string[] | null;
+  requirements: TaskStatusRequirement[];
 };

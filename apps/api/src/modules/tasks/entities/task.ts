@@ -1,6 +1,5 @@
 import {
   TASK_PRIORITIES,
-  TASK_STATUSES,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,
@@ -23,7 +22,6 @@ import { taskSprint } from './task-sprint';
 
 export {
   TASK_PRIORITIES,
-  TASK_STATUSES,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,

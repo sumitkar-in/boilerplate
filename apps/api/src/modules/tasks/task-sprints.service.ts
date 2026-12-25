@@ -1,11 +1,10 @@
-import { TASK_DONE_STATUS } from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, eq, ne, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -108,7 +107,7 @@ export class TaskSprintsService {
         const moved = await tx
           .update(task)
           .set({ sprintId: target, updatedAt: new Date() })
-          .where(and(eq(task.sprintId, id), ne(task.status, TASK_DONE_STATUS)))
+          .where(and(eq(task.sprintId, id), isNull(task.completedAt)))
           .returning({ id: task.id });
         const [row] = await tx
           .update(taskSprint)

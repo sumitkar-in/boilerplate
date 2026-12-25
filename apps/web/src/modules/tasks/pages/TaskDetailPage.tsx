@@ -11,6 +11,7 @@ import { Relations } from "../components/detail/Relations";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
 import { useEmployees } from "../hooks/useEmployees";
+import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskDetail } from "../hooks/useTaskDetail";
 
 export function TaskDetailPage() {
@@ -19,6 +20,7 @@ export function TaskDetailPage() {
   const { taskKey = "" } = useParams<{ taskKey: string }>();
   const { task, error, sprints, reload, update } = useTaskDetail(taskKey);
   const { employees } = useEmployees();
+  const { statuses } = useStatuses(task?.projectId);
   const [deleting, setDeleting] = useState(false);
 
   if (error)
@@ -75,12 +77,14 @@ export function TaskDetailPage() {
           <TimeLogs task={task} reload={reload} />
           <Comments task={task} employees={employees} reload={reload} />
         </main>
+        <StatusesContext.Provider value={statuses}>
         <Sidebar
           task={task}
           sprints={sprints}
           employees={employees}
           onChange={(patch) => void update(patch)}
         />
+        </StatusesContext.Provider>
       </div>
       <DeleteTaskDialog
         task={deleting ? task : null}

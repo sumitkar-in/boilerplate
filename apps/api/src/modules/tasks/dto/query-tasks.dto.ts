@@ -1,7 +1,7 @@
 import {
   TASK_LIMITS,
   TASK_PRIORITIES,
-  TASK_STATUSES,
+  TASK_STATUS_LIMITS,
   TASK_TYPES,
   type TaskPriority,
   type TaskStatus,
@@ -43,9 +43,10 @@ export class QueryTasksDto extends ListQueryDto {
   @IsUUID()
   parentId?: string;
 
-  @ApiPropertyOptional({ enum: TASK_STATUSES })
+  @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(TASK_STATUSES)
+  @IsString()
+  @MaxLength(TASK_STATUS_LIMITS.keyLength)
   status?: TaskStatus;
 
   @ApiPropertyOptional({ enum: TASK_PRIORITIES })

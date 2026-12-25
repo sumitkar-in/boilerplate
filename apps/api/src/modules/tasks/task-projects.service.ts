@@ -10,6 +10,7 @@ import type {
 import { taskProjectStar } from './entities/task-collab';
 import { taskProject } from './entities/task-project';
 import { task } from './entities/task';
+import { seedStatuses } from './task-statuses.service';
 import { highestSequence, requireProject } from './task-lookups';
 
 @Injectable()
@@ -56,6 +57,7 @@ export class TaskProjectsService {
           lastSequence: await highestSequence(db, dto.code),
         })
         .returning();
+      await seedStatuses(db, created.id);
       return created;
     });
     await this.invalidate(tenant);
