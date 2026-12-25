@@ -4,7 +4,17 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  ne,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PartyControlKind } from '@boilerplate/contracts';
 import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
@@ -173,6 +183,37 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
         .where(eq(acParty.id, id));
       return row ?? null;
     });
+  }
+
+  /** Active customers with an email, changed after `since`, in pages by id: for sending to another system. */
+  customersChanged(
+    tenant: TenantContext,
+    since: Date | null,
+    after: string | null,
+    limit: number,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          id: acParty.id,
+          name: acParty.name,
+          email: sql<string>`${acParty.email}`,
+          phone: acParty.phone,
+        })
+        .from(acParty)
+        .where(
+          and(
+            ne(acParty.kind, 'vendor'),
+            eq(acParty.isActive, true),
+            isNotNull(acParty.email),
+            ne(acParty.email, ''),
+            since ? gt(acParty.updatedAt, since) : undefined,
+            after ? gt(acParty.id, after) : undefined,
+          ),
+        )
+        .orderBy(acParty.id)
+        .limit(limit),
+    );
   }
 
   async findByCrmAccountInTx(tx: NodePgDatabase, crmAccountId: string) {

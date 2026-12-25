@@ -49,6 +49,9 @@ import { InventoryModule } from '../inventory';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { BillsController } from './bills.controller';
 import { BillsService } from './bills.service';
+import { CRM_SYNC_QUEUE } from './cron/crm-sync.types';
+import { CrmSyncController } from './crm-sync.controller';
+import { CrmSyncService } from './crm-sync.service';
 import { StoreHooksController } from './store-hooks.controller';
 import { StoreOrdersService } from './store-orders.service';
 import { StoresController } from './stores.controller';
@@ -76,6 +79,7 @@ import { RetailSettingsService } from './settings.service';
     ConfigModule.forFeature(insightsConfig),
     AiModule,
     BullModule.registerQueue({ name: PRICE_CSV_QUEUE }),
+    BullModule.registerQueue({ name: CRM_SYNC_QUEUE }),
     NumberingModule,
     TenantsModule,
     AccountingModule,
@@ -104,6 +108,7 @@ import { RetailSettingsService } from './settings.service';
     PricesController,
     PriceCsvController,
     StoresController,
+    CrmSyncController,
     StoreHooksController,
   ],
   providers: [
@@ -114,6 +119,7 @@ import { RetailSettingsService } from './settings.service';
     ReportSchedulesService,
     BillsService,
     StoresService,
+    CrmSyncService,
     StoreOrdersService,
     CustomersService,
     PricesService,
@@ -145,6 +151,7 @@ import { RetailSettingsService } from './settings.service';
     PurchaseReturnsService,
   ],
   exports: [
+    CrmSyncService,
     ReportSchedulesService,
     CustomerMessagesService,
     PricesService,

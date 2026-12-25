@@ -120,3 +120,4 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 | RT-27 | Mobile offline selling follows ADR 0123: same eligibility rule and idempotency replay, shared in `@boilerplate/contracts` with the web counter; the item list is cached per company and user | One rule for what may be sold without the server |
 | RT-28 | Foreign-currency documents (ADR 0129) leave out GST and e-invoice details, credit and debit notes, period-end revaluation, a rate table and foreign counter sales; rates are typed per document | Each is its own piece of work; books stay in the base currency |
 | RT-29 | Shop orders (ADR 0130) are billed by a person, not automatically, and held unless the bill equals the shop total; untried against a real shop | |
+| RT-30 | Third-party CRM is HubSpot, customers outward only, matched on email, from Retail (ADR 0131); untried against a real account | |
