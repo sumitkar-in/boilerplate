@@ -19,4 +19,5 @@ export const fakeGsp: GspProvider = {
       validUpto: '',
     }),
   cancelIrn: () => Promise.resolve(),
+  cancelEwayBill: () => Promise.resolve(),
 };

@@ -10,4 +10,5 @@ export const noneGsp: GspProvider = {
   generateIrn: unset,
   generateEwayBill: unset,
   cancelIrn: unset,
+  cancelEwayBill: unset,
 };

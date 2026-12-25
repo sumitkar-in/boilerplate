@@ -159,6 +159,25 @@ describe('Cancelling an IRN (e2e)', () => {
     await cancel(moving).expect(409);
   });
 
+  it('cancels the e-way bill first, and then the IRN', async () => {
+    const gsp = app.get<GspProvider>(GSP_PROVIDER);
+    const moved: string[] = [];
+    gsp.cancelEwayBill = (sent) => {
+      moved.push(sent.number);
+      return Promise.resolve();
+    };
+    const id = await raise();
+    await issued(id);
+    await issued(id, 'ewaybill');
+    await cancel(id).expect(409);
+    expect((await cancel(id, { type: 'ewaybill' })).body).toEqual({
+      status: 'cancelled',
+    });
+    expect(moved).toEqual(['IRN-1']);
+    await cancel(id, { type: 'ewaybill' }).expect(409);
+    expect((await cancel(id)).body).toEqual({ status: 'cancelled' });
+  });
+
   it('keeps a reversed invoice listed until its IRN is cancelled', async () => {
     const id = await raise();
     await issued(id);

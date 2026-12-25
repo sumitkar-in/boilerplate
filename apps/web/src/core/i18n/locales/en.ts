@@ -129,17 +129,32 @@ export const en = {
         distance: "Distance (km)",
         vehicle: "Vehicle number",
         queued: "Queued for sending",
-        cancelIrn: "Cancel IRN",
-        cancelTitle: "Cancel the IRN of {{documentNo}}",
-        cancelNote:
-          "This cancels the number at the government. Your books do not change: reverse the voucher too if the sale is off. The same document number cannot be sent again.",
-        cancelled: "IRN cancelled",
+        cancelAction: { einvoice: "Cancel IRN", ewaybill: "Cancel e-way bill" },
+        cancelTitle: {
+          einvoice: "Cancel the IRN of {{documentNo}}",
+          ewaybill: "Cancel the e-way bill of {{documentNo}}",
+        },
+        cancelNote: {
+          einvoice:
+            "This cancels the number at the government. Your books do not change: reverse the voucher too if the sale is off. The same document number cannot be sent again.",
+          ewaybill:
+            "This cancels the e-way bill at the government. Your books do not change. A new e-way bill cannot be sent from here for this document.",
+        },
+        cancelled: "Cancelled",
         reason: "Reason",
         reasons: {
-          "1": "Duplicate",
-          "2": "Data entry mistake",
-          "3": "Order cancelled",
-          "4": "Other",
+          einvoice: {
+            "1": "Duplicate",
+            "2": "Data entry mistake",
+            "3": "Order cancelled",
+            "4": "Other",
+          },
+          ewaybill: {
+            "1": "Duplicate",
+            "2": "Order cancelled",
+            "3": "Data entry mistake",
+            "4": "Other",
+          },
         },
         remarks: "Remarks",
         columns: {

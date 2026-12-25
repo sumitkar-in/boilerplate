@@ -13,6 +13,11 @@ export interface GspProvider {
     reasonCode: string;
     remarks: string;
   }): Promise<void>;
+  cancelEwayBill(cancel: {
+    number: string;
+    reasonCode: string;
+    remarks: string;
+  }): Promise<void>;
 }
 
 export const GSP_PROVIDER = Symbol('GSP_PROVIDER');
