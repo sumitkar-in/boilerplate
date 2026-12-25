@@ -4,7 +4,6 @@ import { Pencil } from "lucide-react";
 import {
   Button,
   Input,
-  Modal,
   SearchableSelect,
   Switch,
   useAsyncData,
@@ -16,7 +15,10 @@ import {
   listModes,
   updateMode,
   type PaymentMode,
+  type PaymentModeKind,
 } from "../api/retail";
+import { ModeEditModal } from "./ModeEditModal";
+import { ModeKindSelect } from "./ModeKindSelect";
 
 /** Cash, card, UPI and so on: each mode names the cash or bank ledger the money lands in. */
 export function PaymentModes() {
@@ -29,10 +31,7 @@ export function PaymentModes() {
   const [name, setName] = useState("");
   const [ledgerId, setLedgerId] = useState("");
   const [editing, setEditing] = useState<PaymentMode | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editLedgerId, setEditLedgerId] = useState("");
-  const [savingEdit, setSavingEdit] = useState(false);
-
+  const [kind, setKind] = useState<PaymentModeKind>("other");
   const ledgerById = new Map((ledgers ?? []).map((l) => [l.id, l.name]));
   const ledgerOptions = [
     { value: "", label: t("retail.choose") },
@@ -49,30 +48,16 @@ export function PaymentModes() {
   };
   const add = () =>
     run(async () => {
-      await createMode({ code: code.trim(), name: name.trim(), ledgerId });
+      await createMode({
+        code: code.trim(),
+        name: name.trim(),
+        ledgerId,
+        kind,
+      });
       setCode("");
       setName("");
       setLedgerId("");
     });
-
-  function openEdit(mode: PaymentMode) {
-    setEditing(mode);
-    setEditName(mode.name);
-    setEditLedgerId(mode.ledgerId);
-  }
-
-  async function saveEdit() {
-    if (!editing || !editName.trim() || !editLedgerId) return;
-    setSavingEdit(true);
-    await run(async () => {
-      await updateMode(editing.id, {
-        name: editName.trim(),
-        ledgerId: editLedgerId,
-      });
-      setEditing(null);
-    });
-    setSavingEdit(false);
-  }
 
   return (
     <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
@@ -100,7 +85,7 @@ export function PaymentModes() {
               size="sm"
               variant="ghost"
               aria-label={`Edit ${m.name}`}
-              onClick={() => openEdit(m)}
+              onClick={() => setEditing(m)}
             >
               <Pencil size={14} aria-hidden="true" />
             </Button>
@@ -114,7 +99,7 @@ export function PaymentModes() {
           </div>
         </div>
       ))}
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-[1fr_2fr_2fr_auto] items-end gap-2 [&_.ui-field]:mb-0">
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-[1fr_2fr_2fr_1fr_auto] items-end gap-2 [&_.ui-field]:mb-0">
         <Input
           label={t("retail.settings.modeCode")}
           value={code}
@@ -131,6 +116,7 @@ export function PaymentModes() {
           options={ledgerOptions}
           onValueChange={setLedgerId}
         />
+        <ModeKindSelect value={kind} onChange={setKind} />
         <Button
           variant="primary"
           disabled={!code.trim() || !name.trim() || !ledgerId}
@@ -140,45 +126,19 @@ export function PaymentModes() {
         </Button>
       </div>
 
-      <Modal
-        isOpen={editing !== null}
-        onClose={() => setEditing(null)}
-        title={
-          editing
-            ? `${editing.name} (${editing.code})`
-            : t("retail.settings.modes")
-        }
-        maxWidth="480px"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setEditing(null)}>
-              {t("retail.cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={savingEdit || !editName.trim() || !editLedgerId}
-              onClick={() => void saveEdit()}
-            >
-              {t("retail.save")}
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-3 [&_.ui-field]:mb-0">
-          <Input
-            label={t("retail.settings.modeName")}
-            value={editName}
-            onChange={(e) => setEditName(e.target.value)}
-            required
-          />
-          <SearchableSelect
-            label={t("retail.settings.modeLedger")}
-            value={editLedgerId}
-            options={ledgerOptions}
-            onValueChange={setEditLedgerId}
-          />
-        </div>
-      </Modal>
+      {editing && (
+        <ModeEditModal
+          mode={editing}
+          ledgerOptions={ledgerOptions}
+          onClose={() => setEditing(null)}
+          onSave={(patch) =>
+            run(async () => {
+              await updateMode(editing.id, patch);
+              setEditing(null);
+            })
+          }
+        />
+      )}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { eq } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
+import { mfaKeyMaterial } from '../../core/config/mfa-keys';
 import { SecretCipher } from '../../core/common/crypto/secret-cipher';
 import { mailConfig } from '../../core/config/mail.config';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -152,11 +153,4 @@ export class SmtpConfigService {
       enabled: row.enabled,
     };
   }
-}
-
-function mfaKeyMaterial(): string[] {
-  return (process.env.MFA_KEYS ?? '')
-    .split(',')
-    .map((e) => e.split(':')[1])
-    .filter(Boolean);
 }

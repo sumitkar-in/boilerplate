@@ -53,4 +53,12 @@ export class CreatePartyDto {
   @IsString()
   @MaxLength(64)
   taxId?: string;
+
+  @ApiPropertyOptional({
+    enum: ['individual', 'business'],
+    description: 'A GSTIN given on a new party means business.',
+  })
+  @IsOptional()
+  @IsIn(['individual', 'business'])
+  profileType?: 'individual' | 'business';
 }

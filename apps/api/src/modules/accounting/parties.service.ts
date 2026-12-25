@@ -8,7 +8,7 @@ import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PartyControlKind } from '@boilerplate/contracts';
 import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
-import { gstinProblem } from '../../core/common/gstin';
+import { gstinProblem, isGstin } from '../../core/common/gstin';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -43,6 +43,7 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
         name: acParty.name,
         code: acParty.code,
         kind: acParty.kind,
+        profileType: acParty.profileType,
         email: acParty.email,
         phone: acParty.phone,
         taxId: acParty.taxId,
@@ -56,6 +57,19 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
 
   /** Parties that can be sold to. */
   customers(tenant: TenantContext, query: ListQueryDto) {
+    return this.ofKind(tenant, query, 'customer');
+  }
+
+  /** Parties that can be bought from. */
+  suppliers(tenant: TenantContext, query: ListQueryDto) {
+    return this.ofKind(tenant, query, 'vendor');
+  }
+
+  private ofKind(
+    tenant: TenantContext,
+    query: ListQueryDto,
+    kind: 'customer' | 'vendor',
+  ) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(
         db,
@@ -67,11 +81,12 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
             code: acParty.code,
             phone: acParty.phone,
             email: acParty.email,
+            profileType: acParty.profileType,
           },
           searchFields: ['name', 'code', 'email', 'phone'],
           defaultSort: { field: 'name', direction: 'asc' },
         },
-        [inArray(acParty.kind, ['customer', 'both'])],
+        [inArray(acParty.kind, [kind, 'both'])],
       ),
     );
   }
@@ -131,6 +146,8 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
         email: dto.email ?? null,
         phone: dto.phone ?? null,
         taxId: dto.taxId ?? null,
+        profileType:
+          dto.profileType ?? (isGstin(dto.taxId) ? 'business' : null),
         crmAccountId: crmAccountId ?? null,
       })
       .returning();
@@ -240,6 +257,7 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
             phone: dto.phone === undefined ? current.phone : dto.phone,
             taxId: dto.taxId === undefined ? current.taxId : dto.taxId,
             isActive: dto.isActive ?? current.isActive,
+            profileType: dto.profileType ?? current.profileType,
             updatedAt: new Date(),
           })
           .where(eq(acParty.id, id))

@@ -14,6 +14,7 @@ import {
   listAddresses,
   listGroups,
   removeAddress,
+  setProfileType,
 } from "../api/customerExtras";
 import { getStanding } from "../api/customers";
 
@@ -46,6 +47,18 @@ export function CustomerSettings({ partyId }: { partyId: string }) {
 
   return (
     <section className="flex flex-col gap-2 [&_.ui-field]:mb-0!">
+      <Select
+        label={t("retail.customers.type")}
+        value={data?.standing.profileType ?? ""}
+        options={["", "individual", "business"].map((value) => ({
+          value,
+          disabled: !value,
+          label: t(`retail.customers.types.${value || "unset"}`),
+        }))}
+        onChange={(e) =>
+          void run(() => setProfileType(partyId, e.target.value))
+        }
+      />
       <Select
         label={t("retail.customers.group")}
         disabled={!canConfigure}

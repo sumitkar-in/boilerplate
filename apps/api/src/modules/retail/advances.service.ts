@@ -1,3 +1,4 @@
+import { RegisterClaimService } from './register-claim.service';
 import {
   BadRequestException,
   ConflictException,
@@ -48,6 +49,7 @@ const toApi = (a: typeof retailAdvance.$inferSelect) => ({
 @Injectable()
 export class AdvancesService {
   constructor(
+    private readonly register: RegisterClaimService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: RetailSettingsService,
     private readonly accounting: AccountingSettingsService,
@@ -124,6 +126,12 @@ export class AdvancesService {
             },
           ],
         });
+        const registerSessionId = await this.register.claim(
+          tx,
+          tenant,
+          dto.branchId,
+          [dto.modeId],
+        );
         const [row] = await tx
           .insert(retailAdvance)
           .values({
@@ -137,9 +145,11 @@ export class AdvancesService {
             amountMinor: amount,
             voucherId: voucher.voucher.id,
             note: dto.note,
+            reference: dto.reference,
             idempotencyKey: dto.idempotencyKey,
             requestHash: hash,
             createdBy: tenant.userId,
+            registerSessionId,
           })
           .returning();
         return { ...toApi(row), replayed: false };

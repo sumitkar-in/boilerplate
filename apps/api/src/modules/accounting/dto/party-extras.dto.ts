@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -40,6 +41,12 @@ export class PartyGroupDto {
   @IsNotEmpty()
   @MaxLength(80)
   name!: string;
+}
+
+export class ProfileTypeDto {
+  @ApiProperty({ enum: ['individual', 'business'] })
+  @IsIn(['individual', 'business'])
+  profileType!: 'individual' | 'business';
 }
 
 export class AssignGroupDto {

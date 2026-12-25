@@ -4,6 +4,14 @@ const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const testKey = randomBytes(KEY_BYTES).toString('hex');
 
+/** The hex of every MFA key, so that another purpose can refuse to share one. */
+export function mfaKeyMaterial(): string[] {
+  return (process.env.MFA_KEYS ?? '')
+    .split(',')
+    .map((e) => e.split(':')[1])
+    .filter(Boolean);
+}
+
 // First key writes, remaining keys are read-only during rotation.
 export function mfaKeys() {
   const config =

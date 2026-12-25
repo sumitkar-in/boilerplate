@@ -11,6 +11,14 @@ import {
 } from './utils/test-db';
 
 const DATE = new Date().toISOString().slice(0, 10);
+import {
+  PAYMENT_GATEWAYS,
+  type PaymentGateways,
+} from '../src/core/adapters/payment/payment.port';
+import { ORG_BRANCH_ACCESS_BYPASS } from '@boilerplate/contracts';
+import type { fakeGateway } from '../src/core/adapters/payment/drivers/fake.driver';
+import { PaymentLinksService } from '../src/modules/retail/payment-links.service';
+import { SupplierRemindersService } from '../src/modules/retail/supplier-reminders.service';
 import { LowStockService } from '../src/modules/inventory/low-stock.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import type { TenantContext } from '../src/core/tenants/tenant-context';
@@ -863,6 +871,32 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     mail.mockRestore();
   });
 
+  it('tells a person from a business', async () => {
+    const made = async (code: string, more: object) =>
+      (
+        await post('/accounting/parties', {
+          code,
+          name: code,
+          kind: 'customer',
+          ...more,
+        }).expect(201)
+      ).body as { id: string; profileType: string | null };
+    expect(
+      (await made('TYPE-GST', { taxId: '29ABCDE1234F1ZW' })).profileType,
+    ).toBe('business');
+    const person = await made('TYPE-ONE', {});
+    expect(person.profileType).toBeNull();
+    await put(`/retail/customers/${person.id}/profile-type`, {
+      profileType: 'individual',
+    }).expect(200);
+    await put(`/retail/customers/${person.id}/profile-type`, {
+      profileType: 'robot',
+    }).expect(400);
+    const list = (await get('/retail/customers?search=TYPE-ONE').expect(200))
+      .body.rows as Array<{ profileType: string }>;
+    expect(list[0].profileType).toBe('individual');
+  });
+
   it('refuses a new party with a wrong GSTIN check digit', async () => {
     await post('/accounting/parties', {
       code: 'BAD-GST',
@@ -1047,5 +1081,224 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     }).expect(200);
     expect(await points()).toBe(0);
     await put('/retail/settings', { loyaltyEnabled: false }).expect(200);
+  });
+
+  it('shows what is owed to a supplier and reminds staff once', async () => {
+    await post('/accounting/parties', {
+      code: 'SUP-BAD',
+      name: 'Typo supplier',
+      kind: 'vendor',
+      taxId: '29ABCDE1234F1Z0',
+    }).expect(400);
+    const standing = (
+      await get(`/retail/suppliers/${vendor}/standing`).expect(200)
+    ).body;
+    expect(BigInt(standing.outstandingMinor)).toBeGreaterThan(0n);
+    const bills = (await get(`/retail/suppliers/${vendor}/bills`).expect(200))
+      .body;
+    expect(bills.total).toBeGreaterThan(0);
+    await get(`/retail/suppliers/${vendor}/payments`).expect(200);
+    await get('/retail/suppliers/dues').expect(200);
+    const listed = (await get('/retail/suppliers?search=Mill').expect(200))
+      .body;
+    expect(listed.total).toBe(1);
+
+    await put('/retail/suppliers/reminders', {
+      enabled: true,
+      recipients: ['accounts@e2e.test'],
+      daysBefore: 90,
+    }).expect(200);
+    const sent: string[] = [];
+    const mail = jest
+      .spyOn(app.get(NotificationsService), 'sendEmail')
+      .mockImplementation((_t, to, _s, body) => {
+        sent.push(`${to} ${body}`);
+        return Promise.resolve() as never;
+      });
+    const reminders = app.get(SupplierRemindersService);
+    const ctx = {
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+    } as TenantContext;
+    // Far enough ahead that every dated bill is due.
+    expect(await reminders.run(ctx, '2030-01-01')).toBeGreaterThan(0);
+    expect(sent[0]).toContain('Mill');
+    expect(await reminders.run(ctx, '2030-01-01')).toBe(0);
+    mail.mockRestore();
+  });
+
+  it('makes a UPI QR for a UPI mode and keeps the payment reference', async () => {
+    const modes = (await get('/retail/payment-modes').expect(200)).body;
+    const card = modes[0];
+    expect(card.kind).toBe('other');
+    await patch(`/retail/payment-modes/${card.id}`, {
+      upiVpa: 'shop@okbank',
+      upiPayeeName: 'Shop',
+    }).expect(400);
+    await post('/retail/payment-modes', {
+      code: 'UPI',
+      name: 'UPI',
+      kind: 'upi',
+      ledgerId: card.ledgerId,
+      upiVpa: 'not a vpa',
+      upiPayeeName: 'Shop',
+    }).expect(400);
+    const upi = (
+      await post('/retail/payment-modes', {
+        code: 'UPI',
+        name: 'UPI',
+        kind: 'upi',
+        ledgerId: card.ledgerId,
+        upiVpa: 'shop@okbank',
+        upiPayeeName: 'My Shop',
+      }).expect(201)
+    ).body;
+    const intent = (
+      await post('/retail/payments/upi-intent', {
+        modeId: upi.id,
+        amountMinor: '12345',
+      }).expect(201)
+    ).body;
+    expect(intent.uri).toContain(
+      'pa=shop@okbank&pn=My%20Shop&am=123.45&cu=INR',
+    );
+    expect(intent.qr).toMatch(/^data:image\/png;base64,/);
+    await post('/retail/payments/upi-intent', {
+      modeId: card.id,
+      amountMinor: '100',
+    }).expect(409);
+  });
+
+  it('collects a credit bill by payment link and books it once', async () => {
+    const fake = app.get<PaymentGateways>(PAYMENT_GATEWAYS, { strict: false })
+      .fake as ReturnType<typeof fakeGateway>;
+    const modes = (await get('/retail/payment-modes').expect(200)).body;
+    const saved = (
+      await put('/retail/payments/gateway', {
+        provider: 'fake',
+        isLive: false,
+        keyId: 'key-1',
+        secret: 'very-secret',
+        modeId: modes[0].id,
+        isActive: true,
+      }).expect(200)
+    ).body;
+    expect(JSON.stringify(saved)).not.toContain('very-secret');
+
+    const bills = (await get('/retail/bills?limit=100').expect(200)).body.rows;
+    let bill: { id: string } | undefined;
+    let due = '0';
+    for (const b of bills) {
+      const s = (await get(`/retail/payments/bills/${b.id}`).expect(200)).body;
+      if (s.dueMinor !== '0' && b.status === 'posted') {
+        bill = b;
+        due = s.dueMinor;
+        break;
+      }
+    }
+    expect(bill).toBeDefined();
+    const link = (
+      await post('/retail/payments/links', { billId: bill!.id }).expect(201)
+    ).body;
+    expect(link.status).toBe('pending');
+    // A second request gets the same link, not a second way to pay.
+    const again = await post('/retail/payments/links', { billId: bill!.id });
+    expect(again.body.id).toBe(link.id);
+
+    fake.set(link.providerId, {
+      state: 'paid',
+      paidMinor: BigInt(due),
+      currency: 'INR',
+      paymentId: 'pay_1',
+    });
+    const [one, two] = await Promise.all([
+      post(`/retail/payments/links/${link.id}/check`),
+      post(`/retail/payments/links/${link.id}/check`),
+    ]);
+    expect([one.status, two.status]).toEqual([201, 201]);
+    await app.get(PaymentLinksService).checkAll({
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      userId: '00000000-0000-0000-0000-000000000000',
+      permissions: new Set([ORG_BRANCH_ACCESS_BYPASS]),
+    } as unknown as TenantContext);
+    const after = (await get(`/retail/payments/bills/${bill!.id}`).expect(200))
+      .body;
+    expect(after.dueMinor).toBe('0');
+    expect(after.links[0].status).toBe('posted');
+    const advances = (await get('/retail/advances?limit=100').expect(200)).body
+      .rows as Array<{ reference: string }>;
+    expect(advances.filter((a) => a.reference === 'pay_1')).toHaveLength(1);
+  });
+
+  it('counts a drawer against its own sales and books the difference', async () => {
+    const cashLedger = await ledger('TILL-CASH', 'asset', 'Cash');
+    const short = await ledger('TILL-SHORT', 'expense', 'Operating Expenses');
+    const mode = (
+      await post('/retail/payment-modes', {
+        code: 'DRAWER',
+        name: 'Drawer',
+        kind: 'cash',
+        ledgerId: cashLedger,
+      }).expect(201)
+    ).body;
+    const session = (
+      await post('/retail/register/sessions', {
+        till: 'T1',
+        modeId: mode.id,
+        openingMinor: '1000',
+      }).expect(201)
+    ).body;
+    await post('/retail/register/sessions', {
+      till: 'T2',
+      modeId: mode.id,
+      openingMinor: '0',
+    }).expect(409);
+    const party = (await get('/retail/customers?limit=1').expect(200)).body
+      .rows[0];
+    await post('/retail/advances', {
+      advanceDate: '2026-12-25',
+      partyId: party.id,
+      modeId: mode.id,
+      amountMinor: '500',
+      idempotencyKey: 'register-advance-1',
+    }).expect(201);
+    await post(`/retail/register/sessions/${session.id}/movements`, {
+      direction: 'out',
+      amountMinor: '200',
+      ledgerId: short,
+      reason: 'Tea',
+      idempotencyKey: 'register-move-1',
+    }).expect(201);
+    const now = (await get('/retail/register/current').expect(200)).body;
+    expect(now.totals.expected).toBe('1300');
+    // A count that does not match needs somewhere to book the difference.
+    await post(`/retail/register/sessions/${session.id}/close`, {
+      countedMinor: '1250',
+    }).expect(409);
+    await put('/retail/settings', {
+      cashDifferenceLedgerId: short,
+      requireRegister: true,
+    }).expect(200);
+    const closed = (
+      await post(`/retail/register/sessions/${session.id}/close`, {
+        countedMinor: '1250',
+      }).expect(201)
+    ).body;
+    expect(closed.differenceMinor).toBe('-50');
+    await post(`/retail/register/sessions/${session.id}/close`, {
+      countedMinor: '1300',
+    }).expect(409);
+    // With the setting on, cash needs an open drawer.
+    await post('/retail/advances', {
+      advanceDate: '2026-12-25',
+      partyId: party.id,
+      modeId: mode.id,
+      amountMinor: '100',
+      idempotencyKey: 'register-advance-2',
+    }).expect(409);
+    await put('/retail/settings', { requireRegister: false }).expect(200);
   });
 });

@@ -5,6 +5,7 @@ import {
   date,
   integer,
   pgTable,
+  text,
   jsonb,
   timestamp,
   uuid,
@@ -51,6 +52,13 @@ export const retailSettings = pgTable('retail_settings', {
     .default(100n),
   loyaltyMinRedeem: integer('loyalty_min_redeem').notNull().default(1),
   loyaltyExpiryDays: integer('loyalty_expiry_days'),
+  supplierReminders: boolean('supplier_reminders').notNull().default(false),
+  supplierReminderRecipients: text('supplier_reminder_recipients')
+    .notNull()
+    .default(''),
+  supplierReminderDays: integer('supplier_reminder_days').notNull().default(3),
+  requireRegister: boolean('require_register').notNull().default(false),
+  cashDifferenceLedgerId: uuid('cash_difference_ledger_id'),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),
@@ -63,11 +71,27 @@ export const retailSettings = pgTable('retail_settings', {
   updatedAt: stamp('updated_at'),
 });
 
+export const PAYMENT_MODE_KINDS = [
+  'cash',
+  'card',
+  'upi',
+  'bank',
+  'gateway',
+  'other',
+] as const;
+export type PaymentModeKind = (typeof PAYMENT_MODE_KINDS)[number];
+
 export const retailPaymentMode = pgTable('retail_payment_modes', {
   id: uuid('id').primaryKey().defaultRandom(),
   code: varchar('code', { length: 32 }).notNull(),
   name: varchar('name', { length: 255 }).notNull(),
   ledgerId: uuid('ledger_id').notNull(),
+  kind: varchar('kind', { length: 16 })
+    .$type<PaymentModeKind>()
+    .notNull()
+    .default('other'),
+  upiVpa: varchar('upi_vpa', { length: 100 }),
+  upiPayeeName: varchar('upi_payee_name', { length: 100 }),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: stamp('created_at'),
   updatedAt: stamp('updated_at'),
@@ -101,6 +125,8 @@ export const retailBill = pgTable('retail_bills', {
   invoiceSnapshot: jsonb('invoice_snapshot'),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),
+  registerSessionId: uuid('register_session_id'),
+  returnSessionId: uuid('return_session_id'),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),
 });
@@ -131,6 +157,7 @@ export const retailBillPayment = pgTable('retail_bill_payments', {
   billId: uuid('bill_id').notNull(),
   modeId: uuid('mode_id').notNull(),
   amountMinor: big('amount_minor').notNull(),
+  reference: varchar('reference', { length: 64 }),
 });
 
 export const retailPurchase = pgTable('retail_purchases', {
@@ -206,6 +233,7 @@ export const retailReturn = pgTable('retail_returns', {
   stockDocumentId: uuid('stock_document_id'),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),
+  registerSessionId: uuid('register_session_id'),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),
 });
@@ -227,4 +255,10 @@ export const retailReturnPayment = pgTable('retail_return_payments', {
   returnId: uuid('return_id').notNull(),
   modeId: uuid('mode_id').notNull(),
   amountMinor: big('amount_minor').notNull(),
+  reference: varchar('reference', { length: 64 }),
+});
+
+export const retailSupplierReminder = pgTable('retail_supplier_reminders', {
+  billId: uuid('bill_id').primaryKey(),
+  createdAt: stamp('created_at'),
 });

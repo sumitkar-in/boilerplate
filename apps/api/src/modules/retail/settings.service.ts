@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { inArray, and, asc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
@@ -30,6 +30,7 @@ const DEFAULT_LEDGERS = {
 const DEFAULT_MODES = [
   {
     code: 'CASH',
+    kind: 'cash' as const,
     name: 'Cash',
     group: 'cash',
     ledgerCode: 'RETAIL-CASH',
@@ -37,12 +38,25 @@ const DEFAULT_MODES = [
   },
   {
     code: 'CARD',
+    kind: 'card' as const,
     name: 'Card or UPI',
     group: 'bank',
     ledgerCode: 'RETAIL-BANK',
     ledgerName: 'Card and UPI receipts',
   },
 ];
+
+function assertUpi(m: {
+  kind?: string;
+  upiVpa?: string | null;
+  upiPayeeName?: string | null;
+}) {
+  if (!m.upiVpa) return;
+  if (m.kind !== 'upi')
+    throw new BadRequestException('Only a UPI payment mode can have a UPI ID');
+  if (!m.upiPayeeName?.trim())
+    throw new BadRequestException('Enter the name payers will see');
+}
 
 /** Money columns are bigint, which JSON cannot carry. */
 const toApi = (r: typeof retailSettings.$inferSelect) => ({
@@ -110,7 +124,7 @@ export class RetailSettingsService {
       if (ledgerId)
         await db
           .insert(retailPaymentMode)
-          .values({ code: m.code, name: m.name, ledgerId })
+          .values({ code: m.code, name: m.name, kind: m.kind, ledgerId })
           .onConflictDoNothing();
     }
     return db
@@ -153,6 +167,7 @@ export class RetailSettingsService {
 
   createMode(tenant: TenantContext, dto: CreatePaymentModeDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      assertUpi(dto);
       const [row] = await db.insert(retailPaymentMode).values(dto).returning();
       return row;
     });
@@ -160,12 +175,18 @@ export class RetailSettingsService {
 
   updateMode(tenant: TenantContext, id: string, dto: UpdatePaymentModeDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [now] = await db
+        .select()
+        .from(retailPaymentMode)
+        .where(eq(retailPaymentMode.id, id));
+      assertFound(now, 'Payment mode');
+      assertUpi({ ...now, ...dto });
       const [row] = await db
         .update(retailPaymentMode)
         .set({ ...dto, updatedAt: new Date() })
         .where(eq(retailPaymentMode.id, id))
         .returning();
-      return assertFound(row, 'Payment mode');
+      return row;
     });
   }
 

@@ -28,6 +28,7 @@ export function AdvanceModal({ onClose, onDone }: Props) {
   const [partyId, setPartyId] = useState("");
   const [modeId, setModeId] = useState("");
   const [amountMinor, setAmount] = useState("0");
+  const [reference, setReference] = useState("");
   const [advanceDate, setDate] = useState(
     new Date().toLocaleDateString("en-CA"),
   );
@@ -42,7 +43,13 @@ export function AdvanceModal({ onClose, onDone }: Props) {
   async function save() {
     setSaving(true);
     try {
-      const body = { advanceDate, partyId, modeId, amountMinor };
+      const body = {
+        advanceDate,
+        partyId,
+        modeId,
+        amountMinor,
+        ...(reference.trim() ? { reference: reference.trim() } : {}),
+      };
       await addAdvance({ ...body, idempotencyKey: keyFor(body) });
       onDone();
       onClose();
@@ -90,6 +97,12 @@ export function AdvanceModal({ onClose, onDone }: Props) {
         type="date"
         value={advanceDate}
         onChange={(e) => setDate(e.target.value)}
+      />
+      <Input
+        label={t("retail.pay.reference")}
+        value={reference}
+        maxLength={64}
+        onChange={(e) => setReference(e.target.value)}
       />
     </Modal>
   );

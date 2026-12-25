@@ -1,3 +1,4 @@
+import { RegisterClaimService } from './register-claim.service';
 import { gstNumberProblem } from './domain/gst-number';
 import {
   BadRequestException,
@@ -91,6 +92,7 @@ const toApi = (b: typeof retailBill.$inferSelect) => ({
 @Injectable()
 export class BillsService {
   constructor(
+    private readonly register: RegisterClaimService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: RetailSettingsService,
     private readonly accounting: AccountingSettingsService,
@@ -406,6 +408,12 @@ export class BillsService {
           lines: issueLines,
         })
       : null;
+    const registerSessionId = await this.register.claim(
+      tx,
+      tenant,
+      dto.branchId,
+      payments.map((p) => p.modeId),
+    );
     const [row] = await tx
       .insert(retailBill)
       .values({
@@ -424,6 +432,7 @@ export class BillsService {
         idempotencyKey: dto.idempotencyKey,
         requestHash: hash,
         createdBy: tenant.userId,
+        registerSessionId,
         billDiscountMinor: calc.billDiscount,
         redeemedPoints: dto.redeemPoints ?? 0,
         redeemedMinor: calc.redeemedMinor,
@@ -459,6 +468,7 @@ export class BillsService {
           billId,
           modeId: p.modeId,
           amountMinor: BigInt(p.amountMinor),
+          reference: p.reference,
         })),
       );
     }
@@ -602,6 +612,16 @@ export class BillsService {
       throw new ConflictException(
         'Items of this bill were already returned: return the rest item by item',
       );
+    const paidWith = await tx
+      .select({ modeId: retailBillPayment.modeId })
+      .from(retailBillPayment)
+      .where(eq(retailBillPayment.billId, id));
+    const returnSessionId = await this.register.claim(
+      tx,
+      tenant,
+      bill.branchId,
+      paidWith.map((p) => p.modeId),
+    );
     const reversal = await this.posting.reverseWithin(tx, bill.voucherId, {
       voucherDate: dto.returnDate,
       narration: `Return of ${bill.number}: ${dto.reason}`,
@@ -622,6 +642,7 @@ export class BillsService {
         returnReason: dto.reason,
         returnVoucherId: reversal.voucher.id,
         returnStockDocumentId: back?.id,
+        returnSessionId,
       })
       .where(eq(retailBill.id, id))
       .returning();
@@ -723,6 +744,7 @@ export class BillsService {
           modeId: retailBillPayment.modeId,
           name: retailPaymentMode.name,
           amountMinor: retailBillPayment.amountMinor,
+          reference: retailBillPayment.reference,
         })
         .from(retailBillPayment)
         .innerJoin(

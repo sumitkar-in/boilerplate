@@ -62,8 +62,10 @@ export const retailAdvance = pgTable('retail_advances', {
   amountMinor: big('amount_minor').notNull(),
   voucherId: uuid('voucher_id').notNull(),
   note: varchar('note', { length: 500 }),
+  reference: varchar('reference', { length: 64 }),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),
+  registerSessionId: uuid('register_session_id'),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),
 });

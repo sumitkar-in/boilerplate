@@ -5,6 +5,7 @@ import { authConfig } from './auth.config';
 import { databaseConfig } from './database.config';
 import { loggingConfig } from './logging.config';
 import { mailConfig } from './mail.config';
+import { paymentConfig } from './payment.config';
 import { pdfConfig } from './pdf.config';
 import { redisConfig } from './redis.config';
 import { storageConfig } from './storage.config';
@@ -34,6 +35,7 @@ export const configLoaders = [
   databaseConfig,
   loggingConfig,
   mailConfig,
+  paymentConfig,
   pdfConfig,
   redisConfig,
   storageConfig,

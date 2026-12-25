@@ -9,6 +9,8 @@ import { DayReportPage } from "./pages/DayReportPage";
 import { GrnsPage } from "./pages/GrnsPage";
 import { PosPage } from "./pages/PosPage";
 import { PricesPage } from "./pages/PricesPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { SuppliersPage } from "./pages/SuppliersPage";
 import { PurchasesPage } from "./pages/PurchasesPage";
 import { PurchaseReturnsPage, SalesReturnsPage } from "./pages/ReturnsPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -27,6 +29,8 @@ const routes: RouteObject[] = [
       { path: "advances", element: <AdvancesPage /> },
       { path: "purchases", element: <PurchasesPage /> },
       { path: "grns", element: <GrnsPage /> },
+      { path: "suppliers", element: <SuppliersPage /> },
+      { path: "register", element: <RegisterPage /> },
       { path: "stock", element: <StockOnHandPage /> },
       { path: "sales-returns", element: <SalesReturnsPage /> },
       { path: "purchase-returns", element: <PurchaseReturnsPage /> },

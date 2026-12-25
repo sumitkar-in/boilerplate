@@ -5,17 +5,20 @@ import {
 import { apiFetch } from "../../../core/api-client";
 import type { Bill, Page } from "./retail";
 
+export type ProfileType = "individual" | "business";
 export type Customer = {
   id: string;
   code: string;
   name: string;
   phone: string | null;
   email: string | null;
+  profileType: ProfileType | null;
 };
 export type Standing = {
   outstandingMinor: string;
   creditLimitMinor: string | null;
   groupId: string | null;
+  profileType: ProfileType | null;
   /** Null when loyalty is off. */
   points: number | null;
 };

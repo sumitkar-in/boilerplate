@@ -40,6 +40,12 @@ export const addAddress = (partyId: string, body: AddressBody) =>
 export const removeAddress = (partyId: string, id: string) =>
   apiFetch(`${BASE}/${partyId}/addresses/${id}`, { method: "DELETE" });
 
+export const setProfileType = (partyId: string, profileType: string) =>
+  apiFetch(`${BASE}/${partyId}/profile-type`, {
+    method: "PUT",
+    body: { profileType },
+  });
+
 export const listGroups = () => apiFetch<Group[]>(`${BASE}/groups`);
 export const createGroup = (name: string) =>
   apiFetch(`${BASE}/groups`, { method: "POST", body: { name } });

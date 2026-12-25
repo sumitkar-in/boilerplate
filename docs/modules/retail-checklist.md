@@ -75,7 +75,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 4. Customer Management
 
 - [x] **4.1** Customer database (accounting, -) - A/parties.controller.ts; quick add at counter
-- [ ] **4.2** Individual and business customer profiles (crm, 4) - Partial: GST registration type separates registered businesses from unregistered buyers; no separate individual/business field
+- [x] **4.2** Individual and business customer profiles (crm, 4) - Customer type on the party, asked at quick add, editable on Retail > Customers; a GSTIN means business. Older customers without one show "Not set"
 - [x] **4.3** GSTIN and billing address management (accounting, 3) - GSTIN shape and check digit refused on create and change, tax-id history kept, address printed on the invoice
 - [x] **4.4** Multiple shipping addresses (accounting, 2) - Kept per customer, chosen at counter and POS, printed as "Ship to". Place of supply does not change with it; a reissued or held bill asks for it again
 - [x] **4.5** Customer credit limits (accounting, 1b) - Counter warns or refuses (Retail settings) on the unpaid part of a sale, under a lock on the customer. Recurring invoices that would be refused are not raised
@@ -90,30 +90,30 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 5. Vendor & Supplier Management
 
 - [x] **5.1** Supplier database (accounting, -) - A/parties (vendor kind)
-- [ ] **5.2** Supplier GSTIN management (accounting, 3) - Partial: Stored on party; validation not found
+- [x] **5.2** Supplier GSTIN management (accounting, 3) - A wrong check digit is refused on create and change
 - [x] **5.3** Purchase bills and invoices (retail, -) - R/purchases.controller.ts
-- [ ] **5.4** Supplier payment tracking (accounting, 1b) - Partial: A/allocations; no retail screen
-- [ ] **5.5** Supplier outstanding reports (accounting, 1b) - Partial: A/reports ageing
+- [x] **5.4** Supplier payment tracking (accounting, 1b) - Retail > Suppliers: payments and credits per supplier. Payments are entered in Accounting
+- [x] **5.5** Supplier outstanding reports (accounting, 1b) - Retail > Suppliers: balance per supplier and all unpaid bills, soonest due first; ageing stays in Accounting reports
 - [x] **5.6** Vendor ledger (accounting, -) - A/reports ledger
 - [x] **5.7** Purchase returns (retail, -) - R/purchase-returns (same as section 3)
 - [x] **5.8** Debit and credit adjustments (accounting, -) - A/invoices returns, A/vouchers
-- [ ] **5.9** Supplier payment reminders (notifications, 5) - Missing
+- [x] **5.9** Supplier payment reminders (notifications, 5) - Daily email to the shop's own staff (`SUPPLIER_REMINDER_CRON`) for bills due soon, each once; off by default. Nothing is sent to suppliers
 
 ## 6. Payment Management
 
-- [ ] **6.1** Cash, card, UPI and bank payments (retail, 1b) - Partial: Configurable payment modes (R payment-modes); recorded, not processed
+- [x] **6.1** Cash, card, UPI and bank payments (retail, -) - Payment modes have a type and each payment an optional transaction reference. Card and bank money is recorded, not processed
 - [x] **6.2** Multiple payment methods (retail, -) - R payment-modes
-- [ ] **6.3** Payment gateway integration (retail, 6) - Missing
-- [ ] **6.4** QR code payments (retail, 6) - Missing
-- [ ] **6.5** Payment link generation (retail, 6) - Missing. New public route needs sign-off
+- [x] **6.3** Payment gateway integration (core adapter, -) - Razorpay and PayU drivers, keys sealed per company, status by polling, no webhook (ADR 0122). **Not tried with a real account**
+- [x] **6.4** QR code payments (retail, -) - UPI QR and intent link from the company's UPI ID at the counter and on credit bills; the cashier confirms receipt by hand
+- [x] **6.5** Payment link generation (retail, -) - For what a credit bill still owes; a paid link is booked once and matched to the bill. **Not tried with a real account**
 - [x] **6.6** Split payments (retail, -) - CreateBillDto payments[] (R/dto/retail.dto.ts)
 - [x] **6.7** Partial payments (retail, -) - Unpaid part posts to receivable (R/bills.service.ts)
-- [ ] **6.8** Advance payment tracking (accounting, 2) - Missing
+- [x] **6.8** Advance payment tracking (retail, -) - Retail > Advances: take, list and apply to credit bills
 - [x] **6.9** Refund management (retail, -) - R/sales-returns refunds by mode
 - [x] **6.10** Payment reconciliation (accounting, -) - A/reconciliations (bank statements); no gateway reconciliation
 - [x] **6.11** Bank account management (accounting, -) - A/bank-accounts
-- [ ] **6.12** Cash register management (retail, 1a) - Missing
-- [ ] **6.13** Day-end cash closing (retail, 1a) - Missing. Day report exists (R reports/day); no counted-cash close
+- [x] **6.12** Cash register management (retail, -) - Retail > Cash register: float, cash in and out, cash sales and refunds per cashier; optional rule that cash needs an open register
+- [x] **6.13** Day-end cash closing (retail, -) - Counted cash against expected; the difference posts to the short and over ledger and the session is then fixed. Day report gives the rest
 
 ## 7. Accounting & Finance
 

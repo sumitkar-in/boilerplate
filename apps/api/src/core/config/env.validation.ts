@@ -57,6 +57,16 @@ export class EnvSchema {
   @IsOptional()
   LOW_STOCK_CRON = '0 7 * * *';
 
+  /** When the worker mails supplier bills that are falling due. */
+  @IsString()
+  @IsOptional()
+  SUPPLIER_REMINDER_CRON = '30 7 * * *';
+
+  /** When the worker asks providers about unpaid payment links. */
+  @IsString()
+  @IsOptional()
+  PAYMENT_LINK_CRON = '*/10 * * * *';
+
   /** Daily task due reminders, and how far ahead of the due date they are sent. */
   @IsString()
   @IsOptional()

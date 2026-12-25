@@ -131,3 +131,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0119 | HR-07 `people` replaces the `hrms` leftovers | People | Proposed |
 | 0120 | HR-08 Later HR areas are separate modules | People | Proposed |
 | 0121 | RT-02 Loyalty points and special prices | Retail | Accepted |
+| 0122 | RT-03 Payment providers by polling; cash register sessions | Retail | Accepted |

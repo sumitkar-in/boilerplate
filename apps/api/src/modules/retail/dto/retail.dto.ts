@@ -1,3 +1,4 @@
+import { PAYMENT_MODE_KINDS, type PaymentModeKind } from '../entities/retail';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -76,6 +77,12 @@ export class BillPaymentDto {
   @ApiProperty()
   @IsMoneyMinor()
   amountMinor!: string;
+
+  @ApiPropertyOptional({ description: 'UTR, card slip or transaction id.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reference?: string;
 }
 
 export class BillPreviewDto {
@@ -310,6 +317,16 @@ export class CreateGrnDto extends KeyDto {
 }
 
 export class UpdateRetailSettingsDto {
+  @ApiPropertyOptional({ description: 'Refuse cash without an open drawer.' })
+  @IsOptional()
+  @IsBoolean()
+  requireRegister?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  cashDifferenceLedgerId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
@@ -449,6 +466,8 @@ export class UpdateRetailSettingsDto {
   allowWithoutStock?: boolean;
 }
 
+const VPA = /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,63}$/;
+
 export class CreatePaymentModeDto {
   @ApiProperty()
   @IsString()
@@ -464,6 +483,22 @@ export class CreatePaymentModeDto {
   @ApiProperty({ description: 'The cash or bank ledger the money lands in.' })
   @IsUUID()
   ledgerId!: string;
+
+  @ApiPropertyOptional({ enum: PAYMENT_MODE_KINDS })
+  @IsOptional()
+  @IsIn(PAYMENT_MODE_KINDS)
+  kind?: PaymentModeKind;
+
+  @ApiPropertyOptional({ description: 'The UPI ID money is paid to.' })
+  @IsOptional()
+  @Matches(VPA)
+  upiVpa?: string | null;
+
+  @ApiPropertyOptional({ description: 'The name payers see.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  upiPayeeName?: string | null;
 }
 
 export class UpdatePaymentModeDto {
@@ -483,6 +518,22 @@ export class UpdatePaymentModeDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ enum: PAYMENT_MODE_KINDS })
+  @IsOptional()
+  @IsIn(PAYMENT_MODE_KINDS)
+  kind?: PaymentModeKind;
+
+  @ApiPropertyOptional({ description: 'The UPI ID money is paid to.' })
+  @IsOptional()
+  @Matches(VPA)
+  upiVpa?: string | null;
+
+  @ApiPropertyOptional({ description: 'The name payers see.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  upiPayeeName?: string | null;
 }
 
 export class DayReportQueryDto {

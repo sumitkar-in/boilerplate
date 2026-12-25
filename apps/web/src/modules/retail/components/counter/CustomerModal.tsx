@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Modal, useToast } from "@boilerplate/ui-common";
+import { Button, Input, Modal, Select, useToast } from "@boilerplate/ui-common";
 import { createCustomer, type Ref } from "../../api/refs";
 
 type Props = {
@@ -16,6 +16,7 @@ export function CustomerModal({ open, onClose, onCreated }: Props) {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [taxId, setTaxId] = useState("");
+  const [profileType, setProfileType] = useState("individual");
   const [saving, setSaving] = useState(false);
 
   async function save() {
@@ -27,6 +28,8 @@ export function CustomerModal({ open, onClose, onCreated }: Props) {
         phone: phone.trim() || undefined,
         email: email.trim() || undefined,
         taxId: taxId.trim() || undefined,
+        // A GSTIN is a business whatever was picked.
+        profileType: taxId.trim() ? "business" : profileType,
       });
       setName("");
       setPhone("");
@@ -67,6 +70,15 @@ export function CustomerModal({ open, onClose, onCreated }: Props) {
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
+        />
+        <Select
+          label={t("retail.customers.type")}
+          value={profileType}
+          options={["individual", "business"].map((value) => ({
+            value,
+            label: t(`retail.customers.types.${value}`),
+          }))}
+          onChange={(e) => setProfileType(e.target.value)}
         />
         <Input
           label={t("retail.counter.customerPhone")}

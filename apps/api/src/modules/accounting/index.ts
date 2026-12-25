@@ -19,4 +19,6 @@ export {
   AssignGroupDto,
   PartyAddressDto,
   PartyGroupDto,
+  ProfileTypeDto,
 } from './dto/party-extras.dto';
+export { BillsService as OpenBillsService } from './bills.service';

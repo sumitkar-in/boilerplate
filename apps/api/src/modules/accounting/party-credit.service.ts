@@ -127,6 +127,23 @@ export class PartyCreditService {
     };
   }
 
+  /** What is owed to a supplier now. */
+  async payable(db: Db, partyId: string): Promise<bigint> {
+    const [party] = await db
+      .select({ ledgerId: acParty.payableLedgerId })
+      .from(acParty)
+      .where(eq(acParty.id, partyId));
+    assertFound(party, 'Party');
+    if (!party.ledgerId) return 0n;
+    const [sum] = await db
+      .select({
+        net: sql<string>`coalesce(sum(${acVoucherLine.creditMinor} - ${acVoucherLine.debitMinor}), 0)`,
+      })
+      .from(acVoucherLine)
+      .where(eq(acVoucherLine.ledgerId, party.ledgerId));
+    return BigInt(sum?.net ?? '0');
+  }
+
   /** The party's credit days, or null when it has none. */
   async creditDays(db: Db, partyId: string): Promise<number | null> {
     return (await this.row(db, partyId))?.creditDays ?? null;

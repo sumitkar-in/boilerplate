@@ -13,6 +13,7 @@ import {
   PartyAddressDto,
   PartyExtrasService,
   PartyGroupDto,
+  ProfileTypeDto,
 } from '../accounting';
 import { CustomerPricesQueryDto } from './dto/customer.dto';
 import { PricesService } from './prices.service';
@@ -56,6 +57,16 @@ export class CustomersController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.extras.removeGroup(t, id);
+  }
+
+  @Put(':id/profile-type')
+  @Permissions('retail:bills:create')
+  profileType(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProfileTypeDto,
+  ) {
+    return this.extras.setProfileType(t, id, dto.profileType);
   }
 
   @Put(':id/group')

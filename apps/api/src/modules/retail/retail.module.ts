@@ -1,3 +1,14 @@
+import { RegisterClaimService } from './register-claim.service';
+import { RegisterController } from './register.controller';
+import { RegisterService } from './register.service';
+import { PaymentGatewayModule } from '../../core/adapters/payment/payment.module';
+import { GatewayAccountsService } from './gateway-accounts.service';
+import { PaymentLinksService } from './payment-links.service';
+import { PaymentsController } from './payments.controller';
+import { UpiService } from './upi.service';
+import { SupplierRemindersService } from './supplier-reminders.service';
+import { SuppliersController } from './suppliers.controller';
+import { SuppliersService } from './suppliers.service';
 import { LoyaltyService } from './loyalty.service';
 import { PricesController } from './prices.controller';
 import { PricesService } from './prices.service';
@@ -33,6 +44,7 @@ import { RetailSettingsService } from './settings.service';
     AccountingModule,
     InventoryModule,
     NotificationsModule,
+    PaymentGatewayModule,
   ],
   controllers: [
     GrnsController,
@@ -43,6 +55,9 @@ import { RetailSettingsService } from './settings.service';
     PurchaseReturnsController,
     RetailController,
     CustomersController,
+    SuppliersController,
+    PaymentsController,
+    RegisterController,
     PricesController,
   ],
   providers: [
@@ -50,6 +65,13 @@ import { RetailSettingsService } from './settings.service';
     BillsService,
     CustomersService,
     PricesService,
+    SuppliersService,
+    UpiService,
+    RegisterClaimService,
+    RegisterService,
+    GatewayAccountsService,
+    PaymentLinksService,
+    SupplierRemindersService,
     LoyaltyService,
     BillingService,
     AdvancesService,
@@ -60,6 +82,12 @@ import { RetailSettingsService } from './settings.service';
     SalesReturnsService,
     PurchaseReturnsService,
   ],
-  exports: [RetailSettingsService, BillsService, PurchasesService],
+  exports: [
+    RetailSettingsService,
+    BillsService,
+    PurchasesService,
+    SupplierRemindersService,
+    PaymentLinksService,
+  ],
 })
 export class RetailModule {}
