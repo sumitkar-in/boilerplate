@@ -9,10 +9,12 @@ import { StorageService } from '../../core/storage/storage.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   PAYROLL_CSV_QUEUE,
+  type EcrJobData,
   type PaymentFileJobData,
   type PaymentFileResult,
   type RegisterJobData,
 } from './jobs/payroll-csv.types';
+import { EcrService } from './ecr.service';
 import { PayslipPages } from './prints/payslip-pages';
 import { PaymentsService } from './payments.service';
 import { RunsService } from './runs.service';
@@ -24,11 +26,14 @@ const JOB_RETENTION = { age: 24 * 60 * 60 };
 export class PayrollCsvService {
   constructor(
     @InjectQueue(PAYROLL_CSV_QUEUE)
-    private readonly queue: Queue<PaymentFileJobData | RegisterJobData>,
+    private readonly queue: Queue<
+      PaymentFileJobData | RegisterJobData | EcrJobData
+    >,
     private readonly storage: StorageService,
     private readonly payments: PaymentsService,
     private readonly runs: RunsService,
     private readonly pdf: PayslipPages,
+    private readonly returns: EcrService,
   ) {}
 
   /** Claims who is to be paid first, so a missing bank account fails here and not in a job nobody watches. */
@@ -43,6 +48,12 @@ export class PayrollCsvService {
   /** The salary register as a file, built in the worker like every export. */
   async register(tenant: TenantContext, runId: string) {
     return this.add('salary-register', tenant, { runId });
+  }
+
+  /** Checked here first, so a missing UAN is told to the person asking and not lost in a job. */
+  async ecr(tenant: TenantContext, month: string) {
+    await this.returns.file(tenant, month);
+    return this.add('ecr', tenant, { month });
   }
 
   /** Payslips are issued only once a run is approved. */
@@ -78,10 +89,11 @@ export class PayrollCsvService {
   }
 
   private async add(
-    name: 'payment-file' | 'salary-register' | 'payslips',
+    name: 'payment-file' | 'salary-register' | 'payslips' | 'ecr',
     tenant: TenantContext,
     data: {
-      runId: string;
+      runId?: string;
+      month?: string;
       batch?: string;
       locale?: string;
       part?: number;
@@ -97,7 +109,7 @@ export class PayrollCsvService {
           schemaName: tenant.schemaName,
         },
         ...data,
-      },
+      } as PaymentFileJobData | EcrJobData | RegisterJobData,
       { removeOnComplete: JOB_RETENTION, removeOnFail: JOB_RETENTION },
     );
     return { jobId: String(job.id) };

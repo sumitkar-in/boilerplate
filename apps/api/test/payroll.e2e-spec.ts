@@ -1,3 +1,4 @@
+import { EcrService } from '../src/modules/payroll/ecr.service';
 import { PdfService } from '../src/core/pdf';
 import { StorageService } from '../src/core/storage/storage.service';
 import { PayrollCsvProcessor } from '../src/modules/payroll/jobs/payroll-csv.processor';
@@ -1058,6 +1059,7 @@ describe('Payroll (e2e)', () => {
       app.get(StorageService, { strict: false }),
       app.get(RunsService, { strict: false }),
       app.get(PdfService, { strict: false }),
+      app.get(EcrService, { strict: false }),
     );
     for (const name of ['salary-register', 'payslips']) {
       const made = await worker.process({
@@ -1787,6 +1789,62 @@ describe('Payroll (e2e)', () => {
     expect(whole.unpaid_units).toBeGreaterThan(alone.unpaid_units);
   });
 
+  it('moves to the new provident fund ceiling from 17 September 2026', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'attendance', false);
+    await flags.setEnabled(tenant.tenantId, 'leave', false);
+    const db = app.get(TenantDbService, { strict: false });
+    const settled = async (leftOn: string) => {
+      const person = await worker(
+        '2026-09',
+        () => structureId,
+        '5000000',
+        '2026-09-01',
+      );
+      await leaves(person, leftOn);
+      const run = (
+        await post('/payroll/settlements', { employeeId: person }).expect(
+          ok(201),
+        )
+      ).body;
+      return {
+        person,
+        pf: run.payslips[0].lines.find(
+          (l: { componentCode: string }) => l.componentCode === 'PF_EE',
+        ).amountMinor as string,
+        warnings: (run.payslips[0].warnings as { code: string }[]).map(
+          (w) => w.code,
+        ),
+      };
+    };
+    // A tenant who installed before the change is warned, and keeps the old ceiling until they install it.
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`delete from pr_rule_packs where effective_from = '2026-09-17'`,
+      ),
+    );
+    const stale = await settled('2026-09-30');
+    expect(stale.pf).toBe('180000');
+    expect(stale.warnings).toContain('RULES_OUTDATED');
+    // The tenant's own choice is carried into the new row.
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`update pr_rule_packs set value = jsonb_set(value, '{employeeBp}', '1000') where key = 'pf'`,
+      ),
+    );
+    await post('/payroll/rules/install').expect(201);
+    // 16 days under 15,000 and 14 under 25,000, at the tenant's 10%.
+    const whole = await settled('2026-09-30');
+    expect(whole.pf).toBe('196700');
+    expect(whole.warnings).not.toContain('RULES_OUTDATED');
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`update pr_rule_packs set value = jsonb_set(value, '{employeeBp}', '1200') where key = 'pf'`,
+      ),
+    );
+    expect((await settled('2026-09-14')).pf).toBe('180000');
+  });
+
   it('keeps someone in ESI to the end of the contribution period', async () => {
     await app
       .get(FeatureFlagsService)
@@ -1858,6 +1916,218 @@ describe('Payroll (e2e)', () => {
     expect(
       slip.lines.map((l: { componentCode: string }) => l.componentCode),
     ).not.toContain('ESI_T');
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'esi-late',
+    }).expect(ok(201));
+    // Days unpaid: the same full wage decides it.
+    const thin = (
+      await post('/payroll/runs', {
+        month: '2024-12',
+        unpaid: [{ employeeId: late, days: 25 }],
+      }).expect(ok(201))
+    ).body.payslips.find((p: { employeeId: string }) => p.employeeId === late);
+    expect(
+      thin.lines.map((l: { componentCode: string }) => l.componentCode),
+    ).not.toContain('ESI_T');
+    // A raise back-dated into May reverses May's contribution, which then gives June no cover.
+    const raised = await worker(
+      '2023-05',
+      () => structure,
+      '2000000',
+      '2023-01-01',
+    );
+    await approveMonth('2023-05');
+    await post(`/payroll/employees/${raised}/assignments`, {
+      structureId: structure,
+      effectiveFrom: '2023-05-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '4000000' }],
+    }).expect(ok(201));
+    const fix = (
+      await post('/payroll/runs', {
+        month: '2023-05',
+        supplementary: true,
+        employeeIds: [raised],
+      }).expect(ok(201))
+    ).body;
+    await post(`/payroll/runs/${fix.id}/approve`, {
+      idempotencyKey: 'esi-fix',
+    }).expect(ok(201));
+    const june = (await approveMonth('2023-06')).payslips.find(
+      (p: { employeeId: string }) => p.employeeId === raised,
+    );
+    expect(
+      june.lines.map((l: { componentCode: string }) => l.componentCode),
+    ).not.toContain('ESI_T');
+  });
+
+  it('writes the provident fund return for a month, once every member has a UAN', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'attendance', false);
+    await flags.setEnabled(tenant.tenantId, 'leave', false);
+    const person = await worker(
+      '2022-05',
+      () => structureId,
+      '2000000',
+      '2022-01-01',
+    );
+    await approveMonth('2022-05');
+    const file = () => post('/payroll/ecr', { month: '2022-05' });
+    const refused = await file().expect(ok(409));
+    expect(refused.body.message).toMatch(/Record the UAN/);
+    const everyone = (
+      (await get('/payroll/runs?limit=100').expect(200)).body.rows as Array<{
+        id: string;
+        month: string;
+      }>
+    ).find((r) => r.month === '2022-05')!;
+    const slips = (await get(`/payroll/runs/${everyone.id}`).expect(200)).body
+      .payslips as Array<{ employeeId: string }>;
+    for (const [i, s] of slips.entries())
+      await put(`/people/profiles/${s.employeeId}/identifiers`, {
+        kind: 'uan',
+        value: String(100900000000 + i),
+      }).expect(ok(200));
+    await file().expect(ok(201));
+    const made = await app
+      .get(EcrService, { strict: false })
+      .file({ ...tenant, userId: tenant.userId }, '2022-05');
+    const mine = made.content
+      .split('\r\n')
+      .find((l) =>
+        l.startsWith(
+          String(
+            100900000000 + slips.findIndex((s) => s.employeeId === person),
+          ),
+        ),
+      )!;
+    // Wages capped at the ceiling; 1,800 from the member, all of the employer's 1,800 with no pension component.
+    expect(mine.split('#~#').slice(3)).toEqual([
+      '15000',
+      '0',
+      '0',
+      '1800',
+      '0',
+      '1800',
+      '0',
+      '0',
+    ]);
+  });
+
+  it('leaves an audit entry for every kind of payroll change', async () => {
+    const actions = async () =>
+      (
+        (await get('/audit-trail?limit=200').expect(200)).body.rows as Array<{
+          action: string;
+          outcome: string;
+        }>
+      ).map((r) => r.action);
+    // The settlement, discard, approval, lock and file requests of the cases above.
+    await post('/payroll/runs/00000000-0000-4000-8000-000000000000/discard');
+    await new Promise((r) => setTimeout(r, 500));
+    const seen = (await actions()).join('\n');
+    for (const route of [
+      'payroll/runs/:id/discard',
+      'payroll/ecr',
+      'payroll/runs/:id/approve',
+    ])
+      expect(seen).toContain(route);
+  });
+
+  it('files a corrected month: wages from the last run, contributions summed, nobody left out', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'attendance', false);
+    await flags.setEnabled(tenant.tenantId, 'leave', false);
+    const db = app.get(TenantDbService, { strict: false });
+    const part = async (code: string, statutory: string) =>
+      (
+        await post('/payroll/components', {
+          code,
+          name: code,
+          kind: 'employer',
+          calc: 'statutory',
+          statutory,
+          expenseLedgerId: netPay,
+          payableLedgerId: netPay,
+        }).expect(ok(201))
+      ).body.id as string;
+    const structure = (
+      await post('/payroll/structures', {
+        code: 'PFEPS',
+        name: 'With pension',
+        componentIds: [
+          comp.BASIC,
+          comp.PF_EE,
+          comp.PF_ER,
+          await part('EPS_T', 'eps_employer'),
+        ],
+      }).expect(ok(201))
+    ).body.id as string;
+    const person = await worker(
+      '2026-12',
+      () => structure,
+      '3000000',
+      '2026-12-01',
+    );
+    await put(`/people/profiles/${person}/identifiers`, {
+      kind: 'uan',
+      value: '200900000001',
+    }).expect(ok(200));
+    await db.withTenantDb(tenant, (tx) =>
+      tx.execute(
+        sql`delete from pr_rule_packs where effective_from = '2026-09-17'`,
+      ),
+    );
+    await leaves(person, '2026-12-25');
+    const first = (
+      await post('/payroll/settlements', { employeeId: person }).expect(ok(201))
+    ).body;
+    await post(`/payroll/runs/${first.id}/approve`, {
+      idempotencyKey: 'ecr-a',
+    }).expect(ok(201));
+    await post('/payroll/rules/install').expect(201);
+    await post('/payroll/adjustments', {
+      employeeId: person,
+      kind: 'arrear',
+      amountMinor: '10000',
+      currency: 'INR',
+      reason: 'Late claim',
+      month: '2026-12',
+      expenseLedgerId: netPay,
+      payableLedgerId: netPay,
+    }).expect(201);
+    await leaves(person, '2026-12-24');
+    const second = (
+      await post('/payroll/settlements', { employeeId: person }).expect(ok(201))
+    ).body;
+    await post(`/payroll/runs/${second.id}/approve`, {
+      idempotencyKey: 'ecr-b',
+    }).expect(ok(201));
+    // Others were paid in December by earlier cases: the file needs everyone's number.
+    const others = await db.withTenantDb(tenant, (tx) =>
+      tx.execute<{ employee_id: string }>(
+        sql`select distinct p.employee_id from pr_payslips p join pr_runs r on r.id = p.run_id where r.month = '2026-12' and r.status <> 'draft' and p.employee_id <> ${person}`,
+      ),
+    );
+    for (const [i, o] of others.rows.entries())
+      await put(`/people/profiles/${o.employee_id}/identifiers`, {
+        kind: 'uan',
+        value: String(300900000000 + i),
+      });
+    const file = await app
+      .get(EcrService, { strict: false })
+      .file(tenant, '2026-12');
+    const fields = file.content
+      .split('\r\n')
+      .find((l) => l.startsWith('200900000001'))!
+      .split('#~#');
+    // 24 of 31 days of 30,000 is 23,225.81: under the new ceiling, so the wages are the pay itself.
+    expect(fields[3]).toBe(fields[4]);
+    expect(Number(fields[4])).toBeGreaterThan(15_000);
+    const [ee, pension, employer] = fields.slice(6, 9).map(Number);
+    expect(ee).toBe(Math.round(Number(fields[3]) * 0.12));
+    expect(pension + employer).toBe(ee);
+    expect(pension).toBe(Math.round(Number(fields[4]) * 0.0833));
   });
 
   it('adds the default earnings that are missing, once', async () => {

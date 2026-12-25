@@ -25,6 +25,7 @@ import { ComponentsService } from './components.service';
 import {
   AssignDto,
   CreateAdjustmentDto,
+  EcrDto,
   CreateComponentDto,
   CreateStructureDto,
   PrepareRunDto,
@@ -410,6 +411,12 @@ export class PayrollController {
     );
   }
 
+  @Post('ecr')
+  @Permissions('payroll:runs:export')
+  ecr(@CurrentTenant() t: TenantContext, @Body() dto: EcrDto) {
+    return this.csv.ecr(t, dto.month);
+  }
+
   @Get('jobs/:jobId')
   @Permissions('payroll:runs:export')
   jobStatus(@CurrentTenant() t: TenantContext, @Param('jobId') jobId: string) {
@@ -426,7 +433,11 @@ export class PayrollController {
     const { buffer, fileName } = await this.csv.download(t, jobId);
     res.setHeader(
       'Content-Type',
-      fileName.endsWith('.pdf') ? 'application/pdf' : 'text/csv; charset=utf-8',
+      fileName.endsWith('.pdf')
+        ? 'application/pdf'
+        : fileName.endsWith('.txt')
+          ? 'text/plain; charset=utf-8'
+          : 'text/csv; charset=utf-8',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.setHeader('Cache-Control', 'no-store');

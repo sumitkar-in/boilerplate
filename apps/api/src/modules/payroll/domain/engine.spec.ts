@@ -18,7 +18,8 @@ import {
 } from './engine';
 
 const INR = 'INR' as CurrencyCode;
-const r = <T>(k: string) => RULE_PRESETS.find((x) => x.key === k)!.value as T;
+const r = <T>(k: string) =>
+  RULE_PRESETS.find((x) => x.key === k && !x.effectiveFrom)!.value as T;
 const rules = {
   pf: r<PfRule>('pf'),
   esi: r<EsiRule>('esi'),
