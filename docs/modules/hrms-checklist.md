@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 76 in code, 95 partial, 414 missing.
+Totals: 80 in code, 99 partial, 406 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -222,7 +222,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.26** Leave application (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.27** Leave cancellation (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.28** Leave approval workflow (leave, H2) - `api/leave/requests.service.ts`.
-- [ ] **7.29** Multi-level leave approvals (leave, H2) - Missing.
+- [x] **7.29** Multi-level leave approvals (leave, H2) - approval chains with several steps
 - [ ] **7.30** Team leave calendar (leave, H2) - Partial: managers get a team request list, not a calendar. `api/leave/requests.service.ts`.
 - [x] **7.31** Leave conflict detection (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.32** Holiday calendar integration (leave, H2) - `api/leave/setup.service.ts`.
@@ -546,12 +546,12 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 21. Workflow & Automation
 
-- [ ] **21.1** Custom approval workflows (core/workflow, H8) - Partial: has status transition helper only; missing configurable approval chains. `core/workflow/workflow.ts`.
-- [ ] **21.2** Multi-level approvals (core/workflow, H8) - Missing.
-- [ ] **21.3** Department-based approvals (core/workflow, H8) - Missing.
-- [ ] **21.4** Designation-based approvals (core/workflow, H8) - Missing.
-- [ ] **21.5** Branch-based approvals (core/workflow, H8) - Missing.
-- [ ] **21.6** Conditional approval rules (core/workflow, H8) - Missing.
+- [ ] **21.1** Custom approval workflows (core/workflow, H8) - Partial: versioned chains per subject via `/approvals/chains`; no web screen, and only leave submits so far
+- [x] **21.2** Multi-level approvals (core/workflow, H8) - `core/approvals`: ordered steps
+- [ ] **21.3** Department-based approvals (core/workflow, H8) - Partial: chain and step conditions on department; no department-head approver
+- [ ] **21.4** Designation-based approvals (core/workflow, H8) - Partial: approve by role or named user; designation not yet used
+- [ ] **21.5** Branch-based approvals (core/workflow, H8) - Partial: branch not yet supplied as a condition
+- [x] **21.6** Conditional approval rules (core/workflow, H8) - `core/approvals` conditions on the request
 - [ ] **21.7** Leave approval automation (core/workflow, H8) - Missing.
 - [ ] **21.8** Attendance approval automation (core/workflow, H8) - Missing.
 - [ ] **21.9** Payroll approval automation (core/workflow, H8) - Partial: has two-person approval; missing multi-level rules. `api/payroll/runs.service.ts`.
@@ -562,7 +562,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **21.14** Scheduled notifications (core/workflow, H8) - Missing.
 - [ ] **21.15** Escalation rules (core/workflow, H8) - Missing.
 - [ ] **21.16** Custom business rules (core/workflow, H8) - Missing.
-- [ ] **21.17** Workflow audit history (core/workflow, H8) - Partial: has tenant audit trail; missing approval step history. `core/audit/audit-trail.controller.ts`.
+- [x] **21.17** Workflow audit history (core/workflow, H8) - append-only `approval_actions`, shown with the request
 
 ## 22. Reports & Analytics
 

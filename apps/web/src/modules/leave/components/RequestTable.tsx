@@ -100,12 +100,6 @@ export function RequestTable({ scope, types, toolbar, onChanged }: Props) {
       ...column("actions", "", () => ""),
       render: (r) => (
         <div className="flex gap-1">
-          {scope !== "me" && r.status === "pending" && (
-            <>
-              {button(r, "approve", "leave.approve")}
-              {button(r, "reject", "leave.reject")}
-            </>
-          )}
           {scope !== "team" &&
             (r.status === "pending" || r.status === "approved") &&
             button(r, "cancel", "leave.cancelRequest")}

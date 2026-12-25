@@ -1,4 +1,5 @@
 import { ACCOUNTING_ROLE_PERMISSIONS } from './accounting';
+import { APPROVALS_ROLE_PERMISSIONS } from './approvals';
 import { ASSETS_ROLE_PERMISSIONS } from './assets';
 import { LOANS_ROLE_PERMISSIONS } from './loans';
 import { LEAVE_ROLE_PERMISSIONS } from './leave';
@@ -46,6 +47,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
     ...RETAIL_ROLE_PERMISSIONS.admin,
     ...SALES_ROLE_PERMISSIONS.admin,
     ...LEAVE_ROLE_PERMISSIONS.admin,
+    ...APPROVALS_ROLE_PERMISSIONS.admin,
   ],
   member: [
     'tenant:settings:read',

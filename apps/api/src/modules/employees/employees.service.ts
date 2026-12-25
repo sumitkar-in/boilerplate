@@ -221,6 +221,26 @@ export class EmployeesService {
     return result.rows.map((r) => r.id as string);
   }
 
+  /** Everyone above this employee, nearest first. Safe on cycles. */
+  async managerChain(
+    tenant: Pick<TenantContext, 'schemaName'>,
+    employeeId: string,
+  ) {
+    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.execute(sql`
+        with recursive line(id, depth, seen) as (
+          select manager_id, 1, array[id] from employees
+           where id = ${employeeId} and manager_id is not null
+          union all
+          select e.manager_id, l.depth + 1, l.seen || e.id
+            from employees e join line l on e.id = l.id
+           where e.manager_id is not null and not e.manager_id = any(l.seen || e.id)
+        )
+        select id from line where id <> ${employeeId} order by depth`),
+    );
+    return result.rows.map((r) => r.id as string);
+  }
+
   /** Who reports to whom decides who may approve what, so changing it needs member administration rights. */
   private assertMayAssignManager(
     tenant: TenantContext,

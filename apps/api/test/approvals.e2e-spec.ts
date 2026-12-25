@@ -1,0 +1,192 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { drainEvents } from './utils/drain-events';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+type Person = { token: string; userId: string; employeeId: string };
+
+describe('Approvals (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let owner: string;
+  let report: Person;
+  let manager: Person;
+  let director: Person;
+  let stranger: Person;
+  let typeId: string;
+  let month = 0;
+
+  const login = async (email: string, password: string) =>
+    (
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+  const send = (
+    token: string,
+    method: 'get' | 'post' | 'put' | 'delete',
+    path: string,
+    body?: object,
+  ) =>
+    request(app.getHttpServer())
+      [method](`/api/v1${path}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+
+  async function person(name: string, managerId?: string): Promise<Person> {
+    const email = `${name}-${tenant.slug}@e2e.test`;
+    const password = 'MemberPass123!';
+    await send(owner, 'post', '/auth/users', {
+      email,
+      password,
+      role: 'member',
+    }).expect(201);
+    const token = await login(email, password);
+    const userId = (
+      JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as {
+        sub: string;
+      }
+    ).sub;
+    const employee = await send(owner, 'post', '/employees', {
+      name,
+      phone: '+15550007000',
+      email,
+      managerId,
+    }).expect(201);
+    const employeeId = employee.body.id as string;
+    await send(owner, 'put', `/people/profiles/${employeeId}/user-link`, {
+      userId,
+    }).expect(200);
+    return { token, userId, employeeId };
+  }
+
+  /** The report asks for one Monday in a month of 2031 that no earlier test used. */
+  async function askLeave() {
+    month += 1;
+    const first = new Date(Date.UTC(2031, month - 1, 1));
+    first.setUTCDate(1 + ((8 - first.getUTCDay()) % 7));
+    const day = first.toISOString().slice(0, 10);
+    const leave = await send(report.token, 'post', '/leave/me/requests', {
+      leaveTypeId: typeId,
+      fromDate: day,
+      toDate: day,
+    }).expect(201);
+    return leave.body.id as string;
+  }
+  const inbox = async (who: Person) =>
+    (await send(who.token, 'get', '/approvals/inbox').expect(200)).body
+      .rows as Array<{ id: string; subjectId: string; currentStep: number }>;
+  const open = async (who: Person, leaveId: string) =>
+    (await inbox(who)).find((r) => r.subjectId === leaveId);
+  const statusOf = async (leaveId: string) =>
+    (
+      await send(report.token, 'get', '/leave/me/requests').expect(200)
+    ).body.rows.find((r: { id: string }) => r.id === leaveId).status as string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({
+      features: ['employees', 'people', 'leave'],
+    });
+    owner = await login(tenant.ownerEmail, tenant.ownerPassword);
+    director = await person('director');
+    manager = await person('manager', director.employeeId);
+    report = await person('report', manager.employeeId);
+    stranger = await person('stranger');
+    const type = await send(owner, 'post', '/leave/types', {
+      name: 'Casual',
+      allowNegative: true,
+    }).expect(201);
+    typeId = type.body.id;
+  });
+
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  it('by default lets anyone above decide, and nobody else', async () => {
+    const leaveId = await askLeave();
+    const mine = await open(manager, leaveId);
+    expect(mine).toBeDefined();
+    expect(await open(director, leaveId)).toBeDefined();
+    expect(await open(stranger, leaveId)).toBeUndefined();
+    expect(await open(report, leaveId)).toBeUndefined();
+    const path = `/approvals/requests/${mine!.id}`;
+    await send(stranger.token, 'post', `${path}/approve`, {}).expect(403);
+    await send(stranger.token, 'get', path).expect(403);
+    await send(report.token, 'post', `${path}/approve`, {}).expect(403);
+    const both = await Promise.all([
+      send(manager.token, 'post', `${path}/approve`, {}),
+      send(director.token, 'post', `${path}/approve`, {}),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    await drainEvents(app, tenant);
+    expect(await statusOf(leaveId)).toBe('approved');
+  });
+
+  it('follows a tenant chain step by step and keeps it when the chain changes', async () => {
+    const chain = (steps: object[]) =>
+      send(owner, 'post', '/approvals/chains', {
+        subject: 'leave.request',
+        name: 'Two levels',
+        steps,
+      }).expect(201);
+    const level = (n: number) => ({
+      approver: { type: 'reporting_manager', level: n },
+    });
+    await send(manager.token, 'post', '/approvals/chains', {
+      subject: 'leave.request',
+      name: 'Mine',
+      steps: [{ approver: { type: 'user', userId: manager.userId } }],
+    }).expect(403);
+    await chain([level(1), level(2)]);
+
+    const leaveId = await askLeave();
+    expect(await open(director, leaveId)).toBeUndefined();
+    const first = await open(manager, leaveId);
+    const path = `/approvals/requests/${first!.id}`;
+    await send(director.token, 'post', `${path}/approve`, {}).expect(403);
+    const changed = await chain([level(1)]);
+    expect(changed.body.version).toBe(2);
+
+    const moved = await send(
+      manager.token,
+      'post',
+      `${path}/approve`,
+      {},
+    ).expect(200);
+    expect(moved.body).toMatchObject({ status: 'pending', currentStep: 1 });
+    await drainEvents(app, tenant);
+    expect(await statusOf(leaveId)).toBe('pending');
+    await send(manager.token, 'post', `${path}/approve`, {}).expect(403);
+    await send(director.token, 'post', `${path}/reject`, {
+      note: 'Busy week',
+    }).expect(200);
+    await drainEvents(app, tenant);
+    expect(await statusOf(leaveId)).toBe('rejected');
+    const history = await send(report.token, 'get', path).expect(200);
+    expect(
+      history.body.actions.map((a: { action: string }) => a.action),
+    ).toEqual(['approve', 'reject']);
+  });
+
+  it('drops the request when the leave is withdrawn', async () => {
+    const leaveId = await askLeave();
+    expect(await open(manager, leaveId)).toBeDefined();
+    await send(
+      report.token,
+      'post',
+      `/leave/requests/${leaveId}/cancel`,
+    ).expect(200);
+    expect(await open(manager, leaveId)).toBeUndefined();
+  });
+});
