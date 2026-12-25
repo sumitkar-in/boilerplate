@@ -17,7 +17,7 @@ import { createLoanProduct, listLoanProducts, updateLoanProduct, deleteLoanProdu
 import { crmFlow } from './scenarios/crm.js';
 import { accountingChartFlow, accountingNumberingFlow, accountingPostingFlow, accountingTaxFlow } from './scenarios/accounting.js';
 import { inventoryFlow } from './scenarios/inventory.js';
-import { createVisitor, listVisitors, updateVisitor, deleteVisitor } from './scenarios/visitor.js';
+import { createVisitor, listVisitors, updateVisitor, checkOutVisitor, deleteVisitor } from './scenarios/visitor.js';
 
 export const options = {
   scenarios: {
@@ -185,6 +185,7 @@ export default function (data) {
     if (visitorRes && visitorRes.id) {
       listVisitors(tenantToken, tenantId);
       updateVisitor(tenantToken, tenantId, visitorRes.id);
+      checkOutVisitor(tenantToken, tenantId, visitorRes.id);
       deleteVisitor(tenantToken, tenantId, visitorRes.id);
     }
 

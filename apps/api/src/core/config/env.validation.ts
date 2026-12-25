@@ -6,6 +6,8 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Max,
+  MaxLength,
   Min,
   MinLength,
   ValidateIf,
@@ -253,6 +255,17 @@ export class EnvSchema {
   @Min(1)
   @IsOptional()
   THROTTLE_LIMIT_OVERRIDE?: number;
+
+  /** Visitor badge numbers, e.g. V-0001. Applied when a tenant issues its first badge. */
+  @IsString()
+  @MaxLength(16)
+  VISITOR_BADGE_PREFIX: string = 'V-';
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  VISITOR_BADGE_PADDING: number = 4;
 
   /**
    * How many reverse proxies sit in front of the API (nginx = 1). Request addresses, and so login throttling,

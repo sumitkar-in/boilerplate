@@ -6,8 +6,6 @@ export function createVisitor(token, tenantId, index) {
     name: `Name ${index} - ${__VU}-${__ITER}`,
     email: `visitor-${index}-vu${__VU}-${__ITER}@example.com`,
     phone: `+1555${String(1000000 + index).slice(1)}`,
-    entryTime: new Date().toISOString(),
-    exitTime: new Date().toISOString(),
   };
 
   const res = makeRequest('POST', '/visitors', payload, {
@@ -47,6 +45,17 @@ export function updateVisitor(token, tenantId, id) {
 
   check(res, {
     'visitor updated': (r) => r && r.status === 200,
+  });
+}
+
+export function checkOutVisitor(token, tenantId, id) {
+  const res = makeRequest('POST', `/visitors/${id}/check-out`, {}, {
+    Authorization: `Bearer ${token}`,
+    'x-tenant-id': tenantId,
+  });
+
+  check(res, {
+    'visitor checked out': (r) => r && r.status === 200,
   });
 }
 
