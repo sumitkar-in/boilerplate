@@ -10,6 +10,8 @@ type Props = {
   /** Preselected group for "add ledger" under a group. */
   groupId?: string;
   groups: GroupOption[];
+  /** A new ledger that starts as a copy of this one; it gets its own name and code. */
+  copyOf?: ChartLedger | null;
   onClose: () => void;
   onSave: (input: LedgerInput) => Promise<boolean>;
 };
@@ -19,12 +21,14 @@ export function LedgerFormModal({
   ledger,
   groupId,
   groups,
+  copyOf,
   onClose,
   onSave,
 }: Props) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const editing = ledger !== null;
+  const from = ledger ?? copyOf;
 
   const fields: SchemaFieldSpec[] = [
     {
@@ -52,7 +56,25 @@ export function LedgerFormModal({
         })),
       ],
     },
-    { key: "isContra", label: t("accounting.chart.contra"), type: "checkbox" },
+    {
+      key: "description",
+      label: t("accounting.chart.description"),
+      maxLength: 500,
+    },
+    ...(
+      [
+        ["isContra", "contra"],
+        ["isActive", "active"],
+        ["gstApplicable", "gstApplicable"],
+        ["tdsApplicable", "tdsApplicable"],
+        ["requiresCostCentre", "requiresCostCentre"],
+        ["requiresBranch", "requiresBranch"],
+      ] as const
+    ).map(([key, label]) => ({
+      key,
+      label: t(`accounting.chart.${label}`),
+      type: "checkbox" as const,
+    })),
   ];
 
   async function submit(values: Record<string, unknown>) {
@@ -65,6 +87,12 @@ export function LedgerFormModal({
       groupId: group.id,
       nature: group.nature,
       isContra: Boolean(values.isContra),
+      isActive: Boolean(values.isActive),
+      description: String(values.description ?? "").trim(),
+      gstApplicable: Boolean(values.gstApplicable),
+      tdsApplicable: Boolean(values.tdsApplicable),
+      requiresCostCentre: Boolean(values.requiresCostCentre),
+      requiresBranch: Boolean(values.requiresBranch),
     });
     setSaving(false);
     if (ok) onClose();
@@ -80,8 +108,14 @@ export function LedgerFormModal({
       initial={{
         name: ledger?.name ?? "",
         code: ledger?.code ?? "",
-        groupId: ledger?.groupId ?? groupId ?? "",
-        isContra: String(ledger?.isContra ?? false),
+        groupId: from?.groupId ?? groupId ?? "",
+        description: from?.description ?? "",
+        isContra: String(from?.isContra ?? false),
+        isActive: String(from?.isActive ?? true),
+        gstApplicable: String(from?.gstApplicable ?? false),
+        tdsApplicable: String(from?.tdsApplicable ?? false),
+        requiresCostCentre: String(from?.requiresCostCentre ?? false),
+        requiresBranch: String(from?.requiresBranch ?? false),
       }}
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}

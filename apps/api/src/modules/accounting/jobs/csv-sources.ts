@@ -3,6 +3,8 @@ import { validate } from 'class-validator';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
 import type { CostCentresService } from '../cost-centres.service';
 import { CreateCostCentreDto } from '../dto/create-cost-centre.dto';
+import { CreateLedgerDto } from '../dto/create-ledger.dto';
+import type { LedgersService } from '../ledgers.service';
 import { GstReportDto, type GstReport } from '../dto/gst-report.dto';
 import type { GstReturnsService } from '../gst-returns.service';
 import { CreatePartyDto } from '../dto/create-party.dto';
@@ -101,6 +103,44 @@ const costCentres = (service: CostCentresService): CsvSource => ({
   },
 });
 
+const ledgers = (service: LedgersService): CsvSource => ({
+  async page(tenant, query, limit, offset) {
+    const page = await service.findAll(tenant, { ...query, limit, offset });
+    const names = new Map(
+      (await service.groupRefs(tenant)).map((g) => [g.id, g.name]),
+    );
+    return {
+      rows: (page.rows as Row[]).map((r) => ({
+        ...r,
+        group: names.get(r.groupId as string),
+      })),
+      matched: page.total,
+    };
+  },
+  async save(tenant, raw) {
+    const { group, isContra, isActive, description, code, name } = raw;
+    if (code && (await service.findByCode(tenant, code))) return 'existing';
+    const named = (await service.groupRefs(tenant)).filter(
+      (g) => g.name.toLowerCase() === group?.trim().toLowerCase(),
+    );
+    if (named.length === 0) throw new Error(`Group ${group} does not exist`);
+    if (named.length > 1)
+      throw new Error(`More than one group is named ${group}`);
+    const yes = (v?: string) => v?.toLowerCase() === 'true';
+    const dto = await valid(CreateLedgerDto, {
+      code,
+      name,
+      groupId: named[0].id,
+      nature: named[0].nature,
+      isContra: yes(isContra),
+      ...(description ? { description } : {}),
+      ...flag(isActive),
+    });
+    await service.createFromDto(tenant, dto);
+    return 'created';
+  },
+});
+
 const flag = (v?: string) =>
   v ? { isActive: v.toLowerCase() !== 'false' } : {};
 
@@ -162,6 +202,7 @@ const uqc = (service: UqcService): CsvSource => ({
 export function csvSource(
   resource: AccountingCsvResource,
   services: {
+    ledgers: LedgersService;
     parties: PartiesService;
     costCentres: CostCentresService;
     hsnCodes: HsnCodesService;
@@ -170,6 +211,8 @@ export function csvSource(
   },
 ): CsvSource {
   switch (resource) {
+    case 'ledgers':
+      return ledgers(services.ledgers);
     case 'parties':
       return parties(services.parties);
     case 'cost-centres':

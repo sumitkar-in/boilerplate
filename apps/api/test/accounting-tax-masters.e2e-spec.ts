@@ -113,6 +113,7 @@ describe('Retired rates, HSN and SAC, UQC and their CSV (e2e)', () => {
       },
     };
     processor = new AccountingCsvProcessor(
+      {} as never,
       app.get(PartiesService),
       storage as never,
       app.get(CostCentresService, { strict: false }),

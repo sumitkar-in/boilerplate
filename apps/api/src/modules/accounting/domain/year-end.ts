@@ -17,6 +17,9 @@ export interface FiscalYear {
 }
 
 /** The fiscal year that holds `date`, for a year that starts on the first of `startMonth` (1 to 12). */
+/** The year starts in January until a tenant says otherwise. */
+export const CALENDAR_YEAR_START = 1;
+
 export function fiscalYearOf(date: string, startMonth: number): FiscalYear {
   if (!Number.isInteger(startMonth) || startMonth < 1 || startMonth > 12)
     throw new YearEndError('The first month of the year must be 1 to 12');

@@ -36,6 +36,7 @@ import {
 } from './domain/voucher';
 import { acBill } from './entities/bill';
 import { acLedger } from './entities/ledger';
+import { ledgerRefusal } from './domain/ledger-rules';
 import { acParty } from './entities/party';
 import { acPeriodLock } from './entities/period-lock';
 import { acSeries } from './entities/series';
@@ -425,7 +426,14 @@ export class PostingService {
 
     const ledgerIds = [...new Set(draft.map((l) => l.ledgerId))];
     const found = await tx
-      .select({ id: acLedger.id, nature: acLedger.nature })
+      .select({
+        id: acLedger.id,
+        nature: acLedger.nature,
+        name: acLedger.name,
+        isActive: acLedger.isActive,
+        requiresCostCentre: acLedger.requiresCostCentre,
+        requiresBranch: acLedger.requiresBranch,
+      })
       .from(acLedger)
       .where(inArray(acLedger.id, ledgerIds));
     if (found.length !== ledgerIds.length)
@@ -442,6 +450,12 @@ export class PostingService {
       (input.reversalOfId ? undefined : await this.branches.soleActiveId(tx));
     // A reversal must stay possible even after an account was closed to a branch.
     if (!input.reversalOfId) await assertBankAccounts(tx, ledgerIds, branchId);
+
+    // Corrections and the year-end close must stay possible whatever a ledger is set to now.
+    if (!input.reversalOfId && !input.closing) {
+      const refusal = ledgerRefusal(found, draft, branchId);
+      if (refusal) throw new BadRequestException(refusal);
+    }
 
     await assertCostCentres(tx, draft, {
       natures: settings.costCentreNatures,

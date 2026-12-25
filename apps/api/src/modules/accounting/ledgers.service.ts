@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { eq, or } from 'drizzle-orm';
+import { eq, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { AccountNature } from '@boilerplate/contracts';
 import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
@@ -17,6 +17,7 @@ import { assertNatureMatches } from './domain/group-tree';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
 import { acParty } from './entities/party';
+import { ledgerUse } from './ledger-use';
 import { acVoucherLine } from './entities/voucher';
 import { chartRule } from './groups.service';
 
@@ -37,11 +38,30 @@ export class LedgersService extends TenantCrudService<typeof acLedger> {
         groupId: acLedger.groupId,
         isContra: acLedger.isContra,
         isSystem: acLedger.isSystem,
+        isActive: acLedger.isActive,
         createdAt: acLedger.createdAt,
       },
       searchFields: ['name', 'code'],
       defaultSort: { field: 'code', direction: 'asc' },
     });
+  }
+
+  groupRefs(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: acGroup.id, name: acGroup.name, nature: acGroup.nature })
+        .from(acGroup),
+    );
+  }
+
+  async findByCode(tenant: TenantContext, code: string) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: acLedger.id })
+        .from(acLedger)
+        .where(sql`lower(${acLedger.code}) = lower(${code})`),
+    );
+    return row;
   }
 
   override createFromDto(tenant: TenantContext, dto: CreateLedgerDto) {
@@ -68,6 +88,12 @@ export class LedgersService extends TenantCrudService<typeof acLedger> {
             groupId: dto.groupId,
             isContra: dto.isContra ?? false,
             isSystem: false,
+            isActive: dto.isActive ?? true,
+            description: dto.description,
+            gstApplicable: dto.gstApplicable,
+            tdsApplicable: dto.tdsApplicable,
+            requiresCostCentre: dto.requiresCostCentre,
+            requiresBranch: dto.requiresBranch,
           })
           .returning();
         return row;
@@ -111,6 +137,13 @@ export class LedgersService extends TenantCrudService<typeof acLedger> {
             );
           }
         }
+        if (current.isActive && dto.isActive === false) {
+          const use = await ledgerUse(tx, id);
+          if (use)
+            throw new ConflictException(
+              `This ledger is used by ${use}, so it cannot be switched off`,
+            );
+        }
         const [group] = await tx
           .select()
           .from(acGroup)
@@ -127,6 +160,16 @@ export class LedgersService extends TenantCrudService<typeof acLedger> {
             nature,
             groupId,
             isContra,
+            isActive: dto.isActive ?? current.isActive,
+            description:
+              dto.description === undefined
+                ? current.description
+                : dto.description || null,
+            gstApplicable: dto.gstApplicable ?? current.gstApplicable,
+            tdsApplicable: dto.tdsApplicable ?? current.tdsApplicable,
+            requiresCostCentre:
+              dto.requiresCostCentre ?? current.requiresCostCentre,
+            requiresBranch: dto.requiresBranch ?? current.requiresBranch,
             updatedAt: new Date(),
           })
           .where(eq(acLedger.id, id))

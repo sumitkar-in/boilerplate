@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ArrowUpRight, BookOpen, Edit2, FolderTree, Plus } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Copy, Edit2, FolderTree, Plus } from 'lucide-react';
 import { Button } from '../Button';
 import { EmptyState } from '../LoadingEmptyStates';
 import { MoneyDisplay } from '../Money';
@@ -14,7 +14,10 @@ export interface ChartAccountRow {
   code?: string | null;
   nature: AccountNature;
   isSystem?: boolean;
+  /** Debit positive. */
   balanceMinor?: string;
+  openingMinor?: string;
+  inactive?: boolean;
 }
 
 export interface ChartOfAccountsTreeProps {
@@ -28,11 +31,17 @@ export interface ChartOfAccountsTreeProps {
   onAddChild?: (parent: ChartAccountRow) => void;
   onEditAccount?: (row: ChartAccountRow) => void;
   onViewTransactions?: (row: ChartAccountRow) => void;
+  onDuplicate?: (row: ChartAccountRow) => void;
   labels?: {
     name?: string;
     code?: string;
     nature?: string;
     balance?: string;
+    opening?: string;
+    debit?: string;
+    credit?: string;
+    inactive?: string;
+    duplicate?: string;
     system?: string;
     viewTransactions?: string;
     emptyTitle?: string;
@@ -82,6 +91,7 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
   onAddChild,
   onEditAccount,
   onViewTransactions,
+  onDuplicate,
   labels = {},
 }) => {
   const filteredNodes = useMemo(
@@ -152,19 +162,24 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
       ),
     },
     ...(hasBalances
-      ? [
-          {
-            key: 'balance',
-            header: labels.balance ?? 'Balance',
-            align: 'right' as const,
-            render: (r: ChartAccountRow) =>
-              r.balanceMinor !== undefined ? (
-                <MoneyDisplay minorUnits={r.balanceMinor} currency={currency} />
-              ) : (
-                '—'
-              ),
+      ? (['openingMinor', 'balanceMinor'] as const).map((field) => ({
+          key: field,
+          header: field === 'openingMinor' ? (labels.opening ?? 'Opening') : (labels.balance ?? 'Balance'),
+          align: 'right' as const,
+          render: (r: ChartAccountRow) => {
+            const value = r[field];
+            if (value === undefined) return '—';
+            const credit = value.startsWith('-');
+            return (
+              <span className="inline-flex items-center justify-end gap-1">
+                <MoneyDisplay minorUnits={credit ? value.slice(1) : value} currency={currency} />
+                <span className="text-xs text-[var(--text-muted)]">
+                  {credit ? (labels.credit ?? 'Cr') : (labels.debit ?? 'Dr')}
+                </span>
+              </span>
+            );
           },
-        ]
+        }))
       : []),
     {
       key: 'meta',
@@ -172,6 +187,7 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
       align: 'right',
       render: (r) => (
         <div className="inline-flex items-center justify-end gap-1">
+          {r.inactive && <StatusPill label={labels.inactive ?? 'Inactive'} tone="warning" dot={false} />}
           {r.isSystem && (
             <StatusPill label={labels.system ?? 'System'} tone="neutral" dot={false} />
           )}
@@ -202,6 +218,20 @@ export const ChartOfAccountsTree: React.FC<ChartOfAccountsTreeProps> = ({
               }}
             >
               <Plus size={13} aria-hidden="true" />
+            </Button>
+          )}
+          {canConfigure && r.kind === 'ledger' && onDuplicate && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`${labels.duplicate ?? 'Duplicate'} — ${r.name}`}
+              title={labels.duplicate ?? 'Duplicate'}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDuplicate(r);
+              }}
+            >
+              <Copy size={13} aria-hidden="true" />
             </Button>
           )}
           {canConfigure && !r.isSystem && onEditAccount && (

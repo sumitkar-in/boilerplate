@@ -29,6 +29,7 @@ export const ACCOUNTING_EXPORT_TYPES: Record<AccountingExportFormat, string> = {
 };
 
 export const ACCOUNTING_CSV_RESOURCES = [
+  'ledgers',
   'parties',
   'cost-centres',
   'hsn-codes',
@@ -46,6 +47,7 @@ export type AccountingExportResource =
 
 /** GST reports can be exported only; their columns come from the report itself. */
 export const ACCOUNTING_CSV_IMPORTABLE = [
+  'ledgers',
   'parties',
   'cost-centres',
   'hsn-codes',
@@ -72,6 +74,11 @@ export const ACCOUNTING_CSV_COLUMNS: Record<
   AccountingCsvResource,
   { export: readonly string[]; import: readonly string[] }
 > = {
+  // A group is named, not coded, and must exist. Balances are not imported.
+  ledgers: {
+    export: ['code', 'name', 'group', 'isContra', 'isActive', 'description'],
+    import: ['code', 'name', 'group', 'isContra', 'isActive', 'description'],
+  },
   parties: {
     export: ['code', 'name', 'kind', 'email', 'phone', 'taxId', 'isActive'],
     import: ['code', 'name', 'kind', 'email', 'phone', 'taxId'],
@@ -108,6 +115,7 @@ export const ACCOUNTING_CSV_PERMISSION: Record<
   AccountingExportResource,
   string
 > = {
+  ledgers: 'ledgers',
   parties: 'parties',
   'cost-centres': 'cost-centres',
   'hsn-codes': 'tax-codes',

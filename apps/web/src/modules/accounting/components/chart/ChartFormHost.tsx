@@ -15,7 +15,7 @@ import { LedgerFormModal } from "./LedgerFormModal";
 
 export type ChartForm =
   | { kind: "group"; id?: string; parentId?: string }
-  | { kind: "ledger"; id?: string; groupId?: string };
+  | { kind: "ledger"; id?: string; groupId?: string; copyOf?: string };
 
 type Props = {
   form: ChartForm;
@@ -76,8 +76,9 @@ export function ChartFormHost({ form, tree, onClose, onSaved }: Props) {
   const ledger = form.id ? findLedger(tree, form.id) : null;
   return (
     <LedgerFormModal
-      key={form.id ?? "new-ledger"}
+      key={form.id ?? form.copyOf ?? "new-ledger"}
       ledger={ledger}
+      copyOf={form.copyOf ? findLedger(tree, form.copyOf) : null}
       groupId={form.groupId}
       groups={groups}
       onClose={onClose}

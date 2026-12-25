@@ -14,6 +14,12 @@ export type ChartLedger = {
   groupId: string;
   isContra: boolean;
   isSystem: boolean;
+  isActive: boolean;
+  description: string | null;
+  gstApplicable: boolean;
+  tdsApplicable: boolean;
+  requiresCostCentre: boolean;
+  requiresBranch: boolean;
 };
 export type ChartNode = {
   id: string;
@@ -32,6 +38,13 @@ export type SeedResult = {
 
 export const getChartTree = () =>
   apiFetch<ChartNode[]>("/accounting/chart/tree");
+export type ChartBalances = {
+  currency: string | null;
+  from: string;
+  rows: Array<{ ledgerId: string; openingMinor: string; balanceMinor: string }>;
+};
+export const getChartBalances = () =>
+  apiFetch<ChartBalances>("/accounting/chart/balances");
 export const seedDefaultChart = () =>
   apiFetch<SeedResult>("/accounting/chart/seed-default", { method: "POST" });
 

@@ -14,6 +14,12 @@ export const acLedger = pgTable('ac_ledgers', {
   groupId: uuid('group_id').notNull(),
   isContra: boolean('is_contra').notNull().default(false),
   isSystem: boolean('is_system').notNull().default(false),
+  isActive: boolean('is_active').notNull().default(true),
+  description: varchar('description', { length: 500 }),
+  gstApplicable: boolean('gst_applicable').notNull().default(false),
+  tdsApplicable: boolean('tds_applicable').notNull().default(false),
+  requiresCostCentre: boolean('requires_cost_centre').notNull().default(false),
+  requiresBranch: boolean('requires_branch').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

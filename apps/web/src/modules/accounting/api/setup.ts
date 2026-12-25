@@ -12,6 +12,12 @@ export type LedgerInput = {
   nature?: Nature;
   groupId?: string;
   isContra?: boolean;
+  isActive?: boolean;
+  description?: string;
+  gstApplicable?: boolean;
+  tdsApplicable?: boolean;
+  requiresCostCentre?: boolean;
+  requiresBranch?: boolean;
 };
 export type VoucherTypeInput = {
   code?: string;

@@ -190,6 +190,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   exports: [
     ReportExportService,
     TallyExportService,
+    LedgersService,
     AccountingService,
     AccountingSettingsService,
     PostingService,

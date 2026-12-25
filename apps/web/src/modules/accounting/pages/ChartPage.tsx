@@ -7,9 +7,17 @@ import {
   useToast,
   type AccountNature,
 } from "@boilerplate/ui-common";
-import { getChartTree, seedDefaultChart, type ChartNode } from "../api";
+import {
+  getChartBalances,
+  getChartTree,
+  seedDefaultChart,
+  type ChartBalances,
+  type ChartNode,
+} from "../api";
 import { useCanConfigure } from "../hooks";
 import { toTreeNodes } from "../components/chartRows";
+import { chartLabels } from "../components/chart/chartLabels";
+import { ChartCsvActions } from "../components/chart/ChartCsvActions";
 import { ChartEmpty } from "../components/chart/ChartEmpty";
 import { ledgerLink } from "../components/statements/ledgerLink";
 import {
@@ -24,6 +32,7 @@ export function ChartPage() {
   const { showToast } = useToast();
   const canConfigure = useCanConfigure();
   const [tree, setTree] = useState<ChartNode[] | null>(null);
+  const [balances, setBalances] = useState<ChartBalances | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [nature, setNature] = useState<AccountNature | "">("");
@@ -34,6 +43,8 @@ export function ChartPage() {
   const load = useCallback(async () => {
     try {
       setTree(await getChartTree());
+      // The columns are left out for someone who may not read reports.
+      setBalances(await getChartBalances().catch(() => null));
     } catch (e) {
       showToast(
         e instanceof Error ? e.message : t("accounting.loadFailed"),
@@ -74,13 +85,8 @@ export function ChartPage() {
     );
   }
 
-  const natures: Record<AccountNature, string> = {
-    asset: t("accounting.nature.asset"),
-    liability: t("accounting.nature.liability"),
-    equity: t("accounting.nature.equity"),
-    income: t("accounting.nature.income"),
-    expense: t("accounting.nature.expense"),
-  };
+  const labels = chartLabels(t);
+  const { natures } = labels;
 
   return (
     <section
@@ -109,9 +115,12 @@ export function ChartPage() {
           newLedger: t("accounting.chart.newLedger"),
         }}
       />
+      <ChartCsvActions canImport={canConfigure} onImported={() => void load()} />
       <ChartOfAccountsTree
         key={treeKey}
-        nodes={toTreeNodes(tree ?? [])}
+        nodes={toTreeNodes(tree ?? [], balances)}
+        currency={balances?.currency ?? undefined}
+        onDuplicate={(r) => setForm({ kind: "ledger", copyOf: r.id })}
         search={search}
         canConfigure={canConfigure}
         onAddChild={(p) => setForm({ kind: "ledger", groupId: p.id })}
@@ -119,14 +128,7 @@ export function ChartPage() {
         onViewTransactions={(r) => navigate(ledgerLink(r.id, {}))}
         natureFilter={nature}
         defaultExpanded={defaultExpanded || Boolean(search.trim() || nature)}
-        labels={{
-          name: t("accounting.chart.name"),
-          code: t("accounting.chart.code"),
-          nature: t("accounting.chart.nature"),
-          system: t("accounting.chart.system"),
-          viewTransactions: t("accounting.chart.viewTransactions"),
-          natures,
-        }}
+        labels={labels}
       />
       {form && tree && (
         <ChartFormHost

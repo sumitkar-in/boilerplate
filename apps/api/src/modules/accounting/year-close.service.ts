@@ -18,6 +18,7 @@ import {
   assertCloseable,
   closingLines,
   fiscalYearOf,
+  CALENDAR_YEAR_START,
 } from './domain/year-end';
 import { acLedger } from './entities/ledger';
 import { acPeriodLockLog } from './entities/period-lock';
@@ -139,7 +140,7 @@ export class YearCloseService {
         const year = rules(() =>
           assertCloseable({
             yearEnd,
-            startMonth: s?.fiscalYearStartMonth ?? 1,
+            startMonth: s?.fiscalYearStartMonth ?? CALENDAR_YEAR_START,
             today: todayUtc(),
             lastClosedEnd: last?.e ?? null,
           }),

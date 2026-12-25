@@ -97,6 +97,7 @@ describe('Accounting report exports (e2e)', () => {
     const none = {} as never;
     processor = new AccountingCsvProcessor(
       none,
+      none,
       storage as never,
       none,
       none,

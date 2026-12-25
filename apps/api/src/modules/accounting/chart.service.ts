@@ -6,6 +6,10 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { buildChartTree } from './domain/group-tree';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
+import { todayUtc } from './clock';
+import { CALENDAR_YEAR_START, fiscalYearOf } from './domain/year-end';
+import { acSettings } from './entities/voucher';
+import { ReportsService } from './reports.service';
 import { AccountingSettingsService } from './settings.service';
 import { CASH_FLOW_PRESET } from './rules/presets/cash-flow-default';
 import { CHART_PRESET } from './rules/presets/chart-default';
@@ -15,6 +19,7 @@ export class ChartService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly settings: AccountingSettingsService,
+    private readonly reports: ReportsService,
   ) {}
 
   /** Groups with their child groups and ledgers, ready for a tree view. */
@@ -41,8 +46,41 @@ export class ChartService {
         groupId: l.groupId,
         isContra: l.isContra,
         isSystem: l.isSystem,
+        isActive: l.isActive,
+        description: l.description,
+        gstApplicable: l.gstApplicable,
+        tdsApplicable: l.tdsApplicable,
+        requiresCostCentre: l.requiresCostCentre,
+        requiresBranch: l.requiresBranch,
       })),
     );
+  }
+
+  /** Read through the trial balance, so it follows the same branch limits and ties to that report. */
+  async balances(tenant: TenantContext) {
+    const [settings] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select({ month: acSettings.fiscalYearStartMonth }).from(acSettings),
+    );
+    const today = todayUtc();
+    const { start } = fiscalYearOf(
+      today,
+      settings?.month ?? CALENDAR_YEAR_START,
+    );
+    const report = await this.reports.trialBalance(tenant, {
+      from: start,
+      to: today,
+    });
+    const signed = (debit: string, credit: string) =>
+      String(BigInt(debit) - BigInt(credit));
+    return {
+      currency: report.currency,
+      from: start,
+      rows: report.rows.map((r) => ({
+        ledgerId: r.ledgerId,
+        openingMinor: signed(r.openingDebitMinor, r.openingCreditMinor),
+        balanceMinor: signed(r.closingDebitMinor, r.closingCreditMinor),
+      })),
+    };
   }
 
   /**

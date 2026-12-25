@@ -8,6 +8,7 @@ import { CostCentresService } from '../cost-centres.service';
 import { HsnCodesService, UqcService } from '../tax-masters.service';
 import { csvSource } from './csv-sources';
 import { PartiesService } from '../parties.service';
+import { LedgersService } from '../ledgers.service';
 import {
   ACCOUNTING_CSV_COLUMNS,
   ACCOUNTING_CSV_LIMITS,
@@ -46,6 +47,7 @@ export class AccountingCsvProcessor extends WorkerHost {
   private readonly logger = new Logger(AccountingCsvProcessor.name);
 
   constructor(
+    private readonly ledgers: LedgersService,
     private readonly parties: PartiesService,
     private readonly storage: StorageService,
     private readonly costCentres: CostCentresService,
@@ -63,6 +65,7 @@ export class AccountingCsvProcessor extends WorkerHost {
 
   private source(resource: AccountingCsvResource) {
     return csvSource(resource, {
+      ledgers: this.ledgers,
       parties: this.parties,
       costCentres: this.costCentres,
       hsnCodes: this.hsnCodes,

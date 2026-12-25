@@ -46,6 +46,12 @@ export type TreeLedger = {
   groupId: string;
   isContra: boolean;
   isSystem: boolean;
+  isActive?: boolean;
+  description?: string | null;
+  gstApplicable?: boolean;
+  tdsApplicable?: boolean;
+  requiresCostCentre?: boolean;
+  requiresBranch?: boolean;
 };
 export type ChartNode = TreeGroup & {
   children: ChartNode[];

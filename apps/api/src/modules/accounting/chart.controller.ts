@@ -25,6 +25,16 @@ export class ChartController {
     return this.chart.tree(tenant);
   }
 
+  @Get('balances')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({
+    description:
+      'Each posted ledger: balance at the start of this financial year and today (debit positive).',
+  })
+  balances(@CurrentTenant() tenant: TenantContext) {
+    return this.chart.balances(tenant);
+  }
+
   @Get('cash-flow-classes')
   @Permissions('accounting:groups:read')
   @ApiOkResponse({

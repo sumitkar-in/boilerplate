@@ -177,6 +177,7 @@ describe('Accounting cost centres (e2e)', () => {
 
   it('imports and exports centres through the worker processor', async () => {
     const processor = new AccountingCsvProcessor(
+      {} as never,
       app.get(PartiesService, { strict: false }),
       // Exports are not written to disk in the test.
       {

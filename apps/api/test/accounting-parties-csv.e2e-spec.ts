@@ -67,6 +67,7 @@ describe('Accounting parties CSV and filters (e2e)', () => {
       },
     };
     processor = new AccountingCsvProcessor(
+      {} as never,
       app.get(PartiesService),
       storage as never,
       app.get(CostCentresService, { strict: false }),
