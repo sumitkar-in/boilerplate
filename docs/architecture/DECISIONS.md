@@ -135,3 +135,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - In a private project a non-member gets "not found", never "forbidden", so its existence is not given away.
 - Owners and admins see every project: a private project must not become unreachable when its manager leaves.
 - A CSV export can only be downloaded by the person who asked for it, since it holds what they may see.
+
+## Tasks: dates, reporter and reminders
+
+- The reporter is an employee, like assignees; it defaults to the creator's own employee record, and stays empty without one.
+- Personal reminders are private to the person who set them and are swept every minute (`TASKS_PERSONAL_REMINDER_CRON`).
+- Mail about a private project goes only to its members, owners and admins, checked when it is sent.
+- In an open project anyone who may edit modules can make it private; they become its manager.

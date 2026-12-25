@@ -8,6 +8,7 @@ import { DeleteTaskDialog } from "../components/DeleteTaskDialog";
 import { Attachments } from "../components/detail/Attachments";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
+import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
 import { useEmployees } from "../hooks/useEmployees";
@@ -74,6 +75,7 @@ export function TaskDetailPage() {
           />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
+          <Reminders taskId={task.id} />
           <TimeLogs task={task} reload={reload} />
           <Comments task={task} employees={employees} reload={reload} />
         </main>

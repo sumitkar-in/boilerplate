@@ -1,8 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CORE_DB, type CoreDb } from '../../core/database/database.providers';
-import { users } from '../../core/database/schema/core-schema';
+import {
+  tenantMemberships,
+  users,
+} from '../../core/database/schema/core-schema';
 import { employee } from '../employees/entities/employee';
 
 /**
@@ -31,10 +34,33 @@ export class TaskPeopleService {
     return row?.email.toLowerCase() ?? null;
   }
 
+  /** Tasks can be on without Employees, and then there is no table to look in. */
+  private async hasEmployees(db: NodePgDatabase): Promise<boolean> {
+    const found = await db.execute(
+      sql`select to_regclass(quote_ident(current_schema()) || '.employees') is not null as found`,
+    );
+    return !!found.rows[0]?.found;
+  }
+
+  /** The company's owners and admins, who see every project. */
+  async adminUserIds(tenantId: string): Promise<string[]> {
+    const rows = await this.coreDb
+      .select({ id: tenantMemberships.userId })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, tenantId),
+          inArray(tenantMemberships.role, ['owner', 'admin']),
+        ),
+      );
+    return rows.map((r) => r.id);
+  }
+
   async employeeIdFor(
     db: NodePgDatabase,
     userId: string,
   ): Promise<string | null> {
+    if (!(await this.hasEmployees(db))) return null;
     const email = await this.userEmail(userId);
     if (!email) return null;
     const [row] = await db
@@ -45,8 +71,14 @@ export class TaskPeopleService {
     return row?.id ?? null;
   }
 
+  /** Everyone who can be assigned; nobody where Employees is off. */
+  async allEmployees(db: NodePgDatabase) {
+    if (!(await this.hasEmployees(db))) return [];
+    return db.select({ id: employee.id, email: employee.email }).from(employee);
+  }
+
   async employeeEmails(db: NodePgDatabase, ids: string[]): Promise<string[]> {
-    if (!ids.length) return [];
+    if (!ids.length || !(await this.hasEmployees(db))) return [];
     const rows = await db
       .select({ email: employee.email })
       .from(employee)

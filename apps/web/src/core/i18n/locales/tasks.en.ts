@@ -31,6 +31,11 @@ export const tasksEn = {
   importSummary: "{{created}} created, {{skipped}} skipped",
   csvTimeout: "The CSV job did not finish",
   view: { board: "Board", list: "List", sprints: "Sprints" },
+  reminders: {
+    title: "My reminders",
+    when: "Remind me on",
+    hint: "Sent to your sign-in email. Needs Notifications.",
+  },
   access: {
     visibility: "Who can see this project",
     open: "Everyone with access to Tasks",
@@ -75,6 +80,7 @@ export const tasksEn = {
     story: "Story",
     epic: "Epic",
     subtask: "Subtask",
+    request: "Request",
   },
   fieldType: { text: "Text", number: "Number", date: "Date", select: "Select" },
   fields: {
@@ -89,6 +95,8 @@ export const tasksEn = {
     assignees: "Assignees",
     watchers: "Watchers",
     labels: "Labels (comma separated)",
+    startDate: "Start date",
+    reporterId: "Reporter",
     dueDate: "Due date",
     storyPoints: "Story points",
     estimateMinutes: "Estimate (minutes)",

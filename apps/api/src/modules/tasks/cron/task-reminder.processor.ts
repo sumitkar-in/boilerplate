@@ -1,5 +1,7 @@
 import { TASK_EVENTS, TASKS_FEATURE_KEY } from '@boilerplate/contracts';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import type { Job } from 'bullmq';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, isNull, lte } from 'drizzle-orm';
@@ -8,7 +10,11 @@ import { EventsService } from '../../../core/events';
 import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
 import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
 import { task } from '../entities/task';
-import { TASK_REMINDER_QUEUE } from './task-reminder.types';
+import { taskReminder } from '../entities/task-reminder';
+import {
+  TASK_PERSONAL_REMINDER_JOB,
+  TASK_REMINDER_QUEUE,
+} from './task-reminder.types';
 
 /** Worker-only consumer. Each task is reminded once until its due date changes. */
 @Processor(TASK_REMINDER_QUEUE)
@@ -25,7 +31,7 @@ export class TaskReminderProcessor extends WorkerHost {
     super();
   }
 
-  async process(): Promise<{ reminded: number }> {
+  async process(job?: Job): Promise<{ reminded: number }> {
     const lead = Number(this.config.getOrThrow('TASKS_REMINDER_LEAD_HOURS'));
     const horizon = new Date(Date.now() + lead * 3_600_000);
     let reminded = 0;
@@ -36,6 +42,8 @@ export class TaskReminderProcessor extends WorkerHost {
       try {
         reminded += await this.tenantDb.withTenantDb(tenant, (db) =>
           db.transaction(async (tx) => {
+            if (job?.name === TASK_PERSONAL_REMINDER_JOB)
+              return this.personal(tx);
             const due = await tx
               .update(task)
               .set({ remindedAt: new Date() })
@@ -65,5 +73,28 @@ export class TaskReminderProcessor extends WorkerHost {
     if (failed.length)
       throw new Error(`Task reminders failed for ${failed.length} tenants`);
     return { reminded };
+  }
+
+  private async personal(tx: NodePgDatabase): Promise<number> {
+    // Personal reminders whose time has come.
+    const asked = await tx
+      .update(taskReminder)
+      .set({ sentAt: new Date() })
+      .where(
+        and(
+          lte(taskReminder.remindAt, new Date()),
+          isNull(taskReminder.sentAt),
+        ),
+      )
+      .returning({
+        taskId: taskReminder.taskId,
+        userId: taskReminder.userId,
+      });
+    for (const row of asked)
+      await this.events.publish(tx, {
+        type: TASK_EVENTS.reminder,
+        payload: row,
+      });
+    return asked.length;
   }
 }

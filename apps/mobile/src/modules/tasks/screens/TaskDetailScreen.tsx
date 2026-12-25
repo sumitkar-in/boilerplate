@@ -53,6 +53,15 @@ export function TaskDetailScreen() {
       <Text style={styles.title}>
         {task.taskKey} {task.title}
       </Text>
+      <Text style={styles.body}>
+        {[
+          task.type,
+          task.startDate && `starts ${task.startDate.slice(0, 10)}`,
+          task.dueDate && `due ${task.dueDate.slice(0, 10)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </Text>
       <Text style={styles.body}>{task.description}</Text>
       <View style={styles.row}>
         {statuses.map(({ key: status, name }) => (

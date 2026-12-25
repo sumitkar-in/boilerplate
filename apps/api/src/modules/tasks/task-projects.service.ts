@@ -100,6 +100,15 @@ export class TaskProjectsService {
         })
         .where(eq(taskProject.id, id))
         .returning();
+      // Whoever closes a project must still be able to open it.
+      if (dto.visibility === 'private')
+        await db
+          .insert(taskProjectMember)
+          .values({ projectId: id, userId: tenant.userId, role: 'manager' })
+          .onConflictDoUpdate({
+            target: [taskProjectMember.projectId, taskProjectMember.userId],
+            set: { role: 'manager' },
+          });
       return updated;
     });
     await this.invalidate(tenant);

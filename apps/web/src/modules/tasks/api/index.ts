@@ -156,3 +156,11 @@ export const setProjectMember = (
 ) => put(`/tasks/projects/${projectId}/members`, { userId, role });
 export const removeProjectMember = (projectId: string, userId: string) =>
   remove(`/tasks/projects/${projectId}/members/${userId}`);
+
+export type TaskReminder = { id: string; remindAt: string };
+export const listReminders = (taskId: string) =>
+  apiFetch<TaskReminder[]>(`/tasks/${taskId}/reminders`);
+export const addReminder = (taskId: string, remindAt: string) =>
+  post<TaskReminder>(`/tasks/${taskId}/reminders`, { remindAt });
+export const removeReminder = (taskId: string, id: string) =>
+  remove(`/tasks/${taskId}/reminders/${id}`);

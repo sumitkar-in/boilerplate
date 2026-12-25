@@ -41,7 +41,14 @@ export const TASK_STATUS_LIMITS = {
 export const TASK_PRIORITIES = ['lowest', 'low', 'medium', 'high', 'urgent'] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
-export const TASK_TYPES = ['task', 'bug', 'story', 'epic', 'subtask'] as const;
+export const TASK_TYPES = [
+  'task',
+  'bug',
+  'story',
+  'epic',
+  'subtask',
+  'request',
+] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 export const TASK_SPRINT_STATUSES = ['planned', 'active', 'closed'] as const;
@@ -58,6 +65,7 @@ export const TASK_EVENTS = {
   updated: 'tasks.task.updated',
   commented: 'tasks.comment.added',
   due: 'tasks.task.due',
+  reminder: 'tasks.reminder.due',
 } as const;
 
 export const TASK_LIMITS = {
@@ -68,6 +76,7 @@ export const TASK_LIMITS = {
   labelsPerTask: 20,
   peoplePerTask: 50,
   bulkSize: 200,
+  remindersPerTask: 10,
   attachmentBytes: 5 * 1024 * 1024,
   csvBytes: 2 * 1024 * 1024,
   boardPageSize: 50,

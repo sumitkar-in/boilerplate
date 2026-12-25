@@ -44,6 +44,8 @@ export type Task = {
   watcherIds: string[];
   labels: string[];
   customFields: Record<string, string>;
+  startDate: string | null;
+  reporterId: string | null;
   dueDate: string | null;
   storyPoints: number | null;
   estimateMinutes: number | null;

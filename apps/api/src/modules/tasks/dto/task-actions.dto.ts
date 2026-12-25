@@ -5,7 +5,7 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from '@boilerplate/contracts';
-import { PartialType } from '@nestjs/swagger';
+import { ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -16,6 +16,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  IsDateString,
 } from 'class-validator';
 import { CreateTaskDto } from './create-task.dto';
 
@@ -46,6 +47,16 @@ export class BulkUpdateTasksDto extends BulkTaskIdsDto {
   @IsOptional()
   @IsUUID()
   primaryAssigneeId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  reporterId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date' })
+  @IsOptional()
+  @IsDateString()
+  startDate?: string | null;
 }
 
 export class MoveTaskDto {

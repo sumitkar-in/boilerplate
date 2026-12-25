@@ -9,6 +9,7 @@ export const TASK_CSV_HEADER = [
   'Priority',
   'Assignee Email',
   'Labels',
+  'Start Date',
   'Due Date',
   'Story Points',
 ];
@@ -22,6 +23,7 @@ export interface ParsedTaskRow {
   priority?: (typeof TASK_PRIORITIES)[number];
   assigneeEmail?: string;
   labels?: string[];
+  startDate?: string;
   dueDate?: string;
   storyPoints?: number;
 }
@@ -59,6 +61,9 @@ export function parseTaskRow(
   const dueDate = get('due date');
   if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
     throw new Error('Due Date must be YYYY-MM-DD');
+  const startDate = get('start date');
+  if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate))
+    throw new Error('Start Date must be YYYY-MM-DD');
   const points = get('story points');
   if (points && !/^\d{1,3}$/.test(points))
     throw new Error('Story Points must be a whole number');
@@ -78,6 +83,7 @@ export function parseTaskRow(
           .map((label) => label.trim())
           .filter(Boolean)
       : undefined,
+    startDate: startDate || undefined,
     dueDate: dueDate || undefined,
     storyPoints: points ? Number(points) : undefined,
   };

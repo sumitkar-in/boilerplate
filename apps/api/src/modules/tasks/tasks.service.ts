@@ -29,6 +29,7 @@ import {
   CustomFieldError,
 } from './domain/custom-field-values';
 import {
+  datesInOrder,
   describeChanges,
   formatTaskKey,
   positionBetween,
@@ -155,6 +156,10 @@ export class TasksService {
       .where(eq(taskProject.id, project.id))
       .returning({ sequence: taskProject.lastSequence });
     const statuses = await statusesOf(tx, project.id);
+    this.assertDates(
+      dto.startDate ? new Date(dto.startDate) : null,
+      dto.dueDate ? new Date(dto.dueDate) : null,
+    );
     const status = dto.status
       ? this.statusNamed(statuses, dto.status)
       : (statuses.find((s) => s.key === 'todo') ??
@@ -178,6 +183,11 @@ export class TasksService {
         ...assigned,
         projectId: project.id,
         title: dto.title,
+        // Whoever raises a task reports it, unless someone else is named.
+        reporterId:
+          dto.reporterId !== undefined
+            ? dto.reporterId
+            : await this.people.employeeIdFor(tx, userId),
         taskKey: formatTaskKey(project.code, sequence),
         status: status.key,
         position: await this.endOfColumn(tx, project.id, status.key),
@@ -306,6 +316,10 @@ export class TasksService {
       sprintId,
       parentId,
     };
+    this.assertDates(
+      values.startDate === undefined ? before.startDate : values.startDate,
+      values.dueDate === undefined ? before.dueDate : values.dueDate,
+    );
     let entered: TaskStatusRow | undefined;
     if ((dto.status && dto.status !== before.status) || moved) {
       const statuses = await statusesOf(tx, projectId);
@@ -370,6 +384,14 @@ export class TasksService {
       actorId: userId,
     });
     return row;
+  }
+
+  private assertDates(
+    start: Date | null | undefined,
+    due: Date | null | undefined,
+  ) {
+    if (!datesInOrder(start ?? null, due ?? null))
+      throw new BadRequestException('A task cannot start after it is due');
   }
 
   private statusNamed(statuses: TaskStatusRow[], key: string) {
@@ -485,6 +507,13 @@ export class TasksService {
       labels:
         dto.labels &&
         unique(dto.labels.map((label) => label.trim()).filter(Boolean)),
+      reporterId: dto.reporterId,
+      startDate:
+        dto.startDate === undefined
+          ? undefined
+          : dto.startDate
+            ? new Date(dto.startDate)
+            : null,
       dueDate:
         dto.dueDate === undefined
           ? undefined

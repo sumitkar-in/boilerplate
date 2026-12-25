@@ -157,6 +157,21 @@ describe('Private task projects (e2e)', () => {
     await as(member, 'get', `/projects/${projectId}/members`).expect(403);
   });
 
+  it('makes whoever closes an older project its manager', async () => {
+    const id = (
+      await as(owner, 'post', '/projects')
+        .send({ name: 'Older', code: 'OLD' })
+        .expect(201)
+    ).body.id;
+    await as(owner, 'delete', `/projects/${id}/members/${memberId}`).expect(
+      404,
+    );
+    await as(member, 'patch', `/projects/${id}`)
+      .send({ visibility: 'private' })
+      .expect(200);
+    await as(member, 'get', `/projects/${id}/members`).expect(200);
+  });
+
   it('closes the door again, and keeps a manager', async () => {
     await as(
       owner,

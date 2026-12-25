@@ -15,7 +15,12 @@ import { taskProjectMember } from '../entities/task-project-member';
 import { task } from '../entities/task';
 import { TaskPeopleService } from '../task-people.service';
 
-type Payload = { taskId: string; commentId?: string; fields?: string[] };
+type Payload = {
+  taskId: string;
+  commentId?: string;
+  fields?: string[];
+  userId?: string;
+};
 
 /** Updates worth an email; description or label edits are not. */
 const NOTIFY_FIELDS = new Set([
@@ -48,7 +53,7 @@ export class TaskNotificationsHandler implements OnModuleInit {
       });
   }
 
-  /** For a private project, only its members' addresses; null when anyone may be told. */
+  /** For a private project, only those who can open it; null when anyone may be told. */
   private async allowedEmails(ctx: EventHandlerContext, projectId: string) {
     const [project] = await ctx.tx
       .select({ visibility: taskProject.visibility })
@@ -59,8 +64,11 @@ export class TaskNotificationsHandler implements OnModuleInit {
       .select({ userId: taskProjectMember.userId })
       .from(taskProjectMember)
       .where(eq(taskProjectMember.projectId, projectId));
+    const admins = await this.people.adminUserIds(ctx.tenant.id);
     const emails = await Promise.all(
-      members.map((m) => this.people.userEmail(m.userId)),
+      [...members.map((m) => m.userId), ...admins].map((id) =>
+        this.people.userEmail(id),
+      ),
     );
     return new Set(emails.filter((e): e is string => !!e));
   }
@@ -90,16 +98,24 @@ export class TaskNotificationsHandler implements OnModuleInit {
           .where(eq(taskComment.id, payload.commentId))
           .limit(1)
       : [];
-    const emails = await this.people.employeeEmails(
-      ctx.tx,
-      Array.from(
-        new Set([
-          ...row.assigneeIds,
-          ...row.watcherIds,
-          ...(comment?.mentionIds ?? []),
-        ]),
-      ),
-    );
+    // A personal reminder goes to the person who asked for it and nobody else.
+    const own = payload.userId
+      ? await this.people.userEmail(payload.userId)
+      : null;
+    const emails = payload.userId
+      ? own
+        ? [own]
+        : []
+      : await this.people.employeeEmails(
+          ctx.tx,
+          Array.from(
+            new Set([
+              ...row.assigneeIds,
+              ...row.watcherIds,
+              ...(comment?.mentionIds ?? []),
+            ]),
+          ),
+        );
     const allowed = await this.allowedEmails(ctx, row.projectId);
     const actor = event.actorId
       ? await this.people.userEmail(event.actorId)
@@ -121,5 +137,6 @@ function subjectFor(type: string): string {
   if (type === TASK_EVENTS.created) return 'New task';
   if (type === TASK_EVENTS.commented) return 'New comment';
   if (type === TASK_EVENTS.due) return 'Due soon';
+  if (type === TASK_EVENTS.reminder) return 'Your reminder';
   return 'Task updated';
 }

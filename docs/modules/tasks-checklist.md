@@ -1,14 +1,14 @@
 # Tasks and work management checklist
 
-Status of the requested feature list, checked against the code on 2026-12-25 (`apps/api/src/modules/tasks`, `apps/web/src/modules/tasks`, the mobile tasks module and the platform features they could use). This is a code survey: nothing was run for it.
+Status of the requested feature list, first surveyed in the code on 2026-12-25 and updated as items are built (`apps/api/src/modules/tasks`, `apps/web/src/modules/tasks`, the mobile tasks module and the platform features they could use). This is a code survey: nothing was run for that survey. Rows changed since are backed by tests.
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 12 in code, 31 partial, 36 missing, of 79.
+Totals: 15 in code, 28 partial, 36 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
-| Task and work item management | 3 | 6 | 2 |
+| Task and work item management | 6 | 3 | 2 |
 | Projects and organisation | 1 | 1 | 4 |
 | Views | 0 | 3 | 1 |
 | Workflow | 3 | 0 | 3 |
@@ -27,10 +27,10 @@ Totals: 12 in code, 31 partial, 36 missing, of 79.
 
 - [~] **1.1** Create, edit, clone, move, archive and delete tasks - Has create, edit, delete. Moving to another project works in the API only, not on screen. Missing clone and task archive (projects can be archived).
 - [~] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - Has parent and subtask links with a cycle check, and epic, story, task, subtask types. Missing checklists, a goal level, and rules on which type may sit under which.
-- [~] **1.3** Task types such as task, bug, story, epic and request - Has task, bug, story, epic, subtask. Missing request.
+- [x] **1.3** Task types such as task, bug, story, epic and request - All five, plus subtask.
 - [~] **1.4** Title, rich-text description, priority, status, labels and tags - Has all of these, but the description is plain text.
-- [~] **1.5** Single or multiple assignees, reporters, watchers and followers - Has a primary and more assignees, and watchers, all employees. Missing a reporter field.
-- [~] **1.6** Start dates, due dates and reminders - Has due date and one email reminder before it. Missing start date and reminders set by the user.
+- [x] **1.5** Single or multiple assignees, reporters, watchers and followers - Primary and more assignees, a reporter (the creator by default) and watchers, all employees. Watching is following.
+- [x] **1.6** Start dates, due dates and reminders - A task cannot start after it is due. One email before the due date, and personal reminders at a chosen time (web).
 - [ ] **1.7** Recurring tasks and task templates
 - [x] **1.8** Dependencies (blocks, blocked by, relates to, duplicates) - A blocked task can still be completed.
 - [ ] **1.9** Milestones

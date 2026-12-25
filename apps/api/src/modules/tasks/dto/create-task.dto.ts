@@ -74,6 +74,16 @@ export class CreateTaskDto {
   @IsUUID()
   primaryAssigneeId?: string | null;
 
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  reporterId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date' })
+  @IsOptional()
+  @IsDateString()
+  startDate?: string | null;
+
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
