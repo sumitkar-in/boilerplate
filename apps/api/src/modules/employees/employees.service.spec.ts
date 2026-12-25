@@ -47,6 +47,8 @@ function createDbMock() {
     select: nextChain,
     insert: nextChain,
     update: nextChain,
+    // The same fake inside and outside a transaction.
+    transaction: jest.fn((fn: (tx: unknown) => unknown): unknown => fn(db)),
     delete: nextChain,
   };
   return { db, queueResult, chains };

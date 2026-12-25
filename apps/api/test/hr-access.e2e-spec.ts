@@ -81,6 +81,13 @@ describe('HR access (e2e)', () => {
     }).expect(400);
   });
 
+  it('keeps HR notes and background from members', async () => {
+    const e = await send(owner, 'get', '/employees').expect(200);
+    const id = (e.body as { rows: { id: string }[] }).rows[0].id;
+    await send(member, 'get', `/people/profiles/${id}/notes`).expect(403);
+    await send(member, 'get', `/people/profiles/${id}/background`).expect(403);
+  });
+
   it('does not let a member decide who reports to whom', async () => {
     const boss = await hire('boss').expect(201);
     const other = await hire('other').expect(201);

@@ -57,6 +57,7 @@ export function ProfileActionModal({
           value: String(v.value),
         });
         for (const w of r.warnings) showToast(w.message, "info");
+        if (r.pending) showToast(t("people.bank.held"), "info");
       }
       showToast(t("people.saved"), "success");
       onDone();
