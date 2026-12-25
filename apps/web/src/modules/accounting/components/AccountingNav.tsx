@@ -2,38 +2,31 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModuleMenuBar, PageShell } from "@boilerplate/ui-common";
 
+// The sections of the functional spec (docs/modules/accounting-pages-plan.md). Only pages that exist are listed.
 const GROUPS = [
   {
-    id: "masters",
-    tabs: [
-      "chart",
-      "parties",
-      "bank-accounts",
-      "cost-centres",
-      "branches",
-      "voucher-types",
-    ],
+    id: "accounting",
+    tabs: ["chart", "ledger", "vouchers", "day-book", "trial-balance"],
   },
-  { id: "transactions", tabs: ["documents", "vouchers", "reconciliation"] },
-  { id: "parties", tabs: ["bills", "settlements", "ageing"] },
+  { id: "salesPurchases", tabs: ["documents", "einvoices"] },
+  {
+    id: "receivables",
+    tabs: ["parties", "bills", "settlements", "ageing"],
+  },
+  {
+    id: "banking",
+    tabs: ["bank-accounts", "cash-book", "bank-book", "reconciliation"],
+  },
+  { id: "taxation", tabs: ["tax", "gst-returns", "withholding"] },
+  { id: "management", tabs: ["cost-centres"] },
   {
     id: "reports",
-    tabs: [
-      "day-book",
-      "ledger",
-      "cash-book",
-      "bank-book",
-      "trial-balance",
-      "profit-loss",
-      "balance-sheet",
-      "cash-flow",
-      "by-branch",
-      "gst-returns",
-      "withholding",
-      "einvoices",
-    ],
+    tabs: ["profit-loss", "balance-sheet", "cash-flow", "by-branch"],
   },
-  { id: "setup", tabs: ["tax", "periods", "settings"] },
+  {
+    id: "administration",
+    tabs: ["periods", "voucher-types", "branches", "companies", "settings"],
+  },
 ] as const;
 
 const ALL_TABS = GROUPS.flatMap((g) => g.tabs);
