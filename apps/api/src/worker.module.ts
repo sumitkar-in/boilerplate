@@ -27,6 +27,7 @@ import {
   LeaveAccrualCron,
 } from './modules/leave/cron/leave-accrual.cron';
 import { LeaveAccrualCronProcessor } from './modules/leave/cron/leave-accrual-cron.processor';
+import { TenantsModule } from './core/tenants/tenants.module';
 import { LedgerVerifyCron } from './modules/accounting/cron/ledger-verify.cron';
 import { LedgerVerifyCronProcessor } from './modules/accounting/cron/ledger-verify-cron.processor';
 import { LEDGER_VERIFY_QUEUE } from './modules/accounting/cron/ledger-verify.types';
@@ -102,6 +103,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     DatabaseModule,
     EventsModule,
     ApprovalsModule,
+    TenantsModule,
     EventsRelayModule,
     NumberingModule,
     PdfModule,
