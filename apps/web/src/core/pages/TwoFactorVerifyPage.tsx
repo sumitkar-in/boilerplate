@@ -9,6 +9,7 @@ import "./auth.css";
 type LocationState = {
   fallbackLoginPath?: string;
   partialToken?: string;
+  tenantSlug?: string;
   returnTo?: string;
 };
 
@@ -34,7 +35,11 @@ export function TwoFactorVerifyPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await verifyTwoFactor(partialToken as string, code.trim());
+      await verifyTwoFactor(
+        partialToken as string,
+        code.trim(),
+        state?.tenantSlug,
+      );
       navigate(returnTo, { replace: true });
     } catch (err) {
       setError(

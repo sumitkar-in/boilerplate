@@ -17,6 +17,11 @@ export const authConfig = registerAs('auth', () => {
     refreshTokenTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 30),
     twoFactorPendingTtlSeconds: 300, // 5m window to complete a 2FA login
     inviteTtlDays: 7,
+    // Guesses at an existing account's password while accepting invites, counted per account.
+    invitePasswordAttempts: Number(process.env.INVITE_PASSWORD_ATTEMPTS ?? 5),
+    invitePasswordWindowSeconds: Number(
+      process.env.INVITE_PASSWORD_WINDOW_SECONDS ?? 900,
+    ),
     passwordSaltRounds: 12,
   };
 });

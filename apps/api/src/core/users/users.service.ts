@@ -90,28 +90,6 @@ export class UsersService {
     });
   }
 
-  async findOrCreateWithPassword(input: {
-    email: string;
-    fullName?: string;
-    password: string;
-  }): Promise<{ user: UserRecord; created: boolean }> {
-    const existing = await this.findByEmail(input.email);
-    if (existing) {
-      if (input.fullName && !existing.fullName) {
-        await this.updateProfile(existing.id, { fullName: input.fullName });
-        return {
-          user: { ...existing, fullName: input.fullName },
-          created: false,
-        };
-      }
-      return { user: existing, created: false };
-    }
-    return {
-      user: await this.createWithPassword(input),
-      created: true,
-    };
-  }
-
   async findOrCreateByEmail(email: string): Promise<UserRecord> {
     const existing = await this.findByEmail(email);
     if (existing) return existing;

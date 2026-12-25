@@ -216,8 +216,8 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **13.4** Razorpay and payment gateways (retail, 6) - Same adapter as 6.3 (Razorpay, PayU). Blocked: credentials, not tried with a real account
 - [ ] **13.5** Tally integration (accounting, 6) - Partial: Day book > Export for Tally writes an XML file of the ledgers, groups and vouchers in a date range. **Not imported into a real TallyPrime**; no import from Tally and no live sync
 - [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export, and the Tally file of 13.5; no live connection to any accounting package
-- [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Missing. Same work as E-invoicing
-- [ ] **13.8** E-way bill APIs (accounting, 3) - Missing. Same work as E-way bill
+- [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Partial: provider port, test driver and IRN cancel (see 2.11); no live GSP or IRP connection, which needs a GSP account
+- [ ] **13.8** E-way bill APIs (accounting, 3) - Partial: provider port, test driver and e-way bill cancel (see 2.12); no live connection, which needs a GSP account or NIC API access
 - [ ] **13.9** Shopify and WooCommerce (core, 6) - Built (ADR 0130): signed order webhooks, Retail > Online orders, billed by a person. Orders in only; **not tried with a real shop**
 - [x] **13.10** REST API and webhooks (core, 6) - REST with OpenAPI; company API keys (ADR 0127); signed outbound webhooks for listed events with retries and a delivery log (Settings > Webhooks; needs Notifications). No inbound webhooks yet: they come with the integration that needs them
 - [ ] **13.11** Third-party CRM integration (crm, 6) - Built (ADR 0131): customers with an email sent to HubSpot, one way (Retail > Settings). **Not tried with a real account**
@@ -233,7 +233,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **14.7** Terms and conditions (core, 3) - Separate terms for invoice, till receipt, and quotations and orders
 - [ ] **14.8** Digital signature (core, 3) - Signature picture and signatory name print on the invoice. Cryptographic PDF signing not built: blocked, needs a signing certificate
 - [x] **14.9** Company logo and branding (core, 3) - Logo and colour on every PDF; logo on the till receipt PDF can be switched off (thermal ESC/POS prints text only)
-- [x] **14.10** Data import and export (core, 1b) - Special prices import and export as CSV (worker); items and stock in Inventory, parties and journals in Accounting; every report exports
+- [x] **14.10** Data import and export (core, 1b) - Special prices import and export as CSV (worker); items, item categories, opening stock and stock on hand in Inventory (buttons on those lists), parties and journals in Accounting; every report exports
 - [x] **14.11** Automated backups (ops, ops) - `scripts/database/backup.sh`, run daily by the optional `backup` compose service: database and local uploads, checksummed, old ones pruned. On the same machine, unencrypted; S3 files not included
 - [x] **14.12** Data restore (ops, ops) - `scripts/database/restore.sh` restores into a new database only (README). Tried once on the development database. Whole database, not one company
 - [x] **14.13** Multi-currency support (accounting, 7) - Sales and purchase invoices and their payments in another currency at a typed rate, books in the base currency, exchange gain or loss booked (ADR 0129). Not included: GST or e-invoice details, credit and debit notes, revaluation, a rate table, foreign counter sales

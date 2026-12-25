@@ -1,4 +1,13 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import { randomBytes, createHash } from 'crypto';
 import { and, eq } from 'drizzle-orm';
 import { AuditLogService } from '../common/audit-log.service';
@@ -8,7 +17,12 @@ import { invites } from '../database/schema/core-schema';
 import { MembershipsService } from '../tenants/memberships.service';
 import { TenantsService } from '../tenants/tenants.service';
 import type { TenantRole } from '../tenants/tenant-context';
-import { UsersService } from '../users/users.service';
+import { UsersService, type UserRecord } from '../users/users.service';
+import { AuthService, type LoginResult } from './auth.service';
+import {
+  NEW_PASSWORD_PATTERN,
+  NEW_PASSWORD_RULE,
+} from './dto/accept-invite.dto';
 import type { AuthTokens } from './token.service';
 import { TokenService } from './token.service';
 
@@ -36,7 +50,19 @@ export class InvitesService {
     private readonly tokenService: TokenService,
     private readonly auditLogService: AuditLogService,
     @Inject(authConfig.KEY) private readonly auth: AuthConfig,
+    private readonly authService: AuthService,
+    @Inject(ThrottlerStorage) private readonly attempts: ThrottlerStorage,
   ) {}
+
+  /** Inviting or creating someone again would overwrite their role, which is how an owner could be demoted. */
+  private async assertNotAMember(tenantId: string, userId: string) {
+    const membership = await this.membershipsService.getMembership(
+      tenantId,
+      userId,
+    );
+    if (membership?.status === 'active')
+      throw new ConflictException('That person is already a member');
+  }
 
   private async assertEmailDomainAllowed(
     tenantId: string,
@@ -60,6 +86,7 @@ export class InvitesService {
   ): Promise<{ inviteToken: string }> {
     await this.assertEmailDomainAllowed(tenantId, email);
     const user = await this.usersService.findOrCreateByEmail(email);
+    await this.assertNotAMember(tenantId, user.id);
     await this.membershipsService.createMembership({
       tenantId,
       userId: user.id,
@@ -113,7 +140,12 @@ export class InvitesService {
     await this.assertEmailDomainAllowed(tenantId, input.email);
     const temporaryPassword =
       input.password ?? randomBytes(12).toString('base64url');
-    const { user } = await this.usersService.findOrCreateWithPassword({
+    // Whoever knows an account's password would get this role too, so an existing one has to accept an invite.
+    if (await this.usersService.findByEmail(input.email))
+      throw new ConflictException(
+        'That email already has an account. Send an invite instead.',
+      );
+    const user = await this.usersService.createWithPassword({
       email: input.email,
       fullName: input.fullName,
       password: temporaryPassword,
@@ -148,7 +180,7 @@ export class InvitesService {
     rawToken: string,
     password: string,
     fullName?: string,
-  ): Promise<AuthTokens> {
+  ): Promise<AuthTokens | LoginResult> {
     const tokenHash = hashToken(rawToken);
     const [invite] = await this.db
       .select()
@@ -169,8 +201,16 @@ export class InvitesService {
     const user = await this.usersService.findByEmail(invite.email);
     if (!user) throw new BadRequestException('Invalid invite');
 
-    await this.usersService.setPassword(user.id, password);
-    if (fullName) await this.usersService.updateProfile(user.id, { fullName });
+    // A token proves only that an admin issued it, so it never replaces the password of an account that has one.
+    const existing = !!user.passwordHash;
+    if (existing) await this.assertOwnPassword(user, password);
+    else {
+      if (!NEW_PASSWORD_PATTERN.test(password))
+        throw new BadRequestException(NEW_PASSWORD_RULE);
+      await this.usersService.setPassword(user.id, password);
+      if (fullName)
+        await this.usersService.updateProfile(user.id, { fullName });
+    }
     await this.membershipsService.activateMembership(tenantId, user.id);
     await this.db
       .update(invites)
@@ -190,11 +230,42 @@ export class InvitesService {
     const tenant = await this.tenantsService.findById(tenantId);
     if (!membership || !tenant) throw new BadRequestException('Invalid invite');
 
+    // An existing account signs in the normal way, so its two-factor check still applies.
+    if (existing)
+      return this.authService.login(
+        tenant.id,
+        tenant.slug,
+        user.email,
+        password,
+      );
     return this.tokenService.issueFullSession(
       user,
       tenant.id,
       tenant.slug,
       membership.role,
     );
+  }
+
+  private async assertOwnPassword(user: UserRecord, password: string) {
+    const window = this.auth.invitePasswordWindowSeconds * 1000;
+    const { isBlocked } = await this.attempts.increment(
+      `invite-password:${user.id}`,
+      window,
+      this.auth.invitePasswordAttempts,
+      window,
+      'invite-password',
+    );
+    if (isBlocked)
+      throw new HttpException(
+        'Too many attempts. Try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    if (
+      !user.isActive ||
+      !(await this.usersService.verifyPassword(user, password))
+    )
+      throw new UnauthorizedException(
+        'This email already has an account. Enter its current password.',
+      );
   }
 }
