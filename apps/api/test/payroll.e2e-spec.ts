@@ -2130,6 +2130,114 @@ describe('Payroll (e2e)', () => {
     expect(pension).toBe(Math.round(Number(fields[4]) * 0.0833));
   });
 
+  it('taxes by what the employee declared, under the old regime only', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'attendance', false);
+    await flags.setEnabled(tenant.tenantId, 'leave', false);
+    const tds = (
+      await post('/payroll/components', {
+        code: 'TDS_T',
+        name: 'Income tax',
+        kind: 'deduction',
+        calc: 'statutory',
+        statutory: 'tds',
+        payableLedgerId: netPay,
+      }).expect(ok(201))
+    ).body.id as string;
+    const structure = (
+      await post('/payroll/structures', {
+        code: 'TAXDECL',
+        name: 'Taxed',
+        componentIds: [comp.BASIC, tds],
+      }).expect(ok(201))
+    ).body.id as string;
+    // The owner is the signed-in person; link a payroll employee to them.
+    const person = await worker(
+      '2022-07',
+      () => structure,
+      '20000000',
+      '2022-01-01',
+    );
+    const [prepared] = (await get('/payroll/runs').expect(200)).body.rows as [
+      { preparedBy: string },
+    ];
+    await put(`/people/profiles/${person}/user-link`, {
+      userId: prepared.preparedBy,
+    }).expect(ok(200));
+    const tax = async (month: string) => {
+      const run = (await post('/payroll/runs', { month }).expect(ok(201))).body;
+      const line = run.payslips
+        .find((p: { employeeId: string }) => p.employeeId === person)
+        .lines.find(
+          (l: { componentCode: string }) => l.componentCode === 'TDS_T',
+        );
+      return Number(line?.amountMinor ?? 0);
+    };
+    const declare = (body: object) =>
+      put('/payroll/me/declaration', {
+        year: 2022,
+        items: [],
+        rent: [],
+        ...body,
+      });
+    const oldPlain = await declare({ regime: 'old' })
+      .expect(ok(200))
+      .then(() => tax('2022-07'));
+    await declare({
+      regime: 'old',
+      items: [{ code: 'SAVINGS', amountMinor: '90000000' }],
+      submit: true,
+    }).expect(ok(200));
+    const oldClaimed = await tax('2022-07');
+    // Held to 1.5 lakh however much is declared: 30% and cess is 46,800 a year, over the 9 months left.
+    expect(oldPlain - oldClaimed).toBe(520_000);
+    await declare({
+      regime: 'new',
+      items: [{ code: 'SAVINGS', amountMinor: '90000000' }],
+      submit: true,
+    }).expect(ok(200));
+    const fresh = await tax('2022-07');
+    await declare({ regime: 'new' }).expect(ok(200));
+    expect(await tax('2022-07')).toBe(fresh);
+    // Past the cut-off only what was verified counts, and nobody verifies their own.
+    await declare({
+      regime: 'old',
+      items: [{ code: 'SAVINGS', amountMinor: '15000000' }],
+      submit: true,
+    }).expect(ok(200));
+    await put('/payroll/settings', { proofCutoffMonth: 7 }).expect(ok(200));
+    expect(await tax('2022-07')).toBe(oldPlain);
+    await put('/payroll/settings', { proofCutoffMonth: null }).expect(ok(200));
+    const [mine] = (
+      await get('/payroll/declarations?taxYear=2022').expect(ok(200))
+    ).body as Array<{ id: string }>;
+    await post(`/payroll/declarations/${mine.id}/verify`, {
+      items: [{ code: 'SAVINGS', approvedMinor: '15000000' }],
+    }).expect(ok(403));
+    await declare({
+      regime: 'old',
+      rent: [
+        {
+          fromMonth: '2022-04',
+          toMonth: '2023-03',
+          monthlyRentMinor: '5000000',
+          city: 'Mumbai',
+        },
+      ],
+      submit: true,
+    }).expect(ok(400));
+    // Their own payslips: nothing until the run is approved.
+    const before = (await get('/payroll/me/payslips').expect(ok(200))).body;
+    expect(before).toEqual([]);
+    const run = await approveMonth('2022-07');
+    const after = (await get('/payroll/me/payslips').expect(ok(200))).body;
+    expect(after.map((p: { month: string }) => p.month)).toEqual(['2022-07']);
+    await get(`/payroll/me/payslips/${run.id}/pdf`).expect(200);
+    await put(`/people/profiles/${person}/user-link`, { userId: null }).expect(
+      ok(200),
+    );
+  });
+
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
     expect([...first.added].sort()).toEqual([

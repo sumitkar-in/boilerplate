@@ -6,7 +6,7 @@
 export const DEFAULT_COMPONENTS = [
   { code: 'BASIC', name: 'Basic', tags: ['basic'], sortOrder: 10 },
   { code: 'DA', name: 'Dearness allowance', tags: ['basic'], sortOrder: 20 },
-  { code: 'HRA', name: 'House rent allowance', tags: [], sortOrder: 30 },
+  { code: 'HRA', name: 'House rent allowance', tags: ['hra'], sortOrder: 30 },
   { code: 'CONVEYANCE', name: 'Conveyance allowance', tags: [], sortOrder: 40 },
   { code: 'MEDICAL', name: 'Medical allowance', tags: [], sortOrder: 50 },
   { code: 'SPECIAL', name: 'Special allowance', tags: [], sortOrder: 60 },

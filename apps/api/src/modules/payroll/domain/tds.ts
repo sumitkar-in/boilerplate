@@ -105,6 +105,8 @@ export interface TdsInput {
   monthsRemaining: number;
   /** Tax already withheld this financial year. */
   ytdWithheldMinor: bigint;
+  /** Deductions for the whole year, taken off the projected income. */
+  reliefsMinor?: bigint;
   /** Age reached in the tax year. */
   age?: number;
 }
@@ -120,10 +122,12 @@ export function monthlyWithholding(
   mode: RoundingMode,
 ): bigint {
   if (input.monthsRemaining < 1) return 0n;
-  const projected =
+  const gross =
     input.ytdTaxableMinor +
     (input.oneOffTaxableMinor ?? 0n) +
     input.currentTaxableMinor * BigInt(input.monthsRemaining);
+  const reliefs = input.reliefsMinor ?? 0n;
+  const projected = gross > reliefs ? gross - reliefs : 0n;
   const owed =
     annualTax(projected, regime, cur, mode, input.age) - input.ytdWithheldMinor;
   if (owed <= 0n) return 0n;

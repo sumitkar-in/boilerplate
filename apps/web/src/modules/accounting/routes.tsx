@@ -9,6 +9,7 @@ import { VoucherEntryPage } from "./pages/VoucherEntryPage";
 import { VoucherDraftsPage } from "./pages/VoucherDraftsPage";
 import { AgeingPage } from "./pages/AgeingPage";
 import { BillsPage } from "./pages/BillsPage";
+import { ForeignPage } from "./pages/ForeignPage";
 import { PartiesPage } from "./pages/PartiesPage";
 import { SettlementsPage } from "./pages/SettlementsPage";
 import { DayBookPage } from "./pages/DayBookPage";
@@ -45,6 +46,7 @@ const routes: RouteObject[] = [
       { path: "drafts", element: <VoucherDraftsPage /> },
       { path: "parties", element: <PartiesPage /> },
       { path: "bills", element: <BillsPage /> },
+      { path: "foreign", element: <ForeignPage /> },
       { path: "settlements", element: <SettlementsPage /> },
       { path: "ageing", element: <AgeingPage /> },
       { path: "voucher-types", element: <VoucherTypesPage /> },

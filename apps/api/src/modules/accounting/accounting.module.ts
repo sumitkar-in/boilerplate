@@ -23,6 +23,8 @@ import { AllocationsController } from './allocations.controller';
 import { AllocationsService } from './allocations.service';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
+import { FxController } from './fx.controller';
+import { FxService } from './fx.service';
 import { BillsController } from './bills.controller';
 import { BillsService } from './bills.service';
 import { BooksService } from './books.service';
@@ -106,6 +108,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     }),
   ],
   controllers: [
+    FxController,
     AccountingAttachmentsController,
     AccountingActivityController,
     VoucherDraftsController,
@@ -179,6 +182,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     BooksService,
     AllocationsService,
     InvoicesService,
+    FxService,
     AgeingService,
     ReportsService,
     AccountingSettingsService,

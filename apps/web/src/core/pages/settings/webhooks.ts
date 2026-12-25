@@ -22,12 +22,12 @@ export const listWebhooks = () => apiFetch<Webhook[]>(BASE);
 export const createWebhook = (body: { url: string; events: string[] }) =>
   apiFetch<{ id: string; secret: string }>(BASE, {
     method: "POST",
-    body: JSON.stringify(body),
+    body,
   });
 export const setWebhookEnabled = (id: string, enabled: boolean) =>
   apiFetch(`${BASE}/${id}`, {
     method: "PATCH",
-    body: JSON.stringify({ enabled }),
+    body: { enabled },
   });
 export const removeWebhook = (id: string) =>
   apiFetch(`${BASE}/${id}`, { method: "DELETE" });

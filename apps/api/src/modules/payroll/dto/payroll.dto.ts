@@ -232,6 +232,14 @@ export class CreateAdjustmentDto {
 }
 
 export class UpdatePayrollSettingsDto {
+  @ApiPropertyOptional({
+    description: 'Calendar month from which only verified claims count',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  proofCutoffMonth?: number | null;
   @ApiPropertyOptional()
   @IsOptional()
   @IsIn(['HALF_UP', 'HALF_EVEN', 'HALF_DOWN', 'UP', 'DOWN'])

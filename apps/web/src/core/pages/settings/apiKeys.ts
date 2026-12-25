@@ -21,7 +21,7 @@ export const listApiKeys = () => apiFetch<ApiKey[]>("/api-keys");
 export const createApiKey = (body: NewApiKey) =>
   apiFetch<{ id: string; key: string }>("/api-keys", {
     method: "POST",
-    body: JSON.stringify(body),
+    body,
   });
 export const revokeApiKey = (id: string) =>
   apiFetch(`/api-keys/${id}`, { method: "DELETE" });
