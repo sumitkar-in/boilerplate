@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { TenantsModule } from '../../core/tenants/tenants.module';
+import { AnnouncementsController } from './announcements.controller';
+import { AnnouncementsService } from './announcements.service';
 import { EmployeesModule } from '../employees';
 import { PeopleModule } from '../people';
 import {
@@ -9,14 +12,16 @@ import { HelpdeskSelfController } from './self.controller';
 import { TicketsService } from './tickets.service';
 
 @Module({
-  imports: [EmployeesModule, PeopleModule],
+  imports: [TenantsModule, EmployeesModule, PeopleModule],
   controllers: [
     HelpdeskSelfController,
     RequestQueueController,
     GrievanceController,
+    AnnouncementsController,
   ],
   providers: [
     TicketsService,
+    AnnouncementsService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
 })
