@@ -10,6 +10,8 @@ export const ACCOUNTING_CSV_RESOURCES = [
   'gst-purchase-register',
   'gst-gstr1',
   'gst-gstr3b',
+  // Not CSV: an XML file for TallyPrime, built by the same export job.
+  'tally',
 ] as const;
 export type AccountingCsvResource = (typeof ACCOUNTING_CSV_RESOURCES)[number];
 
@@ -25,6 +27,7 @@ export const ACCOUNTING_CSV_IMPORTABLE = [
 export const ACCOUNTING_CSV_LIMITS = {
   exportPageSize: 1000,
   maxImportRows: 50_000,
+  maxTallyVouchers: 20_000,
   maxReportedErrors: 50,
   maxCsvChars: 20 * 1024 * 1024,
   jobRetentionSeconds: 24 * 60 * 60,
@@ -64,6 +67,7 @@ export const ACCOUNTING_CSV_COLUMNS: Record<
   },
   'gst-gstr1': { export: gstReportColumns('gstr1'), import: [] },
   'gst-gstr3b': { export: gstReportColumns('gstr3b'), import: [] },
+  tally: { export: [], import: [] },
 };
 
 /** The permission resource a CSV resource is checked against; the tax masters follow the tax codes. */
@@ -77,6 +81,7 @@ export const ACCOUNTING_CSV_PERMISSION: Record<AccountingCsvResource, string> =
     'gst-purchase-register': 'tax-lines',
     'gst-gstr1': 'tax-lines',
     'gst-gstr3b': 'tax-lines',
+    tally: 'vouchers',
   };
 
 /** JSON-serialisable slice of TenantContext that a queued job carries. */

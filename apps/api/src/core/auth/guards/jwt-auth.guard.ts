@@ -8,7 +8,11 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
+import { REQUIRE_FEATURE_KEY } from '../../common/decorators/require-feature.decorator';
+import { ROLES_KEY } from '../../common/decorators/roles.decorator';
+import { ApiKeysService } from '../api-keys.service';
 
 export const EnrollmentRoute = () => SetMetadata('mfa-enrollment-route', true);
 export const FactorManagement = () => SetMetadata('mfa-management', true);
@@ -22,23 +26,32 @@ export const FactorManagement = () => SetMetadata('mfa-management', true);
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly apiKeys: ApiKeysService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
     if (isPublic) return true;
 
-    const request = context
-      .switchToHttp()
-      .getRequest<
-        Request & { user?: { enrollmentOnly?: boolean; sessionType?: string } }
-      >();
+    const request = context.switchToHttp().getRequest<
+      Request & {
+        user?: {
+          enrollmentOnly?: boolean;
+          sessionType?: string;
+          apiKeyId?: string;
+        };
+      }
+    >();
     if (!request.user) {
       throw new UnauthorizedException('Authentication required');
     }
+    if (request.user.apiKeyId)
+      return this.admitKey(context, request.user.apiKeyId);
     if (
       request.user.enrollmentOnly &&
       !this.reflector.get<boolean>('mfa-enrollment-route', context.getHandler())
@@ -51,6 +64,26 @@ export class JwtAuthGuard implements CanActivate {
       throw new ForbiddenException(
         'Impersonation cannot manage authentication factors',
       );
+    return true;
+  }
+
+  /**
+   * Deny by default (ADR 0127): a key reaches only a feature module's route that names a permission and no role.
+   * Core routes (sign-in, sessions, members, settings, keys) are not feature modules.
+   */
+  private async admitKey(context: ExecutionContext, apiKeyId: string) {
+    const targets = [context.getHandler(), context.getClass()];
+    const declared = (key: string) => {
+      const value = this.reflector.getAllAndOverride<unknown>(key, targets);
+      return Array.isArray(value) ? value.length > 0 : !!value;
+    };
+    if (
+      !declared(REQUIRE_FEATURE_KEY) ||
+      !declared(PERMISSIONS_KEY) ||
+      declared(ROLES_KEY)
+    )
+      throw new ForbiddenException('API keys cannot use this route');
+    await this.apiKeys.countRequest(apiKeyId);
     return true;
   }
 }

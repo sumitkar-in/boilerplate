@@ -92,6 +92,13 @@ export class EnvSchema {
   @IsString()
   CUSTOMER_MESSAGE_CRON = '0 9 * * *';
 
+  /** Requests one API key may make per minute. */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  API_KEY_RATE_LIMIT: number = 120;
+
   /** When the worker asks providers about unpaid payment links. */
   @IsString()
   @IsOptional()

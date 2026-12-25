@@ -18,10 +18,4 @@ export interface SendMessageJobData extends BaseNotificationJob {
   attachments?: Array<{ filename: string; contentBase64: string }>;
 }
 
-export interface SendWebhookJobData extends BaseNotificationJob {
-  type: 'webhook';
-  recipient: string;
-  payload: any;
-}
-
-export type NotificationJobPayload = SendMessageJobData | SendWebhookJobData;
+export type NotificationJobPayload = SendMessageJobData;

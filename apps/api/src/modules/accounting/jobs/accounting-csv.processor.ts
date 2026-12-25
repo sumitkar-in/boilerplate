@@ -19,6 +19,8 @@ import {
   type BankStatementJobData,
 } from './accounting-csv.types';
 import { fromJobTenant } from './job-tenant';
+import type { TenantContext } from '../../../core/tenants/tenant-context';
+import { TallyExportService } from '../tally-export.service';
 import { GstReturnsService } from '../gst-returns.service';
 import {
   EinvoiceService,
@@ -43,6 +45,7 @@ export class AccountingCsvProcessor extends WorkerHost {
     private readonly uqc: UqcService,
     private readonly gstReturns: GstReturnsService,
     private readonly einvoices: EinvoiceService,
+    private readonly tally: TallyExportService,
   ) {
     super();
   }
@@ -87,6 +90,7 @@ export class AccountingCsvProcessor extends WorkerHost {
   ): Promise<AccountingCsvExportResult> {
     const { resource, query } = job.data;
     const tenant = fromJobTenant(job.data.tenant);
+    if (resource === 'tally') return this.exportTally(job, tenant);
     const columns = ACCOUNTING_CSV_COLUMNS[resource].export;
     // A report row is a sum, so it has no creation time.
     const stamped = !resource.startsWith('gst-');
@@ -127,6 +131,22 @@ export class AccountingCsvProcessor extends WorkerHost {
     });
     await job.updateProgress(100);
     return { key: uploaded.key, fileName, rowCount: rows.length - 1 };
+  }
+
+  private async exportTally(
+    job: Job<AccountingCsvExportJobData>,
+    tenant: TenantContext,
+  ): Promise<AccountingCsvExportResult> {
+    const { xml, vouchers } = await this.tally.build(tenant, job.data.query);
+    const fileName = `tally-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.xml`;
+    const uploaded = await this.storage.uploadFile({
+      tenantId: job.data.tenant.tenantId,
+      path: `exports/${fileName}`,
+      content: Buffer.from(xml, 'utf8'),
+      contentType: 'application/xml',
+    });
+    await job.updateProgress(100);
+    return { key: uploaded.key, fileName, rowCount: vouchers };
   }
 
   /** Each row goes through the same create path as the API, so sub-ledgers and settings apply. */

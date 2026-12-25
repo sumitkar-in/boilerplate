@@ -58,6 +58,7 @@ import { CashFlowService } from './cash-flow.service';
 import { BranchReportsService } from './branch-reports.service';
 import { AccountingCsvController } from './accounting-csv.controller';
 import { AccountingCsvService } from './accounting-csv.service';
+import { TallyExportService } from './tally-export.service';
 import { ACCOUNTING_CSV_QUEUE } from './jobs/accounting-csv.types';
 import { PartiesService } from './parties.service';
 import { PartyCreditService } from './party-credit.service';
@@ -121,6 +122,7 @@ import { BankAccountsService } from './bank-accounts.service';
     PartyExtrasService,
     PartyOpeningService,
     AccountingCsvService,
+    TallyExportService,
     BranchReportsService,
     CostCentreReportsService,
     CashFlowService,
@@ -154,6 +156,7 @@ import { BankAccountsService } from './bank-accounts.service';
   // Other modules access this module's data through AccountingService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
+    TallyExportService,
     AccountingService,
     AccountingSettingsService,
     PostingService,

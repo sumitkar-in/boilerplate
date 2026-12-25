@@ -1,14 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import { PdfService } from '../../core/pdf';
 import { hasPermission } from '../../core/rbac/permissions';
-import { MembershipsService } from '../../core/tenants/memberships.service';
+import { MemberAccessService } from '../../core/tenants/member-access.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { TenantRolesService } from '../../core/tenants/tenant-roles.service';
-import { UsersService } from '../../core/users/users.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { previousPeriod } from './domain/report-schedule';
 import type { ScheduleReportDto } from './dto/report.dto';
@@ -25,13 +23,13 @@ type Schedule = typeof retailReportSchedule.$inferSelect;
  */
 @Injectable()
 export class ReportSchedulesService {
+  private readonly logger = new Logger(ReportSchedulesService.name);
+
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly tables: ReportTablesService,
     private readonly pdf: PdfService,
-    private readonly users: UsersService,
-    private readonly memberships: MembershipsService,
-    private readonly roles: TenantRolesService,
+    private readonly access: MemberAccessService,
     private readonly features: FeatureFlagsService,
     private readonly notifications: NotificationsService,
   ) {}
@@ -148,8 +146,16 @@ export class ReportSchedulesService {
         sent += 1;
       } catch (e) {
         // One broken report must not stop the others; its owner sees why.
+        // Only our own refusals are shown: other errors can carry SQL and its parameters.
+        const known = e instanceof HttpException;
+        if (!known)
+          this.logger.error(
+            `Scheduled report ${schedule.id} failed: ${e instanceof Error ? e.name : 'unknown error'}`,
+          );
         await this.mark(tenant, schedule, {
-          lastError: (e instanceof Error ? e.message : 'Failed').slice(0, 300),
+          lastError: known
+            ? e.message.slice(0, 300)
+            : 'The report could not be sent',
         });
       }
     }
@@ -171,27 +177,18 @@ export class ReportSchedulesService {
 
   /** The person as a request of theirs would see them now; nothing when they may not read reports. */
   private async member(tenant: Tenant, userId: string) {
-    const user = await this.users.findById(userId);
-    if (!user?.isActive) return undefined;
-    const membership = await this.memberships.getMembership(
-      tenant.tenantId,
-      userId,
-    );
-    if (!user.isSuperAdmin && membership?.status !== 'active') return undefined;
-    const roleKey = user.isSuperAdmin ? 'owner' : membership!.roleKey;
-    const permissions = new Set(
-      await this.roles.getRolePermissions(tenant.tenantId, roleKey),
-    );
-    if (!hasPermission(permissions, 'retail:reports:read')) return undefined;
+    const access = await this.access.resolve(tenant.tenantId, userId);
+    if (!access || !hasPermission(access.permissions, 'retail:reports:read'))
+      return undefined;
     const context = {
       ...tenant,
       userId,
-      roleKey,
-      permissions,
+      roleKey: access.roleKey,
+      permissions: access.permissions,
       enabledFeatures: await this.features.getEnabledFeatureKeys(
         tenant.tenantId,
       ),
     } as TenantContext;
-    return { context, email: user.email };
+    return { context, email: access.email };
   }
 }

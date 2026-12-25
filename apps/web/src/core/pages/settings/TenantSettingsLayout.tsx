@@ -4,6 +4,8 @@ import {
   Bell,
   Building2,
   Database,
+  KeyRound,
+  Webhook,
   History,
   LayoutDashboard,
   Link as LinkIcon,
@@ -62,6 +64,8 @@ const SECTIONS = [
     labelKey: "tenantSettings.sectionIntegrations",
     icon: LinkIcon,
   },
+  { path: "api-keys", labelKey: "apiKeys.title", icon: KeyRound },
+  { path: "webhooks", labelKey: "webhooks.title", icon: Webhook },
   { path: "data", labelKey: "tenantSettings.sectionData", icon: Database },
 ] as const;
 

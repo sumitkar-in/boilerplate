@@ -2,6 +2,8 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { authConfig } from '../config';
+import { ApiKeysController } from './api-keys.controller';
+import { ApiKeysService } from './api-keys.service';
 import { AuditLogService } from '../common/audit-log.service';
 import { TenantsModule } from '../tenants/tenants.module';
 import { UsersModule } from '../users/users.module';
@@ -32,7 +34,12 @@ import { TwoFactorService } from './two-factor.service';
     UsersModule,
     TenantsModule,
   ],
-  controllers: [AuthController, LoginHistoryController, SessionsController],
+  controllers: [
+    AuthController,
+    LoginHistoryController,
+    SessionsController,
+    ApiKeysController,
+  ],
   providers: [
     AuthService,
     TokenService,
@@ -40,6 +47,7 @@ import { TwoFactorService } from './two-factor.service';
     InvitesService,
     ImpersonationService,
     AuthContextMiddleware,
+    ApiKeysService,
     RefreshTokensService,
     LoginHistoryService,
     SessionsService,

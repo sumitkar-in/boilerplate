@@ -28,11 +28,7 @@ export class NotificationsProcessor extends WorkerHost {
     const tenant = data.tenant;
 
     try {
-      if (data.type === 'webhook') {
-        await this.handleWebhook(data);
-      } else {
-        await this.handleMessage(data);
-      }
+      await this.handleMessage(data);
 
       await this.tenantDb.withTenantDb(tenant, async (db) => {
         await db
@@ -77,20 +73,5 @@ export class NotificationsProcessor extends WorkerHost {
     this.logger.info(
       `${data.type} ${data.logId} sent via ${result.via} (message ${result.messageId ?? 'unknown'})`,
     );
-  }
-
-  private async handleWebhook(
-    data: import('./notifications.types').SendWebhookJobData,
-  ) {
-    const response = await fetch(data.recipient, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data.payload),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Webhook responded with status ${response.status}`);
-    }
-    this.logger.info(`Webhook sent to ${data.recipient}`);
   }
 }

@@ -9,6 +9,7 @@ import {
   teardownTestTenant,
   type TestTenant,
 } from './utils/test-db';
+import { InsightsService } from '../src/modules/retail/insights.service';
 
 const DATE = new Date().toISOString().slice(0, 10);
 import {
@@ -640,6 +641,21 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       returning(1),
       member,
     ).expect(403);
+    // A member may see demand but not who is flagged, and no figures of a branch that is not theirs.
+    await get(`/retail/insights/demand?date=${DATE}`, member).expect(200);
+    const theirsOnly = (
+      await get(
+        `/retail/insights/demand?date=${DATE}&limit=200&branchId=${b}`,
+        member,
+      ).expect(200)
+    ).body as { rows: Array<{ perWeek: number; onHand: string }> };
+    expect(
+      theirsOnly.rows.filter((r) => r.perWeek > 0 || Number(r.onHand) > 0),
+    ).toEqual([]);
+    await get(
+      `/retail/insights/unusual?from=${DATE}&to=${DATE}`,
+      member,
+    ).expect(403);
     const day = (
       await get(`/retail/reports/day?date=${DATE}`, member).expect(200)
     ).body;
@@ -1266,6 +1282,49 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect((await get('/retail/reports/schedules')).body).toEqual([]);
     await del(`/retail/reports/saved/${saved.id}`).expect(200);
     await flags.setEnabled(tenant.tenantId, 'notifications', false);
+  });
+
+  it('forecasts demand and lists unusual bills only to those who approve', async () => {
+    const demand = (
+      await get(`/retail/insights/demand?date=${DATE}&limit=200`).expect(200)
+    ).body as { rows: Array<{ perWeek: number }>; total: number };
+    expect(demand.total).toBeGreaterThan(0);
+    expect(demand.rows.some((r) => r.perWeek > 0)).toBe(true);
+
+    const unusual = (
+      await get(`/retail/insights/unusual?from=${DATE}&to=${DATE}`).expect(200)
+    ).body as { bills: unknown[]; cashiers: unknown[] };
+    expect(Array.isArray(unusual.bills)).toBe(true);
+
+    await get('/retail/insights/demand?date=nonsense').expect(400);
+    await get(`/retail/insights/unusual?from=${DATE}&to=2000-01-01`).expect(
+      400,
+    );
+    await get(`/retail/insights/unusual?from=2000-01-01&to=${DATE}`).expect(
+      400,
+    );
+
+    // Another company sees none of these sales or items.
+    const other = await provisionTestTenant({
+      features: ['accounting', 'inventory', 'retail'],
+    });
+    try {
+      const theirs = await app.get(InsightsService, { strict: false }).demand(
+        {
+          tenantId: other.tenantId,
+          tenantSlug: other.slug,
+          schemaName: other.schemaName,
+          permissions: new Set(['*']),
+          userId: randomUUID(),
+          allBranches: true,
+        } as never,
+        { date: DATE },
+        DATE,
+      );
+      expect(theirs.total).toBe(0);
+    } finally {
+      await teardownTestTenant(other);
+    }
   });
 
   it('makes a UPI QR for a UPI mode and keeps the payment reference', async () => {
@@ -2453,5 +2512,24 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     await get('/retail/purchases', cashier).expect(403);
     await get('/accounting/reports/trial-balance', cashier).expect(403);
     await post('/retail/payment-modes', {}, cashier).expect(403);
+  });
+
+  // Last: the extra bill and its return would shift the figures other tests compare.
+  it('counts a whole return on the day it comes back', async () => {
+    // A whole return counts on the day it comes back, even with no sale that day.
+    const sold = await bill([line(item, '100')]);
+    expect(sold.status).toBe(201);
+    const next = new Date(Date.parse(DATE) + 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    await post(`/retail/bills/${sold.body.id as string}/return`, {
+      returnDate: next,
+      reason: 'sent back',
+      idempotencyKey: randomUUID(),
+    }).expect(200);
+    const later = (
+      await get(`/retail/insights/unusual?from=${next}&to=${next}`).expect(200)
+    ).body as { cashiers: Array<{ soldMinor: string }> };
+    expect(later.cashiers.map((c) => c.soldMinor)).toEqual(['0']);
   });
 });

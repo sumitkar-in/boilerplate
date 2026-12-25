@@ -59,7 +59,12 @@ export class AccountingCsvController {
     @Res() res: Response,
   ) {
     const { buffer, fileName } = await this.csv.download(tenant, jobId);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Type',
+      fileName.endsWith('.xml')
+        ? 'application/xml; charset=utf-8'
+        : 'text/csv; charset=utf-8',
+    );
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.send(buffer);
   }

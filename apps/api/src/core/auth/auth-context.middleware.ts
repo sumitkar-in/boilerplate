@@ -3,12 +3,13 @@ import { JwtService } from '@nestjs/jwt';
 import type { NextFunction, Request, Response } from 'express';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { DEFAULT_ROLE_PERMISSIONS } from '../rbac/permissions';
-import { MembershipsService } from '../tenants/memberships.service';
+import { MemberAccessService } from '../tenants/member-access.service';
 import { runWithTenantContext } from '../tenants/tenant-context';
 import type { TenantContext, TenantRole } from '../tenants/tenant-context';
-import { TenantRolesService } from '../tenants/tenant-roles.service';
 import { TenantsService } from '../tenants/tenants.service';
 import { UsersService } from '../users/users.service';
+import { API_KEY_PREFIX } from './api-key.token';
+import { ApiKeysService } from './api-keys.service';
 import type { AccessTokenPayload } from './jwt-payload';
 
 /**
@@ -33,10 +34,10 @@ export class AuthContextMiddleware implements NestMiddleware {
   constructor(
     private readonly jwtService: JwtService,
     private readonly tenantsService: TenantsService,
-    private readonly membershipsService: MembershipsService,
-    private readonly tenantRolesService: TenantRolesService,
+    private readonly memberAccess: MemberAccessService,
     private readonly featureFlagsService: FeatureFlagsService,
     private readonly usersService: UsersService,
+    private readonly apiKeys: ApiKeysService,
   ) {}
 
   use(req: Request, _res: Response, next: NextFunction): void {
@@ -46,7 +47,10 @@ export class AuthContextMiddleware implements NestMiddleware {
       return;
     }
 
-    this.buildContext(token).then(
+    const resolve = token.startsWith(API_KEY_PREFIX)
+      ? this.apiKeys.authenticate(token)
+      : this.buildContext(token);
+    resolve.then(
       (context) => {
         if (!context) {
           next();
@@ -109,24 +113,13 @@ export class AuthContextMiddleware implements NestMiddleware {
       role = 'viewer';
       roleKey = 'viewer';
       permissions = new Set(DEFAULT_ROLE_PERMISSIONS.viewer);
-    } else if (user.isSuperAdmin) {
-      role = 'owner';
-      roleKey = 'owner';
-      permissions = new Set(DEFAULT_ROLE_PERMISSIONS.owner);
     } else {
-      const membership = await this.membershipsService.getMembership(
+      const member = await this.memberAccess.resolve(
         payload.tenantId,
         payload.sub,
       );
-      if (!membership || membership.status !== 'active') return undefined;
-      role = membership.role;
-      roleKey = membership.roleKey;
-      permissions = new Set(
-        await this.tenantRolesService.getRolePermissions(
-          payload.tenantId,
-          membership.roleKey,
-        ),
-      );
+      if (!member) return undefined;
+      ({ role, roleKey, permissions } = member);
     }
 
     if (!/^tenant_[a-z0-9_]{1,56}$/.test(tenant.schemaName)) return undefined;
