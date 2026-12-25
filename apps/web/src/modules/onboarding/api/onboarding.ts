@@ -97,12 +97,6 @@ export type NumberRequest = {
   status: string;
   reason: string;
 };
-export type HeldAsset = {
-  id: string;
-  name: string;
-  acceptedAt: string | null;
-};
-
 const at = "/onboarding";
 const mine = "/onboarding/me";
 const get = <T>(path: string) => apiFetch<T>(path);
@@ -201,10 +195,6 @@ export const myLetterPdf = (id: string) =>
 export const myPolicies = () => get<{ rows: Policy[] }>(`${mine}/policies`);
 export const acceptPolicy = (id: string, body: object) =>
   send("POST", `${mine}/policies/${id}/acknowledge`, body);
-export const myAssets = () => get<{ rows: HeldAsset[] }>(`${mine}/assets`);
-export const receiveAsset = (id: string, body: object) =>
-  send("POST", `${mine}/assets/${id}/receipt`, body);
-
 export const employees = () =>
   get<{ rows: { id: string; name: string }[] }>(
     "/employees?limit=500&sortBy=name",

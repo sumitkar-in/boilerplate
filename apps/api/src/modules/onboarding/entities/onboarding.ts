@@ -112,14 +112,6 @@ export const onbAcknowledgement = pgTable('onb_acknowledgements', {
   acceptedIp: varchar('accepted_ip', { length: 64 }),
 });
 
-export const onbAssetReceipt = pgTable('onb_asset_receipts', {
-  id: id(),
-  assetId: uuid('asset_id').notNull(),
-  employeeId: uuid('employee_id').notNull(),
-  acceptedName: varchar('accepted_name', { length: 255 }).notNull(),
-  acceptedAt: at('accepted_at').notNull().defaultNow(),
-});
-
 export const onbDocumentReview = pgTable('onb_document_reviews', {
   id: id(),
   documentId: uuid('document_id').notNull(),

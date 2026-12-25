@@ -23,13 +23,14 @@ export function isFinished(
   return tasks.some((t) => t.isRequired) || waiting.length === 0;
 }
 
-const FIELD = /\{\{\s*([^}]*?)\s*\}\}/g;
+// No two parts of this can match the same text, so it stays linear on any input.
+const FIELD = /\{\{([^{}]*)\}\}/g;
 
 /** Names used by a template that no letter can fill. */
 export function unknownFields(body: string): string[] {
   const known = new Set<string>(ONBOARDING_LETTER_FIELDS);
   return [...body.matchAll(FIELD)]
-    .map((m) => m[1])
+    .map((m) => m[1].trim())
     .filter((name) => !known.has(name));
 }
 
@@ -39,6 +40,7 @@ export function renderLetter(
 ): string {
   return body.replace(
     FIELD,
-    (whole, name: string) => (values as Record<string, string>)[name] ?? whole,
+    (whole, name: string) =>
+      (values as Record<string, string>)[name.trim()] ?? whole,
   );
 }
