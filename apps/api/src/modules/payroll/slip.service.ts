@@ -20,13 +20,12 @@ import {
   type ComponentDef,
   type ComponentKind,
   type EngineInput,
+  type LineSource,
 } from './domain/engine';
 import { PayrollRuleError } from './domain/formula';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
 
-/** Lines that come from adjustments, not components: a correction never nets them against the first run. */
-export const EARNING_ADJUSTMENTS = new Set(['ARREAR', 'REIMBURSEMENT']);
 /** How each adjustment kind shows on a payslip. */
 export const ADJUSTMENT_LINE: Record<
   string,
@@ -35,12 +34,16 @@ export const ADJUSTMENT_LINE: Record<
   arrear: { code: 'ARREAR', kind: 'earning' },
   reimbursement: { code: 'REIMBURSEMENT', kind: 'earning' },
   recovery: { code: 'RECOVERY', kind: 'deduction' },
+  incentive: { code: 'INCENTIVE', kind: 'earning' },
+  commission: { code: 'COMMISSION', kind: 'earning' },
+  bonus: { code: 'BONUS_PAYOUT', kind: 'earning' },
 };
-export const DEDUCTION_ADJUSTMENTS = new Set(['RECOVERY', 'LOAN_RECOVERY']);
 export const LOAN_RECOVERY_CODE = 'LOAN_RECOVERY';
 
 /** What the month's approved runs have already paid one employee, component by component. */
 export interface BaselineLine {
+  code: string;
+  source: LineSource;
   amount: bigint;
   name: string;
   kind: ComponentKind;
@@ -52,6 +55,7 @@ export interface Baseline {
   employer: bigint;
   taxable: bigint;
   tds: bigint;
+  oneOffTaxable: bigint;
 }
 const toDef = (c: typeof prComponent.$inferSelect): ComponentDef => ({
   code: c.code,
@@ -75,6 +79,17 @@ export const asRule = <T>(fn: () => T): T => {
   }
 };
 
+/** A rule error names the person it is about: one of them stops the whole run. */
+const named = <T>(who: string, fn: () => T): T => {
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof PayrollRuleError)
+      throw new BadRequestException(`${who}: ${e.message}`);
+    throw e;
+  }
+};
+
 /** What a run has read once and every payslip in it is worked out from. */
 export interface SlipContext {
   tenant: TenantContext;
@@ -92,6 +107,11 @@ export interface SlipContext {
   unpaid: Map<string, number>;
   overtime: Map<string, NonNullable<EngineInput['overtime']>>;
   shiftDays: Map<string, Record<string, number>>;
+  quantity: Map<string, NonNullable<EngineInput['quantity']>>;
+  /** Encashments nobody has been paid for yet. */
+  encashments: { id: string; employeeId: string; units: number }[];
+  names: Map<string, string>;
+  departments: Map<string, string | null>;
 }
 
 /** Works out one person's payslip for a run. Reads rules and salary; writes nothing. */
@@ -121,6 +141,8 @@ export class SlipService {
       unpaid,
       overtime,
       shiftDays,
+      quantity,
+      encashments,
     } = ctx;
     const found = await this.structures.inForce(db, r.employeeId, lastDay);
     if (!found) {
@@ -147,10 +169,14 @@ export class SlipService {
       kind: ADJUSTMENT_LINE[a.kind].kind,
       amountMinor: a.amountMinor,
       taxable: a.taxable,
+      expenseLedgerId: a.expenseLedgerId,
+      payableLedgerId: a.payableLedgerId,
     }));
     const mineYtd = prior.filter((p) => p.slip.employeeId === r.employeeId);
+    const owed = encashments.filter((e) => e.employeeId === r.employeeId);
+    const b = baseline.get(r.employeeId);
     const calc = (extra: Adjustment[]) =>
-      asRule(() =>
+      named(ctx.names.get(r.employeeId) ?? r.employeeId, () =>
         calculatePayslip({
           currency: currency(assignment.currency),
           mode: s.roundingMode,
@@ -164,6 +190,9 @@ export class SlipService {
           unpaidDays: unpaid.get(r.employeeId) ?? 0,
           overtime: overtime.get(r.employeeId),
           shiftDays: shiftDays.get(r.employeeId),
+          payBasis: assignment.payBasis,
+          encashedUnits: owed.reduce((t, e) => t + e.units, 0),
+          quantity: quantity.get(r.employeeId),
           rules,
           adjustments: [...adj, ...extra],
           tds: {
@@ -174,6 +203,7 @@ export class SlipService {
             ),
             ytdWithheldMinor: mineYtd.reduce((t, p) => t + p.slip.tdsMinor, 0n),
             monthsRemaining,
+            paidOneOffTaxableMinor: b?.oneOffTaxable ?? 0n,
           },
         }),
       );
@@ -217,7 +247,6 @@ export class SlipService {
       ? (slip.lines.find((l) => l.code === tds.code)?.amountMinor ?? 0n)
       : 0n;
     // A correction carries only the difference from what the month's approved runs already paid.
-    const b = baseline.get(r.employeeId);
     let lines = slip.lines;
     let sums = {
       gross: slip.grossMinor,
@@ -228,18 +257,22 @@ export class SlipService {
     };
     if (kind === 'supplementary') {
       const had = b?.lines ?? new Map<string, BaselineLine>();
+      const key = (l: { source: string; code: string }) =>
+        `${l.source}:${l.code}`;
       lines = slip.lines.map((l) =>
-        EARNING_ADJUSTMENTS.has(l.code) || DEDUCTION_ADJUSTMENTS.has(l.code)
+        l.source === 'one_off'
           ? l
           : {
               ...l,
-              amountMinor: l.amountMinor - (had.get(l.code)?.amount ?? 0n),
+              amountMinor: l.amountMinor - (had.get(key(l))?.amount ?? 0n),
             },
       );
-      for (const [code, h] of had)
-        if (!slip.lines.some((l) => l.code === code))
+      const now = new Set(slip.lines.map(key));
+      for (const [at, h] of had)
+        if (!now.has(at))
           lines.push({
-            code,
+            code: h.code,
+            source: h.source,
             name: h.name,
             kind: h.kind,
             amountMinor: -h.amount,
@@ -264,8 +297,17 @@ export class SlipService {
       slip,
       lines,
       sums,
+      inputs: {
+        departmentId: ctx.departments.get(r.employeeId) ?? null,
+        payBasis: assignment.payBasis,
+        quantity: quantity.get(r.employeeId),
+        overtime: overtime.get(r.employeeId),
+        shiftDays: shiftDays.get(r.employeeId),
+      },
+      componentIds: inStructure,
       recoveries,
       mine,
+      owed,
       snapshot,
     };
   }

@@ -1,3 +1,5 @@
+import { LeaveAccrualService } from '../leave';
+import { assertFound } from '../../core/common/crud/crud.helpers';
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -6,7 +8,7 @@ import { currency } from '../../core/money';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import type { CreateAdjustmentDto } from './dto/payroll.dto';
-import { prAdjustment } from './entities/payroll';
+import { prAdjustment, prEncashmentPayment } from './entities/payroll';
 
 const out = <T extends Record<string, unknown>>(row: T) =>
   Object.fromEntries(
@@ -22,6 +24,7 @@ export class AdjustmentsService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
+    private readonly accrual: LeaveAccrualService,
   ) {}
 
   async list(tenant: TenantContext, month?: string) {
@@ -44,7 +47,10 @@ export class AdjustmentsService {
           ...dto,
           amountMinor: BigInt(dto.amountMinor),
           currency: currency(dto.currency),
-          taxable: dto.kind === 'arrear' ? (dto.taxable ?? true) : false,
+          // A repayment of the person's own spending and a recovery are not income.
+          taxable: ['reimbursement', 'recovery'].includes(dto.kind)
+            ? false
+            : (dto.taxable ?? true),
           createdBy: tenant.userId,
         })
         .returning();
@@ -61,5 +67,28 @@ export class AdjustmentsService {
       .where(
         and(eq(prAdjustment.month, month), isNull(prAdjustment.appliedRunId)),
       );
+  }
+
+  /** Marks an encashment as paid outside payroll, so no run pays it. */
+  async settleEncashment(
+    tenant: TenantContext,
+    leaveEntryId: string,
+    note: string,
+  ) {
+    const all = await this.accrual.encashments(tenant, '9999-12-30');
+    const entry = assertFound(
+      all.find((e) => e.id === leaveEntryId),
+      'Encashment',
+    );
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.insert(prEncashmentPayment).values({
+        leaveEntryId,
+        employeeId: entry.employeeId,
+        units: entry.units,
+        note,
+        createdBy: tenant.userId,
+      }),
+    );
+    return { ok: true };
   }
 }
