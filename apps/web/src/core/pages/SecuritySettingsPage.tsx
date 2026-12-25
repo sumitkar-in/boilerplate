@@ -1,5 +1,6 @@
 import { PasswordInput } from "../components/PasswordInput";
 import { useState } from "react";
+import { SessionsPanel } from "./settings/SessionsPanel";
 import { LoginHistoryPanel } from "./settings/LoginHistoryPanel";
 import type { FormEvent } from "react";
 import {
@@ -184,6 +185,7 @@ export function SecuritySettingsPage() {
           />
         )}
       </div>
+      <SessionsPanel />
       <LoginHistoryPanel />
     </section>
   );

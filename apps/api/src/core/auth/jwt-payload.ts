@@ -7,6 +7,8 @@ export type AccessTokenPayload = {
   role: TenantRole;
   sessionType?: 'tenant' | 'platform' | 'impersonation';
   impersonatedBy?: string;
+  /** Refresh-token family of this session. */
+  sid?: string;
   purpose: 'access';
 };
 
