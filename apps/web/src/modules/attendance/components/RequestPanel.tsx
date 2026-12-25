@@ -47,10 +47,14 @@ export function RequestPanel() {
               label: label("kind"),
               type: "select",
               required: true,
-              options: ATTENDANCE_REQUEST_KINDS.map((k) => ({
-                value: k,
-                label: t(`attendance.requestKinds.${k}`),
-              })),
+              // A blank first entry, so what is shown is what the form holds.
+              options: [
+                { value: "", label: "" },
+                ...ATTENDANCE_REQUEST_KINDS.map((k) => ({
+                  value: k,
+                  label: t(`attendance.requestKinds.${k}`),
+                })),
+              ],
             },
             {
               key: "fromDate",
@@ -86,7 +90,7 @@ export function RequestPanel() {
           ]}
           onSubmit={(v) =>
             applyRequest({
-              kind: v.kind || ATTENDANCE_REQUEST_KINDS[0],
+              kind: v.kind,
               fromDate: v.fromDate,
               toDate: v.toDate || undefined,
               inAt: toInstant(v.fromDate, v.in),

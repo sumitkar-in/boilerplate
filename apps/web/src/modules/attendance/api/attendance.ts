@@ -124,6 +124,7 @@ export type PlanDay = {
   employeeName?: string;
   workDate: string;
   shiftId: string | null;
+  off: boolean;
 };
 export type Shortage = {
   date: string;

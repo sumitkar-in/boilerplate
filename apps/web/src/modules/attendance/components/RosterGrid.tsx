@@ -11,6 +11,7 @@ export function RosterGrid({ dates, plan, shifts }: Props) {
     const day = plan.find(
       (p) => p.employeeId === employeeId && p.workDate === date,
     );
+    if (day?.off) return t("attendance.statuses.weekly_off");
     return shifts.find((s) => s.id === day?.shiftId)?.name ?? "–";
   };
 

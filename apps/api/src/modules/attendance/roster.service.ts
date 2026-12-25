@@ -147,6 +147,25 @@ export class ShiftRosterService {
     );
   }
 
+  /** The plan as shown to people: company weekly offs and holidays are off unless a shift was rostered. */
+  async plan(tenant: TenantContext, employeeIds: string[], dates: string[]) {
+    const rows = await this.resolve(tenant, employeeIds, dates);
+    return this.withOffDays(rows, await this.leave.calendar(tenant));
+  }
+
+  private withOffDays(
+    rows: (Plan & { rostered: boolean })[],
+    calendar: { weeklyOff: number[]; holidays: ReadonlySet<string> },
+  ) {
+    return rows.map((r) => ({
+      ...r,
+      off:
+        !r.rostered &&
+        (calendar.holidays.has(r.workDate) ||
+          calendar.weeklyOff.includes(new Date(r.workDate).getUTCDay())),
+    }));
+  }
+
   /** Days where fewer people are due, and not on leave, than a shift needs. */
   async shortages(tenant: TenantContext, from: string, to: string) {
     const dates = span(from, to);
@@ -161,12 +180,8 @@ export class ShiftRosterService {
       db.select().from(hrShift),
     );
     const count = new Map<string, number>();
-    for (const p of plan) {
-      const off =
-        !p.rostered &&
-        (calendar.holidays.has(p.workDate) ||
-          calendar.weeklyOff.includes(new Date(p.workDate).getUTCDay()));
-      if (!p.shiftId || off || away.get(p.employeeId)?.has(p.workDate))
+    for (const p of this.withOffDays(plan, calendar)) {
+      if (!p.shiftId || p.off || away.get(p.employeeId)?.has(p.workDate))
         continue;
       const key = `${p.workDate}:${p.shiftId}`;
       count.set(key, (count.get(key) ?? 0) + 1);

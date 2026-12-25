@@ -31,7 +31,7 @@ export class RosterController {
   @Permissions('attendance:assignments:read')
   async plan(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
     const ids = q.employeeId ? [q.employeeId] : await this.employees.allIds(t);
-    const rows = await this.roster.resolve(t, ids, span(q.from, q.to));
+    const rows = await this.roster.plan(t, ids, span(q.from, q.to));
     const names = await this.employees.namesOf(t, ids);
     return rows.map((r) => ({ ...r, employeeName: names.get(r.employeeId) }));
   }
