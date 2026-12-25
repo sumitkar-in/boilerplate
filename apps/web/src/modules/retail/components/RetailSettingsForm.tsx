@@ -9,6 +9,8 @@ import {
   useToast,
 } from "@boilerplate/ui-common";
 import { ledgerRefs, warehouseRefs } from "../api/refs";
+import { useBaseCurrency } from "../components/useBaseCurrency";
+import { LoyaltySettings } from "./LoyaltySettings";
 import { getSettings, saveSettings, type RetailSettings } from "../api/retail";
 
 const ROUNDING = ["HALF_UP", "HALF_EVEN", "HALF_DOWN", "UP", "DOWN"];
@@ -18,6 +20,7 @@ export function RetailSettingsForm() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const failed = t("retail.failed");
+  const currency = useBaseCurrency();
   const { data } = useAsyncData(getSettings, failed);
   const { data: ledgers } = useAsyncData(ledgerRefs, failed);
   const { data: houses } = useAsyncData(warehouseRefs, failed);
@@ -111,6 +114,19 @@ export function RetailSettingsForm() {
         />
       </div>
       <div className="mt-3">
+        <Select
+          label={t("retail.settings.creditLimit")}
+          value={form.creditLimitAction}
+          options={["warn", "block"].map((value) => ({
+            value,
+            label: t(`retail.settings.creditLimitActions.${value}`),
+          }))}
+          onChange={(e) =>
+            set({ creditLimitAction: e.target.value as "warn" | "block" })
+          }
+        />
+      </div>
+      <div className="mt-3">
         <Switch
           checked={form.allowWithoutStock}
           onChange={(v) => set({ allowWithoutStock: v })}
@@ -120,6 +136,7 @@ export function RetailSettingsForm() {
           {t("retail.settings.withoutStockHint")}
         </p>
       </div>
+      <LoyaltySettings form={form} currency={currency} set={set} />
       <Button
         className="mt-3"
         variant="primary"

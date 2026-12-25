@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
 import { openPdf } from "../../../core/pdf";
 import { BranchSelect } from "../../accounting";
+import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
 import { CartTable } from "../components/counter/CartTable";
 import { CustomerModal } from "../components/counter/CustomerModal";
@@ -66,6 +67,7 @@ export function CounterPage() {
       <div className="flex flex-col gap-3">
         <BranchSelect value={branchId} onChange={setBranchId} />
         <BillOptions counter={counter} currency={currency} />
+        <CustomerChoices counter={counter} currency={currency} />
         <PaymentPanel
           currency={currency}
           preview={counter.preview}

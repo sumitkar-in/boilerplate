@@ -1,4 +1,4 @@
-import { Get, Headers, Query, Res } from '@nestjs/common';
+import { Get, Headers, ParseUUIDPipe, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import { nearExpiryPdf, stockOnHandPdf } from './prints/stock.print';
@@ -170,11 +170,14 @@ export class ReportsController {
   reorder(
     @CurrentTenant() t: TenantContext,
     @Query('warehouseId') warehouseId?: string,
+    @Query('branchId', new ParseUUIDPipe({ optional: true }))
+    branchId?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
     return this.query.reorder(t, {
       warehouseId,
+      branchId,
       limit: limit ? Number(limit) : undefined,
       offset: offset ? Number(offset) : undefined,
     });

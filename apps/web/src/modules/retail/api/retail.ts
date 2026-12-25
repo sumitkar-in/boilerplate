@@ -21,6 +21,7 @@ export type BillPreviewBody = {
   priceInclusive?: boolean;
   billDiscountMinor?: string;
   couponCode?: string;
+  redeemPoints?: number;
   lines: BillLineInput[];
 };
 export type BillTaxLine = {
@@ -41,6 +42,8 @@ export type BillPreview = {
 };
 export type Bill = {
   id: string;
+  /** Returned on a new bill when the sale passes the customer's credit limit. */
+  warnings?: Array<{ code: string }>;
   number: string;
   billDate: string;
   status: "posted" | "returned";
@@ -57,6 +60,8 @@ export type Bill = {
 export type BillDetail = Bill & {
   priceInclusive: boolean;
   billDiscountMinor: string;
+  redeemedPoints: number;
+  redeemedMinor: string;
   partyId: string | null;
   invoiceSnapshot: {
     buyer: { phone: string | null; email: string | null } | null;
@@ -88,6 +93,7 @@ export const createBill = (
     partyId?: string;
     seriesId?: string;
     draftId?: string;
+    shipToId?: string;
     replacesBillId?: string;
   },
 ) => apiFetch<Bill>("/retail/bills", { method: "POST", body });
@@ -180,6 +186,12 @@ export const listGrns = (q: ServerTableQuery) =>
   apiFetch<Page<Grn>>(`/retail/grns${buildQueryString(q)}`);
 
 export type RetailSettings = {
+  loyaltyEnabled: boolean;
+  loyaltyEarnPerMinor: string;
+  loyaltyPointValueMinor: string;
+  loyaltyMinRedeem: number;
+  loyaltyExpiryDays: number | null;
+  creditLimitAction: "warn" | "block";
   allowWithoutStock: boolean;
   salesLedgerId: string | null;
   purchaseVarianceLedgerId: string | null;

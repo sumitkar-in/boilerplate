@@ -18,6 +18,7 @@ export const acParty = pgTable('ac_parties', {
   phone: varchar('phone', { length: 32 }),
   taxId: varchar('tax_id', { length: 64 }),
   crmAccountId: uuid('crm_account_id'),
+  groupId: uuid('group_id'),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()

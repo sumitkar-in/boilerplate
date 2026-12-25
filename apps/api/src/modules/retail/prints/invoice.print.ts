@@ -98,6 +98,9 @@ export function invoicePdf(
           ...(snap.buyer.gstin
             ? [{ label: 'Buyer GSTIN', value: snap.buyer.gstin }]
             : []),
+          ...(snap.buyer.shipTo
+            ? [{ label: 'Ship to', value: snap.buyer.shipTo }]
+            : []),
           ...(snap.buyer.address
             ? [{ label: 'Address', value: snap.buyer.address }]
             : []),

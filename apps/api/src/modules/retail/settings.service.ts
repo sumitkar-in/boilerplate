@@ -44,6 +44,13 @@ const DEFAULT_MODES = [
   },
 ];
 
+/** Money columns are bigint, which JSON cannot carry. */
+const toApi = (r: typeof retailSettings.$inferSelect) => ({
+  ...r,
+  loyaltyEarnPerMinor: r.loyaltyEarnPerMinor.toString(),
+  loyaltyPointValueMinor: r.loyaltyPointValueMinor.toString(),
+});
+
 @Injectable()
 export class RetailSettingsService {
   constructor(
@@ -113,7 +120,9 @@ export class RetailSettingsService {
   }
 
   get(tenant: TenantContext) {
-    return this.tenantDb.withTenantDb(tenant, (db) => this.read(db));
+    return this.tenantDb.withTenantDb(tenant, async (db) =>
+      toApi(await this.read(db)),
+    );
   }
 
   update(tenant: TenantContext, dto: UpdateRetailSettingsDto) {
@@ -121,9 +130,20 @@ export class RetailSettingsService {
       await this.read(db);
       await db
         .update(retailSettings)
-        .set({ ...dto, updatedAt: new Date() })
+        .set({
+          ...dto,
+          loyaltyEarnPerMinor:
+            dto.loyaltyEarnPerMinor === undefined
+              ? undefined
+              : BigInt(dto.loyaltyEarnPerMinor),
+          loyaltyPointValueMinor:
+            dto.loyaltyPointValueMinor === undefined
+              ? undefined
+              : BigInt(dto.loyaltyPointValueMinor),
+          updatedAt: new Date(),
+        })
         .where(eq(retailSettings.id, true));
-      return this.read(db);
+      return toApi(await this.read(db));
     });
   }
 

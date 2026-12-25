@@ -75,17 +75,17 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 4. Customer Management
 
 - [x] **4.1** Customer database (accounting, -) - A/parties.controller.ts; quick add at counter
-- [ ] **4.2** Individual and business customer profiles (crm, 4) - Partial: Parties plus CRM accounts and contacts; type distinction not verified
-- [ ] **4.3** GSTIN and billing address management (accounting, 3) - Partial: A/parties :id/details and tax-id history; validation not found
-- [ ] **4.4** Multiple shipping addresses (accounting, 2) - Missing
-- [ ] **4.5** Customer credit limits (accounting, 1b) - Partial: A/party-credit; enforcement at counter not verified
-- [ ] **4.6** Customer outstanding balance (accounting, 1b) - Partial: A/reports ageing; not shown at counter
+- [ ] **4.2** Individual and business customer profiles (crm, 4) - Partial: GST registration type separates registered businesses from unregistered buyers; no separate individual/business field
+- [x] **4.3** GSTIN and billing address management (accounting, 3) - GSTIN shape and check digit refused on create and change, tax-id history kept, address printed on the invoice
+- [x] **4.4** Multiple shipping addresses (accounting, 2) - Kept per customer, chosen at counter and POS, printed as "Ship to". Place of supply does not change with it; a reissued or held bill asks for it again
+- [x] **4.5** Customer credit limits (accounting, 1b) - Counter warns or refuses (Retail settings) on the unpaid part of a sale, under a lock on the customer. Recurring invoices that would be refused are not raised
+- [x] **4.6** Customer outstanding balance (accounting, 1b) - Shown at counter and POS when a customer is picked, and on Retail > Customers
 - [x] **4.7** Customer ledger (accounting, -) - A/reports ledger
-- [ ] **4.8** Payment history (accounting, 1b) - Partial: A/allocations settlements; no customer view in retail
-- [ ] **4.9** Customer-specific pricing (retail, 4) - Missing
-- [ ] **4.10** Customer groups and segmentation (crm, 4) - Missing
-- [ ] **4.11** Customer purchase history (retail, 1b) - Partial: Bills store the customer; no per-customer view
-- [ ] **4.12** Loyalty points and rewards (retail, 4) - Missing
+- [x] **4.8** Payment history (accounting, 1b) - Retail > Customers: paid at the counter per bill, plus receipts, advances and credits (in the user's branches)
+- [x] **4.9** Customer-specific pricing (retail, 4) - Dated price per item for a customer or a group (Retail > Special prices); applied at counter and POS to prices nobody typed, not to quotations or recurring invoices. ADR 0121
+- [x] **4.10** Customer groups and segmentation (crm, 4) - One group per customer, used by special prices. No campaigns or reports by group
+- [x] **4.11** Customer purchase history (retail, 1b) - Retail > Customers, limited to the user's branches
+- [x] **4.12** Loyalty points and rewards (retail, 4) - Off by default; earn, redeem as a bill discount, lapse, reversed by returns. No liability is posted (ADR 0121)
 
 ## 5. Vendor & Supplier Management
 

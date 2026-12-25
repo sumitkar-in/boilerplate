@@ -4,9 +4,11 @@ import { RetailLayout } from "./components/RetailLayout";
 import { AdvancesPage } from "./pages/AdvancesPage";
 import { BillsPage } from "./pages/BillsPage";
 import { CounterPage } from "./pages/CounterPage";
+import { CustomersPage } from "./pages/CustomersPage";
 import { DayReportPage } from "./pages/DayReportPage";
 import { GrnsPage } from "./pages/GrnsPage";
 import { PosPage } from "./pages/PosPage";
+import { PricesPage } from "./pages/PricesPage";
 import { PurchasesPage } from "./pages/PurchasesPage";
 import { PurchaseReturnsPage, SalesReturnsPage } from "./pages/ReturnsPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -20,6 +22,8 @@ const routes: RouteObject[] = [
       { path: "counter", element: <CounterPage /> },
       { path: "pos", element: <PosPage /> },
       { path: "bills", element: <BillsPage /> },
+      { path: "customers", element: <CustomersPage /> },
+      { path: "prices", element: <PricesPage /> },
       { path: "advances", element: <AdvancesPage /> },
       { path: "purchases", element: <PurchasesPage /> },
       { path: "grns", element: <GrnsPage /> },

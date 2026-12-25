@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { CompanyProfileService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { PartiesService } from '../accounting';
+import { PartiesService, PartyExtrasService } from '../accounting';
 
 /** Who sold and who bought, as printed on the invoice. Kept on the bill: a later edit of a master changes nothing. */
 export interface InvoiceSnapshot {
@@ -16,6 +16,7 @@ export interface InvoiceSnapshot {
     address: string;
     phone: string | null;
     email: string | null;
+    shipTo?: string;
   } | null;
   /** The GST state code of the place of supply: the buyer's when registered, else the seller's. */
   placeOfSupply: string | null;
@@ -31,12 +32,20 @@ export class InvoiceSnapshotService {
   constructor(
     private readonly company: CompanyProfileService,
     private readonly parties: PartiesService,
+    private readonly extras: PartyExtrasService,
   ) {}
 
   async take(
     tenant: TenantContext,
     partyId: string | undefined,
+    shipToId?: string,
   ): Promise<InvoiceSnapshot> {
+    const ship =
+      shipToId && partyId
+        ? await this.extras.address(tenant, partyId, shipToId)
+        : null;
+    if (shipToId && !ship)
+      throw new BadRequestException("Choose one of the customer's addresses");
     const c = await this.company.get(tenant);
     const party = partyId ? await this.parties.contact(tenant, partyId) : null;
     const seller = {
@@ -54,6 +63,14 @@ export class InvoiceSnapshotService {
             address: join(party.address, party.city, party.postalCode),
             phone: party.phone,
             email: party.email,
+            ...(ship && {
+              shipTo: join(
+                ship.label,
+                ship.address,
+                ship.city,
+                ship.postalCode,
+              ),
+            }),
           }
         : null,
       placeOfSupply: gstin?.match(/^\d{2}/)?.[0] ?? seller.stateCode,

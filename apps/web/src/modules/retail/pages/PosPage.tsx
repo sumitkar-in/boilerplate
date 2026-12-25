@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button, useAsyncData } from "@boilerplate/ui-common";
 import { openPdf } from "../../../core/pdf";
 import { BranchSelect } from "../../accounting";
+import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
 import {
   categoryRefs,
@@ -100,6 +101,7 @@ export function PosPage() {
         <BranchSelect value={branchId} onChange={setBranchId} />
         <BillOptions counter={counter} currency={currency} />
 
+        <CustomerChoices counter={counter} currency={currency} />
         <PaymentPanel
           currency={currency}
           preview={counter.preview}

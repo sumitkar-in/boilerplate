@@ -7,8 +7,10 @@ import {
 export const accountingMeta = {
   key: ACCOUNTING_FEATURE_KEY,
   resources: ACCOUNTING_RESOURCES,
-  /** Personal data columns; none until parties arrive (T-177). */
-  pii: {} as Record<string, string[]>,
+  /** Personal data columns. */
+  pii: {
+    ac_party_addresses: ['address', 'city', 'postal_code'],
+  } as Record<string, string[]>,
   /** Money columns (bigint minor units + currency); none until vouchers arrive (T-172). */
   money: {} as Record<string, string[]>,
   events: {

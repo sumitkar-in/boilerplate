@@ -20,7 +20,10 @@ import {
   PostingService,
   TaxService,
   TaxDocumentsService,
+  PartyCreditService,
+  creditWarning,
 } from '../accounting';
+import { LoyaltyService } from './loyalty.service';
 import { InventoryPort, StockService } from '../inventory';
 import type {
   BillLineDto,
@@ -78,6 +81,7 @@ const LIST: ListQueryConfig = {
 const toApi = (b: typeof retailBill.$inferSelect) => ({
   ...b,
   billDiscountMinor: b.billDiscountMinor.toString(),
+  redeemedMinor: b.redeemedMinor.toString(),
   subtotalMinor: b.subtotalMinor.toString(),
   taxMinor: b.taxMinor.toString(),
   totalMinor: b.totalMinor.toString(),
@@ -98,6 +102,8 @@ export class BillsService {
     private readonly numbering: NumberingService,
     private readonly access: BranchAccessService,
     private readonly snapshots: InvoiceSnapshotService,
+    private readonly credit: PartyCreditService,
+    private readonly loyalty: LoyaltyService,
   ) {}
 
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
@@ -153,7 +159,11 @@ export class BillsService {
         throw new BadRequestException(e.message);
       throw e;
     }
-    const snapshot = await this.snapshots.take(tenant, dto.partyId);
+    const snapshot = await this.snapshots.take(
+      tenant,
+      dto.partyId,
+      dto.shipToId,
+    );
     const result = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction((tx) =>
         this.createWithin(tenant, tx, dto, hash, calc, snapshot),
@@ -244,6 +254,28 @@ export class BillsService {
         reason: 'Replaced by a corrected bill',
         idempotencyKey: `${dto.idempotencyKey}:replaced`,
       });
+
+    // Checked after a replaced bill is taken back, so its own debt is not counted twice.
+    const warnings =
+      receivableLedgerId && dto.partyId
+        ? await this.creditCheck(tx, cfg.creditLimitAction, {
+            partyId: dto.partyId,
+            unpaidMinor,
+            currency: calc.currency,
+          })
+        : [];
+
+    if (dto.redeemPoints) {
+      // The lock makes two bills spending the same points wait for each other.
+      await this.credit.standing(tx, dto.partyId!, true);
+      await this.loyalty.assertSpendable(
+        tx,
+        cfg,
+        dto.partyId!,
+        dto.redeemPoints,
+        dto.billDate,
+      );
+    }
 
     const billId = randomUUID();
     const series = dto.seriesId ? await this.series(tx, dto.seriesId) : null;
@@ -393,6 +425,8 @@ export class BillsService {
         requestHash: hash,
         createdBy: tenant.userId,
         billDiscountMinor: calc.billDiscount,
+        redeemedPoints: dto.redeemPoints ?? 0,
+        redeemedMinor: calc.redeemedMinor,
         priceInclusive: calc.priceInclusive,
         couponCode: dto.couponCode,
         seriesId: dto.seriesId,
@@ -428,7 +462,42 @@ export class BillsService {
         })),
       );
     }
-    return { ...toApi(row), replayed: false };
+    if (dto.partyId)
+      await this.loyalty.record(
+        tx,
+        cfg,
+        { id: billId, partyId: dto.partyId, billDate: dto.billDate },
+        calc.total,
+        dto.redeemPoints ?? 0,
+      );
+    return { ...toApi(row), replayed: false, warnings };
+  }
+
+  private async creditCheck(
+    tx: NodePgDatabase,
+    action: 'warn' | 'block',
+    sale: { partyId: string; unpaidMinor: bigint; currency: string },
+  ) {
+    const s = await this.credit.standing(tx, sale.partyId, true);
+    const warning = creditWarning({
+      limitMinor: s.limitMinor,
+      limitCurrency: s.limitCurrency,
+      exposureMinor: s.outstandingMinor + sale.unpaidMinor,
+      currency: sale.currency,
+    });
+    if (!warning) return [];
+    if (action === 'block')
+      throw new ConflictException(
+        'This sale would take the customer past the credit limit: take payment or raise the limit',
+      );
+    return [
+      {
+        code: warning.code,
+        limitMinor: warning.limitMinor.toString(),
+        exposureMinor: warning.exposureMinor.toString(),
+        currency: warning.currency,
+      },
+    ];
   }
 
   /** Counts the use under a row lock, so the last use of a coupon goes to one bill only. */
@@ -556,6 +625,14 @@ export class BillsService {
       })
       .where(eq(retailBill.id, id))
       .returning();
+    await this.loyalty.takeBack(tx, await this.settings.read(tx), {
+      billId: id,
+      refId: id,
+      date: dto.returnDate,
+      billMinor: bill.totalMinor,
+      returnedBefore: 0n,
+      returnedNow: bill.totalMinor,
+    });
     return { ...toApi(row), replayed: false };
   }
 
@@ -584,6 +661,36 @@ export class BillsService {
           ...toApi(r),
           returnedMinor: (back.get(r.id) ?? 0n).toString(),
           fullyReturned: done.has(r.id),
+        })),
+      };
+    });
+  }
+
+  /** One customer's bills in the user's branches, with what was paid on each at the counter. */
+  async ofParty(tenant: TenantContext, partyId: string, q: ListQueryDto) {
+    const scope = await this.access.scope(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const page = await listAndCount(db, retailBill, q, LIST, [
+        eq(retailBill.partyId, partyId),
+        ...inBranches(retailBill.branchId, scope),
+      ]);
+      const ids = page.rows.map((r) => r.id);
+      const paid = ids.length
+        ? await db
+            .select({
+              billId: retailBillPayment.billId,
+              minor: sql<string>`sum(${retailBillPayment.amountMinor})::text`,
+            })
+            .from(retailBillPayment)
+            .where(inArray(retailBillPayment.billId, ids))
+            .groupBy(retailBillPayment.billId)
+        : [];
+      const by = new Map(paid.map((p) => [p.billId, p.minor]));
+      return {
+        ...page,
+        rows: page.rows.map((r) => ({
+          ...toApi(r),
+          paidMinor: by.get(r.id) ?? '0',
         })),
       };
     });
@@ -693,6 +800,15 @@ export class BillsService {
         couponDiscount(coupon, couponBase, dto.billDate),
       );
     }
+    const redeemedMinor =
+      BigInt(dto.redeemPoints ?? 0) * cfg.loyaltyPointValueMinor;
+    if (dto.redeemPoints) {
+      if (!cfg.loyaltyEnabled || !dto.partyId)
+        throw new BadRequestException(
+          'Points need a customer and loyalty switched on',
+        );
+      billDiscount += redeemedMinor;
+    }
     const shares = this.rule(() =>
       spreadDiscount(amounts, billDiscount, currency(baseCurrency)),
     );
@@ -750,6 +866,7 @@ export class BillsService {
       taxCodeIds: resolvedTax.map((r) => r.taxCodeId),
       shares,
       billDiscount,
+      redeemedMinor,
       couponBase,
       priceInclusive,
       subtotal,
@@ -768,6 +885,7 @@ interface Calc {
   taxCodeIds: Array<string | undefined>;
   shares: bigint[];
   billDiscount: bigint;
+  redeemedMinor: bigint;
   couponBase: bigint;
   priceInclusive: boolean;
   subtotal: bigint;

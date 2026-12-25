@@ -12,3 +12,11 @@ export { taxBreakupBlocks } from './prints/tax-breakup';
 export type { TaxBreakupLine } from './prints/tax-breakup';
 export { scopeCondition } from './branch-scope';
 export { AllocationsService } from './allocations.service';
+export { PartyCreditService } from './party-credit.service';
+export { creditWarning } from './domain/credit';
+export { PartyExtrasService } from './party-extras.service';
+export {
+  AssignGroupDto,
+  PartyAddressDto,
+  PartyGroupDto,
+} from './dto/party-extras.dto';

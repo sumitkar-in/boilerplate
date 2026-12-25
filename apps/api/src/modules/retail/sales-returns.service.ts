@@ -48,6 +48,8 @@ import {
 } from './return-store';
 import { BranchAccessService } from '../../core/org';
 import { assertVisible } from './branch';
+import { returnedMinor } from './returned';
+import { LoyaltyService } from './loyalty.service';
 import { RetailSettingsService } from './settings.service';
 
 type Bill = typeof retailBill.$inferSelect;
@@ -69,6 +71,7 @@ export class SalesReturnsService {
     private readonly stock: StockService,
     private readonly numbering: NumberingService,
     private readonly access: BranchAccessService,
+    private readonly loyalty: LoyaltyService,
   ) {}
 
   /** What is left to return on a bill, and how much money can still be handed back. */
@@ -251,6 +254,7 @@ export class SalesReturnsService {
             key: `${dto.idempotencyKey}:stock`,
           },
         );
+        const before = (await returnedMinor(tx, [billId])).get(billId) ?? 0n;
         const row = await insertReturn(
           tx,
           {
@@ -277,6 +281,14 @@ export class SalesReturnsService {
             share: p.share,
           })),
         );
+        await this.loyalty.takeBack(tx, cfg, {
+          billId,
+          refId: id,
+          date: dto.returnDate,
+          billMinor: bill.totalMinor,
+          returnedBefore: before,
+          returnedNow: total,
+        });
         if (refunds.length > 0)
           await tx.insert(retailReturnPayment).values(
             refunds.map((r) => ({

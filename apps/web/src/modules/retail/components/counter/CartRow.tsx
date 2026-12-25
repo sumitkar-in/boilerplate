@@ -60,7 +60,9 @@ export function CartRow(p: Props) {
           label={t("retail.counter.price")}
           currency={p.currency}
           value={l.unitPriceMinor}
-          onChange={(unitPriceMinor) => p.onEdit({ unitPriceMinor })}
+          onChange={(unitPriceMinor) =>
+            p.onEdit({ unitPriceMinor, autoPrice: false })
+          }
         />
         <MoneyInput
           label={t("retail.discount")}
@@ -85,7 +87,7 @@ export function CartRow(p: Props) {
               p.onEdit({
                 lotId,
                 ...(lot?.salePriceMinor
-                  ? { unitPriceMinor: lot.salePriceMinor }
+                  ? { unitPriceMinor: lot.salePriceMinor, autoPrice: false }
                   : {}),
               })
             }
