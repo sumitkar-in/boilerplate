@@ -166,6 +166,53 @@ describe('calculatePayslip', () => {
     expect(line(p, 'ENCASHMENT')).toBe(1_000_000n);
     expect(p.grossMinor).toBe(4_500_000n);
   });
+  it('taxes one-off pay once, and the same whether it is paid now or was already', () => {
+    const withTax = [
+      ...components,
+      c({
+        code: 'TDS',
+        kind: 'deduction',
+        calc: 'statutory',
+        statutory: 'tds',
+      }),
+    ];
+    const high = (over: Partial<EngineInput> = {}) =>
+      line(
+        calculatePayslip(
+          base({
+            components: withTax,
+            fixedAmounts: new Map([['BASIC', 15_000_000n]]),
+            ...over,
+          }),
+        ),
+        'TDS',
+      );
+    const arrear = {
+      code: 'ARREAR',
+      name: 'Back pay',
+      kind: 'earning' as const,
+      amountMinor: 3_000_000n,
+      taxable: true,
+    };
+    const plain = high();
+    const once = high({ adjustments: [arrear] });
+    const everyMonth = high({
+      fixedAmounts: new Map([['BASIC', 18_000_000n]]),
+    });
+    expect(once).toBeGreaterThan(plain);
+    expect(once - plain).toBeLessThan(everyMonth - plain);
+    // A correction run no longer carries the arrear as a line, but must still tax the month with it.
+    const corrected = high({
+      tds: {
+        regime: 'new',
+        ytdTaxableMinor: 0n,
+        ytdWithheldMinor: 0n,
+        monthsRemaining: 12,
+        paidOneOffTaxableMinor: 3_000_000n,
+      },
+    });
+    expect(corrected).toBe(once);
+  });
   it('pays a shift allowance for each day on an allowed shift', () => {
     const p = calculatePayslip(
       base({

@@ -632,4 +632,91 @@ describe('Payroll (e2e)', () => {
       ),
     ).toMatchObject({ amountMinor: '100000' });
   });
+
+  it('corrects a month that had one-off pay without paying or taxing it again', async () => {
+    const [december] = (
+      await get('/payroll/runs').expect(200)
+    ).body.rows.filter(
+      (r: { month: string }) => r.month === '2026-12',
+    ) as Array<{ id: string }>;
+    await post(`/payroll/runs/${december.id}/approve`, {
+      idempotencyKey: 'dec',
+    }).expect(201);
+    const correct = () =>
+      post('/payroll/runs', {
+        month: '2026-12',
+        supplementary: true,
+        employeeIds: [full],
+      });
+    const nothing = await correct().expect(409);
+    expect(nothing.body.message).toMatch(/Nothing to correct/);
+    await post('/payroll/adjustments', {
+      employeeId: full,
+      kind: 'arrear',
+      amountMinor: '50000',
+      currency: 'INR',
+      reason: 'Missed allowance',
+      month: '2026-12',
+      expenseLedgerId: netPay,
+      payableLedgerId: netPay,
+    }).expect(201);
+    const run = (await correct().expect(201)).body;
+    expect(
+      run.payslips[0].lines.map(
+        (l: { componentCode: string }) => l.componentCode,
+      ),
+    ).toEqual(['ARREAR']);
+    expect(run.payslips[0].netMinor).toBe('50000');
+  });
+
+  it('pays overtime from punches, approval and a locked month', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'attendance', true);
+    const shift = (
+      await post('/attendance/shifts', {
+        name: 'Office',
+        segments: [{ start: 540, end: 1080 }],
+        fullDayMinutes: 480,
+        halfDayMinutes: 240,
+        overtimeAfterMinutes: 30,
+      }).expect(201)
+    ).body.id;
+    await post('/attendance/shift-assignments', {
+      shiftId: shift,
+      targetType: 'default',
+      fromDate: '2026-01-01',
+    }).expect(201);
+    await patch('/attendance/settings', { trackingFrom: '2026-07-01' }).expect(
+      200,
+    );
+    for (const punchedAt of ['2026-07-06T09:00:00Z', '2026-07-06T22:00:00Z'])
+      await post('/attendance/punches', { employeeId: full, punchedAt }).expect(
+        201,
+      );
+    await app
+      .get(TenantDbService, { strict: false })
+      .withTenantDb(tenant, (db) =>
+        db.execute(
+          sql`insert into hr_attendance_requests (employee_id, kind, from_date, to_date, minutes, reason, status)
+            values (${full}, 'overtime', '2026-07-06', '2026-07-06', 120, 'release', 'approved')`,
+        ),
+      );
+    await post('/attendance/periods', {
+      month: '2026-07',
+      acceptMissingPunches: true,
+      acceptUnpaidOvertime: true,
+    }).expect(201);
+    const run = (await post('/payroll/runs', { month: '2026-07' }).expect(201))
+      .body;
+    const slip = run.payslips.find(
+      (p: { employeeId: string }) => p.employeeId === full,
+    );
+    // Basic is 70,000.00 after the pay revision above: over 26 x 8 hours, twice over, for the two approved hours.
+    expect(
+      slip.lines.find(
+        (l: { componentCode: string }) => l.componentCode === 'OVERTIME',
+      )?.amountMinor,
+    ).toBe('134615');
+  });
 });
