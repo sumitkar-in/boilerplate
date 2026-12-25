@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 166 in code, 102 partial, 317 missing.
+Totals: 167 in code, 102 partial, 316 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -246,9 +246,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **8.13** Conveyance allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
 - [ ] **8.14** Medical allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
 - [ ] **8.15** Special allowance (payroll, H5) - Partial: has can be defined as a formula component; missing shipped default component. `api/payroll/components.service.ts`.
-- [ ] **8.16** Performance incentives (payroll, H5) - Partial: has component or manual arrear; missing incentive input. `api/payroll/components.service.ts`.
-- [ ] **8.17** Bonus calculation (payroll, H5) - Partial: has monthly statutory bonus accrual; missing bonus payout run, performance bonus. `api/payroll/domain/statutory.ts`.
-- [ ] **8.18** Commission calculation (payroll, H5) - Missing.
+- [x] **8.16** Performance incentives (payroll, H5) - entered per person per month and paid once
+- [ ] **8.17** Bonus calculation (payroll, H5) - Partial: monthly accrual and a per-person payout; no bonus calculation run
+- [ ] **8.18** Commission calculation (payroll, H5) - Partial: commission is entered per person; not calculated from sales
 - [x] **8.19** Overtime payment (payroll, H5) - approved overtime priced at the full-month wage by a dated, unverified rule
 - [x] **8.20** Night shift allowance (payroll, H5) - per-shift, per-day amounts from the dated shift_allowance rule, paid on approved attendance
 - [x] **8.21** Attendance-based salary calculation (payroll, H5) - payroll pays from the locked attendance month

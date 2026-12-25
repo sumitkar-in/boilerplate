@@ -44,7 +44,10 @@ export class AdjustmentsService {
           ...dto,
           amountMinor: BigInt(dto.amountMinor),
           currency: currency(dto.currency),
-          taxable: dto.kind === 'arrear' ? (dto.taxable ?? true) : false,
+          // A repayment of the person's own spending and a recovery are not income.
+          taxable: ['reimbursement', 'recovery'].includes(dto.kind)
+            ? false
+            : (dto.taxable ?? true),
           createdBy: tenant.userId,
         })
         .returning();

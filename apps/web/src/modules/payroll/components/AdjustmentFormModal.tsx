@@ -48,7 +48,6 @@ export function AdjustmentFormModal({
         currency: String(v.currency).trim().toUpperCase(),
         reason: String(v.reason).trim(),
         month: String(v.month).trim(),
-        taxable: v.kind === "arrear" ? true : undefined,
         expenseLedgerId: v.expenseLedgerId,
         payableLedgerId: v.payableLedgerId,
       });
