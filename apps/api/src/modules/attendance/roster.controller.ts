@@ -4,7 +4,7 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
-import { DateRangeDto } from './dto/attendance.dto';
+import { DateRangeDto, RangeListDto } from './dto/attendance.dto';
 import { GenerateRosterDto, RotationDto, SetRosterDto } from './dto/roster.dto';
 import { ShiftRosterService, span } from './roster.service';
 
@@ -29,11 +29,31 @@ export class RosterController {
 
   @Get('roster')
   @Permissions('attendance:assignments:read')
-  async plan(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
-    const ids = q.employeeId ? [q.employeeId] : await this.employees.allIds(t);
-    const rows = await this.roster.plan(t, ids, span(q.from, q.to));
-    const names = await this.employees.namesOf(t, ids);
-    return rows.map((r) => ({ ...r, employeeName: names.get(r.employeeId) }));
+  async plan(@CurrentTenant() t: TenantContext, @Query() q: RangeListDto) {
+    const dates = span(q.from, q.to);
+    const people = await this.employees.matching(t, {
+      ids: q.employeeId ? [q.employeeId] : undefined,
+      search: q.search,
+      departmentId: q.departmentId,
+    });
+    // The grid is paged by person: every date of a person arrives together.
+    const { limit = 50, offset = 0 } = q;
+    const shown = people.slice(offset, offset + limit);
+    const plan = await this.roster.plan(
+      t,
+      shown.map((p) => p.id),
+      dates,
+    );
+    return {
+      rows: shown.map((p) => ({
+        employeeId: p.id,
+        employeeName: p.name,
+        days: plan.filter((d) => d.employeeId === p.id),
+      })),
+      total: people.length,
+      limit,
+      offset,
+    };
   }
 
   @Post('roster')

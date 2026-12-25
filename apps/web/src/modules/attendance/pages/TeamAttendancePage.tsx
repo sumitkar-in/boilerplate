@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import {
   Button,
   useAccess,
-  useAsyncData,
   useToast,
+  type ServerTableQuery,
 } from "@boilerplate/ui-common";
-import { addPunch, listDays, recalculate } from "../api/attendance";
-import { DaysTable } from "../components/DaysTable";
+import { addPunch, dayPage, recalculate } from "../api/attendance";
+import { ServerListPage } from "../../../core/components/ServerListPage";
+import { dayColumns } from "../columns";
 import { MonthPicker } from "../components/MonthPicker";
 import { TeamForm, type TeamFormKind } from "../components/TeamForm";
 import { PendingList } from "../components/PendingList";
@@ -22,14 +23,19 @@ export function TeamAttendancePage() {
   const [form, setForm] = useState<TeamFormKind | null>(null);
   const { from, to, label } = monthRange(offset);
   const scope = canConfigure ? "all" : "team";
-  const load = useCallback(() => listDays(scope, from, to), [scope, from, to]);
+  // A new key makes the list fetch again after a write made outside it.
+  const [version, setVersion] = useState(0);
+  const load = useCallback(
+    (q: ServerTableQuery) => dayPage(scope, from, to, q),
+    [scope, from, to],
+  );
   const failed = t("attendance.failed");
-  const days = useAsyncData(load, failed);
+  const reload = () => setVersion((n) => n + 1);
 
   async function refresh() {
     try {
       await recalculate(from, to);
-      await days.reload();
+      reload();
     } catch (e) {
       showToast(e instanceof Error ? e.message : failed, "error");
     }
@@ -55,13 +61,22 @@ export function TeamAttendancePage() {
       )}
       <PendingList />
       <MonthPicker label={label} onStep={(by) => setOffset((n) => n + by)} />
-      <DaysTable days={days.data ?? []} />
+      <ServerListPage
+        key={`${scope}:${from}:${version}`}
+        title={t("attendance.tabs.team")}
+        emptyMessage={t("attendance.noDays")}
+        searchPlaceholder={t("attendance.searchPeople")}
+        loadFailed={failed}
+        load={load}
+        columns={dayColumns(t)}
+        rowKey={(d) => `${d.employeeId}:${d.workDate}`}
+      />
       {form && (
         <TeamForm
           kind={form}
           onPunch={addPunch}
           onClose={() => setForm(null)}
-          onDone={() => void days.reload()}
+          onDone={reload}
         />
       )}
     </>

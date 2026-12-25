@@ -21,6 +21,9 @@ export const attendanceEn = {
     leave: "Leave",
     lateDays: "Late days",
   },
+  searchPeople: "Search by name",
+  previous: "Previous",
+  next: "Next",
   shortages: "Short-staffed",
   rosterForms: {
     set: "Set roster",

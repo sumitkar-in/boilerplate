@@ -1,3 +1,4 @@
+import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -67,6 +68,14 @@ export class DateRangeDto {
   @ApiProperty() @IsDateString({ strict: true }) from!: string;
   @ApiProperty() @IsDateString({ strict: true }) to!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() employeeId?: string;
+}
+
+/** A paged list over a date range, searched by employee name and narrowed by department. */
+export class RangeListDto extends ListQueryDto {
+  @ApiProperty() @IsDateString({ strict: true }) from!: string;
+  @ApiProperty() @IsDateString({ strict: true }) to!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() employeeId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() departmentId?: string;
 }
 
 export class AttendanceSettingsDto {

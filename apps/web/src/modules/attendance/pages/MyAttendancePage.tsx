@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
-import { listDays, myPunches } from "../api/attendance";
+import { myDays, myPunches } from "../api/attendance";
 import { DaysTable } from "../components/DaysTable";
 import { MonthPicker } from "../components/MonthPicker";
 import { PunchBar } from "../components/PunchBar";
@@ -13,7 +13,7 @@ export function MyAttendancePage() {
   const { t } = useTranslation();
   const [offset, setOffset] = useState(0);
   const { from, to, label } = monthRange(offset);
-  const load = useCallback(() => listDays("me", from, to), [from, to]);
+  const load = useCallback(() => myDays(from, to), [from, to]);
   const failed = t("attendance.failed");
   const days = useAsyncData(load, failed);
   const punches = useAsyncData(myPunches, failed);

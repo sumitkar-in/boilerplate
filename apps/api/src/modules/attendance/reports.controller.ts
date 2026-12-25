@@ -3,7 +3,7 @@ import { CurrentTenant } from '../../core/common/decorators/current-tenant.decor
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { DateRangeDto } from './dto/attendance.dto';
+import { RangeListDto } from './dto/attendance.dto';
 import { AttendanceReportsService } from './reports.service';
 import { span } from './roster.service';
 
@@ -19,15 +19,15 @@ export class ReportsController {
 
   @Get('reports/summary')
   @Permissions('attendance:days:read')
-  summary(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
+  summary(@CurrentTenant() t: TenantContext, @Query() q: RangeListDto) {
     span(q.from, q.to);
-    return this.reports.summary(t, q.from, q.to);
+    return this.reports.summary(t, q);
   }
 
   @Get('reports/audit')
   @Permissions('attendance:punches:read')
-  audit(@CurrentTenant() t: TenantContext, @Query() q: DateRangeDto) {
+  audit(@CurrentTenant() t: TenantContext, @Query() q: RangeListDto) {
     span(q.from, q.to);
-    return this.reports.audit(t, q.employeeId, q.from, q.to);
+    return this.reports.audit(t, q);
   }
 }

@@ -1,3 +1,5 @@
+import type { ServerTableQuery } from "@boilerplate/ui-common";
+import type { ServerPage } from "../../../core/components/ServerListPage";
 import { buildQueryString } from "@boilerplate/ui-common";
 import { apiFetch } from "../../../core/api-client";
 
@@ -69,14 +71,9 @@ export type Punch = { id: string; punchedAt: string; source: string };
 export const punchNow = (body: object = {}) =>
   apiFetch<Punch>("/attendance/me/punches", { method: "POST", body });
 export const myPunches = () => apiFetch<Punch[]>("/attendance/me/punches");
-export const listDays = (
-  scope: "me" | "team" | "all",
-  from: string,
-  to: string,
-) => {
-  const path = scope === "all" ? "days" : `${scope}/days`;
-  return apiFetch<Day[]>(`/attendance/${path}?from=${from}&to=${to}`);
-};
+/** Your own days: at most a month, so not paged. */
+export const myDays = (from: string, to: string) =>
+  apiFetch<Day[]>(`/attendance/me/days?from=${from}&to=${to}`);
 export const recalculate = (from: string, to: string) =>
   apiFetch<{ days: number }>("/attendance/days/recalculate", {
     method: "POST",
@@ -134,8 +131,10 @@ export type Shortage = {
 };
 export type Rotation = { id: string; name: string };
 
-export const roster = (from: string, to: string) =>
-  apiFetch<PlanDay[]>(`/attendance/roster?from=${from}&to=${to}`);
+export const roster = (from: string, to: string, q: ServerTableQuery) =>
+  apiFetch<ServerPage<RosterRow>>(
+    `/attendance/roster?from=${from}&to=${to}&${pageParams(q)}`,
+  );
 export const shortages = (from: string, to: string) =>
   apiFetch<Shortage[]>(`/attendance/roster/shortages?from=${from}&to=${to}`);
 export const listRotations = () =>
@@ -167,8 +166,16 @@ export type SummaryRow = {
 };
 export const today = () =>
   apiFetch<{ date: string; people: TodayPerson[] }>("/attendance/dashboard");
-export const summary = (from: string, to: string) =>
-  apiFetch<SummaryRow[]>(`/attendance/reports/summary?from=${from}&to=${to}`);
+export const summary = (
+  from: string,
+  to: string,
+  departmentId: string,
+  q: ServerTableQuery,
+) =>
+  apiFetch<ServerPage<SummaryRow>>(
+    `/attendance/reports/summary?from=${from}&to=${to}&${pageParams(q)}` +
+      (departmentId ? `&departmentId=${departmentId}` : ""),
+  );
 export const departments = () =>
   rows("/departments").catch(() => [] as Named[]);
 
@@ -194,3 +201,25 @@ export type CaptureRules = {
 };
 export const captureRules = () =>
   apiFetch<CaptureRules>("/attendance/settings");
+
+export type RosterRow = {
+  employeeId: string;
+  employeeName: string;
+  days: PlanDay[];
+};
+/** Days of everyone, or of the caller's reporting line, a page at a time. */
+export const dayPage = (
+  scope: "team" | "all",
+  from: string,
+  to: string,
+  q: ServerTableQuery,
+) =>
+  apiFetch<ServerPage<Day>>(
+    `/attendance/${scope === "team" ? "team/" : ""}days?from=${from}&to=${to}&${pageParams(q)}`,
+  );
+const pageParams = ({ search, limit, offset }: ServerTableQuery) =>
+  new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+    ...(search && { search }),
+  }).toString();
