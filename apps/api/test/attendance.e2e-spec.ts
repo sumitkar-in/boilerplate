@@ -240,6 +240,17 @@ describe('Attendance (e2e)', () => {
     await as(worker, 'post', '/me/punches')
       .send({ ...here, source: 'mobile' })
       .expect(201);
+    // Their own history and schedule, and nobody else's.
+    const until = new Date().toISOString().slice(0, 10);
+    const span = `from=${until.slice(0, 7)}-01&to=${until}`;
+    const history = await as(worker, 'get', `/me/punches?${span}`).expect(200);
+    expect(history.body).toHaveLength(1);
+    expect(
+      (await as(other, 'get', `/me/punches?${span}`).expect(200)).body,
+    ).toHaveLength(0);
+    await as(worker, 'get', `/me/punches?from=${until}`).expect(400);
+    const schedule = await as(worker, 'get', `/me/roster?${span}`).expect(200);
+    expect(schedule.body.at(-1).date).toBe(until);
     await set({ locationCapture: false, geofenceRequired: false });
     const code = (await send('get', '/attendance/punch-code').expect(200)).body
       .code;

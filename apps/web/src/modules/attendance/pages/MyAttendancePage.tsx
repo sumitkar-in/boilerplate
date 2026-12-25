@@ -4,6 +4,7 @@ import { useAsyncData } from "@boilerplate/ui-common";
 import { myDays, myPunches } from "../api/attendance";
 import { DaysTable } from "../components/DaysTable";
 import { MonthPicker } from "../components/MonthPicker";
+import { MyMonthExtras } from "../components/MyMonthExtras";
 import { PunchBar } from "../components/PunchBar";
 import { RequestPanel } from "../components/RequestPanel";
 import { monthRange } from "../month";
@@ -37,6 +38,7 @@ export function MyAttendancePage() {
       <RequestPanel />
       <MonthPicker label={label} onStep={(by) => setOffset((n) => n + by)} />
       <DaysTable days={days.data ?? []} />
+      <MyMonthExtras from={from} to={to} />
     </>
   );
 }

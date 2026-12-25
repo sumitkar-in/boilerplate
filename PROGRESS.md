@@ -274,7 +274,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 
 ### Checklist
 - [x] 1. My profile: personal, contact, bank with approval, documents (10.3-10.6, 10.23); mark built payslip/tax items (10.14-10.18)
-- [ ] 2. My attendance: punch history and shift (10.8, 10.22)
+- [x] 2. My attendance: punch history and shift (10.8, 10.22)
 - [ ] 3. Helpdesk module: HR requests, grievances, feedback (10.24, 10.25, 10.28)
 - [ ] 4. Announcements and policy link (10.26, 10.27)
 - [ ] 5. Mobile self-service (10.2)

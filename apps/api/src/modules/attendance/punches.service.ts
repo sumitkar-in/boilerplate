@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, desc, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, lt, lte, sql } from 'drizzle-orm';
 import type { PunchSource } from '@boilerplate/contracts';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -134,6 +134,28 @@ export class PunchesService {
     );
     await this.days.recalculateAround(tenant, punch.employeeId, row.punchedAt);
     return row;
+  }
+
+  async between(
+    tenant: TenantContext,
+    employeeId: string,
+    from: string,
+    to: string,
+  ) {
+    const [start, end] = await this.days.instants(tenant, from, to);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrPunch)
+        .where(
+          and(
+            eq(hrPunch.employeeId, employeeId),
+            gte(hrPunch.punchedAt, start),
+            lt(hrPunch.punchedAt, end),
+          ),
+        )
+        .orderBy(desc(hrPunch.punchedAt)),
+    );
   }
 
   recent(tenant: TenantContext, employeeId: string, limit: number) {

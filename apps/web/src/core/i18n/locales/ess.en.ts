@@ -20,6 +20,8 @@ export const essEn = {
     unchanged: "That is already your bank detail",
     waiting: "{{field}} {{value}} is waiting for approval",
   },
+  shifts: { title: "My shifts", off: "Day off", none: "No shift assigned" },
+  punches: { title: "Punch history", none: "No punches this month" },
   documents: {
     none: "No documents to show",
     share: "Share with employee",

@@ -70,6 +70,18 @@ export class DateRangeDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() employeeId?: string;
 }
 
+/** Both or neither: without a range, the latest punches. */
+export class PunchRangeDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString({ strict: true })
+  from?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString({ strict: true })
+  to?: string;
+}
+
 /** A paged list over a date range, searched by employee name and narrowed by department. */
 export class RangeListDto extends ListQueryDto {
   @ApiProperty() @IsDateString({ strict: true }) from!: string;
