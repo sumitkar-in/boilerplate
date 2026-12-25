@@ -24,7 +24,7 @@ export function LotsPage() {
       listLots({
         search: table.search.trim() || undefined,
         limit: table.pageSize,
-        offset: (table.page - 1) * table.pageSize,
+        offset: table.page * table.pageSize,
       }),
     [table.page, table.pageSize, table.search],
   );

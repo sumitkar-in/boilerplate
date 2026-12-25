@@ -37,7 +37,7 @@ export function NearExpiryPage() {
         warehouseId: warehouseId || undefined,
         days,
         limit: table.pageSize,
-        offset: (table.page - 1) * table.pageSize,
+        offset: table.page * table.pageSize,
       }),
     [days, table.page, table.pageSize, warehouseId],
   );

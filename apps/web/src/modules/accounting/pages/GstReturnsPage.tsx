@@ -30,7 +30,7 @@ export function GstReturnsPage() {
   const [report, setReport] = useState<GstReport>("gstr1");
   const [period, setPeriod] = useState<GstPeriod>(lastMonth);
   const load = useCallback(
-    () => getGstReport(report, period, pageSize, (page - 1) * pageSize),
+    () => getGstReport(report, period, pageSize, page * pageSize),
     [report, period, page, pageSize],
   );
   const { data, error } = useAsyncData(load, t("accounting.loadFailed"));
@@ -47,7 +47,7 @@ export function GstReturnsPage() {
   }
   const change = (next: () => void) => {
     next();
-    setPage(1);
+    setPage(0);
   };
 
   return (
