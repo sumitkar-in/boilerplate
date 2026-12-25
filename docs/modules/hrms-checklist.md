@@ -56,7 +56,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **1.19** Document expiry tracking (people, H1) - `api/people/documents.service.ts`. expiry dates and a due list; no reminders (see 18.18).
 - [x] **1.20** Employee directory (people, built) - `web/employees/pages/EmployeePage.tsx`. HR-facing list; no self-service directory.
 - [x] **1.21** Employee family and dependent details (people, H1) - `api/people/personal.service.ts`.
-- [ ] **1.22** Bank account information (people, H0) - Partial: has bank account and bank code, masked on read; missing encryption at rest, change approval. `api/people/identifiers.service.ts`.
+- [x] **1.22** Bank account information (people, H0) - bank account and code, sealed at rest and masked; a replacement waits for a second person. `api/people/bank-changes.service.ts`.
 - [x] **1.23** PAN, Aadhaar and UAN details (people, H0) - PAN, Aadhaar and UAN are separate kinds, format-checked and sealed at rest. `api/people/pii.service.ts`.
 - [ ] **1.24** Employee asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`.
 - [x] **1.25** Employee notes and remarks (people, H1b) - HR notes behind their own permission; never shown to the employee. `api/people/background.service.ts`.

@@ -1,3 +1,4 @@
+import { hrBankChange } from './entities/hr-bank-change';
 import { hrJobChange, hrSuspension } from './entities/hr-job-change';
 import {
   hrExperience,
@@ -28,6 +29,7 @@ const TABLES = [
   hrNote,
   hrJobChange,
   hrSuspension,
+  hrBankChange,
 ];
 
 /** Stops an employee with HR records from being deleted and leaving them orphaned. */

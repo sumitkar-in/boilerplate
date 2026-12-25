@@ -108,7 +108,7 @@ export const setIdentifier = (
   employeeId: string,
   body: { kind: HrIdentifierKind; value: string },
 ) =>
-  apiFetch<{ warnings: Array<{ message: string }> }>(
+  apiFetch<{ warnings: Array<{ message: string }>; pending: boolean }>(
     `/people/profiles/${employeeId}/identifiers`,
     { method: "PUT", body },
   );

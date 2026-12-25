@@ -1,4 +1,5 @@
 import { ProfileHeader } from "../components/ProfileHeader";
+import { BankChangePanel } from "../components/BankChangePanel";
 import { IdentifiersTable } from "../components/IdentifiersTable";
 import { HistoryTables } from "../components/HistoryTables";
 import { StintsTable } from "../components/StintsTable";
@@ -65,7 +66,15 @@ export function ProfileDetailPage() {
           hasIdentifiers={identifiers !== null}
           onAction={setAction}
         />
-        {identifiers && <IdentifiersTable identifiers={identifiers} />}
+        {identifiers && (
+          <>
+            <IdentifiersTable identifiers={identifiers} />
+            <BankChangePanel
+              employeeId={employeeId}
+              identifiers={identifiers}
+            />
+          </>
+        )}
         {canConfigure && <AccountLinkSection employeeId={employeeId} />}
         <PersonalSection employeeId={employeeId} />
         <JobSection

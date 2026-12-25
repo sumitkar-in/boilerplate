@@ -262,3 +262,8 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
   - Suspension is recorded and shown, and does not change pay. Stopping or reducing pay is still done in payroll.
   - The reason for a change is kept with the change, not in the history, which members can read.
   - Due changes are applied hourly by the worker (`PEOPLE_JOB_CHANGES_CRON`).
+- [x] 1.22: a replacement bank account or code waits for approval (migration 0016). Decisions:
+  - The first entry applies directly; only a replacement waits. Account and code changed together become one request.
+  - Without an approval chain, any admin other than the requester and the employee decides, not the line manager.
+  - A company with a single admin cannot replace bank details until it adds a second one.
+  - Payroll pays to the current details until approval.

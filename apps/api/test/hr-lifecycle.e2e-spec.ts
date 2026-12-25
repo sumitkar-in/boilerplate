@@ -4,6 +4,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import type { TenantContext } from '../src/core/tenants/tenant-context';
 import { JobChangesService } from '../src/modules/people/job-changes.service';
+import { IdentifiersService } from '../src/modules/people/identifiers.service';
+import { drainEvents } from './utils/drain-events';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -47,6 +49,14 @@ describe('HR transfers, promotions and status (e2e)', () => {
     (await get(`/people/profiles/${id}/history`).expect(200)).body as Entry[];
   const named = async (url: string, name: string) =>
     (await post(url, { name }).expect(201)).body.id as string;
+
+  const context = () =>
+    ({
+      tenantId: tenant.tenantId,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      enabledFeatures: new Set(['people']),
+    }) as unknown as TenantContext;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -98,12 +108,7 @@ describe('HR transfers, promotions and status (e2e)', () => {
     ).body;
     expect(pending.status).toBe('pending');
     const jobs = app.get(JobChangesService);
-    const ctx = {
-      tenantId: tenant.tenantId,
-      tenantSlug: tenant.slug,
-      schemaName: tenant.schemaName,
-      enabledFeatures: new Set(['people']),
-    } as unknown as TenantContext;
+    const ctx = context();
     expect((await jobs.applyDue(ctx)).applied).toBe(0);
     const client = new Client({ connectionString: process.env.DATABASE_URL });
     await client.connect();
@@ -140,6 +145,49 @@ describe('HR transfers, promotions and status (e2e)', () => {
     expect(profile.designation).toBe('Head');
     const entry = (await history(id)).find((h) => h.event === 'promotion');
     expect(entry?.changes?.designationId.to).toBe(head);
+  });
+
+  it('holds a replacement bank account until another person approves', async () => {
+    const id = await hire();
+    const url = `/people/profiles/${id}/identifiers`;
+    const set = (value: string) =>
+      auth(api().put(`/api/v1${url}`)).send({ kind: 'bank_account', value });
+    const stored = async () =>
+      (
+        await app
+          .get(IdentifiersService)
+          .valuesOf(context(), 'bank_account', [id])
+      ).get(id);
+    expect((await set('111122223333').expect(200)).body.pending).toBe(false);
+    expect((await set('444455556666').expect(200)).body.pending).toBe(true);
+    expect((await set('777788889999').expect(200)).body.pending).toBe(true);
+    expect(await stored()).toBe('111122223333');
+    const view = `/people/profiles/${id}/bank-change`;
+    const { change } = (await get(view).expect(200)).body as {
+      change: { approvalId: string; values: unknown[] };
+    };
+    expect(JSON.stringify(change.values)).not.toContain('777788889999');
+    const approve = `/approvals/requests/${change.approvalId}/approve`;
+    await post(approve, {}).expect(403);
+
+    const email = `checker-${tenant.slug}@e2e.test`;
+    const password = 'E2eTest!2345';
+    await post('/auth/users', { email, password, role: 'admin' }).expect(201);
+    const other = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+    await request(app.getHttpServer())
+      .post(`/api/v1${approve}`)
+      .set('Authorization', `Bearer ${other}`)
+      .send({})
+      .expect(200);
+    await drainEvents(app, tenant);
+    expect(await stored()).toBe('777788889999');
+    expect((await get(view).expect(200)).body.change).toBeNull();
   });
 
   it('works out each status and filters by it with a matching total', async () => {

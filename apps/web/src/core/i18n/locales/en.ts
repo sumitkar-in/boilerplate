@@ -1340,6 +1340,14 @@ export const en = {
         confirmed: "Confirmed",
       },
       workTimes: { full_time: "Full time", part_time: "Part time" },
+      bank: {
+        title: "Bank details waiting for approval",
+        note: "Salary goes to the current details until someone else approves. You cannot approve a change you made or one about yourself.",
+        approve: "Approve",
+        reject: "Reject",
+        decided: "Decision recorded",
+        held: "Saved for approval. The current details stay in use until then.",
+      },
       job: {
         title: "Transfers, promotions and suspensions",
         addChange: "Transfer or promote",

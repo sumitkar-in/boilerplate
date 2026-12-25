@@ -49,6 +49,12 @@ export const HR_IDENTIFIER_KINDS = [
 ] as const;
 export type HrIdentifierKind = (typeof HR_IDENTIFIER_KINDS)[number];
 
+/** Replacing one of these waits for a second person: salary follows them. */
+export const HR_BANK_KINDS = ["bank_account", "bank_code"] as const;
+export type HrBankKind = (typeof HR_BANK_KINDS)[number];
+/** The approval subject of a pending bank detail change. */
+export const HR_BANK_CHANGE_SUBJECT = "people.bank-change";
+
 export const HR_WORK_TIMES = ["full_time", "part_time"] as const;
 export type HrWorkTime = (typeof HR_WORK_TIMES)[number];
 

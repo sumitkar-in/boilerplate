@@ -1,3 +1,5 @@
+import { BankApprovalOutcome } from './bank-approval-outcome';
+import { BankChangesService } from './bank-changes.service';
 import { JOB_CHANGES_QUEUE } from './cron/job-changes.cron';
 import { JobChangesController } from './job-changes.controller';
 import { JobChangesService } from './job-changes.service';
@@ -67,6 +69,8 @@ import { RulesService } from './rules.service';
     JobChangesService,
     SuspensionsService,
     PlacementHistory,
+    BankChangesService,
+    BankApprovalOutcome,
     PeopleGuards,
     PeopleApprovers,
     RosterService,
