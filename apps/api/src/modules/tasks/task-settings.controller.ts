@@ -36,6 +36,14 @@ import {
   CreateTaskGroupingDto,
   UpdateTaskGroupingDto,
 } from './dto/grouping.dto';
+import {
+  CreateRecurrenceDto,
+  SaveTemplateDto,
+  UpdateRecurrenceDto,
+  UseTaskTemplateDto,
+} from './dto/template.dto';
+import { TaskRecurrencesService } from './task-recurrences.service';
+import { TaskTemplatesService } from './task-templates.service';
 import { TaskGroupingsService } from './task-groupings.service';
 import { TaskMembersService } from './task-members.service';
 import { TaskStatusesService } from './task-statuses.service';
@@ -46,6 +54,8 @@ export class TaskSettingsController {
     private readonly statuses: TaskStatusesService,
     private readonly members: TaskMembersService,
     private readonly groupings: TaskGroupingsService,
+    private readonly templates: TaskTemplatesService,
+    private readonly recurrences: TaskRecurrencesService,
     private readonly projects: TaskProjectsService,
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
@@ -298,5 +308,98 @@ export class TaskSettingsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.groupings.remove(tenant, id);
+  }
+
+  @Get('templates')
+  @Permissions('modules:read')
+  listTemplates(@CurrentTenant() tenant: TenantContext) {
+    return this.templates.list(tenant);
+  }
+
+  @Post(':id/template')
+  @Permissions('modules:create')
+  saveTaskTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveTemplateDto,
+  ) {
+    return this.templates.fromTask(tenant, id, dto.name);
+  }
+
+  @Post('projects/:id/template')
+  @Permissions('modules:create')
+  saveProjectTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveTemplateDto,
+  ) {
+    return this.templates.fromProject(tenant, id, dto.name);
+  }
+
+  @Post('templates/:id/task')
+  @Permissions('modules:create')
+  useTaskTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UseTaskTemplateDto,
+  ) {
+    return this.templates.createTask(tenant, id, dto.projectId);
+  }
+
+  @Post('templates/:id/project')
+  @Permissions('modules:create')
+  useProjectTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateTaskProjectDto,
+  ) {
+    return this.templates.createProject(tenant, id, dto);
+  }
+
+  @Delete('templates/:id')
+  @Permissions('modules:delete')
+  removeTemplate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.templates.remove(tenant, id);
+  }
+
+  @Get('recurrences')
+  @Permissions('modules:read')
+  listRecurrences(
+    @CurrentTenant() tenant: TenantContext,
+    @Query('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.recurrences.list(tenant, projectId);
+  }
+
+  @Post(':id/recurrence')
+  @Permissions('modules:create')
+  createRecurrence(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateRecurrenceDto,
+  ) {
+    return this.recurrences.create(tenant, id, dto);
+  }
+
+  @Patch('recurrences/:id')
+  @Permissions('modules:update')
+  updateRecurrence(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateRecurrenceDto,
+  ) {
+    return this.recurrences.setActive(tenant, id, dto.active);
+  }
+
+  @Delete('recurrences/:id')
+  @Permissions('modules:update')
+  removeRecurrence(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.recurrences.remove(tenant, id);
   }
 }

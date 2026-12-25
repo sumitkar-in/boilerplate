@@ -4,12 +4,12 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 20 in code, 26 partial, 33 missing, of 79.
+Totals: 22 in code, 26 partial, 31 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
-| Task and work item management | 9 | 1 | 1 |
-| Projects and organisation | 2 | 1 | 3 |
+| Task and work item management | 10 | 1 | 0 |
+| Projects and organisation | 3 | 1 | 2 |
 | Views | 0 | 3 | 1 |
 | Workflow | 3 | 0 | 3 |
 | Agile and planning | 3 | 2 | 2 |
@@ -31,7 +31,7 @@ Totals: 20 in code, 26 partial, 33 missing, of 79.
 - [~] **1.4** Title, rich-text description, priority, status, labels and tags - Has all of these, but the description is plain text.
 - [x] **1.5** Single or multiple assignees, reporters, watchers and followers - Primary and more assignees, a reporter (the creator by default) and watchers, all employees. Watching is following.
 - [x] **1.6** Start dates, due dates and reminders - A task cannot start after it is due. One email before the due date, and personal reminders at a chosen time (web).
-- [ ] **1.7** Recurring tasks and task templates
+- [x] **1.7** Recurring tasks and task templates - A task can be saved as a template or repeated daily, weekly or monthly (web).
 - [x] **1.8** Dependencies (blocks, blocked by, relates to, duplicates) - A blocked task can still be completed.
 - [x] **1.9** Milestones - Per project, with a date, progress and reached mark.
 - [x] **1.10** Bulk editing - Status, priority, sprint, assignee and delete.
@@ -40,7 +40,7 @@ Totals: 20 in code, 26 partial, 33 missing, of 79.
 ## 2. Projects and organisation
 
 - [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing teams and portfolios.
-- [ ] **2.2** Project templates
+- [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
 - [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
 - [ ] **2.5** Project status updates and health indicators

@@ -5,6 +5,8 @@ import type {
   TaskSprintStatus,
   TaskGroupingKind,
   TaskProjectRole,
+  TaskRepeatFrequency,
+  TaskTemplateKind,
   TaskProjectVisibility,
   TaskStatus,
   TaskStatusCategory,
@@ -193,4 +195,16 @@ export type TaskGrouping = {
   doneAt: string | null;
   total: number;
   done: number;
+};
+
+export type TaskTemplate = { id: string; kind: TaskTemplateKind; name: string };
+
+export type TaskRecurrence = {
+  id: string;
+  content: { title: string };
+  frequency: TaskRepeatFrequency;
+  every: number;
+  nextOn: string;
+  active: boolean;
+  lastError: string | null;
 };

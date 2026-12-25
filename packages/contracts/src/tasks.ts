@@ -108,3 +108,12 @@ export const TASK_GROUPING_KINDS = Object.keys(TASK_GROUPING_FIELDS) as TaskGrou
 /** Kinds that have a date to reach and can be marked reached. */
 export const TASK_DATED_GROUPINGS: readonly TaskGroupingKind[] = ['milestone', 'release'];
 export const TASK_GROUPING_LIMIT = 200;
+
+export const TASK_TEMPLATE_KINDS = ['task', 'project'] as const;
+export type TaskTemplateKind = (typeof TASK_TEMPLATE_KINDS)[number];
+
+export const TASK_REPEAT_FREQUENCIES = ['daily', 'weekly', 'monthly'] as const;
+export type TaskRepeatFrequency = (typeof TASK_REPEAT_FREQUENCIES)[number];
+
+export const TASK_REPEAT_LIMITS = { interval: 365, dueInDays: 365 } as const;
+export const TASK_TEMPLATE_LIMIT = 200;
