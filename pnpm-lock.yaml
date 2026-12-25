@@ -276,9 +276,15 @@ importers:
       expo-camera:
         specifier: ~59.0.1
         version: 59.0.1(@types/emscripten@1.41.6)(expo@59.0.6)(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
+      expo-file-system:
+        specifier: ~59.0.3
+        version: 59.0.3(expo@59.0.6)(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))
       expo-secure-store:
         specifier: ~59.0.1
         version: 59.0.1(expo@59.0.6)
+      expo-sharing:
+        specifier: ~59.0.4
+        version: 59.0.4(expo@59.0.6)(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       expo-status-bar:
         specifier: ~58.0.6
         version: 58.0.6(expo@59.0.6)(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
@@ -5071,6 +5077,13 @@ packages:
   expo-server@59.0.1:
     resolution: {integrity: sha512-Bzc+aam/IQW1sCVJ7IOO532Wgknr38EFWOnh4jlaZizu7Mfzc1ynkAs/UMYy6VrTCdZ141hCCwPSV+d6275DTA==}
     engines: {node: ^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0}
+
+  expo-sharing@59.0.4:
+    resolution: {integrity: sha512-uy/k//MRH2XWDiyMIPJFum8CezCr8LPc13LtD7NGW0Fm4Fuxt9tU8gWWcWZaoYpTbvdMPy3QPxP+dwTpkQLCWw==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
 
   expo-status-bar@58.0.6:
     resolution: {integrity: sha512-gIIWZtPJlLmVBpsEfNxVZ+w0K0vahcVUxtqEt+JyaZ62hONFljnNVf4OCGUPu6dEaR+Tur9/EkkfYf+Gwynuag==}
@@ -12784,6 +12797,18 @@ snapshots:
       expo: 59.0.6(@babel/core@7.29.17)(@expo/dom-webview@59.0.0)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
 
   expo-server@59.0.1: {}
+
+  expo-sharing@59.0.4(expo@59.0.6)(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@6.0.3):
+    dependencies:
+      '@expo/config-plugins': 59.0.4(typescript@6.0.3)
+      '@expo/config-types': 59.0.3
+      '@expo/plist': 0.11.1
+      expo: 59.0.6(@babel/core@7.29.17)(@expo/dom-webview@59.0.0)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+      react: 19.3.1
+      react-native: 0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1)
+    transitivePeerDependencies:
+      - supports-color
+      - typescript
 
   expo-status-bar@58.0.6(expo@59.0.6)(react-native@0.89.1(@babel/core@7.29.17)(@types/react@19.3.4)(react@19.3.1))(react@19.3.1):
     dependencies:

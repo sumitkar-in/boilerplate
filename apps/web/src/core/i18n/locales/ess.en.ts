@@ -22,6 +22,7 @@ export const essEn = {
   },
   shifts: { title: "My shifts", off: "Day off", none: "No shift assigned" },
   punches: { title: "Punch history", none: "No punches this month" },
+  read: "Read",
   documents: {
     none: "No documents to show",
     share: "Share with employee",

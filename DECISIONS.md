@@ -51,3 +51,8 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | How can grievance access be granted? | It must be in the role editor's list | Added to `PERMISSION_CATALOG`, in no default role | Owner can grant it to a custom role |
 | Where do company policies live in self-service? | Check a person with no onboarding journey can open them | Keep them in Onboarding, link from Announcements | Verified by e2e; no second policy store |
 | Who may publish to the whole company? | - | Branch-limited HR must choose one of their branches | Matches the branch limits already on People |
+| Accepted policies could not be reopened | Keep a Read action | Added | The item is "access company policies" |
+| Could an admin reach grievances through an API key? | Check and pin with a test | Already refused: a key cannot exceed its creator | e2e |
+| Mobile: payslip PDF | Use a download helper, else add Expo file and sharing packages | Added `expo-file-system` and `expo-sharing`; token in a header, cached file deleted | No helper existed |
+| Mobile: only the first module was reachable | - | Added a Home menu to the shell | New screens would otherwise be unreachable |
+| Mobile: text and scope | Follow existing screens; HR queues stay on web | English literals, employee features only | The app has no translation library |

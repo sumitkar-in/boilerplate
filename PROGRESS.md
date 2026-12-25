@@ -302,14 +302,20 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] 2. My attendance: punch history and shift (10.8, 10.22)
 - [x] 3. Helpdesk module: HR requests, grievances, feedback (10.24, 10.25, 10.28)
 - [x] 4. Announcements and policy link (10.26, 10.27)
-- [ ] 5. Mobile self-service (10.2)
+- [x] 5. Mobile self-service (10.2)
 
 ### Blocked
 - 10.19 and 10.20: were blocked on `feat/hrms-org`; merged into `main` by that session, now ticked.
 
 ### Needs my approval
 - Replying to the other local session ("Visitor management flow"): its message gave migration numbers and overlapping files. Nothing sent since the working rules arrived.
-- Removing the `boilerplate-ess` worktree and feature branches after merge (deletion).
+- Removing the `boilerplate-ess` worktree and feature branches (deletion).
+- Removing the local test tenants `esscheck` and `esscheck2` (deletion).
+- Local test database only: running `scripts/database/enable_feature.js` (it ignores its arguments) enabled `visitors` for every tenant there. Not undone.
+
+### Not verified
+- Mobile screens: type-checked and bundled, never run on a device or simulator.
+- My pay, My tax and My claims were seen only empty in the browser.
 
 ## Tasks and work management (docs/modules/tasks-checklist.md)
 
