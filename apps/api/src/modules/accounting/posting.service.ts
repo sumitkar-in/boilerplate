@@ -41,7 +41,9 @@ import { acPeriodLock } from './entities/period-lock';
 import { acSeries } from './entities/series';
 import { acVoucherType } from './entities/voucher-type';
 import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
-import { acTaxLine } from './entities/tax';
+import { acTaxCode } from './entities/tax-code';
+import { acTaxDocument, acTaxDocumentItem, acTaxLine } from './entities/tax';
+import type { TaxDocumentDraft } from './tax-documents.service';
 import { SeriesService } from './series.service';
 
 export interface PostVoucherInput {
@@ -61,6 +63,8 @@ export interface PostVoucherInput {
   branchId?: string;
   /** Tax per item and component, computed by the caller; written with the voucher (T-178). */
   taxLines?: readonly TaxLineDraft[];
+  /** What a tax return needs to know about the document; written with the voucher. */
+  taxDocument?: TaxDocumentDraft;
   actorId?: string;
 }
 
@@ -288,6 +292,40 @@ export class PostingService {
     });
   }
 
+  private async writeTaxDocument(
+    tx: NodePgDatabase,
+    voucher: PostedVoucher,
+    doc: TaxDocumentDraft,
+  ) {
+    const { items, ...head } = doc;
+    await tx.insert(acTaxDocument).values({
+      ...head,
+      voucherId: voucher.id,
+      documentDate: voucher.voucherDate,
+      currency: voucher.currency,
+    });
+    if (items.length === 0) return;
+    const ids = items.flatMap((i) => (i.taxCodeId ? [i.taxCodeId] : []));
+    const codes = new Map(
+      ids.length
+        ? (
+            await tx
+              .select({ id: acTaxCode.id, rateClass: acTaxCode.rateClass })
+              .from(acTaxCode)
+              .where(inArray(acTaxCode.id, ids))
+          ).map((c) => [c.id, c.rateClass])
+        : [],
+    );
+    await tx.insert(acTaxDocumentItem).values(
+      items.map((i) => ({
+        ...i,
+        voucherId: voucher.id,
+        currency: voucher.currency,
+        rateClass: i.taxCodeId ? codes.get(i.taxCodeId) : null,
+      })),
+    );
+  }
+
   /**
    * Posts inside the caller's transaction (event handlers use this so the voucher is exactly-once with the
    * handler's own writes). Never call it outside `db.transaction`.
@@ -452,6 +490,8 @@ export class PostingService {
       })),
     );
     if (shares.length) await tx.insert(acLineCostCentre).values(shares);
+    if (input.taxDocument)
+      await this.writeTaxDocument(tx, voucher, input.taxDocument);
     if (input.taxLines?.length) {
       await tx.insert(acTaxLine).values(
         input.taxLines.map((t) => ({

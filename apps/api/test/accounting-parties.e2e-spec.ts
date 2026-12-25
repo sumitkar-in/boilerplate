@@ -307,7 +307,7 @@ describe('Accounting parties (e2e)', () => {
   });
 
   describe('registration and contact details (P-1)', () => {
-    const TAX_ID = '27ABCDE1234F1Z5';
+    const TAX_ID = '27ABCDE1234F1Z0';
     let id: string;
     const put = (url: string, body: object, t = token) =>
       api().put(`/api/v1${url}`).set('Authorization', `Bearer ${t}`).send(body);
@@ -369,7 +369,7 @@ describe('Accounting parties (e2e)', () => {
         jurisdictionCode: '29',
       }).expect(200);
       await patch(`/accounting/parties/${id}`, {
-        taxId: '29ABCDE1234F1Z5',
+        taxId: '29ABCDE1234F1ZW',
       }).expect(200);
       await patch(`/accounting/parties/${id}`, { taxId: TAX_ID }).expect(400); // prefix 27 vs 29
     });

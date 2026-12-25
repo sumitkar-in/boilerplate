@@ -17,6 +17,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsDateString,
 } from 'class-validator';
 import { CURRENCY_EXPONENTS } from '@boilerplate/contracts';
 
@@ -200,6 +201,25 @@ export class TaxSettingsDto {
   @IsOptional()
   @IsIn(ROUNDING_MODES)
   roundingMode?: (typeof ROUNDING_MODES)[number];
+
+  @ApiPropertyOptional({
+    description:
+      'Letter of undertaking for zero-rated supplies without tax; needs both dates.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  lutNumber?: string;
+
+  @ApiPropertyOptional({ example: '2026-04-01' })
+  @IsOptional()
+  @IsDateString()
+  lutValidFrom?: string;
+
+  @ApiPropertyOptional({ example: '2027-03-31' })
+  @IsOptional()
+  @IsDateString()
+  lutValidTo?: string;
 }
 
 export class TaxCreditRuleDto {
@@ -266,6 +286,11 @@ export class PartyTaxProfileDto {
   @IsOptional()
   @IsBoolean()
   isConsumer?: boolean;
+
+  @ApiPropertyOptional({ enum: ['regular', 'sez', 'overseas'] })
+  @IsOptional()
+  @IsIn(['regular', 'sez', 'overseas'])
+  supplyType?: 'regular' | 'sez' | 'overseas';
 }
 
 export class TaxPreviewLineDto {

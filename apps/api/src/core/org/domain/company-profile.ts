@@ -1,3 +1,4 @@
+import { gstinProblem } from '../../common/gstin';
 import type { CompanyType } from '@boilerplate/contracts';
 
 /** A broken company profile rule; the service maps it to 400. */
@@ -74,6 +75,8 @@ export function validateProfile(p: ProfileInput): void {
     const gstin = p.gstNumber!;
     if (!GSTIN_PATTERN.test(gstin))
       fail('The GST number is not in the right form');
+    const wrong = gstinProblem(gstin);
+    if (wrong) fail(wrong);
     if (p.gstStateCode && gstin.slice(0, 2) !== p.gstStateCode)
       fail('The GST number must start with the GST state code');
     if (p.panNumber && gstin.slice(2, 12) !== p.panNumber)

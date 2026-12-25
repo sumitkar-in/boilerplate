@@ -1,3 +1,4 @@
+import { docFacts } from './doc-facts';
 import {
   BadRequestException,
   ConflictException,
@@ -15,6 +16,7 @@ import {
   AccountingSettingsService,
   PostingService,
   TaxService,
+  TaxDocumentsService,
 } from '../accounting';
 import { StockService } from '../inventory';
 import type { CreatePurchaseReturnDto, ReturnLineDto } from './dto/returns.dto';
@@ -55,6 +57,7 @@ export class PurchaseReturnsService {
     private readonly accounting: AccountingSettingsService,
     private readonly posting: PostingService,
     private readonly taxes: TaxService,
+    private readonly documents: TaxDocumentsService,
     private readonly stock: StockService,
     private readonly numbering: NumberingService,
     private readonly access: BranchAccessService,
@@ -175,6 +178,15 @@ export class PurchaseReturnsService {
         );
         if (!supplier || !clearing)
           throw new ConflictException('The purchase posted nothing to reverse');
+        const taxLines = shares.flatMap((s, i) =>
+          s.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
+        );
+        const itemFacts = await docFacts(
+          tx,
+          this.stock,
+          this.taxes,
+          picked.map((p) => p.line.itemId),
+        );
         // Free goods are worth nothing to the supplier, but their stock value still has to leave
         // the clearing ledger when there is a variance ledger to take it.
         const voucher =
@@ -192,9 +204,21 @@ export class PurchaseReturnsService {
                 idempotencyKey: `${dto.idempotencyKey}:voucher`,
                 source: { type: 'retail_return', id },
                 actorId: tenant.userId,
-                taxLines: shares.flatMap((s, i) =>
-                  s.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
-                ),
+                taxLines,
+                taxDocument: await this.documents.describe(tenant, {
+                  kind: 'purchase_return',
+                  date: dto.returnDate,
+                  partyId: purchase.partyId,
+                  branchId: purchase.branchId ?? undefined,
+                  originalVoucherId: purchase.voucherId,
+                  taxLines,
+                  items: picked.map((p) => ({
+                    taxCodeId: p.share.taxRows[0]?.taxCodeId,
+                    ...itemFacts.get(p.line.itemId),
+                    quantity: p.quantity,
+                    taxableMinor: p.share.net,
+                  })),
+                }),
                 lines: [
                   {
                     ledgerId: supplier.ledgerId,

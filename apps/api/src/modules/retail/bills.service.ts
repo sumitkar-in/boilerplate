@@ -18,6 +18,7 @@ import {
   AccountingSettingsService,
   PostingService,
   TaxService,
+  TaxDocumentsService,
 } from '../accounting';
 import { InventoryPort, StockService } from '../inventory';
 import type {
@@ -86,6 +87,7 @@ export class BillsService {
     private readonly accounting: AccountingSettingsService,
     private readonly posting: PostingService,
     private readonly taxes: TaxService,
+    private readonly documents: TaxDocumentsService,
     private readonly stock: StockService,
     private readonly inventoryPort: InventoryPort,
     private readonly numbering: NumberingService,
@@ -256,6 +258,23 @@ export class BillsService {
       idempotencyKey: `${dto.idempotencyKey}:voucher`,
       source: { type: 'retail_bill', id: billId },
       taxLines: calc.taxLines,
+      taxDocument: await this.documents.describe(tenant, {
+        kind: 'sales',
+        date: dto.billDate,
+        partyId: dto.partyId,
+        branchId: dto.branchId,
+        taxLines: calc.taxLines,
+        items: dto.lines.map((l, i) => {
+          const f = facts.get(l.itemId)!;
+          return {
+            taxCodeId: calc.taxCodeIds[i],
+            hsnCode: hsn.get(f.hsnCodeId ?? ''),
+            unitCode: f.unitCode,
+            quantity: l.quantity,
+            taxableMinor: calc.net[i],
+          };
+        }),
+      }),
       actorId: tenant.userId,
       lines: [
         ...payments.map((p) => ({

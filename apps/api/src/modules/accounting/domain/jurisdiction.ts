@@ -1,3 +1,4 @@
+import { gstinProblem } from '../../../core/common/gstin';
 import type { JurisdictionPackData } from '../rules/presets/jurisdictions';
 
 /** Why a jurisdiction code is not allowed under a country's pack, or null when it is. */
@@ -22,7 +23,7 @@ export function taxIdProblem(
   if (!regionCode)
     return `Choose the ${pack.regionLabel.toLowerCase()} of the ${name}`;
   return taxId.startsWith(regionCode)
-    ? null
+    ? gstinProblem(taxId)
     : `The ${name} must start with the ${pack.regionLabel.toLowerCase()} code ${regionCode}`;
 }
 

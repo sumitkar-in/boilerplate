@@ -31,6 +31,7 @@ import type {
 import { acTaxCode } from './entities/tax-code';
 import { BranchesService, type BranchRegistration } from '../../core/org';
 import { regionProblem, taxIdProblem } from './domain/jurisdiction';
+import { isUntaxed, supplyCategory, type SupplyType } from './domain/supply';
 import {
   JURISDICTION_PACKS,
   jurisdictionPack,
@@ -315,6 +316,9 @@ export class TaxService implements OnModuleInit {
           scheme: dto.scheme,
           priceInclusiveDefault: dto.priceInclusiveDefault,
           roundingMode: dto.roundingMode,
+          lutNumber: dto.lutNumber,
+          lutValidFrom: dto.lutValidFrom,
+          lutValidTo: dto.lutValidTo,
         })
         .onConflictDoUpdate({
           target: acTaxSettings.id,
@@ -330,6 +334,11 @@ export class TaxService implements OnModuleInit {
             ...(dto.roundingMode !== undefined && {
               roundingMode: dto.roundingMode,
             }),
+            ...(dto.lutNumber !== undefined && { lutNumber: dto.lutNumber }),
+            ...(dto.lutValidFrom !== undefined && {
+              lutValidFrom: dto.lutValidFrom,
+            }),
+            ...(dto.lutValidTo !== undefined && { lutValidTo: dto.lutValidTo }),
             updatedAt: new Date(),
           },
         })
@@ -361,7 +370,14 @@ export class TaxService implements OnModuleInit {
         .from(acPartyTaxProfile)
         .where(eq(acPartyTaxProfile.partyId, partyId));
     });
-    return row ?? { partyId, jurisdictionCode: null, isConsumer: false };
+    return (
+      row ?? {
+        partyId,
+        jurisdictionCode: null,
+        isConsumer: false,
+        supplyType: 'regular',
+      }
+    );
   }
 
   async putProfile(
@@ -382,12 +398,14 @@ export class TaxService implements OnModuleInit {
           partyId,
           jurisdictionCode: dto.jurisdictionCode,
           isConsumer: dto.isConsumer ?? false,
+          supplyType: dto.supplyType,
         })
         .onConflictDoUpdate({
           target: acPartyTaxProfile.partyId,
           set: {
             jurisdictionCode: dto.jurisdictionCode,
             isConsumer: dto.isConsumer ?? false,
+            ...(dto.supplyType && { supplyType: dto.supplyType }),
             updatedAt: new Date(),
           },
         })
@@ -554,11 +572,25 @@ export class TaxService implements OnModuleInit {
       // Place of supply: an explicit jurisdiction on the document wins, then the party's tax profile. A sale to a
       // party with no profile is an unregistered (B2C) sale taken to be local, like a walk-in at the counter.
       let counterparty = a.counterpartyJurisdiction;
+      const [profile] = a.partyId
+        ? await db
+            .select()
+            .from(acPartyTaxProfile)
+            .where(eq(acPartyTaxProfile.partyId, a.partyId))
+        : [];
+      const category = supplyCategory(
+        (profile?.supplyType as SupplyType | undefined) ?? 'regular',
+        isSales,
+        a.date,
+        {
+          number: settings.lutNumber,
+          validFrom: settings.lutValidFrom,
+          validTo: settings.lutValidTo,
+        },
+      );
+      // Zero-rated under a letter of undertaking: nothing is charged.
+      if (isUntaxed(category)) return null;
       if (a.partyId && !counterparty) {
-        const [profile] = await db
-          .select()
-          .from(acPartyTaxProfile)
-          .where(eq(acPartyTaxProfile.partyId, a.partyId));
         if (profile) counterparty = profile.jurisdictionCode;
         else if (isSales) counterparty = own;
         else {
@@ -575,7 +607,11 @@ export class TaxService implements OnModuleInit {
       }
       if (a.counterpartyJurisdiction || (!a.partyId && !a.counterpartyIsLocal))
         await this.assertRegion(db, counterparty);
-      const supply = sameJurisdiction(own, counterparty) ? 'within' : 'between';
+      // A supply to a SEZ or abroad is an inter-state one, whatever the states say.
+      const supply =
+        category === 'domestic' && sameJurisdiction(own, counterparty)
+          ? 'within'
+          : 'between';
 
       const ids = [
         ...new Set(a.items.flatMap((i) => (i.taxCodeId ? [i.taxCodeId] : []))),

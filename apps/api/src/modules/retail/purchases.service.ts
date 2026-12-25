@@ -1,3 +1,4 @@
+import { docFacts } from './doc-facts';
 import {
   BadRequestException,
   ConflictException,
@@ -120,6 +121,12 @@ export class PurchasesService {
           '',
           { prefix: cfg.purchasePrefix, padding: cfg.codePadding },
         );
+        const taxFacts = await docFacts(
+          tx,
+          this.stock,
+          this.taxes,
+          dto.lines.map((l) => l.itemId),
+        );
         const voucher = await this.invoices.purchase(
           tenant,
           {
@@ -136,6 +143,8 @@ export class PurchasesService {
               ledgerId: grniLedgerId,
               amountMinor: amounts[i].toString(),
               taxCodeId: taxIds[i],
+              ...taxFacts.get(l.itemId),
+              quantity: l.quantity,
               narration: facts.get(l.itemId)!.name,
             })),
           },

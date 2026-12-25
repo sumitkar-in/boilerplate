@@ -231,7 +231,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(BigInt(preset.body.taxMinor)).toBeGreaterThan(0n);
     const cost = { itemId: item, quantity: '1', unitCostMinor: '1000' };
     const free = await purchase([{ ...cost, taxCodeId: null }]).expect(201);
-    expect(free.body.taxMinor).toBe('0');
+    expect(free.body).toMatchObject({ taxMinor: '0' });
     const taxed = await purchase([cost]).expect(201);
     expect(BigInt(taxed.body.taxMinor)).toBeGreaterThan(0n);
   });
@@ -414,6 +414,38 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     const listed = (await get('/retail/advances', member).expect(200)).body;
     expect(listed.rows).toEqual([]);
     await get(`/retail/advances/${advance.id}/open-bills`, member).expect(404);
+  });
+
+  it('records what a return needs, and charges no tax to a SEZ under a LUT', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const buyer = (
+      await post('/accounting/parties', {
+        code: 'C-SEZ',
+        name: 'Zone unit',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id;
+    await put(`/accounting/parties/${buyer}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+      supplyType: 'sez',
+    }).expect(200);
+    const sell = () =>
+      post('/retail/bills', {
+        billDate: today,
+        idempotencyKey: randomUUID(),
+        partyId: buyer,
+        lines: [line(item, '1000')],
+      });
+    // No LUT yet: tax is charged, as between states.
+    const taxed = await sell();
+    expect(BigInt(taxed.body.taxMinor)).toBeGreaterThan(0n);
+    await put('/accounting/tax/settings', {
+      lutNumber: 'AD290000000000X',
+      lutValidFrom: today,
+      lutValidTo: today,
+    }).expect(200);
+    const free = await sell();
+    expect(free.body).toMatchObject({ taxMinor: '0' });
   });
 
   it('keeps a user limited to branch A away from branch B', async () => {

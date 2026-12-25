@@ -60,7 +60,7 @@ describe('company profile rules', () => {
   it('ties the GST number to the state code, the PAN and a date', () => {
     const gst = {
       gstRegistered: true,
-      gstNumber: '29ABCDE1234F1Z5',
+      gstNumber: '29ABCDE1234F1ZW',
       gstRegistrationDate: '2021-07-01',
     };
     expect(run(gst)).not.toThrow();
@@ -71,6 +71,6 @@ describe('company profile rules', () => {
       /future/,
     );
     expect(run({ ...gst, gstNumber: '29ABCDE1234F1' })).toThrow(/right form/);
-    expect(run({ gstNumber: '29ABCDE1234F1Z5' })).toThrow(/Turn on/);
+    expect(run({ gstNumber: '29ABCDE1234F1ZW' })).toThrow(/Turn on/);
   });
 });

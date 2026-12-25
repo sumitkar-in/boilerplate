@@ -35,6 +35,10 @@ import { acLedger } from './entities/ledger';
 import { acParty } from './entities/party';
 import { acVoucherType } from './entities/voucher-type';
 import { PostingService } from './posting.service';
+import {
+  TaxDocumentsService,
+  type TaxDocumentDraft,
+} from './tax-documents.service';
 import { TaxService } from './tax.service';
 import { dueDateFromCreditDays } from './domain/credit';
 import { PartyCreditService, warningToApi } from './party-credit.service';
@@ -81,6 +85,7 @@ export class InvoicesService {
     private readonly tenantDb: TenantDbService,
     private readonly posting: PostingService,
     private readonly taxes: TaxService,
+    private readonly documents: TaxDocumentsService,
     private readonly credit: PartyCreditService,
   ) {}
 
@@ -116,11 +121,13 @@ export class InvoicesService {
       () =>
         salesInvoiceLines({
           partyLedgerId: ctx.partyLedgerId!,
-          items: tax ? tax.items : items,
-          tax: tax?.ledgerLines,
+          items: tax.items,
+          tax: tax.ledgerLines,
           dueDate,
         }),
-      tax?.taxLines,
+      tax.taxLines,
+      undefined,
+      tax.document,
     );
     return {
       ...posted,
@@ -160,8 +167,8 @@ export class InvoicesService {
     try {
       lines = salesReturnLines({
         partyLedgerId: ctx.partyLedgerId!,
-        items: tax ? tax.items : items,
-        tax: tax?.ledgerLines,
+        items: tax.items,
+        tax: tax.ledgerLines,
       });
     } catch (e) {
       if (e instanceof InvoiceRuleError)
@@ -179,7 +186,8 @@ export class InvoicesService {
             currency: dto.currency,
             narration: dto.narration,
             branchId: dto.branchId,
-            taxLines: tax?.taxLines,
+            taxLines: tax.taxLines,
+            taxDocument: tax.document,
             idempotencyKey: dto.idempotencyKey,
             lines,
             actorId: tenant.userId,
@@ -226,8 +234,8 @@ export class InvoicesService {
     try {
       lines = purchaseReturnLines({
         partyLedgerId: ctx.partyLedgerId!,
-        items: tax ? tax.items : items,
-        tax: tax?.ledgerLines,
+        items: tax.items,
+        tax: tax.ledgerLines,
       });
     } catch (e) {
       if (e instanceof InvoiceRuleError)
@@ -245,7 +253,8 @@ export class InvoicesService {
             currency: dto.currency,
             narration: dto.narration,
             branchId: dto.branchId,
-            taxLines: tax?.taxLines,
+            taxLines: tax.taxLines,
+            taxDocument: tax.document,
             idempotencyKey: dto.idempotencyKey,
             lines,
             actorId: tenant.userId,
@@ -300,14 +309,15 @@ export class InvoicesService {
           partyLedgerId: ctx.partyLedgerId!,
           billNo: dto.billNo,
           // A free line of a stock purchase books nothing; tax rows keep their line numbers.
-          items: (tax ? tax.items : items).filter(
+          items: tax.items.filter(
             (i) => !stockClearingLedgerId || i.minor > 0n,
           ),
-          tax: tax?.ledgerLines,
+          tax: tax.ledgerLines,
           dueDate,
         }),
-      tax?.taxLines,
+      tax.taxLines,
       tx,
+      tax.document,
     );
   }
 
@@ -346,16 +356,16 @@ export class InvoicesService {
           ? purchaseInvoiceLines({
               partyLedgerId: ctx.partyLedgerId!,
               billNo: dto.billNo!,
-              items: tax ? tax.items : items,
-              tax: tax?.ledgerLines,
+              items: tax.items,
+              tax: tax.ledgerLines,
               dueDate: dto.dueDate,
             })
           : paidExpenseLines({
               paidFromLedgerId: dto.paidFromLedgerId!,
-              items: tax ? tax.items : items,
-              tax: tax?.ledgerLines,
+              items: tax.items,
+              tax: tax.ledgerLines,
             }),
-      tax?.taxLines,
+      tax.taxLines,
     );
   }
 
@@ -400,8 +410,25 @@ export class InvoicesService {
       branchId: dto.branchId,
       itemLedgerIds: items.map((it) => it.ledgerId),
     });
-    if (!plan) return null;
+    const document = await this.documents.describe(tenant, {
+      kind: docKind,
+      date: dto.date,
+      partyId: dto.partyId,
+      branchId: dto.branchId,
+      counterpartyJurisdiction: dto.counterpartyJurisdiction,
+      taxLines: plan?.taxLines,
+      items: items.map((it, i) => ({
+        taxCodeId: dto.items[i].taxCodeId,
+        hsnCode: dto.items[i].hsnCode,
+        unitCode: dto.items[i].unitCode,
+        quantity: dto.items[i].quantity,
+        taxableMinor: plan ? plan.itemAmounts[i] : it.minor,
+      })),
+    });
+    if (!plan)
+      return { items, ledgerLines: undefined, taxLines: undefined, document };
     return {
+      document,
       items: items.map((it, i) => ({ ...it, minor: plan.itemAmounts[i] })),
       ledgerLines: plan.ledgerLines,
       taxLines: plan.taxLines,
@@ -437,6 +464,7 @@ export class InvoicesService {
     build: () => DraftLine[],
     taxLines?: TaxLineDraft[],
     tx?: NodePgDatabase,
+    taxDocument?: TaxDocumentDraft,
   ) {
     let lines: DraftLine[];
     try {
@@ -453,6 +481,7 @@ export class InvoicesService {
       narration: dto.narration,
       branchId: dto.branchId,
       taxLines,
+      taxDocument,
       idempotencyKey: dto.idempotencyKey,
       lines,
     };

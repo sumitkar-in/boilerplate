@@ -57,6 +57,22 @@ export class ItemDto {
   @IsOptional()
   @IsUUID()
   costCentreId?: string;
+
+  @ApiPropertyOptional({ description: 'HSN or SAC code, for tax returns.' })
+  @IsOptional()
+  @Matches(/^[0-9]{2,8}$/)
+  hsnCode?: string;
+
+  @ApiPropertyOptional({ example: 'NOS' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  unitCode?: string;
+
+  @ApiPropertyOptional({ example: '2.5' })
+  @IsOptional()
+  @Matches(/^\d{1,14}(\.\d{1,4})?$/)
+  quantity?: string;
 }
 
 abstract class DocumentBaseDto {

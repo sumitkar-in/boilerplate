@@ -37,6 +37,7 @@ import { VouchersController } from './vouchers.controller';
 import { VouchersService } from './vouchers.service';
 import { PartiesController } from './parties.controller';
 import { TaxController } from './tax.controller';
+import { TaxDocumentsService } from './tax-documents.service';
 import { TaxService } from './tax.service';
 import { CostCentreReportsService } from './cost-centre-reports.service';
 import { BankMatchingService } from './bank-matching.service';
@@ -96,6 +97,7 @@ import { BankAccountsService } from './bank-accounts.service';
     CostCentresService,
     CrmLeadConvertedHandler,
     TaxService,
+    TaxDocumentsService,
     TaxCodesService,
     PartiesService,
     PartyDetailsService,
@@ -146,6 +148,7 @@ import { BankAccountsService } from './bank-accounts.service';
     BankStatementsService,
     InvoicesService,
     TaxService,
+    TaxDocumentsService,
   ],
 })
 export class AccountingModule {}

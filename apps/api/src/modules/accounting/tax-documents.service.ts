@@ -1,0 +1,122 @@
+import { Injectable } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+import { isGstin } from '../../core/common/gstin';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import { BranchesService, CompanyProfileService } from '../../core/org';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { supplyCategory, type SupplyType } from './domain/supply';
+import type { TaxLineDraft } from './domain/voucher';
+import { acParty } from './entities/party';
+import { acPartyTaxProfile, acTaxSettings } from './entities/tax';
+
+export type TaxDocumentKind =
+  'sales' | 'sales_return' | 'purchase' | 'purchase_return' | 'expense';
+
+export interface TaxDocumentItemDraft {
+  taxCodeId?: string;
+  hsnCode?: string | null;
+  unitCode?: string | null;
+  quantity?: string | null;
+  /** The value of the item without tax. */
+  taxableMinor: bigint;
+}
+
+export interface TaxDocumentDraft {
+  kind: TaxDocumentKind;
+  partyId?: string;
+  sellerGstin: string | null;
+  buyerGstin: string | null;
+  placeOfSupply: string | null;
+  supplyCategory: string;
+  reverseCharge: boolean;
+  originalVoucherId?: string;
+  items: Array<
+    TaxDocumentItemDraft & {
+      itemNo: number;
+      rateBp: number;
+      taxMinor: bigint;
+    }
+  >;
+}
+
+/**
+ * The facts about a document that a return needs, gathered before posting. They are written by the posting
+ * service with the voucher, so a voucher never lacks them and they are never worked out again later.
+ */
+@Injectable()
+export class TaxDocumentsService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly branches: BranchesService,
+    private readonly company: CompanyProfileService,
+  ) {}
+
+  async describe(
+    tenant: TenantContext,
+    a: {
+      kind: TaxDocumentKind;
+      date: string;
+      partyId?: string;
+      branchId?: string;
+      counterpartyJurisdiction?: string;
+      originalVoucherId?: string;
+      reverseCharge?: boolean;
+      items: ReadonlyArray<TaxDocumentItemDraft>;
+      taxLines?: readonly TaxLineDraft[];
+    },
+  ): Promise<TaxDocumentDraft> {
+    const profile = await this.company.get(tenant);
+    const sale = a.kind === 'sales' || a.kind === 'sales_return';
+    const facts = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [settings] = await db.select().from(acTaxSettings);
+      const [party] = a.partyId
+        ? await db.select().from(acParty).where(eq(acParty.id, a.partyId))
+        : [];
+      const [own] = a.partyId
+        ? await db
+            .select()
+            .from(acPartyTaxProfile)
+            .where(eq(acPartyTaxProfile.partyId, a.partyId))
+        : [];
+      const branch = a.branchId
+        ? await this.branches.registrationOf(db, a.branchId)
+        : undefined;
+      const home = branch?.jurisdictionCode ?? settings?.jurisdictionCode;
+      return {
+        sellerGstin: branch?.taxRegistrationRef ?? profile.gstNumber ?? null,
+        buyerGstin: isGstin(party?.taxId)
+          ? party.taxId!.trim().toUpperCase()
+          : null,
+        placeOfSupply:
+          a.counterpartyJurisdiction ?? own?.jurisdictionCode ?? home ?? null,
+        supplyCategory: supplyCategory(
+          (own?.supplyType as SupplyType | undefined) ?? 'regular',
+          sale,
+          a.date,
+          {
+            number: settings?.lutNumber ?? null,
+            validFrom: settings?.lutValidFrom ?? null,
+            validTo: settings?.lutValidTo ?? null,
+          },
+        ),
+      };
+    });
+    return {
+      kind: a.kind,
+      partyId: a.partyId,
+      originalVoucherId: a.originalVoucherId,
+      reverseCharge: a.reverseCharge ?? false,
+      ...facts,
+      items: a.items.map((item, i) => ({
+        ...item,
+        itemNo: i + 1,
+        rateBp: (a.taxLines ?? [])
+          .filter((t) => t.itemNo === i + 1)
+          .reduce((sum, t) => sum + t.rateBp, 0),
+        taxMinor: (a.taxLines ?? [])
+          .filter((t) => t.itemNo === i + 1)
+          .reduce((sum, t) => sum + t.amountMinor, 0n),
+      })),
+    };
+  }
+}
