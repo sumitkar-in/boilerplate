@@ -151,22 +151,22 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 
 ## 9. Reports & Analytics
 
-- [ ] **9.1** Daily, weekly and monthly sales reports (retail, 1b) - Partial: Day report only
-- [ ] **9.2** Purchase reports (retail, 1b) - Partial: Purchase list only
-- [ ] **9.3** GST reports (accounting, 3) - Partial: See section 2
-- [ ] **9.4** Product-wise sales (retail, 1b) - Missing
-- [ ] **9.5** Category-wise sales (retail, 1b) - Missing
-- [ ] **9.6** Customer-wise sales (retail, 1b) - Missing
-- [ ] **9.7** Branch-wise sales (retail, 1b) - Partial: Branch profit and loss (A/reports by-branch); no sales report
-- [ ] **9.8** Profit margin analysis (retail, 1b) - Missing
-- [ ] **9.9** Tax collection reports (accounting, 3) - Partial: A/tax lines
-- [ ] **9.10** Payment mode reports (retail, 1b) - Partial: Day report only
+- [x] **9.1** Daily, weekly and monthly sales reports (retail, -) - Reports > Sales grouped by day, week or month
+- [x] **9.2** Purchase reports (retail, -) - Reports > Purchases by period, product, category, supplier or branch
+- [x] **9.3** GST reports (accounting, -) - GSTR-1, GSTR-3B and GST registers under Accounting (section 2)
+- [x] **9.4** Product-wise sales (retail, -) - Sales grouped by product, with quantity
+- [x] **9.5** Category-wise sales (retail, -) - Sales grouped by category
+- [x] **9.6** Customer-wise sales (retail, -) - Sales grouped by customer
+- [x] **9.7** Branch-wise sales (retail, -) - Sales grouped by branch, or narrowed to one
+- [x] **9.8** Profit margin analysis (retail, -) - Cost and margin from stock value, for approvers. Items sold without stock carry no cost
+- [x] **9.9** Tax collection reports (accounting, -) - Reports > Tax collected: by component and rate, from posted tax lines
+- [x] **9.10** Payment mode reports (retail, -) - Reports > Payment modes: received, refunded and net, advances included
 - [x] **9.11** Inventory valuation reports (inventory, -) - I/reports valuation
 - [x] **9.12** Stock movement reports (inventory, -) - I/reports stock-ledger
 - [x] **9.13** Outstanding payment reports (accounting, -) - A/reports ageing
 - [x] **9.14** Cash flow reports (accounting, -) - A/reports cash-flow
-- [ ] **9.15** Custom report builder (bpql, 7) - Missing. BPQL module exists; does not cover retail data (not verified)
-- [ ] **9.16** Excel, CSV and PDF export (retail, 1b) - Partial: PDF and CSV in accounting and inventory; no retail export; no Excel found
+- [x] **9.15** Custom report builder (retail, -) - Up to three groupings, chosen figures, branch and name filters, saved reports (ADR 0124). Built in retail, not BPQL
+- [x] **9.16** Excel, CSV and PDF export (retail, -) - Every report in section 9 exports to all three
 
 ## 10. Multi-Branch & Business Management
 

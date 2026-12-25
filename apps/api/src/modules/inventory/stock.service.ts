@@ -1,3 +1,4 @@
+import { inChunks } from '../../core/common/query/chunks';
 import { stockJournal, type JournalLine } from './domain/stock-journal';
 import { StockJournalService } from './stock-journal.service';
 import {
@@ -27,6 +28,7 @@ import {
   type Level,
   type Rounding,
 } from './domain/valuation';
+import { ivCategory } from './entities/category';
 import { ivItem } from './entities/item';
 import { ivLot } from './entities/lot';
 import {
@@ -199,6 +201,7 @@ export class StockService {
             hsnCodeId: ivItem.hsnCodeId,
             unitCode: ivUom.code,
             salePriceMinor: ivItem.salePriceMinor,
+            categoryId: ivItem.categoryId,
           })
           .from(ivItem)
           .leftJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
@@ -230,6 +233,36 @@ export class StockService {
       .from(ivStockMove)
       .where(eq(ivStockMove.documentId, documentId));
     return moves.reduce((s, m) => s - m.value, 0n);
+  }
+
+  /** Cost of what each document moved, per item: positive for goods out, negative for goods back. */
+  async costByItem(tx: NodePgDatabase, documentIds: readonly string[]) {
+    const out = new Map<string, bigint>();
+    for (const ids of inChunks(documentIds)) {
+      const rows = await tx
+        .select({
+          documentId: ivStockMove.documentId,
+          itemId: ivStockMove.itemId,
+          value: sql<string>`sum(${ivStockMove.valueDeltaMinor})::text`,
+        })
+        .from(ivStockMove)
+        .where(inArray(ivStockMove.documentId, ids))
+        .groupBy(ivStockMove.documentId, ivStockMove.itemId);
+      for (const r of rows)
+        out.set(`${r.documentId}:${r.itemId}`, -BigInt(r.value));
+    }
+    return out;
+  }
+
+  /** Category names by id, for reports outside this module. */
+  async categoryNames(tx: NodePgDatabase, ids: readonly string[]) {
+    const rows = ids.length
+      ? await tx
+          .select({ id: ivCategory.id, name: ivCategory.name })
+          .from(ivCategory)
+          .where(inArray(ivCategory.id, [...ids]))
+      : [];
+    return new Map(rows.map((r) => [r.id, r.name]));
   }
 
   /**

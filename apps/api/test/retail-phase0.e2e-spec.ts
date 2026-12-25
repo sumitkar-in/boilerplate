@@ -1721,4 +1721,106 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     );
     await get('/accounting/reports/books?kind=other').expect(400);
   });
+
+  it('reports figures that tie out with the bills and the day report', async () => {
+    type Report = {
+      columns: Array<{ key: string }>;
+      rows: Array<Record<string, string>>;
+      totals: Record<string, string>;
+    };
+    const url = (query: string) =>
+      `/retail/reports/table?from=${DATE}&to=${DATE}&${query}`;
+    const report = async (query: string, token?: string) =>
+      (await get(url(query), token).expect(200)).body as Report;
+    const day = (await get(`/retail/reports/day?date=${DATE}`).expect(200))
+      .body as {
+      returnedMinor: string;
+    };
+    const sales = await report('kind=sales');
+    const returned = (await get(`/retail/bills?limit=500`).expect(200)).body
+      .rows as Array<{ billDate: string; totalMinor: string }>;
+    // Billed today, less everything taken back today.
+    const billed = returned
+      .filter((b) => b.billDate === DATE)
+      .reduce((s, b) => s + BigInt(b.totalMinor), 0n);
+    expect(sales.totals.total).toBe(String(billed - BigInt(day.returnedMinor)));
+    for (const by of [
+      'week',
+      'month',
+      'product',
+      'category',
+      'customer',
+      'branch',
+    ]) {
+      const other = await report(`kind=sales&groupBy=${by}`);
+      expect([by, other.totals.total]).toEqual([by, sales.totals.total]);
+    }
+
+    const custom = await report(
+      'kind=sales&groupBy=month,product&measures=quantity,total',
+    );
+    expect(custom.columns.map((c) => c.key)).toEqual([
+      'month',
+      'product',
+      'quantity',
+      'total',
+    ]);
+    expect(Object.keys(custom.rows[0]).sort()).toEqual([
+      'month',
+      'product',
+      'quantity',
+      'total',
+    ]);
+    expect((await report('kind=sales&match=no-such-name')).rows).toEqual([]);
+
+    const mine = await report('kind=sales', member);
+    expect(Object.keys(mine.rows[0] ?? {})).not.toContain('cost');
+    expect(Object.keys(mine.rows[0] ?? {})).not.toContain('margin');
+
+    await report('kind=purchases&groupBy=supplier');
+    expect((await report('kind=payments')).rows.length).toBeGreaterThan(0);
+    // Tax collected follows the same returns and reversals as the sales behind it.
+    const collected = (await report('kind=tax')).rows
+      .filter((r) => r.direction === 'Collected on sales')
+      .reduce((sum, r) => sum + BigInt(r.tax), 0n);
+    expect(String(collected)).toBe(sales.totals.tax);
+    await get(url('kind=payments&groupBy=day')).expect(400);
+    await get(url('kind=sales&groupBy=day,week,month,product')).expect(400);
+    await get(
+      `/retail/reports/table?from=2024-01-01&to=${DATE}&kind=sales`,
+    ).expect(400);
+
+    const saved = await post('/retail/reports/saved', {
+      name: 'Monthly products',
+      definition: { kind: 'sales', groupBy: 'month,product' },
+    }).expect(201);
+    const list = (await get('/retail/reports/saved').expect(200)).body;
+    expect(list).toHaveLength(1);
+    await as(
+      api().delete(`/api/v1/retail/reports/saved/${saved.body.id}`),
+      member,
+    ).expect(403);
+    await as(
+      api().delete(`/api/v1/retail/reports/saved/${saved.body.id}`),
+      undefined,
+    ).expect(200);
+
+    // Payment modes agree with the day report, which counts no advances.
+    const modes = (await get(`/retail/reports/day?date=${DATE}`).expect(200))
+      .body.byMode as Array<{ name: string; amountMinor: string }>;
+    const advances = (await get('/retail/advances?limit=500').expect(200)).body
+      .rows as Array<{ advanceDate: string }>;
+    if (!advances.some((a) => a.advanceDate === DATE))
+      for (const row of (await report('kind=payments')).rows)
+        expect([row.mode, row.net]).toEqual([
+          row.mode,
+          modes.find((m) => m.name === row.mode)?.amountMinor,
+        ]);
+    for (const format of ['csv', 'xlsx', 'pdf']) {
+      const file = await get(
+        `/retail/reports/table/export?from=${DATE}&to=${DATE}&kind=sales&groupBy=product&format=${format}`,
+      ).expect(200);
+      expect(file.headers['content-disposition']).toContain(`.${format}`);
+    }
+  });
 });

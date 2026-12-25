@@ -6,8 +6,13 @@
 // be read as literal text and neutralizes CSV/spreadsheet formula injection.
 const FORMULA_PREFIX_PATTERN = /^[=+\-@\t\r]/;
 
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+
 function escapeCsvValue(value: string): string {
-  const safeValue = FORMULA_PREFIX_PATTERN.test(value) ? `'${value}` : value;
+  // A plain number such as -12.50 cannot be a formula and must stay a number.
+  const formula =
+    FORMULA_PREFIX_PATTERN.test(value) && !PLAIN_NUMBER.test(value);
+  const safeValue = formula ? `'${value}` : value;
   if (/[",\r\n]/.test(safeValue)) return `"${safeValue.replace(/"/g, '""')}"`;
   return safeValue;
 }

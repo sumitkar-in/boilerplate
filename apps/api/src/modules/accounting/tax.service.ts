@@ -1,3 +1,6 @@
+import { inChunks } from '../../core/common/query/chunks';
+import type { BranchScope } from '../../core/org';
+import { scopeCondition } from './branch-scope';
 import { isGstin } from '../../core/common/gstin';
 import { acHsnCode } from './entities/tax-master';
 import {
@@ -7,7 +10,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, desc, eq, lte, sql, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, lte, sql, inArray, gte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CURRENCY_EXPONENTS } from '@boilerplate/contracts';
 import { AuditLogService } from '../../core/common/audit-log.service';
@@ -66,7 +69,7 @@ import {
   type PlanItem,
   type TaxTreatment,
 } from './domain/tax-plan';
-import { acSettings } from './entities/voucher';
+import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
 import {
   TAX_PRESETS,
   TAX_PRESET_KEY,
@@ -884,6 +887,67 @@ export class TaxService implements OnModuleInit {
   }
 
   /** Tax lines of one voucher. */
+  /** Taxable value and tax of every line of the given vouchers, keyed `voucher:line`. */
+  async amountsByLine(db: NodePgDatabase, voucherIds: readonly string[]) {
+    const out = new Map<string, { net: bigint; tax: bigint }>();
+    for (const ids of inChunks(voucherIds)) {
+      const rows = await db
+        .select({
+          voucherId: acTaxLine.voucherId,
+          itemNo: acTaxLine.itemNo,
+          baseMinor: acTaxLine.baseMinor,
+          amountMinor: acTaxLine.amountMinor,
+        })
+        .from(acTaxLine)
+        .where(inArray(acTaxLine.voucherId, ids));
+      for (const r of rows) {
+        const key = `${r.voucherId}:${r.itemNo}`;
+        const tax = (out.get(key)?.tax ?? 0n) + r.amountMinor;
+        out.set(key, { net: r.baseMinor, tax });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Tax by component and rate over posted vouchers. The side the tax ledger was posted on gives the sign,
+   * so returns and reversals take tax back; a reversal carries the tax lines of the voucher it reverses.
+   */
+  async collected(
+    db: NodePgDatabase,
+    from: string,
+    to: string,
+    scope: BranchScope,
+  ) {
+    const credited = sql`EXISTS (SELECT 1 FROM ${acVoucherLine} WHERE ${acVoucherLine.voucherId} = ${acVoucher.id} AND ${acVoucherLine.ledgerId} = ${acTaxLine.ledgerId} AND ${acVoucherLine.creditMinor} > 0)`;
+    const signed = (
+      column: typeof acTaxLine.baseMinor | typeof acTaxLine.amountMinor,
+    ) =>
+      sql<string>`coalesce(sum(CASE WHEN ${credited} = (${acTaxLine.direction} = 'output') THEN ${column} ELSE -${column} END), 0)::text`;
+    return db
+      .select({
+        direction: acTaxLine.direction,
+        component: acTaxLine.component,
+        rateBp: acTaxLine.rateBp,
+        base: signed(acTaxLine.baseMinor),
+        amount: signed(acTaxLine.amountMinor),
+      })
+      .from(acVoucher)
+      .innerJoin(
+        acTaxLine,
+        sql`${acTaxLine.voucherId} = coalesce(${acVoucher.reversalOfId}, ${acVoucher.id})`,
+      )
+      .where(
+        and(
+          gte(acVoucher.voucherDate, from),
+          lte(acVoucher.voucherDate, to),
+          scopeCondition(acVoucher.branchId, scope),
+        ),
+      )
+      .groupBy(acTaxLine.direction, acTaxLine.component, acTaxLine.rateBp)
+      .orderBy(acTaxLine.direction, acTaxLine.component, acTaxLine.rateBp);
+  }
+
   async linesOf(tenant: TenantContext, voucherId: string) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
       db

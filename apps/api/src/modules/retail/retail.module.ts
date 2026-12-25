@@ -1,3 +1,9 @@
+import { SavedReportsService } from './saved-reports.service';
+import { ConfigModule } from '@nestjs/config';
+import { reportConfig } from '../../core/config/report.config';
+import { ReportFactsService } from './report-facts.service';
+import { ReportTablesController } from './report-tables.controller';
+import { ReportTablesService } from './report-tables.service';
 import { DiscountsController } from './discounts.controller';
 import { DiscountsService } from './discounts.service';
 import { ExchangeService } from './exchange.service';
@@ -45,6 +51,7 @@ import { RetailSettingsService } from './settings.service';
 /** Simplified retail: counter bills, purchase entries and goods received notes (ADR 0101). */
 @Module({
   imports: [
+    ConfigModule.forFeature(reportConfig),
     NumberingModule,
     AccountingModule,
     InventoryModule,
@@ -53,6 +60,7 @@ import { RetailSettingsService } from './settings.service';
     UsersModule,
   ],
   controllers: [
+    ReportTablesController,
     DiscountsController,
     GrnsController,
     PurchasesController,
@@ -78,6 +86,9 @@ import { RetailSettingsService } from './settings.service';
     RegisterService,
     CashiersService,
     ExchangeService,
+    ReportFactsService,
+    ReportTablesService,
+    SavedReportsService,
     DiscountsService,
     GatewayAccountsService,
     PaymentLinksService,
