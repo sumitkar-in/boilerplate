@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 140 in code, 93 partial, 352 missing.
+Totals: 150 in code, 94 partial, 341 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -169,7 +169,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 6. Shift & Roster Management
 
 - [x] **6.1** Fixed shift management (attendance, H3) - dated assignment of a fixed shift
-- [ ] **6.2** Rotational shift management (attendance, H3) - Missing.
+- [x] **6.2** Rotational shift management (attendance, H3) - rotation patterns
 - [x] **6.3** Flexible shift management (attendance, H3) - flexible shifts have no late or early
 - [x] **6.4** General shift configuration (attendance, H3) - shift setup
 - [x] **6.5** Day and night shifts (attendance, H3) - a shift may end past midnight
@@ -178,19 +178,19 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **6.8** Employee shift assignment (attendance, H3) - assignment to an employee
 - [x] **6.9** Department-wise shift allocation (attendance, H3) - assignment to a department
 - [x] **6.10** Branch-wise shift allocation (attendance, H3) - assignment to the branch on the HR profile
-- [ ] **6.11** Weekly roster planning (attendance, H3) - Missing.
-- [ ] **6.12** Monthly roster planning (attendance, H3) - Missing.
-- [ ] **6.13** Automated shift scheduling (attendance, H3) - Missing.
-- [ ] **6.14** Shift swapping requests (attendance, H3) - Missing.
-- [ ] **6.15** Shift change approval (attendance, H3) - Missing.
+- [x] **6.11** Weekly roster planning (attendance, H3) - week grid and roster setting
+- [x] **6.12** Monthly roster planning (attendance, H3) - rosters can be set two months at a time; the grid shows a week
+- [x] **6.13** Automated shift scheduling (attendance, H3) - generated from a rotation, optionally staggered
+- [x] **6.14** Shift swapping requests (attendance, H3) - swap request
+- [x] **6.15** Shift change approval (attendance, H3) - shift change and swap go through approval
 - [x] **6.16** Temporary shift assignment (attendance, H3) - assignment with an end date
-- [ ] **6.17** Shift rotation rules (attendance, H3) - Missing.
-- [ ] **6.18** Shift overlap management (attendance, H3) - Missing.
+- [x] **6.17** Shift rotation rules (attendance, H3) - cycle with days off and stagger
+- [x] **6.18** Shift overlap management (attendance, H3) - a night shift running into the next is refused
 - [ ] **6.19** Shift allowance configuration (payroll, H5) - Missing. Same as 8.20.
 - [x] **6.20** Shift-wise attendance calculation (attendance, H3) - per shift thresholds
-- [ ] **6.21** Holiday shift management (attendance, H3) - Missing.
-- [ ] **6.22** Weekly off rotation (attendance, H3) - Missing.
-- [ ] **6.23** Shift shortage alerts (attendance, H3) - Missing.
+- [x] **6.21** Holiday shift management (attendance, H3) - a rostered holiday is judged as a holiday; work counts as extra
+- [x] **6.22** Weekly off rotation (attendance, H3) - days off follow the rotation
+- [ ] **6.23** Shift shortage alerts (attendance, H3) - Partial: shortages are listed on the roster screen; no notification
 
 ## 7. Leave Management
 

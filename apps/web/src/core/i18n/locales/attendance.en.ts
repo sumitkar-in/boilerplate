@@ -1,6 +1,17 @@
 export const attendanceEn = {
   title: "Attendance",
-  tabs: { mine: "My attendance", team: "Team", shifts: "Shifts" },
+  tabs: {
+    mine: "My attendance",
+    team: "Team",
+    roster: "Roster",
+    shifts: "Shifts",
+  },
+  shortages: "Short-staffed",
+  rosterForms: {
+    set: "Set roster",
+    rotation: "Add rotation",
+    generate: "Roster from rotation",
+  },
   punch: "Punch in / out",
   punched: "Punch recorded",
   lastPunch: "Last punch: {{at}}",
@@ -20,6 +31,8 @@ export const attendanceEn = {
     on_duty: "On duty",
     work_from_home: "Work from home",
     outdoor: "Outdoor duty",
+    shift_change: "Change my shift",
+    shift_swap: "Swap shifts",
   },
   requestStatuses: {
     pending: "Waiting",
@@ -64,6 +77,14 @@ export const attendanceEn = {
     branch: "Branch",
   },
   fields: {
+    from: "From",
+    to: "To",
+    rotation: "Rotation",
+    stagger: "Days each person starts later",
+    cycle: "Shift names in order, comma separated; off for a day off",
+    minStaff: "Fewest people needed",
+    newShift: "New shift (for a change)",
+    colleague: "Colleague (for a swap)",
     month: "Month",
     acceptMissingPunches: "Pay days with a missing punch",
     kind: "Type",

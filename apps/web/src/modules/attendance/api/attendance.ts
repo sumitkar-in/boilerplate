@@ -118,3 +118,32 @@ export const lockMonth = (month: string, acceptMissingPunches: boolean) =>
     method: "POST",
     body: { month, acceptMissingPunches },
   });
+
+export type PlanDay = {
+  employeeId: string;
+  employeeName?: string;
+  workDate: string;
+  shiftId: string | null;
+};
+export type Shortage = {
+  date: string;
+  shift: string;
+  needed: number;
+  planned: number;
+};
+export type Rotation = { id: string; name: string };
+
+export const roster = (from: string, to: string) =>
+  apiFetch<PlanDay[]>(`/attendance/roster?from=${from}&to=${to}`);
+export const shortages = (from: string, to: string) =>
+  apiFetch<Shortage[]>(`/attendance/roster/shortages?from=${from}&to=${to}`);
+export const listRotations = () =>
+  apiFetch<Rotation[]>("/attendance/rotations");
+export const addRotation = (body: object) =>
+  apiFetch<unknown>("/attendance/rotations", { method: "POST", body });
+export const setRoster = (body: object) =>
+  apiFetch<unknown>("/attendance/roster", { method: "POST", body });
+export const generateRoster = (body: object) =>
+  apiFetch<unknown>("/attendance/roster/generate", { method: "POST", body });
+/** Colleagues to swap with; empty when the caller may not list people. */
+export const colleagues = () => rows("/employees").catch(() => [] as Named[]);

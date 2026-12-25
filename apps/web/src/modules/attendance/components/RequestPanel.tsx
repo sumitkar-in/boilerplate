@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ATTENDANCE_REQUEST_KINDS } from "@boilerplate/contracts";
 import { Button, useAsyncData } from "@boilerplate/ui-common";
-import { applyRequest, myRequests } from "../api/attendance";
+import {
+  applyRequest,
+  colleagues,
+  listShifts,
+  myRequests,
+} from "../api/attendance";
 import { toInstant } from "../minutes";
 import { FormModal } from "./FormModal";
 
@@ -11,6 +16,12 @@ export function RequestPanel() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { data, reload } = useAsyncData(myRequests, t("attendance.failed"));
+  const shifts = useAsyncData(listShifts, t("attendance.failed"));
+  const people = useAsyncData(colleagues, t("attendance.failed"));
+  const choices = (list: { id: string; name: string }[] | null | undefined) => [
+    { value: "", label: "" },
+    ...(list ?? []).map((x) => ({ value: x.id, label: x.name })),
+  ];
   const label = (key: string) => t(`attendance.fields.${key}`);
 
   return (
@@ -52,6 +63,18 @@ export function RequestPanel() {
               label: label("toDate"),
               placeholder: "YYYY-MM-DD",
             },
+            {
+              key: "shiftId",
+              label: label("newShift"),
+              type: "select",
+              options: choices(shifts.data),
+            },
+            {
+              key: "withEmployeeId",
+              label: label("colleague"),
+              type: "select",
+              options: choices(people.data),
+            },
             { key: "in", label: label("in"), placeholder: "HH:MM" },
             { key: "out", label: label("out"), placeholder: "HH:MM" },
             {
@@ -69,6 +92,8 @@ export function RequestPanel() {
               inAt: toInstant(v.fromDate, v.in),
               outAt: toInstant(v.fromDate, v.out, v.in),
               reason: v.reason,
+              shiftId: v.shiftId || undefined,
+              withEmployeeId: v.withEmployeeId || undefined,
             })
           }
           onClose={() => setOpen(false)}
