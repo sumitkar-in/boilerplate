@@ -31,6 +31,7 @@ import {
   retailBill,
   retailBillLine,
   retailBillPayment,
+  EXCHANGE_KIND,
   retailPaymentMode,
   retailReturn,
   retailReturnPayment,
@@ -93,6 +94,7 @@ export class SalesReturnsService {
         date: bill.billDate,
         currency: bill.currency,
         hasParty: Boolean(bill.partyId),
+        warehouseId: bill.warehouseId,
         refundableMinor: (paid - refunded).toString(),
         lines: lines.map((l) => ({
           lineNo: l.lineNo,
@@ -132,184 +134,189 @@ export class SalesReturnsService {
     const tax = await this.taxLines(tenant, billId);
     const hash = hashOf({ billId, ...dto, idempotencyKey: undefined });
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction(async (tx) => {
-        await tx
-          .select({ id: retailBill.id })
-          .from(retailBill)
-          .where(eq(retailBill.id, billId))
-          .for('update');
-        const prior = await replayOf(tx, dto.idempotencyKey, hash);
-        if (prior) return prior;
-        const source = await this.load(tx, billId);
-        const { bill } = source;
-        await this.access.assertCanPost(tenant, bill.branchId);
-        if (dto.returnDate < bill.billDate)
-          throw new BadRequestException('A return cannot be before the sale');
-        const picked = this.pick(source, tax, dto.lines);
-        const refunds = dto.refunds ?? [];
-        const { paid, refunded } = await this.money(tx, billId);
-        const { total } = totalsOf(picked.map((p) => p.share));
-        const onAccount = this.rule(() =>
-          creditedToAccount({
-            total,
-            refunds: refunds.map((r) => BigInt(r.amountMinor)),
-            paid,
-            refundedBefore: refunded,
-            hasCustomer: Boolean(bill.partyId),
-          }),
-        );
-        const registerSessionId = await this.register.claim(
-          tx,
-          tenant,
-          bill.branchId,
-          refunds.map((r) => r.modeId),
-        );
-        const cfg = await this.settings.read(tx);
-        const id = randomUUID();
-        const { formatted } = await this.numbering.next(
-          tx,
-          'retail.sales_return',
-          '',
-          { prefix: cfg.salesReturnPrefix, padding: cfg.codePadding },
-        );
-        const narration = `Sales return ${formatted} of ${bill.number}`;
-        const ledgers = await this.refundLedgers(tx, refunds);
-        const taxBack = byLedger(picked.map((p) => p.share));
-        const original = await this.posting.linesWithin(tx, bill.voucherId);
-        const salesLedger = original.find(
-          (l) =>
-            l.creditMinor > 0n && !tax.some((r) => r.ledgerId === l.ledgerId),
-        );
-        if (!salesLedger)
-          throw new ConflictException('The sale posted no income to reverse');
-        const taxLines = picked.flatMap((p, i) =>
-          p.share.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
-        );
-        // A return of free items is worth nothing: the goods come back and no voucher is posted.
-        const voucher =
-          total === 0n
-            ? null
-            : await this.posting.postWithin(tx, {
-                voucherTypeId: await this.accounting.voucherTypeIdOfKind(
-                  tx,
-                  'credit_note',
-                ),
-                voucherDate: dto.returnDate,
-                currency: bill.currency,
-                narration,
-                branchId: bill.branchId ?? undefined,
-                idempotencyKey: `${dto.idempotencyKey}:voucher`,
-                source: { type: 'retail_return', id },
-                actorId: tenant.userId,
-                taxLines,
-                taxDocument: await this.documents.describe(tenant, {
-                  kind: 'sales_return',
-                  documentNo: formatted,
-                  date: dto.returnDate,
-                  partyId: bill.partyId ?? undefined,
-                  branchId: bill.branchId ?? undefined,
-                  originalVoucherId: bill.voucherId,
-                  taxLines,
-                  items: picked.map((p) => ({
-                    taxCodeId: p.line.taxCodeId ?? undefined,
-                    hsnCode: p.line.hsnCode,
-                    unitCode: p.line.unitCode,
-                    quantity: p.quantity,
-                    taxableMinor: p.share.net,
-                  })),
-                }),
-                lines: [
-                  ...picked.map((p) => ({
-                    ledgerId: salesLedger.ledgerId,
-                    side: 'debit' as const,
-                    minor: p.share.net,
-                    narration,
-                  })),
-                  ...taxBack.map((t) => ({
-                    ...t,
-                    side: 'debit' as const,
-                    narration: 'Tax',
-                  })),
-                  ...refunds.map((r) => ({
-                    ledgerId: ledgers.get(r.modeId)!,
-                    side: 'credit' as const,
-                    minor: BigInt(r.amountMinor),
-                    narration,
-                  })),
-                  ...(onAccount > 0n
-                    ? [
-                        {
-                          ledgerId: await this.accounting.receivableLedgerId(
-                            tx,
-                            bill.partyId!,
-                          ),
-                          side: 'credit' as const,
-                          minor: onAccount,
-                          narration,
-                        },
-                      ]
-                    : []),
-                ].filter((l) => l.minor > 0n),
-              });
-        const stockDocumentId = await this.backToStock(
-          tenant,
-          tx,
-          source,
-          picked,
-          {
-            date: dto.returnDate,
-            narration,
-            key: `${dto.idempotencyKey}:stock`,
-          },
-        );
-        const before = (await returnedMinor(tx, [billId])).get(billId) ?? 0n;
-        const row = await insertReturn(
-          tx,
-          {
-            id,
-            kind: 'sale',
-            number: formatted,
-            sourceId: billId,
-            sourceNumber: bill.number,
-            returnDate: dto.returnDate,
-            partyId: bill.partyId,
-            currency: bill.currency,
-            reason: dto.reason,
-            voucherId: voucher?.voucher.id,
-            stockDocumentId,
-            idempotencyKey: dto.idempotencyKey,
-            requestHash: hash,
-            createdBy: tenant.userId,
-            registerSessionId,
-          },
-          picked.map((p) => ({
-            sourceLineNo: p.line.lineNo,
-            itemId: p.line.itemId,
-            lotId: p.line.lotId,
-            quantity: p.quantity,
-            share: p.share,
-          })),
-        );
-        await this.loyalty.takeBack(tx, cfg, {
-          billId,
-          refId: id,
-          date: dto.returnDate,
-          billMinor: bill.totalMinor,
-          returnedBefore: before,
-          returnedNow: total,
-        });
-        if (refunds.length > 0)
-          await tx.insert(retailReturnPayment).values(
-            refunds.map((r) => ({
-              returnId: id,
-              modeId: r.modeId,
-              amountMinor: BigInt(r.amountMinor),
-              reference: r.reference,
-            })),
-          );
-        return row;
+      db.transaction((tx) =>
+        this.createWithin(tenant, tx, billId, dto, { tax, hash }),
+      ),
+    );
+  }
+
+  async createWithin(
+    tenant: TenantContext,
+    tx: NodePgDatabase,
+    billId: string,
+    dto: CreateSalesReturnDto,
+    { tax, hash }: { tax: StoredTaxRow[]; hash: string },
+    /** The system's exchange mode, when the goods pay for a new bill. */
+    exchangeModeId?: string,
+  ) {
+    await tx
+      .select({ id: retailBill.id })
+      .from(retailBill)
+      .where(eq(retailBill.id, billId))
+      .for('update');
+    const prior = await replayOf(tx, dto.idempotencyKey, hash);
+    if (prior) return prior;
+    const source = await this.load(tx, billId);
+    const { bill } = source;
+    await this.access.assertCanPost(tenant, bill.branchId);
+    if (dto.returnDate < bill.billDate)
+      throw new BadRequestException('A return cannot be before the sale');
+    const picked = this.pick(source, tax, dto.lines);
+    const refunds = dto.refunds ?? [];
+    const { paid, refunded } = await this.money(tx, billId);
+    const { total } = totalsOf(picked.map((p) => p.share));
+    const onAccount = this.rule(() =>
+      creditedToAccount({
+        total,
+        refunds: refunds.map((r) => BigInt(r.amountMinor)),
+        paid,
+        refundedBefore: refunded,
+        hasCustomer: Boolean(bill.partyId),
       }),
     );
+    const registerSessionId = await this.register.claim(
+      tx,
+      tenant,
+      bill.branchId,
+      refunds.map((r) => r.modeId),
+    );
+    const cfg = await this.settings.read(tx);
+    const id = randomUUID();
+    const { formatted } = await this.numbering.next(
+      tx,
+      'retail.sales_return',
+      '',
+      { prefix: cfg.salesReturnPrefix, padding: cfg.codePadding },
+    );
+    const narration = `Sales return ${formatted} of ${bill.number}`;
+    const ledgers = await this.refundLedgers(tx, refunds, exchangeModeId);
+    const taxBack = byLedger(picked.map((p) => p.share));
+    const original = await this.posting.linesWithin(tx, bill.voucherId);
+    const salesLedger = original.find(
+      (l) => l.creditMinor > 0n && !tax.some((r) => r.ledgerId === l.ledgerId),
+    );
+    if (!salesLedger)
+      throw new ConflictException('The sale posted no income to reverse');
+    const taxLines = picked.flatMap((p, i) =>
+      p.share.taxRows.map((r) => ({ ...r, itemNo: i + 1 })),
+    );
+    // A return of free items is worth nothing: the goods come back and no voucher is posted.
+    const voucher =
+      total === 0n
+        ? null
+        : await this.posting.postWithin(tx, {
+            voucherTypeId: await this.accounting.voucherTypeIdOfKind(
+              tx,
+              'credit_note',
+            ),
+            voucherDate: dto.returnDate,
+            currency: bill.currency,
+            narration,
+            branchId: bill.branchId ?? undefined,
+            idempotencyKey: `${dto.idempotencyKey}:voucher`,
+            source: { type: 'retail_return', id },
+            actorId: tenant.userId,
+            taxLines,
+            taxDocument: await this.documents.describe(tenant, {
+              kind: 'sales_return',
+              documentNo: formatted,
+              date: dto.returnDate,
+              partyId: bill.partyId ?? undefined,
+              branchId: bill.branchId ?? undefined,
+              originalVoucherId: bill.voucherId,
+              taxLines,
+              items: picked.map((p) => ({
+                taxCodeId: p.line.taxCodeId ?? undefined,
+                hsnCode: p.line.hsnCode,
+                unitCode: p.line.unitCode,
+                quantity: p.quantity,
+                taxableMinor: p.share.net,
+              })),
+            }),
+            lines: [
+              ...picked.map((p) => ({
+                ledgerId: salesLedger.ledgerId,
+                side: 'debit' as const,
+                minor: p.share.net,
+                narration,
+              })),
+              ...taxBack.map((t) => ({
+                ...t,
+                side: 'debit' as const,
+                narration: 'Tax',
+              })),
+              ...refunds.map((r) => ({
+                ledgerId: ledgers.get(r.modeId)!,
+                side: 'credit' as const,
+                minor: BigInt(r.amountMinor),
+                narration,
+              })),
+              ...(onAccount > 0n
+                ? [
+                    {
+                      ledgerId: await this.accounting.receivableLedgerId(
+                        tx,
+                        bill.partyId!,
+                      ),
+                      side: 'credit' as const,
+                      minor: onAccount,
+                      narration,
+                    },
+                  ]
+                : []),
+            ].filter((l) => l.minor > 0n),
+          });
+    const stockDocumentId = await this.backToStock(tenant, tx, source, picked, {
+      date: dto.returnDate,
+      narration,
+      key: `${dto.idempotencyKey}:stock`,
+    });
+    const before = (await returnedMinor(tx, [billId])).get(billId) ?? 0n;
+    const row = await insertReturn(
+      tx,
+      {
+        id,
+        kind: 'sale',
+        number: formatted,
+        sourceId: billId,
+        sourceNumber: bill.number,
+        returnDate: dto.returnDate,
+        partyId: bill.partyId,
+        currency: bill.currency,
+        reason: dto.reason,
+        voucherId: voucher?.voucher.id,
+        stockDocumentId,
+        idempotencyKey: dto.idempotencyKey,
+        requestHash: hash,
+        createdBy: tenant.userId,
+        registerSessionId,
+      },
+      picked.map((p) => ({
+        sourceLineNo: p.line.lineNo,
+        itemId: p.line.itemId,
+        lotId: p.line.lotId,
+        quantity: p.quantity,
+        share: p.share,
+      })),
+    );
+    await this.loyalty.takeBack(tx, cfg, {
+      billId,
+      refId: id,
+      date: dto.returnDate,
+      billMinor: bill.totalMinor,
+      returnedBefore: before,
+      returnedNow: total,
+    });
+    if (refunds.length > 0)
+      await tx.insert(retailReturnPayment).values(
+        refunds.map((r) => ({
+          returnId: id,
+          modeId: r.modeId,
+          amountMinor: BigInt(r.amountMinor),
+          reference: r.reference,
+        })),
+      );
+    return row;
   }
 
   private rule<T>(fn: () => T): T {
@@ -322,7 +329,7 @@ export class SalesReturnsService {
     }
   }
 
-  private async taxLines(tenant: TenantContext, billId: string) {
+  async taxLines(tenant: TenantContext, billId: string) {
     const bill = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db
         .select({ voucherId: retailBill.voucherId })
@@ -401,6 +408,7 @@ export class SalesReturnsService {
   private async refundLedgers(
     tx: NodePgDatabase,
     refunds: Array<{ modeId: string }>,
+    exchangeModeId?: string,
   ) {
     const modes = refunds.length
       ? await tx
@@ -414,7 +422,12 @@ export class SalesReturnsService {
           )
       : [];
     const out = new Map(
-      modes.filter((m) => m.isActive).map((m) => [m.id, m.ledgerId]),
+      modes
+        .filter(
+          (m) =>
+            m.isActive && (m.kind !== EXCHANGE_KIND || m.id === exchangeModeId),
+        )
+        .map((m) => [m.id, m.ledgerId]),
     );
     if (refunds.some((r) => !out.has(r.modeId)))
       throw new BadRequestException('Choose an active payment mode to refund');

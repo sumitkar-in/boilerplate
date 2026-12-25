@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAsyncData } from "@boilerplate/ui-common";
-import { openPdf } from "../../../core/pdf";
+import { printReceipt } from "../printing/printer";
 import { BranchSelect } from "../../accounting";
 import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
 import { CartTable } from "../components/counter/CartTable";
+import { DiscountGate } from "../components/counter/DiscountGate";
 import { CustomerModal } from "../components/counter/CustomerModal";
-import { addToCart } from "../components/counter/cart";
+import { useAddItem } from "../components/counter/useAddItem";
 import { ItemPicker } from "../components/counter/ItemPicker";
 import { PaymentPanel } from "../components/counter/PaymentPanel";
 import { useCounter } from "../components/counter/useCounter";
@@ -36,25 +37,18 @@ export function CounterPage() {
     warehouses?.[0]?.id ||
     "";
   const counter = useCounter(
-    (bill) =>
-      void openPdf(`/retail/bills/${bill.id}/pdf`).catch(() => undefined),
+    (bill) => void printReceipt(bill.id, true),
     activeWarehouseId,
     branchId,
   );
+  const { add, addCode } = useAddItem(counter);
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
       <section
         className="flex flex-col gap-3"
         aria-label={t("retail.counter.title")}
       >
-        <ItemPicker
-          onPick={(item) => {
-            if (counter.cart.length === 0 && item.priceIncludesTax) {
-              counter.setInclusive(true);
-            }
-            counter.setCart(addToCart(counter.cart, item));
-          }}
-        />
+        <ItemPicker onPick={add} onCode={addCode} />
         <CartTable
           cart={counter.cart}
           currency={currency}
@@ -68,6 +62,7 @@ export function CounterPage() {
         <BranchSelect value={branchId} onChange={setBranchId} />
         <BillOptions counter={counter} currency={currency} />
         <CustomerChoices counter={counter} currency={currency} />
+        <DiscountGate counter={counter} />
         <PaymentPanel
           currency={currency}
           preview={counter.preview}

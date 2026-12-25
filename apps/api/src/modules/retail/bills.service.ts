@@ -1,3 +1,4 @@
+import { DiscountsService } from './discounts.service';
 import { RegisterClaimService } from './register-claim.service';
 import { gstNumberProblem } from './domain/gst-number';
 import {
@@ -46,6 +47,7 @@ import {
   retailBill,
   retailBillLine,
   retailBillPayment,
+  EXCHANGE_KIND,
   retailPaymentMode,
 } from './entities/retail';
 import { fullyReturned, returnedMinor } from './returned';
@@ -93,6 +95,7 @@ const toApi = (b: typeof retailBill.$inferSelect) => ({
 export class BillsService {
   constructor(
     private readonly register: RegisterClaimService,
+    private readonly discounts: DiscountsService,
     private readonly tenantDb: TenantDbService,
     private readonly settings: RetailSettingsService,
     private readonly accounting: AccountingSettingsService,
@@ -111,7 +114,17 @@ export class BillsService {
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
   async preview(tenant: TenantContext, dto: BillPreviewDto) {
     const calc = await this.calculate(tenant, dto);
+    const discount = await this.tenantDb.withTenantDb(tenant, async (db) =>
+      this.discounts.assess(
+        db,
+        tenant,
+        dto,
+        calc,
+        await this.settings.read(db),
+      ),
+    );
     return {
+      discount,
       currency: calc.currency,
       lines: calc.amounts.map((a, i) => ({
         lineNo: i + 1,
@@ -139,9 +152,43 @@ export class BillsService {
     };
   }
 
-  async create(tenant: TenantContext, dto: CreateBillDto) {
-    await this.access.assertCanPost(tenant, dto.branchId);
+  /** Asks a manager to allow this bill's discount. */
+  async askApproval(tenant: TenantContext, dto: BillPreviewDto) {
+    const calc = await this.calculate(tenant, dto);
+    const total = billTotal({
+      itemMinor: calc.net,
+      taxMinor: calc.taxLedger.map((t) => t.minor),
+    });
+    return this.discounts.request(tenant, dto, { ...calc, total });
+  }
+
+  async create(
+    tenant: TenantContext,
+    dto: CreateBillDto,
+    /** Set by jobs billing what was agreed beforehand; never comes from a request. */
+    unlimited = false,
+  ) {
     const hash = hashOf({ ...dto, idempotencyKey: undefined });
+    const prepared = await this.prepare(tenant, dto);
+    this.assertSettles(prepared.total, dto);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction((tx) =>
+        this.createWithin(
+          tenant,
+          tx,
+          dto,
+          hash,
+          prepared,
+          undefined,
+          unlimited,
+        ),
+      ),
+    );
+  }
+
+  /** What has to be read before the bill's transaction opens. */
+  async prepare(tenant: TenantContext, dto: CreateBillDto) {
+    await this.access.assertCanPost(tenant, dto.branchId);
     const calc = await this.calculate(tenant, dto);
     const total = billTotal({
       itemMinor: calc.net,
@@ -149,11 +196,19 @@ export class BillsService {
     });
     if (total === 0n)
       throw new BadRequestException('A bill must have a value above nil');
-    const payments = dto.payments ?? [];
+    const snapshot = await this.snapshots.take(
+      tenant,
+      dto.partyId,
+      dto.shipToId,
+    );
+    return { calc, total, snapshot };
+  }
+
+  assertSettles(total: bigint, dto: CreateBillDto) {
     try {
       assertPaid(
         total,
-        payments.map((p) => BigInt(p.amountMinor)),
+        (dto.payments ?? []).map((p) => BigInt(p.amountMinor)),
         Boolean(dto.partyId),
       );
     } catch (e) {
@@ -161,26 +216,17 @@ export class BillsService {
         throw new BadRequestException(e.message);
       throw e;
     }
-    const snapshot = await this.snapshots.take(
-      tenant,
-      dto.partyId,
-      dto.shipToId,
-    );
-    const result = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction((tx) =>
-        this.createWithin(tenant, tx, dto, hash, calc, snapshot),
-      ),
-    );
-    return result;
   }
 
-  private async createWithin(
+  async createWithin(
     tenant: TenantContext,
     tx: NodePgDatabase,
     dto: CreateBillDto,
     hash: string,
-    calc: Calc,
-    snapshot: InvoiceSnapshot,
+    { calc, snapshot }: { calc: Calc; snapshot: InvoiceSnapshot },
+    /** The system's exchange mode, when goods taken back pay for part of this bill. */
+    exchangeModeId?: string,
+    unlimited = false,
   ) {
     const [prior] = await tx
       .select()
@@ -194,6 +240,7 @@ export class BillsService {
       return { ...toApi(prior), replayed: true };
     }
     const cfg = await this.settings.read(tx);
+    if (!unlimited) await this.discounts.enforce(tx, tenant, dto, calc, cfg);
     const warehouseId = dto.warehouseId ?? cfg.defaultWarehouseId;
     if (!warehouseId)
       throw new ConflictException(
@@ -228,7 +275,16 @@ export class BillsService {
       if (!m) throw new NotFoundException('A payment mode was not found');
       if (!m.isActive)
         throw new BadRequestException(`Payment mode ${m.name} is not active`);
+      if (m.kind === EXCHANGE_KIND && m.id !== exchangeModeId)
+        throw new BadRequestException('This mode belongs to the system');
     }
+    // Before numbering and posting, so that closing a drawer and billing lock in the same order.
+    const registerSessionId = await this.register.claim(
+      tx,
+      tenant,
+      dto.branchId,
+      payments.map((p) => p.modeId),
+    );
     const facts = await this.stock.itemFacts(
       tx,
       dto.lines.map((l) => l.itemId),
@@ -408,12 +464,6 @@ export class BillsService {
           lines: issueLines,
         })
       : null;
-    const registerSessionId = await this.register.claim(
-      tx,
-      tenant,
-      dto.branchId,
-      payments.map((p) => p.modeId),
-    );
     const [row] = await tx
       .insert(retailBill)
       .values({
@@ -613,9 +663,21 @@ export class BillsService {
         'Items of this bill were already returned: return the rest item by item',
       );
     const paidWith = await tx
-      .select({ modeId: retailBillPayment.modeId })
+      .select({
+        modeId: retailBillPayment.modeId,
+        kind: retailPaymentMode.kind,
+      })
       .from(retailBillPayment)
+      .innerJoin(
+        retailPaymentMode,
+        eq(retailPaymentMode.id, retailBillPayment.modeId),
+      )
       .where(eq(retailBillPayment.billId, id));
+    // Reversing it whole would put the netted value back on the clearing account for good.
+    if (paidWith.some((p) => p.kind === EXCHANGE_KIND))
+      throw new ConflictException(
+        'This bill came from an exchange: return its items instead',
+      );
     const returnSessionId = await this.register.claim(
       tx,
       tenant,
@@ -643,6 +705,7 @@ export class BillsService {
         returnVoucherId: reversal.voucher.id,
         returnStockDocumentId: back?.id,
         returnSessionId,
+        returnedBy: tenant.userId,
       })
       .where(eq(retailBill.id, id))
       .returning();
@@ -714,6 +777,20 @@ export class BillsService {
           paidMinor: by.get(r.id) ?? '0',
         })),
       };
+    });
+  }
+
+  /** Whether money for this bill went into the drawer. */
+  tookCash(tenant: TenantContext, billId: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const paid = await db
+        .select({ modeId: retailBillPayment.modeId })
+        .from(retailBillPayment)
+        .where(eq(retailBillPayment.billId, billId));
+      return this.register.hasCash(
+        db,
+        paid.map((p) => p.modeId),
+      );
     });
   }
 

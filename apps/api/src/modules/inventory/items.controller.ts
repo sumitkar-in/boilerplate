@@ -42,6 +42,13 @@ export class ItemsController {
     return this.service.createFromDto(tenant, dto);
   }
 
+  /** The one item with exactly this barcode or SKU, for a scanner. */
+  @Get('by-code')
+  @Permissions('inventory:items:read')
+  byCode(@CurrentTenant() tenant: TenantContext, @Query('code') code: string) {
+    return this.service.byCode(tenant, String(code ?? ''));
+  }
+
   @Get(':id')
   @Permissions('inventory:items:read')
   @ApiOkResponse({ description: 'Returns a Item by id.' })

@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useToast } from "@boilerplate/ui-common";
+import { formatMinorUnits, useToast } from "@boilerplate/ui-common";
+import { offlinePreview } from "../../offline/offlineTotal";
+import { isDropped, queueSale, type BillBody } from "../../offline/outbox";
+import { printProvisional } from "../../offline/provisional";
+import { useOutbox } from "../../offline/useOutbox";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
 import {
   createBill,
@@ -47,6 +51,25 @@ const PREVIEW_DELAY_MS = 300;
 /** The shop's own calendar day: `toISOString` would give yesterday in the hours after midnight. */
 const today = () => new Date().toLocaleDateString("en-CA");
 
+/** The server's currency, remembered for totalling a sale while it cannot be reached. */
+const CURRENCY_KEY = "retail.currency";
+
+/** Nothing that needs the server to work out: no customer, coupon, points or held or replaced bill. */
+const walkInOnly = (
+  partyId: string,
+  extras: {
+    couponCode: string;
+    redeemPoints: string;
+    draftId?: string;
+    replacesBillId?: string;
+  },
+) =>
+  !partyId &&
+  !extras.couponCode &&
+  !extras.redeemPoints &&
+  !extras.draftId &&
+  !extras.replacesBillId;
+
 /** The state of the counter: the cart, the live totals from the server, the payments, and posting the bill. */
 export function useCounter(
   onPosted: (bill: Bill) => void,
@@ -56,6 +79,7 @@ export function useCounter(
   const { t } = useTranslation();
   const { showToast } = useToast();
   const keyFor = useIdempotentKey("bill");
+  const outbox = useOutbox();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [partyId, setPartyId] = useState("");
   const [inclusive, setInclusive] = useState(false);
@@ -84,9 +108,23 @@ export function useCounter(
         ...priced(extras),
         lines: toBillLines(cart),
       })
-        .then(setPreview)
+        .then((found) => {
+          localStorage.setItem(CURRENCY_KEY, found.currency);
+          setPreview(found);
+        })
         .catch((e: unknown) => {
-          setPreview(null);
+          // Without a connection, a simple walk-in sale can still be totalled and taken.
+          const local =
+            isDropped(e) && walkInOnly(partyId, extras)
+              ? offlinePreview(
+                  cart,
+                  inclusive,
+                  extras.billDiscountMinor,
+                  localStorage.getItem(CURRENCY_KEY) ?? "",
+                )
+              : null;
+          setPreview(local);
+          if (local) return;
           showToast(
             e instanceof Error ? e.message : t("retail.failed"),
             "error",
@@ -103,9 +141,49 @@ export function useCounter(
   );
   const balance = total - received;
 
+  /** Empties the counter for the next customer: nothing of the last one stays. */
+  const reset = useCallback(() => {
+    setCart([]);
+    setPartyId("");
+    setPaid({});
+    setReferences({});
+    setPreview(null);
+    setExtras(NO_EXTRAS);
+  }, []);
+
+  /** Keeps the sale to send later, under the key the server may already have seen. */
+  function keepForLater(body: BillBody) {
+    if (!preview || !walkInOnly(partyId, extras)) return false;
+    const local = offlinePreview(
+      cart,
+      inclusive,
+      extras.billDiscountMinor,
+      preview.currency,
+    );
+    const taken = body.payments.reduce((s, p) => s + BigInt(p.amountMinor), 0n);
+    // Paid in full, at a total this screen can state without asking anyone.
+    if (!local || taken !== BigInt(local.totalMinor)) return false;
+    queueSale(outbox.key, {
+      body,
+      currency: local.currency,
+      totalMinor: local.totalMinor,
+      soldAt: new Date().toISOString(),
+    });
+    const printed = printProvisional(
+      t("retail.offline.provisional"),
+      cart,
+      `${local.currency} ${formatMinorUnits(local.totalMinor)}`,
+    );
+    reset();
+    showToast(t("retail.offline.kept"), "success");
+    if (!printed) showToast(t("retail.offline.noSlip"), "error");
+    return true;
+  }
+
   async function post() {
     if (!preview) return;
     setSaving(true);
+    let sent: BillBody | undefined;
     try {
       const body = {
         billDate: today(),
@@ -129,18 +207,15 @@ export function useCounter(
             ...(references[modeId] ? { reference: references[modeId] } : {}),
           })),
       };
-      const bill = await createBill({ ...body, idempotencyKey: keyFor(body) });
-      setCart([]);
-      setPartyId("");
-      setPaid({});
-      setReferences({});
-      setPreview(null);
-      setExtras(NO_EXTRAS);
+      sent = { ...body, idempotencyKey: keyFor(body) };
+      const bill = await createBill(sent);
+      reset();
       showToast(t("retail.counter.posted", { number: bill.number }), "success");
       if (bill.warnings?.length)
         showToast(t("retail.counter.overLimit"), "error");
       onPosted(bill);
     } catch (e) {
+      if (sent && isDropped(e) && keepForLater(sent)) return;
       showToast(e instanceof Error ? e.message : t("retail.failed"), "error");
     } finally {
       setSaving(false);
@@ -163,6 +238,7 @@ export function useCounter(
     saving,
     extras,
     setExtras,
+    reset,
     /** Everything on screen, ready to hold as a draft. */
     draftBody: () => ({
       billDate: today(),
@@ -170,6 +246,8 @@ export function useCounter(
       ...(partyId ? { partyId } : {}),
       ...(branchId ? { branchId } : {}),
       ...priced(extras),
+      ...(extras.shipToId ? { shipToId: extras.shipToId } : {}),
+      ...(extras.seriesId ? { seriesId: extras.seriesId } : {}),
       lines: toBillLines(cart),
     }),
     canPost:

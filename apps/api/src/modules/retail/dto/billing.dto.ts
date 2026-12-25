@@ -91,6 +91,18 @@ export class ActiveDto {
   isActive!: boolean;
 }
 
+class DraftBillDto extends BillPreviewDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  shipToId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  seriesId?: string;
+}
+
 export class DraftDto {
   @ApiProperty()
   @IsString()
@@ -103,10 +115,10 @@ export class DraftDto {
   @IsUUID()
   replacesBillId?: string;
 
-  @ApiProperty({ type: BillPreviewDto })
+  @ApiProperty({ type: DraftBillDto })
   @ValidateNested()
-  @Type(() => BillPreviewDto)
-  bill!: BillPreviewDto;
+  @Type(() => DraftBillDto)
+  bill!: DraftBillDto;
 }
 
 export class AdvanceDto {

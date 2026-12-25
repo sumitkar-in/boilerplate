@@ -1177,7 +1177,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     const saved = (
       await put('/retail/payments/gateway', {
         provider: 'fake',
-        isLive: false,
+        isLive: true,
         keyId: 'key-1',
         secret: 'very-secret',
         modeId: modes[0].id,
@@ -1258,6 +1258,7 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     }).expect(409);
     const party = (await get('/retail/customers?limit=1').expect(200)).body
       .rows[0];
+    await put('/retail/settings', { cashMovementLedgerId: short }).expect(200);
     await post('/retail/advances', {
       advanceDate: '2026-12-25',
       partyId: party.id,
@@ -1268,26 +1269,80 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     await post(`/retail/register/sessions/${session.id}/movements`, {
       direction: 'out',
       amountMinor: '200',
-      ledgerId: short,
       reason: 'Tea',
       idempotencyKey: 'register-move-1',
     }).expect(201);
-    const now = (await get('/retail/register/current').expect(200)).body;
-    expect(now.totals.expected).toBe('1300');
+    const expected = async () =>
+      BigInt(
+        (await get('/retail/register/current').expect(200)).body.totals
+          .expected as string,
+      );
+    expect(await expected()).toBe(1300n);
+
+    // A cash sale, part of it refunded, then another sale taken back whole.
+    const lines = [line(item, '1000', { taxCodeId: null })];
+    const due = BigInt(
+      (
+        await post('/retail/bills/preview', { billDate: DATE, lines }).expect(
+          200,
+        )
+      ).body.totalMinor as string,
+    );
+    const sale = () =>
+      post('/retail/bills', {
+        billDate: DATE,
+        idempotencyKey: randomUUID(),
+        lines,
+        payments: [{ modeId: mode.id, amountMinor: due.toString() }],
+      });
+    const first = (await sale().expect(201)).body;
+    expect(await expected()).toBe(1300n + due);
+    const second = (await sale().expect(201)).body;
+    await post(`/retail/bills/${second.id}/return`, {
+      returnDate: DATE,
+      reason: 'Wrong item',
+      idempotencyKey: randomUUID(),
+    }).expect(200);
+    expect(await expected()).toBe(1300n + due);
+    await post(`/retail/sales-returns/source/${first.id}`, {
+      ...returning(1),
+      refunds: [{ modeId: mode.id, amountMinor: due.toString() }],
+    }).expect(201);
+    expect(await expected()).toBe(1300n);
+    // A corrected bill takes the old cash back and adds the new.
+    const wrong = (await sale().expect(201)).body;
+    await post('/retail/bills', {
+      billDate: DATE,
+      idempotencyKey: randomUUID(),
+      replacesBillId: wrong.id,
+      lines,
+      payments: [{ modeId: mode.id, amountMinor: due.toString() }],
+    }).expect(201);
+    expect(await expected()).toBe(1300n + due);
     // A count that does not match needs somewhere to book the difference.
     await post(`/retail/register/sessions/${session.id}/close`, {
       countedMinor: '1250',
     }).expect(409);
     await put('/retail/settings', {
       cashDifferenceLedgerId: short,
+      cashMovementLedgerId: short,
       requireRegister: true,
     }).expect(200);
-    const closed = (
-      await post(`/retail/register/sessions/${session.id}/close`, {
-        countedMinor: '1250',
-      }).expect(201)
-    ).body;
-    expect(closed.differenceMinor).toBe('-50');
+    // A sale racing the close is either counted or refused, never taken and left out.
+    const before = await expected();
+    const [late, closing] = await Promise.all([
+      sale(),
+      post(`/retail/register/sessions/${session.id}/close`, {
+        countedMinor: (before - 50n).toString(),
+      }),
+    ]);
+    expect(closing.status).toBe(201);
+    const counted = BigInt(closing.body.expectedMinor as string);
+    if (late.status === 201) expect(counted).toBe(before + due);
+    else {
+      expect(late.status).toBe(409);
+      expect(counted).toBe(before);
+    }
     await post(`/retail/register/sessions/${session.id}/close`, {
       countedMinor: '1300',
     }).expect(409);
@@ -1300,5 +1355,356 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       idempotencyKey: 'register-advance-2',
     }).expect(409);
     await put('/retail/settings', { requireRegister: false }).expect(200);
+  });
+
+  it('books no wrong or test money, and keeps a late payment as an advance', async () => {
+    const fake = app.get<PaymentGateways>(PAYMENT_GATEWAYS, { strict: false })
+      .fake as ReturnType<typeof fakeGateway>;
+    const party = (await get('/retail/customers?limit=1').expect(200)).body
+      .rows[0];
+    const lines = [line(item, '1000', { taxCodeId: null })];
+    const credit = async () =>
+      (
+        await post('/retail/bills', {
+          billDate: DATE,
+          idempotencyKey: randomUUID(),
+          partyId: party.id,
+          lines,
+          payments: [],
+        }).expect(201)
+      ).body;
+    const linkFor = async (billId: string) =>
+      (await post('/retail/payments/links', { billId }).expect(201)).body;
+    const check = async (id: string) =>
+      (await post(`/retail/payments/links/${id}/check`).expect(201)).body;
+    const due = async (billId: string) =>
+      (await get(`/retail/payments/bills/${billId}`).expect(200)).body
+        .dueMinor as string;
+
+    const one = await credit();
+    const wrong = await linkFor(one.id);
+    fake.set(wrong.providerId, {
+      state: 'paid',
+      paidMinor: 1n,
+      currency: 'INR',
+    });
+    expect((await check(wrong.id)).status).toBe('mismatch');
+    expect(await due(one.id)).not.toBe('0');
+
+    // Paid by link after the bill was already settled by an advance.
+    const link = await linkFor(one.id);
+    const owed = await due(one.id);
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const advance = (
+      await post('/retail/advances', {
+        advanceDate: DATE,
+        partyId: party.id,
+        modeId: modes.find((m) => m.kind !== 'cash')!.id,
+        amountMinor: owed,
+        idempotencyKey: randomUUID(),
+      }).expect(201)
+    ).body;
+    await post(`/retail/advances/${advance.id}/apply`, {
+      billId: one.id,
+      amountMinor: owed,
+      idempotencyKey: randomUUID(),
+    }).expect(200);
+    fake.set(link.providerId, {
+      state: 'paid',
+      paidMinor: BigInt(link.amountMinor),
+      currency: 'INR',
+      paymentId: 'pay_late',
+    });
+    expect((await check(link.id)).status).toBe('posted');
+    const advances = (await get('/retail/advances?limit=200').expect(200)).body
+      .rows as Array<{ reference: string; usedMinor: string }>;
+    expect(advances.find((a) => a.reference === 'pay_late')!.usedMinor).toBe(
+      '0',
+    );
+
+    // A test account's payment is seen but never booked.
+    await put('/retail/payments/gateway', {
+      provider: 'fake',
+      isLive: false,
+      keyId: 'key-test',
+      modeId: modes.find((m) => m.kind !== 'cash')!.id,
+      isActive: true,
+    }).expect(200);
+    const two = await credit();
+    const trial = await linkFor(two.id);
+    fake.set(trial.providerId, {
+      state: 'paid',
+      paidMinor: BigInt(trial.amountMinor),
+      currency: 'INR',
+    });
+    expect((await check(trial.id)).status).toBe('test');
+    expect(await due(two.id)).toBe(trial.amountMinor);
+  });
+
+  it('finds an item by its exact code only, and keeps a held bill whole', async () => {
+    const rows = (await get('/inventory/items?limit=1').expect(200)).body.rows;
+    const sku = rows[0].sku as string;
+    const hit = (
+      await get(`/inventory/items/by-code?code=${sku.toLowerCase()}`).expect(
+        200,
+      )
+    ).body.item;
+    expect(hit.id).toBe(rows[0].id);
+    const miss = (
+      await get(`/inventory/items/by-code?code=${sku.slice(0, -1)}`).expect(200)
+    ).body.item;
+    expect(miss).toBeNull();
+    const held = (
+      await post('/retail/drafts', {
+        label: 'Parked',
+        bill: {
+          billDate: DATE,
+          seriesId: randomUUID(),
+          lines: [line(item, '10', { taxCodeId: null })],
+        },
+      }).expect(201)
+    ).body;
+    expect(held.payload.seriesId).toBeDefined();
+  });
+
+  it('runs a shift on a terminal and reports it by cashier', async () => {
+    const terminal = (
+      await post('/retail/register/terminals', { name: 'Front' }).expect(201)
+    ).body;
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const drawer = modes.find((m) => m.kind === 'cash')!.id;
+    await post('/retail/register/sessions', {
+      till: 'x',
+      modeId: drawer,
+      openingMinor: '100',
+    }).expect(400);
+    const session = (
+      await post('/retail/register/sessions', {
+        till: 'x',
+        terminalId: terminal.id,
+        modeId: drawer,
+        openingMinor: '100',
+      }).expect(201)
+    ).body;
+    expect(session.till).toBe('Front');
+    // A card sale belongs to the shift but puts nothing in the drawer.
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    const lines = [line(item, '100', { taxCodeId: null })];
+    const due = (
+      await post('/retail/bills/preview', { billDate: DATE, lines }).expect(200)
+    ).body.totalMinor as string;
+    await post('/retail/bills', {
+      billDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines,
+      payments: [{ modeId: card, amountMinor: due }],
+    }).expect(201);
+    const now = (await get('/retail/register/current').expect(200)).body;
+    expect(now.totals.expected).toBe('100');
+    const report = (
+      await get(`/retail/reports/cashiers?from=${DATE}&to=${DATE}`).expect(200)
+    ).body as Array<{ bills: number; returns: number; name: string }>;
+    expect(report.reduce((n, r) => n + r.bills, 0)).toBeGreaterThan(0);
+    expect(report.reduce((n, r) => n + r.returns, 0)).toBeGreaterThan(0);
+    await post(`/retail/register/sessions/${session.id}/close`, {
+      countedMinor: '100',
+    }).expect(201);
+    await patch(`/retail/register/terminals/${terminal.id}`, {
+      isActive: false,
+    }).expect(200);
+  });
+
+  it('exchanges goods in one step, netting the value and posting once', async () => {
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    const sell = async (price: string) => {
+      const lines = [line(item, price, { taxCodeId: null })];
+      const due = (
+        await post('/retail/bills/preview', { billDate: DATE, lines }).expect(
+          200,
+        )
+      ).body.totalMinor as string;
+      const bill = await post('/retail/bills', {
+        billDate: DATE,
+        idempotencyKey: randomUUID(),
+        lines,
+        payments: [{ modeId: card, amountMinor: due }],
+      }).expect(201);
+      return { id: bill.body.id as string, due };
+    };
+    const count = async () =>
+      (await get('/retail/bills?limit=1').expect(200)).body.total as number;
+
+    const old = await sell('100');
+    const before = await count();
+    const body = {
+      returnDate: DATE,
+      reason: 'Wrong size',
+      idempotencyKey: randomUUID(),
+      lines: [{ lineNo: 1, quantity: '1' }],
+      bill: { billDate: DATE, lines: [line(item, '300', { taxCodeId: null })] },
+    };
+    const url = `/retail/sales-returns/source/${old.id}/exchange`;
+    // A walk-in who pays nothing extra leaves a balance: the whole exchange is refused.
+    await post(url, body).expect(400);
+    expect(await count()).toBe(before);
+    const extra = (BigInt('300') - BigInt(old.due)).toString();
+    const full = { ...body, payments: [{ modeId: card, amountMinor: extra }] };
+    const first = (await post(url, full).expect(201)).body;
+    expect(first.appliedMinor).toBe(old.due);
+    const again = (await post(url, full).expect(201)).body;
+    expect(again.billId).toBe(first.billId);
+    expect(await count()).toBe(before + 1);
+
+    // Cheaper goods: the difference goes back.
+    const other = await sell('100');
+    await post(`/retail/sales-returns/source/${other.id}/exchange`, {
+      ...body,
+      idempotencyKey: randomUUID(),
+      bill: { billDate: DATE, lines: [line(item, '50', { taxCodeId: null })] },
+      refunds: [{ modeId: card, amountMinor: '50' }],
+    }).expect(201);
+    const listed = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{ kind: string }>;
+    expect(listed.some((m) => m.kind === 'exchange')).toBe(false);
+  });
+
+  it('stops a discount above the limit until a manager approves that bill, once', async () => {
+    const put = (path: string, body: object) =>
+      as(request(app.getHttpServer()).put(`/api/v1${path}`), token).send(body);
+    await put('/retail/settings', { memberDiscountLimitBp: 1000 }).expect(200);
+    const rows = (await get('/inventory/items?limit=100').expect(200)).body
+      .rows as Array<{ id: string; salePriceMinor: string | null }>;
+    const priced = rows.find((r) => r.id === item)!;
+    await as(
+      request(app.getHttpServer()).patch(`/api/v1/inventory/items/${item}`),
+      token,
+    )
+      .send({ salePriceMinor: '1000' })
+      .expect(200);
+    const asMember = (path: string, body: object) =>
+      as(request(app.getHttpServer()).post(`/api/v1${path}`), member).send(
+        body,
+      );
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    // The price was lowered by half on the line itself: that is a discount too.
+    const lines = [line(item, '500', { taxCodeId: null })];
+    const preview = (
+      await asMember('/retail/bills/preview', {
+        billDate: DATE,
+        branchId: a,
+        lines,
+      }).expect(200)
+    ).body;
+    expect(preview.discount.over).toBe(true);
+    const bill = () => ({
+      billDate: DATE,
+      branchId: a,
+      idempotencyKey: randomUUID(),
+      lines,
+      payments: [{ modeId: card, amountMinor: preview.totalMinor }],
+    });
+    await asMember('/retail/bills', bill()).expect(409);
+    const asked = (
+      await asMember('/retail/discount-approvals', {
+        billDate: DATE,
+        branchId: a,
+        lines,
+      }).expect(200)
+    ).body;
+    await asMember(`/retail/discount-approvals/${asked.id}/approve`, {}).expect(
+      403,
+    );
+    await post(`/retail/discount-approvals/${asked.id}/approve`, {}).expect(
+      200,
+    );
+    await asMember('/retail/bills', bill()).expect(201);
+    await asMember('/retail/bills', bill()).expect(409);
+    await put('/retail/settings', { memberDiscountLimitBp: null }).expect(200);
+    await as(
+      request(app.getHttpServer()).patch(`/api/v1/inventory/items/${item}`),
+      token,
+    )
+      .send({ salePriceMinor: priced?.salePriceMinor ?? '0' })
+      .expect(200);
+  });
+
+  it('bills a sale sent again only once, and nothing when the money does not match', async () => {
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    const lines = [line(item, '100', { taxCodeId: null })];
+    const sale = {
+      billDate: DATE,
+      idempotencyKey: randomUUID(),
+      lines,
+      payments: [{ modeId: card, amountMinor: '1' }],
+    };
+    await post('/retail/bills', sale).expect(400);
+    const due = (
+      await post('/retail/bills/preview', { billDate: DATE, lines }).expect(200)
+    ).body.totalMinor as string;
+    const paid = { ...sale, payments: [{ modeId: card, amountMinor: due }] };
+    const first = (await post('/retail/bills', paid).expect(201)).body;
+    const again = (await post('/retail/bills', paid).expect(201)).body;
+    expect(again.id).toBe(first.id);
+  });
+
+  it('keeps an exchange in the branch of the sale and refuses to reverse it whole', async () => {
+    const modes = (await get('/retail/payment-modes').expect(200))
+      .body as Array<{
+      id: string;
+      kind: string;
+    }>;
+    const card = modes.find((m) => m.kind !== 'cash')!.id;
+    const lines = [line(item, '100', { taxCodeId: null })];
+    const due = (
+      await post('/retail/bills/preview', { billDate: DATE, lines }).expect(200)
+    ).body.totalMinor as string;
+    const old = (
+      await post('/retail/bills', {
+        billDate: DATE,
+        branchId: a,
+        idempotencyKey: randomUUID(),
+        lines,
+        payments: [{ modeId: card, amountMinor: due }],
+      }).expect(201)
+    ).body;
+    const done = (
+      await post(`/retail/sales-returns/source/${old.id}/exchange`, {
+        returnDate: DATE,
+        reason: 'Wrong size',
+        idempotencyKey: randomUUID(),
+        lines: [{ lineNo: 1, quantity: '1' }],
+        bill: { billDate: DATE, lines },
+      }).expect(201)
+    ).body;
+    const fresh = (await get(`/retail/bills/${done.billId}`).expect(200)).body;
+    expect(fresh.branchId).toBe(a);
+    await post(`/retail/bills/${done.billId}/return`, {
+      returnDate: DATE,
+      reason: 'Changed mind',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
   });
 });

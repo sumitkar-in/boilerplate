@@ -21,6 +21,13 @@ import { GatewayAccountsService } from './gateway-accounts.service';
 
 const OPEN = ['creating', 'unknown', 'pending', 'paid'] as const;
 
+/** Only a link still waiting for money changes state on what the provider says. */
+const waiting = (id: string) =>
+  and(
+    eq(retailPaymentLink.id, id),
+    inArray(retailPaymentLink.status, ['pending', 'unknown']),
+  );
+
 type Link = typeof retailPaymentLink.$inferSelect;
 
 const toApi = (l: Link) => ({
@@ -106,6 +113,8 @@ export class PaymentLinksService {
             branchId: bill.branchId,
             currency: bill.currency,
             amountMinor,
+            isLive: use.account.isLive,
+            expiresAt: new Date(Date.now() + days * 86_400_000),
             status: 'creating',
             createdBy: tenant.userId,
           })
@@ -119,7 +128,7 @@ export class PaymentLinksService {
         amountMinor,
         currency: bill.currency,
         description: `Bill ${bill.number}`,
-        expiresAt: new Date(Date.now() + days * 86_400_000),
+        expiresAt: row.expiresAt!,
         customer: {
           name: party?.name ?? 'Customer',
           phone: party?.phone ?? undefined,
@@ -156,6 +165,13 @@ export class PaymentLinksService {
   /** Asks the provider, and books the money if it has arrived. Safe to run twice at once. */
   async check(tenant: TenantContext, id: string) {
     let link = await this.find(tenant, id);
+    // Stamped before asking, so a link that keeps failing goes to the back of the queue.
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(retailPaymentLink)
+        .set({ lastCheckedAt: new Date() })
+        .where(eq(retailPaymentLink.id, id)),
+    );
     if (
       link.providerId &&
       (link.status === 'pending' || link.status === 'unknown')
@@ -172,8 +188,24 @@ export class PaymentLinksService {
               : 'The provider did not answer',
           );
         });
-      if (seen.state === 'expired' || seen.state === 'cancelled')
-        return this.patch(tenant, id, { status: seen.state });
+      // PayU does not say when a link is paid, so it is given up only once its own expiry has passed.
+      const over =
+        seen.state === 'cancelled' ||
+        (seen.state === 'expired' &&
+          (link.provider !== 'payu' ||
+            (link.expiresAt !== null && link.expiresAt < new Date())));
+      if (over) {
+        await this.tenantDb.withTenantDb(tenant, (db) =>
+          db
+            .update(retailPaymentLink)
+            .set({
+              status: seen.state === 'cancelled' ? 'cancelled' : 'expired',
+              updatedAt: new Date(),
+            })
+            .where(waiting(id)),
+        );
+        return toApi(await this.find(tenant, id));
+      }
       if (seen.state !== 'paid') return toApi(link);
       const right =
         seen.paidMinor === link.amountMinor && seen.currency === link.currency;
@@ -181,7 +213,8 @@ export class PaymentLinksService {
         db
           .update(retailPaymentLink)
           .set({
-            status: right ? 'paid' : 'mismatch',
+            // Money on a test account is not money: nothing is booked for it.
+            status: !link.isLive ? 'test' : right ? 'paid' : 'mismatch',
             paidMinor: seen.paidMinor,
             paidOn: new Date().toISOString().slice(0, 10),
             paymentId: seen.paymentId,
@@ -189,12 +222,7 @@ export class PaymentLinksService {
             updatedAt: new Date(),
           })
           // Only the first check to see the money records it.
-          .where(
-            and(
-              eq(retailPaymentLink.id, id),
-              inArray(retailPaymentLink.status, ['pending', 'unknown']),
-            ),
-          ),
+          .where(waiting(id)),
       );
       link = await this.find(tenant, id);
     }
@@ -207,16 +235,20 @@ export class PaymentLinksService {
       const { modeId } = await this.tenantDb.withTenantDb(tenant, (db) =>
         this.accounts.open(db, tenant, link.provider),
       );
-      const advance = await this.advances.create(tenant, {
-        advanceDate: link.paidOn!,
-        partyId: link.partyId,
-        modeId,
-        amountMinor: link.paidMinor!.toString(),
-        branchId: link.branchId ?? undefined,
-        reference: (link.paymentId ?? link.reference).slice(0, 64),
-        note: `Payment link ${link.reference}`,
-        idempotencyKey: `paylink:${link.id}`,
-      });
+      const advance = await this.advances.create(
+        tenant,
+        {
+          advanceDate: link.paidOn!,
+          partyId: link.partyId,
+          modeId,
+          amountMinor: link.paidMinor!.toString(),
+          branchId: link.branchId ?? undefined,
+          reference: (link.paymentId ?? link.reference).slice(0, 64),
+          note: `Payment link ${link.reference}`,
+          idempotencyKey: `paylink:${link.id}`,
+        },
+        true,
+      );
       const { dueMinor } = await this.ofBill(tenant, link.billId);
       const due = BigInt(dueMinor);
       const match = due < link.paidMinor! ? due : link.paidMinor!;
@@ -250,7 +282,7 @@ export class PaymentLinksService {
         .where(
           sql`${retailPaymentLink.status} in ('pending', 'paid') or (${retailPaymentLink.status} = 'unknown' and ${retailPaymentLink.providerId} is not null)`,
         )
-        .orderBy(retailPaymentLink.updatedAt)
+        .orderBy(sql`${retailPaymentLink.lastCheckedAt} asc nulls first`)
         .limit(100),
     );
     let booked = 0;

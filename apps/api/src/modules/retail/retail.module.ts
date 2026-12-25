@@ -1,3 +1,8 @@
+import { DiscountsController } from './discounts.controller';
+import { DiscountsService } from './discounts.service';
+import { ExchangeService } from './exchange.service';
+import { UsersModule } from '../../core/users/users.module';
+import { CashiersService } from './cashiers.service';
 import { RegisterClaimService } from './register-claim.service';
 import { RegisterController } from './register.controller';
 import { RegisterService } from './register.service';
@@ -45,8 +50,10 @@ import { RetailSettingsService } from './settings.service';
     InventoryModule,
     NotificationsModule,
     PaymentGatewayModule,
+    UsersModule,
   ],
   controllers: [
+    DiscountsController,
     GrnsController,
     PurchasesController,
     BillsController,
@@ -69,6 +76,9 @@ import { RetailSettingsService } from './settings.service';
     UpiService,
     RegisterClaimService,
     RegisterService,
+    CashiersService,
+    ExchangeService,
+    DiscountsService,
     GatewayAccountsService,
     PaymentLinksService,
     SupplierRemindersService,

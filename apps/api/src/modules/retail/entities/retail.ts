@@ -59,6 +59,12 @@ export const retailSettings = pgTable('retail_settings', {
   supplierReminderDays: integer('supplier_reminder_days').notNull().default(3),
   requireRegister: boolean('require_register').notNull().default(false),
   cashDifferenceLedgerId: uuid('cash_difference_ledger_id'),
+  cashMovementLedgerId: uuid('cash_movement_ledger_id'),
+  memberDiscountLimitBp: integer('member_discount_limit_bp'),
+  adminDiscountLimitBp: integer('admin_discount_limit_bp'),
+  discountApprovalMinutes: integer('discount_approval_minutes')
+    .notNull()
+    .default(30),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),
@@ -79,7 +85,10 @@ export const PAYMENT_MODE_KINDS = [
   'gateway',
   'other',
 ] as const;
-export type PaymentModeKind = (typeof PAYMENT_MODE_KINDS)[number];
+export const EXCHANGE_KIND = 'exchange';
+/** 'exchange' is the system's own mode for goods taken back against new ones; nobody can choose it. */
+export type PaymentModeKind =
+  (typeof PAYMENT_MODE_KINDS)[number] | typeof EXCHANGE_KIND;
 
 export const retailPaymentMode = pgTable('retail_payment_modes', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -127,6 +136,7 @@ export const retailBill = pgTable('retail_bills', {
   requestHash: char('request_hash', { length: 64 }).notNull(),
   registerSessionId: uuid('register_session_id'),
   returnSessionId: uuid('return_session_id'),
+  returnedBy: uuid('returned_by'),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),
 });

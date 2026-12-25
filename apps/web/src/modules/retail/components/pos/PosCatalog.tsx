@@ -15,6 +15,7 @@ type Props = {
   taxCodes: Ref[];
   currency: string;
   onPick: (item: ItemRef) => void;
+  onCode: (code: string) => Promise<unknown>;
 };
 
 export function PosCatalog({
@@ -23,6 +24,7 @@ export function PosCatalog({
   taxCodes,
   currency,
   onPick,
+  onCode,
 }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -48,20 +50,21 @@ export function PosCatalog({
   }, [items, categoryId, query]);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key !== "Enter") return;
-    const q = query.trim().toLowerCase();
-    if (!q) return;
+    const code = query.trim();
+    if (e.key !== "Enter" || !code) return;
+    e.preventDefault();
+    setQuery("");
+    // An exact code in the list already loaded works without a connection; the server has the rest.
+    const wanted = code.toLowerCase();
     const exact = items.find(
       (it) =>
         it.isActive !== false &&
-        (it.sku.toLowerCase() === q || (it.barcode ?? "").toLowerCase() === q),
+        (it.sku.toLowerCase() === wanted ||
+          (it.barcode ?? "").toLowerCase() === wanted),
     );
-    const target = exact ?? (filtered.length === 1 ? filtered[0] : undefined);
-    if (target) {
-      e.preventDefault();
-      onPick(target);
-      setQuery("");
-    }
+    if (exact) onPick(exact);
+    else if (filtered.length === 1) onPick(filtered[0]);
+    else void onCode(code);
   }
 
   return (

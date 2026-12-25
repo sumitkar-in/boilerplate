@@ -69,6 +69,25 @@ describe('payment gateway drivers', () => {
     await expect(gateway.status(account, 'PL1')).rejects.toThrow('refused');
   });
 
+  it('does not call an inactive PayU link lapsed without a readable zero', async () => {
+    const gateway = payuGateway(urls, 1000);
+    fetch
+      .mockReturnValueOnce(answer({ access_token: 't', expires_in: 3600 }))
+      .mockReturnValueOnce(answer({ status: 0, result: { active: false } }))
+      .mockReturnValueOnce(
+        answer({
+          status: 0,
+          result: { active: false, totalAmountCollected: 0 },
+        }),
+      );
+    await expect(gateway.status(account, 'PL1')).resolves.toEqual({
+      state: 'pending',
+    });
+    await expect(gateway.status(account, 'PL1')).resolves.toEqual({
+      state: 'expired',
+    });
+  });
+
   it("never reuses one tenant's PayU token for another", async () => {
     const gateway = payuGateway(urls, 1000);
     const link = { status: 0, result: { active: true } };

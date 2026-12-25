@@ -1,5 +1,6 @@
+import { retailGatewayAccount } from './entities/payment';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { inArray, and, asc, eq, sql } from 'drizzle-orm';
+import { inArray, ne, and, asc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -16,6 +17,7 @@ import type {
 import {
   retailBill,
   retailBillPayment,
+  EXCHANGE_KIND,
   retailPaymentMode,
   retailReturn,
   retailReturnPayment,
@@ -113,7 +115,8 @@ export class RetailSettingsService {
       .select()
       .from(retailPaymentMode)
       .orderBy(asc(retailPaymentMode.name));
-    if (existing.length > 0) return existing;
+    const own = existing.filter((m) => m.kind !== EXCHANGE_KIND);
+    if (own.length > 0) return own;
     for (const m of DEFAULT_MODES) {
       const ledgerId = await this.accounting.ensureLedger(db, {
         group: m.group,
@@ -130,6 +133,7 @@ export class RetailSettingsService {
     return db
       .select()
       .from(retailPaymentMode)
+      .where(ne(retailPaymentMode.kind, EXCHANGE_KIND))
       .orderBy(asc(retailPaymentMode.name));
   }
 
@@ -180,7 +184,19 @@ export class RetailSettingsService {
         .from(retailPaymentMode)
         .where(eq(retailPaymentMode.id, id));
       assertFound(now, 'Payment mode');
+      if (now.kind === EXCHANGE_KIND)
+        throw new BadRequestException('This mode belongs to the system');
       assertUpi({ ...now, ...dto });
+      if (dto.kind === 'cash') {
+        const [linked] = await db
+          .select({ provider: retailGatewayAccount.provider })
+          .from(retailGatewayAccount)
+          .where(eq(retailGatewayAccount.modeId, id));
+        if (linked)
+          throw new BadRequestException(
+            'A payment provider records its money in this mode: it cannot be cash',
+          );
+      }
       const [row] = await db
         .update(retailPaymentMode)
         .set({ ...dto, updatedAt: new Date() })
@@ -286,7 +302,10 @@ export class RetailSettingsService {
           ),
         )
         .groupBy(retailAdvance.modeId);
-      const allModes = await db.select().from(retailPaymentMode);
+      const allModes = await db
+        .select()
+        .from(retailPaymentMode)
+        .where(ne(retailPaymentMode.kind, EXCHANGE_KIND));
       const taken = new Map(modes.map((m) => [m.modeId, BigInt(m.amount)]));
       for (const a of advances)
         taken.set(a.modeId, (taken.get(a.modeId) ?? 0n) + BigInt(a.amount));

@@ -8,6 +8,8 @@ import { UpiQrModal } from "../UpiQrModal";
 type Props = {
   mode: PaymentMode;
   amountMinor: string;
+  /** What the cashier has put against this mode. */
+  paidMinor: string;
   reference: string;
   onReference: (reference: string) => void;
   onReceived: (amountMinor: string, reference: string) => void;
@@ -17,7 +19,7 @@ type Props = {
 export function ModeExtras(p: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const paid = BigInt(p.amountMinor || "0") > 0n;
+  const paid = BigInt(p.paidMinor || "0") > 0n;
   return (
     <>
       {p.mode.kind === "upi" && p.mode.upiVpa && (

@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/PasswordInput";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -295,8 +296,7 @@ function DisableTwoFactorView({
       </div>
       <label className="security-field">
         {t("securitySettings.disablePasswordLabel")}
-        <input
-          type="password"
+        <PasswordInput
           value={disablePassword}
           onChange={(event) => setDisablePassword(event.target.value)}
           required

@@ -1,6 +1,6 @@
 # ADR 0112 — RT-06: Offline billing is deferred
 
-- Status: proposed
+- Status: superseded by [0123](0123-rt-06-offline-sales-outbox.md)
 - Alignment with boilerplate: Deferred
 - Date: 2026-12-24
 - Deciders: Sumit

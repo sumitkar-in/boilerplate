@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, useAsyncData } from "@boilerplate/ui-common";
-import { openPdf } from "../../../core/pdf";
+import { printReceipt } from "../printing/printer";
 import { BranchSelect } from "../../accounting";
 import { CustomerChoices } from "../components/counter/CustomerChoices";
 import { BillOptions } from "../components/counter/BillOptions";
@@ -14,7 +14,8 @@ import {
   warehouseRefs,
 } from "../api/refs";
 import { getSettings, listModes } from "../api/retail";
-import { addToCart } from "../components/counter/cart";
+import { DiscountGate } from "../components/counter/DiscountGate";
+import { useAddItem } from "../components/counter/useAddItem";
 import { CartTable } from "../components/counter/CartTable";
 import { CustomerModal } from "../components/counter/CustomerModal";
 import { PaymentPanel } from "../components/counter/PaymentPanel";
@@ -47,11 +48,12 @@ export function PosPage() {
     "";
 
   const counter = useCounter(
-    (bill) =>
-      void openPdf(`/retail/bills/${bill.id}/pdf`).catch(() => undefined),
+    (bill) => void printReceipt(bill.id, true),
     activeWarehouseId,
     branchId,
   );
+
+  const { add, addCode } = useAddItem(counter);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_26rem]">
@@ -64,12 +66,8 @@ export function PosPage() {
           categories={categories ?? []}
           taxCodes={taxCodes ?? []}
           currency={currency}
-          onPick={(item) => {
-            if (counter.cart.length === 0 && item.priceIncludesTax) {
-              counter.setInclusive(true);
-            }
-            counter.setCart(addToCart(counter.cart, item));
-          }}
+          onPick={add}
+          onCode={addCode}
         />
       </section>
 
@@ -79,10 +77,7 @@ export function PosPage() {
             size="sm"
             variant="ghost"
             className="self-start"
-            onClick={() => {
-              counter.setCart([]);
-              counter.setPaid({});
-            }}
+            onClick={counter.reset}
           >
             <Trash2 size={14} aria-hidden="true" />
             {t("retail.pos.clearCart")}
@@ -102,6 +97,7 @@ export function PosPage() {
         <BillOptions counter={counter} currency={currency} />
 
         <CustomerChoices counter={counter} currency={currency} />
+        <DiscountGate counter={counter} />
         <PaymentPanel
           currency={currency}
           preview={counter.preview}

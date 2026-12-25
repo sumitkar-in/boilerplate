@@ -6,6 +6,7 @@ import {
   MoneyDisplay,
   MoneyInput,
 } from "@boilerplate/ui-common";
+import { useOutbox } from "../../offline/useOutbox";
 import { closeRegister, type RegisterTotals } from "../../api/register";
 
 type Props = {
@@ -30,6 +31,8 @@ export function CloseRegisterForm(p: Props) {
   const { t } = useTranslation();
   const [countedMinor, setCounted] = useState("0");
   const [note, setNote] = useState("");
+  // Cash from a sale not yet sent is in the drawer but not in the books.
+  const unsent = useOutbox().sales.length;
   return (
     <div className="flex max-w-md flex-col gap-3 [&_.ui-field]:mb-0">
       {LINES.map((line) => (
@@ -50,8 +53,12 @@ export function CloseRegisterForm(p: Props) {
         maxLength={500}
         onChange={(e) => setNote(e.target.value)}
       />
+      {unsent > 0 && (
+        <p className="text-sm">{t("retail.offline.beforeClose")}</p>
+      )}
       <Button
         variant="primary"
+        disabled={unsent > 0}
         onClick={() =>
           void p.run(() =>
             closeRegister(p.sessionId, {

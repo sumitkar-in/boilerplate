@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { authConfig, type AuthConfig } from '../config';
 import { CORE_DB, type CoreDb } from '../database/database.providers';
 import { users } from '../database/schema/core-schema';
@@ -16,6 +16,16 @@ export class UsersService {
     @Inject(CORE_DB) private readonly db: CoreDb,
     @Inject(authConfig.KEY) private readonly auth: AuthConfig,
   ) {}
+
+  /** Display names for a set of users, for reports. Falls back to the email address. */
+  async namesOf(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: users.id, fullName: users.fullName, email: users.email })
+      .from(users)
+      .where(inArray(users.id, ids));
+    return new Map(rows.map((r) => [r.id, r.fullName?.trim() || r.email]));
+  }
 
   async findByEmail(email: string): Promise<UserRecord | undefined> {
     const [user] = await this.db

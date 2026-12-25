@@ -37,7 +37,8 @@ export type LinkState =
   | 'mismatch'
   | 'expired'
   | 'cancelled'
-  | 'failed';
+  | 'failed'
+  | 'test';
 
 export const retailPaymentLink = pgTable('retail_payment_links', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -57,6 +58,9 @@ export const retailPaymentLink = pgTable('retail_payment_links', {
   paidOn: date('paid_on', { mode: 'string' }),
   paymentId: varchar('payment_id', { length: 128 }),
   advanceId: uuid('advance_id'),
+  isLive: boolean('is_live').notNull().default(false),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
   failure: varchar('failure', { length: 255 }),
   createdBy: uuid('created_by'),
   createdAt: stamp('created_at'),

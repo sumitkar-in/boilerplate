@@ -72,3 +72,9 @@ export const createCustomer = (body: {
   });
 export const taxCodeRefs = () =>
   all("/accounting/tax-codes").catch(() => [] as Ref[]);
+
+/** The item with exactly this barcode or SKU, or null. */
+export const lookupItem = (code: string) =>
+  apiFetch<{ item: ItemRef | null }>(
+    `/inventory/items/by-code?code=${encodeURIComponent(code)}`,
+  ).then((r) => r.item);

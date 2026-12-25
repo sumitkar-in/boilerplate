@@ -10,6 +10,8 @@ import {
   type ReturnLineInput,
 } from "../../api/returns";
 import { useServerTotals } from "../useServerTotals";
+import { listModes } from "../../api/retail";
+import { openDrawer, printerSetup } from "../../printing/printer";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -63,6 +65,16 @@ export function useReturn(kind: ReturnKind, id: string) {
         idempotencyKey: keyFor(body),
       });
       showToast(t("retail.returns.posted", { number: done.number }), "success");
+      // Cash handed back comes out of the drawer; the server refuses if no shift is open.
+      if (extra.refunds?.length && printerSetup())
+        void listModes()
+          .then((modes) => {
+            const cash = extra.refunds!.some((r) =>
+              modes.some((m) => m.id === r.modeId && m.kind === "cash"),
+            );
+            return cash ? openDrawer() : undefined;
+          })
+          .catch(() => undefined);
       return true;
     } catch (e) {
       showToast(e instanceof Error ? e.message : t("retail.failed"), "error");
@@ -74,6 +86,7 @@ export function useReturn(kind: ReturnKind, id: string) {
 
   return {
     source,
+    lines,
     entries,
     setEntries,
     date,

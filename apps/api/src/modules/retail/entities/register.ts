@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   char,
   pgTable,
   timestamp,
@@ -10,9 +11,18 @@ import {
 const stamp = (name: string) => timestamp(name, { withTimezone: true });
 const big = (name: string) => bigint(name, { mode: 'bigint' });
 
+export const retailTerminal = pgTable('retail_terminals', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: varchar('name', { length: 64 }).notNull(),
+  branchId: uuid('branch_id'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: stamp('created_at').notNull().defaultNow(),
+});
+
 export const retailRegisterSession = pgTable('retail_register_sessions', {
   id: uuid('id').primaryKey().defaultRandom(),
   till: varchar('till', { length: 64 }).notNull(),
+  terminalId: uuid('terminal_id'),
   branchId: uuid('branch_id'),
   modeId: uuid('mode_id').notNull(),
   currency: char('currency', { length: 3 }).notNull(),

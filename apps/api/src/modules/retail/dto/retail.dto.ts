@@ -327,6 +327,32 @@ export class UpdateRetailSettingsDto {
   @IsUUID()
   cashDifferenceLedgerId?: string;
 
+  @ApiPropertyOptional({ description: 'Where cash in and out is booked.' })
+  @IsOptional()
+  @IsUUID()
+  cashMovementLedgerId?: string;
+
+  @ApiPropertyOptional({ description: 'Empty means no limit.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  memberDiscountLimitBp?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  adminDiscountLimitBp?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1440)
+  discountApprovalMinutes?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
@@ -534,6 +560,16 @@ export class UpdatePaymentModeDto {
   @IsString()
   @MaxLength(100)
   upiPayeeName?: string | null;
+}
+
+export class CashierReportQueryDto {
+  @ApiProperty({ example: '2026-12-01' })
+  @IsDateString()
+  from!: string;
+
+  @ApiProperty({ example: '2026-12-31' })
+  @IsDateString()
+  to!: string;
 }
 
 export class DayReportQueryDto {
