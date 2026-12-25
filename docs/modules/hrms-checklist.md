@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 224 in code, 85 partial, 276 missing.
+Totals: 234 in code, 85 partial, 266 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -314,10 +314,10 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **10.1** Employee login portal (people, H0) - `api/employees/employees.service.ts`. logins linked to employees.
 - [ ] **10.2** Employee mobile application (people, H4) - Partial: has mobile app shell and employee screens; missing self-service. `mob/employees`.
-- [ ] **10.3** View personal profile (people, H4) - Missing.
-- [ ] **10.4** Update personal information (people, H4) - Missing.
-- [ ] **10.5** Update contact details (people, H4) - Missing.
-- [ ] **10.6** Update bank details with approval (people, H4) - Missing.
+- [x] **10.3** View personal profile (people, H4) - `api/people/my-profile.controller.ts`, People > My profile
+- [x] **10.4** Update personal information (people, H4) - own personal details
+- [x] **10.5** Update contact details (people, H4) - own phone, address, personal email and emergency contacts
+- [x] **10.6** Update bank details with approval (people, H4) - bank account and code only; even the first entry waits for approval
 - [x] **10.7** View attendance records (people, H4) - own month
 - [ ] **10.8** View punch-in/punch-out history (people, H4) - Missing.
 - [x] **10.9** View leave balances (people, H4) - `api/leave/requests.service.ts`.
@@ -325,16 +325,16 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **10.11** Track leave approvals (people, H4) - `api/leave/requests.service.ts`.
 - [x] **10.12** Request attendance correction (people, H4) - correct-punches request
 - [x] **10.13** Apply for regularisation (attendance, H3) - own month
-- [ ] **10.14** View salary slips (people, H4) - Missing. payslip PDF route is admin only.
-- [ ] **10.15** Download salary slips (people, H4) - Missing.
-- [ ] **10.16** View tax deductions (people, H4) - Missing.
-- [ ] **10.17** Submit investment declarations (people, H4) - Missing.
-- [ ] **10.18** Upload investment proofs (people, H4) - Missing.
+- [x] **10.14** View salary slips (people, H4) - Payroll > My pay
+- [x] **10.15** Download salary slips (people, H4) - Payroll > My pay, PDF
+- [x] **10.16** View tax deductions (people, H4) - Payroll > My tax
+- [x] **10.17** Submit investment declarations (people, H4) - Payroll > My tax
+- [x] **10.18** Upload investment proofs (people, H4) - Payroll > My tax
 - [ ] **10.19** Submit reimbursement claims (expenses, H6) - Missing. Same as 12.1.
 - [ ] **10.20** Apply for salary advance (loans, H6) - Partial: has loan accounts; missing employee request screen. `api/loans/lifecycle.service.ts`. Same as 13.2.
 - [x] **10.21** View company holidays (attendance, H3) - `api/leave/setup.service.ts`.
 - [ ] **10.22** View shift schedules (people, H4) - Missing.
-- [ ] **10.23** Download HR documents (people, H4) - Missing.
+- [x] **10.23** Download HR documents (people, H4) - own uploads and files HR has shared, in My profile
 - [ ] **10.24** Raise HR requests (people, H4) - Missing.
 - [ ] **10.25** Submit grievances (people, H4) - Missing.
 - [ ] **10.26** Access company policies (people, H4) - Missing.

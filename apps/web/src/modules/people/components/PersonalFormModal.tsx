@@ -1,22 +1,16 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SchemaFormModal, useToast } from "@boilerplate/ui-common";
-import {
-  addRelation,
-  saveAddress,
-  savePersonal,
-  type HrPersonal,
-} from "../api/personal";
+import type { HrPersonal } from "../api/personal";
 import { personalFields, type PersonalForm } from "./personalFields";
 
-const SAVE = {
-  details: savePersonal,
-  address: saveAddress,
-  relation: addRelation,
-};
+export type PersonalSave = Record<
+  PersonalForm,
+  (values: Record<string, unknown>) => Promise<unknown>
+>;
 
 type Props = {
-  employeeId: string;
+  save: PersonalSave;
   form: PersonalForm;
   personal: HrPersonal | null;
   onClose: () => void;
@@ -24,7 +18,7 @@ type Props = {
 };
 
 export function PersonalFormModal({
-  employeeId,
+  save,
   form,
   personal,
   onClose,
@@ -41,7 +35,7 @@ export function PersonalFormModal({
   async function submit(values: Record<string, unknown>) {
     setSaving(true);
     try {
-      await SAVE[form](employeeId, values);
+      await save[form](values);
       showToast(t("people.saved"), "success");
       onDone();
       onClose();
