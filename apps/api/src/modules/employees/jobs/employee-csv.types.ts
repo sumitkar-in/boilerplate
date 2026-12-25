@@ -18,6 +18,8 @@ export type EmployeeCsvExportJobData = {
 export type EmployeeCsvImportJobData = {
   tenant: CsvJobTenant;
   csv: string;
+  /** Whether the requester may set reporting managers; without it the column is ignored. */
+  canAssignManagers: boolean;
 };
 
 export type EmployeeCsvJobData =

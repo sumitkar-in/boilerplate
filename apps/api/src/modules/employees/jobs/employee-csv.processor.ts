@@ -250,7 +250,9 @@ export class EmployeeCsvProcessor extends WorkerHost {
           builtinIndex.manager >= 0
             ? (cells[builtinIndex.manager] ?? '').trim()
             : '';
-        if (managerName) {
+        if (managerName && !job.data.canAssignManagers) {
+          recordError(line, 'You may not set managers — manager ignored');
+        } else if (managerName) {
           managerId = employeeIdsByName.get(managerName.toLowerCase()) ?? null;
           if (!managerId)
             recordError(
@@ -276,7 +278,8 @@ export class EmployeeCsvProcessor extends WorkerHost {
                 phone,
                 email,
                 departmentId,
-                managerId,
+                // Without the right, the existing manager is left as it is.
+                ...(job.data.canAssignManagers && { managerId }),
                 customFields: customValues,
                 updatedAt: new Date(),
               })

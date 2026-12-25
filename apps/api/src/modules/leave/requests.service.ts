@@ -11,6 +11,7 @@ import type { ListQueryConfig } from '../../core/common/query/list-query.builder
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
+import { UserLinksService } from '../people';
 import {
   countHalfDays,
   leaveYearOf,
@@ -48,14 +49,12 @@ export class LeaveRequestsService {
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
     private readonly setup: LeaveSetupService,
+    private readonly links: UserLinksService,
   ) {}
 
   /** The employee the caller's login is linked to; self-service never goes by email. */
-  async self(tenant: TenantContext) {
-    return assertFound(
-      await this.employees.findByUser(tenant, tenant.userId),
-      'Employee record for this login',
-    );
+  self(tenant: TenantContext) {
+    return this.links.self(tenant);
   }
 
   async list(
@@ -86,7 +85,7 @@ export class LeaveRequestsService {
     };
   }
 
-  /** What the caller's direct reports have asked for. */
+  /** What everyone below the caller in the reporting line has asked for. */
   async team(tenant: TenantContext, query: LeaveRequestQueryDto) {
     const me = await this.self(tenant);
     const reports = await this.employees.reportIds(tenant, me.id);
@@ -241,14 +240,14 @@ export class LeaveRequestsService {
   }
 
   private async assertMayDecide(tenant: TenantContext, employeeId: string) {
-    const me = await this.employees.findByUser(tenant, tenant.userId);
-    if (me?.id === employeeId)
+    const me = await this.links.employeeIdFor(tenant, tenant.userId);
+    if (me === employeeId)
       throw new ForbiddenException('You cannot decide your own leave');
     if (canAdminister(tenant)) return;
-    const employee = await this.employees.findOne(tenant, employeeId);
-    if (!me || employee.managerId !== me.id)
+    const reports = me ? await this.employees.reportIds(tenant, me) : [];
+    if (!reports.includes(employeeId))
       throw new ForbiddenException(
-        'Only the reporting manager can decide this',
+        'Only someone above them in the reporting line can decide this',
       );
   }
 

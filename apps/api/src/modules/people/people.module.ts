@@ -15,6 +15,10 @@ import { MastersService } from './masters.service';
 import { PersonalController } from './personal.controller';
 import { PersonalService } from './personal.service';
 import { PiiService } from './pii.service';
+import { SelfController } from './self.controller';
+import { UserLinksService } from './user-links.service';
+import { PeopleGuards } from './people.guards';
+import { TenantsModule } from '../../core/tenants/tenants.module';
 import { ProfilesService } from './profiles.service';
 import { RosterService } from './roster.service';
 import { RulesService } from './rules.service';
@@ -23,6 +27,7 @@ import { RulesService } from './rules.service';
   // The CSV consumer (jobs/people-csv.processor.ts) is registered by WorkerModule; the API only enqueues.
   imports: [
     EmployeesModule,
+    TenantsModule,
     OrgModule,
     NumberingModule,
     BullModule.registerQueue({ name: PEOPLE_CSV_QUEUE }),
@@ -32,6 +37,7 @@ import { RulesService } from './rules.service';
     MastersController,
     PersonalController,
     DocumentsController,
+    SelfController,
   ],
   providers: [
     PeopleSettingsService,
@@ -43,10 +49,17 @@ import { RulesService } from './rules.service';
     MastersService,
     PersonalService,
     DocumentsService,
+    UserLinksService,
+    PeopleGuards,
     RosterService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Payroll and other modules read HR data through these services, never the entities.
-  exports: [ProfilesService, IdentifiersService, RosterService],
+  exports: [
+    ProfilesService,
+    IdentifiersService,
+    RosterService,
+    UserLinksService,
+  ],
 })
 export class PeopleModule {}
