@@ -1,4 +1,5 @@
-import { Navigate, type RouteObject } from "react-router-dom";
+import { type RouteObject } from "react-router-dom";
+import { AssetsHome } from "./components/AssetsHome";
 import { AssetsLayout } from "./components/AssetsLayout";
 import { AssetCategoriesPage } from "./pages/AssetCategoriesPage";
 import { AssetLocationsPage } from "./pages/AssetLocationsPage";
@@ -11,7 +12,7 @@ const routes: RouteObject[] = [
   {
     element: <AssetsLayout />,
     children: [
-      { index: true, element: <Navigate to="register" replace /> },
+      { index: true, element: <AssetsHome /> },
       { path: "register", element: <AssetRegisterPage /> },
       { path: "mine", element: <MyAssetsPage /> },
       { path: "categories", element: <AssetCategoriesPage /> },

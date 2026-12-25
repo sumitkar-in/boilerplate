@@ -1391,6 +1391,8 @@ export const en = {
       },
       workTimes: { full_time: "Full time", part_time: "Part time" },
       bank: {
+        applying:
+          "Your decision is recorded. It takes effect within a minute; reload to see it.",
         title: "Bank details waiting for approval",
         note: "Salary goes to the current details until someone else approves. You cannot approve a change you made or one about yourself.",
         approve: "Approve",
