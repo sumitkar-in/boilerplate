@@ -22,6 +22,7 @@ export const ACCOUNTING_RESOURCES = [
   'reports',
   'cost-centres',
   'voucher-drafts',
+  'attachments',
 ] as const;
 export type AccountingResource = (typeof ACCOUNTING_RESOURCES)[number];
 
@@ -48,6 +49,8 @@ export const ACCOUNTING_ROLE_PERMISSIONS = {
     accountingPermission('voucher-drafts', 'create'),
     accountingPermission('voucher-drafts', 'update'),
     accountingPermission('voucher-drafts', 'delete'),
+    accountingPermission('attachments', 'create'),
+    accountingPermission('attachments', 'delete'),
     accountingPermission('parties', 'create'),
     accountingPermission('parties', 'update'),
   ],
@@ -160,3 +163,9 @@ export type VoucherDraftStatus = (typeof VOUCHER_DRAFT_STATUSES)[number];
 /** Approval subjects (core/approvals) that accounting owns. */
 export const VOUCHER_DRAFT_SUBJECT = 'accounting.voucher-draft';
 export const DRAFT_APPROVAL_SUBJECT = 'accounting.draft-approval';
+
+/** What a supporting document can be attached to, and the file types accepted. */
+export const ATTACHMENT_SUBJECTS = ['voucher', 'voucher-draft'] as const;
+export type AttachmentSubject = (typeof ATTACHMENT_SUBJECTS)[number];
+export const ATTACHMENT_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'] as const;
+export type AttachmentMimeType = (typeof ATTACHMENT_MIME_TYPES)[number];

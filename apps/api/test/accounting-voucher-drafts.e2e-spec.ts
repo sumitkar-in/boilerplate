@@ -390,6 +390,80 @@ describe('Accounting voucher drafts (e2e)', () => {
       .expect(201);
   });
 
+  describe('supporting documents', () => {
+    const pdf = Buffer.from('%PDF-1.7\nreceipt');
+    const attach = (
+      subjectId: string,
+      content = pdf,
+      t = token,
+      subjectType = 'voucher-draft',
+    ) =>
+      api()
+        .post(
+          `/api/v1/accounting/attachments?subjectType=${subjectType}&subjectId=${subjectId}`,
+        )
+        .set('Authorization', `Bearer ${t}`)
+        .attach('file', content, 'bill.pdf');
+    const list = async (subjectId: string, subjectType = 'voucher-draft') =>
+      (
+        await as(token)
+          .get(
+            `/accounting/attachments?subjectType=${subjectType}&subjectId=${subjectId}`,
+          )
+          .expect(200)
+      ).body as Array<{ id: string; storageKey?: string; mimeType: string }>;
+
+    it('keeps the files with the draft and then the voucher', async () => {
+      const draft = await create();
+      const added = await attach(draft.id).expect(201);
+      expect(added.body).toMatchObject({ mimeType: 'application/pdf' });
+      expect(added.body.storageKey).toBeUndefined();
+      const file = await as(token)
+        .get(`/accounting/attachments/${added.body.id}/download`)
+        .expect(200);
+      expect(file.headers['content-disposition']).toContain('attachment');
+
+      const posted = await as(token)
+        .post(`/accounting/voucher-drafts/${draft.id}/post`)
+        .expect(200);
+      expect(await list(posted.body.voucherId, 'voucher')).toHaveLength(1);
+      await api()
+        .delete(`/api/v1/accounting/attachments/${added.body.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(409);
+      const db = app.get(TenantDbService);
+      await expect(
+        db.withTenantDb(
+          { id: tenant.tenantId, schemaName: tenant.schemaName },
+          (d) => d.execute(sql`DELETE FROM ac_attachments`),
+        ),
+      ).rejects.toThrow();
+    });
+
+    it('removes a file only while the draft can be edited', async () => {
+      const draft = await create();
+      const added = await attach(draft.id).expect(201);
+      await api()
+        .delete(`/api/v1/accounting/attachments/${added.body.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(await list(draft.id)).toEqual([]);
+    });
+
+    it('refuses other content, other tenants and too much', async () => {
+      const draft = await create();
+      await attach(draft.id, Buffer.from('<script>alert(1)</script>')).expect(
+        400,
+      );
+      await attach(draft.id, Buffer.alloc(6 * 1024 * 1024, '%')).expect(413);
+      await attach(draft.id, pdf, otherToken).expect(404);
+      const added = await attach(draft.id).expect(201);
+      await as(otherToken)
+        .get(`/accounting/attachments/${added.body.id}/download`)
+        .expect(404);
+    });
+  });
+
   it('keeps one tenant out of another', async () => {
     const draft = await create();
     await as(otherToken)

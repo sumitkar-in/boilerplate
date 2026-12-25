@@ -69,6 +69,10 @@ import { CostCentresController } from './cost-centres.controller';
 import { CostCentresService } from './cost-centres.service';
 import { BankAccountsController } from './bank-accounts.controller';
 import { BankAccountsService } from './bank-accounts.service';
+import { MulterModule } from '@nestjs/platform-express';
+import { attachmentsConfig, type AttachmentsConfig } from '../../core/config';
+import { AccountingAttachmentsController } from './attachments.controller';
+import { AccountingAttachmentsService } from './attachments.service';
 import { DraftApprovalService } from './draft-approval.service';
 import { DraftApprovalHandler } from './events/draft-approval.handler';
 import { VoucherDraftsController } from './voucher-drafts.controller';
@@ -82,8 +86,15 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     TenantsModule,
     CrmModule,
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
+    MulterModule.registerAsync({
+      inject: [attachmentsConfig.KEY],
+      useFactory: (config: AttachmentsConfig) => ({
+        limits: { fileSize: config.maxBytes, files: 1 },
+      }),
+    }),
   ],
   controllers: [
+    AccountingAttachmentsController,
     VoucherDraftsController,
     BankAccountsController,
     ReconciliationsController,
@@ -111,6 +122,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     UqcController,
   ],
   providers: [
+    AccountingAttachmentsService,
     DraftApprovalService,
     DraftApprovalHandler,
     VoucherDraftsService,
