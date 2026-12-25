@@ -92,45 +92,57 @@ export class DigestService {
     return sent;
   }
 
-  private send(
+  private async send(
     tenant: TenantContext,
     person: typeof digest.$inferSelect,
     period: string,
     at: Date,
   ): Promise<boolean> {
-    return this.tenantDb.withTenantDb(tenant, (root) =>
-      root.transaction(async (db) => {
-        // Claimed first, so two runs cannot both send; undone if sending throws.
-        const claimed = await db
-          .update(digest)
-          .set({ lastPeriod: period, lastSentAt: at })
-          .where(
-            and(
-              eq(digest.userId, person.userId),
-              or(isNull(digest.lastPeriod), ne(digest.lastPeriod, period)),
-            ),
-          )
-          .returning({ userId: digest.userId });
-        if (!claimed.length) return false;
-        const member = await this.access.resolve(
-          tenant.tenantId,
-          person.userId,
-        );
-        if (!member) return false;
-        const lines = await this.lines(db, tenant, person, at);
-        if (!lines.length) return false;
-        const shown = lines.slice(0, this.config.digestMaxItems);
-        if (lines.length > shown.length)
-          shown.push(`And ${lines.length - shown.length} more.`);
-        await this.notifications.sendEmail(
-          tenant,
-          member.email,
-          `Your ${person.frequency} summary: ${lines.length} unread`,
-          shown.join('\n'),
-        );
-        return true;
-      }),
+    const mine = eq(digest.userId, person.userId);
+    // Claimed first, so two runs cannot both send. Committed before mailing, which takes its own connection.
+    const claimed = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(digest)
+        .set({ lastPeriod: period, lastSentAt: at })
+        .where(
+          and(
+            mine,
+            or(isNull(digest.lastPeriod), ne(digest.lastPeriod, period)),
+          ),
+        )
+        .returning({ userId: digest.userId }),
     );
+    if (!claimed.length) return false;
+    try {
+      const member = await this.access.resolve(tenant.tenantId, person.userId);
+      if (!member) return false;
+      const lines = await this.tenantDb.withTenantDb(tenant, (db) =>
+        this.lines(db, tenant, person, at),
+      );
+      if (!lines.length) return false;
+      const shown = lines.slice(0, this.config.digestMaxItems);
+      if (lines.length > shown.length)
+        shown.push(`And ${lines.length - shown.length} more.`);
+      await this.notifications.sendEmail(
+        tenant,
+        member.email,
+        `Your ${person.frequency} summary: ${lines.length} unread`,
+        shown.join('\n'),
+      );
+      return true;
+    } catch (err) {
+      // Not sent, so it is still owed.
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        db
+          .update(digest)
+          .set({
+            lastPeriod: person.lastPeriod,
+            lastSentAt: person.lastSentAt,
+          })
+          .where(mine),
+      );
+      throw err;
+    }
   }
 
   /** What arrived since the last one, is unread and may still be seen. Anything nobody can check is left out. */

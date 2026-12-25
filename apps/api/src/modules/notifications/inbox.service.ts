@@ -79,7 +79,14 @@ export class InboxService {
         email = wants.email;
       }
       if (email)
-        await this.notifications.sendEmail(tenant, to.email, to.title, to.body);
+        await this.notifications.sendEmail(
+          tenant,
+          to.email,
+          to.title,
+          to.body,
+          [],
+          db,
+        );
     }
   }
 
