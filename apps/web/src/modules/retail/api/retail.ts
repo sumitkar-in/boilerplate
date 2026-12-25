@@ -90,6 +90,7 @@ export const createBill = (
   body: BillPreviewBody & {
     payments: PaymentInput[];
     idempotencyKey: string;
+    customFields?: Record<string, string>;
     branchId?: string;
     warehouseId?: string;
     partyId?: string;
@@ -213,6 +214,11 @@ export type RetailSettings = {
   loyaltyMinRedeem: number;
   loyaltyExpiryDays: number | null;
   creditLimitAction: "warn" | "block";
+  receiptShowLogo: boolean;
+  receiptTerms: string | null;
+  signatoryName: string | null;
+  signatureImage: string | null;
+  approvalAboveMinor: string | null;
   allowWithoutStock: boolean;
   salesLedgerId: string | null;
   purchaseVarianceLedgerId: string | null;
@@ -296,3 +302,23 @@ export const listDiscountRequests = () =>
   apiFetch<DiscountRequest[]>(APPROVALS);
 export const approveDiscount = (id: string) =>
   apiFetch(`${APPROVALS}/${id}/approve`, { method: "POST" });
+
+export type BillField = {
+  id: string;
+  label: string;
+  type: "text" | "number" | "date" | "select";
+  options: string[];
+  isActive: boolean;
+};
+export const listBillFields = () =>
+  apiFetch<BillField[]>("/retail/bill-fields");
+export const addBillField = (body: {
+  label: string;
+  type: BillField["type"];
+  options?: string[];
+}) => apiFetch<BillField>("/retail/bill-fields", { method: "POST", body });
+export const setBillField = (id: string, isActive: boolean) =>
+  apiFetch(`/retail/bill-fields/${id}`, {
+    method: "PATCH",
+    body: { isActive },
+  });

@@ -18,6 +18,7 @@ import {
 import { ORG_BRANCH_ACCESS_BYPASS } from '@boilerplate/contracts';
 import type { fakeGateway } from '../src/core/adapters/payment/drivers/fake.driver';
 import { PaymentLinksService } from '../src/modules/retail/payment-links.service';
+import { CustomerMessagesService } from '../src/modules/retail/customer-messages.service';
 import { SupplierRemindersService } from '../src/modules/retail/supplier-reminders.service';
 import { LowStockService } from '../src/modules/inventory/low-stock.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
@@ -1125,6 +1126,66 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect(await reminders.run(ctx, '2030-01-01')).toBeGreaterThan(0);
     expect(sent[0]).toContain('Mill');
     expect(await reminders.run(ctx, '2030-01-01')).toBe(0);
+    mail.mockRestore();
+  });
+
+  it('emails customers about dues and receipts, once each and only when turned on', async () => {
+    const party = await customer('C900', 'Bela');
+    await patch(`/accounting/parties/${party}`, {
+      email: 'bela@e2e.test',
+    }).expect(200);
+    await sell({ partyId: party }).expect(201);
+    const [open] = (
+      await get(`/accounting/bills?partyId=${party}&status=open`).expect(200)
+    ).body.rows as Array<{ billNo: string; dueDate: string }>;
+    const sent: string[] = [];
+    const mail = jest
+      .spyOn(app.get(NotificationsService), 'sendEmail')
+      .mockImplementation((_t, to, subject, body) => {
+        sent.push(`${to} | ${subject} | ${body}`);
+        return Promise.resolve() as never;
+      });
+    const messages = app.get(CustomerMessagesService);
+    const ctx = {
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+    } as TenantContext;
+    const mine = () => sent.filter((m) => m.startsWith('bela@'));
+
+    // Everything is off until it is turned on.
+    expect(await messages.run(ctx, open.dueDate)).toBe(0);
+    await put('/retail/customers/messaging', {
+      dueAlertDays: 3,
+      overdueEveryDays: 7,
+      receipts: true,
+    }).expect(200);
+
+    await messages.run(ctx, open.dueDate);
+    await messages.run(ctx, open.dueDate);
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]).toContain(open.billNo);
+
+    // Overdue: once, not again the next day, again after the set gap.
+    sent.length = 0;
+    await messages.run(ctx, '2030-01-01');
+    await messages.run(ctx, '2030-01-02');
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]).toContain('Overdue bills');
+    await messages.run(ctx, '2030-01-09');
+    expect(mine()).toHaveLength(2);
+
+    sent.length = 0;
+    await post('/retail/advances', {
+      advanceDate: DATE,
+      partyId: party,
+      modeId: cash,
+      amountMinor: '250',
+      idempotencyKey: randomUUID(),
+    }).expect(201);
+    await messages.run(ctx, DATE);
+    await messages.run(ctx, DATE);
+    expect(mine().filter((m) => m.includes('| Receipt '))).toHaveLength(1);
     mail.mockRestore();
   });
 

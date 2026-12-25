@@ -37,11 +37,13 @@ export const salesSettings = pgTable('sales_settings', {
   deliveryChallanPrefix: prefix('delivery_challan_prefix', 'DC-'),
   purchaseOrderPrefix: prefix('purchase_order_prefix', 'PO-'),
   codePadding: integer('code_padding').notNull().default(6),
+  documentTerms: varchar('document_terms', { length: 2000 }),
   updatedAt: stamp('updated_at'),
 });
 
 export const salesDocument = pgTable('sales_documents', {
   id: uuid('id').primaryKey().defaultRandom(),
+  approvalRequestId: uuid('approval_request_id'),
   kind: varchar('kind', { length: 20 }).$type<SalesDocumentKind>().notNull(),
   number: varchar('number', { length: 64 }).notNull(),
   documentDate: date('document_date', { mode: 'string' }).notNull(),

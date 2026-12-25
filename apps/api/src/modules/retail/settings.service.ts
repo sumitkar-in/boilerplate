@@ -14,6 +14,7 @@ import type {
   UpdatePaymentModeDto,
   UpdateRetailSettingsDto,
 } from './dto/retail.dto';
+import { logoFromDataUrl } from '../../core/pdf';
 import {
   retailBill,
   retailBillPayment,
@@ -63,6 +64,7 @@ function assertUpi(m: {
 /** Money columns are bigint, which JSON cannot carry. */
 const toApi = (r: typeof retailSettings.$inferSelect) => ({
   ...r,
+  approvalAboveMinor: r.approvalAboveMinor?.toString() ?? null,
   loyaltyEarnPerMinor: r.loyaltyEarnPerMinor.toString(),
   loyaltyPointValueMinor: r.loyaltyPointValueMinor.toString(),
 });
@@ -144,12 +146,24 @@ export class RetailSettingsService {
   }
 
   update(tenant: TenantContext, dto: UpdateRetailSettingsDto) {
+    // Checked by its bytes, so nothing but a picture is ever stored or drawn.
+    if (
+      dto.signatureImage &&
+      !logoFromDataUrl(dto.signatureImage, dto.signatureImage.length)
+    )
+      throw new BadRequestException(
+        'The signature must be a PNG or JPEG image',
+      );
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await this.read(db);
       await db
         .update(retailSettings)
         .set({
           ...dto,
+          approvalAboveMinor:
+            typeof dto.approvalAboveMinor === 'string'
+              ? BigInt(dto.approvalAboveMinor)
+              : dto.approvalAboveMinor,
           loyaltyEarnPerMinor:
             dto.loyaltyEarnPerMinor === undefined
               ? undefined

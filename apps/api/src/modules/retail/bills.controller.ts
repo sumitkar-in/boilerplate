@@ -82,7 +82,11 @@ export class BillsController {
     @Query() q: ReceiptQueryDto,
   ) {
     const bill = await this.bills.get(t, id);
-    const rows = receiptRows(bill, await this.pdf.brandOf(t, issuerOf(bill)));
+    const rows = receiptRows(
+      bill,
+      await this.pdf.brandOf(t, issuerOf(bill)),
+      (await this.settings.get(t)).receiptTerms,
+    );
     const kick = q.drawer === 'true' && (await this.bills.tookCash(t, id));
     return {
       data: receipt(rows, q.columns ?? DEFAULT_WIDTH, kick).toString('base64'),
@@ -98,7 +102,11 @@ export class BillsController {
     @Res() res: Response,
   ) {
     const bill = await this.bills.get(t, id);
-    const doc = billPdf(bill, this.pdf.localeFor(lang));
+    const doc = billPdf(
+      bill,
+      this.pdf.localeFor(lang),
+      await this.settings.get(t),
+    );
     sendPdf(
       res,
       await this.pdf.render(t, { ...doc, ...issuerOf(bill) }),

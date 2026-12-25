@@ -18,6 +18,7 @@ const stamp = (name: string) =>
 
 export const retailSettings = pgTable('retail_settings', {
   id: boolean('id').primaryKey().default(true),
+  approvalAboveMinor: bigint('approval_above_minor', { mode: 'bigint' }),
   salesLedgerId: uuid('sales_ledger_id'),
   purchaseVarianceLedgerId: uuid('purchase_variance_ledger_id'),
   defaultWarehouseId: uuid('default_warehouse_id'),
@@ -65,6 +66,13 @@ export const retailSettings = pgTable('retail_settings', {
   discountApprovalMinutes: integer('discount_approval_minutes')
     .notNull()
     .default(30),
+  customerDueAlertDays: integer('customer_due_alert_days'),
+  customerOverdueEveryDays: integer('customer_overdue_every_days'),
+  customerReceiptsSince: date('customer_receipts_since', { mode: 'string' }),
+  receiptShowLogo: boolean('receipt_show_logo').notNull().default(true),
+  receiptTerms: varchar('receipt_terms', { length: 500 }),
+  signatoryName: varchar('signatory_name', { length: 80 }),
+  signatureImage: text('signature_image'),
   invoiceTitle: varchar('invoice_title', { length: 60 }),
   invoiceTerms: varchar('invoice_terms', { length: 2000 }),
   invoiceFooter: varchar('invoice_footer', { length: 300 }),

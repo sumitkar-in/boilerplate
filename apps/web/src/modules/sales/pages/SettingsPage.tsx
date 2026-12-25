@@ -38,6 +38,12 @@ export function SettingsPage() {
           onChange={(e) => setEdits({ ...edits, [key]: e.target.value })}
         />
       ))}
+      <Input
+        label={t("sales.settings.documentTerms")}
+        maxLength={2000}
+        value={edits.documentTerms ?? data.documentTerms ?? ""}
+        onChange={(e) => setEdits({ ...edits, documentTerms: e.target.value })}
+      />
       <Button
         variant="primary"
         disabled={Object.keys(edits).length === 0}

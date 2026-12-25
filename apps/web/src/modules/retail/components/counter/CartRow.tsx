@@ -35,14 +35,14 @@ export function CartRow(p: Props) {
           <div className="truncate font-medium">{l.name}</div>
           <div className="text-xs opacity-70">{l.sku}</div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
           {p.amountMinor !== undefined && (
             <MoneyDisplay minorUnits={p.amountMinor} currency={p.currency} />
           )}
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 w-7 shrink-0 p-0"
+            className="h-7 w-7 shrink-0 px-0! [&_svg]:shrink-0"
             aria-label={t("retail.remove")}
             onClick={p.onRemove}
           >
@@ -50,7 +50,8 @@ export function CartRow(p: Props) {
           </Button>
         </div>
       </div>
-      <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[5rem_1fr_1fr_1fr]">
+      {/* Columns follow the width of this card, not of the window: the POS panel is narrow on a wide screen. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] items-end gap-2 *:min-w-0">
         <Input
           label={t("retail.counter.quantity")}
           value={l.quantity}

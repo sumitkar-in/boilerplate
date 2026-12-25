@@ -134,6 +134,13 @@ export class BillPreviewDto {
 }
 
 export class CreateBillDto extends BillPreviewDto {
+  @ApiPropertyOptional({
+    description: 'Answers to the bill fields, by field id.',
+  })
+  @IsOptional()
+  @IsObject()
+  customFields?: Record<string, string>;
+
   @ApiPropertyOptional({ description: "One of the customer's addresses." })
   @IsOptional()
   @IsUUID()
@@ -323,6 +330,40 @@ export class CreateGrnDto extends KeyDto {
 }
 
 export class UpdateRetailSettingsDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  receiptShowLogo?: boolean;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  receiptTerms?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  signatoryName?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'A PNG or JPEG data URL, printed above the signatory.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60000)
+  signatureImage?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Bills at or above this total need approval. Empty means no limit.',
+  })
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,14}$/)
+  approvalAboveMinor?: string | null;
+
   @ApiPropertyOptional({ description: 'Refuse cash without an open drawer.' })
   @IsOptional()
   @IsBoolean()

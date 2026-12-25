@@ -190,22 +190,22 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **11.3** Admin, manager and cashier roles (core, -) - Seeded Cashier preset; assign it in Settings > Members. Admin covers the manager role
 - [x] **11.4** Permission-based modules (core, -) - Feature flags and permissions
 - [x] **11.5** Activity logs (core, 1b) - Audit trail records every signed-in write with outcome and field names; retail verified (retail-returns e2e); Settings, Audit trail
-- [ ] **11.6** Invoice approval workflow (retail, 4) - Partial: C/workflow exists; not used by retail
+- [x] **11.6** Invoice approval workflow (retail, 4) - Retail settings sets the amount; larger bills need an approved sales document (shared approvals engine) or the approve permission; an edit voids the approval
 - [x] **11.7** Audit trail (core, -) - C/audit list, verify, export
 - [x] **11.8** User login history (core, 5) - Settings, Security: your own sign-ins and refusals; owners and admins see the workspace; login_events
 - [x] **11.9** Session management (core, 5) - Settings, Security: list of signed-in sessions, sign one or all others out
 
 ## 12. Notifications & Automation
 
-- [ ] **12.1** Payment reminders (notifications, 5) - Missing
-- [ ] **12.2** Outstanding invoice reminders (notifications, 5) - Missing
-- [ ] **12.3** Automatic recurring billing (retail, 5) - Missing. Same as recurring invoices
-- [ ] **12.4** Low-stock notifications (notifications, 5) - Partial: Same as low-stock alerts
-- [ ] **12.5** Invoice due-date alerts (notifications, 5) - Missing
+- [x] **12.1** Payment reminders (retail, -) - Daily email to customers with overdue bills, again every set number of days (Retail settings; off by default; customers with an email). Email only
+- [x] **12.2** Outstanding invoice reminders (retail, -) - Same email as 12.1: lists every overdue bill and what is still owed
+- [x] **12.3** Automatic recurring billing (retail, 5) - Same feature as 1.6: Sales, Recurring, raised by the worker
+- [x] **12.4** Low-stock notifications (notifications, 5) - Same feature as 3.11: daily mail of newly low items; Inventory settings
+- [x] **12.5** Invoice due-date alerts (retail, -) - One email per bill a set number of days before it falls due; off by default
 - [ ] **12.6** WhatsApp notifications (notifications, 5) - Missing. Needs provider account
 - [ ] **12.7** SMS notifications (notifications, 5) - Missing. Needs provider account
-- [x] **12.8** Email notifications (notifications, -) - Platform and tenant SMTP adapters; retail sends none yet
-- [ ] **12.9** Automated payment receipts (notifications, 5) - Missing
+- [x] **12.8** Email notifications (notifications, -) - Platform and tenant SMTP adapters; retail sends customer dues, receipts and supplier reminders (12.1, 12.9, 5.9)
+- [x] **12.9** Automated payment receipts (retail, -) - Email for each receipt or advance recorded from the day it is switched on; money taken on the bill at the counter gets the invoice, not a second receipt
 - [ ] **12.10** Scheduled reports (notifications, 5) - Missing
 
 ## 13. Integrations
@@ -213,7 +213,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **13.1** WhatsApp Business API (notifications, 6) - Missing
 - [ ] **13.2** SMS gateway (notifications, 6) - Missing
 - [x] **13.3** Email services (notifications, -) - SMTP adapters (ADR 0107)
-- [ ] **13.4** Razorpay and payment gateways (retail, 6) - Missing. Same as payment gateway integration
+- [ ] **13.4** Razorpay and payment gateways (retail, 6) - Same adapter as 6.3 (Razorpay, PayU). Blocked: credentials, not tried with a real account
 - [ ] **13.5** Tally integration (accounting, 6) - Missing
 - [ ] **13.6** Accounting software integration (accounting, 6) - Partial: CSV import and export only
 - [ ] **13.7** E-invoice and GST APIs (accounting, 3) - Missing. Same work as E-invoicing
@@ -228,12 +228,12 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [x] **14.2** GST and tax configuration (accounting, -) - A tax settings, ledger map, credit rules
 - [x] **14.3** Financial year settings (accounting, -) - A/year-close start-month
 - [x] **14.4** Currency configuration (accounting, -) - A settings base-currency
-- [ ] **14.5** Invoice customisation (core, 3) - Partial: Logo only
-- [ ] **14.6** Custom fields (core, 4) - Missing. Not on bills
-- [ ] **14.7** Terms and conditions (core, 3) - Missing. Not printed on retail bills
-- [ ] **14.8** Digital signature (core, 3) - Missing
-- [ ] **14.9** Company logo and branding (core, 3) - Partial: Branding screen and PDF brand; presence on retail receipt not verified
-- [ ] **14.10** Data import and export (core, 1b) - Partial: CSV in accounting, inventory, CRM; none in retail
+- [x] **14.5** Invoice customisation (core, 3) - Retail settings: title, footer, paper size, HSN and discount columns, terms; brand colour and logo from Branding
+- [x] **14.6** Custom fields (core, 4) - Retail settings defines text, number, date or list fields; asked at the counter and POS; kept on the bill and printed. Bills only
+- [x] **14.7** Terms and conditions (core, 3) - Separate terms for invoice, till receipt, and quotations and orders
+- [ ] **14.8** Digital signature (core, 3) - Signature picture and signatory name print on the invoice. Cryptographic PDF signing not built: blocked, needs a signing certificate
+- [x] **14.9** Company logo and branding (core, 3) - Logo and colour on every PDF; logo on the till receipt PDF can be switched off (thermal ESC/POS prints text only)
+- [x] **14.10** Data import and export (core, 1b) - Special prices import and export as CSV (worker); items and stock in Inventory, parties and journals in Accounting; every report exports
 - [ ] **14.11** Automated backups (ops, ops) - Missing. Operations task, not a retail feature
 - [ ] **14.12** Data restore (ops, ops) - Missing. Operations task
 - [ ] **14.13** Multi-currency support (accounting, 7) - Missing. Needs ADR, see decision 5

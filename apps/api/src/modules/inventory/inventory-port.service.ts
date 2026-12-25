@@ -95,6 +95,13 @@ export class InventoryPort {
     return { totalValueMinor: total.toString(), currency };
   }
 
+  /** Every item's code, for files that name items by SKU. */
+  itemSkus(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select({ id: ivItem.id, sku: ivItem.sku }).from(ivItem),
+    );
+  }
+
   effectiveTaxCode(tx: NodePgDatabase, itemId: string, asOfDate: string) {
     return this.items.effectiveTaxCode(tx, itemId, asOfDate);
   }

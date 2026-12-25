@@ -24,6 +24,7 @@ export type BillExtras = {
   replacesBillId: string;
   shipToId: string;
   redeemPoints: string;
+  customFields: Record<string, string>;
 };
 const NO_EXTRAS: BillExtras = {
   billDiscountMinor: "0",
@@ -33,6 +34,7 @@ const NO_EXTRAS: BillExtras = {
   replacesBillId: "",
   shipToId: "",
   redeemPoints: "",
+  customFields: {},
 };
 
 /** The optional fields, leaving out what was not filled in. */
@@ -195,6 +197,9 @@ export function useCounter(
         ...priced(extras),
         ...(extras.shipToId ? { shipToId: extras.shipToId } : {}),
         ...(extras.seriesId ? { seriesId: extras.seriesId } : {}),
+        ...(Object.values(extras.customFields).some(Boolean)
+          ? { customFields: extras.customFields }
+          : {}),
         ...(extras.draftId ? { draftId: extras.draftId } : {}),
         ...(extras.replacesBillId
           ? { replacesBillId: extras.replacesBillId }

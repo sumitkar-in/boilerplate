@@ -146,6 +146,7 @@ export class ConvertDto {
 }
 
 export class SalesSettingsDto {
+  @IsOptional() @IsString() @MaxLength(2000) documentTerms?: string | null;
   @IsOptional() @Matches(/^[A-Za-z0-9/-]{0,8}$/) quotationPrefix?: string;
   @IsOptional() @Matches(/^[A-Za-z0-9/-]{0,8}$/) proformaPrefix?: string;
   @IsOptional() @Matches(/^[A-Za-z0-9/-]{0,8}$/) salesOrderPrefix?: string;

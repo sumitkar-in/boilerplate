@@ -1,3 +1,6 @@
+import { BillFieldsService } from './bill-fields.service';
+import { permits } from '../../core/approvals';
+import { needsApproval } from './approval';
 import { UsersService } from '../../core/users/users.service';
 import type { BillListQueryDto } from './dto/list.dto';
 import { DiscountsService } from './discounts.service';
@@ -5,6 +8,7 @@ import { RegisterClaimService } from './register-claim.service';
 import { gstNumberProblem } from './domain/gst-number';
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -112,6 +116,7 @@ export class BillsService {
     private readonly snapshots: InvoiceSnapshotService,
     private readonly credit: PartyCreditService,
     private readonly loyalty: LoyaltyService,
+    private readonly billFields: BillFieldsService,
   ) {}
 
   /** The amounts and tax of a draft bill, without posting; the counter shows this as the cart changes. */
@@ -170,9 +175,11 @@ export class BillsService {
     dto: CreateBillDto,
     /** Set by jobs billing what was agreed beforehand; never comes from a request. */
     unlimited = false,
+    /** Set when an approved document is being billed; never comes from a request. */
+    approved = false,
   ) {
     const hash = hashOf({ ...dto, idempotencyKey: undefined });
-    const prepared = await this.prepare(tenant, dto);
+    const prepared = await this.prepare(tenant, dto, approved);
     this.assertSettles(prepared.total, dto);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction((tx) =>
@@ -190,7 +197,7 @@ export class BillsService {
   }
 
   /** What has to be read before the bill's transaction opens. */
-  async prepare(tenant: TenantContext, dto: CreateBillDto) {
+  async prepare(tenant: TenantContext, dto: CreateBillDto, approved = false) {
     await this.access.assertCanPost(tenant, dto.branchId);
     const calc = await this.calculate(tenant, dto);
     const total = billTotal({
@@ -199,12 +206,23 @@ export class BillsService {
     });
     if (total === 0n)
       throw new BadRequestException('A bill must have a value above nil');
+    if (!approved && !permits(tenant, 'retail:bills:approve')) {
+      const { approvalAboveMinor } = await this.tenantDb.withTenantDb(
+        tenant,
+        (db) => this.settings.read(db),
+      );
+      if (needsApproval(total, approvalAboveMinor))
+        throw new ForbiddenException(
+          'A bill of this value needs approval: raise it as a sales document and send it for approval',
+        );
+    }
     const snapshot = await this.snapshots.take(
       tenant,
       dto.partyId,
       dto.shipToId,
       dto.branchId,
     );
+    snapshot.fields = await this.billFields.answers(tenant, dto.customFields);
     return { calc, total, snapshot };
   }
 

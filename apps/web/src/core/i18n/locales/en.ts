@@ -1610,6 +1610,15 @@ export const en = {
     },
     sales: {
       title: "Sales",
+      sendForApproval: "Send for approval",
+      approve: "Approve",
+      reject: "Reject",
+      approvals: {
+        needed: "needs approval",
+        pending: "awaiting approval",
+        approved: "approved",
+        rejected: "rejected",
+      },
       failed: "Something went wrong",
       saved: "Saved",
       save: "Save",
@@ -1680,6 +1689,7 @@ export const en = {
         settings: "Settings",
       },
       settings: {
+        documentTerms: "Terms printed on quotations and orders",
         quotationPrefix: "Quotation number prefix",
         proformaPrefix: "Proforma number prefix",
         salesOrderPrefix: "Sales order number prefix",
@@ -1785,6 +1795,9 @@ export const en = {
         adminDiscountLimitBp: "Admin discount limit (%)",
       },
       prices: {
+        export: "Export CSV",
+        import: "Import CSV",
+        imported: "{{count}} prices added.",
         title: "Special prices",
         empty: "No special prices yet",
         add: "Add price",
@@ -1952,6 +1965,21 @@ export const en = {
       total: "Total",
       discount: "Discount",
       groups: { sales: "Sales", purchases: "Purchases" },
+      messaging: {
+        title: "Emails to customers",
+        hint: "Sent once a day to customers who have an email address. Needs Notifications. Leave a number empty to turn that email off.",
+        dueAlertDays: "Alert this many days before a bill is due",
+        overdueEveryDays: "Remind of overdue bills every this many days",
+        receipts: "Email a receipt when money is received",
+      },
+      billFields: {
+        title: "Extra bill fields",
+        label: "Field name",
+        type: "Kind",
+        choices: "Choices, separated by commas",
+        add: "Add field",
+        types: { text: "Text", number: "Number", date: "Date", select: "List" },
+      },
       billing: {
         billDiscount: "Bill discount",
         coupon: "Coupon code",
@@ -1982,6 +2010,11 @@ export const en = {
         invoiceTerms: "Terms and conditions",
         invoiceFooter: "Footer",
         paper: "Paper size",
+        receiptLogo: "Print the logo on the till receipt",
+        receiptTerms: "Terms on the till receipt",
+        signatoryName: "Signatory name",
+        signature: "Signature picture (PNG or JPEG)",
+        removeSignature: "Remove signature",
         showHsn: "Show HSN/SAC",
         showDiscount: "Show discounts",
       },
@@ -2128,6 +2161,9 @@ export const en = {
         pointValue: "Value of one point",
         minRedeem: "Fewest points to redeem",
         expiryDays: "Points lapse after (days, empty = never)",
+        approvalAbove: "Approval needed from ({{currency}})",
+        approvalAboveHint:
+          "Bills at or above this are refused until a sales document for them is approved. Empty means no limit. Admins and owners bill without it.",
         creditLimit: "Credit sale over the limit",
         creditLimitActions: {
           warn: "Warn and sell",

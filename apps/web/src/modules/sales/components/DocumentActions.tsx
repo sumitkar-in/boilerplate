@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Button, useAccess, useToast } from "@boilerplate/ui-common";
 import { PdfButton } from "../../../core/components/PdfButton";
 import { cancelDocument, type SalesDocument } from "../api";
+import { ApprovalButtons } from "./ApprovalButtons";
 
 type Props = {
   doc: SalesDocument;
@@ -40,6 +41,7 @@ export function DocumentActions(p: Props) {
           </Button>
         </>
       )}
+      {open && <ApprovalButtons doc={p.doc} reload={p.reload} />}
       {open && canConfigure && (
         <Button size="sm" variant="ghost" onClick={p.onConvert}>
           {t("sales.convert")}

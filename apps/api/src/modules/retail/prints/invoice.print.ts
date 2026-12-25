@@ -1,5 +1,9 @@
 import { unitText } from './unit-text';
-import type { PdfColumn, PdfDocument } from '../../../core/pdf';
+import {
+  logoFromDataUrl,
+  type PdfColumn,
+  type PdfDocument,
+} from '../../../core/pdf';
 import { supplyEndorsement } from '../domain/gst-number';
 import { taxBreakupBlocks, type TaxBreakupLine } from '../../accounting';
 import type { InvoiceSnapshot } from '../invoice-snapshot';
@@ -37,6 +41,8 @@ export interface InvoiceLayout {
   invoicePaper: 'A4' | 'A5';
   invoiceShowHsn: boolean;
   invoiceShowDiscount: boolean;
+  signatoryName?: string | null;
+  signatureImage?: string | null;
 }
 
 /**
@@ -110,6 +116,7 @@ export function invoicePdf(
             : []),
         ]
       : [{ label: 'Billed to', value: 'Walk-in customer' }]),
+    ...(snap?.fields ?? []),
     // A counter sale is never under reverse charge, and the invoice has to say so.
     ...(taxed || endorsement ? [{ label: 'Reverse charge', value: 'No' }] : []),
   ];
@@ -148,11 +155,14 @@ export function invoicePdf(
       ...(layout.invoiceTerms
         ? [{ type: 'text' as const, text: layout.invoiceTerms, muted: true }]
         : []),
-      { type: 'spacer', height: 36 },
+      { type: 'spacer', height: 18 },
       {
-        type: 'text',
-        text: 'Authorised signatory',
-        align: 'right',
+        type: 'signature',
+        name: layout.signatoryName,
+        // The bytes were checked when the picture was saved.
+        image: layout.signatureImage
+          ? logoFromDataUrl(layout.signatureImage, layout.signatureImage.length)
+          : undefined,
       },
     ],
   };

@@ -28,6 +28,7 @@ export function salesPdf(
   d: SalesPrint,
   party: string | null,
   locale: string,
+  terms?: string | null,
 ): PdfDocument {
   const m = (minor: string) => ({ money: { minor, currency: d.currency } });
   // A challan travels with goods: it lists what is sent, not what is owed.
@@ -95,6 +96,7 @@ export function salesPdf(
       ...(d.notes
         ? [{ type: 'text' as const, text: d.notes, muted: true }]
         : []),
+      ...(terms ? [{ type: 'text' as const, text: terms, muted: true }] : []),
     ],
   };
 }

@@ -27,6 +27,8 @@ export type SalesDocument = {
   notes: string | null;
   status: SalesDocumentStatus;
   lines: StoredLine[];
+  approval: "needed" | "pending" | "approved" | "rejected" | null;
+  approvalRequestId: string | null;
 };
 export type DocumentBody = {
   documentDate: string;
@@ -68,6 +70,7 @@ export type ScheduleBody = {
   lines: BillLineInput[];
 };
 export type SalesSettings = {
+  documentTerms: string | null;
   quotationPrefix: string;
   proformaPrefix: string;
   salesOrderPrefix: string;
@@ -97,6 +100,16 @@ export const convertDocument = (id: string, body: ConvertBody) =>
   });
 export const emailDocument = (id: string, to: string) =>
   apiFetch(`/sales/documents/${id}/email`, { method: "POST", body: { to } });
+export const submitDocument = (id: string) =>
+  apiFetch(`/sales/documents/${id}/submit`, { method: "POST" });
+export const decideDocument = (
+  requestId: string,
+  decision: "approve" | "reject",
+) =>
+  apiFetch(`/approvals/requests/${requestId}/${decision}`, {
+    method: "POST",
+    body: {},
+  });
 export const listSchedules = () => apiFetch<Schedule[]>("/sales/recurring");
 export const addSchedule = (body: ScheduleBody) =>
   apiFetch<Schedule>("/sales/recurring", { method: "POST", body });

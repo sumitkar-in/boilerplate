@@ -198,6 +198,13 @@ export class PartiesService extends TenantCrudService<typeof acParty> {
     return this.findAll(tenant, query, extra);
   }
 
+  /** Every party's code, for files that name parties by it. */
+  codes(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select({ id: acParty.id, code: acParty.code }).from(acParty),
+    );
+  }
+
   /** A party by its code, ignoring case, or null. */
   findByCode(tenant: TenantContext, code: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {

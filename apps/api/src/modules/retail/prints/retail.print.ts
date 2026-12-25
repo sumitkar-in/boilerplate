@@ -1,3 +1,4 @@
+import type { InvoiceSnapshot } from '../invoice-snapshot';
 import { unitText } from './unit-text';
 import type { PdfDocument } from '../../../core/pdf';
 import { taxBreakupBlocks, type TaxBreakupLine } from '../../accounting';
@@ -28,7 +29,12 @@ export interface BillPrint {
 }
 
 /** The counter receipt: narrow paper, items, tax and how it was paid. */
-export function billPdf(b: BillPrint, locale: string): PdfDocument {
+export function billPdf(
+  b: BillPrint & { invoiceSnapshot?: unknown },
+  locale: string,
+  layout?: { receiptShowLogo: boolean; receiptTerms: string | null },
+): PdfDocument {
+  const fields = (b.invoiceSnapshot as InvoiceSnapshot | null)?.fields;
   const m = (minor: string) => ({ money: { minor, currency: b.currency } });
   const discount = b.lines.reduce((s, l) => s + BigInt(l.discountMinor), 0n);
   return {
@@ -39,7 +45,9 @@ export function billPdf(b: BillPrint, locale: string): PdfDocument {
     fileName: `bill-${b.number}`,
     watermark: b.status === 'returned' ? 'RETURNED' : undefined,
     footerNote: 'Thank you',
+    receiptLogo: layout?.receiptShowLogo,
     blocks: [
+      ...(fields?.length ? [{ type: 'keyValues' as const, rows: fields }] : []),
       {
         type: 'table',
         columns: [
@@ -69,6 +77,9 @@ export function billPdf(b: BillPrint, locale: string): PdfDocument {
           })),
         ],
       },
+      ...(layout?.receiptTerms
+        ? [{ type: 'text' as const, text: layout.receiptTerms, muted: true }]
+        : []),
     ],
   };
 }

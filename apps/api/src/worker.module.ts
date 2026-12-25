@@ -80,6 +80,11 @@ import { SALES_RECURRING_QUEUE } from './modules/sales/cron/recurring.types';
 import { LowStockCron } from './modules/inventory/cron/low-stock.cron';
 import { LowStockProcessor } from './modules/inventory/cron/low-stock.processor';
 import { LOW_STOCK_QUEUE } from './modules/inventory/cron/low-stock.types';
+import { CustomerMessagesCron } from './modules/retail/cron/customer-messages.cron';
+import { CustomerMessagesProcessor } from './modules/retail/cron/customer-messages.processor';
+import { CUSTOMER_MESSAGE_QUEUE } from './modules/retail/cron/customer-messages.types';
+import { PriceCsvProcessor } from './modules/retail/jobs/price-csv.processor';
+import { PRICE_CSV_QUEUE } from './modules/retail/jobs/price-csv.types';
 import { SupplierRemindersCron } from './modules/retail/cron/supplier-reminders.cron';
 import { SupplierRemindersProcessor } from './modules/retail/cron/supplier-reminders.processor';
 import { SUPPLIER_REMINDER_QUEUE } from './modules/retail/cron/supplier-reminders.types';
@@ -132,6 +137,8 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: SALES_RECURRING_QUEUE }),
     BullModule.registerQueue({ name: LOW_STOCK_QUEUE }),
     BullModule.registerQueue({ name: SUPPLIER_REMINDER_QUEUE }),
+    BullModule.registerQueue({ name: PRICE_CSV_QUEUE }),
+    BullModule.registerQueue({ name: CUSTOMER_MESSAGE_QUEUE }),
     BullModule.registerQueue({ name: PAYMENT_LINK_QUEUE }),
     BullModule.registerQueue({ name: EMPLOYEE_CSV_QUEUE }),
     BullModule.registerQueue({ name: CRM_CSV_QUEUE }),
@@ -181,6 +188,9 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     LowStockProcessor,
     SupplierRemindersCron,
     SupplierRemindersProcessor,
+    PriceCsvProcessor,
+    CustomerMessagesCron,
+    CustomerMessagesProcessor,
     PaymentLinksCron,
     PaymentLinksProcessor,
   ],

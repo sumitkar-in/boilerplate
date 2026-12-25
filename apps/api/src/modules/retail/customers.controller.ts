@@ -1,3 +1,5 @@
+import { CustomerMessagesService } from './customer-messages.service';
+import { CustomerMessagingDto } from './dto/customer-messaging.dto';
 import {
   Body,
   Delete,
@@ -30,7 +32,23 @@ export class CustomersController {
     private readonly customers: CustomersService,
     private readonly extras: PartyExtrasService,
     private readonly priceList: PricesService,
+    private readonly messages: CustomerMessagesService,
   ) {}
+
+  @Get('messaging')
+  @Permissions('retail:settings:read')
+  messaging(@CurrentTenant() t: TenantContext) {
+    return this.messages.get(t);
+  }
+
+  @Put('messaging')
+  @Permissions('retail:settings:update')
+  saveMessaging(
+    @CurrentTenant() t: TenantContext,
+    @Body() dto: CustomerMessagingDto,
+  ) {
+    return this.messages.save(t, dto, new Date().toISOString().slice(0, 10));
+  }
 
   @Get()
   @Permissions('retail:bills:read')

@@ -8,6 +8,7 @@ import {
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
+import { PrintExtras } from "./PrintExtras";
 import { getSettings, saveSettings, type RetailSettings } from "../api/retail";
 
 /** What the full-page invoice shows. */
@@ -62,6 +63,7 @@ export function InvoiceSettings() {
         label={t("retail.billing.showDiscount")}
         onChange={(v) => set({ invoiceShowDiscount: v })}
       />
+      <PrintExtras form={form} set={set} />
       <Button
         className="mt-3"
         variant="primary"

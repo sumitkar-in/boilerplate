@@ -100,6 +100,16 @@ export class SalesController {
     return this.documents.cancel(t, id);
   }
 
+  @Post('documents/:id/submit')
+  @HttpCode(200)
+  @Permissions('sales:documents:update')
+  submit(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.documents.submit(t, id);
+  }
+
   @Post('documents/:id/convert')
   @HttpCode(200)
   @Permissions('sales:documents:convert')
@@ -157,7 +167,12 @@ export class SalesController {
     const party = found.partyId
       ? await this.parties.contact(t, found.partyId)
       : null;
-    const doc = salesPdf(found, party?.name ?? null, this.pdf.localeFor(lang));
+    const doc = salesPdf(
+      found,
+      party?.name ?? null,
+      this.pdf.localeFor(lang),
+      (await this.documents.settings(t)).documentTerms,
+    );
     return { doc: { ...doc, branchId: found.branchId } };
   }
 

@@ -28,6 +28,8 @@ export interface InvoiceSnapshot {
   placeOfSupply: string | null;
   /** How the supply is reported: ordinary, or to a SEZ or abroad. */
   supplyCategory?: string;
+  /** Answers to the tenant's own bill fields, with the labels of the day. */
+  fields?: Array<{ label: string; value: string }>;
 }
 
 const join = (...parts: Array<string | null | undefined>) =>

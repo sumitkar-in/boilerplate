@@ -137,6 +137,17 @@ export async function renderPdf(
       }
     }
     const textWidth = left + width - x;
+    if (brand.logo && receipt && doc.receiptLogo) {
+      try {
+        pdf.image(brand.logo, left, y, {
+          fit: [width, 36],
+          align: 'center',
+        });
+        y += 40;
+      } catch {
+        // As above: the name alone will do.
+      }
+    }
     write(brand.name, x, y, textWidth, {
       bold: true,
       size: receipt ? 11 : 14,
@@ -363,6 +374,33 @@ export async function renderPdf(
       case 'pageBreak':
         pdf.addPage();
         break;
+      case 'signature': {
+        const boxW = Math.min(180, width);
+        const x = left + width - boxW;
+        need(70);
+        if (b.image) {
+          try {
+            pdf.image(b.image, x, pdf.y, {
+              fit: [boxW, 40],
+              align: 'right',
+            });
+          } catch {
+            // An unreadable image leaves the space to sign by hand.
+          }
+        }
+        let y = pdf.y + 44;
+        if (b.name) {
+          write(cleanedText(b.name), x, y, boxW, { align: 'right' });
+          y = pdf.y;
+        }
+        write('Authorised signatory', x, y, boxW, {
+          color: MUTED,
+          align: 'right',
+        });
+        pdf.x = left;
+        pdf.moveDown(0.4);
+        break;
+      }
     }
   };
   const cleanedText = (t: string) => cellText(t, ctx);
