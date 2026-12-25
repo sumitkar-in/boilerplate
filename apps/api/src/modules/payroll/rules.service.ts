@@ -159,6 +159,7 @@ export class PayrollRulesService {
         gratuityExit: val('gratuity_exit'),
         settlementDeadline: val('settlement_deadline'),
         esiPeriod: val('esi_period'),
+        pfRounding: val('pf_rounding'),
         tds: val('tds'),
         overtime: val('overtime'),
         encashment: val('leave_encashment'),

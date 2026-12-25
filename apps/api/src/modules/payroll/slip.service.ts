@@ -402,7 +402,7 @@ export class SlipService {
     if (kind !== 'regular' && lines.every((l) => l.amountMinor === 0n))
       return { skip: 'NO_CHANGE' as const };
     if (
-      outdated.length &&
+      (outdated.length || !rules.pfRounding) &&
       comp.some((c) => /^(pf|eps|edli)_/.test(c.statutory ?? ''))
     )
       slip.warnings.push({
@@ -422,6 +422,12 @@ export class SlipService {
         quantity: quantity.get(r.employeeId),
         overtime: overtime.get(r.employeeId),
         shiftDays: shiftDays.get(r.employeeId),
+        // Text, because jsonb holds no bigint.
+        pfWages: slip.pfWages && {
+          epfMinor: String(slip.pfWages.epfMinor),
+          epsMinor: String(slip.pfWages.epsMinor),
+          edliMinor: String(slip.pfWages.edliMinor),
+        },
       },
       componentIds: inStructure,
       recoveries,

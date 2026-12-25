@@ -18,6 +18,11 @@ export interface EpsRule {
   adminBp: number;
 }
 
+/** Provident fund money is paid in whole units of the currency. */
+export interface PfRoundingRule {
+  unitMinor: string;
+}
+
 /** When ESI contribution periods begin. Cover lasts to the end of the period it was held in. */
 export interface EsiPeriodRule {
   /** Calendar months, 1 to 12. */
@@ -253,6 +258,11 @@ export const RULE_PRESETS: Array<{
     key: 'esi_period',
     value: { startMonths: [4, 10] } satisfies EsiPeriodRule,
     source: 'planning default: ESI contribution periods',
+  },
+  {
+    key: 'pf_rounding',
+    value: { unitMinor: '100' } satisfies PfRoundingRule,
+    source: 'planning default: contributions to the nearest rupee',
   },
   {
     key: 'overtime',

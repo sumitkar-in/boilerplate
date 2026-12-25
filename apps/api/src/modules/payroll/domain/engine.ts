@@ -14,6 +14,7 @@ import {
   type GratuityExitRule,
   type GratuityRule,
   type EsiPeriodRule,
+  type PfRoundingRule,
   type SettlementDeadlineRule,
   type LwfRule,
   type StatutoryCounts,
@@ -39,6 +40,8 @@ import {
   gratuityAccrual,
   lwf,
   pf,
+  cappedWage,
+  toUnit,
   pfCharge,
   professionalTax,
 } from './statutory';
@@ -73,6 +76,7 @@ export interface Rules {
   gratuityExit?: GratuityExitRule;
   settlementDeadline?: SettlementDeadlineRule;
   esiPeriod?: EsiPeriodRule;
+  pfRounding?: PfRoundingRule;
   /** The ceilings in force earlier in a month in which they changed. */
   pfEarlier?: { on: string; rule: PfRule };
   epsEarlier?: { on: string; rule: EpsRule };
@@ -155,7 +159,14 @@ export interface PayLine {
   taxable: boolean;
   countsInGross: boolean;
 }
+export interface PfWages {
+  epfMinor: bigint;
+  epsMinor: bigint;
+  edliMinor: bigint;
+}
+
 export interface Payslip {
+  pfWages?: PfWages;
   lines: PayLine[];
   payableDays: number;
   grossMinor: bigint;
@@ -374,6 +385,31 @@ export function calculatePayslip(input: EngineInput): Payslip {
     ),
   };
 
+  const unit = BigInt(input.rules.pfRounding?.unitMinor ?? '1');
+  // The wages the provident fund return reports, kept beside the amounts worked on them.
+  let pfWages: PfWages | undefined;
+  if (input.rules.pf) {
+    const rule = input.rules.pf;
+    const base = wage + extra('pf');
+    const has = (s: string) => input.components.some((x) => x.statutory === s);
+    const upTo = (ceiling: string, part?: typeof earlier.pf) =>
+      cappedWage(base, ceiling, cur, mode, part);
+    if (has('pf_employee'))
+      pfWages = {
+        epfMinor: rule.contributeOnActual
+          ? base
+          : upTo(rule.wageCeilingMinor, earlier.pf),
+        epsMinor:
+          input.rules.eps && has('eps_employer') && !input.pensionExempt
+            ? upTo(input.rules.eps.pensionCeilingMinor, earlier.pension)
+            : 0n,
+        edliMinor:
+          input.rules.eps && has('edli_employer')
+            ? upTo(input.rules.eps.edliCeilingMinor, earlier.edli)
+            : 0n,
+      };
+  }
+
   for (const c of input.components.filter((x) => x.calc === 'statutory')) {
     let amount = 0n;
     let warn: string | undefined;
@@ -389,22 +425,25 @@ export function calculatePayslip(input: EngineInput): Payslip {
           mode,
           earlier.pf,
         );
-        [amount, warn] = [s.amountMinor, s.warning];
+        [amount, warn] = [toUnit(s.amountMinor, unit), s.warning];
         // With a pension component, the employer's share is what is left of its total, so the two always add up.
         if (
           c.statutory === 'pf_employer' &&
           !input.pensionExempt &&
           input.components.some((x) => x.statutory === 'eps_employer')
         )
-          amount -= pfCharge(
-            wage + extra('pf'),
-            need(r.pf, 'pf'),
-            need(r.eps, 'eps'),
-            'pension',
-            cur,
-            mode,
-            earlier,
-          ).amountMinor;
+          amount -= toUnit(
+            pfCharge(
+              wage + extra('pf'),
+              need(r.pf, 'pf'),
+              need(r.eps, 'eps'),
+              'pension',
+              cur,
+              mode,
+              earlier,
+            ).amountMinor,
+            unit,
+          );
         break;
       }
       case 'eps_employer':
@@ -427,6 +466,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
           mode,
           earlier,
         ).amountMinor;
+        amount = toUnit(amount, unit);
         break;
       case 'esi_employee':
       case 'esi_employer': {
@@ -563,6 +603,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
     });
   return {
     lines,
+    pfWages,
     payableDays,
     grossMinor: grossPaid,
     deductionsMinor: deductions,

@@ -1,3 +1,4 @@
+import { EcrService } from '../src/modules/payroll/ecr.service';
 import { PdfService } from '../src/core/pdf';
 import { StorageService } from '../src/core/storage/storage.service';
 import { PayrollCsvProcessor } from '../src/modules/payroll/jobs/payroll-csv.processor';
@@ -1058,6 +1059,7 @@ describe('Payroll (e2e)', () => {
       app.get(StorageService, { strict: false }),
       app.get(RunsService, { strict: false }),
       app.get(PdfService, { strict: false }),
+      app.get(EcrService, { strict: false }),
     );
     for (const name of ['salary-register', 'payslips']) {
       const made = await worker.process({
@@ -1833,7 +1835,7 @@ describe('Payroll (e2e)', () => {
     await post('/payroll/rules/install').expect(201);
     // 16 days under 15,000 and 14 under 25,000, at the tenant's 10%.
     const whole = await settled('2026-09-30');
-    expect(whole.pf).toBe('196667');
+    expect(whole.pf).toBe('196700');
     expect(whole.warnings).not.toContain('RULES_OUTDATED');
     await db.withTenantDb(tenant, (tx) =>
       tx.execute(
@@ -1957,6 +1959,59 @@ describe('Payroll (e2e)', () => {
     expect(
       june.lines.map((l: { componentCode: string }) => l.componentCode),
     ).not.toContain('ESI_T');
+  });
+
+  it('writes the provident fund return for a month, once every member has a UAN', async () => {
+    const flags = app.get(FeatureFlagsService);
+    await flags.setEnabled(tenant.tenantId, 'attendance', false);
+    await flags.setEnabled(tenant.tenantId, 'leave', false);
+    const person = await worker(
+      '2022-05',
+      () => structureId,
+      '2000000',
+      '2022-01-01',
+    );
+    await approveMonth('2022-05');
+    const file = () => post('/payroll/ecr', { month: '2022-05' });
+    const refused = await file().expect(ok(409));
+    expect(refused.body.message).toMatch(/Record the UAN/);
+    const everyone = (
+      (await get('/payroll/runs?limit=100').expect(200)).body.rows as Array<{
+        id: string;
+        month: string;
+      }>
+    ).find((r) => r.month === '2022-05')!;
+    const slips = (await get(`/payroll/runs/${everyone.id}`).expect(200)).body
+      .payslips as Array<{ employeeId: string }>;
+    for (const [i, s] of slips.entries())
+      await put(`/people/profiles/${s.employeeId}/identifiers`, {
+        kind: 'uan',
+        value: String(100900000000 + i),
+      }).expect(ok(200));
+    await file().expect(ok(201));
+    const made = await app
+      .get(EcrService, { strict: false })
+      .file({ ...tenant, userId: tenant.userId }, '2022-05');
+    const mine = made.content
+      .split('\r\n')
+      .find((l) =>
+        l.startsWith(
+          String(
+            100900000000 + slips.findIndex((s) => s.employeeId === person),
+          ),
+        ),
+      )!;
+    // Wages capped at the ceiling; 1,800 from the member, all of the employer's 1,800 with no pension component.
+    expect(mine.split('#~#').slice(3)).toEqual([
+      '15000',
+      '0',
+      '0',
+      '1800',
+      '0',
+      '1800',
+      '0',
+      '0',
+    ]);
   });
 
   it('adds the default earnings that are missing, once', async () => {

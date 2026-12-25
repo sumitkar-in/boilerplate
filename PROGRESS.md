@@ -216,3 +216,9 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - September 2026: each part capped on its own share of employed days. Official circular pages returned 403, so this rests on secondary sources.
 - Existing tenants must run install rules again; payslips warn `RULES_OUTDATED` until they do. Months approved under the old ceiling need correction runs.
 - Membership is still decided by the salary structure: people newly covered (15,000 to 25,000) must be given the provident fund components.
+
+## ECR (9.7)
+
+- [x] Text file from the month's approved runs: `#~#`, 11 fields, whole rupees, from published descriptions of EPFO's layout. Unverified until a file passes the portal.
+- Contributions are rounded to the rupee by the `pf_rounding` rule (install payroll rules on existing tenants). Payslips keep the EPF, EPS and EDLI wages; months prepared before that cannot be filed.
+- Not built: arrear (A-ECR) returns, revised returns, the establishment minimum administration charge.

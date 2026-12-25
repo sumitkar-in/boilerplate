@@ -1,3 +1,4 @@
+import { EcrService } from './ecr.service';
 import { ConfigModule } from '@nestjs/config';
 import { pdfConfig } from '../../core/config/pdf.config';
 import { PayslipPages } from './prints/payslip-pages';
@@ -37,6 +38,7 @@ import { StructuresService } from './structures.service';
   controllers: [PayrollController],
   providers: [
     PayslipPages,
+    EcrService,
     PayrollSettingsService,
     PayrollRulesService,
     ComponentsService,
@@ -51,6 +53,6 @@ import { StructuresService } from './structures.service';
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Other modules read payroll through these services, never by importing entities/.
-  exports: [RunsService, PaymentsService, StructuresService],
+  exports: [EcrService, RunsService, PaymentsService, StructuresService],
 })
 export class PayrollModule {}

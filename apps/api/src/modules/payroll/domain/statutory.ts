@@ -238,3 +238,9 @@ export function contributionPeriodStart(month: string, startMonths: number[]) {
   const [y, start] = earlier ? [year, earlier] : [year - 1, sorted.at(-1)!];
   return `${y}-${String(start).padStart(2, '0')}`;
 }
+
+/** An amount to the nearest whole unit, halves up. */
+export function toUnit(amountMinor: bigint, unitMinor: bigint): bigint {
+  const rest = amountMinor % unitMinor;
+  return amountMinor - rest + (rest * 2n >= unitMinor ? unitMinor : 0n);
+}

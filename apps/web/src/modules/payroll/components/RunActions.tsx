@@ -5,6 +5,7 @@ import {
   allPayslips,
   applyRecoveries,
   discardRun,
+  ecrFile,
   approveRun,
   lockRun,
   paymentFile,
@@ -144,6 +145,20 @@ export function RunActions({
           }
         >
           {t("payroll.runs.allPayslips")}
+        </Button>
+      )}
+      {run.status !== "draft" && (
+        <Button
+          disabled={busy}
+          onClick={() =>
+            void go(
+              async () =>
+                saveBlob(await ecrFile(run.month), `ecr-${run.month}.txt`),
+              "payroll.runs.fileReady",
+            )
+          }
+        >
+          {t("payroll.runs.ecr")}
         </Button>
       )}
       {run.status !== "draft" && (

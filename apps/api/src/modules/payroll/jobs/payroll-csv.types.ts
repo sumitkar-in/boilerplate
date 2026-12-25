@@ -23,6 +23,9 @@ export type PayslipsJobData = {
   size: number;
 };
 
+/** The provident fund return of one month. */
+export type EcrJobData = { tenant: CsvJobTenant; month: string };
+
 /** The salary register of one run. */
 export type RegisterJobData = { tenant: CsvJobTenant; runId: string };
 
