@@ -171,6 +171,40 @@ describe('Accounting ledger controls (e2e)', () => {
     await post(from.id).expect(400);
   });
 
+  it('filters the general ledger without moving its running balance', async () => {
+    type Gl = {
+      total: number;
+      rows: Array<{
+        number: string;
+        reversed: boolean;
+        counter: string;
+        balance: { minor: string };
+      }>;
+      closing: { minor: string };
+    };
+    const gl = async (extra = '') =>
+      (
+        await get(
+          `/accounting/reports/ledger?ledgerId=${rent.id}${extra}`,
+        ).expect(200)
+      ).body as Gl;
+    const all = await gl();
+    const live = all.rows.filter((r) => !r.reversed);
+    const hidden = await gl('&reversed=hide');
+    expect(hidden.total).toBe(live.length);
+    expect(hidden.rows.map((r) => r.balance.minor)).toEqual(
+      live.map((r) => r.balance.minor),
+    );
+    expect(hidden.closing).toEqual(all.closing);
+    expect(all.rows[0].counter).toBeTruthy();
+    const one = await gl(`&find=${encodeURIComponent(all.rows[1].number)}`);
+    expect(one.rows).toHaveLength(1);
+    expect(one.rows[0].balance).toEqual(all.rows[1].balance);
+    expect((await gl('&side=credit&kind=journal')).rows.length).toBe(
+      all.rows.filter((r) => r.reversed).length / 2,
+    );
+  });
+
   it('orders sibling groups without changing a total', async () => {
     type Node = { id: string; name: string; parentId: string | null };
     const roots = async () =>

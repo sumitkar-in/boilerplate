@@ -30,6 +30,7 @@ import type {
   ProfitLossQueryDto,
 } from './dto/report-query.dto';
 import { byGroupOrder } from './domain/group-tree';
+import { previousPeriod } from './domain/periods-compare';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
 import { acVoucherType } from './entities/voucher-type';
@@ -182,41 +183,109 @@ export class ReportsService {
       if (q.to) inRange.push(lte(acVoucher.voucherDate, q.to));
       const cond = and(...inRange);
 
-      // The window runs over the whole filtered range before LIMIT, so a later page keeps a correct running balance.
-      const lines = await db
+      // The running balance is worked out over every line of the ledger in the range, and only then filtered,
+      // so a filtered or later page shows the same balance against the same line.
+      const gl = db
         .select({
-          voucherId: acVoucher.id,
-          lineNo: src.lineNo,
-          number: acVoucher.number,
-          voucherDate: acVoucher.voucherDate,
-          narration: acVoucher.narration,
-          lineNarration: src.narration,
-          debitMinor: src.debitMinor,
-          creditMinor: src.creditMinor,
-          running: sql<string>`${opening}::numeric + sum(${net}) over (order by ${acVoucher.voucherDate}, ${acVoucher.createdAt}, ${acVoucher.id}, ${src.lineNo} rows between unbounded preceding and current row)`,
+          voucherId: sql<string>`${acVoucher.id}`.as('gl_voucher_id'),
+          lineNo: sql<number>`${src.lineNo}`.as('gl_line_no'),
+          number: sql<string>`${acVoucher.number}`.as('gl_number'),
+          reference: sql<string | null>`${acVoucher.reference}`.as(
+            'gl_reference',
+          ),
+          kind: sql<string>`(select t.kind from ac_voucher_types t where t.id = ${acVoucher.voucherTypeId})`.as(
+            'gl_kind',
+          ),
+          voucherDate: sql<string>`${acVoucher.voucherDate}::text`.as(
+            'gl_date',
+          ),
+          createdAt: sql<string>`${acVoucher.createdAt}`.as('gl_created'),
+          narration:
+            sql<string>`coalesce(nullif(${src.narration}, ''), ${acVoucher.narration})`.as(
+              'gl_narration',
+            ),
+          debit: sql<string>`${src.debitMinor}`.as('gl_debit'),
+          credit: sql<string>`${src.creditMinor}`.as('gl_credit'),
+          reversed:
+            sql<boolean>`(${acVoucher.reversalOfId} is not null or exists (select 1 from ac_vouchers r where r.reversal_of_id = ${acVoucher.id}))`.as(
+              'gl_reversed',
+            ),
+          counter:
+            sql<string>`(select string_agg(distinct a.name, ', ' order by a.name) from ac_voucher_lines o join ac_ledgers a on a.id = o.ledger_id where o.voucher_id = ${acVoucher.id} and o.ledger_id <> ${q.ledgerId})`.as(
+              'gl_counter',
+            ),
+          running:
+            sql<string>`${opening}::numeric + sum(${net}) over (order by ${acVoucher.voucherDate}, ${acVoucher.createdAt}, ${acVoucher.id}, ${src.lineNo} rows between unbounded preceding and current row)`.as(
+              'gl_running',
+            ),
         })
         .from(src)
         .innerJoin(acVoucher, eq(acVoucher.id, src.voucherId))
         .where(cond)
+        .as('gl');
+      const rowFilter = and(
+        q.kind ? eq(gl.kind, q.kind) : undefined,
+        q.side === 'debit' ? sql`${gl.debit} > 0` : undefined,
+        q.side === 'credit' ? sql`${gl.credit} > 0` : undefined,
+        q.reversed === 'hide' ? sql`not ${gl.reversed}` : undefined,
+        q.find
+          ? sql`(${gl.number} ilike ${like(q.find)} or ${gl.reference} ilike ${like(q.find)})`
+          : undefined,
+      );
+      const lines = await db
+        .select()
+        .from(gl)
+        .where(rowFilter)
         .orderBy(
-          asc(acVoucher.voucherDate),
-          asc(acVoucher.createdAt),
-          asc(acVoucher.id),
-          asc(src.lineNo),
+          asc(gl.voucherDate),
+          asc(gl.createdAt),
+          asc(gl.voucherId),
+          asc(gl.lineNo),
         )
         .limit(limit)
         .offset(offset);
       const [agg] = await db
         .select({
-          total: count(),
           debit: sql<string>`coalesce(sum(${src.debitMinor}), 0)`,
           credit: sql<string>`coalesce(sum(${src.creditMinor}), 0)`,
         })
         .from(src)
         .innerJoin(acVoucher, eq(acVoucher.id, src.voucherId))
         .where(cond);
+      const [matched] = await db
+        .select({
+          total: count(),
+          debit: sql<string>`coalesce(sum(${gl.debit}), 0)`,
+          credit: sql<string>`coalesce(sum(${gl.credit}), 0)`,
+        })
+        .from(gl)
+        .where(rowFilter);
       const debit = big(agg.debit);
       const credit = big(agg.credit);
+      // The same number of days immediately before, when both ends of the range are given.
+      let previous: { debitMinor: string; creditMinor: string } | null = null;
+      if (q.from && q.to) {
+        const before = previousPeriod(q.from, q.to);
+        const [p] = await db
+          .select({
+            debit: sql<string>`coalesce(sum(${src.debitMinor}), 0)`,
+            credit: sql<string>`coalesce(sum(${src.creditMinor}), 0)`,
+          })
+          .from(src)
+          .innerJoin(acVoucher, eq(acVoucher.id, src.voucherId))
+          .where(
+            and(
+              mine,
+              inBranch,
+              gte(acVoucher.voucherDate, before.from),
+              lte(acVoucher.voucherDate, before.to),
+            ),
+          );
+        previous = {
+          debitMinor: str(big(p.debit)),
+          creditMinor: str(big(p.credit)),
+        };
+      }
       return {
         currency,
         ledger,
@@ -226,17 +295,23 @@ export class ReportsService {
         periodDebitMinor: str(debit),
         periodCreditMinor: str(credit),
         closing: balance(opening + signed(debit, credit)),
+        previous,
+        matchedDebitMinor: str(big(matched.debit)),
+        matchedCreditMinor: str(big(matched.credit)),
         rows: lines.map((l) => ({
           voucherId: l.voucherId,
-          lineNo: l.lineNo,
+          lineNo: Number(l.lineNo),
           number: l.number,
+          reference: l.reference,
           voucherDate: l.voucherDate,
-          narration: l.lineNarration || l.narration,
-          debitMinor: str(l.debitMinor),
-          creditMinor: str(l.creditMinor),
+          narration: l.narration,
+          counter: l.counter,
+          reversed: l.reversed,
+          debitMinor: str(big(l.debit)),
+          creditMinor: str(big(l.credit)),
           balance: balance(big(l.running)),
         })),
-        total: Number(agg.total),
+        total: Number(matched.total),
         limit,
         offset,
       };
@@ -431,6 +506,8 @@ export class ReportsService {
     };
   }
 }
+
+const like = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 
 const node = (n: StmtNode): Record<string, unknown> => ({
   id: n.id,

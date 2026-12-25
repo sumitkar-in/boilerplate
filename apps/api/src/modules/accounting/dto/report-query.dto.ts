@@ -2,13 +2,15 @@ import { BranchFilter } from './branch-filter';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsISO8601,
   IsIn,
   IsInt,
-  IsISO8601,
   IsOptional,
+  IsString,
   IsUUID,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -107,6 +109,30 @@ export class LedgerReportQueryDto extends PageDto {
   @IsOptional()
   @IsUUID()
   costCentreId?: string;
+
+  // Row filters. They narrow what is listed; balances are always of the whole ledger.
+  @ApiPropertyOptional({ description: 'journal, payment, receipt, ...' })
+  @IsOptional()
+  @Matches(/^[a-z-]{1,16}$/)
+  kind?: string;
+
+  @ApiPropertyOptional({ description: 'Part of a number or reference.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  find?: string;
+
+  @ApiPropertyOptional({ enum: ['debit', 'credit'] })
+  @IsOptional()
+  @IsIn(['debit', 'credit'])
+  side?: 'debit' | 'credit';
+
+  @ApiPropertyOptional({
+    description: "'hide' leaves out reversed vouchers and their reversals.",
+  })
+  @IsOptional()
+  @IsIn(['hide', 'show'])
+  reversed?: 'hide' | 'show';
 }
 
 export class TrialBalanceQueryDto extends DateRangeDto {
