@@ -1,3 +1,4 @@
+import { flushSales, isDroppedStatus } from "@boilerplate/contracts";
 import { ApiError } from "@boilerplate/ui-common";
 import { createBill } from "../api/retail";
 
@@ -13,7 +14,7 @@ export type OfflineSale = {
 
 /** The server could not be reached or could not answer; nothing says the sale was refused. */
 export const isDropped = (e: unknown) =>
-  !(e instanceof ApiError) || [408, 429, 502, 503, 504].includes(e.status);
+  isDroppedStatus(e instanceof ApiError ? e.status : undefined);
 
 const listeners = new Set<() => void>();
 export const subscribe = (listener: () => void) => {
@@ -56,24 +57,16 @@ export const retrySale = (key: string, id: string) =>
 
 let sending = false;
 
-async function send(key: string) {
-  for (const sale of readOutbox(key).filter((s) => !s.problem)) {
-    try {
-      // The server replays a key it has seen, so a sale that did arrive is not billed twice.
-      await createBill(sale.body);
-      dropSale(key, idOf(sale));
-    } catch (e) {
-      if (isDropped(e) || (e instanceof ApiError && e.status === 401)) return;
-      const problem = e instanceof Error ? e.message : String(e);
-      write(
-        key,
-        readOutbox(key).map((s) =>
-          idOf(s) === idOf(sale) ? { ...s, problem } : s,
-        ),
-      );
-    }
-  }
-}
+// The server replays a key it has seen, so a sale that did arrive is not billed twice.
+const send = (key: string) =>
+  flushSales<BillBody, OfflineSale>(
+    {
+      read: async () => readOutbox(key),
+      update: async (change) => write(key, change(readOutbox(key))),
+    },
+    createBill,
+    (e) => (e instanceof ApiError ? e.status : undefined),
+  );
 
 /** Sends what is waiting, oldest first; only one tab does it at a time. */
 export async function syncOutbox(key: string) {

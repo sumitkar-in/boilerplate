@@ -8,7 +8,14 @@ import {
   type SessionUser,
   type TenantRole,
 } from '@boilerplate/contracts';
-import { ApiError, buildQueryString, createHttpClient, normalizeApiUrl } from '@boilerplate/ui-common';
+import {
+  ApiError,
+  buildQueryString,
+  createHttpClient,
+  isAuthRejection,
+  normalizeApiUrl,
+} from '@boilerplate/ui-common';
+import { isDroppedStatus } from '@boilerplate/contracts';
 
 export type { LoginResponse, MemberRow, SessionUser, TenantRole } from '@boilerplate/contracts';
 export { ApiError } from '@boilerplate/ui-common';
@@ -107,6 +114,7 @@ export function clearSession(): void {
   cachedBackup = null;
 
   for (const key of SESSION_KEYS) queueWrite(() => store.remove(key));
+  queueWrite(() => AsyncStorage.removeItem(PROFILE_KEY));
 }
 
 export function savePlatformSessionBackup(): void {
@@ -187,8 +195,35 @@ export function apiLogout(refreshToken: string): Promise<{ ok: true }> {
 
 export type MeResponse = SessionUser;
 
-export function apiGetMe(): Promise<MeResponse> {
-  return apiFetch<MeResponse>('/auth/me');
+const PROFILE_KEY = 'session.profile';
+
+/** Whose token is held, read from its payload; nothing when it cannot be read. */
+function tokenUser(): string | null {
+  try {
+    const part = cachedAccessToken!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return (JSON.parse(atob(part)) as { sub?: string }).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The signed-in user. Without a connection the last answer for the same user is used, so the app still opens
+ * to what works offline; the server checks every right again when anything is sent.
+ */
+export async function apiGetMe(): Promise<MeResponse> {
+  try {
+    const me = await apiFetch<MeResponse>('/auth/me');
+    await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(me));
+    return me;
+  } catch (error) {
+    const away = isDroppedStatus(error instanceof ApiError ? error.status : undefined);
+    if (isAuthRejection(error) || !away) throw error;
+    const saved = await AsyncStorage.getItem(PROFILE_KEY);
+    const me = saved ? (JSON.parse(saved) as MeResponse) : null;
+    if (!me || me.userId !== tokenUser()) throw error;
+    return me;
+  }
 }
 
 export function apiAcceptInvite(

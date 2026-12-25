@@ -18,6 +18,7 @@ export * from './people';
 export * from './approvals';
 export * from './payroll';
 export * from './retail';
+export * from './retail-offline';
 export * from './sales';
 export * from './tasks';
 export * from './visitors';

@@ -1,15 +1,17 @@
-import { useRef } from "react";
+import { useState } from "react";
+import { createAttemptKeys } from "@boilerplate/contracts";
 
 /**
  * A key for a posting request. The same request (same body) gets the same key on a retry, so a double click or a
- * dropped connection cannot post twice; a changed request gets a fresh key.
+ * dropped connection cannot post twice; a changed request gets a fresh key. A screen that stays open after
+ * posting calls `done`, so an identical next request is not taken for the last one.
  */
-export function useIdempotentKey(prefix: string): (body: unknown) => string {
-  const last = useRef<{ body: string; key: string } | null>(null);
-  return (body) => {
-    const text = JSON.stringify(body);
-    if (last.current?.body !== text)
-      last.current = { body: text, key: `${prefix}-${crypto.randomUUID()}` };
-    return last.current.key;
-  };
+export function useIdempotentKey(prefix: string) {
+  const [keyFor] = useState(() => {
+    const keys = createAttemptKeys(() => `${prefix}-${crypto.randomUUID()}`);
+    return Object.assign((body: unknown) => keys.keyFor(body), {
+      done: () => keys.done(),
+    });
+  });
+  return keyFor;
 }
