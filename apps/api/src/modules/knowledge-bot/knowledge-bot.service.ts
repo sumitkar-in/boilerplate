@@ -1,4 +1,3 @@
-import { createHmac, randomUUID } from 'node:crypto';
 import {
   Inject,
   Injectable,
@@ -8,6 +7,7 @@ import {
 import { desc, eq } from 'drizzle-orm';
 import type { Response } from 'express';
 import { assertFound } from '../../core/common/crud/crud.helpers';
+import { signedAiFetch } from '../../core/ai/ai-request';
 import { aiConfig, type AiConfig } from '../../core/config';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -424,28 +424,7 @@ export class KnowledgeBotService {
   }
 
   private requestAi(path: string, payload?: unknown) {
-    const method = payload === undefined ? 'GET' : 'POST';
-    const body = payload === undefined ? '' : JSON.stringify(payload);
-    const timestamp = String(Date.now());
-    const nonce = randomUUID();
-    const signature = createHmac(
-      'sha256',
-      Buffer.from(this.ai.signingKey, 'hex'),
-    )
-      .update(['knowledge-v1', method, path, timestamp, nonce, body].join('\n'))
-      .digest('hex');
-    return fetch(this.ai.serviceUrl + path, {
-      method,
-      redirect: 'error',
-      signal: AbortSignal.timeout(AI_STREAM_TIMEOUT_MS),
-      headers: {
-        'Content-Type': 'application/json',
-        'X-AI-Time': timestamp,
-        'X-AI-Nonce': nonce,
-        'X-AI-Signature': signature,
-      },
-      body: body || undefined,
-    });
+    return signedAiFetch(this.ai, path, payload, AI_STREAM_TIMEOUT_MS);
   }
 
   private async postAi<T>(path: string, body: unknown): Promise<T> {

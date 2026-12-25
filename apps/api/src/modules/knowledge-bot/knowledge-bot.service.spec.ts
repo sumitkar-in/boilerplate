@@ -56,6 +56,7 @@ function makeService(
     enabled: aiEnabled,
     serviceUrl: 'http://ai-service.test',
     signingKey: '01'.repeat(32),
+    timeoutMs: 1000,
   };
   const service = new KnowledgeBotService(tenantDb as never, ai);
   return { service, tenantDb };

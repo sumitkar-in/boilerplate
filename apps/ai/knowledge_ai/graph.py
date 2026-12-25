@@ -36,6 +36,23 @@ def _ollama(model: str) -> ChatOllama:
     )
 
 
+def complete(
+    tenant: TenantIdentity,
+    system: str,
+    prompt: str,
+    schema: dict | None,
+    model: str | None,
+) -> tuple[str, str]:
+    """One completion. A schema makes Ollama answer with JSON of that shape."""
+    resolved_model = _resolve_model(model)
+    logger.info("complete: tenant=%s model=%s", tenant.slug, resolved_model)
+    llm = _ollama(resolved_model)
+    if schema:
+        llm = llm.bind(format=schema)
+    response = llm.invoke([SystemMessage(content=system), HumanMessage(content=prompt)])
+    return str(response.content), resolved_model
+
+
 def _retrieve(store: TenantStore, tenant: TenantIdentity, message: str) -> tuple[str, list[dict[str, str]]]:
     """Shared retrieval step used by both the compiled graph node and the
     streaming path below — kept as a plain function (not a graph node) so
