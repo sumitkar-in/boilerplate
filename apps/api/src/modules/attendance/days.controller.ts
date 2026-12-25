@@ -124,7 +124,7 @@ export class DaysController {
       const shift = day.shiftId ? byId.get(day.shiftId) : undefined;
       return {
         date: day.workDate,
-        off: day.off,
+        off: day.off || (day.rostered && !day.shiftId),
         shiftName: day.off ? null : (shift?.name ?? null),
         segments: day.off ? [] : (shift?.segments ?? []),
       };

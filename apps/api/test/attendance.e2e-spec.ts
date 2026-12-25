@@ -254,6 +254,14 @@ describe('Attendance (e2e)', () => {
     await as(worker, 'get', `/me/punches?from=${until}`).expect(400);
     const schedule = await as(worker, 'get', `/me/roster?${span}`).expect(200);
     expect(schedule.body.at(-1).date).toBe(until);
+    // A rostered day off is a day off, not a missing shift.
+    await send('post', '/attendance/roster', {
+      employeeIds: [worker.id],
+      from: until,
+      to: until,
+    }).expect(200);
+    const rested = await as(worker, 'get', `/me/roster?${span}`).expect(200);
+    expect(rested.body.at(-1).off).toBe(true);
     await set({ locationCapture: false, geofenceRequired: false });
     const code = (await send('get', '/attendance/punch-code').expect(200)).body
       .code;

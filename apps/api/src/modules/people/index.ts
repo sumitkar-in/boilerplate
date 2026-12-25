@@ -1,3 +1,4 @@
+export { PeopleScope } from './branch-scope';
 export { PeopleModule } from './people.module';
 export { JobChangesService } from './job-changes.service';
 export { UserLinksService } from './user-links.service';
