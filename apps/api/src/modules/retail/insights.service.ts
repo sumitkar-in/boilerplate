@@ -1,5 +1,12 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import { and, eq, gte, lte } from 'drizzle-orm';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
+import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { reportConfig } from '../../core/config/report.config';
+import type { ReportConfig } from '../../core/config/report.config';
 import { insightsConfig } from '../../core/config/insights.config';
 import type { InsightsConfig } from '../../core/config/insights.config';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -17,7 +24,7 @@ import {
 } from './domain/insights';
 import { showQty } from './domain/retail';
 import type { DemandQueryDto, UnusualQueryDto } from './dto/insights.dto';
-import { retailBill, retailReturn } from './entities/retail';
+import { retailBill, retailBillLine, retailReturn } from './entities/retail';
 import { ReportFactsService } from './report-facts.service';
 
 const DAY_MS = 86_400_000;
@@ -34,6 +41,7 @@ export class InsightsService {
     private readonly stock: StockService,
     private readonly users: UsersService,
     @Inject(insightsConfig.KEY) private readonly config: InsightsConfig,
+    @Inject(reportConfig.KEY) private readonly limits: ReportConfig,
   ) {}
 
   /** A chosen branch narrows what the reader may see; it never widens it. */
@@ -100,6 +108,13 @@ export class InsightsService {
   async unusual(tenant: TenantContext, q: UnusualQueryDto) {
     if (!hasPermission(tenant.permissions, 'retail:bills:approve'))
       throw new ForbiddenException('This view needs retail:bills:approve');
+    const days = (Date.parse(q.to) - Date.parse(q.from)) / DAY_MS;
+    if (days < 0)
+      throw new BadRequestException('The range ends before it starts');
+    if (days > this.limits.maxDays)
+      throw new BadRequestException(
+        `A range covers at most ${this.limits.maxDays} days`,
+      );
     const scope = await this.scope(tenant, q.branchId);
     const found = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const mine = inBranches(retailBill.branchId, scope);
@@ -113,7 +128,6 @@ export class InsightsService {
           discountMinor: retailBill.billDiscountMinor,
           cashierId: retailBill.createdBy,
           returnedOn: retailBill.returnedOn,
-          returnedBy: retailBill.returnedBy,
           currency: retailBill.currency,
         })
         .from(retailBill)
@@ -121,6 +135,35 @@ export class InsightsService {
           and(
             gte(retailBill.billDate, q.from),
             lte(retailBill.billDate, q.to),
+            ...mine,
+          ),
+        );
+      const lineOff = await db
+        .select({
+          billId: retailBillLine.billId,
+          off: sql<string>`sum(${retailBillLine.discountMinor})::text`,
+        })
+        .from(retailBillLine)
+        .innerJoin(retailBill, eq(retailBill.id, retailBillLine.billId))
+        .where(
+          and(
+            gte(retailBill.billDate, q.from),
+            lte(retailBill.billDate, q.to),
+            ...mine,
+          ),
+        )
+        .groupBy(retailBillLine.billId);
+      // Whole bills taken back count by the day they came back, whenever they were sold.
+      const whole = await db
+        .select({
+          cashierId: retailBill.returnedBy,
+          totalMinor: retailBill.totalMinor,
+        })
+        .from(retailBill)
+        .where(
+          and(
+            gte(retailBill.returnedOn, q.from),
+            lte(retailBill.returnedOn, q.to),
             ...mine,
           ),
         );
@@ -139,7 +182,14 @@ export class InsightsService {
             ...mine,
           ),
         );
-      return { bills, returns };
+      const off = new Map(lineOff.map((l) => [l.billId, BigInt(l.off)]));
+      return {
+        bills: bills.map((b) => ({
+          ...b,
+          discountMinor: b.discountMinor + (off.get(b.id) ?? 0n),
+        })),
+        returns: [...whole, ...returns],
+      };
     });
 
     const add = (
@@ -149,10 +199,7 @@ export class InsightsService {
     ) => key && map.set(key, (map.get(key) ?? 0n) + amount);
     const sold = new Map<string, bigint>();
     const back = new Map<string, bigint>();
-    for (const b of found.bills) {
-      add(sold, b.cashierId, b.totalMinor);
-      if (b.returnedOn) add(back, b.returnedBy, b.totalMinor);
-    }
+    for (const b of found.bills) add(sold, b.cashierId, b.totalMinor);
     for (const r of found.returns) add(back, r.cashierId, r.totalMinor);
     const cashiers = await Promise.all(
       heavyReturners(sold, back, this.config.returnPercent).map(async (c) => ({

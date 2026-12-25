@@ -20,3 +20,4 @@ apps/ai/.venv
 **/*.p12
 infra/docker/nginx/certs
 **/uploads
+backups
