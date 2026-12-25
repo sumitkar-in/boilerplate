@@ -1,11 +1,13 @@
 export const PAYROLL_TABS = [
   "my-pay",
   "my-tax",
+  "my-claims",
   "runs",
   "pay",
   "components",
   "structures",
   "adjustments",
+  "claims",
   "perquisites",
   "declarations",
   "returns",
@@ -13,4 +15,4 @@ export const PAYROLL_TABS = [
 ] as const;
 
 /** Tabs everyone has; the rest are for payroll administrators. */
-export const OWN_TABS: readonly string[] = ["my-pay", "my-tax"];
+export const OWN_TABS: readonly string[] = ["my-pay", "my-tax", "my-claims"];

@@ -115,6 +115,8 @@ export type PayrollSettings = {
   separateApprover: boolean;
   netPayableLedgerId: string | null;
   loanRecoveryLedgerId: string | null;
+  advanceLedgerId: string | null;
+  advanceMaxInstalments: number;
 };
 export type Ledger = { id: string; code: string; name: string };
 export type Payee = {

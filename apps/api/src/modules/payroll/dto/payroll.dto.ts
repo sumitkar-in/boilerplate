@@ -275,6 +275,13 @@ export class UpdatePayrollSettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() separateApprover?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsUUID() netPayableLedgerId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() loanRecoveryLedgerId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() advanceLedgerId?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  advanceMaxInstalments?: number;
 }
 
 export class EcrDto {

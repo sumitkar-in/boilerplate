@@ -1,3 +1,5 @@
+import { ClaimsController } from './claims.controller';
+import { ClaimsService } from './claims.service';
 import { AttendanceReopenGuard } from './attendance-reopen.guard';
 import { PerquisitesService } from './perquisites.service';
 import { StatementService } from './statement.service';
@@ -55,6 +57,7 @@ import { StructuresService } from './structures.service';
     DeclarationsController,
     TdsReturnController,
     StatementsController,
+    ClaimsController,
   ],
   providers: [
     PayslipPages,
@@ -72,6 +75,7 @@ import { StructuresService } from './structures.service';
     ComponentsService,
     StructuresService,
     AdjustmentsService,
+    ClaimsService,
     RunsService,
     HoldsService,
     PaymentsService,

@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 195 in code, 92 partial, 298 missing.
+Totals: 226 in code, 71 partial, 288 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -258,9 +258,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
 - [x] **8.26** Salary hold and release (payroll, H5) - payroll: one payslip can be held after approval and released; every payslip goes into one bank file only, and a file can be rebuilt. `api/payroll/payments.service.ts`.
 - [x] **8.27** Full and final settlement (payroll, H5) - Settlement run: last pay, adjustments, loans, gratuity, unused leave and due date; notice pay is entered as an adjustment. `api/payroll/runs.service.ts`.
-- [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
+- [x] **8.28** Salary advance adjustment (payroll, H5) - the employee asks, their approver decides, payroll pays it from a chosen ledger and it is recovered in monthly instalments; one that does not fit a month waits for the next. `api/payroll/claims.service.ts`.
 - [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.
-- [ ] **8.30** Reimbursement adjustment (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`.
+- [x] **8.30** Reimbursement adjustment (payroll, H5) - claims with a receipt and a category (which names the expense ledger), approved and then paid with the next run. `api/payroll/claims.service.ts`.
 - [x] **8.31** Retroactive payroll adjustments (payroll, H5) - payroll: a supplementary run carries arrears, and pay dated in an earlier month prepares draft corrections, oldest month first. `api/payroll/recalculation.service.ts`.
 - [x] **8.32** Payroll preview (payroll, built) - `api/payroll/runs.service.ts`. draft run reviewed before approval.
 - [x] **8.33** Payroll approval workflow (payroll, built) - `api/payroll/runs.service.ts`. preparer cannot approve (setting).

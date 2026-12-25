@@ -252,8 +252,8 @@ export class SlipService {
       lastDay,
       assignment.ptState ?? s.ptState,
     );
-    const mine = pending.filter((a) => a.employeeId === r.employeeId);
-    const adj: Adjustment[] = mine.map((a) => ({
+    let mine = pending.filter((a) => a.employeeId === r.employeeId);
+    const toAdjustment = (a: (typeof mine)[number]): Adjustment => ({
       code: ADJUSTMENT_LINE[a.kind].code,
       name: a.reason,
       kind: ADJUSTMENT_LINE[a.kind].kind,
@@ -261,7 +261,7 @@ export class SlipService {
       taxable: a.taxable,
       expenseLedgerId: a.expenseLedgerId,
       payableLedgerId: a.payableLedgerId,
-    }));
+    });
     const mineYtd = prior.filter((p) => p.slip.employeeId === r.employeeId);
     const owed = encashments.filter((e) => e.employeeId === r.employeeId);
     const b = baseline.get(r.employeeId);
@@ -311,7 +311,7 @@ export class SlipService {
           encashedUnits: owed.reduce((t, e) => t + e.units, 0),
           quantity: quantity.get(r.employeeId),
           rules,
-          adjustments: [...adj, ...extra],
+          adjustments: [...mine.map(toAdjustment), ...extra],
           perquisiteMinor,
           tds: {
             regime: (tax.regime ?? assignment.tdsRegime ?? s.tdsRegime) as
@@ -334,6 +334,16 @@ export class SlipService {
         }),
       );
     let slip = calc([]);
+    // An instalment the month cannot bear waits for the next one. A settlement takes it all.
+    while (kind === 'regular' && slip.netMinor < 0n) {
+      // The largest first, so smaller ones still get through.
+      const [biggest] = mine
+        .filter((a) => a.source === 'claim' && a.kind === 'recovery')
+        .sort((a, b) => Number(b.amountMinor - a.amountMinor));
+      if (!biggest) break;
+      mine = mine.filter((a) => a !== biggest);
+      slip = calc([]);
+    }
     const recoveries: Array<{
       accountId: string;
       accountNo: string;

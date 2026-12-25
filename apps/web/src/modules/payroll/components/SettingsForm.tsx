@@ -48,6 +48,8 @@ export function SettingsForm({
         separateApprover: v.separateApprover === true,
         netPayableLedgerId: String(v.netPayableLedgerId ?? "") || undefined,
         loanRecoveryLedgerId: String(v.loanRecoveryLedgerId ?? "") || undefined,
+        advanceLedgerId: String(v.advanceLedgerId ?? "") || undefined,
+        advanceMaxInstalments: Number(v.advanceMaxInstalments) || undefined,
       });
       showToast(t("payroll.saved"), "success");
       onDone();
@@ -78,6 +80,8 @@ export function SettingsForm({
         proofCutoffMonth: String(settings.proofCutoffMonth ?? ""),
         netPayableLedgerId: settings.netPayableLedgerId,
         loanRecoveryLedgerId: settings.loanRecoveryLedgerId,
+        advanceLedgerId: settings.advanceLedgerId,
+        advanceMaxInstalments: String(settings.advanceMaxInstalments),
       }}
       fields={[
         {
@@ -125,6 +129,23 @@ export function SettingsForm({
               label: `${l.code} ${l.name}`,
             })),
           ],
+        },
+        {
+          key: "advanceLedgerId",
+          label: t("payroll.settings.advanceLedgerId"),
+          type: "select",
+          colSpan: 2,
+          options: [
+            { value: "", label: t("payroll.none") },
+            ...(ledgers ?? []).map((l) => ({
+              value: l.id,
+              label: `${l.code} ${l.name}`,
+            })),
+          ],
+        },
+        {
+          key: "advanceMaxInstalments",
+          label: t("payroll.settings.advanceMaxInstalments"),
         },
         {
           key: "netPayableLedgerId",

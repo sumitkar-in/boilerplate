@@ -1,7 +1,7 @@
 import { LeaveAccrualService } from '../leave';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency } from '../../core/money';
@@ -59,7 +59,17 @@ export class AdjustmentsService {
     return out(row);
   }
 
-  /** Not yet applied adjustments of a month. */
+  /** For adjustments a decision produces: inside its transaction, and at most once per source. */
+  async createIn(
+    tx: NodePgDatabase,
+    values: typeof prAdjustment.$inferInsert & {
+      source: string;
+      sourceId: string;
+    },
+  ) {
+    await tx.insert(prAdjustment).values(values).onConflictDoNothing();
+  }
+
   /** Everything of one person's not yet in a run, whichever month it was entered for. */
   pendingFor(db: NodePgDatabase, employeeId: string) {
     return db
@@ -73,12 +83,22 @@ export class AdjustmentsService {
       );
   }
 
+  /**
+   * Not yet applied adjustments of a month. Generated ones (a claim, an instalment) also carry forward,
+   * so one raised for a month that was already approved is not left behind.
+   */
   pending(db: NodePgDatabase, month: string) {
     return db
       .select()
       .from(prAdjustment)
       .where(
-        and(eq(prAdjustment.month, month), isNull(prAdjustment.appliedRunId)),
+        and(
+          or(
+            eq(prAdjustment.month, month),
+            and(isNotNull(prAdjustment.source), lte(prAdjustment.month, month)),
+          ),
+          isNull(prAdjustment.appliedRunId),
+        ),
       );
   }
 

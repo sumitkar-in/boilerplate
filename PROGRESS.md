@@ -287,3 +287,4 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] 7.31, 7.33: conflict warning lists names and dates only; leave balances export through the worker.
 - [x] 5.8: QR is a link scanned with the phone camera; signing in on the way keeps the link. A code that expires while signing in must be scanned again. 5.3, 5.4 and 5.11 stay partial until device models are known.
 - [x] 5.34: check-ins are button presses during approved outdoor duty (attendance migration 0013); there is deliberately no location trail.
+- [x] 8.28, 8.30: claims live in Payroll (`pr_claims`, migration 0020) and use the shared approvals engine. Generated adjustments carry a source (paid once) and roll forward past an approved month. Advance instalments that would make net pay negative wait; a final settlement takes them all.
