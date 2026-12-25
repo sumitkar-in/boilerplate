@@ -75,7 +75,7 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 ## 4. Customer Management
 
 - [x] **4.1** Customer database (accounting, -) - A/parties.controller.ts; quick add at counter
-- [ ] **4.2** Individual and business customer profiles (crm, 4) - Partial: GST registration type separates registered businesses from unregistered buyers; no separate individual/business field
+- [x] **4.2** Individual and business customer profiles (crm, 4) - Customer type on the party, asked at quick add, editable on Retail > Customers; a GSTIN means business. Older customers without one show "Not set"
 - [x] **4.3** GSTIN and billing address management (accounting, 3) - GSTIN shape and check digit refused on create and change, tax-id history kept, address printed on the invoice
 - [x] **4.4** Multiple shipping addresses (accounting, 2) - Kept per customer, chosen at counter and POS, printed as "Ship to". Place of supply does not change with it; a reissued or held bill asks for it again
 - [x] **4.5** Customer credit limits (accounting, 1b) - Counter warns or refuses (Retail settings) on the unpaid part of a sale, under a lock on the customer. Recurring invoices that would be refused are not raised

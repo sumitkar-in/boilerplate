@@ -19,4 +19,5 @@ export {
   AssignGroupDto,
   PartyAddressDto,
   PartyGroupDto,
+  ProfileTypeDto,
 } from './dto/party-extras.dto';

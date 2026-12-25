@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -39,4 +40,12 @@ export class UpdatePartyDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    enum: ['individual', 'business'],
+    description: 'A GSTIN given on a new party means business.',
+  })
+  @IsOptional()
+  @IsIn(['individual', 'business'])
+  profileType?: 'individual' | 'business';
 }

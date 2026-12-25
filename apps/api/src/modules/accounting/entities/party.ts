@@ -19,6 +19,9 @@ export const acParty = pgTable('ac_parties', {
   taxId: varchar('tax_id', { length: 64 }),
   crmAccountId: uuid('crm_account_id'),
   groupId: uuid('group_id'),
+  profileType: varchar('profile_type', { length: 12 }).$type<
+    'individual' | 'business'
+  >(),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()

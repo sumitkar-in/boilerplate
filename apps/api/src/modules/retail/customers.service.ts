@@ -41,6 +41,7 @@ export class CustomersService {
         outstandingMinor: s.outstandingMinor.toString(),
         creditLimitMinor: s.limitMinor?.toString() ?? null,
         groupId: await this.extras.groupOf(db, partyId),
+        profileType: await this.extras.profileTypeOf(db, partyId),
         points: cfg.loyaltyEnabled
           ? await this.loyalty.balance(db, partyId, today)
           : null,

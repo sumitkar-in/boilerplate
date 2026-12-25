@@ -119,13 +119,36 @@ export class PartyExtrasService {
     });
   }
 
+  setProfileType(
+    tenant: TenantContext,
+    partyId: string,
+    profileType: 'individual' | 'business',
+  ) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await this.party(db, partyId);
+      await db
+        .update(acParty)
+        .set({ profileType })
+        .where(eq(acParty.id, partyId));
+      return { partyId, profileType };
+    });
+  }
+
   async groupOf(db: NodePgDatabase, partyId: string) {
     return (await this.party(db, partyId)).groupId;
   }
 
+  async profileTypeOf(db: NodePgDatabase, partyId: string) {
+    return (await this.party(db, partyId)).profileType;
+  }
+
   private async party(db: NodePgDatabase, id: string) {
     const [p] = await db
-      .select({ id: acParty.id, groupId: acParty.groupId })
+      .select({
+        id: acParty.id,
+        groupId: acParty.groupId,
+        profileType: acParty.profileType,
+      })
       .from(acParty)
       .where(eq(acParty.id, id));
     return assertFound(p, 'Party');

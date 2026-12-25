@@ -863,6 +863,32 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     mail.mockRestore();
   });
 
+  it('tells a person from a business', async () => {
+    const made = async (code: string, more: object) =>
+      (
+        await post('/accounting/parties', {
+          code,
+          name: code,
+          kind: 'customer',
+          ...more,
+        }).expect(201)
+      ).body as { id: string; profileType: string | null };
+    expect(
+      (await made('TYPE-GST', { taxId: '29ABCDE1234F1ZW' })).profileType,
+    ).toBe('business');
+    const person = await made('TYPE-ONE', {});
+    expect(person.profileType).toBeNull();
+    await put(`/retail/customers/${person.id}/profile-type`, {
+      profileType: 'individual',
+    }).expect(200);
+    await put(`/retail/customers/${person.id}/profile-type`, {
+      profileType: 'robot',
+    }).expect(400);
+    const list = (await get('/retail/customers?search=TYPE-ONE').expect(200))
+      .body.rows as Array<{ profileType: string }>;
+    expect(list[0].profileType).toBe('individual');
+  });
+
   it('refuses a new party with a wrong GSTIN check digit', async () => {
     await post('/accounting/parties', {
       code: 'BAD-GST',

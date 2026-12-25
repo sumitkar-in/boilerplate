@@ -56,6 +56,7 @@ export const createCustomer = (body: {
   phone?: string;
   email?: string;
   taxId?: string;
+  profileType?: string;
 }) =>
   apiFetch<Ref>("/accounting/parties", {
     method: "POST",
@@ -63,6 +64,7 @@ export const createCustomer = (body: {
       code: `C${Date.now().toString(36).toUpperCase()}`,
       name: body.name,
       kind: "customer",
+      ...(body.profileType ? { profileType: body.profileType } : {}),
       ...(body.phone ? { phone: body.phone } : {}),
       ...(body.email ? { email: body.email } : {}),
       ...(body.taxId ? { taxId: body.taxId } : {}),

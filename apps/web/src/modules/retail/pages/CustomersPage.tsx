@@ -22,6 +22,9 @@ export function CustomersPage() {
         t("retail.customers.phone"),
         (r) => r.phone ?? "",
       ),
+      textColumn<Customer>("type", t("retail.customers.type"), (r) =>
+        t(`retail.customers.types.${r.profileType ?? "unset"}`),
+      ),
     ],
     [t],
   );

@@ -1502,6 +1502,12 @@ export const en = {
       },
       customers: {
         points: "Points",
+        type: "Customer type",
+        types: {
+          unset: "Not set",
+          individual: "Individual",
+          business: "Business",
+        },
         redeem: "Points to redeem (of {{points}})",
         shipTo: "Ship to",
         billingAddress: "Billing address",
