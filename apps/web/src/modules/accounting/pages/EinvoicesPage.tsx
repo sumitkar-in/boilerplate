@@ -30,7 +30,10 @@ export function EinvoicesPage() {
     t("accounting.loadFailed"),
   );
   const { download, send, cancel } = useEinvoiceActions(reload);
-  const [cancelling, setCancelling] = useState<EinvoiceRow | null>(null);
+  const [cancelling, setCancelling] = useState<{
+    row: EinvoiceRow;
+    type: "einvoice" | "ewaybill";
+  } | null>(null);
   const [moving, setMoving] = useState<EinvoiceRow | null>(null);
   const canSend = canWrite && data?.providerEnabled;
 
@@ -46,19 +49,30 @@ export function EinvoicesPage() {
           <Send size={14} aria-hidden /> {t("accounting.einvoice.send")}
         </Button>
       )}
-      {canSend && r.einvoiceStatus === "generated" && (
-        <Button size="sm" variant="ghost" onClick={() => setCancelling(r)}>
-          {t("accounting.einvoice.cancelIrn")}
-        </Button>
-      )}
+      {canSend &&
+        (["einvoice", "ewaybill"] as const)
+          .filter((type) => r[`${type}Status`] === "generated")
+          .map((type) => (
+            <Button
+              key={type}
+              size="sm"
+              variant="ghost"
+              onClick={() => setCancelling({ row: r, type })}
+            >
+              {t(`accounting.einvoice.cancelAction.${type}`)}
+            </Button>
+          ))}
       {r.einvoiceStatus === "cancelled" && (
         <span className="text-xs">{t("accounting.einvoice.cancelled")}</span>
       )}
-      {canSend && r.ewaybillStatus !== "generated" && (
-        <Button size="sm" variant="secondary" onClick={() => setMoving(r)}>
-          <Truck size={14} aria-hidden /> {t("accounting.einvoice.ewaybill")}
-        </Button>
-      )}
+      {canSend &&
+        r.einvoiceStatus !== "cancelled" &&
+        r.ewaybillStatus !== "generated" &&
+        r.ewaybillStatus !== "cancelled" && (
+          <Button size="sm" variant="secondary" onClick={() => setMoving(r)}>
+            <Truck size={14} aria-hidden /> {t("accounting.einvoice.ewaybill")}
+          </Button>
+        )}
     </div>
   );
 
@@ -90,10 +104,15 @@ export function EinvoicesPage() {
       />
       {cancelling && (
         <CancelIrnModal
-          documentNo={cancelling.documentNo ?? ""}
+          type={cancelling.type}
+          documentNo={cancelling.row.documentNo ?? ""}
           onClose={() => setCancelling(null)}
           onSend={(reasonCode, remarks) => {
-            void cancel(cancelling, reasonCode, remarks);
+            void cancel(cancelling.row, {
+              type: cancelling.type,
+              reasonCode,
+              remarks,
+            });
             setCancelling(null);
           }}
         />

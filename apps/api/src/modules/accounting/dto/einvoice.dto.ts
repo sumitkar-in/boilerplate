@@ -41,6 +41,14 @@ export class EinvoiceSubmitDto {
 export const IRN_CANCEL_REASONS = ['1', '2', '3', '4'] as const;
 
 export class EinvoiceCancelDto {
+  @ApiPropertyOptional({
+    enum: ['einvoice', 'ewaybill'],
+    description: 'What to cancel; the IRN when left out.',
+  })
+  @IsOptional()
+  @IsIn(['einvoice', 'ewaybill'])
+  type?: 'einvoice' | 'ewaybill';
+
   @ApiProperty({ enum: IRN_CANCEL_REASONS })
   @IsIn(IRN_CANCEL_REASONS)
   reasonCode!: string;

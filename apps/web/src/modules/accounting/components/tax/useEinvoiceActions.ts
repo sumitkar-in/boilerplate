@@ -44,11 +44,10 @@ export function useEinvoiceActions(reload: () => unknown) {
   }
   async function cancel(
     row: EinvoiceRow,
-    reasonCode: string,
-    remarks: string,
+    body: Parameters<typeof cancelIrn>[1],
   ) {
     try {
-      await cancelIrn(row.voucherId, { reasonCode, remarks });
+      await cancelIrn(row.voucherId, body);
       showToast(t("accounting.einvoice.cancelled"), "success");
       await reload();
     } catch (e) {

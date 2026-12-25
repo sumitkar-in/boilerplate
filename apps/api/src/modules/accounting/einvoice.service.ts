@@ -79,7 +79,7 @@ export class EinvoiceService {
         // A reversed document stays listed while its IRN still has to be cancelled.
         sql`(NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acTaxDocument.voucherId})
           OR EXISTS (SELECT 1 FROM ac_einvoices e WHERE e.voucher_id = ${acTaxDocument.voucherId}
-            AND e.doc_type = 'einvoice' AND e.status = 'generated'))`,
+            AND e.status = 'generated'))`,
         scope === null ? undefined : inArray(acVoucher.branchId, [...scope]),
       );
       const join = eq(acVoucher.id, acTaxDocument.voucherId);
@@ -162,6 +162,8 @@ export class EinvoiceService {
       );
     const { type, ...transport } = dto;
     await this.json(tenant, voucherId, type, transport as Transport);
+    if (type === 'ewaybill')
+      await this.assertStandingForMovement(tenant, voucherId);
     await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [row] = await db
         .insert(acEinvoice)
@@ -193,14 +195,16 @@ export class EinvoiceService {
     return { status: 'pending' };
   }
 
-  /** Cancels an issued IRN at the government. The voucher is untouched: reverse it to undo the books. */
+  /** Cancels an issued IRN or e-way bill. The voucher is untouched: reverse it to undo the books. */
   async cancel(
     tenant: TenantContext,
     voucherId: string,
     dto: EinvoiceCancelDto,
   ) {
+    const type: DocType = dto.type ?? 'einvoice';
+    const name = type === 'einvoice' ? 'IRN' : 'e-way bill';
     const scope = await this.access.scope(tenant);
-    const irn = await this.tenantDb.withTenantDb(tenant, async (db) => {
+    const number = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [voucher] = await db
         .select({ branchId: acVoucher.branchId })
         .from(acVoucher)
@@ -213,10 +217,11 @@ export class EinvoiceService {
         .select()
         .from(acEinvoice)
         .where(eq(acEinvoice.voucherId, voucherId));
-      const found = sent.find((s) => s.docType === 'einvoice');
+      const found = sent.find((s) => s.docType === type);
       if (found?.status !== 'generated' || !found.reference)
-        throw new ConflictException('There is no issued IRN to cancel');
+        throw new ConflictException(`There is no issued ${name} to cancel`);
       if (
+        type === 'einvoice' &&
         sent.some(
           (s) =>
             s.docType === 'ewaybill' &&
@@ -224,21 +229,26 @@ export class EinvoiceService {
         )
       )
         throw new ConflictException(
-          'Cancel the e-way bill on the portal first: this IRN has one',
+          'Cancel the e-way bill first: this IRN has one',
         );
-      const { windowHours } = IRN_CANCEL_RULES.resolve<IrnCancelData>(
+      const rule = IRN_CANCEL_RULES.resolve<IrnCancelData>(
         'accounting.einvoice.cancel',
         todayUtc(),
       ).data;
+      const hours =
+        type === 'einvoice' ? rule.windowHours : rule.ewayBillWindowHours;
       // The row is not written again after the number is issued, so this is when it was.
-      if (Date.now() - found.updatedAt.getTime() > windowHours * HOUR_MS)
+      if (Date.now() - found.updatedAt.getTime() > hours * HOUR_MS)
         throw new ConflictException(
-          `An IRN can be cancelled only within ${windowHours} hours: issue a credit note instead`,
+          `The ${name} can be cancelled only within ${hours} hours of issue`,
         );
       return found.reference;
     });
+    const { reasonCode, remarks } = dto;
     try {
-      await this.gsp.cancelIrn({ irn, ...dto });
+      if (type === 'einvoice')
+        await this.gsp.cancelIrn({ irn: number, reasonCode, remarks });
+      else await this.gsp.cancelEwayBill({ number, reasonCode, remarks });
     } catch (e) {
       if (e instanceof GspError) throw new ConflictException(e.message);
       throw e;
@@ -248,25 +258,52 @@ export class EinvoiceService {
         .update(acEinvoice)
         .set({
           status: 'cancelled',
-          cancelReason: dto.reasonCode,
-          cancelRemarks: dto.remarks,
+          cancelReason: reasonCode,
+          cancelRemarks: remarks,
           error: null,
           updatedAt: new Date(),
         })
         .where(
           and(
             eq(acEinvoice.voucherId, voucherId),
-            eq(acEinvoice.docType, 'einvoice'),
+            eq(acEinvoice.docType, type),
           ),
         ),
     );
     await this.audit.log({
       tenantId: tenant.tenantId,
       userId: tenant.userId,
-      action: 'accounting.einvoice.cancelled',
-      metadata: { voucherId, reasonCode: dto.reasonCode },
+      action: `accounting.${type}.cancelled`,
+      metadata: { voucherId, reasonCode },
     });
     return { status: 'cancelled' };
+  }
+
+  /** Nothing moves under a reversed document or a cancelled IRN. */
+  private async assertStandingForMovement(
+    tenant: TenantContext,
+    voucherId: string,
+  ) {
+    await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [reversed] = await db
+        .select({ id: acVoucher.id })
+        .from(acVoucher)
+        .where(eq(acVoucher.reversalOfId, voucherId));
+      if (reversed)
+        throw new ConflictException('This document has been reversed');
+      const [cancelled] = await db
+        .select({ status: acEinvoice.status })
+        .from(acEinvoice)
+        .where(
+          and(
+            eq(acEinvoice.voucherId, voucherId),
+            eq(acEinvoice.docType, 'einvoice'),
+            eq(acEinvoice.status, 'cancelled'),
+          ),
+        );
+      if (cancelled)
+        throw new ConflictException('The IRN of this document was cancelled');
+    });
   }
 
   /** Runs in the worker. */
@@ -289,6 +326,8 @@ export class EinvoiceService {
           .where(key),
       );
     try {
+      if (type === 'ewaybill')
+        await this.assertStandingForMovement(tenant, voucherId);
       const body = await this.json(
         tenant,
         voucherId,
@@ -301,7 +340,10 @@ export class EinvoiceService {
           : await this.gsp.generateEwayBill(body);
       await set({ status: 'generated', error: null, ...result });
     } catch (e) {
-      const known = e instanceof GspError || e instanceof BadRequestException;
+      const known =
+        e instanceof GspError ||
+        e instanceof BadRequestException ||
+        e instanceof ConflictException;
       await set({
         status: 'failed',
         error: (known ? e.message : 'The provider could not be reached').slice(
