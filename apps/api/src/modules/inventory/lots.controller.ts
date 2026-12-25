@@ -78,6 +78,22 @@ export class LotsController {
     return this.lots.settings(t);
   }
 
+  /** Which unit a scanned or typed serial or IMEI is, and where it is now. */
+  @Get('lookup')
+  @Permissions('inventory:items:read')
+  lookup(@CurrentTenant() t: TenantContext, @Query('code') code: string) {
+    return this.lots.lookup(t, String(code ?? ''));
+  }
+
+  @Get(':id/history')
+  @Permissions('inventory:items:read')
+  history(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.lots.history(t, id);
+  }
+
   @Put('settings')
   @Permissions('inventory:settings:update')
   setSettings(@CurrentTenant() t: TenantContext, @Body() dto: LotSettingsDto) {

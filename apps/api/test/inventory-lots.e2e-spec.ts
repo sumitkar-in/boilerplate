@@ -406,4 +406,77 @@ describe('Inventory lots: batch, serial and IMEI tracking (e2e)', () => {
       .send({ salePriceMinor: '4500' })
       .expect(200);
   });
+  it('keeps one phone in one place, under either of its IMEI numbers', async () => {
+    const [one, two, three] = [
+      '861536030196001',
+      '356938035643809',
+      '490154203237518',
+    ];
+    const phone = (await makeItem('Dual SIM', { tracking: 'imei' }).expect(201))
+      .body.id;
+    const other = (
+      await makeItem('Other phone', { tracking: 'imei' }).expect(201)
+    ).body.id;
+    const branch = (await get('/org/branches').expect(200)).body.rows[0];
+    const spare = (
+      await post('/warehouses', {
+        code: 'W2',
+        name: 'Back room',
+        branchId: branch.id,
+      }).expect(201)
+    ).body.id;
+    const receive = (itemId: string, lot: object, warehouseId: string = main) =>
+      post(
+        '/documents/receipts',
+        doc([
+          {
+            itemId,
+            warehouseId,
+            quantity: '1',
+            unitCostMinor: '5000',
+            lot,
+          },
+        ]),
+      );
+    await receive(phone, { lotNo: one, imei2: one }).expect(400);
+    await receive(phone, { lotNo: one, imei2: '123' }).expect(400);
+    await receive(phone, { lotNo: one, imei2: two }).expect(201);
+    // In stock here, so it cannot come in anywhere else, by either number or as another item.
+    await receive(phone, { lotNo: one }, spare).expect(409);
+    await receive(phone, { lotNo: two }, spare).expect(409);
+    await receive(other, { lotNo: two }).expect(409);
+    await receive(other, { lotNo: three, imei2: one }).expect(409);
+
+    const found = (await get(`/inventory/lots/lookup?code=${two}`).expect(200))
+      .body;
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      itemId: phone,
+      lotNo: one,
+      imei2: two,
+      stock: [{ warehouseId: main, quantity: '1' }],
+    });
+    const scanned = (
+      await get(`/inventory/items/by-code?code=${two}`).expect(200)
+    ).body;
+    expect(scanned).toMatchObject({
+      item: { id: phone },
+      lot: { lotNo: one },
+    });
+
+    await post(
+      '/documents/issues',
+      doc([line(phone, '1', { lotId: found[0].lotId })]),
+    ).expect(201);
+    await receive(phone, { lotNo: two }, spare).expect(201);
+    const history = (
+      await get(`/inventory/lots/${found[0].lotId}/history`).expect(200)
+    ).body as Array<{ warehouse: string; quantity: string }>;
+    expect(history.map((h) => [h.warehouse, h.quantity])).toEqual([
+      ['Back room', '1'],
+      ['Main store', '-1'],
+      ['Main store', '1'],
+    ]);
+    expect(history[0]).not.toHaveProperty('valueDeltaMinor');
+  });
 });

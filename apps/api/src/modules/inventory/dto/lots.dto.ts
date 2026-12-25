@@ -56,6 +56,14 @@ export class UpdateLotDto {
   @IsMoneyMinor()
   salePriceMinor?: string | null;
 
+  @ApiPropertyOptional({
+    description: 'Second IMEI. It can be added later, but not changed.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  imei2?: string;
+
   @ApiPropertyOptional({ description: 'Values of the lot fields, by code.' })
   @IsOptional()
   @IsObject()

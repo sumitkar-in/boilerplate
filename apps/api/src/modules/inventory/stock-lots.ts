@@ -1,15 +1,17 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   LotRuleError,
   assertLotDates,
   assertLotNumber,
+  assertSecondImei,
   sanitizeLotAttributes,
   type ItemTracking,
 } from './domain/lots';
 import type { Level } from './domain/valuation';
 import { ivLot, ivLotField, ivLotLevel } from './entities/lot';
+import { assertImeiUnused, lotWithImei } from './imei';
 import type { StockLineDto } from './dto/stock.dto';
 import type { StockItem } from './stock-access';
 
@@ -79,6 +81,25 @@ async function findOrMakeLot(
 ): Promise<string> {
   const lot = line.lot!;
   const lotNo = mapRule(() => assertLotNumber(tracking, lot.lotNo));
+  const imei2 = mapRule(() => assertSecondImei(tracking, lotNo, lot.imei2));
+  if (tracking === 'imei') {
+    // A known phone is found by either number, whichever was scanned this time.
+    const known = await lotWithImei(tx, lotNo);
+    if (known && known.lot.itemId !== item.id)
+      throw new ConflictException(
+        `IMEI ${lotNo} already belongs to ${known.item}`,
+      );
+    if (imei2) await assertImeiUnused(tx, imei2, known?.lot.id);
+    if (known) {
+      if (imei2 && known.lot.imei2 && known.lot.imei2 !== imei2)
+        throw new ConflictException(
+          `${item.name}: ${lotNo} has another second IMEI`,
+        );
+      if (imei2 && !known.lot.imei2 && known.lot.lotNo !== imei2)
+        await tx.update(ivLot).set({ imei2 }).where(eq(ivLot.id, known.lot.id));
+      return known.lot.id;
+    }
+  }
   mapRule(() => assertLotDates(item.hasExpiry, lot.expiryDate, lot.mfgDate));
   const attributes = mapRule(() =>
     sanitizeLotAttributes(
@@ -115,6 +136,7 @@ async function findOrMakeLot(
     .values({
       itemId: item.id,
       lotNo,
+      imei2: imei2 ?? null,
       expiryDate: lot.expiryDate ?? null,
       mfgDate: lot.mfgDate ?? null,
       unitCostMinor:
@@ -174,4 +196,31 @@ export function assertSerialFree(
 ) {
   if ((item.tracking === 'serial' || item.tracking === 'imei') && lotQty > 0n)
     throw new ConflictException(`${item.name}: ${lotNo} is already in stock`);
+}
+
+/**
+ * How many of each lot are in stock anywhere, in transit included. The lots are locked, so a unit cannot be
+ * brought in twice at once.
+ */
+export async function heldAnywhere(
+  tx: NodePgDatabase,
+  lotIds: readonly string[],
+): Promise<Map<string, bigint>> {
+  const ids = [...new Set(lotIds)].sort();
+  if (ids.length === 0) return new Map();
+  await tx
+    .select({ id: ivLot.id })
+    .from(ivLot)
+    .where(inArray(ivLot.id, ids))
+    .orderBy(asc(ivLot.id))
+    .for('update');
+  const rows = await tx
+    .select({
+      lotId: ivLotLevel.lotId,
+      qty: sql<string>`sum(${ivLotLevel.qtyOnHand})`,
+    })
+    .from(ivLotLevel)
+    .where(inArray(ivLotLevel.lotId, ids))
+    .groupBy(ivLotLevel.lotId);
+  return new Map(rows.map((r) => [r.lotId, BigInt(r.qty)]));
 }

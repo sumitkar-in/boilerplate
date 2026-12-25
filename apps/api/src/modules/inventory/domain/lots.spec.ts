@@ -7,6 +7,7 @@ import {
   daysToExpiry,
   luhnValid,
   sanitizeLotAttributes,
+  assertSecondImei,
 } from './lots';
 
 describe('lot rules', () => {
@@ -86,5 +87,18 @@ describe('lot rules', () => {
     expect(() => sanitizeLotAttributes(defs, { made: '2026/01/02' })).toThrow(
       /date/,
     );
+  });
+});
+
+describe('IMEI numbers', () => {
+  const [one, two] = ['490154203237518', '356938035643809'];
+  it('reads a number written in groups', () => {
+    expect(assertLotNumber('imei', '49-015420-323751 8')).toBe(one);
+  });
+  it('takes a second IMEI for IMEI items only, and not the first again', () => {
+    expect(assertSecondImei('imei', one, two)).toBe(two);
+    expect(assertSecondImei('imei', one, ' ')).toBeUndefined();
+    expect(() => assertSecondImei('imei', one, one)).toThrow(LotRuleError);
+    expect(() => assertSecondImei('serial', 'A1', two)).toThrow(LotRuleError);
   });
 });

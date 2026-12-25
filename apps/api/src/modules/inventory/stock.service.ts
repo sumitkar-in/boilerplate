@@ -41,6 +41,7 @@ import {
   lockLotLevels,
   lotKey,
   resolveLots,
+  heldAnywhere,
 } from './stock-lots';
 import { ivUom } from './entities/uom';
 import { ivSettings } from './entities/settings';
@@ -386,6 +387,7 @@ export class StockService {
       settings.currency,
     );
     if (type === 'opening') await this.assertNotOpened(tx, dto.lines, lotIds);
+    const held = await heldAnywhere(tx, [...lotIds.values()]);
     const rounding = {
       currency: currency(settings.currency),
       mode: settings.roundingMode as RoundingMode,
@@ -414,8 +416,11 @@ export class StockService {
             throw new BadRequestException(`${item.name}: ${e.message}`);
           throw e;
         }
+        // One unit is in one place: the check is across every warehouse, not this one.
+        const everywhere = held.get(lotId!) ?? 0n;
         if (move.qtyDelta > 0n)
-          assertSerialFree(item, line.lot?.lotNo ?? '', lotLevel.qty);
+          assertSerialFree(item, line.lot?.lotNo ?? 'that unit', everywhere);
+        held.set(lotId!, everywhere + move.qtyDelta);
         lotLevel.qty += move.qtyDelta;
         lotLevel.value += move.valueDeltaMinor;
         if (lotLevel.qty < 0n)

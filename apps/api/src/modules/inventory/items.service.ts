@@ -1,3 +1,4 @@
+import { LotsService } from './lots.service';
 import {
   BadRequestException,
   ConflictException,
@@ -93,6 +94,7 @@ export class ItemsService extends TenantCrudService<typeof ivItem> {
   constructor(
     tenantDb: TenantDbService,
     private readonly numbering: NumberingService,
+    private readonly lots: LotsService,
   ) {
     super(tenantDb, ivItem, 'Item', {
       fields: {
@@ -165,7 +167,14 @@ export class ItemsService extends TenantCrudService<typeof ivItem> {
     const active = rows.filter((r) => r.isActive);
     const found =
       active.find((r) => r.barcode?.toLowerCase() === wanted) ?? active[0];
-    return { item: found ? await this.findOne(tenant, found.id) : null };
+    if (found) return { item: await this.findOne(tenant, found.id) };
+    // Not a product code: perhaps the serial or IMEI of one unit.
+    const [unit] = await this.lots.lookup(tenant, code);
+    if (!unit) return { item: null };
+    const item = (await this.findOne(tenant, unit.itemId)) as {
+      isActive: boolean;
+    };
+    return item.isActive ? { item, lot: unit } : { item: null };
   }
 
   override async findAll(tenant: TenantContext, query: ListQueryDto = {}) {

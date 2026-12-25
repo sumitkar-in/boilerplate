@@ -1,10 +1,32 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, asc, count, eq, gt, ilike, sql, type SQL } from 'drizzle-orm';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { LotRuleError, sanitizeLotAttributes } from './domain/lots';
+import {
+  LotRuleError,
+  assertSecondImei,
+  sanitizeLotAttributes,
+  type ItemTracking,
+} from './domain/lots';
 import { formatQuantity } from './domain/quantity';
 import type {
   AvailableLotsQueryDto,
@@ -17,10 +39,15 @@ import type {
 import { ivItem } from './entities/item';
 import { ivLot, ivLotField, ivLotLevel } from './entities/lot';
 import { ivSettings } from './entities/settings';
+import { ivDocument, ivStockMove } from './entities/stock';
+import { assertImeiUnused } from './imei';
 import { ivUom } from './entities/uom';
 import { ivWarehouse } from './entities/warehouse';
 import { warehouseInScope } from './stock-access';
 
+/** A number is almost always one unit; a plain serial can repeat across items. */
+const LOOKUP_LIMIT = 10;
+const HISTORY_LIMIT = 100;
 const today = sql<string>`to_char(current_date, 'YYYY-MM-DD')`;
 const daysLeft = sql<number>`(${ivLot.expiryDate} - current_date)::int`;
 
@@ -121,12 +148,41 @@ export class LotsService {
     });
   }
 
+  private async secondImei(tx: NodePgDatabase, id: string, value: string) {
+    const [lot] = await tx
+      .select({ lot: ivLot, tracking: ivItem.tracking })
+      .from(ivLot)
+      .innerJoin(ivItem, eq(ivItem.id, ivLot.itemId))
+      .where(eq(ivLot.id, id));
+    assertFound(lot, 'Lot');
+    let imei2: string | undefined;
+    try {
+      imei2 = assertSecondImei(
+        lot.tracking as ItemTracking,
+        lot.lot.lotNo,
+        value,
+      );
+    } catch (e) {
+      if (e instanceof LotRuleError) throw new BadRequestException(e.message);
+      throw e;
+    }
+    if (!imei2) throw new BadRequestException('Give the second IMEI');
+    if (lot.lot.imei2 && lot.lot.imei2 !== imei2)
+      throw new ConflictException(
+        'The second IMEI of this unit is already set',
+      );
+    await assertImeiUnused(tx, imei2, id);
+    return imei2;
+  }
+
   async updateLot(tenant: TenantContext, id: string, dto: UpdateLotDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const set: Partial<typeof ivLot.$inferInsert> = {
           updatedAt: new Date(),
         };
+        if (dto.imei2 !== undefined)
+          set.imei2 = await this.secondImei(tx, id, dto.imei2);
         if (dto.salePriceMinor !== undefined)
           set.salePriceMinor =
             dto.salePriceMinor === null ? null : BigInt(dto.salePriceMinor);
@@ -155,6 +211,104 @@ export class LotsService {
         return assertFound(row, 'Lot');
       }),
     );
+  }
+
+  /** The units and batches carrying a number: a lot number or either IMEI, with where each is now. */
+  async lookup(tenant: TenantContext, code: string) {
+    const typed = code.trim();
+    if (!typed || typed.length > 64) return [];
+    const digits = typed.replace(/[\s-]/g, '');
+    const scope = await this.access.scope(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const lots = await db
+        .select({
+          lotId: ivLot.id,
+          itemId: ivLot.itemId,
+          sku: ivItem.sku,
+          item: ivItem.name,
+          tracking: ivItem.tracking,
+          lotNo: ivLot.lotNo,
+          imei2: ivLot.imei2,
+        })
+        .from(ivLot)
+        .innerJoin(ivItem, eq(ivItem.id, ivLot.itemId))
+        .where(
+          or(
+            sql`lower(${ivLot.lotNo}) = lower(${typed})`,
+            eq(ivLot.imei2, digits),
+            and(eq(ivItem.tracking, 'imei'), eq(ivLot.lotNo, digits)),
+          ),
+        )
+        .limit(LOOKUP_LIMIT);
+      if (lots.length === 0) return [];
+      const levels = await db
+        .select({
+          lotId: ivLotLevel.lotId,
+          warehouseId: ivLotLevel.warehouseId,
+          warehouse: ivWarehouse.name,
+          qty: ivLotLevel.qtyOnHand,
+          scale: ivUom.qtyScale,
+        })
+        .from(ivLotLevel)
+        .innerJoin(ivWarehouse, eq(ivWarehouse.id, ivLotLevel.warehouseId))
+        .innerJoin(ivItem, eq(ivItem.id, ivLotLevel.itemId))
+        .innerJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
+        .where(
+          and(
+            inArray(
+              ivLotLevel.lotId,
+              lots.map((l) => l.lotId),
+            ),
+            gt(ivLotLevel.qtyOnHand, 0n),
+            ...warehouseInScope(ivLotLevel.warehouseId, scope),
+          ),
+        );
+      return lots.map((l) => ({
+        ...l,
+        stock: levels
+          .filter((s) => s.lotId === l.lotId)
+          .map((s) => ({
+            warehouseId: s.warehouseId,
+            warehouse: s.warehouse,
+            quantity: formatQuantity(s.qty, s.scale),
+          })),
+      }));
+    });
+  }
+
+  /** Where one lot has been: every movement of it, newest first. No costs, so anyone at the counter may look. */
+  async history(tenant: TenantContext, lotId: string) {
+    const scope = await this.access.scope(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const rows = await db
+        .select({
+          documentId: ivDocument.id,
+          type: ivDocument.type,
+          number: ivDocument.number,
+          date: ivDocument.documentDate,
+          narration: ivDocument.narration,
+          warehouse: ivWarehouse.name,
+          qty: ivStockMove.qtyDelta,
+          scale: ivUom.qtyScale,
+        })
+        .from(ivStockMove)
+        .innerJoin(ivDocument, eq(ivDocument.id, ivStockMove.documentId))
+        .innerJoin(ivWarehouse, eq(ivWarehouse.id, ivStockMove.warehouseId))
+        .innerJoin(ivItem, eq(ivItem.id, ivStockMove.itemId))
+        .innerJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
+        .where(
+          and(
+            eq(ivStockMove.lotId, lotId),
+            ...warehouseInScope(ivStockMove.warehouseId, scope),
+          ),
+        )
+        .orderBy(desc(ivDocument.createdAt), desc(ivStockMove.lineNo))
+        .limit(HISTORY_LIMIT);
+      return rows.map(({ qty, scale, ...r }) => ({
+        ...r,
+        quantity: formatQuantity(qty, scale),
+      }));
+    });
   }
 
   /**

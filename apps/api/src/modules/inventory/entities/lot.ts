@@ -27,6 +27,8 @@ export const ivLot = pgTable('iv_lots', {
   id: uuid('id').primaryKey().defaultRandom(),
   itemId: uuid('item_id').notNull(),
   lotNo: varchar('lot_no', { length: 64 }).notNull(),
+  /** The second IMEI of a dual SIM phone. */
+  imei2: varchar('imei2', { length: 15 }),
   expiryDate: date('expiry_date', { mode: 'string' }),
   mfgDate: date('mfg_date', { mode: 'string' }),
   unitCostMinor: bigint('unit_cost_minor', { mode: 'bigint' }),
