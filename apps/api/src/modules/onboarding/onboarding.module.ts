@@ -5,7 +5,6 @@ import { TenantsModule } from '../../core/tenants/tenants.module';
 import { UsersModule } from '../../core/users/users.module';
 import { AssetsModule } from '../assets';
 import { EmployeesModule } from '../employees';
-import { NotificationsModule } from '../notifications/notifications.module';
 import { PeopleModule } from '../people';
 import { AccessService } from './access.service';
 import {
@@ -30,7 +29,6 @@ import { TemplatesService } from './templates.service';
     AssetsModule,
     EmployeesModule,
     PeopleModule,
-    NotificationsModule,
     OnboardingEventsModule,
   ],
   controllers: [

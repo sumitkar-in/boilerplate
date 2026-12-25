@@ -1,12 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InvitesService } from '../../core/auth/invites.service';
 import { appConfig, type AppConfig } from '../../core/config';
-import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import { MembershipsService } from '../../core/tenants/memberships.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { UsersService } from '../../core/users/users.service';
 import { EmployeesService } from '../employees';
-import { NotificationsService } from '../notifications/notifications.service';
 import { UserLinksService } from '../people';
 
 /** Whether a new hire can sign in yet, and the invitation that lets them. */
@@ -18,8 +16,6 @@ export class AccessService {
     private readonly memberships: MembershipsService,
     private readonly invites: InvitesService,
     private readonly links: UserLinksService,
-    private readonly features: FeatureFlagsService,
-    private readonly notifications: NotificationsService,
     @Inject(appConfig.KEY) private readonly app: AppConfig,
   ) {}
 
@@ -62,14 +58,8 @@ export class AccessService {
       token: inviteToken,
     });
     const link = `${this.app.corsOrigin}/accept-invite?${query}`;
-    // Sent from the request, never through the outbox: the link must not be stored.
-    if (await this.features.isEnabled(tenant.tenantId, 'notifications'))
-      await this.notifications.sendEmail(
-        tenant,
-        employee.email,
-        'Welcome: set up your account',
-        `Hello ${employee.name},\n\nOpen this link to join and start your onboarding:\n${link}`,
-      );
+    // Deliberately not emailed: the notification log and send queue would keep the
+    // token in plain text. HR passes the link on.
     return { status: 'invited' as const, link };
   }
 }

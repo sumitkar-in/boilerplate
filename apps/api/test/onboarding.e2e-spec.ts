@@ -1,5 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { EventRegistry } from '../src/core/events/event-registry.service';
+import { OutboxRelayService } from '../src/core/events/outbox-relay.service';
+import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
+import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -7,7 +13,7 @@ import {
   type TestTenant,
 } from './utils/test-db';
 
-const features = ['people', 'employees', 'onboarding'];
+const features = ['people', 'employees', 'onboarding', 'notifications'];
 
 describe('Onboarding (e2e)', () => {
   let app: INestApplication;
@@ -299,6 +305,57 @@ describe('Onboarding (e2e)', () => {
     expect((await hr('get', `/journeys/${id}`)).body.status).toBe('completed');
     await me('post', `/tasks/${may.id}/done`).expect(201);
     await hr('patch', `/tasks/${must.id}`, { status: 'pending' }).expect(409);
+  });
+
+  it('emails the new hire a welcome and an assignee their step', async () => {
+    const sent: Array<{ to: string; subject: string }> = [];
+    const mail = jest
+      .spyOn(app.get(NotificationsService), 'sendEmail')
+      .mockImplementation((_t, to, subject) => {
+        sent.push({ to, subject });
+        return Promise.resolve('') as never;
+      });
+    const relay = new OutboxRelayService(
+      app.get(TenantDbService),
+      app.get(EventRegistry),
+      app.get(FeatureFlagsService),
+      app.get(ConfigService),
+    );
+    const members = (await call(admin, 'get', '/tenants/members').expect(200))
+      .body.rows as Array<{ userId: string; email: string }>;
+    const owner = members.find((m) => m.email === tenant.ownerEmail)!;
+    const template = (
+      await hr('post', '/templates', {
+        name: 'Mail',
+        tasks: [
+          { title: 'Badge', assignedTo: 'hr', kind: 'other', dueDays: 0 },
+        ],
+      }).expect(201)
+    ).body.id as string;
+    const id = (
+      await hr('post', '/journeys', {
+        employeeId,
+        templateId: template,
+        joiningDate: '2026-06-01',
+      }).expect(201)
+    ).body.id as string;
+    const [task] = (await hr('get', `/journeys/${id}`)).body.tasks;
+    await hr('patch', `/tasks/${task.id}`, {
+      assigneeUserId: owner.userId,
+    }).expect(200);
+    await relay.drainTenant({
+      id: tenant.tenantId,
+      schemaName: tenant.schemaName,
+    });
+    mail.mockRestore();
+    expect(sent).toContainEqual({
+      to: `asha-${tenant.slug}@e2e.test`,
+      subject: 'Welcome aboard',
+    });
+    expect(sent).toContainEqual({
+      to: tenant.ownerEmail,
+      subject: 'Onboarding task: Badge',
+    });
   });
 
   it('keeps another tenant out', async () => {

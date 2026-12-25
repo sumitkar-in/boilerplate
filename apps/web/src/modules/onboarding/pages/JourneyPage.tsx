@@ -50,7 +50,11 @@ export function JourneyPage() {
           {t("onboarding.inviteLink")} <code>{link}</code>
         </p>
       )}
-      <JourneyTasks tasks={data.tasks} onChanged={refresh} />
+      <JourneyTasks
+        tasks={data.tasks}
+        journeyStatus={data.status}
+        onChanged={refresh}
+      />
       <JourneyFiles employeeId={data.employeeId} />
     </>
   );

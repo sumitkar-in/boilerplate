@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button, useAsyncData } from "@boilerplate/ui-common";
 import { apiListMembers } from "../../../core/api-client";
 import { updateTask, type Task } from "../api/onboarding";
+import type { OnboardingJourneyStatus } from "@boilerplate/contracts";
 import { field, picker } from "./fields";
 import { FormModal, type FormSpec } from "./FormModal";
 import { Line, Section } from "./Section";
@@ -15,8 +16,10 @@ const members = () =>
 
 export function JourneyTasks({
   tasks,
+  journeyStatus,
   onChanged,
 }: {
+  journeyStatus: OnboardingJourneyStatus;
   tasks: Task[];
   onChanged: () => void;
 }) {
@@ -63,6 +66,10 @@ export function JourneyTasks({
               .filter(Boolean)
               .join(" · ")}
           >
+            {/* A closed onboarding only lets its optional steps change. */}
+            {(journeyStatus === "active" ||
+              (journeyStatus === "completed" && !task.isRequired)) && (
+              <>
             <Button size="sm" variant="ghost" onClick={() => setForm(edit(task))}>
               {t("onboarding.assign")}
             </Button>
@@ -79,6 +86,8 @@ export function JourneyTasks({
               <Button size="sm" variant="ghost" onClick={() => set(task, "pending")}>
                 {t("onboarding.reopen")}
               </Button>
+            )}
+              </>
             )}
           </Line>
         ))}

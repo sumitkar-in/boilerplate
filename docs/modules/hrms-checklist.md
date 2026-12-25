@@ -116,7 +116,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **4.10** Appointment letter generation (onboarding, H7) - `api/onboarding/letters.service.ts`.
 - [x] **4.11** Policy acknowledgement (onboarding, H7) - Versioned policies with a record of who accepted. `api/onboarding/policies.service.ts`.
 - [ ] **4.12** Digital signature integration (onboarding, H7) - Partial: records the typed name, time and IP address; no certified electronic signature provider. `api/onboarding/letters.service.ts`.
-- [x] **4.13** Welcome email and notifications (onboarding, H7) - Welcome, invitation and task emails when the notifications module is on; delivery needs mail set up. `api/onboarding/events/`.
+- [x] **4.13** Welcome email and notifications (onboarding, H7) - Welcome and task emails when the notifications module is on (delivery needs mail set up); the invitation link is not emailed, HR passes it on. `api/onboarding/events/`.
 - [x] **4.14** Employee handbook (onboarding, H7) - Handbook as versioned text that employees accept. `api/onboarding/policies.service.ts`.
 - [x] **4.15** Onboarding checklist (onboarding, H7) - `api/onboarding/templates.service.ts`.
 - [x] **4.16** Asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/onboarding/self.service.ts`. Same as 1.24.

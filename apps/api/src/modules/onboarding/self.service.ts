@@ -104,17 +104,14 @@ export class SelfService {
         );
       if (task?.assignedTo !== 'new_hire') return null;
       if (task.kind === 'letter') {
-        const [letter] = await db
-          .select({ id: onbLetter.id })
+        const letters = await db
+          .select({ status: onbLetter.status })
           .from(onbLetter)
-          .where(
-            and(
-              eq(onbLetter.employeeId, employeeId),
-              eq(onbLetter.status, 'issued'),
-            ),
-          )
-          .limit(1);
-        return letter ? 'Accept your letters first' : null;
+          .where(eq(onbLetter.employeeId, employeeId));
+        const accepted =
+          letters.some((l) => l.status === 'accepted') &&
+          !letters.some((l) => l.status === 'issued');
+        return accepted ? null : 'Accept your letters first';
       }
       if (task.kind !== 'policy') return null;
       const [policy] = await db
