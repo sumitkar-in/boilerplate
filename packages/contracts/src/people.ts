@@ -10,6 +10,7 @@ export const PEOPLE_RESOURCES = [
   "payroll-status",
   "rules",
   "settings",
+  "notes",
 ] as const;
 export type PeopleResource = (typeof PEOPLE_RESOURCES)[number];
 

@@ -4,6 +4,7 @@ import { StintsTable } from "../components/StintsTable";
 import { PersonalSection } from "../components/PersonalSection";
 import { AccountLinkSection } from "../components/AccountLinkSection";
 import { DocumentsSection } from "../components/DocumentsSection";
+import { BackgroundSection } from "../components/BackgroundSection";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -126,6 +127,7 @@ export function ProfileDetailPage() {
         )}
         {canConfigure && <AccountLinkSection employeeId={employeeId} />}
         <PersonalSection employeeId={employeeId} />
+        <BackgroundSection employeeId={employeeId} />
         <DocumentsSection employeeId={employeeId} />
         <StintsTable stints={stints} />
         <HistoryTables history={history} payroll={payroll} />

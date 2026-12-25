@@ -1,3 +1,5 @@
+import { BackgroundController } from './background.controller';
+import { BackgroundService } from './background.service';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { NumberingModule } from '../../core/numbering';
@@ -39,6 +41,7 @@ import { RulesService } from './rules.service';
     PersonalController,
     DocumentsController,
     SelfController,
+    BackgroundController,
   ],
   providers: [
     PeopleSettingsService,
@@ -51,6 +54,7 @@ import { RulesService } from './rules.service';
     PersonalService,
     DocumentsService,
     UserLinksService,
+    BackgroundService,
     PeopleGuards,
     PeopleApprovers,
     RosterService,

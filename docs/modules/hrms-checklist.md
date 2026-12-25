@@ -41,8 +41,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **1.4** Contact details and emergency contacts (people, H1b) - `api/people/personal.service.ts`. emergency contacts.
 - [x] **1.5** Employee photograph and documents (people, H1) - `api/people/documents.service.ts`. photograph is a document category; files are not encrypted by the app.
 - [x] **1.6** Permanent and current address (people, H1) - `api/people/personal.service.ts`.
-- [ ] **1.7** Educational qualifications (people, H1b) - Missing.
-- [ ] **1.8** Professional experience (people, H1b) - Missing.
+- [x] **1.7** Educational qualifications (people, H1b) - qualifications with institution, year and marks. `api/people/background.service.ts`.
+- [x] **1.8** Professional experience (people, H1b) - earlier employers with dates. `api/people/background.service.ts`.
 - [ ] **1.9** Employment history (people, H1b) - Partial: has join, leave, rehire history and stints; missing transfer, promotion and designation changes. `api/people/identifiers.service.ts`.
 - [x] **1.10** Department and designation management (people, H1) - `api/people/masters.service.ts`.
 - [x] **1.11** Employee grade and hierarchy (people, H1) - `api/people/masters.service.ts`. grades with levels.
@@ -57,9 +57,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **1.20** Employee directory (people, built) - `web/employees/pages/EmployeePage.tsx`. HR-facing list; no self-service directory.
 - [x] **1.21** Employee family and dependent details (people, H1) - `api/people/personal.service.ts`.
 - [ ] **1.22** Bank account information (people, H0) - Partial: has bank account and bank code, masked on read; missing encryption at rest, change approval. `api/people/identifiers.service.ts`.
-- [ ] **1.23** PAN, Aadhaar and UAN details (people, H0) - Partial: has PAN and Aadhaar formats, PF and insurance numbers; missing UAN as its own field; encryption at rest. `api/people/rules/presets.ts`.
+- [x] **1.23** PAN, Aadhaar and UAN details (people, H0) - PAN, Aadhaar and UAN are separate kinds, format-checked and sealed at rest. `api/people/pii.service.ts`.
 - [ ] **1.24** Employee asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`.
-- [ ] **1.25** Employee notes and remarks (people, H1b) - Missing.
+- [x] **1.25** Employee notes and remarks (people, H1b) - HR notes behind their own permission; never shown to the employee. `api/people/background.service.ts`.
 
 ## 2. Organisation Structure Management
 

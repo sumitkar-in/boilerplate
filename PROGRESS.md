@@ -250,3 +250,8 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] As an employee: payslip and statement download, declare, add a proof. As admin: read proofs, verify, reopen, add a perquisite and a deposit, run page.
 - Found and fixed: inline data loaders refetched in an endless loop (11 places, including the run page); dialogs wiped typed values when their parent redrew (shared `SchemaFormModal`); dropdowns without a blank choice looked filled but were empty.
 - The same blank-choice pattern may exist in older dialogs outside payroll; not checked.
+
+## Core HRMS (section 1), from 2026-12-25
+
+- [x] 1.7, 1.8, 1.25: qualifications, earlier jobs and HR notes (migration 0014). Notes have their own permission (`people:notes`), which only admins hold.
+- [x] 1.23: already built (UAN is its own kind, values sealed). Tenants with values stored before encryption must run `POST /people/identifiers/seal` once.

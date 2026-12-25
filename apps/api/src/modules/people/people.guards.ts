@@ -1,3 +1,8 @@
+import {
+  hrExperience,
+  hrNote,
+  hrQualification,
+} from './entities/hr-background';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -17,6 +22,9 @@ const TABLES = [
   hrRelation,
   hrDocument,
   hrUserLink,
+  hrQualification,
+  hrExperience,
+  hrNote,
 ];
 
 /** Stops an employee with HR records from being deleted and leaving them orphaned. */
