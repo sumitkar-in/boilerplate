@@ -68,6 +68,7 @@ export function PayModal({
         tdsRegime: v.tdsRegime || undefined,
         ptState: String(v.ptState ?? "").trim() || undefined,
         payBasis: v.payBasis || undefined,
+        pensionExempt: v.pensionExempt === true,
         values,
       });
       showToast(t("payroll.saved"), "success");
@@ -98,6 +99,7 @@ export function PayModal({
         structureId: last?.structureId ?? suggestion.structureId ?? undefined,
         currency: last?.currency ?? "INR",
         payBasis: last?.payBasis ?? "monthly",
+        pensionExempt: String(last?.pensionExempt ?? false),
       }}
       fields={[
         {
@@ -139,6 +141,11 @@ export function PayModal({
           key: "ptState",
           label: t("payroll.settings.ptState"),
           placeholder: t("payroll.pay.useDefault"),
+        },
+        {
+          key: "pensionExempt",
+          label: t("payroll.pay.pensionExempt"),
+          type: "checkbox",
         },
         ...fixed.map((c) => ({
           key: PREFIX + c.code,

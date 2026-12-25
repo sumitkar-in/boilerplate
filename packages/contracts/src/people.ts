@@ -39,6 +39,7 @@ export const HR_IDENTIFIER_KINDS = [
   "tax_id",
   "national_id",
   "provident_fund",
+  "uan",
   "insurance",
   "bank_account",
   "bank_code",

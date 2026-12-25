@@ -128,6 +128,7 @@ export type Assignment = {
   increaseMinor: string;
   currency: string;
   payBasis: string;
+  pensionExempt?: boolean;
 };
 
 const post = <T>(path: string, body: object = {}) =>

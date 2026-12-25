@@ -1121,6 +1121,7 @@ export const en = {
         tax_id: "Tax id",
         national_id: "National id",
         provident_fund: "Provident fund no.",
+        uan: "Universal account no. (UAN)",
         insurance: "Insurance no.",
         bank_account: "Bank account",
         bank_code: "Bank code",
@@ -1300,6 +1301,7 @@ export const en = {
       pay: {
         settle: "Final settlement",
         lockAttendance: "Lock their attendance and settle",
+        pensionExempt: "Not a member of the pension scheme",
         lockAnyway: "Lock anyway: missing punches and unrequested overtime stay unpaid",
         settlementReady: "The settlement is ready to review in payroll runs",
         corrected: "A correction for {{month}} is ready to review in payroll runs",

@@ -92,6 +92,8 @@ export interface EngineInput {
   activeDays: number;
   /** Contributed to ESI earlier in this contribution period. */
   esiCovered?: boolean;
+  /** Outside the pension scheme: nothing goes there, and the employer's share stays whole. */
+  pensionExempt?: boolean;
   /** Unpaid leave entered on the run. */
   unpaidDays: number;
   rules: Rules;
@@ -358,6 +360,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
         // With a pension component, the employer's share is what is left of its total, so the two always add up.
         if (
           c.statutory === 'pf_employer' &&
+          !input.pensionExempt &&
           input.components.some((x) => x.statutory === 'eps_employer')
         )
           amount -= pfCharge(
@@ -373,6 +376,10 @@ export function calculatePayslip(input: EngineInput): Payslip {
       case 'eps_employer':
       case 'edli_employer':
       case 'pf_admin':
+        if (c.statutory === 'eps_employer' && input.pensionExempt) {
+          amount = 0n;
+          break;
+        }
         amount = pfCharge(
           wage + extra('pf'),
           need(r.pf, 'pf'),

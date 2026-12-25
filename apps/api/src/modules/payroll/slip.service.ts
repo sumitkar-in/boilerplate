@@ -221,6 +221,7 @@ export class SlipService {
           ),
           month: ctx.month,
           esiCovered,
+          pensionExempt: assignment.pensionExempt,
           daysInMonth: r.daysInMonth,
           activeDays: r.activeDays,
           unpaidDays: unpaid.get(r.employeeId) ?? 0,
