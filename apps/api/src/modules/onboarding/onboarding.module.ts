@@ -3,7 +3,6 @@ import { AuthModule } from '../../core/auth/auth.module';
 import { PdfModule } from '../../core/pdf';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { UsersModule } from '../../core/users/users.module';
-import { AssetsModule } from '../assets';
 import { EmployeesModule } from '../employees';
 import { PeopleModule } from '../people';
 import { AccessService } from './access.service';
@@ -26,7 +25,6 @@ import { TemplatesService } from './templates.service';
     UsersModule,
     TenantsModule,
     PdfModule,
-    AssetsModule,
     EmployeesModule,
     PeopleModule,
     OnboardingEventsModule,

@@ -198,20 +198,4 @@ export class OnboardingSelfController {
       ip,
     );
   }
-
-  @Get('assets')
-  @SharedAccess(OWN)
-  assets(@CurrentTenant() t: TenantContext) {
-    return this.self.heldAssets(t);
-  }
-
-  @Post('assets/:id/receipt')
-  @SharedAccess(OWN)
-  receive(
-    @CurrentTenant() t: TenantContext,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: AcceptDto,
-  ) {
-    return this.self.receiveAsset(t, id, dto.name);
-  }
 }

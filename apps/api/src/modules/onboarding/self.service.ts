@@ -1,13 +1,10 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
-import { assertFound } from '../../core/common/crud/crud.helpers';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { AssetsService } from '../assets';
 import { UserLinksService } from '../people';
 import {
   onbAcknowledgement,
-  onbAssetReceipt,
   onbJourney,
   onbLetter,
   onbPolicy,
@@ -21,7 +18,6 @@ export class SelfService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly links: UserLinksService,
-    private readonly assets: AssetsService,
     private readonly journeys: JourneysService,
   ) {}
 
@@ -131,37 +127,5 @@ export class SelfService {
       return policy ? 'Accept the published policies first' : null;
     });
     if (waiting) throw new ConflictException(waiting);
-  }
-
-  async heldAssets(tenant: TenantContext) {
-    const employeeId = await this.me(tenant);
-    if (!tenant.enabledFeatures.has('assets')) return { rows: [] };
-    const held = await this.assets.heldBy(tenant, employeeId);
-    const receipts = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select()
-        .from(onbAssetReceipt)
-        .where(eq(onbAssetReceipt.employeeId, employeeId)),
-    );
-    const at = new Map(receipts.map((r) => [r.assetId, r.acceptedAt]));
-    return {
-      rows: held.map((a) => ({ ...a, acceptedAt: at.get(a.id) ?? null })),
-    };
-  }
-
-  async receiveAsset(tenant: TenantContext, assetId: string, name: string) {
-    const { rows } = await this.heldAssets(tenant);
-    assertFound(
-      rows.find((a) => a.id === assetId),
-      'Asset',
-    );
-    const employeeId = await this.me(tenant);
-    await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .insert(onbAssetReceipt)
-        .values({ assetId, employeeId, acceptedName: name })
-        .onConflictDoNothing(),
-    );
-    return { assetId };
   }
 }
