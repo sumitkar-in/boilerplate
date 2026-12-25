@@ -2,12 +2,14 @@ import { tasksEn } from "./tasks.en";
 import { visitorsEn } from "./visitors.en";
 import { attendanceEn } from "./attendance.en";
 import { leaveEn } from "./leave.en";
+import { onboardingEn } from "./onboarding.en";
 export const en = {
   translation: {
     tasks: tasksEn,
     visitors: visitorsEn,
     attendance: attendanceEn,
     leave: leaveEn,
+    onboarding: onboardingEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:

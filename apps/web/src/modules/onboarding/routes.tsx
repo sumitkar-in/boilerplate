@@ -1,13 +1,30 @@
-import type { RouteObject } from 'react-router-dom';
-import { OnboardingPage } from './pages/OnboardingPage';
+import { Navigate, type RouteObject } from "react-router-dom";
+import { OnboardingLayout } from "./components/OnboardingLayout";
+import { ChecklistsPage } from "./pages/ChecklistsPage";
+import { JourneyPage } from "./pages/JourneyPage";
+import { JourneysPage } from "./pages/JourneysPage";
+import { LettersPage } from "./pages/LettersPage";
+import { MyOnboardingPage } from "./pages/MyOnboardingPage";
+import { PoliciesPage } from "./pages/PoliciesPage";
+import { ReviewsPage } from "./pages/ReviewsPage";
 
-// This module's own routes, lazy-loaded by apps/web/src/core/module-loader.ts
-// — only fetched once the tenant has "onboarding" enabled.
-// See: skills/frontend-module/SKILL.md
-const routes: RouteObject[] = [{ index: true, element: <OnboardingPage /> }];
+// Lazy-loaded by core/module-loader.ts, only once the tenant has "onboarding" enabled.
+const routes: RouteObject[] = [
+  {
+    element: <OnboardingLayout />,
+    children: [
+      { index: true, element: <Navigate to="mine" replace /> },
+      { path: "mine", element: <MyOnboardingPage /> },
+      { path: "journeys", element: <JourneysPage /> },
+      { path: "journeys/:id", element: <JourneyPage /> },
+      { path: "checklists", element: <ChecklistsPage /> },
+      { path: "letters", element: <LettersPage /> },
+      { path: "policies", element: <PoliciesPage /> },
+      { path: "reviews", element: <ReviewsPage /> },
+    ],
+  },
+];
 
-// Re-exported alongside the routes so the shell's module-loader can read
-// nav metadata from the same lazy import — see core/routes/useModuleRoutes.ts.
-export { moduleConfig } from './module.config';
+export { moduleConfig } from "./module.config";
 
 export default routes;
