@@ -190,6 +190,41 @@ export class StockService {
     return found;
   }
 
+  /** Every stocked item with what is on hand across the warehouses of the given branches. */
+  async onHandTotals(tx: NodePgDatabase, scope: readonly string[] | null) {
+    const items = await tx
+      .select({
+        itemId: ivItem.id,
+        sku: ivItem.sku,
+        name: ivItem.name,
+        reorderLevel: ivItem.reorderLevel,
+        scale: ivUom.qtyScale,
+      })
+      .from(ivItem)
+      .innerJoin(ivUom, eq(ivUom.id, ivItem.baseUomId))
+      .where(eq(ivItem.isStocked, true));
+    const levels = await tx
+      .select({ itemId: ivStockLevel.itemId, qty: ivStockLevel.qtyOnHand })
+      .from(ivStockLevel)
+      .innerJoin(ivWarehouse, eq(ivWarehouse.id, ivStockLevel.warehouseId))
+      .where(
+        scope === null ? undefined : inArray(ivWarehouse.branchId, [...scope]),
+      );
+    const totals = new Map<string, bigint>();
+    for (const l of levels)
+      totals.set(l.itemId, (totals.get(l.itemId) ?? 0n) + l.qty);
+    return items.map((i) => ({
+      itemId: i.itemId,
+      sku: i.sku,
+      name: i.name,
+      onHand: formatQuantity(totals.get(i.itemId) ?? 0n, i.scale),
+      reorderLevel:
+        i.reorderLevel === null
+          ? null
+          : formatQuantity(BigInt(i.reorderLevel), i.scale),
+    }));
+  }
+
   /** Name, code and whether stock is kept, for the items a document of another module refers to. */
   async itemFacts(tx: NodePgDatabase, ids: readonly string[]) {
     const rows = ids.length

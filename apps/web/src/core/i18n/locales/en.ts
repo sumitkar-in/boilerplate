@@ -1978,6 +1978,18 @@ export const en = {
       total: "Total",
       discount: "Discount",
       groups: { sales: "Sales", purchases: "Purchases" },
+      insights: {
+        demandTitle: "Demand and reorder",
+        demandNote: "From the last {{weeks}} weeks of sales, recent weeks counting more. Orders allow {{lead}} days for delivery and {{cover}} days of cover. An estimate, not a promise.",
+        unusualTitle: "Bills worth a second look",
+        unusualNote: "A flag is a reason to check, not a finding of wrongdoing.",
+        nothing: "Nothing to show",
+        returned: "returned",
+        sold: "sold",
+        cols: { item: "Item", onHand: "On hand", perWeek: "Sells per week", daysLeft: "Days left", suggestedOrder: "Order", flag: "Status" },
+        flags: { reorder: "Reorder", "not-selling": "Not selling", ok: "Fine" },
+        kinds: { "large-discount": "Large discount", "large-bill": "Much larger than usual", "possible-duplicate": "Possible duplicate", "same-day-return": "Returned the same day" },
+      },
       messaging: {
         title: "Emails to customers",
         hint: "Sent once a day to customers who have an email address. Needs Notifications. Leave a number empty to turn that email off.",
@@ -2071,6 +2083,7 @@ export const en = {
         onAccount: "Credit to customer account",
       },
       tabs: {
+        insights: "Insights",
         counter: "Counter",
         pos: "POS",
         bills: "Bills",

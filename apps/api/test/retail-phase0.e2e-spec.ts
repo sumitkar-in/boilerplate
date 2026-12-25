@@ -9,6 +9,7 @@ import {
   teardownTestTenant,
   type TestTenant,
 } from './utils/test-db';
+import { InsightsService } from '../src/modules/retail/insights.service';
 
 const DATE = new Date().toISOString().slice(0, 10);
 import {
@@ -640,6 +641,11 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
       returning(1),
       member,
     ).expect(403);
+    // A member may see demand but not who is flagged.
+    await get(
+      `/retail/insights/unusual?from=${DATE}&to=${DATE}`,
+      member,
+    ).expect(403);
     const day = (
       await get(`/retail/reports/day?date=${DATE}`, member).expect(200)
     ).body;
@@ -1266,6 +1272,43 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     expect((await get('/retail/reports/schedules')).body).toEqual([]);
     await del(`/retail/reports/saved/${saved.id}`).expect(200);
     await flags.setEnabled(tenant.tenantId, 'notifications', false);
+  });
+
+  it('forecasts demand and lists unusual bills only to those who approve', async () => {
+    const demand = (
+      await get(`/retail/insights/demand?date=${DATE}&limit=200`).expect(200)
+    ).body as { rows: Array<{ perWeek: number }>; total: number };
+    expect(demand.total).toBeGreaterThan(0);
+    expect(demand.rows.some((r) => r.perWeek > 0)).toBe(true);
+
+    const unusual = (
+      await get(`/retail/insights/unusual?from=${DATE}&to=${DATE}`).expect(200)
+    ).body as { bills: unknown[]; cashiers: unknown[] };
+    expect(Array.isArray(unusual.bills)).toBe(true);
+
+    await get('/retail/insights/demand?date=nonsense').expect(400);
+
+    // Another company sees none of these sales or items.
+    const other = await provisionTestTenant({
+      features: ['accounting', 'inventory', 'retail'],
+    });
+    try {
+      const theirs = await app.get(InsightsService, { strict: false }).demand(
+        {
+          tenantId: other.tenantId,
+          tenantSlug: other.slug,
+          schemaName: other.schemaName,
+          permissions: new Set(['*']),
+          userId: randomUUID(),
+          allBranches: true,
+        } as never,
+        { date: DATE },
+        DATE,
+      );
+      expect(theirs.total).toBe(0);
+    } finally {
+      await teardownTestTenant(other);
+    }
   });
 
   it('makes a UPI QR for a UPI mode and keeps the payment reference', async () => {

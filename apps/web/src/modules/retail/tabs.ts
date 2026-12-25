@@ -13,6 +13,7 @@ export const RETAIL_TABS = [
   "stock",
   "purchase-returns",
   "reports",
+  "insights",
   "settings",
 ] as const;
 export type RetailTab = (typeof RETAIL_TABS)[number];

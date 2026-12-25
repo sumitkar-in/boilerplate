@@ -244,9 +244,9 @@ Format: **ID** item (owner, phase). Phase `-` = already there.
 - [ ] **15.2** AI invoice data extraction (ai, 7) - Missing
 - [ ] **15.3** OCR-based purchase bill scanning (ai, 7) - Missing
 - [ ] **15.4** Automated expense categorisation (ai, 7) - Missing
-- [ ] **15.5** Demand forecasting (ai, 7) - Missing
-- [ ] **15.6** Smart inventory recommendations (ai, 7) - Missing
-- [ ] **15.7** Fraud and unusual transaction detection (ai, 7) - Missing
+- [x] **15.5** Demand forecasting (ai, 7) - Retail > Insights: weekly sales rate per item from recent weeks, newer weeks weighing more. A statistical estimate, no AI model and no seasonality
+- [x] **15.6** Smart inventory recommendations (ai, 7) - Retail > Insights: days of stock left, what to reorder and how much, what is not selling
+- [x] **15.7** Fraud and unusual transaction detection (ai, 7) - Retail > Insights, for approvers: large discounts, outsized and repeated bills, same-day returns, cashiers with many returns. Fixed rules that flag for review, not an AI model
 - [ ] **15.8** AI business insights (ai, 7) - Missing
 - [ ] **15.9** Natural language report generation (ai, 7) - Partial: BPQL and knowledge bot exist; no retail link
 - [ ] **15.10** Mobile application (mobile, 7) - Partial: Expo app exists; no retail module
