@@ -12,6 +12,7 @@ import { getRun, payslipPdf, type PaySlip } from "../api/payroll";
 import { HoldButton } from "../components/HoldButton";
 import { col } from "../components/col";
 import { money, saveBlob } from "../components/money";
+import { PaymentBatches } from "../components/PaymentBatches";
 import { RunActions } from "../components/RunActions";
 import { RunSummary } from "../components/RunSummary";
 
@@ -108,6 +109,7 @@ export function RunDetailPage() {
               .join(", ")}
           </p>
         )}
+        <PaymentBatches run={run} />
         {canConfigure && (
           <RunActions run={run} onChanged={() => void reload()} />
         )}

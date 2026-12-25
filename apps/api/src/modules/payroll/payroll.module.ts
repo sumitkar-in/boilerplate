@@ -14,6 +14,7 @@ import { PayrollController } from './payroll.controller';
 import { PayrollSettingsService } from './payroll-settings.service';
 import { PayrollRulesService } from './rules.service';
 import { HoldsService } from './holds.service';
+import { PaymentsService } from './payments.service';
 import { RunsService } from './runs.service';
 import { SlipService } from './slip.service';
 import { StructuresService } from './structures.service';
@@ -37,11 +38,12 @@ import { StructuresService } from './structures.service';
     AdjustmentsService,
     RunsService,
     HoldsService,
+    PaymentsService,
     SlipService,
     PayrollCsvService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   // Other modules read payroll through these services, never by importing entities/.
-  exports: [RunsService, StructuresService],
+  exports: [RunsService, PaymentsService, StructuresService],
 })
 export class PayrollModule {}

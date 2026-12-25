@@ -12,7 +12,7 @@ import {
   type PaymentFileJobData,
   type PaymentFileResult,
 } from './jobs/payroll-csv.types';
-import { RunsService } from './runs.service';
+import { PaymentsService } from './payments.service';
 
 const JOB_RETENTION = { age: 24 * 60 * 60 };
 
@@ -23,12 +23,25 @@ export class PayrollCsvService {
     @InjectQueue(PAYROLL_CSV_QUEUE)
     private readonly queue: Queue<PaymentFileJobData>,
     private readonly storage: StorageService,
-    private readonly runs: RunsService,
+    private readonly payments: PaymentsService,
   ) {}
 
-  /** Checks the run can be paid first, so a missing bank account fails here, not in a background job nobody watches. */
-  async enqueue(tenant: TenantContext, runId: string, batch?: string) {
-    await this.runs.paymentRows(tenant, runId, batch);
+  /** Claims who is to be paid first, so a missing bank account fails here and not in a job nobody watches. */
+  async enqueue(tenant: TenantContext, runId: string) {
+    return this.queueFile(
+      tenant,
+      runId,
+      await this.payments.claim(tenant, runId),
+    );
+  }
+
+  /** Builds an earlier batch's file again: after a failed or expired job, or for another copy. */
+  async rebuild(tenant: TenantContext, runId: string, batchId: string) {
+    await this.payments.rows(tenant, runId, batchId);
+    return this.queueFile(tenant, runId, batchId);
+  }
+
+  private async queueFile(tenant: TenantContext, runId: string, batch: string) {
     const job = await this.queue.add(
       'payment-file',
       {

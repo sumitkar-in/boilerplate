@@ -41,6 +41,7 @@ import { RunsService } from './runs.service';
 import { StructuresService } from './structures.service';
 
 import { HoldsService } from './holds.service';
+import { PaymentsService } from './payments.service';
 
 @TenantModuleController('payroll', 'payroll')
 export class PayrollController {
@@ -52,6 +53,7 @@ export class PayrollController {
     private readonly adjustments: AdjustmentsService,
     private readonly runs: RunsService,
     private readonly holds: HoldsService,
+    private readonly payments: PaymentsService,
     private readonly csv: PayrollCsvService,
     private readonly pdf: PdfService,
   ) {}
@@ -208,6 +210,7 @@ export class PayrollController {
     const holds = await this.holds.of(t, id);
     return {
       ...run,
+      paymentBatches: await this.payments.batches(t, id),
       payslips: run.payslips.map((p) => ({
         ...p,
         hold: holds.get(p.id) ?? null,
@@ -315,15 +318,14 @@ export class PayrollController {
     return this.holds.release(t, id, employeeId, dto.reason);
   }
 
-  /** The bank file for pay released from hold. A payslip goes into one such file only. */
-  @Post('runs/:id/payment-file/released')
+  @Post('runs/:id/payment-batches/:batchId/file')
   @Permissions('payroll:runs:export')
-  async releasedPaymentFile(
+  rebuildPaymentFile(
     @CurrentTenant() t: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
+    @Param('batchId', ParseUUIDPipe) batchId: string,
   ) {
-    const batch = await this.holds.claimReleased(t, id);
-    return this.csv.enqueue(t, id, batch);
+    return this.csv.rebuild(t, id, batchId);
   }
 
   @Get('jobs/:jobId')

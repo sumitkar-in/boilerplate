@@ -5,7 +5,7 @@ import { Job } from 'bullmq';
 import { toCsv } from '../../../core/common/csv';
 import { StorageService } from '../../../core/storage/storage.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
-import { RunsService } from '../runs.service';
+import { PaymentsService } from '../payments.service';
 import {
   PAYROLL_CSV_QUEUE,
   type PaymentFileJobData,
@@ -28,7 +28,7 @@ export class PayrollCsvProcessor extends WorkerHost {
   private readonly logger = new Logger(PayrollCsvProcessor.name);
 
   constructor(
-    private readonly runs: RunsService,
+    private readonly payments: PaymentsService,
     private readonly storage: StorageService,
   ) {
     super();
@@ -40,7 +40,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     // Never log the rows: they hold bank account numbers.
     this.logger.log(`Building payment file for job ${job.id}`);
     const tenant = job.data.tenant as unknown as TenantContext;
-    const file = await this.runs.paymentRows(
+    const file = await this.payments.rows(
       tenant,
       job.data.runId,
       job.data.batch,

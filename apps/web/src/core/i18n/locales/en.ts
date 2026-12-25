@@ -1263,6 +1263,8 @@ export const en = {
         lock: "Lock",
         locked: "Run locked",
         paymentFile: "Bank payment file",
+        batch: "Bank file of {{date}}, {{count}} paid",
+        downloadAgain: "Download again",
         fileReady: "Payment file downloaded",
         supplementary: "Correction to an approved month (only the differences)",
         correction: "Correction",

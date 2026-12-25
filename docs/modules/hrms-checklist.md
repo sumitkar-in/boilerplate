@@ -256,7 +256,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **8.23** Arrear calculation (payroll, built) - `api/payroll/adjustments.service.ts`. manual arrear adjustments.
 - [x] **8.24** Salary revision (payroll, built) - `api/payroll/structures.service.ts`.
 - [x] **8.25** Increment management (payroll, built) - `api/payroll/structures.service.ts`. revision records the increase.
-- [x] **8.26** Salary hold and release (payroll, H5) - payroll: one payslip can be held after approval, left out of the bank file, and released into one batch file only. `api/payroll/holds.service.ts`.
+- [x] **8.26** Salary hold and release (payroll, H5) - payroll: one payslip can be held after approval and released; every payslip goes into one bank file only, and a file can be rebuilt. `api/payroll/payments.service.ts`.
 - [ ] **8.27** Full and final settlement (payroll, H5) - Missing. gratuityDue exists but has no caller.
 - [ ] **8.28** Salary advance adjustment (payroll, H5) - Partial: has recovery adjustment; missing advance request flow. `api/payroll/adjustments.service.ts`.
 - [x] **8.29** Loan deduction (payroll, built) - `api/payroll/runs.service.ts`. loan instalment recovery.

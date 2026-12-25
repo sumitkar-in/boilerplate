@@ -1,10 +1,14 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
-import { randomUUID } from 'node:crypto';
+import { and, eq, isNull } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { prPayslip, prPayslipHold, prRun } from './entities/payroll';
+import {
+  prPaymentItem,
+  prPayslip,
+  prPayslipHold,
+  prRun,
+} from './entities/payroll';
 
 /** Holding one person's pay back after approval, and releasing it to be paid once. */
 @Injectable()
@@ -18,13 +22,27 @@ export class HoldsService {
     reason: string,
   ) {
     const payslipId = await this.payslip(tenant, runId, employeeId);
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .insert(prPayslipHold)
-        .values({ payslipId, reason, heldBy: tenant.userId })
-        .returning(),
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        // The same lock a bank file is claimed under.
+        await tx
+          .select({ id: prRun.id })
+          .from(prRun)
+          .where(eq(prRun.id, runId))
+          .for('update');
+        const [paid] = await tx
+          .select()
+          .from(prPaymentItem)
+          .where(eq(prPaymentItem.payslipId, payslipId));
+        if (paid)
+          throw new ConflictException('That pay is already in a bank file');
+        const [row] = await tx
+          .insert(prPayslipHold)
+          .values({ payslipId, reason, heldBy: tenant.userId })
+          .returning();
+        return row;
+      }),
     );
-    return row;
   }
 
   async release(
@@ -52,33 +70,6 @@ export class HoldsService {
     );
     if (!row) throw new ConflictException('That pay is not on hold');
     return row;
-  }
-
-  /** Puts every released, not yet paid payslip of a run into one batch. Each can only ever be in one. */
-  async claimReleased(tenant: TenantContext, runId: string) {
-    const batch = randomUUID();
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .update(prPayslipHold)
-        .set({ paymentBatch: batch })
-        .where(
-          and(
-            isNotNull(prPayslipHold.releasedAt),
-            isNull(prPayslipHold.paymentBatch),
-            inArray(
-              prPayslipHold.payslipId,
-              db
-                .select({ id: prPayslip.id })
-                .from(prPayslip)
-                .where(eq(prPayslip.runId, runId)),
-            ),
-          ),
-        )
-        .returning({ id: prPayslipHold.payslipId }),
-    );
-    if (!rows.length)
-      throw new ConflictException('No released pay is waiting to be paid');
-    return batch;
   }
 
   /** The holds on a run's payslips, keyed by payslip. */

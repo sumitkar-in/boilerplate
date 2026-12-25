@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -76,22 +76,15 @@ export class ComponentsService {
 
   /** Adds the default earnings that are missing; anything already there is left as it is. */
   async install(tenant: TenantContext) {
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      db.transaction(async (tx) => {
-        // Component codes carry no unique index, so two installs are serialised instead.
-        await tx.execute(
-          sql`select pg_advisory_xact_lock(hashtext(current_schema() || 'pr_components'))`,
-        );
-        const have = new Set(
-          (await tx.select({ code: prComponent.code }).from(prComponent)).map(
-            (c) => c.code.toUpperCase(),
-          ),
-        );
-        const missing = DEFAULT_COMPONENTS.filter((c) => !have.has(c.code));
-        if (missing.length) await tx.insert(prComponent).values(missing);
-        return { added: missing.map((c) => c.code) };
-      }),
-    );
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      // Codes are unique whatever their case, so one already there is left alone.
+      const added = await db
+        .insert(prComponent)
+        .values(DEFAULT_COMPONENTS)
+        .onConflictDoNothing()
+        .returning({ code: prComponent.code });
+      return { added: added.map((c) => c.code) };
+    });
   }
 
   async create(tenant: TenantContext, dto: CreateComponentDto) {

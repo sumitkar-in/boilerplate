@@ -10,8 +10,7 @@ export type CsvJobTenant = {
 export type PaymentFileJobData = {
   tenant: CsvJobTenant;
   runId: string;
-  /** Set for the file that pays released holds. */
-  batch?: string;
+  batch: string;
 };
 
 export type PaymentFileResult = {

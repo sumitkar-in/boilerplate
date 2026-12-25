@@ -3,6 +3,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { drainEvents } from './utils/drain-events';
 import { FeatureFlagsService } from '../src/core/feature-flags/feature-flags.service';
 import { createTestApp } from './utils/test-app';
 import {
@@ -694,14 +695,43 @@ describe('Payroll (e2e)', () => {
       await post('/attendance/punches', { employeeId: full, punchedAt }).expect(
         201,
       );
-    await app
-      .get(TenantDbService, { strict: false })
-      .withTenantDb(tenant, (db) =>
-        db.execute(
-          sql`insert into hr_attendance_requests (employee_id, kind, from_date, to_date, minutes, reason, status)
-            values (${full}, 'overtime', '2026-07-06', '2026-07-06', 120, 'release', 'approved')`,
-        ),
-      );
+    // The employee asks through their own login; someone else decides.
+    const login = {
+      email: `ot-${tenant.slug}@e2e.test`,
+      password: 'MemberPass123!',
+    };
+    await post('/auth/users', { ...login, role: 'member' }).expect(201);
+    const own = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send(login)
+        .expect(201)
+    ).body.accessToken as string;
+    const userId = (
+      JSON.parse(Buffer.from(own.split('.')[1], 'base64url').toString()) as {
+        sub: string;
+      }
+    ).sub;
+    await put(`/people/profiles/${full}/user-link`, { userId }).expect(200);
+    const asked = (
+      await api()
+        .post('/api/v1/attendance/me/requests')
+        .set('Authorization', `Bearer ${own}`)
+        .send({
+          kind: 'overtime',
+          fromDate: '2026-07-06',
+          minutes: 120,
+          reason: 'release',
+        })
+        .expect(201)
+    ).body.id as string;
+    const waiting = (await get('/approvals/inbox').expect(200)).body
+      .rows as Array<{ id: string; subjectId: string }>;
+    await post(
+      `/approvals/requests/${waiting.find((r) => r.subjectId === asked)!.id}/approve`,
+    ).expect(200);
+    await drainEvents(app, tenant);
     await post('/attendance/periods', {
       month: '2026-07',
       acceptMissingPunches: true,
@@ -720,30 +750,157 @@ describe('Payroll (e2e)', () => {
     ).toBe('134615');
   });
 
-  it('holds pay out of the bank file and releases it into one batch only', async () => {
-    const [april] = (await get('/payroll/runs').expect(200)).body.rows.filter(
-      (r: { month: string; kind: string }) =>
-        r.month === '2026-04' && r.kind === 'regular',
-    ) as Array<{ id: string }>;
-    const person = `/payroll/runs/${april.id}/payslips/${full}`;
-    await post(`${person}/release`, { reason: 'x' }).expect(409);
-    await post(`${person}/hold`, { reason: 'Documents missing' }).expect(201);
-    const released = () =>
-      post(`/payroll/runs/${april.id}/payment-file/released`);
-    await released().expect(409);
-    await post(`${person}/release`, { reason: 'Received' }).expect(200);
-    await released().expect(201);
-    await released().expect(409);
-    const detail = (await get(`/payroll/runs/${april.id}`).expect(200)).body;
-    expect(
-      detail.payslips.find((p: { employeeId: string }) => p.employeeId === full)
-        .hold.paymentBatch,
-    ).toBeTruthy();
+  it('puts each payslip into one bank file only, holds included', async () => {
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'attendance', false);
+    const newcomer = await employee();
+    await post('/people/profiles', {
+      employeeId: newcomer,
+      joiningDate: '2026-01-01',
+    }).expect(201);
+    await post(`/people/profiles/${newcomer}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2027-01',
+    }).expect(201);
+    await post(`/payroll/employees/${newcomer}/assignments`, {
+      structureId,
+      effectiveFrom: '2027-01-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '1000000' }],
+    }).expect(201);
+    const run = (await post('/payroll/runs', { month: '2027-01' }).expect(201))
+      .body;
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'jan',
+    }).expect(201);
+    const people = (run.payslips as Array<{ employeeId: string }>).map(
+      (p) => p.employeeId,
+    );
+    const addBank = async (id: string) => {
+      await put(`/people/profiles/${id}/identifiers`, {
+        kind: 'bank_account',
+        value: String(2000000 + n++),
+      }).expect(200);
+      await put(`/people/profiles/${id}/identifiers`, {
+        kind: 'bank_code',
+        value: 'HDFC0001234',
+      }).expect(200);
+    };
+    const file = `/payroll/runs/${run.id}/payment-file`;
+    const month = (
+      await post('/payroll/runs', {
+        month: '2027-02',
+      }).expect(201)
+    ).body;
+    // A draft cannot be paid.
+    await post(`/payroll/runs/${month.id}/payment-file`).expect(409);
+
+    const held = newcomer;
+    const others = people.filter((id) => id !== newcomer);
+    for (const id of others) if (id !== full && id !== part) await addBank(id);
+    await post(`/payroll/runs/${run.id}/payslips/${held}/release`, {
+      reason: 'x',
+    }).expect(409);
+    await post(`/payroll/runs/${run.id}/payslips/${held}/hold`, {
+      reason: 'Documents missing',
+    }).expect(201);
+    await post(file).expect(201);
+    await post(file).expect(409);
+    await post(`/payroll/runs/${run.id}/payslips/${others[0]}/hold`, {
+      reason: 'Too late',
+    }).expect(409);
+    await post(`/payroll/runs/${run.id}/payslips/${held}/release`, {
+      reason: 'Received',
+    }).expect(200);
+    await post(file).expect(409); // no bank details yet: nothing is claimed
+    await addBank(held);
+    await post(file).expect(201);
+    const batches = (await get(`/payroll/runs/${run.id}`).expect(200)).body
+      .paymentBatches as Array<{ id: string; employeeIds: string[] }>;
+    expect(batches.map((b) => b.employeeIds.length)).toEqual([
+      others.length,
+      1,
+    ]);
+    expect(batches[1].employeeIds).toEqual([held]);
+    await post(
+      `/payroll/runs/${run.id}/payment-batches/${batches[1].id}/file`,
+    ).expect(201);
+    await post(
+      `/payroll/runs/${month.id}/payment-batches/${batches[1].id}/file`,
+    ).expect(404);
+  });
+
+  it('expenses a bonus once: paying it clears what accrued', async () => {
+    const expense = await ledger('BONEXP', 'expense', 'Operating Expenses');
+    const owed = await ledger('BONPAY', 'liability', 'Current Liabilities');
+    const accrual = (
+      await post('/payroll/components', {
+        code: 'BONUS_ACC',
+        name: 'Bonus accrual',
+        kind: 'employer',
+        calc: 'statutory',
+        statutory: 'bonus',
+        expenseLedgerId: expense,
+        payableLedgerId: owed,
+      }).expect(201)
+    ).body.id as string;
+    const withBonus = (
+      await post('/payroll/structures', {
+        code: 'BON',
+        name: 'With bonus',
+        componentIds: [comp.BASIC, accrual],
+      }).expect(201)
+    ).body.id as string;
+    const person = await employee();
+    await post('/people/profiles', {
+      employeeId: person,
+      joiningDate: '2026-02-01',
+    }).expect(201);
+    await post(`/people/profiles/${person}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2026-02',
+    }).expect(201);
+    await post(`/payroll/employees/${person}/assignments`, {
+      structureId: withBonus,
+      effectiveFrom: '2026-02-01',
+      currency: 'INR',
+      values: [{ componentId: comp.BASIC, amountMinor: '1000000' }],
+    }).expect(201);
+    const pay = async (month: string) => {
+      const run = (await post('/payroll/runs', { month }).expect(201)).body;
+      await post(`/payroll/runs/${run.id}/approve`, {
+        idempotencyKey: `bonus-${month}`,
+      }).expect((r) => {
+        if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+      });
+    };
+    await pay('2026-02');
+    const month = -(await balance(owed));
+    expect(month).toBeGreaterThan(0n);
+    await post('/payroll/adjustments', {
+      employeeId: person,
+      kind: 'bonus',
+      amountMinor: String(month),
+      currency: 'INR',
+      reason: 'Paid out',
+      month: '2026-03',
+      expenseLedgerId: expense,
+      payableLedgerId: netPay,
+    }).expect(201);
+    await pay('2026-03');
+    expect(await balance(expense)).toBe(month * 2n); // February and March accrual only
+    expect(-(await balance(owed))).toBe(month); // February paid, March still owed
   });
 
   it('adds the default earnings that are missing, once', async () => {
     const first = (await post('/payroll/components/install').expect(201)).body;
-    expect(first.added).toEqual(['DA', 'CONVEYANCE', 'MEDICAL', 'SPECIAL']);
+    expect([...first.added].sort()).toEqual([
+      'CONVEYANCE',
+      'DA',
+      'MEDICAL',
+      'SPECIAL',
+    ]);
     const again = (await post('/payroll/components/install').expect(201)).body;
     expect(again.added).toEqual([]);
   });

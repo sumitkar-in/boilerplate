@@ -110,7 +110,20 @@ export const prPayslipHold = pgTable('pr_payslip_holds', {
   releaseNote: varchar('release_note', { length: 500 }),
   releasedBy: uuid('released_by'),
   releasedAt: timestamp('released_at', { withTimezone: true }),
-  paymentBatch: uuid('payment_batch'),
+});
+
+export const prPaymentBatch = pgTable('pr_payment_batches', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  runId: uuid('run_id').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const prPaymentItem = pgTable('pr_payment_items', {
+  payslipId: uuid('payslip_id').primaryKey(),
+  batchId: uuid('batch_id').notNull(),
 });
 
 export const prAssignmentValue = pgTable('pr_assignment_values', {

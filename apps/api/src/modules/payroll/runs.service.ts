@@ -42,7 +42,6 @@ import {
   type BaselineLine,
   type SlipContext,
 } from './slip.service';
-import { HoldsService } from './holds.service';
 import { PayrollSettingsService } from './payroll-settings.service';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
@@ -97,7 +96,6 @@ export class RunsService {
     private readonly loans: AccountsService,
     private readonly lifecycle: LifecycleService,
     private readonly flags: FeatureFlagsService,
-    private readonly holds: HoldsService,
     private readonly slips: SlipService,
   ) {}
 
@@ -839,42 +837,6 @@ export class RunsService {
    * Net pay per employee with bank details, for the payment file. Only an approved or locked run pays out, and
    * nobody is left out silently: a missing bank account stops the file and names the people.
    */
-  /** Who to pay: everyone never held, or, for a batch, the people released into it. */
-  async paymentRows(tenant: TenantContext, runId: string, batch?: string) {
-    const run = await this.get(tenant, runId);
-    if (run.status === 'draft')
-      throw new ConflictException('Approve the run before paying it');
-    const holds = await this.holds.of(tenant, runId);
-    const due = run.payslips.filter(
-      (p) =>
-        BigInt(p.netMinor) > 0n &&
-        (batch ? holds.get(p.id)?.paymentBatch === batch : !holds.has(p.id)),
-    );
-    const bank = await this.roster.bankDetails(
-      tenant,
-      due.map((p) => p.employeeId),
-    );
-    const missing = due.filter((p) => {
-      const b = bank.get(p.employeeId);
-      return !b?.account || !b.code;
-    });
-    if (missing.length)
-      throw new ConflictException(
-        `No bank details for: ${missing.map((p) => p.employeeCode || p.employeeName).join(', ')}`,
-      );
-    return {
-      month: run.month,
-      currency: run.currency,
-      rows: due.map((p) => ({
-        code: p.employeeCode,
-        name: p.employeeName,
-        account: bank.get(p.employeeId)!.account!,
-        bankCode: bank.get(p.employeeId)!.code!,
-        netMinor: p.netMinor,
-      })),
-    };
-  }
-
   async lock(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {

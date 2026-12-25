@@ -74,6 +74,11 @@ export type LoanRecovery = {
 export type PayRunDetail = PayRun & {
   payslips: PaySlip[];
   loanRecoveries: LoanRecovery[];
+  paymentBatches: Array<{
+    id: string;
+    createdAt: string;
+    employeeIds: string[];
+  }>;
 };
 export type RecoveryOutcome = {
   applied: number;
@@ -140,10 +145,8 @@ export const payslipPdf = (runId: string, employeeId: string) =>
 
 type Job = { state: string; error: string | null };
 /** The file is built by the worker: queue it, poll until it is ready, then fetch it. */
-export async function paymentFile(runId: string): Promise<Blob> {
-  const { jobId } = await post<{ jobId: string }>(
-    `/payroll/runs/${runId}/payment-file`,
-  );
+async function fileFrom(path: string): Promise<Blob> {
+  const { jobId } = await post<{ jobId: string }>(path);
   const deadline = Date.now() + POLL_TIMEOUT_MS;
   for (;;) {
     const job = await apiFetch<Job>(`/payroll/jobs/${jobId}`);
@@ -154,6 +157,12 @@ export async function paymentFile(runId: string): Promise<Blob> {
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
 }
+
+/** A new file for everyone not yet in one, or an earlier batch's file again. */
+export const paymentFile = (runId: string) =>
+  fileFrom(`/payroll/runs/${runId}/payment-file`);
+export const paymentFileAgain = (runId: string, batchId: string) =>
+  fileFrom(`/payroll/runs/${runId}/payment-batches/${batchId}/file`);
 
 export const listComponents = () =>
   apiFetch<PayComponent[]>("/payroll/components");
