@@ -12,6 +12,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import { UserLinksService } from '../people';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
   countHalfDays,
   leaveYearOf,
@@ -50,6 +51,7 @@ export class LeaveRequestsService {
     private readonly employees: EmployeesService,
     private readonly setup: LeaveSetupService,
     private readonly links: UserLinksService,
+    private readonly clock: TenantClock,
   ) {}
 
   /** The employee the caller's login is linked to; self-service never goes by email. */
@@ -98,7 +100,7 @@ export class LeaveRequestsService {
       const leaveYear =
         year ??
         leaveYearOf(
-          new Date().toISOString().slice(0, 10),
+          await this.clock.today(tenant),
           (await this.setup.readSettings(db)).yearStartMonth,
         );
       const types = await db.select().from(leaveType).orderBy(leaveType.name);
@@ -205,7 +207,7 @@ export class LeaveRequestsService {
       const me = await this.self(tenant);
       if (me.id !== request.employeeId)
         throw new ForbiddenException('This is not your request');
-      const today = new Date().toISOString().slice(0, 10);
+      const today = await this.clock.today(tenant);
       if (request.status === 'approved' && request.fromDate <= today)
         throw new ConflictException(
           'Leave that has started is cancelled by an administrator',

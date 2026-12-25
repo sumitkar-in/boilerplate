@@ -1,13 +1,14 @@
 import { Module } from '@nestjs/common';
 import { EmployeesModule } from '../employees';
 import { PeopleModule } from '../people';
+import { TenantsModule } from '../../core/tenants/tenants.module';
 import { LeaveAdminController } from './leave-admin.controller';
 import { LeaveSelfController } from './leave-self.controller';
 import { LeaveRequestsService } from './requests.service';
 import { LeaveSetupService } from './setup.service';
 
 @Module({
-  imports: [EmployeesModule, PeopleModule],
+  imports: [EmployeesModule, PeopleModule, TenantsModule],
   controllers: [LeaveAdminController, LeaveSelfController],
   providers: [
     LeaveSetupService,

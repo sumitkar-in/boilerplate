@@ -56,6 +56,6 @@ Not started.
 ## Review fixes (advisor)
 
 - [x] R1 Link per ADR 0114; only member administrators set reporting managers (API and CSV); provisioning no longer changes an existing role; employees with HR records cannot be deleted
-- [ ] R2 Role grants for existing tenants; rejoin clears probation; tenant-timezone "today"
+- [x] R2 Leave role grants for existing tenants (core 0026); rejoin clears probation; dates follow the tenant time zone in People and Leave (org company profile still uses UTC)
 - [ ] R3 Leave per ADR 0115: `hr_` tables, fine-grained units, ledger kinds, idempotency key
 - [ ] R4 Documents table per ADR 0117, audited download; remove `hrms` leftovers (ADR 0119); boot the worker

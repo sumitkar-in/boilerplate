@@ -181,6 +181,7 @@ describe('People (e2e)', () => {
       await post('/people/profiles', {
         employeeId: e,
         joiningDate: '2025-01-10',
+        probationEndDate: '2025-04-10',
       }).expect(201)
     ).body;
     await post(`/people/profiles/${e}/rejoin`, {
@@ -201,6 +202,8 @@ describe('People (e2e)', () => {
     expect(back.employeeCode).toBe(first.employeeCode);
     expect(back.isActive).toBe(true);
     expect(back.leavingDate).toBeNull();
+    expect(back.confirmationDate).toBeNull();
+    expect(back.probationEndDate).toBeNull();
     await post(`/people/profiles/${e}/rejoin`, {
       joiningDate: '2025-10-01',
     }).expect(400);

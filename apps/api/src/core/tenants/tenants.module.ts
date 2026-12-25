@@ -8,6 +8,7 @@ import { TenantProvisioningService } from './tenant-provisioning.service';
 import { TenantResolverMiddleware } from './tenant-resolver.middleware';
 import { TenantRolesService } from './tenant-roles.service';
 import { TenantsController } from './tenants.controller';
+import { TenantClock } from './tenant-clock';
 import { TenantsService } from './tenants.service';
 
 @Module({
@@ -19,6 +20,7 @@ import { TenantsService } from './tenants.service';
     MenuPreferencesService,
     TenantProvisioningService,
     AuditLogService,
+    TenantClock,
   ],
   exports: [
     TenantsService,
@@ -27,6 +29,7 @@ import { TenantsService } from './tenants.service';
     MenuPreferencesService,
     TenantProvisioningService,
     AuditLogService,
+    TenantClock,
   ],
 })
 export class TenantsModule implements NestModule {
