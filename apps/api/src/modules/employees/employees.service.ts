@@ -147,6 +147,24 @@ export class EmployeesService {
     return new Map(rows.map((r) => [r.id, r.name]));
   }
 
+  /** A list page with each row's employee name beside its id. */
+  async named<T extends { employeeId: string }, P extends { rows: T[] }>(
+    tenant: TenantContext,
+    page: P,
+  ) {
+    const names = await this.namesOf(
+      tenant,
+      page.rows.map((r) => r.employeeId),
+    );
+    return {
+      ...page,
+      rows: page.rows.map((r) => ({
+        ...r,
+        employeeName: names.get(r.employeeId) ?? '',
+      })),
+    };
+  }
+
   async findOne(tenant: TenantContext, id: string) {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.select().from(employee).where(eq(employee.id, id)).limit(1),

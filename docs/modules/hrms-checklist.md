@@ -1,10 +1,10 @@
 # HRMS, payroll and attendance checklist
 
-Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Status checked against code on 2026-12-24; nothing was run.
+Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Status checked against code on 2026-12-24; nothing was run. Onboarding items updated on 2026-12-25 after tests and a browser walk-through.
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 195 in code, 92 partial, 298 missing.
+Totals: 223 in code, 86 partial, 276 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -58,7 +58,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **1.21** Employee family and dependent details (people, H1) - `api/people/personal.service.ts`.
 - [x] **1.22** Bank account information (people, H0) - bank account and code, sealed at rest and masked; a replacement waits for a second person. `api/people/bank-changes.service.ts`.
 - [x] **1.23** PAN, Aadhaar and UAN details (people, H0) - PAN, Aadhaar and UAN are separate kinds, format-checked and sealed at rest. `api/people/pii.service.ts`.
-- [ ] **1.24** Employee asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`.
+- [x] **1.24** Employee asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/onboarding/self.service.ts`.
 - [x] **1.25** Employee notes and remarks (people, H1b) - HR notes behind their own permission; never shown to the employee. `api/people/background.service.ts`.
 
 ## 2. Organisation Structure Management
@@ -93,7 +93,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **3.10** Interview feedback (recruitment, H7) - Missing.
 - [ ] **3.11** Interview evaluation forms (recruitment, H7) - Missing.
 - [ ] **3.12** Candidate communication (recruitment, H7) - Missing.
-- [ ] **3.13** Offer letter generation (recruitment, H7) - Missing.
+- [ ] **3.13** Offer letter generation (recruitment, H7) - Partial: offer letters for someone who already has an employee record; missing candidate offers. `api/onboarding/letters.service.ts`.
 - [ ] **3.14** Offer acceptance tracking (recruitment, H7) - Missing.
 - [ ] **3.15** Background verification (recruitment, H7) - Missing.
 - [ ] **3.16** Recruitment analytics (recruitment, H7) - Missing.
@@ -104,26 +104,26 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 4. Employee Onboarding
 
-- [ ] **4.1** Digital onboarding portal (onboarding, H7) - Missing.
-- [ ] **4.2** New employee registration (onboarding, H7) - Missing.
-- [ ] **4.3** Online information collection (onboarding, H7) - Missing.
-- [ ] **4.4** Document submission (onboarding, H7) - Missing.
-- [ ] **4.5** Document verification (onboarding, H7) - Missing.
-- [ ] **4.6** Aadhaar/PAN collection (people, H0) - Partial: has PAN and Aadhaar formats, PF and insurance numbers; missing UAN as its own field; encryption at rest. `api/people/rules/presets.ts`. Same as 1.23.
-- [ ] **4.7** Bank details collection (people, H0) - Partial: has bank account and bank code, masked on read; missing encryption at rest, change approval. `api/people/identifiers.service.ts`. Same as 1.22.
-- [ ] **4.8** Employment agreement generation (onboarding, H7) - Missing.
-- [ ] **4.9** Offer letter generation (recruitment, H7) - Missing. Same as 3.13.
-- [ ] **4.10** Appointment letter generation (onboarding, H7) - Missing.
-- [ ] **4.11** Policy acknowledgement (onboarding, H7) - Missing.
-- [ ] **4.12** Digital signature integration (onboarding, H7) - Missing.
-- [ ] **4.13** Welcome email and notifications (onboarding, H7) - Missing.
-- [ ] **4.14** Employee handbook (onboarding, H7) - Missing.
-- [ ] **4.15** Onboarding checklist (onboarding, H7) - Missing.
-- [ ] **4.16** Asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`. Same as 1.24.
-- [ ] **4.17** System access provisioning (onboarding, H7) - Partial: has user creation and invites; missing provisioning checklist tied to joining. `core/auth/auth.controller.ts`.
-- [ ] **4.18** Induction and orientation scheduling (onboarding, H7) - Missing.
+- [x] **4.1** Digital onboarding portal (onboarding, H7) - `web/onboarding/`, `api/onboarding/`.
+- [x] **4.2** New employee registration (onboarding, H7) - HR creates the employee record and invites them; there is no open self-registration. `api/onboarding/access.service.ts`.
+- [x] **4.3** Online information collection (onboarding, H7) - Personal details, address, emergency contacts, ID and bank numbers. `api/onboarding/self.controller.ts`.
+- [x] **4.4** Document submission (onboarding, H7) - `api/onboarding/self.controller.ts`.
+- [x] **4.5** Document verification (onboarding, H7) - HR approves or rejects each document with a reason. `api/onboarding/reviews.service.ts`.
+- [x] **4.6** Aadhaar/PAN collection (people, H0) - PAN, Aadhaar, UAN and PF numbers, encrypted; self-entered values need another person's approval. `api/people/identifiers.service.ts`. Same as 1.23.
+- [x] **4.7** Bank details collection (people, H0) - Entered by the new hire, checked by HR, sealed at rest; replacing stored details also waits for a second person. `api/people/bank-changes.service.ts`. Same as 1.22.
+- [x] **4.8** Employment agreement generation (onboarding, H7) - Template, issued text, typed-name acceptance, PDF. `api/onboarding/letters.service.ts`.
+- [ ] **4.9** Offer letter generation (recruitment, H7) - Partial: offer letters for someone who already has an employee record; missing candidate offers (no recruitment module). `api/onboarding/letters.service.ts`. Same as 3.13.
+- [x] **4.10** Appointment letter generation (onboarding, H7) - `api/onboarding/letters.service.ts`.
+- [x] **4.11** Policy acknowledgement (onboarding, H7) - Versioned policies with a record of who accepted. `api/onboarding/policies.service.ts`.
+- [ ] **4.12** Digital signature integration (onboarding, H7) - Partial: records the typed name, time and IP address; no certified electronic signature provider. `api/onboarding/letters.service.ts`.
+- [x] **4.13** Welcome email and notifications (onboarding, H7) - Welcome and task emails when the notifications module is on (delivery needs mail set up); the invitation link is not emailed, HR passes it on. `api/onboarding/events/`.
+- [x] **4.14** Employee handbook (onboarding, H7) - Handbook as versioned text that employees accept. `api/onboarding/policies.service.ts`.
+- [x] **4.15** Onboarding checklist (onboarding, H7) - `api/onboarding/templates.service.ts`.
+- [x] **4.16** Asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/onboarding/self.service.ts`. Same as 1.24.
+- [x] **4.17** System access provisioning (onboarding, H7) - Invitation to sign in from the joining record, and checklist steps for other access; other systems are not provisioned automatically. `api/onboarding/access.service.ts`.
+- [ ] **4.18** Induction and orientation scheduling (onboarding, H7) - Partial: an induction step can be given a person and a time; missing calendar entry and attendee list. `api/onboarding/journeys.service.ts`.
 - [x] **4.19** Probation tracking (people, H1) - `api/people/profiles.service.ts`. Same as 1.15.
-- [ ] **4.20** Onboarding task assignment (onboarding, H7) - Missing.
+- [x] **4.20** Onboarding task assignment (onboarding, H7) - Manager steps are assigned automatically; HR and IT steps are assigned by hand. `api/onboarding/journeys.service.ts`.
 
 ## 5. Attendance Management
 
@@ -461,7 +461,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 17. Asset & IT Management
 
-- [ ] **17.1** Employee asset allocation (people, H1b) - Partial: has asset custodian and custody history; missing employee-side view, acknowledgement. `api/assets/assets.controller.ts`. Same as 1.24.
+- [x] **17.1** Employee asset allocation (people, H1b) - Custody history, plus the employee's own list and receipt. `api/onboarding/self.service.ts`. Same as 1.24.
 - [ ] **17.2** Laptop and desktop tracking (assets, H8) - Partial: has generic asset register with serial number; missing IT device fields. `api/assets/entities/asset.ts`.
 - [ ] **17.3** Mobile device tracking (assets, H8) - Partial: has generic asset; missing mobile-specific fields. `api/assets/entities/asset.ts`.
 - [ ] **17.4** SIM card allocation (assets, H8) - Missing.
@@ -483,7 +483,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **18.1** Employee document repository (people, H8) - Missing. documents module is a wiki.
 - [ ] **18.2** Document categorisation (people, H8) - Missing.
 - [ ] **18.3** Document version management (people, H8) - Partial: has wiki page revisions; missing employee document versions. `api/documents/entities/document-revision.ts`.
-- [ ] **18.4** Offer letter templates (recruitment, H7) - Missing. Same as 3.13.
+- [x] **18.4** Offer letter templates (recruitment, H7) - Offer letter templates. `api/onboarding/letters.service.ts`. Same as 3.13.
 - [ ] **18.5** Appointment letter templates (onboarding, H7) - Missing. Same as 4.10.
 - [ ] **18.6** Confirmation letters (people, H8) - Missing.
 - [ ] **18.7** Promotion letters (people, H8) - Missing.
@@ -556,7 +556,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **21.8** Attendance approval automation (core/workflow, H8) - Missing.
 - [ ] **21.9** Payroll approval automation (core/workflow, H8) - Partial: has two-person approval; missing multi-level rules. `api/payroll/runs.service.ts`.
 - [ ] **21.10** Expense approval automation (core/workflow, H8) - Missing.
-- [ ] **21.11** Employee onboarding automation (core/workflow, H8) - Missing.
+- [ ] **21.11** Employee onboarding automation (core/workflow, H8) - Partial: a checklist creates dated tasks and emails; onboarding is started by hand, not on hire. `api/onboarding/journeys.service.ts`.
 - [ ] **21.12** Employee exit automation (core/workflow, H8) - Missing.
 - [ ] **21.13** Automated reminders (core/workflow, H8) - Partial: approval reminders only
 - [ ] **21.14** Scheduled notifications (core/workflow, H8) - Missing.

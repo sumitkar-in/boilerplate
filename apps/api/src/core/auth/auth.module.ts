@@ -57,7 +57,7 @@ import { TwoFactorService } from './two-factor.service';
     // unless marked @Public(). See: core/auth/guards/jwt-auth.guard.ts
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
-  exports: [AuthService, TokenService],
+  exports: [AuthService, TokenService, InvitesService],
 })
 export class AuthModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

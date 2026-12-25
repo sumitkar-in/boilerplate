@@ -10,6 +10,7 @@ import {
   PEOPLE_ROLE_PERMISSIONS,
   INVENTORY_ROLE_PERMISSIONS,
   LEAVE_ROLE_PERMISSIONS,
+  ONBOARDING_ROLE_PERMISSIONS,
   ATTENDANCE_ROLE_PERMISSIONS,
   LOANS_ROLE_PERMISSIONS,
   ORG_ROLE_PERMISSIONS,
@@ -65,6 +66,11 @@ describe.each([
     { admin: APPROVALS_ROLE_PERMISSIONS.admin },
   ],
   ['leave', ['0026_leave_role_permissions.sql'], LEAVE_ROLE_PERMISSIONS],
+  [
+    'onboarding',
+    ['0035_onboarding_role_permissions.sql'],
+    ONBOARDING_ROLE_PERMISSIONS,
+  ],
   [
     'attendance',
     ['0028_attendance_role_permissions.sql'],

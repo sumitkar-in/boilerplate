@@ -3,6 +3,7 @@ import { APPROVALS_ROLE_PERMISSIONS } from './approvals';
 import { ASSETS_ROLE_PERMISSIONS } from './assets';
 import { LOANS_ROLE_PERMISSIONS } from './loans';
 import { LEAVE_ROLE_PERMISSIONS } from './leave';
+import { ONBOARDING_ROLE_PERMISSIONS } from './onboarding';
 import { ATTENDANCE_ROLE_PERMISSIONS } from './attendance';
 import { PEOPLE_ROLE_PERMISSIONS } from './people';
 import { PAYROLL_ROLE_PERMISSIONS } from './payroll';
@@ -47,7 +48,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
     ...PAYROLL_ROLE_PERMISSIONS.admin,
     ...RETAIL_ROLE_PERMISSIONS.admin,
     ...SALES_ROLE_PERMISSIONS.admin,
-    ...LEAVE_ROLE_PERMISSIONS.admin, ...ATTENDANCE_ROLE_PERMISSIONS.admin,
+    ...LEAVE_ROLE_PERMISSIONS.admin, ...ONBOARDING_ROLE_PERMISSIONS.admin, ...ATTENDANCE_ROLE_PERMISSIONS.admin,
     ...APPROVALS_ROLE_PERMISSIONS.admin,
   ],
   member: [

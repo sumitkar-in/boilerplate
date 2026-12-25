@@ -23,7 +23,7 @@ import {
 } from './dto/document.dto';
 
 // Stops an oversized body before it is buffered; the tenant's own, lower limit is checked by the service.
-const TRANSPORT_LIMIT_BYTES = 10 * 1024 * 1024;
+export const TRANSPORT_LIMIT_BYTES = 10 * 1024 * 1024;
 
 @TenantModuleController('people', 'people')
 export class DocumentsController {
