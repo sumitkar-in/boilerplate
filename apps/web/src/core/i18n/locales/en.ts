@@ -1296,6 +1296,7 @@ export const en = {
       },
       pay: {
         settle: "Final settlement",
+        lockAttendance: "Lock their attendance and settle",
         settlementReady: "The settlement is ready to review in payroll runs",
         corrected: "A correction for {{month}} is ready to review in payroll runs",
         title: "Employee pay",

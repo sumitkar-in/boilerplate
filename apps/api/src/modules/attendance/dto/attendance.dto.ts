@@ -174,6 +174,20 @@ export class LockPeriodDto {
   acceptUnpaidOvertime?: boolean;
 }
 
+export class LockPersonDto {
+  @ApiProperty({ description: 'Their last day' })
+  @IsDateString({ strict: true })
+  upTo!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  acceptMissingPunches?: boolean;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  acceptUnpaidOvertime?: boolean;
+}
+
 export class ReopenPeriodDto {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }

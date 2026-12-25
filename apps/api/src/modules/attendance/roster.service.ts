@@ -204,7 +204,11 @@ export class ShiftRosterService {
 
   private async save(tenant: TenantContext, rows: Plan[]) {
     const dates = rows.map((r) => r.workDate);
-    await this.locks.assertOpen(tenant, ...dates);
+    await this.locks.assertOpen(
+      tenant,
+      rows.map((r) => r.employeeId),
+      ...dates,
+    );
     for (const id of new Set(rows.map((r) => r.employeeId)))
       await this.employees.findOne(tenant, id);
     return this.tenantDb.withTenantDb(tenant, (db) =>

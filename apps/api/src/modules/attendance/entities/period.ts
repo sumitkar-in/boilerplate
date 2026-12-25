@@ -1,4 +1,5 @@
 import {
+  date,
   integer,
   jsonb,
   pgTable,
@@ -16,6 +17,18 @@ export const hrAttendancePeriod = pgTable('hr_attendance_periods', {
   lockedBy: uuid('locked_by').notNull(),
   lockedAt: time('locked_at'),
 });
+
+export const hrAttendancePersonLock = pgTable(
+  'hr_attendance_person_locks',
+  {
+    employeeId: uuid('employee_id').notNull(),
+    month: varchar('month', { length: 7 }).notNull(),
+    upTo: date('up_to').notNull(),
+    lockedBy: uuid('locked_by').notNull(),
+    lockedAt: time('locked_at'),
+  },
+  (t) => [primaryKey({ columns: [t.employeeId, t.month] })],
+);
 
 export const hrAttendanceSummary = pgTable(
   'hr_attendance_summaries',

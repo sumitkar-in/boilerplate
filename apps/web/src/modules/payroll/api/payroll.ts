@@ -278,3 +278,7 @@ export const listBranches = () =>
   apiFetch<ListResult<{ id: string; name: string }>>("/org/branches?limit=200");
 export const discardRun = (runId: string) =>
   post(`/payroll/runs/${runId}/discard`, {});
+export const lockLeaver = (employeeId: string, upTo: string) =>
+  post(`/attendance/periods/${upTo.slice(0, 7)}/people/${employeeId}`, {
+    upTo,
+  });

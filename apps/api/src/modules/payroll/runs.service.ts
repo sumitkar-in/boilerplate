@@ -111,13 +111,19 @@ export class RunsService {
    * Unpaid days and overtime from one source, never two: the locked attendance month when Attendance is on (it
    * already includes leave), otherwise Leave. Days entered on the run replace either for that person.
    */
-  private async monthInputs(tenant: TenantContext, dto: PrepareRunDto) {
+  private async monthInputs(
+    tenant: TenantContext,
+    dto: PrepareRunDto,
+    exit?: { employeeId: string; leftOn: string },
+  ) {
     const unpaid = new Map<string, number>();
     const overtime = new Map<string, NonNullable<EngineInput['overtime']>>();
     const shiftDays = new Map<string, Record<string, number>>();
     const quantity = new Map<string, NonNullable<EngineInput['quantity']>>();
     if (tenant.enabledFeatures.has('attendance')) {
-      const month = await this.attendance.summaries(tenant, dto.month);
+      const month = exit
+        ? await this.leaverMonth(tenant, dto.month, exit)
+        : await this.attendance.summaries(tenant, dto.month);
       if (!month)
         throw new ConflictException(
           `Lock attendance for ${dto.month} before preparing its payroll`,
@@ -141,6 +147,20 @@ export class RunsService {
         unpaid.set(id, units / LEAVE_UNITS_PER_DAY);
     for (const u of dto.unpaid ?? []) unpaid.set(u.employeeId, u.days);
     return { unpaid, overtime, shiftDays, quantity };
+  }
+
+  /** A leaver's own frozen days: locked for them up to their last day, or with the whole month. */
+  private async leaverMonth(
+    tenant: TenantContext,
+    month: string,
+    exit: { employeeId: string; leftOn: string },
+  ) {
+    const own = await this.attendance.summaryOf(tenant, month, exit.employeeId);
+    if (!own || (own.upTo && own.upTo !== exit.leftOn))
+      throw new ConflictException(
+        `Lock their attendance up to ${exit.leftOn} before settling them`,
+      );
+    return new Map(own.row ? [[exit.employeeId, own.row]] : []);
   }
 
   /**
@@ -355,6 +375,7 @@ export class RunsService {
     const { unpaid, overtime, shiftDays, quantity } = await this.monthInputs(
       tenant,
       dto,
+      exit,
     );
     const recorded = await this.encashable(tenant, lastDay, exit);
     const employment = await this.roster.employment(tenant);
@@ -1055,7 +1076,10 @@ export class RunsService {
       db.select().from(prRun).where(eq(prRun.id, id)),
     );
     if (run?.status !== 'draft') return;
-    const lockedAt = await this.attendance.lockedAt(tenant, run.month);
+    const lockedAt = run.employeeId
+      ? (await this.attendance.summaryOf(tenant, run.month, run.employeeId))
+          ?.lockedAt
+      : await this.attendance.lockedAt(tenant, run.month);
     if (!lockedAt || lockedAt > run.preparedAt)
       throw new ConflictException(
         `Attendance for ${run.month} changed: lock it and prepare the run again`,

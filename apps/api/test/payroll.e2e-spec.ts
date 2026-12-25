@@ -1338,7 +1338,7 @@ describe('Payroll (e2e)', () => {
     }).expect(201);
     await post(`/payroll/employees/${id}/assignments`, {
       structureId: structure(),
-      effectiveFrom: '2025-04-01',
+      effectiveFrom: joiningDate,
       currency: 'INR',
       values: [{ componentId: comp.BASIC, amountMinor: basic }],
     }).expect(201);
@@ -1528,6 +1528,63 @@ describe('Payroll (e2e)', () => {
     expect(earlier).toBeLessThanOrEqual(april);
     await leaves(person, '2025-04-30');
     expect(await paid()).toBe(april);
+  });
+
+  it('settles a leaver mid-month with attendance on, freezing only their days', async () => {
+    const person = await worker(
+      '2025-03',
+      () => structureId,
+      '3000000',
+      '2025-01-01',
+    );
+    const colleague = await worker(
+      '2025-03',
+      () => structureId,
+      '3000000',
+      '2025-01-01',
+    );
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'attendance', true);
+    await app
+      .get(FeatureFlagsService)
+      .setEnabled(tenant.tenantId, 'leave', false);
+    await patch('/attendance/settings', { trackingFrom: '2025-03-01' }).expect(
+      200,
+    );
+    const shiftId = (
+      await post('/attendance/shifts', {
+        name: 'Day',
+        segments: [{ start: 540, end: 1080 }],
+        fullDayMinutes: 480,
+        halfDayMinutes: 240,
+      }).expect(ok(201))
+    ).body.id;
+    await post('/attendance/shift-assignments', {
+      shiftId,
+      targetType: 'default',
+      fromDate: '2025-03-01',
+    }).expect(ok(201));
+    await leaves(person, '2025-03-14');
+    const settle = () => post('/payroll/settlements', { employeeId: person });
+    const refused = await settle().expect(ok(409));
+    expect(refused.body.message).toMatch(/Lock their attendance/);
+    const punch = (employeeId: string, punchedAt: string) =>
+      post('/attendance/punches', { employeeId, punchedAt });
+    await punch(person, '2025-03-03T09:00:00Z').expect(201);
+    await punch(person, '2025-03-03T18:00:00Z').expect(201);
+    await post(`/attendance/periods/2025-03/people/${person}`, {
+      upTo: '2025-03-14',
+    }).expect(ok(201));
+    // Their days are closed; everyone else's are not.
+    await punch(person, '2025-03-04T09:00:00Z').expect(409);
+    await punch(colleague, '2025-03-04T09:00:00Z').expect(201);
+    const run = (await settle().expect(ok(201))).body;
+    // Present on one of the ten working days to the 14th: the absences are not paid.
+    expect(run.payslips[0].unpaidDays).toBeGreaterThan(0);
+    await post(`/payroll/runs/${run.id}/approve`, {
+      idempotencyKey: 'mid',
+    }).expect(ok(201));
   });
 
   it('adds the default earnings that are missing, once', async () => {
