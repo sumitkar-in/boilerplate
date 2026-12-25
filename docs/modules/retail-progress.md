@@ -60,7 +60,7 @@ Open rows are the unticked ones below.
 - [x] 15.9 Natural language report generation
 - [x] 15.2 AI invoice data extraction
 - [x] 15.3 OCR-based purchase bill scanning
-- [ ] 15.4 Automated expense categorisation
+- [x] 15.4 Automated expense categorisation
 - [ ] 15.10 Mobile application
 - [ ] 15.12 Offline-first synchronisation
 

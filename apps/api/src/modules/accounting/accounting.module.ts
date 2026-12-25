@@ -1,3 +1,5 @@
+import { AiModule } from '../../core/ai/ai.module';
+import { ExpenseSuggestService } from './expense-suggest.service';
 import { PartyExtrasService } from './party-extras.service';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
@@ -84,6 +86,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // Accounting reaches CRM only through its public surface (CrmService) to link a converted lead's account.
   // The CSV consumer (jobs/accounting-csv.processor.ts) is registered by WorkerModule; the API only enqueues.
   imports: [
+    AiModule,
     GspModule,
     TenantsModule,
     CrmModule,
@@ -124,6 +127,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     UqcController,
   ],
   providers: [
+    ExpenseSuggestService,
     ReportExportService,
     AccountingAttachmentsService,
     DraftApprovalService,

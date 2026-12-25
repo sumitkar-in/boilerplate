@@ -1,4 +1,7 @@
-import { Body, Post } from '@nestjs/common';
+import { Body, Get, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { ExpenseSuggestionDto } from './dto/expense-suggestion.dto';
+import { ExpenseSuggestService } from './expense-suggest.service';
 import { ApiCreatedResponse } from '@nestjs/swagger';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
@@ -23,6 +26,7 @@ export class InvoicesController {
   constructor(
     private readonly invoices: InvoicesService,
     private readonly approval: DraftApprovalService,
+    private readonly suggestions: ExpenseSuggestService,
   ) {}
 
   @Post('invoices/sales')
@@ -72,6 +76,16 @@ export class InvoicesController {
     @Body() dto: PurchaseReturnDto,
   ) {
     return this.invoices.purchaseReturn(tenant, dto);
+  }
+
+  @Get('expense-suggestion')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Permissions('accounting:vouchers:create')
+  suggestExpense(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: ExpenseSuggestionDto,
+  ) {
+    return this.suggestions.suggest(tenant, q.text);
   }
 
   @Post('expenses')
