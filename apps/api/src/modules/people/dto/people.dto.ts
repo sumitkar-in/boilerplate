@@ -167,6 +167,12 @@ export class UpdateHrSettingsDto {
   @Min(0)
   @Max(36)
   probationMonths?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  documentMaxMb?: number;
 }
 
 export class ConfirmProfileDto {

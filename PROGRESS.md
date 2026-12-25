@@ -22,7 +22,9 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - [x] H1.1 Designation and grade masters, assignable on HR profiles (1.10, 1.11, 2.5; 2.6 has grades only, no job roles)
 - [x] H1.2 Probation and confirmation (1.14, 1.15, 4.19): setting, extension, confirm, `probationDueBy` filter
 - [x] H1.3 Personal fields, current and permanent address, emergency and family contacts (1.3, 1.4, 1.6, 1.21); admin-only `people:personal` permission
-- [ ] H1.4 Employee documents with expiry (1.5, 1.19, 18.18)
+- [x] H1.4 Employee documents with expiry dates (1.5, 1.19). Expiry reminders (18.18) not built
+
+### H1b People extras (not started: education, experience, org chart, cost centres, business units, teams, transfers, legal entities)
 
 ## Decisions
 
@@ -34,3 +36,4 @@ One task at a time: implement, test, tick, commit. Nothing is pushed or deployed
 - e2e runs use throwaway local containers `bp-e2e-pg` (5432) and `bp-e2e-redis` (6390).
 - H0.2: writing identifiers now needs `HR_PII_KEYS` and `HR_PII_INDEX_KEY`; without them the API answers 503. Existing tenants should run `POST /people/identifiers/seal` once after the keys are set.
 - H0.1: existing employees are not auto-linked to logins by email; link them with `PUT /employees/:id/user-link`.
+- H1.3/H1.4: personal data and documents use their own permissions (`people:personal:*`, `people:documents:*`), admin-only by default. Document files are stored unencrypted by the app; use storage-level encryption.

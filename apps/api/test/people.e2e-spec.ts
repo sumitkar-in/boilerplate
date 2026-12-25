@@ -324,6 +324,40 @@ describe('People designations and grades (e2e)', () => {
     expect(personal.body.addresses[0].city).toBe('Mumbai');
     expect(personal.body.relations).toHaveLength(1);
 
+    const docs = `/api/v1/people/profiles/${employee.body.id}/documents`;
+    const upload = (bytes: string, type: string) =>
+      request(app.getHttpServer())
+        .post(docs)
+        .set('Authorization', `Bearer ${token}`)
+        .field('category', 'identity')
+        .field('title', 'Passport')
+        .field('expiresOn', '2027-01-01')
+        .attach('file', Buffer.from(bytes), {
+          filename: 'passport.pdf',
+          contentType: type,
+        });
+    await upload('<html>', 'application/pdf').expect(400);
+    const saved = await upload('%PDF-1.7 test', 'application/pdf').expect(201);
+    expect(saved.body.storageKey).toBeUndefined();
+    await send('get', '/people/documents/expiring?by=2026-12-31').expect(
+      200,
+      [],
+    );
+    const due = await send(
+      'get',
+      '/people/documents/expiring?by=2027-01-01',
+    ).expect(200);
+    expect(due.body).toHaveLength(1);
+    await request(app.getHttpServer())
+      .get(`${docs}/${saved.body.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200)
+      .expect('Content-Disposition', /attachment/);
+    await request(app.getHttpServer())
+      .delete(`${docs}/${saved.body.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
     const list = await send('get', '/people/designations').expect(200);
     expect(list.body.total).toBe(1);
   });

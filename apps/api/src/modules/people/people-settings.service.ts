@@ -18,6 +18,7 @@ export class PeopleSettingsService {
       codePrefix: row.codePrefix,
       codePadding: row.codePadding,
       probationMonths: row.probationMonths,
+      documentMaxMb: row.documentMaxMb,
     };
   }
 
