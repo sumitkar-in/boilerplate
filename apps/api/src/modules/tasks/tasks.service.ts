@@ -64,7 +64,7 @@ import { inheritRestriction } from './task-restrictions';
 import { visibleTasks } from './task-visibility';
 import { taskGrouping } from './entities/task-grouping';
 import { taskChecklistItem } from './entities/task-checklist-item';
-import { hiddenProjectIds, requireProject, requireTask } from './task-lookups';
+import { requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
 import { statusesOf, type TaskStatusRow } from './task-statuses.service';
 
