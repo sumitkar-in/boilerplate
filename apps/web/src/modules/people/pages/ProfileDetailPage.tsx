@@ -2,6 +2,7 @@ import { col } from "../components/col";
 import { HistoryTables } from "../components/HistoryTables";
 import { StintsTable } from "../components/StintsTable";
 import { PersonalSection } from "../components/PersonalSection";
+import { AccountLinkSection } from "../components/AccountLinkSection";
 import { DocumentsSection } from "../components/DocumentsSection";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -123,6 +124,7 @@ export function ProfileDetailPage() {
             />
           </>
         )}
+        {canConfigure && <AccountLinkSection employeeId={employeeId} />}
         <PersonalSection employeeId={employeeId} />
         <DocumentsSection employeeId={employeeId} />
         <StintsTable stints={stints} />

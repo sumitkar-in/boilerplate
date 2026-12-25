@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 82 in code, 99 partial, 404 missing.
+Totals: 78 in code, 103 partial, 404 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -224,7 +224,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **7.28** Leave approval workflow (leave, H2) - `api/leave/requests.service.ts`.
 - [x] **7.29** Multi-level leave approvals (leave, H2) - approval chains with several steps
 - [ ] **7.30** Team leave calendar (leave, H2) - Partial: managers get a team request list, not a calendar. `api/leave/requests.service.ts`.
-- [x] **7.31** Leave conflict detection (leave, H2) - `api/leave/requests.service.ts`.
+- [ ] **7.31** Leave conflict detection (leave, H2) - Partial: overlaps with the employee own leave are refused; no team-level conflict check
 - [x] **7.32** Holiday calendar integration (leave, H2) - `api/leave/setup.service.ts`.
 - [ ] **7.33** Leave reports (leave, H2) - Missing.
 - [ ] **7.34** Automatic attendance adjustment (leave, H2) - Missing.
@@ -547,11 +547,11 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 21. Workflow & Automation
 
 - [ ] **21.1** Custom approval workflows (core/workflow, H8) - Partial: versioned chains per subject via `/approvals/chains`; no web screen, and only leave submits so far
-- [x] **21.2** Multi-level approvals (core/workflow, H8) - `core/approvals`: ordered steps
+- [ ] **21.2** Multi-level approvals (core/workflow, H8) - Partial: built in `core/approvals`; chains are configured through the API, no screen
 - [ ] **21.3** Department-based approvals (core/workflow, H8) - Partial: chain and step conditions on department; no department-head approver
 - [ ] **21.4** Designation-based approvals (core/workflow, H8) - Partial: approve by role or named user; designation not yet used
 - [ ] **21.5** Branch-based approvals (core/workflow, H8) - Partial: branch not yet supplied as a condition
-- [x] **21.6** Conditional approval rules (core/workflow, H8) - `core/approvals` conditions on the request
+- [ ] **21.6** Conditional approval rules (core/workflow, H8) - Partial: built; configured through the API, no screen
 - [x] **21.7** Leave approval automation (core/workflow, H8) - leave follows approval chains
 - [ ] **21.8** Attendance approval automation (core/workflow, H8) - Missing.
 - [ ] **21.9** Payroll approval automation (core/workflow, H8) - Partial: has two-person approval; missing multi-level rules. `api/payroll/runs.service.ts`.
@@ -560,7 +560,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **21.12** Employee exit automation (core/workflow, H8) - Missing.
 - [ ] **21.13** Automated reminders (core/workflow, H8) - Partial: approval reminders only
 - [ ] **21.14** Scheduled notifications (core/workflow, H8) - Missing.
-- [x] **21.15** Escalation rules (core/workflow, H8) - `escalateAfterHours` and `escalateTo` on a chain step; worker sweep
+- [ ] **21.15** Escalation rules (core/workflow, H8) - Partial: built; configured through the API, no screen
 - [ ] **21.16** Custom business rules (core/workflow, H8) - Missing.
 - [x] **21.17** Workflow audit history (core/workflow, H8) - append-only `approval_actions`, shown with the request
 

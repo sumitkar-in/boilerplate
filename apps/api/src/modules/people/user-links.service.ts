@@ -44,6 +44,13 @@ export class UserLinksService {
     return employeeIds.flatMap((id) => byEmployee.get(id) ?? []);
   }
 
+  async userIdFor(tenant: TenantContext, employeeId: string) {
+    const [userId] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.userIdsFor(db, [employeeId]),
+    );
+    return userId ?? null;
+  }
+
   /** The caller's own employee record; no link means no self-service. */
   async self(tenant: TenantContext) {
     const id = await this.employeeIdFor(tenant, tenant.userId);
