@@ -12,6 +12,28 @@ const MAX_BODY_BYTES = 2_000_000;
 // Stays under the API's default request size once wrapped in JSON.
 const CHUNK_BYTES = 60_000;
 
+/**
+ * The reply to a terminal's first request. Stamp 0 asks for everything it has not had acknowledged; repeats cost
+ * nothing because the API counts a read once. TransFlag asks for the attendance log only. No TimeZone: the
+ * terminal's clock is left as it is, and the zone registered for it is used to read its times.
+ */
+const options = (serial) =>
+  [
+    `GET OPTION FROM: ${serial}`,
+    'Stamp=0',
+    'ATTLOGStamp=0',
+    'OpStamp=0',
+    'PhotoStamp=0',
+    'ErrorDelay=60',
+    'Delay=30',
+    'TransTimes=00:00;12:00',
+    'TransInterval=1',
+    'TransFlag=1000000000',
+    'Realtime=1',
+    'Encrypt=0',
+    '',
+  ].join('\n');
+
 function chunks(text) {
   const out = [''];
   for (const line of text.split(/\r?\n/).filter((l) => l.trim())) {
@@ -38,7 +60,7 @@ function createCollector({ apiUrl, tenant, apiKey, serials, log = console }) {
   const allowed = new Set(serials);
 
   async function forward(serial, text) {
-    let added = 0;
+    const total = { read: 0, added: 0, bad: 0 };
     for (const chunk of chunks(text)) {
       const res = await fetch(`${apiUrl.replace(/\/$/, '')}/api/v1/attendance/device-logs`, {
         method: 'POST',
@@ -47,9 +69,17 @@ function createCollector({ apiUrl, tenant, apiKey, serials, log = console }) {
         signal: AbortSignal.timeout(30_000),
       });
       if (!res.ok) throw new Error(`the API answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
-      added += (await res.json()).added;
+      const result = await res.json();
+      const lines = chunk.split('\n');
+      for (const number of result.badLines)
+        log.warn(`${serial}: line not understood: ${JSON.stringify(lines[number - 1])}`);
+      total.read += result.read;
+      total.added += result.added;
+      total.bad += result.badLines.length;
     }
-    return added;
+    // Nothing understood means a format we do not know: the terminal must keep the records.
+    if (!total.read && total.bad) throw new Error('no line could be read');
+    return total.added;
   }
 
   return http.createServer(async (req, res) => {
@@ -65,8 +95,14 @@ function createCollector({ apiUrl, tenant, apiKey, serials, log = console }) {
         log.warn(`Refused a device that is not listed: ${JSON.stringify(serial.slice(0, 40))}`);
         return reply(403, 'Unknown device');
       }
-      const body = req.method === 'POST' ? await readBody(req) : '';
-      if (url.pathname !== '/iclock/cdata' || url.searchParams.get('table') !== 'ATTLOG') return reply(200, 'OK');
+      const cdata = url.pathname === '/iclock/cdata';
+      if (cdata && req.method === 'GET') return reply(200, options(serial));
+      if (!cdata || url.searchParams.get('table') !== 'ATTLOG') {
+        // User lists, photos and templates of any size: thrown away unread, and acknowledged so they are not resent.
+        req.resume();
+        return req.on('end', () => reply(200, 'OK'));
+      }
+      const body = await readBody(req);
       const lines = body.split(/\r?\n/).filter((l) => l.trim()).length;
       const added = await forward(serial, body);
       log.info(`${serial}: ${lines} lines, ${added} new punches`);

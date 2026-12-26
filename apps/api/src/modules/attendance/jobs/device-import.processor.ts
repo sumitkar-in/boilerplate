@@ -21,6 +21,6 @@ export class DeviceImportProcessor extends WorkerHost {
       userId,
       permissions: new Set(permissions),
     } as TenantContext;
-    return this.intake.ingest(context, { id: deviceId }, log);
+    return this.intake.ingest(context, { id: deviceId }, log, true);
   }
 }

@@ -1,3 +1,5 @@
+import { countedPunches } from './domain/device-log';
+import { AttendanceSettingsService } from './settings.service';
 import {
   BadRequestException,
   ConflictException,
@@ -28,6 +30,7 @@ const DAY_MS = 86_400_000;
 @Injectable()
 export class AttendanceRequestsService {
   constructor(
+    private readonly settings: AttendanceSettingsService,
     private readonly tenantDb: TenantDbService,
     private readonly links: UserLinksService,
     private readonly approvals: ApprovalsService,
@@ -116,7 +119,7 @@ export class AttendanceRequestsService {
     const day = Date.parse(values.fromDate);
     const near = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
-        .select({ at: hrPunch.punchedAt })
+        .select({ punchedAt: hrPunch.punchedAt, source: hrPunch.source })
         .from(hrPunch)
         .where(
           and(
@@ -127,7 +130,9 @@ export class AttendanceRequestsService {
         ),
     );
     let existing = 0;
-    for (const punch of near) if (await onDay(punch.at)) existing += 1;
+    const { duplicatePunchSeconds } = await this.settings.get(tenant);
+    for (const at of countedPunches(near, duplicatePunchSeconds))
+      if (await onDay(new Date(at))) existing += 1;
     if (existing && (existing + given.length) % 2)
       throw new ConflictException(
         'That day already has a punch: give only the time that is missing',

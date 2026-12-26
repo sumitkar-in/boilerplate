@@ -19,7 +19,11 @@ describe('device log', () => {
     });
     const csv =
       'user,time\n"A1","2026-03-02T09:00"\nA1,2026-02-31 09:00\n,2026-03-02 09:00';
-    expect(parseDeviceLog(csv)).toEqual({
+    expect(parseDeviceLog('7\t02/03/2026 09:00')).toEqual({
+      reads: [],
+      badLines: [1],
+    });
+    expect(parseDeviceLog(csv, { heading: true })).toEqual({
       reads: [{ deviceUser: 'A1', local: '2026-03-02 09:00:00' }],
       badLines: [3, 4],
     });

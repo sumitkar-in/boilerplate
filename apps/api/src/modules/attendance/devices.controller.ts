@@ -1,5 +1,6 @@
 import {
   Body,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -63,6 +64,15 @@ export class DevicesController {
   @Permissions('attendance:settings:update')
   enrol(@CurrentTenant() t: TenantContext, @Body() dto: EnrolmentDto) {
     return this.devices.enrol(t, dto);
+  }
+
+  @Delete('device-enrolments/:id')
+  @Permissions('attendance:settings:update')
+  removeEnrolment(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.devices.removeEnrolment(t, id);
   }
 
   @Get('device-reads/waiting')

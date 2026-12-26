@@ -3,7 +3,16 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { and, asc, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+} from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -11,6 +20,7 @@ import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { BranchAccessService } from '../../core/org/branch-access.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
+import { enrolmentFor } from './domain/device-log';
 import type { DeviceDto, EnrolmentDto } from './dto/device.dto';
 import { hrDevice, hrDeviceEnrolment, hrDeviceRead } from './entities/device';
 
@@ -116,6 +126,46 @@ export class DevicesService {
         .returning(),
     );
     return row;
+  }
+
+  /** A wrong enrolment can go until reads have been punched under it; after that, a new one takes over. */
+  async removeEnrolment(tenant: TenantContext, id: string) {
+    const all = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select().from(hrDeviceEnrolment),
+    );
+    const found = assertFound(
+      all.find((e) => e.id === id),
+      'Enrolment',
+    );
+    if (found.deviceId) await this.find(tenant, { id: found.deviceId });
+    else if ((await this.branches.scope(tenant)) !== null)
+      throw new ConflictException('This enrolment covers every device');
+    if (found.employeeId)
+      await this.employees.assertVisible(tenant, found.employeeId);
+    const applied = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(hrDeviceRead)
+        .where(
+          and(
+            eq(hrDeviceRead.deviceUser, found.deviceUser),
+            isNotNull(hrDeviceRead.appliedAt),
+          ),
+        ),
+    );
+    if (
+      applied.some(
+        (r) =>
+          enrolmentFor(all, r.deviceId, r.deviceUser, r.localDate)?.id === id,
+      )
+    )
+      throw new ConflictException(
+        'Punches were added under this enrolment; add a new one instead',
+      );
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.delete(hrDeviceEnrolment).where(eq(hrDeviceEnrolment.id, id)),
+    );
+    return { removed: true };
   }
 
   /** Numbers read but matching nobody, with how often. */

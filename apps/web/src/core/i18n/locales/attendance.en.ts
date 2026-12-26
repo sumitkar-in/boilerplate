@@ -12,6 +12,12 @@ export const attendanceEn = {
   devices: {
     title: "Terminals",
     add: "Add terminal",
+    edit: "Edit",
+    branch: "Branch",
+    noBranch: "No branch",
+    active: "In use",
+    off: "Switched off",
+    remove: "Remove",
     none: "No terminals registered",
     name: "Name",
     serial: "Serial number",

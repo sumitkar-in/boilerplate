@@ -1,14 +1,15 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "@boilerplate/ui-common";
 import type { Device } from "../api/devices";
 import { DeviceUpload } from "./DeviceUpload";
 
-export function DeviceList({
-  devices,
-  onUploaded,
-}: {
+type Props = {
   devices: Device[];
+  onEdit: (device: Device) => void;
   onUploaded: () => void;
-}) {
+};
+
+export function DeviceList({ devices, onEdit, onUploaded }: Props) {
   const { t } = useTranslation();
   return (
     <>
@@ -26,6 +27,10 @@ export function DeviceList({
                   })
                 : t("attendance.devices.neverSeen")}
             </span>
+            {!d.isActive && <span>{t("attendance.devices.off")}</span>}
+            <Button size="sm" onClick={() => onEdit(d)}>
+              {t("attendance.devices.edit")}
+            </Button>
             <DeviceUpload deviceId={d.id} onDone={onUploaded} />
           </li>
         ))}

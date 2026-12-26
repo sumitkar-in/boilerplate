@@ -37,7 +37,9 @@ and upload it beside the terminal. The worker process must be running. Uploading
    `COLLECTOR_PORT` defaults to 8081. Keep that port closed to everything but the terminals.
 3. On each terminal, set the cloud or ADMS server to that computer's address and port.
 
-The collector keeps nothing on disk: a terminal that is not told "OK" keeps its records and sends them again.
+The collector keeps nothing on disk. A terminal that is not told "OK" should keep its records and send them again;
+that has not been confirmed on hardware. If punches are missing, export the log and upload it: nothing counts twice.
+Lines the API cannot read are printed by the collector.
 
 ## What waits for a person
 

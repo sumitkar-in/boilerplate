@@ -24,9 +24,10 @@ function localTime(value: string): string | null {
 
 /**
  * Reads a terminal's log: the tab-separated lines ZKTeco and eSSL terminals push and export (number, time, then
- * fields we do not need), or a CSV of number and time. A first line without a time is a heading.
+ * fields we do not need), or a CSV of number and time. In an uploaded file a first line
+ * without a time is a heading; a terminal's push has none, so there it is reported like any other bad line.
  */
-export function parseDeviceLog(text: string) {
+export function parseDeviceLog(text: string, { heading = false } = {}) {
   const reads: DeviceRead[] = [];
   const badLines: number[] = [];
   text.split(/\r?\n/).forEach((line, index) => {
@@ -37,7 +38,7 @@ export function parseDeviceLog(text: string) {
     const local = localTime(time ?? '');
     if (user && user.length <= MAX_USER && local)
       reads.push({ deviceUser: user, local });
-    else if (index > 0 || local) badLines.push(index + 1);
+    else if (!heading || index > 0 || local) badLines.push(index + 1);
   });
   return { reads, badLines };
 }
@@ -62,14 +63,14 @@ export type Enrolment = {
   fromDate: string;
 };
 
-/** Who a number meant on a date: this device's own enrolment before a general one, then the latest. */
-export function holderOf(
-  enrolments: Enrolment[],
+/** The enrolment in force for a number on a date: this device's own before a general one, then the latest. */
+export function enrolmentFor<T extends Enrolment>(
+  enrolments: T[],
   deviceId: string,
   deviceUser: string,
   date: string,
-): string | null {
-  const [best] = enrolments
+): T | undefined {
+  return enrolments
     .filter(
       (e) =>
         e.deviceUser === deviceUser &&
@@ -80,9 +81,16 @@ export function holderOf(
       (a, b) =>
         Number(b.deviceId !== null) - Number(a.deviceId !== null) ||
         b.fromDate.localeCompare(a.fromDate),
-    );
-  return best?.employeeId ?? null;
+    )[0];
 }
+
+/** Who a number meant on a date; nobody when unenrolled or released. */
+export const holderOf = (
+  enrolments: Enrolment[],
+  deviceId: string,
+  deviceUser: string,
+  date: string,
+) => enrolmentFor(enrolments, deviceId, deviceUser, date)?.employeeId ?? null;
 
 /** Drops a device's repeat reads: one within `seconds` of the last punch that counted. */
 export function withoutRepeats(
@@ -98,3 +106,18 @@ export function withoutRepeats(
   }
   return kept;
 }
+
+/** The instants of punches that count, in order: a device's repeat reads are dropped. */
+export const countedPunches = (
+  punches: { punchedAt: Date; source: string }[],
+  seconds: number,
+) =>
+  withoutRepeats(
+    punches
+      .map((p) => ({
+        at: p.punchedAt.getTime(),
+        fromDevice: p.source === 'device',
+      }))
+      .sort((a, b) => a.at - b.at),
+    seconds,
+  );

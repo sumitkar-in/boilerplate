@@ -139,4 +139,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0128 | AC-07 Voucher drafts and approval | Accounting | Proposed |
 | 0133 | PY Weekly wages are paid on account | Payroll, Attendance | Proposed |
 | 0134 | PY Commission reads sales from Retail | Payroll, Retail | Proposed |
-| 0135 | Attendance terminals reach the API through a local collector | Attendance | Accepted |
+| 0135 | Attendance terminals reach the API through a local collector | Attendance | Proposed |

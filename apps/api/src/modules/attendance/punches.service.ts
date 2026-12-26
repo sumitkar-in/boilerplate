@@ -78,7 +78,7 @@ export class PunchesService {
   >(tenant: TenantContext, rows: T[]) {
     const open = await this.inOpenMonths(tenant, rows);
     let added = 0;
-    const touched = new Map<string, { employeeId: string; punchedAt: Date }>();
+    const spans = new Map<string, { first: Date; last: Date }>();
     for (let i = 0; i < open.length; i += INSERT_BATCH) {
       const batch = open.slice(i, i + INSERT_BATCH).map((r) => ({
         employeeId: r.employeeId,
@@ -91,14 +91,23 @@ export class PunchesService {
         db.insert(hrPunch).values(batch).onConflictDoNothing().returning(),
       );
       added += inserted.length;
-      for (const p of inserted)
-        touched.set(
-          `${p.employeeId} ${p.punchedAt.toISOString().slice(0, 10)}`,
-          p,
-        );
+      for (const p of inserted) {
+        const span = spans.get(p.employeeId) ?? {
+          first: p.punchedAt,
+          last: p.punchedAt,
+        };
+        if (p.punchedAt < span.first) span.first = p.punchedAt;
+        if (p.punchedAt > span.last) span.last = p.punchedAt;
+        spans.set(p.employeeId, span);
+      }
     }
-    for (const p of touched.values())
-      await this.days.recalculateAround(tenant, p.employeeId, p.punchedAt);
+    for (const [employeeId, span] of spans)
+      await this.days.recalculateSpan(
+        tenant,
+        employeeId,
+        span.first,
+        span.last,
+      );
     return { added, open };
   }
 

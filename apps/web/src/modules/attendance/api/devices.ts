@@ -46,6 +46,10 @@ const base = "/attendance";
 export const listDevices = () => apiFetch<Device[]>(`${base}/devices`);
 export const addDevice = (body: object) =>
   apiFetch<Device>(`${base}/devices`, { method: "POST", body });
+export const updateDevice = (id: string, body: object) =>
+  apiFetch<Device>(`${base}/devices/${id}`, { method: "PUT", body });
+export const removeEnrolment = (id: string) =>
+  apiFetch(`${base}/device-enrolments/${id}`, { method: "DELETE" });
 export const listEnrolments = (q: ServerTableQuery) =>
   apiFetch<ServerPage<Enrolment>>(
     `${base}/device-enrolments${buildQueryString(q)}`,

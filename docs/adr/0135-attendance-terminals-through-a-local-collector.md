@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for the build; the biometric conditions of ADR 0118 (still proposed) apply.
+Proposed. The biometric conditions of ADR 0118 (also proposed) apply.
 
 ## Context
 
@@ -21,7 +21,8 @@ Option 2, with option 3 for sites that cannot run it.
 
 - `scripts/attendance/device-collector.js` accepts listed serial numbers and forwards only the attendance log. User
   lists and templates a terminal sends are answered and discarded.
-- It answers "OK" only after the API has accepted the lines, so the terminal resends anything else.
+- It answers "OK" only after the API has accepted the lines. A terminal is expected to resend anything else; that is
+  not confirmed on hardware, and exporting the log and uploading it is the fallback.
 - The API parses the log itself, so a push and an uploaded file give a read the same id and it counts once.
 - The collector's key holds `attendance:devices:create` and can do nothing else.
 - Option 1 would be a new public route and is not built.

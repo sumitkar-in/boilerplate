@@ -316,14 +316,24 @@ export class AttendanceDaysService {
 
   /** The dates an instant could belong to: its own and the one before. */
   async recalculateAround(tenant: TenantRef, employeeId: string, at: Date) {
+    await this.recalculateSpan(tenant, employeeId, at, at);
+  }
+
+  /** Every work date that punches between two instants can belong to. */
+  async recalculateSpan(
+    tenant: TenantRef,
+    employeeId: string,
+    first: Date,
+    last: Date,
+  ) {
     const zone = (await this.tenants.getSettings(tenant.tenantId))?.settings
       .general.timezone;
-    const date = dateInZone(at, zone);
+
     await this.recalculate(
       tenant,
       [employeeId],
-      shiftDate(date, -1),
-      shiftDate(date, 1),
+      shiftDate(dateInZone(first, zone), -1),
+      shiftDate(dateInZone(last, zone), 1),
     );
   }
 

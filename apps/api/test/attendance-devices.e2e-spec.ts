@@ -246,6 +246,103 @@ describe('Attendance terminals (e2e)', () => {
     expect(JSON.stringify(month)).toContain('2026-03-05T12:30:00.000Z');
   });
 
+  it('answers the first request with what to send, and swallows large uploads that are not the log', async () => {
+    const at = `http://127.0.0.1:${collector.address().port}/iclock/cdata?SN=FP1`;
+    const hello = await (await fetch(`${at}&options=all`)).text();
+    expect(hello).toContain('GET OPTION FROM: FP1\nStamp=0\n');
+    const photo = await fetch(`${at}&table=ATTPHOTO`, {
+      method: 'POST',
+      body: 'x'.repeat(3_000_000),
+    });
+    expect([photo.status, await photo.text()]).toEqual([200, 'OK']);
+  });
+
+  it('does not acknowledge a push it cannot read', async () => {
+    expect((await push('CARD1', ['7\t09/03/2026 09:00'])).status).toBe(503);
+  });
+
+  it('keeps a night shift on one day and leaves a locked month waiting', async () => {
+    const shiftId = (
+      await send('post', '/attendance/shifts', {
+        name: 'Night',
+        segments: [{ start: 1320, end: 1800 }],
+        fullDayMinutes: 420,
+        halfDayMinutes: 210,
+      }).expect(201)
+    ).body.id;
+    await send('post', '/attendance/shift-assignments', {
+      shiftId,
+      targetType: 'employee',
+      targetId: people.Bilal,
+      fromDate: '2026-05-01',
+    }).expect(201);
+    await send('post', '/attendance/device-enrolments', {
+      deviceUser: '55',
+      employeeId: people.Bilal,
+      fromDate: '2026-01-01',
+      consentedOn: '2026-01-01',
+    }).expect(201);
+    await send('patch', '/attendance/settings', {
+      trackingFrom: '2026-05-01',
+    }).expect(200);
+    await push('FP1', [
+      line('55', '2026-05-04 22:00:00'),
+      line('55', '2026-05-05 06:00:00'),
+    ]);
+    const day = await app.get(TenantDbService).withTenantDb(tenant, (db) =>
+      db.execute(
+        sql`SELECT worked_minutes FROM hr_attendance_days
+            WHERE employee_id = ${people.Bilal} AND work_date = '2026-05-04'`,
+      ),
+    );
+    expect(Number(day.rows[0]?.worked_minutes)).toBeGreaterThanOrEqual(420);
+
+    await send('post', '/attendance/periods', {
+      month: '2026-06',
+      acceptMissingPunches: true,
+      acceptUnpaidOvertime: true,
+    }).expect(201);
+    await push('FP1', [line('55', '2026-06-10 09:00:00')]);
+    expect(await punches('Bilal', '2026-06-10')).toHaveLength(0);
+    const waiting = (
+      await send('get', '/attendance/device-reads/waiting').expect(200)
+    ).body;
+    expect(waiting).toContainEqual(
+      expect.objectContaining({ deviceUser: '55', reads: 1 }),
+    );
+  });
+
+  it('removes a wrong enrolment only while nothing was punched under it, and switches a terminal off', async () => {
+    const enrol = async (deviceUser: string) =>
+      (
+        await send('post', '/attendance/device-enrolments', {
+          deviceUser,
+          employeeId: people.Asha,
+          fromDate: '2026-01-01',
+          consentedOn: '2026-01-01',
+        }).expect(201)
+      ).body.id;
+    await send(
+      'delete',
+      `/attendance/device-enrolments/${await enrol('999')}`,
+    ).expect(200);
+    const used = (
+      await send('get', '/attendance/device-enrolments?search=55').expect(200)
+    ).body.rows[0].id;
+    await send('delete', `/attendance/device-enrolments/${used}`).expect(409);
+    await send('put', `/attendance/devices/${devices.FP1}`, {
+      serial: 'FP1',
+      name: 'FP1',
+      kind: 'fingerprint',
+      timeZone: 'Asia/Kolkata',
+      isActive: false,
+    }).expect(200);
+    await send('post', '/attendance/device-imports', {
+      deviceId: devices.FP1,
+      log: line('55', '2026-05-06 09:00:00'),
+    }).expect(409);
+  });
+
   it('takes nothing from unlisted or unregistered terminals, other tables, or a revoked key', async () => {
     expect(
       (await push('STRANGER', [line('7', '2026-03-09 09:00:00')])).status,

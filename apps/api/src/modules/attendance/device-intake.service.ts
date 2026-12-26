@@ -45,9 +45,10 @@ export class DeviceIntakeService {
     tenant: TenantContext,
     key: { id: string } | { serial: string },
     log: string,
+    heading = false,
   ) {
     const device = await this.device(tenant, key);
-    const { reads, badLines } = parseDeviceLog(log);
+    const { reads, badLines } = parseDeviceLog(log, { heading });
     const rows = reads.map((r) => ({
       deviceId: device.id,
       deviceUser: r.deviceUser,

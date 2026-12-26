@@ -6,6 +6,8 @@ import {
   listDevices,
   listEnrolments,
   listWaiting,
+  removeEnrolment,
+  type Device,
 } from "../api/devices";
 import { ServerListPage } from "../../../core/components/ServerListPage";
 import { DeviceForm } from "../components/DeviceForm";
@@ -20,7 +22,7 @@ export function DevicesPage() {
   const failed = t("attendance.failed");
   const devices = useAsyncData(listDevices, failed);
   const waiting = useAsyncData(listWaiting, failed);
-  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<{ device?: Device }>();
   const [enrol, setEnrol] = useState<Record<string, string>>();
   const [version, setVersion] = useState(0);
   const refresh = () => {
@@ -39,17 +41,30 @@ export function DevicesPage() {
     }
   }
 
+  async function remove(id: string) {
+    try {
+      await removeEnrolment(id);
+      refresh();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : failed, "error");
+    }
+  }
+
   return (
     <>
       <div className="mb-3 flex gap-2">
-        <Button size="sm" onClick={() => setAdding(true)}>
+        <Button size="sm" onClick={() => setEditing({})}>
           {t("attendance.devices.add")}
         </Button>
         <Button size="sm" onClick={() => setEnrol({})}>
           {t("attendance.devices.enrol")}
         </Button>
       </div>
-      <DeviceList devices={devices.data ?? []} onUploaded={refresh} />
+      <DeviceList
+        devices={devices.data ?? []}
+        onEdit={(device) => setEditing({ device })}
+        onUploaded={refresh}
+      />
       <WaitingList
         rows={waiting.data ?? []}
         onEnrol={setEnrol}
@@ -65,9 +80,18 @@ export function DevicesPage() {
         load={listEnrolments}
         columns={enrolmentColumns(t, devices.data ?? [])}
         rowKey={(r) => r.id}
+        actions={(r) => (
+          <Button size="sm" onClick={() => void remove(r.id)}>
+            {t("attendance.devices.remove")}
+          </Button>
+        )}
       />
-      {adding && (
-        <DeviceForm onClose={() => setAdding(false)} onDone={refresh} />
+      {editing && (
+        <DeviceForm
+          device={editing.device}
+          onClose={() => setEditing(undefined)}
+          onDone={refresh}
+        />
       )}
       {enrol && (
         <EnrolForm
