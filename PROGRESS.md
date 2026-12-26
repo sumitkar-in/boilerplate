@@ -411,7 +411,7 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [ ] Proofing on files (6.4)
 - [x] Tasks 10.5: goals with key results.
 - [x] Tasks 10.6: scheduled exports.
-- [ ] Reports (10.1)
+- [x] Tasks 10.1: dashboard widgets for your own work.
 - [ ] Intake and platform (11.1, 11.3, 11.4, 12.3, 12.5, 13.2, 13.5)
 - [ ] AI with a model (14.1, 14.2)
 

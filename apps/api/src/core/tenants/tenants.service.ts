@@ -24,7 +24,7 @@ export const DEFAULT_TENANT_SETTINGS: Required<TenantSettingsPayload> = {
     title: 'Workspace overview',
     subtitle: 'Track your tenant, modules, and shortcuts from one place.',
     defaultRange: '30d',
-    widgets: ['tenant', 'role', 'modules', 'quickLinks'],
+    widgets: ['tenant', 'role', 'modules', 'quickLinks', 'tasks'],
     quickLinkLimit: 6,
   },
   navigation: {

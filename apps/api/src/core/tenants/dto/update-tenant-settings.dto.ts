@@ -19,7 +19,7 @@ import {
 } from 'class-validator';
 
 export type TenantDashboardWidgetKey =
-  'tenant' | 'role' | 'modules' | 'quickLinks' | 'activity';
+  'tenant' | 'role' | 'modules' | 'quickLinks' | 'activity' | 'tasks';
 
 /** Bounds of the numeric settings, declared once. */
 export const SETTINGS_LIMITS = {
@@ -37,6 +37,7 @@ const WIDGETS = [
   'modules',
   'quickLinks',
   'activity',
+  'tasks',
 ] as const;
 
 class GeneralSettingsDto {
