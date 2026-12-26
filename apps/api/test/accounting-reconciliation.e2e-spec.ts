@@ -259,4 +259,28 @@ describe('Accounting bank reconciliation (e2e)', () => {
       'Fee',
     );
   });
+
+  it('keeps cheque details and closes each day of the book', async () => {
+    await post('/accounting/vouchers', {
+      voucherTypeId: types.find((t) => t.code === 'JV')!.id,
+      voucherDate: '2026-08-03',
+      currency: 'INR',
+      idempotencyKey: randomUUID(),
+      instrumentNo: '000123',
+      instrumentDate: '2026-08-02',
+      lines: [
+        { ledgerId: account.ledgerId, side: 'debit', minor: '900' },
+        { ledgerId: income, side: 'credit', minor: '900' },
+      ],
+    }).expect(201);
+    const range = `ledgerId=${account.ledgerId}&from=2026-08-01&to=2026-08-31`;
+    const book = (await get(`/accounting/reports/ledger?${range}`).expect(200))
+      .body;
+    expect(book.rows[0].reference).toBe('000123 · 2026-08-02');
+    const [day] = (
+      await get(`/accounting/reports/books/daily?${range}`).expect(200)
+    ).body.rows;
+    expect(day).toMatchObject({ date: '2026-08-03', receivedMinor: '900' });
+    expect(BigInt(day.closingMinor) - BigInt(day.openingMinor)).toBe(900n);
+  });
 });

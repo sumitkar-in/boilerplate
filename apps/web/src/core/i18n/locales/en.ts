@@ -526,6 +526,8 @@ export const en = {
         reset: "Use standard",
       },
       entry: {
+        instrumentNo: "Cheque number",
+        instrumentDate: "Cheque date",
         reference: "Reference",
         debit: "Debit",
         credit: "Credit",
@@ -827,6 +829,13 @@ export const en = {
           cancelled: "Cancelled",
         },
         lineStatuses: { pending: "Pending", paid: "Paid", failed: "Not paid" },
+      },
+      daily: {
+        opening: "Opening",
+        received: "Received",
+        paid: "Paid",
+        closing: "Closing",
+        cashInHand: "Cash in hand",
       },
       suggestions: {
         title: "Suggested matches",

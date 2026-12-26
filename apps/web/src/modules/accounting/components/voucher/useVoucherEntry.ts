@@ -44,6 +44,8 @@ export function useVoucherEntry(
   const [date, setDate] = useState(() => initial?.voucherDate ?? today());
   const [narration, setNarration] = useState(initial?.narration ?? "");
   const [reference, setReference] = useState(initial?.reference ?? "");
+  const [instrumentNo, setInstrumentNo] = useState(initial?.instrumentNo ?? "");
+  const [instrumentDate, setInstrumentDate] = useState(initial?.instrumentDate ?? "");
   const [branchId, setBranchId] = useState(initial?.branchId ?? "");
   const [state, setState] = useState<EntryState>(
     () =>
@@ -61,6 +63,10 @@ export function useVoucherEntry(
     ...(narration.trim() && { narration: narration.trim() }),
     ...(reference.trim() && { reference: reference.trim() }),
     ...(branchId && { branchId }),
+    ...((kind === "payment" || kind === "receipt") && {
+      ...(instrumentNo.trim() && { instrumentNo: instrumentNo.trim() }),
+      ...(instrumentDate && { instrumentDate }),
+    }),
     lines: buildLines(kind, state),
   });
   const body = (key: string) => ({ ...fields(), idempotencyKey: key });
@@ -81,6 +87,8 @@ export function useVoucherEntry(
     attempt.current = null;
     setNarration("");
     setReference("");
+    setInstrumentNo("");
+    setInstrumentDate("");
     setState(fresh());
   }
 
@@ -99,6 +107,10 @@ export function useVoucherEntry(
     setNarration,
     reference,
     setReference,
+    instrumentNo,
+    setInstrumentNo,
+    instrumentDate,
+    setInstrumentDate,
     branchId,
     setBranchId,
     state,

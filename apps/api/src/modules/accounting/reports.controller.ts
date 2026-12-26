@@ -1,3 +1,4 @@
+import { DailyBookQueryDto } from './dto/daily-book.dto';
 import { StatementLayoutsService } from './statement-layouts.service';
 import { StatementColumnsService } from './statement-columns.service';
 import { ConflictException, Get, Headers, Query, Res } from '@nestjs/common';
@@ -81,6 +82,13 @@ export class ReportsController {
     @Query() q: BookQueryDto,
   ) {
     return this.books.ledgers(tenant, q.kind);
+  }
+
+  @Get('books/daily')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({ description: 'Opening and closing of each day of a book.' })
+  daily(@CurrentTenant() tenant: TenantContext, @Query() q: DailyBookQueryDto) {
+    return this.books.daily(tenant, q);
   }
 
   @Get('ledger')

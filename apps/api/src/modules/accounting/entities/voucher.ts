@@ -30,6 +30,8 @@ export const acVoucher = pgTable('ac_vouchers', {
   requestHash: char('request_hash', { length: 64 }).notNull(),
   reversalOfId: uuid('reversal_of_id'),
   reference: varchar('reference', { length: 64 }),
+  instrumentNo: varchar('instrument_no', { length: 32 }),
+  instrumentDate: date('instrument_date', { mode: 'string' }),
   sourceType: varchar('source_type', { length: 64 }),
   sourceId: varchar('source_id', { length: 128 }),
   branchId: uuid('branch_id'), // ADR 0091: no foreign key, validated through BranchesService

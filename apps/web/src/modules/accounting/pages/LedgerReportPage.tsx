@@ -20,6 +20,7 @@ import { LedgerTotals } from "../components/LedgerTotals";
 import { ledgerColumns } from "../components/ledgerColumns";
 import { RangeBar } from "../components/RangeBar";
 import { ExportButtons } from "../components/ExportButtons";
+import { DailyClosing } from "../components/DailyClosing";
 import { useLoad } from "../hooks";
 import { useLedgerReport } from "../components/useLedgerReport";
 
@@ -112,6 +113,9 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
         {error && <ErrorState title={error} onRetry={() => void load()} />}
         {!ledgerId && !error && (
           <EmptyState title={t("accounting.reports.pickLedger")} />
+        )}
+        {book && ledgerId && range.from && range.to && (
+          <DailyClosing ledgerId={ledgerId} from={range.from} to={range.to} branchId={range.branchId} currency={currency} />
         )}
         {report && (
           <>

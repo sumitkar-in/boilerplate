@@ -309,7 +309,7 @@ export type TrialOptions = { costCentreId?: string; includeZero?: string; compar
 export const getTrialBalance = (p: Range & TrialOptions) =>
   apiFetch<TrialBalance>(`/accounting/reports/trial-balance${qs(p)}`);
 export const listBookLedgers = (kind: "cash" | "bank") =>
-  apiFetch<{ rows: Array<{ id: string; code: string; name: string }> }>(
+  apiFetch<{ rows: Array<{ id: string; code: string; name: string; balanceMinor: string | null }> }>(
     `/accounting/reports/books?kind=${kind}`,
   );
 
@@ -360,3 +360,13 @@ export const reopenYearClose = (id: string, reason: string) =>
     method: "POST",
     body: { reason },
   });
+
+export type DailyRow = {
+  date: string;
+  openingMinor: string;
+  receivedMinor: string;
+  paidMinor: string;
+  closingMinor: string;
+};
+export const getDailyBook = (p: { ledgerId: string; from: string; to: string; branchId?: string }) =>
+  apiFetch<{ rows: DailyRow[] }>(`/accounting/reports/books/daily${buildQueryString(p)}`);

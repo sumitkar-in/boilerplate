@@ -356,3 +356,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `GET reconciliations/suggestions?bankAccountId=`: equal amounts within `bank_match_days` (default 3). `sure` only when neither side has another partner; nothing is applied without a click.
 - `POST reconciliations/lines/:id/voucher` (`ledgerId`): posts the receipt or payment on the line's date and matches it, in one transaction. Same approval rule as typed vouchers.
 - Migration `accounting/0051_bank_match_window.sql`.
+
+## Cheque details, daily closing, cash balances (BK-1, BNK-1)
+
+- Payments and receipts take `instrumentNo` and `instrumentDate`; the books show them with the reference.
+- `GET reports/books/daily?ledgerId=&from=&to=`: opening, received, paid and closing per day with movement. Shown on the cash and bank books once a date range is set.
+- Cash ledger balances are listed on the bank accounts page (not to users limited to branches).
+- Migration `accounting/0052_instrument_details.sql`.

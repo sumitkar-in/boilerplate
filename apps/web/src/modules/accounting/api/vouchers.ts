@@ -14,6 +14,8 @@ export type VoucherInput = {
   currency: string;
   narration?: string;
   reference?: string;
+  instrumentNo?: string;
+  instrumentDate?: string;
   lines: VoucherLineInput[];
   idempotencyKey: string;
   branchId?: string;

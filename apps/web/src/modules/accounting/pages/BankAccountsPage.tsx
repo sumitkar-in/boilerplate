@@ -1,3 +1,4 @@
+import { CashBalances } from "../components/bank/CashBalances";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
@@ -81,6 +82,11 @@ export function BankAccountsPage() {
             query={{ search: table.query.search }}
           />
         </div>
+        {currency && (
+          <div className="px-4 pb-2">
+            <CashBalances currency={currency} />
+          </div>
+        )}
         <AdvancedDataTable<BankAccount>
           data={data?.rows ?? []}
           columns={bankAccountColumns(

@@ -12,6 +12,8 @@ export const toPostInput = (
   currency: dto.currency,
   narration: dto.narration,
   reference: dto.reference,
+  instrumentNo: dto.instrumentNo,
+  instrumentDate: dto.instrumentDate,
   branchId: dto.branchId,
   idempotencyKey,
   lines: dto.lines.map((l) => ({

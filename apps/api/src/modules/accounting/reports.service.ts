@@ -192,7 +192,9 @@ export class ReportsService {
           voucherId: sql<string>`${acVoucher.id}`.as('gl_voucher_id'),
           lineNo: sql<number>`${src.lineNo}`.as('gl_line_no'),
           number: sql<string>`${acVoucher.number}`.as('gl_number'),
-          reference: sql<string | null>`${acVoucher.reference}`.as(
+          reference: sql<
+            string | null
+          >`nullif(concat_ws(' · ', ${acVoucher.reference}, ${acVoucher.instrumentNo}, ${acVoucher.instrumentDate}::text), '')`.as(
             'gl_reference',
           ),
           kind: sql<string>`(select t.kind from ac_voucher_types t where t.id = ${acVoucher.voucherTypeId})`.as(

@@ -136,6 +136,18 @@ export class PostVoucherDto {
   @MaxLength(64)
   reference?: string;
 
+  @ApiPropertyOptional({ description: 'Cheque or transfer number.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  instrumentNo?: string;
+
+  @ApiPropertyOptional({ description: 'Date on the cheque.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  instrumentDate?: string;
+
   @ApiPropertyOptional({
     description: 'Optional branch (core/org). Must exist and be active.',
   })

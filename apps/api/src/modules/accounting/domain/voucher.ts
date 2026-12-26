@@ -89,6 +89,8 @@ export interface TaxLineDraft {
 }
 
 export interface PostFingerprint {
+  instrumentNo?: string;
+  instrumentDate?: string;
   voucherTypeId: string;
   seriesId?: string;
   voucherDate: string;
@@ -139,6 +141,8 @@ export function requestHash(f: PostFingerprint): string {
     }
   }
   if (f.branchId) parts.push('branch', f.branchId);
+  if (f.instrumentNo || f.instrumentDate)
+    parts.push('instrument', f.instrumentNo ?? '', f.instrumentDate ?? '');
   // Added only when given, so requests made before references existed still replay.
   if (f.reference) parts.push('reference', f.reference);
   for (const t of f.taxLines ?? []) {

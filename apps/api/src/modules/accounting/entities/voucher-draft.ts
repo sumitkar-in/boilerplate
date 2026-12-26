@@ -38,6 +38,8 @@ export interface VoucherDraftPayload {
   currency: string;
   narration?: string;
   reference?: string;
+  instrumentNo?: string;
+  instrumentDate?: string;
   branchId?: string;
   /** Set for a document draft, which has no lines of its own. */
   document?: DraftDocument;
