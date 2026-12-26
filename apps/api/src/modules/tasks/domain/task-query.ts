@@ -53,6 +53,7 @@ function term(token: string): QueryTerm {
     return { field, value: value as QueryState, not };
   }
   const values = value.split(',').filter(Boolean);
+  if (!values.length) throw new TaskQueryError(`${field} needs a value`);
   if (field === 'priority') oneOf(field, values, TASK_PRIORITIES);
   else if (field === 'type') oneOf(field, values, TASK_TYPES);
   else if (field === 'assignee') oneOf(field, values, ['me']);

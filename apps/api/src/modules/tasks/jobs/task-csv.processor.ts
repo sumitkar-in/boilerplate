@@ -99,9 +99,8 @@ export class TaskCsvProcessor extends WorkerHost {
     csv,
   }: TaskCsvImportJobData): Promise<TaskCsvImportResult> {
     // A CSV header never starts with a bracket.
-    const [header, ...lines] = csv.trimStart().startsWith('[')
-      ? jsonTable(csv)
-      : parseCsv(csv);
+    const isJson = csv.trimStart().startsWith('[');
+    const [header, ...lines] = isJson ? jsonTable(csv) : parseCsv(csv);
     if (!header || !lines.length)
       throw new Error('The file must contain at least one task');
     const index = columnIndex(header);
@@ -132,7 +131,8 @@ export class TaskCsvProcessor extends WorkerHost {
           result.skipped += 1;
           if (result.errors.length < MAX_REPORTED_ERRORS)
             result.errors.push({
-              line: i + 2,
+              // A CSV line counts its header; a JSON item does not.
+              line: isJson ? i + 1 : i + 2,
               message: err instanceof Error ? err.message : 'Row failed',
             });
         }
