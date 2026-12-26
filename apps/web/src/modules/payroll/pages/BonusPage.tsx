@@ -7,6 +7,7 @@ import {
 } from "@boilerplate/ui-common";
 import { bonusPreview, type BonusRow } from "../api/claims";
 import { BonusPay } from "../components/BonusPay";
+import { BonusRegister } from "../components/BonusRegister";
 import { col } from "../components/col";
 import { money } from "../components/money";
 
@@ -58,6 +59,7 @@ export function BonusPage() {
           isLoading={loading}
           emptyMessage={t("payroll.bonus.empty")}
         />
+        <BonusRegister year={year} />
       </div>
     </section>
   );

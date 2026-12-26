@@ -110,3 +110,7 @@ export const PAYROLL_PERQUISITE_KINDS = [
   "utilities",
   "other",
 ] as const;
+
+/** Ways employment ends that payroll treats differently from an ordinary leaving. */
+export const PAYROLL_EXIT_REASONS = ["death", "disablement"] as const;
+export type PayrollExitReason = (typeof PAYROLL_EXIT_REASONS)[number];

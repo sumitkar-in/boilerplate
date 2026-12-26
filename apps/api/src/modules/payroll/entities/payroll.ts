@@ -1,5 +1,6 @@
 import type { PayrollWageCategory } from '@boilerplate/contracts';
 import {
+  primaryKey,
   bigint,
   boolean,
   char,
@@ -37,6 +38,11 @@ export const prSettings = pgTable('pr_settings', {
   proofCutoffMonth: integer('proof_cutoff_month'),
   employerTan: varchar('employer_tan', { length: 10 }),
   employerPan: varchar('employer_pan', { length: 10 }),
+  complianceAlertEmails: jsonb('compliance_alert_emails')
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  complianceAlertDays: integer('compliance_alert_days').notNull().default(7),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -297,3 +303,13 @@ export const prPayslipNotice = pgTable('pr_payslip_notices', {
   payslipId: uuid('payslip_id').primaryKey(),
   sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const prComplianceReminder = pgTable(
+  'pr_compliance_reminders',
+  {
+    code: varchar('code', { length: 8 }).notNull(),
+    month: char('month', { length: 7 }).notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.code, t.month] })],
+);

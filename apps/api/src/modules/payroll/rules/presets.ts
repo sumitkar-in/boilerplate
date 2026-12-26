@@ -172,6 +172,26 @@ export interface GratuityExitRule {
   roundUpAfterMonths: number;
 }
 
+/** How long after the accounting year closes a bonus must be paid. */
+export interface BonusPaymentRule {
+  monthsAfterYearEnd: number;
+}
+
+/** When a month's deductions must reach the authority: a day of the following month. */
+export interface ComplianceDuesRule {
+  dues: {
+    code: 'pf' | 'esi' | 'tds';
+    day: number;
+    /** MM-DD that replaces the day for March, where the law gives longer. */
+    marchDue?: string;
+  }[];
+}
+
+/** Ways employment ends for which gratuity needs no minimum service. */
+export interface GratuityWaiverRule {
+  reasons: string[];
+}
+
 export interface PfRule {
   employeeBp: number;
   employerBp: number;
@@ -373,6 +393,22 @@ export const RULE_PRESETS: Array<{
     source: 'planning default: statutory bonus',
   },
   {
+    key: 'bonus_payment',
+    value: { monthsAfterYearEnd: 8 } satisfies BonusPaymentRule,
+    source: 'Payment of Bonus Act 1965 s.19: eight months from the year end',
+  },
+  {
+    key: 'compliance_dues',
+    value: {
+      dues: [
+        { code: 'pf', day: 15 },
+        { code: 'esi', day: 15 },
+        { code: 'tds', day: 7, marchDue: '04-30' },
+      ],
+    } satisfies ComplianceDuesRule,
+    source: 'planning default: deposit dates for PF, ESI and tax deducted',
+  },
+  {
     key: 'gratuity',
     value: {
       numerator: 15,
@@ -386,6 +422,11 @@ export const RULE_PRESETS: Array<{
     key: 'gratuity_exit',
     value: { roundUpAfterMonths: 6 } satisfies GratuityExitRule,
     source: 'planning default: gratuity service',
+  },
+  {
+    key: 'gratuity_waiver',
+    value: { reasons: ['death', 'disablement'] } satisfies GratuityWaiverRule,
+    source: 'Payment of Gratuity Act 1972 s.4(1): death or disablement',
   },
   {
     key: 'settlement_deadline',

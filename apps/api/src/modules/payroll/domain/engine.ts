@@ -15,6 +15,9 @@ import {
   type CommissionRule,
   type EsiRule,
   type GratuityExitRule,
+  type GratuityWaiverRule,
+  type BonusPaymentRule,
+  type ComplianceDuesRule,
   type GratuityRule,
   type EsiPeriodRule,
   type PfRoundingRule,
@@ -81,6 +84,9 @@ export interface Rules {
   commission?: CommissionRule;
   gratuity?: GratuityRule;
   gratuityExit?: GratuityExitRule;
+  gratuityWaiver?: GratuityWaiverRule;
+  bonusPayment?: BonusPaymentRule;
+  complianceDues?: ComplianceDuesRule;
   settlementDeadline?: SettlementDeadlineRule;
   esiPeriod?: EsiPeriodRule;
   pfRounding?: PfRoundingRule;
@@ -189,6 +195,8 @@ export interface PfWages {
 
 export interface Payslip {
   pfWages?: PfWages;
+  /** What state insurance was worked on, when the person is in it. */
+  esiWageMinor?: bigint;
   /** Deductions allowed for the year when this month's tax was worked out. */
   reliefs?: Reliefs;
   lines: PayLine[];
@@ -417,6 +425,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
   const unit = BigInt(input.rules.pfRounding?.unitMinor ?? '1');
   // The wages the provident fund return reports, kept beside the amounts worked on them.
   let pfWages: PfWages | undefined;
+  let esiWageMinor: bigint | undefined;
   if (input.rules.pf) {
     const rule = input.rules.pf;
     const base = wage + extra('pf');
@@ -509,6 +518,8 @@ export function calculatePayslip(input: EngineInput): Payslip {
           input.esiCovered,
         );
         [amount, warn] = [s.amountMinor, s.warning];
+        if (warn !== 'ESI_NOT_ELIGIBLE')
+          esiWageMinor = gross + extra('esiContribution');
         break;
       }
       case 'pt':
@@ -651,6 +662,7 @@ export function calculatePayslip(input: EngineInput): Payslip {
   return {
     lines,
     pfWages,
+    esiWageMinor,
     reliefs,
     payableDays,
     grossMinor: grossPaid,

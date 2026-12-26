@@ -17,6 +17,7 @@ import {
   type TdsJobData,
 } from './jobs/payroll-csv.types';
 import { EcrService } from './ecr.service';
+import { EsiReturnService } from './esi-return.service';
 import { TdsReturnService } from './tds-return.service';
 import { PayslipPages } from './prints/payslip-pages';
 import { PaymentsService } from './payments.service';
@@ -38,6 +39,7 @@ export class PayrollCsvService {
     private readonly runs: RunsService,
     private readonly pdf: PayslipPages,
     private readonly returns: EcrService,
+    private readonly insurance: EsiReturnService,
     private readonly taxReturns: TdsReturnService,
     private readonly weeklyPay: WeeklyDocumentsService,
   ) {}
@@ -72,6 +74,11 @@ export class PayrollCsvService {
   async ecr(tenant: TenantContext, month: string, company?: string) {
     await this.returns.file(tenant, month, company);
     return this.add('ecr', tenant, { month, company });
+  }
+
+  async esiReturn(tenant: TenantContext, month: string, company?: string) {
+    await this.insurance.file(tenant, month, company);
+    return this.add('esi-return', tenant, { month, company });
   }
 
   /** Checked here first, for the same reason as the provident fund return. */
@@ -124,6 +131,7 @@ export class PayrollCsvService {
       | 'salary-register'
       | 'payslips'
       | 'ecr'
+      | 'esi-return'
       | 'tds-return',
     tenant: TenantContext,
     data: {

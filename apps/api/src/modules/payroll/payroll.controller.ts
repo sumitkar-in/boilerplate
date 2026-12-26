@@ -1,3 +1,5 @@
+import { ComplianceService } from './compliance.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
   Body,
   Get,
@@ -54,6 +56,8 @@ import { RecalculationService } from './recalculation.service';
 @TenantModuleController('payroll', 'payroll')
 export class PayrollController {
   constructor(
+    private readonly clock: TenantClock,
+    private readonly compliance: ComplianceService,
     private readonly settings: PayrollSettingsService,
     private readonly rules: PayrollRulesService,
     private readonly components: ComponentsService,
@@ -150,7 +154,7 @@ export class PayrollController {
   @Post('settlements')
   @Permissions('payroll:runs:run')
   settle(@CurrentTenant() t: TenantContext, @Body() dto: SettlementDto) {
-    return this.runs.settle(t, dto.employeeId);
+    return this.runs.settle(t, dto.employeeId, dto.exitReason);
   }
 
   @Post('runs/:id/discard')
@@ -247,6 +251,12 @@ export class PayrollController {
   @Permissions('payroll:runs:read')
   listRuns(@CurrentTenant() t: TenantContext, @Query() query: ListQueryDto) {
     return this.runs.list(t, query);
+  }
+
+  @Get('compliance-dues')
+  @Permissions('payroll:runs:read')
+  async complianceDues(@CurrentTenant() t: TenantContext) {
+    return this.compliance.upcoming(t, await this.clock.today(t));
   }
 
   @Get('runs/:id/summary')
@@ -416,6 +426,12 @@ export class PayrollController {
   @Permissions('payroll:runs:export')
   ecr(@CurrentTenant() t: TenantContext, @Body() dto: EcrDto) {
     return this.csv.ecr(t, dto.month, dto.company);
+  }
+
+  @Post('esi-return')
+  @Permissions('payroll:runs:export')
+  esiReturn(@CurrentTenant() t: TenantContext, @Body() dto: EcrDto) {
+    return this.csv.esiReturn(t, dto.month, dto.company);
   }
 
   @Get('jobs/:jobId')

@@ -180,7 +180,7 @@ export interface SlipContext {
   lastDay: string;
   kind: 'regular' | 'supplementary' | 'settlement';
   /** The employment a settlement closes. */
-  exit?: { joinedOn: string; leftOn: string };
+  exit?: { joinedOn: string; leftOn: string; reason?: string };
   settings: Awaited<ReturnType<PayrollSettingsService['read']>>;
   components: (typeof prComponent.$inferSelect)[];
   structureLines: (typeof prStructureLine.$inferSelect)[];
@@ -577,6 +577,13 @@ export class SlipService {
           epsMinor: String(slip.pfWages.epsMinor),
           edliMinor: String(slip.pfWages.edliMinor),
         },
+        esiWages:
+          slip.esiWageMinor === undefined
+            ? undefined
+            : {
+                wageMinor: String(slip.esiWageMinor),
+                days: slip.payableDays,
+              },
       },
       componentIds: inStructure,
       recoveries,
@@ -798,7 +805,7 @@ export class SlipService {
     db: NodePgDatabase,
     input: {
       employeeId: string;
-      exit: { joinedOn: string; leftOn: string };
+      exit: { joinedOn: string; leftOn: string; reason?: string };
       month: string;
       daysInMonth: number;
       assignment: typeof prAssignment.$inferSelect;
@@ -813,7 +820,13 @@ export class SlipService {
     const { rules, exit, assignment, components } = input;
     const accrual = components.find((c) => c.statutory === 'gratuity');
     const served = serviceYears(exit.joinedOn, exit.leftOn, 0).completed;
-    const eligible = !!rules.gratuity && served >= rules.gratuity.minYears;
+    if (exit.reason && !rules.gratuityWaiver)
+      throw new ConflictException(
+        'Install the payroll rules first: gratuity_waiver',
+      );
+    const waived = !!rules.gratuityWaiver?.reasons.includes(exit.reason ?? '');
+    const eligible =
+      !!rules.gratuity && (waived || served >= rules.gratuity.minYears);
     if (!accrual) {
       if (eligible)
         input.warnings.push({
@@ -856,6 +869,7 @@ export class SlipService {
         .map((c) => c.code),
     );
     return exitGratuity(db, {
+      waived,
       employeeId: input.employeeId,
       ...exit,
       wageMinor: full.lines

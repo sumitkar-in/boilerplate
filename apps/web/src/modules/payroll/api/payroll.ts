@@ -105,6 +105,8 @@ export type PayRule = {
   source: string | null;
 };
 export type PayrollSettings = {
+  complianceAlertEmails: string[];
+  complianceAlertDays: number;
   roundingMode: string;
   tdsRegime: string;
   fyStartMonth: number;
@@ -126,8 +128,11 @@ export type Payee = {
   name: string;
   leavingDate?: string | null;
 };
-export const prepareSettlement = (employeeId: string) =>
-  post<{ id: string }>("/payroll/settlements", { employeeId });
+export const prepareSettlement = (employeeId: string, exitReason?: string) =>
+  post<{ id: string }>("/payroll/settlements", {
+    employeeId,
+    exitReason: exitReason || undefined,
+  });
 export type Assignment = {
   id: string;
   structureId: string;
@@ -337,6 +342,15 @@ export const ecrFile = async (month: string, company?: string) => {
   return fileOf(jobId);
 };
 
+/** The month's state insurance contribution sheet. */
+export const esiReturnFile = async (month: string, company?: string) => {
+  const { jobId } = await post<{ jobId: string }>("/payroll/esi-return", {
+    month,
+    company,
+  });
+  return fileOf(jobId);
+};
+
 export const tdsReturnFile = async (
   year: number,
   quarter: number,
@@ -349,3 +363,7 @@ export const tdsReturnFile = async (
   });
   return fileOf(jobId);
 };
+
+export type ComplianceDue = { code: string; month: string; dueOn: string };
+export const complianceDues = () =>
+  apiFetch<ComplianceDue[]>("/payroll/compliance-dues");

@@ -6,6 +6,7 @@ import { PayrollCompaniesService } from './companies.service';
 import { BonusService } from './bonus.service';
 import { ClaimsController } from './claims.controller';
 import { ClaimPolicyService } from './claim-policy.service';
+import { ComplianceService } from './compliance.service';
 import { ClaimsService } from './claims.service';
 import { AttendanceReopenGuard } from './attendance-reopen.guard';
 import { PerquisitesService } from './perquisites.service';
@@ -21,6 +22,7 @@ import { TenantsModule } from '../../core/tenants/tenants.module';
 import { DeclarationsController } from './declarations.controller';
 import { DeclarationsService } from './declarations.service';
 import { EcrService } from './ecr.service';
+import { EsiReturnService } from './esi-return.service';
 import { ConfigModule } from '@nestjs/config';
 import { pdfConfig } from '../../core/config/pdf.config';
 import { PayslipPages } from './prints/payslip-pages';
@@ -80,6 +82,7 @@ import { StructuresService } from './structures.service';
     PayslipNoticeHandler,
     PayslipNoticeService,
     EcrService,
+    EsiReturnService,
     PayrollSettingsService,
     PayrollRulesService,
     ComponentsService,
@@ -87,6 +90,7 @@ import { StructuresService } from './structures.service';
     AdjustmentsService,
     ClaimsService,
     ClaimPolicyService,
+    ComplianceService,
     BonusService,
     CommissionService,
     WeeklyPayService,
@@ -102,6 +106,7 @@ import { StructuresService } from './structures.service';
   ],
   // Other modules read payroll through these services, never by importing entities/.
   exports: [
+    ComplianceService,
     TdsReturnService,
     PayslipNoticeService,
     EcrService,

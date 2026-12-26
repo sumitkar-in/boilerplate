@@ -18,7 +18,7 @@ import { CompanyTans } from "../components/CompanyTans";
 import { col } from "../components/col";
 import { SettingsForm } from "../components/SettingsForm";
 import { ShiftAllowanceSection } from "../components/ShiftAllowanceSection";
-import { MinimumWageSection } from "../components/MinimumWageSection";
+import { StateRulesSection } from "../components/StateRulesSection";
 
 /** Payroll defaults, and the dated statutory rules every run reads. Presets are planning defaults until verified. */
 export function SettingsPage() {
@@ -77,7 +77,7 @@ export function SettingsPage() {
           rules={rules ?? []}
           onSaved={() => void reloadRules()}
         />
-        <MinimumWageSection onSaved={() => void reloadRules()} />
+        <StateRulesSection onSaved={() => void reloadRules()} />
         <h3>{t("payroll.settings.rules")}</h3>
         <AdvancedDataTable<PayRule>
           data={rules ?? []}

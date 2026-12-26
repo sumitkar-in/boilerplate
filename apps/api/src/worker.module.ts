@@ -68,6 +68,11 @@ import { PEOPLE_CSV_QUEUE } from './modules/people/jobs/people-csv.types';
 import { LeaveModule } from './modules/leave/leave.module';
 import { PeopleModule } from './modules/people';
 import { PayrollModule } from './modules/payroll';
+import {
+  COMPLIANCE_REMINDER_QUEUE,
+  ComplianceReminderCron,
+} from './modules/payroll/cron/compliance-reminder.cron';
+import { ComplianceReminderProcessor } from './modules/payroll/cron/compliance-reminder.processor';
 import { PayrollCsvProcessor } from './modules/payroll/jobs/payroll-csv.processor';
 import { PAYROLL_CSV_QUEUE } from './modules/payroll/jobs/payroll-csv.types';
 import { EmployeeCsvProcessor } from './modules/employees/jobs/employee-csv.processor';
@@ -193,6 +198,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: LEDGER_VERIFY_QUEUE }),
     BullModule.registerQueue({ name: LEAVE_ACCRUAL_QUEUE }),
     BullModule.registerQueue({ name: ATTENDANCE_DAYS_QUEUE }),
+    BullModule.registerQueue({ name: COMPLIANCE_REMINDER_QUEUE }),
     BullModule.registerQueue({ name: APPROVAL_REMINDERS_QUEUE }),
     BullModule.registerQueue({ name: JOB_CHANGES_QUEUE }),
     RetailModule,
@@ -213,6 +219,8 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     LeaveAccrualCron,
     AttendanceDaysCron,
     AttendanceDaysProcessor,
+    ComplianceReminderCron,
+    ComplianceReminderProcessor,
     LeaveAccrualCronProcessor,
     ApprovalRemindersCron,
     ApprovalRemindersProcessor,

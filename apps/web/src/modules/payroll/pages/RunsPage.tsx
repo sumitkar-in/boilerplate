@@ -6,6 +6,7 @@ import { Button, useAccess } from "@boilerplate/ui-common";
 import { listRuns, type PayRun } from "../api/payroll";
 import { col } from "../components/col";
 import { ListPage } from "../components/ListPage";
+import { ComplianceDues } from "../components/ComplianceDues";
 import { money } from "../components/money";
 import { PrepareRunModal } from "../components/PrepareRunModal";
 
@@ -38,6 +39,7 @@ export function RunsPage() {
   }, [t, i18n.language]);
   return (
     <>
+      <ComplianceDues />
       <ListPage<PayRun>
         i18n="payroll.runs"
         load={listRuns}

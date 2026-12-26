@@ -8,6 +8,8 @@ import {
   PAYROLL_TDS_REGIMES,
   PAYROLL_WAGE_CATEGORIES,
   type PayrollWageCategory,
+  PAYROLL_EXIT_REASONS,
+  type PayrollExitReason,
 } from '@boilerplate/contracts';
 import { Type } from 'class-transformer';
 import {
@@ -15,6 +17,7 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsEmail,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -83,6 +86,10 @@ export class StructureDefaultDto {
 
 export class SettlementDto {
   @ApiProperty() @IsUUID() employeeId!: string;
+  @ApiPropertyOptional({ enum: PAYROLL_EXIT_REASONS })
+  @IsOptional()
+  @IsIn(PAYROLL_EXIT_REASONS)
+  exitReason?: PayrollExitReason;
 }
 
 export class RecalculateDto {
@@ -251,6 +258,18 @@ export class CreateAdjustmentDto {
 }
 
 export class UpdatePayrollSettingsDto {
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsEmail({}, { each: true })
+  complianceAlertEmails?: string[];
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  complianceAlertDays?: number;
   @ApiPropertyOptional({
     description: "The employer's deduction account number",
   })

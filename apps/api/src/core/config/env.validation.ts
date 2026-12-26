@@ -61,6 +61,11 @@ export class EnvSchema {
   @IsString()
   LEAVE_ACCRUAL_CRON = '0 1 * * *';
 
+  /** When the worker emails reminders of statutory deposit dates. */
+  @IsOptional()
+  @IsString()
+  PAYROLL_REMINDER_CRON = '0 3 * * *';
+
   /** When the worker rebuilds recent attendance days, and how far back. */
   @IsOptional()
   @IsString()

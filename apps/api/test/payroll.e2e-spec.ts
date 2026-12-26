@@ -1,3 +1,5 @@
+import { ComplianceService } from '../src/modules/payroll/compliance.service';
+import { EsiReturnService } from '../src/modules/payroll/esi-return.service';
 import { EcrService } from '../src/modules/payroll/ecr.service';
 import { PdfService } from '../src/core/pdf';
 import { StorageService } from '../src/core/storage/storage.service';
@@ -1076,6 +1078,7 @@ describe('Payroll (e2e)', () => {
       app.get(RunsService, { strict: false }),
       app.get(PdfService, { strict: false }),
       app.get(EcrService, { strict: false }),
+      app.get(EsiReturnService, { strict: false }),
       app.get(PayslipNoticeService, { strict: false }),
       app.get(TdsReturnService, { strict: false }),
       app.get(WeeklyDocumentsService, { strict: false }),
@@ -1274,7 +1277,7 @@ describe('Payroll (e2e)', () => {
         componentIds: [comp.BASIC, accrual],
       }).expect(201)
     ).body.id as string;
-    const settle = async (joiningDate: string) => {
+    const settle = async (joiningDate: string, exitReason?: string) => {
       const id = await employee();
       await post('/people/profiles', { employeeId: id, joiningDate }).expect(
         201,
@@ -1293,7 +1296,10 @@ describe('Payroll (e2e)', () => {
         leavingDate: '2025-09-30',
       }).expect(200);
       const run = (
-        await post('/payroll/settlements', { employeeId: id }).expect(201)
+        await post('/payroll/settlements', {
+          employeeId: id,
+          exitReason,
+        }).expect(201)
       ).body;
       await post(`/payroll/runs/${run.id}/approve`, {
         idempotencyKey: `grat-${id}`,
@@ -1351,6 +1357,17 @@ describe('Payroll (e2e)', () => {
     expect(short.lines.map((l) => l.componentCode)).not.toContain('GRATUITY');
     expect(await balance(owed)).toBe(0n);
     expect((await balance(expense)) - before).toBe(9_000_000n);
+    // Death or disablement needs no minimum service: one and a half years pays for one.
+    const died = await settle('2024-04-01', 'death');
+    expect(
+      died.lines
+        .filter((l) => l.componentCode === 'GRATUITY')
+        .reduce((t, l) => t + BigInt(l.amountMinor), 0n),
+    ).toBe(1_500_000n);
+    await post('/payroll/settlements', {
+      employeeId: first.employeeId,
+      exitReason: 'resigned',
+    }).expect(400);
   });
 
   it('encashes what is left of leave in the settlement, once', async () => {
@@ -1925,6 +1942,31 @@ describe('Payroll (e2e)', () => {
       values: [{ componentId: comp.BASIC, amountMinor: '4000000' }],
     }).expect(ok(201));
     expect(await esi('2024-06')).toBe('30000');
+    // The June deposit is owed until 15 July; its reminder goes once.
+    const compliance = app.get(ComplianceService, { strict: false });
+    const context = { ...tenant, enabledFeatures: new Set<string>() };
+    expect(await compliance.upcoming(context, '2024-07-10')).toContainEqual({
+      code: 'esi',
+      month: '2024-06',
+      dueOn: '2024-07-15',
+    });
+    expect(await compliance.upcoming(context, '2024-07-16')).not.toContainEqual(
+      expect.objectContaining({ code: 'esi', month: '2024-06' }),
+    );
+    await get('/payroll/compliance-dues').expect(200);
+    await put('/payroll/settings', {
+      complianceAlertEmails: ['not-an-email'],
+    }).expect(400);
+    // The month's contribution sheet asks for the insurance number first, then carries it.
+    await post('/payroll/esi-return', { month: '2024-06' }).expect(409);
+    await put(`/people/profiles/${person}/identifiers`, {
+      kind: 'insurance',
+      value: '3100000001',
+    }).expect(200);
+    const sheet = await app
+      .get(EsiReturnService, { strict: false })
+      .file({ ...tenant, userId: tenant.userId }, '2024-06');
+    expect(sheet.content).toMatch(/3100000001,[^,]+,30,40000,,/);
     expect(await esi('2024-10')).toBeUndefined();
     // Over the ceiling and joining mid-month, or with days unpaid: a small part month does not bring them in.
     const late = await worker(

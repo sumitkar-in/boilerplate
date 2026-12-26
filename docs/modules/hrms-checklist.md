@@ -285,9 +285,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.7** ECR preparation (payroll, H5) - Monthly ECR text file from approved runs, with stored provident fund wages; layout unverified against the portal. `api/payroll/ecr.service.ts`.
 - [x] **9.8** ESIC calculation (payroll, H5) - ESI with wage ceiling and contribution periods, from dated unverified rules. `api/payroll/slip.service.ts`.
 - [x] **9.9** Employee and employer ESIC contributions (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
-- [ ] **9.10** ESIC IP number management (payroll, H5) - Partial: has insurance number identifier; missing ESIC-specific label and export. `api/people/identifiers.service.ts`.
+- [x] **9.10** ESIC IP number management (payroll, H5) - the insurance number is labelled for ESIC, and an approved run downloads a monthly contribution sheet carrying it. The column layout is unverified against the portal. `api/payroll/esi-return.service.ts`.
 - [x] **9.11** Professional Tax calculation (payroll, built) - `api/payroll/domain/statutory.ts`.
-- [ ] **9.12** State-wise Professional Tax slabs (payroll, H5) - Partial: has state-keyed slabs, West Bengal seeded; missing other states, slab editor. `api/payroll/rules/presets.ts`.
+- [ ] **9.12** State-wise Professional Tax slabs (payroll, H5) - Partial: dated slabs per state entered in Settings (checked for gaps), West Bengal seeded. Missing the other states\' figures, half-yearly states and a different February amount. `api/payroll/domain/pt-slabs.ts`.
 - [x] **9.13** TDS on salary calculation (payroll, built) - `api/payroll/domain/tds.ts`. projection, rebate, surcharge, cess.
 - [x] **9.14** Income tax regime selection (payroll, built) - `api/payroll/runs.service.ts`. regime per assignment.
 - [x] **9.15** Old and new tax regime (payroll, built) - `api/payroll/rules/presets.ts`. unverified preset.
@@ -301,13 +301,13 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **9.23** Form 12BA (payroll, H5) - Partial: benefits in kind are recorded with value and recovery, taxed without being paid, and listed in the yearly statement; missing the prescribed perquisite statement layout and valuation rules per kind. `api/payroll/perquisites.service.ts`.
 - [x] **9.24** Form 24Q data preparation (payroll, H5) - Built: deposits are recorded against months, and a quarter exports deductor, deposit and per-person figures (and the year per person in the last quarter) once deposits match tax withheld and every PAN is known. Figures to key or convert, not the portal file; form and section names unverified. `api/payroll/tds-return.service.ts`.
 - [x] **9.25** Labour welfare fund (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
-- [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly accrual and payment on exit after the minimum service; missing the waiver on death or disablement and fixed-term eligibility. `api/payroll/gratuity-exit.ts`.
-- [ ] **9.27** Bonus compliance (payroll, H5) - Partial: has bonus accrual; missing payment register, due date. `api/payroll/domain/statutory.ts`.
+- [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: monthly accrual, payment on exit after the minimum service, and no minimum on death or disablement. Missing fixed-term eligibility (pro-rata; its threshold needs an adviser). `api/payroll/gratuity-exit.ts`.
+- [x] **9.27** Bonus compliance (payroll, H5) - accrual, yearly working, and a payment register on screen with the date it is due (Payroll > Bonus). `api/payroll/bonus.service.ts`.
 - [x] **9.28** Minimum wage compliance (payroll, H5) - payroll warns on each payslip whose basic wage or rate is below the entered minimum for the person's state and wage category. It does not block approval, and a basic wage set by formula is reported as not checked.
 - [x] **9.29** State-wise minimum wage configuration (payroll, H5) - dated rates per state and skill category (`min_wage.<STATE>` rules), entered from Payroll settings. No rates are shipped.
 - [ ] **9.30** Applicable labour law compliance (payroll, H5) - Missing.
 - [ ] **9.31** Statutory registers (payroll, H5) - Missing.
-- [ ] **9.32** Compliance due-date reminders (payroll, H5) - Missing.
+- [x] **9.32** Compliance due-date reminders (payroll, H5) - PF, ESI and tax deposit dates for approved runs show on the Runs page and are emailed once each to the addresses in payroll settings. Whether a deposit was made is not recorded; professional tax and welfare fund dates are not covered. `api/payroll/compliance.service.ts`.
 - [ ] **9.33** Statutory reports and exports (payroll, H5) - Partial: has component totals and payment file; missing statutory formats. `api/payroll/runs.service.ts`.
 
 ## 10. Employee Self-Service (ESS)
@@ -516,7 +516,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **19.12** Salary payable calculation (exit, H7) - a settlement run pays salary up to the leaving date from the locked days.
 - [x] **19.13** Pending reimbursement settlement (exit, H7) - approved reimbursements not yet paid go into the settlement; claims still waiting for approval do not.
 - [x] **19.14** Loan and advance recovery (exit, H7) - a settlement takes the whole loan balance and waiting instalments, and warns if the pay does not cover it.
-- [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: same as 9.26: paid in the final settlement; missing death, disablement and fixed-term cases. `api/payroll/gratuity-exit.ts`.
+- [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: same as 9.26: paid in the final settlement, with death and disablement. Missing the fixed-term case. `api/payroll/gratuity-exit.ts`.
 - [ ] **19.16** Notice period deduction (exit, H7) - Missing.
 - [x] **19.17** Full and final settlement (payroll, H5) - Same as 8.27. `api/payroll/runs.service.ts`.
 - [x] **19.18** Final payslip (exit, H7) - the settlement run's payslip, with its PDF.

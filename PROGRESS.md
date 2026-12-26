@@ -454,6 +454,11 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] Reconciled rows already built by payroll claims and settlements: 12.1-12.9, 12.14-12.17, 19.12-19.14, 19.18, 22.15, 22.17
 - [x] 12.11, 12.12 claim limits and 12.18 claims report
 - [x] Reconciled 13.2, 13.13, 21.10, 22.21; fixed a refused claim leaving its receipt behind
+- [x] 9.26 / 19.15 gratuity waiver on death or disablement (fixed-term still open)
+- [x] 9.10 ESIC contribution sheet (layout unverified against the portal)
+- [x] 9.27 bonus payment register and due date
+- [x] 9.12 professional tax slab editor (other states' figures still to be entered)
+- [x] 9.32 statutory deposit reminders
 
 ## Final test pass (run once all rows are done)
 
