@@ -14,6 +14,7 @@ export const taskRequest = pgTable('task_requests', {
     .$type<TaskRequestStatus>(),
   note: varchar('note', { length: 500 }),
   taskId: uuid('task_id'),
+  formId: uuid('form_id'),
   decidedBy: uuid('decided_by'),
   decidedAt: timestamp('decided_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })

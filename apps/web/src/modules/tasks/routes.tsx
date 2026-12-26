@@ -1,3 +1,4 @@
+import { FormPage } from "./pages/FormPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { ExportsPage } from "./pages/ExportsPage";
 import { WorkloadPage } from "./pages/WorkloadPage";
@@ -18,6 +19,7 @@ const routes: RouteObject[] = [
   { path: "workload", element: <WorkloadPage /> },
   { path: "exports", element: <ExportsPage /> },
   { path: "requests", element: <RequestsPage /> },
+  { path: "forms/:formId", element: <FormPage /> },
   { path: "search", element: <SearchPage /> },
   { path: ":taskKey", element: <TaskDetailPage /> },
 ];

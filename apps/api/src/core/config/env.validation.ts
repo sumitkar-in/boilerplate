@@ -187,6 +187,18 @@ export class EnvSchema {
   @IsOptional()
   TASKS_CAPACITY_WEEKLY_OFF = '0,6';
 
+  /** Public request forms: calls a minute from one address. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  TASKS_FORM_RATE_LIMIT?: number;
+
+  /** Undecided requests one form may hold from people without an account. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  TASKS_FORM_PENDING_LIMIT?: number;
+
   /** Event relay: attempts before an event is dead-lettered. */
   @Transform(({ value }) => Number(value))
   @IsInt()
