@@ -335,6 +335,8 @@ export const tasksEn = {
     deleteMessage: "Delete {{name}}? Only an empty project can be deleted.",
   },
   sprint: {
+    moveUp: "Move up",
+    moveDown: "Move down",
     create: "Create sprint",
     edit: "Edit sprint",
     name: "Sprint name",

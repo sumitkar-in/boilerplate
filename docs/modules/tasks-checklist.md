@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 51 in code, 11 partial, 17 missing, of 79.
+Totals: 52 in code, 10 partial, 17 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Totals: 51 in code, 11 partial, 17 missing, of 79.
 | Projects and organisation | 5 | 1 | 0 |
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
-| Agile and planning | 4 | 1 | 2 |
+| Agile and planning | 5 | 0 | 2 |
 | Collaboration | 4 | 0 | 2 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
@@ -64,7 +64,7 @@ Totals: 51 in code, 11 partial, 17 missing, of 79.
 
 ## 5. Agile and planning
 
-- [~] **5.1** Product backlog and prioritisation - Has a backlog (tasks outside a sprint) and priority. Missing a ranked backlog.
+- [x] **5.1** Product backlog and prioritisation - Tasks outside a sprint form a backlog ranked by moving them up and down, beside priority.
 - [x] **5.2** Sprint planning, start and completion - One active sprint per project; closing carries unfinished work over.
 - [x] **5.3** Story points and estimation - Story points and estimated minutes.
 - [x] **5.4** Epics and roadmaps - A roadmap of goals and epics across projects, dated from their children when undated.

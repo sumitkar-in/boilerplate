@@ -373,6 +373,8 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 9.1 and 9.2: search across projects and query language.
 - [x] Tasks 13.3: JSON import and export.
 - [x] Tasks 13.6 (dates): overdue and repeats follow the tenant time zone; languages other than English still missing.
+- [x] Tasks 5.1: ranked product backlog.
+
 
 ## Weekly pay completion (8.2)
 
