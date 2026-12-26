@@ -340,6 +340,15 @@ export const ecrFile = async (month: string, company?: string) => {
   return fileOf(jobId);
 };
 
+/** The month's state insurance contribution sheet. */
+export const esiReturnFile = async (month: string, company?: string) => {
+  const { jobId } = await post<{ jobId: string }>("/payroll/esi-return", {
+    month,
+    company,
+  });
+  return fileOf(jobId);
+};
+
 export const tdsReturnFile = async (
   year: number,
   quarter: number,

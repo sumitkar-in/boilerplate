@@ -13,6 +13,7 @@ import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { MAIN_COMPANY, payslipParts } from '../domain/companies';
 import { registerRows } from '../domain/register';
 import { EcrService } from '../ecr.service';
+import { EsiReturnService } from '../esi-return.service';
 import { PaymentsService } from '../payments.service';
 import { WeeklyDocumentsService } from '../weekly-documents.service';
 import { RunsService } from '../runs.service';
@@ -49,6 +50,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     private readonly runs: RunsService,
     private readonly pdf: PdfService,
     private readonly returns: EcrService,
+    private readonly insurance: EsiReturnService,
     private readonly notices: PayslipNoticeService,
     private readonly taxReturns: TdsReturnService,
     private readonly weeklyPay: WeeklyDocumentsService,
@@ -61,6 +63,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     if (job.name === 'salary-register') return this.register(job);
     if (job.name === 'payslips') return this.payslips(job);
     if (job.name === 'ecr') return this.ecr(job);
+    if (job.name === 'esi-return') return this.esiReturn(job);
     if (job.name === 'tds-return') return this.tdsReturn(job);
     if (job.name === 'weekly-payment-file') return this.weeklyFile(job);
     if (job.name !== 'payment-file')
@@ -178,6 +181,20 @@ export class PayrollCsvProcessor extends WorkerHost {
       path: `exports/${fileName}`,
       content: Buffer.from(file.content, 'utf8'),
       contentType: 'text/plain',
+    });
+    return { key: uploaded.key, fileName, rowCount: file.rows };
+  }
+
+  private async esiReturn(job: Job<PaymentFileJobData>) {
+    const tenant = job.data.tenant as unknown as TenantContext;
+    const { month, company } = job.data as unknown as EcrJobData;
+    const file = await this.insurance.file(tenant, month, company);
+    const fileName = `esic-${month}${suffix(company)}.csv`;
+    const uploaded = await this.storage.uploadFile({
+      tenantId: job.data.tenant.tenantId,
+      path: `exports/${fileName}`,
+      content: Buffer.from(file.content, 'utf8'),
+      contentType: 'text/csv',
     });
     return { key: uploaded.key, fileName, rowCount: file.rows };
   }

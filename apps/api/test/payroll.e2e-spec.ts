@@ -1,3 +1,4 @@
+import { EsiReturnService } from '../src/modules/payroll/esi-return.service';
 import { EcrService } from '../src/modules/payroll/ecr.service';
 import { PdfService } from '../src/core/pdf';
 import { StorageService } from '../src/core/storage/storage.service';
@@ -1076,6 +1077,7 @@ describe('Payroll (e2e)', () => {
       app.get(RunsService, { strict: false }),
       app.get(PdfService, { strict: false }),
       app.get(EcrService, { strict: false }),
+      app.get(EsiReturnService, { strict: false }),
       app.get(PayslipNoticeService, { strict: false }),
       app.get(TdsReturnService, { strict: false }),
       app.get(WeeklyDocumentsService, { strict: false }),
@@ -1939,6 +1941,16 @@ describe('Payroll (e2e)', () => {
       values: [{ componentId: comp.BASIC, amountMinor: '4000000' }],
     }).expect(ok(201));
     expect(await esi('2024-06')).toBe('30000');
+    // The month's contribution sheet asks for the insurance number first, then carries it.
+    await post('/payroll/esi-return', { month: '2024-06' }).expect(409);
+    await put(`/people/profiles/${person}/identifiers`, {
+      kind: 'insurance',
+      value: '3100000001',
+    }).expect(200);
+    const sheet = await app
+      .get(EsiReturnService, { strict: false })
+      .file({ ...tenant, userId: tenant.userId }, '2024-06');
+    expect(sheet.content).toMatch(/3100000001,[^,]+,30,40000,,/);
     expect(await esi('2024-10')).toBeUndefined();
     // Over the ceiling and joining mid-month, or with days unpaid: a small part month does not bring them in.
     const late = await worker(

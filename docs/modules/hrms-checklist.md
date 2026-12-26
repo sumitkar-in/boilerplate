@@ -285,7 +285,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.7** ECR preparation (payroll, H5) - Monthly ECR text file from approved runs, with stored provident fund wages; layout unverified against the portal. `api/payroll/ecr.service.ts`.
 - [x] **9.8** ESIC calculation (payroll, H5) - ESI with wage ceiling and contribution periods, from dated unverified rules. `api/payroll/slip.service.ts`.
 - [x] **9.9** Employee and employer ESIC contributions (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
-- [ ] **9.10** ESIC IP number management (payroll, H5) - Partial: has insurance number identifier; missing ESIC-specific label and export. `api/people/identifiers.service.ts`.
+- [x] **9.10** ESIC IP number management (payroll, H5) - the insurance number is labelled for ESIC, and an approved run downloads a monthly contribution sheet carrying it. The column layout is unverified against the portal. `api/payroll/esi-return.service.ts`.
 - [x] **9.11** Professional Tax calculation (payroll, built) - `api/payroll/domain/statutory.ts`.
 - [ ] **9.12** State-wise Professional Tax slabs (payroll, H5) - Partial: has state-keyed slabs, West Bengal seeded; missing other states, slab editor. `api/payroll/rules/presets.ts`.
 - [x] **9.13** TDS on salary calculation (payroll, built) - `api/payroll/domain/tds.ts`. projection, rebate, surcharge, cess.

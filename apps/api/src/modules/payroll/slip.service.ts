@@ -577,6 +577,13 @@ export class SlipService {
           epsMinor: String(slip.pfWages.epsMinor),
           edliMinor: String(slip.pfWages.edliMinor),
         },
+        esiWages:
+          slip.esiWageMinor === undefined
+            ? undefined
+            : {
+                wageMinor: String(slip.esiWageMinor),
+                days: slip.payableDays,
+              },
       },
       componentIds: inStructure,
       recoveries,

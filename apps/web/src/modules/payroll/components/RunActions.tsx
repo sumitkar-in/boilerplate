@@ -5,13 +5,13 @@ import {
   allPayslips,
   applyRecoveries,
   discardRun,
-  ecrFile,
   approveRun,
   lockRun,
   paymentFile,
   salaryRegister,
   type PayRunDetail,
 } from "../api/payroll";
+import { MonthReturns } from "./MonthReturns";
 import { CompanyPicker } from "./CompanyPicker";
 import { correctPastMonths } from "./correctPastMonths";
 import { saveBlob } from "./money";
@@ -153,21 +153,7 @@ export function RunActions({
         <CompanyPicker value={company} onChange={setCompany} />
       )}
       {run.status !== "draft" && (
-        <Button
-          disabled={busy}
-          onClick={() =>
-            void go(
-              async () =>
-                saveBlob(
-                  await ecrFile(run.month, company),
-                  `ecr-${run.month}.txt`,
-                ),
-              "payroll.runs.fileReady",
-            )
-          }
-        >
-          {t("payroll.runs.ecr")}
-        </Button>
+        <MonthReturns month={run.month} company={company} busy={busy} go={go} />
       )}
       {run.status !== "draft" && (
         <Button

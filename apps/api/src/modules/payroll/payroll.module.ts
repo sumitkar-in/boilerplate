@@ -21,6 +21,7 @@ import { TenantsModule } from '../../core/tenants/tenants.module';
 import { DeclarationsController } from './declarations.controller';
 import { DeclarationsService } from './declarations.service';
 import { EcrService } from './ecr.service';
+import { EsiReturnService } from './esi-return.service';
 import { ConfigModule } from '@nestjs/config';
 import { pdfConfig } from '../../core/config/pdf.config';
 import { PayslipPages } from './prints/payslip-pages';
@@ -80,6 +81,7 @@ import { StructuresService } from './structures.service';
     PayslipNoticeHandler,
     PayslipNoticeService,
     EcrService,
+    EsiReturnService,
     PayrollSettingsService,
     PayrollRulesService,
     ComponentsService,

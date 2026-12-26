@@ -418,6 +418,12 @@ export class PayrollController {
     return this.csv.ecr(t, dto.month, dto.company);
   }
 
+  @Post('esi-return')
+  @Permissions('payroll:runs:export')
+  esiReturn(@CurrentTenant() t: TenantContext, @Body() dto: EcrDto) {
+    return this.csv.esiReturn(t, dto.month, dto.company);
+  }
+
   @Get('jobs/:jobId')
   @Permissions('payroll:runs:export')
   jobStatus(@CurrentTenant() t: TenantContext, @Param('jobId') jobId: string) {
