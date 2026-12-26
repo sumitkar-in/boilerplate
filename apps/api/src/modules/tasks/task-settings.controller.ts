@@ -1,3 +1,5 @@
+import { TaskProjectUpdatesService } from './task-project-updates.service';
+import { CreateProjectUpdateDto } from './dto/project-update.dto';
 import { TaskReportsService } from './task-reports.service';
 import { TaskReportQueryDto } from './dto/report.dto';
 import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
@@ -63,6 +65,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly updates: TaskProjectUpdatesService,
     private readonly reports: TaskReportsService,
     private readonly rules: TaskRulesService,
     private readonly members: TaskMembersService,
@@ -131,6 +134,25 @@ export class TaskSettingsController {
     @Query() query: TaskReportQueryDto,
   ) {
     return this.reports.project(tenant, id, query.days);
+  }
+
+  @Get('projects/:id/updates')
+  @Permissions('modules:read')
+  listUpdates(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.updates.list(tenant, id);
+  }
+
+  @Post('projects/:id/updates')
+  @Permissions('modules:update')
+  addUpdate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateProjectUpdateDto,
+  ) {
+    return this.updates.create(tenant, id, dto);
   }
 
   @Get('projects')

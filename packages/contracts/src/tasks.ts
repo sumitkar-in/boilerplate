@@ -244,3 +244,25 @@ export interface TaskProjectReport {
   }[];
   velocity: { sprint: string; points: number; tasks: number }[];
 }
+
+export const TASK_PROJECT_HEALTH = [
+  'on_track',
+  'at_risk',
+  'off_track',
+] as const;
+export type TaskProjectHealth = (typeof TASK_PROJECT_HEALTH)[number];
+
+export const TASK_UPDATE_LIMITS = { body: 4000, shown: 20 } as const;
+
+export interface TaskProjectUpdate {
+  id: string;
+  health: TaskProjectHealth;
+  body: string;
+  authorName: string | null;
+  createdAt: string;
+}
+
+export interface TaskProjectUpdates {
+  canPost: boolean;
+  rows: TaskProjectUpdate[];
+}

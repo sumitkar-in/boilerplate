@@ -4,12 +4,12 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 45 in code, 16 partial, 18 missing, of 79.
+Totals: 46 in code, 16 partial, 17 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
 | Task and work item management | 10 | 1 | 0 |
-| Projects and organisation | 4 | 1 | 1 |
+| Projects and organisation | 5 | 1 | 0 |
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
 | Agile and planning | 4 | 1 | 2 |
@@ -43,7 +43,7 @@ Totals: 45 in code, 16 partial, 18 missing, of 79.
 - [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
 - [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
-- [ ] **2.5** Project status updates and health indicators
+- [x] **2.5** Project status updates and health indicators - Managers post on track, at risk or off track with a note; the latest shows on the project.
 - [x] **2.6** Cross-project tasks - A task keeps one home project and can be shown in others, which may view it but not change it.
 
 ## 3. Views

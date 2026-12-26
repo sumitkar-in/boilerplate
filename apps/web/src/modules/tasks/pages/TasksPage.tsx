@@ -1,3 +1,4 @@
+import { ProjectHealth } from "../components/ProjectHealth";
 import { Link } from "react-router-dom";
 import { GuestTasks } from "../components/GuestTasks";
 import type { TaskStatus } from "@boilerplate/contracts";
@@ -56,6 +57,9 @@ function Workbench() {
           subtitle={project?.code}
           actions={
             <div className="flex gap-2">
+              {project && (
+                <ProjectHealth key={project.id} projectId={project.id} />
+              )}
               <Link to="/tasks/reports" className="flex items-center gap-1 text-sm">
                 <ChartColumn size={14} aria-hidden="true" />
                 {t("tasks.reports.title")}

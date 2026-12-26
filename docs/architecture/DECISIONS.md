@@ -244,3 +244,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: project reports
 
 - **Chosen:** figures are derived from status history on request, count only tasks the reader may open, and leave out archived ones. Days are UTC. Tasks older than the history are treated as not started until completed.
+
+## Tasks: project status updates
+
+- **Chosen:** managers post (in an open project that is every member, as for its other settings); updates are never edited; the latest one is the project's health.

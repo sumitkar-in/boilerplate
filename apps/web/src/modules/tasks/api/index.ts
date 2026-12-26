@@ -1,3 +1,7 @@
+import type {
+  TaskProjectHealth,
+  TaskProjectUpdates,
+} from "@boilerplate/contracts";
 import type { TaskProjectReport } from "@boilerplate/contracts";
 import type {
   TaskTimesheet,
@@ -372,3 +376,9 @@ export const getProjectReport = (projectId: string, days: number) =>
   apiFetch<TaskProjectReport>(
     `/tasks/projects/${projectId}/reports?days=${days}`,
   );
+export const listProjectUpdates = (projectId: string) =>
+  apiFetch<TaskProjectUpdates>(`/tasks/projects/${projectId}/updates`);
+export const addProjectUpdate = (
+  projectId: string,
+  input: { health: TaskProjectHealth; body: string },
+) => post<unknown>(`/tasks/projects/${projectId}/updates`, input);

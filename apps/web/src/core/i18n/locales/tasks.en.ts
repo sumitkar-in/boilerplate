@@ -212,6 +212,16 @@ export const tasksEn = {
     done: "Done",
     asTable: "Show as a table",
   },
+  health: {
+    updates: "Status updates",
+    label: "Health",
+    update: "Update",
+    post: "Post update",
+    none: "No updates yet.",
+    on_track: "On track",
+    at_risk: "At risk",
+    off_track: "Off track",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",
