@@ -1,3 +1,4 @@
+import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
 import {
   Body,
   Delete,
@@ -11,6 +12,8 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
+  DefaultValuePipe,
+  ParseEnumPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { TASK_LIMITS } from '@boilerplate/contracts';
@@ -27,6 +30,7 @@ import {
 } from './dto/collab.dto';
 import { ChecklistItemDto, UpdateChecklistItemDto } from './dto/checklist.dto';
 import { SetTaskAccessDto } from './dto/access.dto';
+import { TaskSharesService } from './task-shares.service';
 import { TaskAccessService } from './task-access.service';
 import { TaskChecklistService } from './task-checklist.service';
 import { TaskRemindersService } from './task-reminders.service';
@@ -65,11 +69,13 @@ export class TasksController {
     private readonly collab: TaskCollabService,
     private readonly csv: TaskCsvService,
     private readonly access: TaskAccessService,
+    private readonly shares: TaskSharesService,
     private readonly checklist: TaskChecklistService,
     private readonly reminders: TaskRemindersService,
   ) {}
 
   @Get()
+  @GuestAccess()
   @Permissions('modules:read')
   findAll(
     @CurrentTenant() tenant: TenantContext,
@@ -108,8 +114,14 @@ export class TasksController {
     @CurrentTenant() tenant: TenantContext,
     @Query('projectId', new ParseUUIDPipe({ optional: true }))
     projectId?: string,
+    @Query(
+      'format',
+      new DefaultValuePipe('csv'),
+      new ParseEnumPipe(['csv', 'json']),
+    )
+    format: 'csv' | 'json' = 'csv',
   ) {
-    return this.csv.enqueueExport(tenant, projectId);
+    return this.csv.enqueueExport(tenant, projectId, format);
   }
 
   @Post('import')
@@ -142,6 +154,7 @@ export class TasksController {
   }
 
   @Get('by-key/:taskKey')
+  @GuestAccess()
   @Permissions('modules:read')
   findByKey(
     @CurrentTenant() tenant: TenantContext,
@@ -151,6 +164,7 @@ export class TasksController {
   }
 
   @Get(':id')
+  @GuestAccess()
   @Permissions('modules:read')
   findOne(@CurrentTenant() tenant: TenantContext, @Param('id') id: string) {
     return this.details.findById(tenant, id);
@@ -183,6 +197,7 @@ export class TasksController {
   }
 
   @Post(':id/comments')
+  @GuestAccess()
   @Permissions('modules:update')
   addComment(
     @CurrentTenant() tenant: TenantContext,
@@ -193,6 +208,7 @@ export class TasksController {
   }
 
   @Patch(':id/comments/:commentId')
+  @GuestAccess()
   @Permissions('modules:update')
   updateComment(
     @CurrentTenant() tenant: TenantContext,
@@ -203,7 +219,30 @@ export class TasksController {
     return this.collab.updateComment(tenant, id, commentId, dto);
   }
 
+  @Put(':id/comments/:commentId/reactions/:kind')
+  @Permissions('modules:update')
+  addReaction(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Param('kind') kind: string,
+  ) {
+    return this.collab.react(tenant, id, commentId, kind, true);
+  }
+
+  @Delete(':id/comments/:commentId/reactions/:kind')
+  @Permissions('modules:update')
+  removeReaction(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Param('kind') kind: string,
+  ) {
+    return this.collab.react(tenant, id, commentId, kind, false);
+  }
+
   @Delete(':id/comments/:commentId')
+  @GuestAccess()
   @Permissions('modules:update')
   removeComment(
     @CurrentTenant() tenant: TenantContext,
@@ -269,6 +308,7 @@ export class TasksController {
   }
 
   @Get(':id/attachments/:attachmentId')
+  @GuestAccess()
   @Permissions('modules:read')
   async download(
     @CurrentTenant() tenant: TenantContext,
@@ -395,5 +435,34 @@ export class TasksController {
     @Body() dto: SetTaskAccessDto,
   ) {
     return this.access.set(tenant, id, dto);
+  }
+
+  @Get(':id/projects')
+  @Permissions('modules:read')
+  listShares(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shares.list(tenant, id);
+  }
+
+  @Put(':id/projects/:projectId')
+  @Permissions('modules:update')
+  addShare(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.shares.add(tenant, id, projectId);
+  }
+
+  @Delete(':id/projects/:projectId')
+  @Permissions('modules:update')
+  removeShare(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.shares.remove(tenant, id, projectId);
   }
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { eq } from 'drizzle-orm';
@@ -147,6 +148,7 @@ describe('Task dates, reporter, requests and reminders (e2e)', () => {
         },
       } as never,
       app.get(ConfigService),
+      {} as never,
     );
     const sweep = () =>
       processor.process({ name: TASK_PERSONAL_REMINDER_JOB } as never);
@@ -159,7 +161,7 @@ describe('Task dates, reporter, requests and reminders (e2e)', () => {
     await tenantDb.withTenantDb(context, (tx) =>
       app
         .get(TaskNotificationsHandler)
-        .handle({ ...published[0], actorId: null } as never, {
+        .handle({ ...published[0], id: randomUUID(), actorId: null } as never, {
           tenant: context,
           tx,
         }),

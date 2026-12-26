@@ -1,3 +1,4 @@
+import { queryConditions } from './task-query.conditions';
 import {
   TASK_EVENTS,
   TASK_LIMITS,
@@ -60,12 +61,14 @@ import { task } from './entities/task';
 import type { Caller } from './domain/access';
 import type { TaskContent } from './domain/template';
 import { mayHold } from './domain/hierarchy';
+import { taskProjectLink } from './entities/task-project-link';
 import { inheritRestriction } from './task-restrictions';
 import { visibleTasks } from './task-visibility';
 import { taskGrouping } from './entities/task-grouping';
 import { taskChecklistItem } from './entities/task-checklist-item';
 import { requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
+import { TaskApprovalsService } from './task-approvals.service';
 import { statusesOf, type TaskStatusRow } from './task-statuses.service';
 
 type TaskRow = typeof task.$inferSelect;
@@ -113,6 +116,7 @@ export class TasksService {
     private readonly tenantDb: TenantDbService,
     private readonly events: EventsService,
     private readonly people: TaskPeopleService,
+    private readonly approvals: TaskApprovalsService,
   ) {}
 
   findAll(tenant: TenantContext, query: QueryTasksDto) {
@@ -156,6 +160,14 @@ export class TasksService {
     }
     if (query.overdue)
       extra.push(lt(task.dueDate, startOfToday()), isNull(task.completedAt));
+    if (query.q)
+      extra.push(
+        ...queryConditions(
+          query.q,
+          await this.people.employeeIdFor(db, tenant.userId),
+          startOfToday(),
+        ),
+      );
     return extra;
   }
 
@@ -200,6 +212,10 @@ export class TasksService {
       { primaryAssigneeId: null, assigneeIds: [] },
       dto,
     );
+    if (status.requiresApproval)
+      throw new ConflictException(
+        `"${status.name}" needs approval, so a task cannot be created there`,
+      );
     await this.assertEntry(tx, status, project.id, null, {
       assigneeIds: assigned?.assigneeIds ?? [],
       dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
@@ -257,8 +273,11 @@ export class TasksService {
   bulkUpdate(tenant: TenantContext, { ids, ...patch }: BulkUpdateTasksDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        for (const id of unique(ids)) await this.apply(tx, tenant, id, patch);
-        return { updated: unique(ids).length };
+        let waiting = 0;
+        for (const id of unique(ids))
+          if ((await this.apply(tx, tenant, id, patch)).pendingApproval)
+            waiting++;
+        return { updated: unique(ids).length - waiting, waiting };
       }),
     );
   }
@@ -281,7 +300,8 @@ export class TasksService {
         const row = await this.apply(tx, tenant, id, {
           status: dto.status,
         });
-        if (!neighbours.length) return row;
+        // A card waiting for approval has not arrived, so it keeps its place.
+        if (!neighbours.length || row.pendingApproval) return row;
         const [moved] = await tx
           .update(task)
           .set({ position: positionBetween(at(dto.afterId), at(dto.beforeId)) })
@@ -295,7 +315,10 @@ export class TasksService {
   async remove(tenant: TenantContext, id: string) {
     await this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireTask(db, tenant, id, 'edit');
-      await db.delete(task).where(eq(task.id, id));
+      await db.transaction(async (tx) => {
+        await this.approvals.withdraw(tx, tenant, [id]);
+        await tx.delete(task).where(eq(task.id, id));
+      });
     });
     return { ok: true };
   }
@@ -309,6 +332,11 @@ export class TasksService {
           .where(and(inArray(task.id, ids), visibleTasks(tenant)));
         for (const projectId of unique(mine.map((t) => t.projectId)))
           await requireProject(tx, tenant, projectId, 'edit');
+        await this.approvals.withdraw(
+          tx,
+          tenant,
+          mine.map((t) => t.id),
+        );
         if (mine.length)
           await tx.delete(task).where(
             inArray(
@@ -401,6 +429,7 @@ export class TasksService {
             before,
           );
         }
+        if (archived) await this.approvals.withdraw(tx, tenant, [id]);
         const [row] = await tx
           .update(task)
           .set({
@@ -420,17 +449,42 @@ export class TasksService {
     );
   }
 
-  private async apply(
+  /** The move an approver has allowed, made as the person who asked. */
+  applyApproved(
     tx: NodePgDatabase,
-    caller: Caller,
+    caller: TenantContext,
+    id: string,
+    status: string,
+  ) {
+    return this.apply(tx, caller, id, { status }, true);
+  }
+
+  /** A rule's change: an ordinary edit by its owner that remembers which rules led to it. */
+  applyRuled(
+    tx: NodePgDatabase,
+    caller: TenantContext,
     id: string,
     dto: UpdateTaskDto,
-  ): Promise<TaskRow> {
+    ruleChain: string[],
+  ) {
+    return this.apply(tx, caller, id, dto, false, ruleChain);
+  }
+
+  private async apply(
+    tx: NodePgDatabase,
+    caller: TenantContext,
+    id: string,
+    dto: UpdateTaskDto,
+    approved = false,
+    ruleChain: string[] = [],
+  ): Promise<TaskRow & { pendingApproval?: string }> {
     const { userId } = caller;
     const before = await requireTask(tx, caller, id, 'edit');
     const projectId = dto.projectId ?? before.projectId;
     const moved = projectId !== before.projectId;
-    if (moved) await requireProject(tx, caller, projectId, 'edit');
+    const target = moved
+      ? await requireProject(tx, caller, projectId, 'edit')
+      : null;
     // Sprints and parents belong to one project, so a move drops them unless the request names new ones.
     const sprintId =
       dto.sprintId !== undefined ? dto.sprintId : moved ? null : undefined;
@@ -451,6 +505,18 @@ export class TasksService {
         .update(task)
         .set({ parentId: null, updatedAt: sql`now()` })
         .where(eq(task.parentId, id));
+    // Its new home need not also show it, and a private one shows it nowhere else.
+    if (target)
+      await tx
+        .delete(taskProjectLink)
+        .where(
+          and(
+            eq(taskProjectLink.taskId, id),
+            target.visibility === 'private'
+              ? undefined
+              : eq(taskProjectLink.projectId, projectId),
+          ),
+        );
     const values: TaskValues = {
       ...this.plainValues(dto),
       ...(resolveAssignment(before, dto) ?? {}),
@@ -467,6 +533,7 @@ export class TasksService {
       values.dueDate === undefined ? before.dueDate : values.dueDate,
     );
     let entered: TaskStatusRow | undefined;
+    let waiting: TaskStatusRow | undefined;
     if ((dto.status && dto.status !== before.status) || moved) {
       const statuses = await statusesOf(tx, projectId);
       entered = await this.target(tx, statuses, before, projectId, dto.status);
@@ -477,7 +544,7 @@ export class TasksService {
             `A task cannot go from "${from.name}" to "${entered.name}"`,
           );
       }
-      await this.assertEntry(tx, entered, projectId, id, {
+      const candidate = {
         assigneeIds: values.assigneeIds ?? before.assigneeIds,
         dueDate: values.dueDate === undefined ? before.dueDate : values.dueDate,
         description: values.description ?? before.description,
@@ -489,11 +556,35 @@ export class TasksService {
           values.estimateMinutes === undefined
             ? before.estimateMinutes
             : values.estimateMinutes,
-      });
-      values.status = entered.key;
-      values.completedAt =
-        entered.category === 'done' ? (before.completedAt ?? sql`now()`) : null;
-      values.position = await this.endOfColumn(tx, projectId, entered.key);
+      };
+      const gated =
+        entered.requiresApproval &&
+        (entered.key !== before.status || moved) &&
+        !approved;
+      if (gated && moved)
+        throw new ConflictException(
+          `"${entered.name}" needs approval, so a task cannot arrive there from another project`,
+        );
+      // Room in the column is checked when the move is made, not while it waits.
+      await this.assertEntry(
+        tx,
+        gated ? { ...entered, wipLimit: null } : entered,
+        projectId,
+        id,
+        candidate,
+      );
+      if (gated) {
+        waiting = entered;
+        entered = undefined;
+        delete values.status;
+      } else {
+        values.status = entered.key;
+        values.completedAt =
+          entered.category === 'done'
+            ? (before.completedAt ?? sql`now()`)
+            : null;
+        values.position = await this.endOfColumn(tx, projectId, entered.key);
+      }
     }
     if (dto.dueDate !== undefined) values.remindedAt = null;
     if (dto.customFields !== undefined || moved)
@@ -511,8 +602,11 @@ export class TasksService {
       .returning();
     if (entered && (row.status !== before.status || moved))
       await this.recordStatus(tx, userId, row, entered, before.status);
+    if (waiting) await this.approvals.request(tx, caller, row, waiting);
+    else if (entered) await this.approvals.withdraw(tx, caller, [id]);
+    const result = waiting ? { ...row, pendingApproval: waiting.key } : row;
     const change = describeChanges(before, row);
-    if (!change.fields.length) return row;
+    if (!change.fields.length) return result;
     await tx.insert(taskActivity).values({
       taskId: id,
       actorUserId: userId,
@@ -526,10 +620,19 @@ export class TasksService {
     });
     await this.events.publish(tx, {
       type: TASK_EVENTS.updated,
-      payload: { taskId: id, fields: change.fields },
+      payload: {
+        taskId: id,
+        fields: change.fields,
+        // Both ends, so two quick moves are not both read as the latest one.
+        ...(row.status !== before.status && {
+          fromStatus: before.status,
+          toStatus: row.status,
+        }),
+        ruleChain,
+      },
       actorId: userId,
     });
-    return row;
+    return result;
   }
 
   private assertDates(

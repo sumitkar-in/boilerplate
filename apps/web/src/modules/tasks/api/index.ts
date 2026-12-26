@@ -1,3 +1,17 @@
+import type {
+  TaskProjectHealth,
+  TaskProjectUpdates,
+} from "@boilerplate/contracts";
+import type { TaskProjectReport } from "@boilerplate/contracts";
+import type {
+  TaskTimesheet,
+  TaskTimesheetWeek,
+} from "@boilerplate/contracts";
+import type {
+  TaskRuleAction,
+  TaskRuleConditions,
+  TaskRuleTrigger,
+} from "@boilerplate/contracts";
 import type { TaskLinkType, TaskStatus } from "@boilerplate/contracts";
 import { buildQueryString } from "@boilerplate/ui-common";
 import { apiDownload, apiFetch } from "../../../core/api-client";
@@ -43,9 +57,16 @@ export const deleteTask = (id: string) => remove(`/tasks/${id}`);
 export const moveTask = (
   id: string,
   input: { status: TaskStatus; afterId?: string; beforeId?: string },
-) => put<Task>(`/tasks/${id}/position`, input);
+) => put<Task & { pendingApproval?: string }>(`/tasks/${id}/position`, input);
 export const bulkUpdateTasks = (ids: string[], input: TaskInput) =>
-  patch<unknown>("/tasks/bulk", { ids, ...input });
+  patch<{ updated: number; waiting: number }>("/tasks/bulk", {
+    ids,
+    ...input,
+  });
+export const decideApproval = (
+  requestId: string,
+  decision: "approve" | "reject",
+) => post<unknown>(`/approvals/requests/${requestId}/${decision}`, {});
 export const bulkDeleteTasks = (ids: string[]) =>
   post<unknown>("/tasks/bulk-delete", { ids });
 
@@ -99,8 +120,21 @@ export const saveField = (
     : post<TaskCustomField>("/tasks/custom-fields", { ...input, projectId });
 export const deleteField = (id: string) => remove(`/tasks/custom-fields/${id}`);
 
-export const addComment = (id: string, body: string, mentionIds: string[]) =>
-  post(`/tasks/${id}/comments`, { body, mentionIds });
+export const addComment = (
+  id: string,
+  body: string,
+  mentionIds: string[],
+  parentId?: string,
+) => post(`/tasks/${id}/comments`, { body, mentionIds, parentId });
+export const setReaction = (
+  id: string,
+  commentId: string,
+  kind: string,
+  on: boolean,
+) =>
+  apiFetch<unknown>(`/tasks/${id}/comments/${commentId}/reactions/${kind}`, {
+    method: on ? "PUT" : "DELETE",
+  });
 export const updateComment = (id: string, commentId: string, body: string) =>
   patch(`/tasks/${id}/comments/${commentId}`, { body });
 export const deleteComment = (id: string, commentId: string) =>
@@ -114,7 +148,12 @@ export const deleteLink = (id: string, linkId: string) =>
   remove(`/tasks/${id}/links/${linkId}`);
 export const addTimeLog = (
   id: string,
-  input: { minutes: number; note: string; spentOn: string },
+  input: {
+    minutes: number;
+    note: string;
+    spentOn: string;
+    billable: boolean;
+  },
 ) => post(`/tasks/${id}/time-logs`, input);
 export const deleteTimeLog = (id: string, logId: string) =>
   remove(`/tasks/${id}/time-logs/${logId}`);
@@ -128,9 +167,9 @@ export const downloadAttachment = (id: string, attachmentId: string) =>
 export const deleteAttachment = (id: string, attachmentId: string) =>
   remove(`/tasks/${id}/attachments/${attachmentId}`);
 
-export const startExport = (projectId: string) =>
+export const startExport = (projectId: string, format: "csv" | "json") =>
   post<{ jobId: string }>(
-    `/tasks/export${buildQueryString({ projectId })}`,
+    `/tasks/export${buildQueryString({ projectId, format })}`,
   );
 export const startImport = (projectId: string, csv: string) =>
   post<{ jobId: string }>("/tasks/import", { projectId, csv });
@@ -258,3 +297,92 @@ export const removeProjectGroup = (projectId: string, groupId: string) =>
   apiFetch(`/tasks/projects/${projectId}/groups/${groupId}`, {
     method: "DELETE",
   });
+
+export type TaskShare = { projectId: string; name: string };
+export const listTaskShares = (id: string) =>
+  apiFetch<TaskShare[]>(`/tasks/${id}/projects`);
+export const addTaskShare = (id: string, projectId: string) =>
+  apiFetch(`/tasks/${id}/projects/${projectId}`, { method: "PUT" });
+export const removeTaskShare = (id: string, projectId: string) =>
+  apiFetch(`/tasks/${id}/projects/${projectId}`, { method: "DELETE" });
+export const listShownTasks = (projectId: string) =>
+  apiFetch<Array<Task & { statusName: string | null }>>(
+    `/tasks/projects/${projectId}/shown`,
+  );
+
+export interface TaskRuleInput {
+  name: string;
+  trigger: TaskRuleTrigger;
+  triggerStatus?: string;
+  triggerHours?: number;
+  conditions: TaskRuleConditions;
+  actions: TaskRuleAction[];
+  enabled: boolean;
+}
+export interface TaskRule extends Omit<
+  TaskRuleInput,
+  "triggerStatus" | "triggerHours"
+> {
+  id: string;
+  triggerStatus: string | null;
+  triggerHours: number | null;
+}
+export interface TaskRuleRun {
+  id: string;
+  taskKey: string;
+  outcome: "done" | "refused" | "skipped";
+  detail: string | null;
+  createdAt: string;
+}
+export const listRules = (projectId: string) =>
+  apiFetch<TaskRule[]>(`/tasks/projects/${projectId}/rules`);
+export const saveRule = (
+  projectId: string,
+  id: string | undefined,
+  input: TaskRuleInput,
+) =>
+  apiFetch<TaskRule>(
+    id ? `/tasks/rules/${id}` : `/tasks/projects/${projectId}/rules`,
+    { method: id ? "PUT" : "POST", body: input },
+  );
+export const removeRule = (id: string) =>
+  apiFetch<unknown>(`/tasks/rules/${id}`, { method: "DELETE" });
+export const listRuleRuns = (id: string) =>
+  apiFetch<TaskRuleRun[]>(`/tasks/rules/${id}/runs`);
+
+export interface TaskTimer {
+  taskId: string;
+  taskKey: string;
+  startedAt: string;
+}
+export const getTimer = () =>
+  apiFetch<{ timer: TaskTimer | null }>("/tasks/timer");
+export const startTimer = (taskId: string) =>
+  post<unknown>(`/tasks/${taskId}/timer`, {});
+export const stopTimer = (input: {
+  spentOn: string;
+  note: string;
+  billable: boolean;
+}) => post<unknown>("/tasks/timer/stop", input);
+export const discardTimer = () =>
+  apiFetch<unknown>("/tasks/timer", { method: "DELETE" });
+export const getTimesheetWeek = (week: string) =>
+  apiFetch<TaskTimesheetWeek>(`/tasks/timesheets?week=${week}`);
+export const submitTimesheet = (week: string) =>
+  post<unknown>("/tasks/timesheets", { week });
+export const listTimesheetsToApprove = () =>
+  apiFetch<TaskTimesheet[]>("/tasks/timesheets/to-approve");
+export const getProjectReport = (projectId: string, days: number) =>
+  apiFetch<TaskProjectReport>(
+    `/tasks/projects/${projectId}/reports?days=${days}`,
+  );
+export const listProjectUpdates = (projectId: string) =>
+  apiFetch<TaskProjectUpdates>(`/tasks/projects/${projectId}/updates`);
+export const addProjectUpdate = (
+  projectId: string,
+  input: { health: TaskProjectHealth; body: string },
+) => post<unknown>(`/tasks/projects/${projectId}/updates`, input);
+export const searchTasks = (q: string, limit: number, offset: number) =>
+  apiFetch<{ rows: Task[]; total: number }>(
+    `/tasks?${buildQueryString({ q, limit, offset })}`,
+  );

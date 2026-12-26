@@ -4,6 +4,7 @@ import { attendanceEn } from "./attendance.en";
 import { leaveEn } from "./leave.en";
 import { onboardingEn } from "./onboarding.en";
 import { essEn } from "./ess.en";
+import { helpdeskEn } from "./helpdesk.en";
 export const en = {
   translation: {
     tasks: tasksEn,
@@ -12,6 +13,7 @@ export const en = {
     leave: leaveEn,
     onboarding: onboardingEn,
     ess: essEn,
+    helpdesk: helpdeskEn,
     session: {
       unavailableTitle: "Cannot reach the server",
       unavailableBody:
@@ -2137,6 +2139,34 @@ export const en = {
         imei2: "Second IMEI (optional)",
       },
     },
+    inbox: {
+      title: "Notifications",
+      bell: "Notifications, {{count}} unread",
+      empty: "You have no notifications.",
+      readAll: "Mark all as read",
+      markRead: "Mark as read",
+      more: "Load more",
+      back: "Back to notifications",
+      preferences: "Notification preferences",
+      channel: { in_app: "In the app", email: "By email" },
+      digest: {
+        label: "Email me a summary of what I have not read",
+        off: "Never",
+        daily: "Every day",
+        weekly: "Every week",
+      },
+      type: {
+        tasks_mentioned: "Someone mentions you",
+        tasks_task_created: "A new task for you",
+        tasks_comment_added: "A new comment",
+        tasks_task_updated: "A task changes",
+        tasks_task_due: "A task is due soon",
+        tasks_reminder_due: "Your own reminders",
+        tasks_approval_requested: "Tasks: your approval is needed",
+        tasks_approval_decided: "Tasks: your approval request is decided",
+        tasks_rule: "A task rule fired",
+      },
+    },
     userGroups: {
       title: "Groups",
       hint: "Give many people access at once, for example to a private project.",
@@ -3561,6 +3591,7 @@ export const en = {
       disableFailed: "Could not disable 2FA",
     },
     membersSettings: {
+      guest: "Guest (only projects they are added to)",
       title: "Members",
       subtitle: "Manage workspace access and invite new teammates.",
       columnEmail: "Email",

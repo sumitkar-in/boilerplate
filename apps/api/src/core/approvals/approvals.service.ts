@@ -92,6 +92,19 @@ export class ApprovalsService {
     return request;
   }
 
+  /** Who a request is waiting on at its current step, read in the caller's transaction. */
+  async assignees(tx: NodePgDatabase, requestId: string) {
+    const rows = await tx
+      .select({ userId: approvalAssignee.userId })
+      .from(approvalAssignee)
+      .where(eq(approvalAssignee.requestId, requestId));
+    return rows.map((r) => r.userId);
+  }
+
+  async assignedTo(tx: NodePgDatabase, requestId: string, userId: string) {
+    return (await this.assignees(tx, requestId)).includes(userId);
+  }
+
   /** Withdraws the open request for a record, if there is one. */
   async withdraw(
     tx: NodePgDatabase,

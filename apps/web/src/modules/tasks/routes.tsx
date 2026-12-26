@@ -1,10 +1,16 @@
 import type { RouteObject } from "react-router-dom";
 import { TaskDetailPage } from "./pages/TaskDetailPage";
 import { TasksPage } from "./pages/TasksPage";
+import { SearchPage } from "./pages/SearchPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { TimesheetsPage } from "./pages/TimesheetsPage";
 import { moduleConfig } from "./module.config";
 
 const routes: RouteObject[] = [
   { index: true, element: <TasksPage /> },
+  { path: "timesheets", element: <TimesheetsPage /> },
+  { path: "reports", element: <ReportsPage /> },
+  { path: "search", element: <SearchPage /> },
   { path: ":taskKey", element: <TaskDetailPage /> },
 ];
 

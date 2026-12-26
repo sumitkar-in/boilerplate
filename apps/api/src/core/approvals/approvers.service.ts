@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { ApproverType } from '@boilerplate/contracts';
 import { tenantMemberships } from '../database/schema/core-schema';
 import type { TenantContext } from '../tenants/tenant-context';
 import type { ApproverRule } from './domain/chain';
@@ -25,9 +24,12 @@ export type ApproverResolver = (
  */
 @Injectable()
 export class ApproversService {
-  private readonly resolvers = new Map<ApproverType, ApproverResolver>();
+  private readonly resolvers = new Map<
+    ApproverRule['type'],
+    ApproverResolver
+  >();
 
-  register(type: ApproverType, resolver: ApproverResolver) {
+  register(type: ApproverRule['type'], resolver: ApproverResolver) {
     this.resolvers.set(type, resolver);
   }
 
@@ -40,8 +42,10 @@ export class ApproversService {
     if (rule.type === 'user') return rule.userId ? [rule.userId] : [];
     if (rule.type === 'role') return this.withRole(db, tenant, rule.roleKey);
     const resolver = this.resolvers.get(rule.type);
-    if (!resolver || !subjectEmployeeId) return [];
-    return resolver(db, tenant, subjectEmployeeId, rule);
+    // A project's managers are found from the project, not from anyone's reporting line.
+    if (!resolver || (!subjectEmployeeId && rule.type !== 'project_managers'))
+      return [];
+    return resolver(db, tenant, subjectEmployeeId ?? '', rule);
   }
 
   private async withRole(

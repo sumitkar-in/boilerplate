@@ -86,6 +86,14 @@ export function StatusRow({
             save({ requirements: keys as TaskStatusRow["requirements"] })
           }
         />
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={status.requiresApproval}
+            onChange={(e) => save({ requiresApproval: e.target.checked })}
+          />
+          {t("tasks.statuses.requiresApproval")}
+        </label>
         <div className="flex flex-wrap items-end gap-2">
           <Button
             variant="outline"

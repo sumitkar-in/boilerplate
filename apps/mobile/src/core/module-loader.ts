@@ -13,6 +13,10 @@ export type FeatureModule = {
 // platforms — see §11.4 of the architecture doc. See: skills/frontend-module/SKILL.md
 const featureModules: FeatureModule[] = [
   // new modules are appended below this line — see scripts/generators/generate-frontend-module.js
+  { key: 'notifications', load: () => import('../modules/notifications/navigation') },
+  { key: 'helpdesk', load: () => import('../modules/helpdesk/navigation') },
+  { key: 'payroll', load: () => import('../modules/payroll/navigation') },
+  { key: 'people', load: () => import('../modules/people/navigation') },
   { key: 'attendance', load: () => import('../modules/attendance/navigation') },
   { key: 'retail', load: () => import('../modules/retail/navigation') },
   { key: 'inventory', load: () => import('../modules/inventory/navigation') },

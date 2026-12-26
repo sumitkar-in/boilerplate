@@ -1,0 +1,77 @@
+import { TASK_QUERY_LIMITS } from "@boilerplate/contracts";
+import { Button, Input } from "@boilerplate/ui-common";
+import { ArrowLeft, Search } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router-dom";
+import { searchTasks, type Task } from "../api";
+import { useAction } from "../hooks/useAction";
+
+const PAGE = 25;
+
+type Found = { q: string; rows: Task[]; total: number };
+
+/** Every task the reader may open, across projects. */
+export function SearchPage() {
+  const { t } = useTranslation();
+  const run = useAction();
+  const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(params.get("q") ?? "");
+  const [found, setFound] = useState<Found | null>(null);
+  const load = (q: string, before: Task[]) =>
+    void run(async () => {
+      const page = await searchTasks(q, PAGE, before.length);
+      setParams({ q });
+      setFound({ q, rows: [...before, ...page.rows], total: page.total });
+    });
+
+  return (
+    <section className="flex flex-col gap-4">
+      <Link to="/tasks" className="flex items-center gap-1 text-sm">
+        <ArrowLeft size={14} aria-hidden="true" /> {t("tasks.timesheets.back")}
+      </Link>
+      <h1>{t("tasks.find.title")}</h1>
+      <form
+        className="flex items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          load(text.trim(), []);
+        }}
+      >
+        <Input
+          label={t("tasks.find.query")}
+          value={text}
+          maxLength={TASK_QUERY_LIMITS.length}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Button type="submit" variant="primary">
+          <Search size={14} aria-hidden="true" /> {t("tasks.search")}
+        </Button>
+      </form>
+      <p className="text-sm">{t("tasks.find.help")}</p>
+      {found && (
+        <>
+          <p role="status">{t("tasks.find.count", { count: found.total })}</p>
+          <ul className="flex flex-col gap-1">
+            {found.rows.map((task) => (
+              <li key={task.id} className="card">
+                <Link to={`/tasks/${task.taskKey}`}>
+                  {task.taskKey} · {task.title}
+                </Link>
+                <small>
+                  {" "}
+                  {task.status} · {t(`tasks.priority.${task.priority}`)}
+                </small>
+              </li>
+            ))}
+          </ul>
+          {found.rows.length < found.total && (
+            <Button variant="outline" onClick={() => load(found.q, found.rows)}>
+              {t("tasks.find.more")}
+            </Button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

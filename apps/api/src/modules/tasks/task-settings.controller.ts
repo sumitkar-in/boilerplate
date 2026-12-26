@@ -1,3 +1,8 @@
+import { TaskProjectUpdatesService } from './task-project-updates.service';
+import { CreateProjectUpdateDto } from './dto/project-update.dto';
+import { TaskReportsService } from './task-reports.service';
+import { TaskReportQueryDto } from './dto/report.dto';
+import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
 import {
   Body,
   Delete,
@@ -50,14 +55,21 @@ import { ScheduleQueryDto } from './dto/schedule.dto';
 import { TaskScheduleService } from './task-schedule.service';
 import { TaskTemplatesService } from './task-templates.service';
 import { TaskGroupingsService } from './task-groupings.service';
+import { TaskSharesService } from './task-shares.service';
 import { TaskMembersService } from './task-members.service';
 import { TaskStatusesService } from './task-statuses.service';
+import { TaskRulesService } from './task-rules.service';
+import { SaveRuleDto } from './dto/rule.dto';
 
 @TenantModuleController('tasks')
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly updates: TaskProjectUpdatesService,
+    private readonly reports: TaskReportsService,
+    private readonly rules: TaskRulesService,
     private readonly members: TaskMembersService,
+    private readonly shares: TaskSharesService,
     private readonly groupings: TaskGroupingsService,
     private readonly templates: TaskTemplatesService,
     private readonly timeline: TaskScheduleService,
@@ -67,7 +79,84 @@ export class TaskSettingsController {
     private readonly fields: TaskFieldsService,
   ) {}
 
+  @Get('projects/:id/rules')
+  @Permissions('modules:read')
+  listRules(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.rules.list(tenant, id);
+  }
+
+  @Post('projects/:id/rules')
+  @Permissions('modules:update')
+  createRule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveRuleDto,
+  ) {
+    return this.rules.create(tenant, id, dto);
+  }
+
+  @Put('rules/:id')
+  @Permissions('modules:update')
+  updateRule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveRuleDto,
+  ) {
+    return this.rules.update(tenant, id, dto);
+  }
+
+  @Delete('rules/:id')
+  @Permissions('modules:update')
+  removeRule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.rules.remove(tenant, id);
+  }
+
+  @Get('rules/:id/runs')
+  @Permissions('modules:read')
+  ruleRuns(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.rules.runs(tenant, id);
+  }
+
+  @Get('projects/:id/reports')
+  @Permissions('modules:read')
+  report(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: TaskReportQueryDto,
+  ) {
+    return this.reports.project(tenant, id, query.days);
+  }
+
+  @Get('projects/:id/updates')
+  @Permissions('modules:read')
+  listUpdates(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.updates.list(tenant, id);
+  }
+
+  @Post('projects/:id/updates')
+  @Permissions('modules:update')
+  addUpdate(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateProjectUpdateDto,
+  ) {
+    return this.updates.create(tenant, id, dto);
+  }
+
   @Get('projects')
+  @GuestAccess()
   @Permissions('modules:read')
   listProjects(@CurrentTenant() tenant: TenantContext) {
     return this.projects.list(tenant);
@@ -213,6 +302,7 @@ export class TaskSettingsController {
   }
 
   @Get('statuses')
+  @GuestAccess()
   @Permissions('modules:read')
   listStatuses(
     @CurrentTenant() tenant: TenantContext,
@@ -306,6 +396,15 @@ export class TaskSettingsController {
     @Param('groupId', ParseUUIDPipe) groupId: string,
   ) {
     return this.members.removeGroup(tenant, id, groupId);
+  }
+
+  @Get('projects/:id/shown')
+  @Permissions('modules:read')
+  shownHere(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shares.shownIn(tenant, id);
   }
 
   @Get('groupings')

@@ -18,10 +18,11 @@ export type FeatureModule = {
 // import() for it. See: skills/frontend-module/SKILL.md
 const featureModules: FeatureModule[] = [
   // new modules are appended below this line — see scripts/generators/generate-frontend-module.js
-  { key: 'onboarding', load: () => import('../modules/onboarding/routes') },
-  { key: 'attendance', load: () => import('../modules/attendance/routes') },
-  { key: 'leave', load: () => import('../modules/leave/routes') },
-  { key: 'payroll', load: () => import('../modules/payroll/routes') },
+  { key: "helpdesk", load: () => import("../modules/helpdesk/routes") },
+  { key: "onboarding", load: () => import("../modules/onboarding/routes") },
+  { key: "attendance", load: () => import("../modules/attendance/routes") },
+  { key: "leave", load: () => import("../modules/leave/routes") },
+  { key: "payroll", load: () => import("../modules/payroll/routes") },
   { key: "people", load: () => import("../modules/people/routes") },
   { key: "loans", load: () => import("../modules/loans/routes") },
   { key: "sales", load: () => import("../modules/sales/routes") },

@@ -62,3 +62,15 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | Which People tabs do non-admins see? | Gate admin tabs | Hide designations, grades and rules; keep directory, departments, HR profiles; land on My profile | Members already have read access to the directory and profiles |
 | Where to keep these two files? | - | Root of the ESS worktree, committed with the work | The main checkout is in use by another session |
 | May pull requests be merged? | - | Yes: merge each ESS pull request into `main` once its checks pass | The user wrote "merge to main and push" |
+| Helpdesk HR routes: one queue or two? | Separate routes, allowed kinds passed on every read and write | `helpdesk/tickets` and `helpdesk/grievances` | A grievance id on the ordinary route is "not found" |
+| Assigning tickets | Take and release for the caller only | Same | No need to look up another person's permissions |
+| Notifications for tickets | Leave out of this version | No events or email | No checklist item needs it, and it keeps grievance text out of logs |
+| How can grievance access be granted? | It must be in the role editor's list | Added to `PERMISSION_CATALOG`, in no default role | Owner can grant it to a custom role |
+| Where do company policies live in self-service? | Check a person with no onboarding journey can open them | Keep them in Onboarding, link from Announcements | Verified by e2e; no second policy store |
+| Who may publish to the whole company? | - | Branch-limited HR must choose one of their branches | Matches the branch limits already on People |
+| Accepted policies could not be reopened | Keep a Read action | Added | The item is "access company policies" |
+| Could an admin reach grievances through an API key? | Check and pin with a test | Already refused: a key cannot exceed its creator | e2e |
+| Mobile: payslip PDF | Use a download helper, else add Expo file and sharing packages | Added `expo-file-system` and `expo-sharing`; token in a header, cached file deleted | No helper existed |
+| Mobile: only the first module was reachable | - | Added a Home menu to the shell | New screens would otherwise be unreachable |
+| Mobile: text and scope | Follow existing screens; HR queues stay on web | English literals, employee features only | The app has no translation library |
+| Mobile: when to delete the payslip PDF | Deleting right after sharing can break "Open PDF" on Android | Before the next download and at logout | The chosen app may read the file later |

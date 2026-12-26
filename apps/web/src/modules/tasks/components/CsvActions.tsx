@@ -1,4 +1,5 @@
-import { CsvActionButtons, useToast } from "@boilerplate/ui-common";
+import { Button, CsvActionButtons, useToast } from "@boilerplate/ui-common";
+import { FileJson } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { downloadExport, getCsvJob, startExport, startImport } from "../api";
@@ -30,10 +31,10 @@ export function CsvActions({
   const run = useAction();
   const [busy, setBusy] = useState(false);
 
-  async function exportCsv() {
-    const { jobId } = await startExport(projectId);
+  async function exportTasks(format: "csv" | "json") {
+    const { jobId } = await startExport(projectId, format);
     await waitForJob(jobId, t("tasks.csvTimeout"));
-    saveBlob(await downloadExport(jobId), "tasks.csv");
+    saveBlob(await downloadExport(jobId), `tasks.${format}`);
   }
 
   async function importCsv(file: File) {
@@ -62,8 +63,17 @@ export function CsvActions({
         importLabel={t("tasks.importCsv")}
         exportLabel={t("tasks.exportCsv")}
         onImportFile={(file) => guard(() => importCsv(file))}
-        onExport={() => guard(exportCsv)}
+        accept=".csv,text/csv,.json,application/json"
+        onExport={() => guard(() => exportTasks("csv"))}
       />
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => guard(() => exportTasks("json"))}
+      >
+        <FileJson size={14} aria-hidden="true" /> {t("tasks.exportJson")}
+      </Button>
     </div>
   );
 }

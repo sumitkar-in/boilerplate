@@ -103,6 +103,7 @@ describe('InvitesService', () => {
         tenantId: 't1',
         userId: 'invitee-1',
         role: 'member',
+        roleKey: 'member',
         status: 'invited',
       });
       expect(dbMock.insertMock).toHaveBeenCalled();

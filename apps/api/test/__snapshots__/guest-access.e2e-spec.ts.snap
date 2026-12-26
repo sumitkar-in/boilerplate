@@ -1,0 +1,23 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Guests (e2e) opens only these routes to guests 1`] = `
+[
+  "delete auth/sessions/:id",
+  "delete tasks/:id/comments/:commentId",
+  "get auth/me",
+  "get auth/sessions",
+  "get tasks",
+  "get tasks/:id",
+  "get tasks/:id/attachments/:attachmentId",
+  "get tasks/by-key/:taskKey",
+  "get tasks/projects",
+  "get tasks/statuses",
+  "patch tasks/:id/comments/:commentId",
+  "post auth/2fa/disable",
+  "post auth/2fa/enable",
+  "post auth/2fa/setup",
+  "post auth/logout",
+  "post auth/sessions/revoke-others",
+  "post tasks/:id/comments",
+]
+`;

@@ -1,3 +1,4 @@
+import type { TaskReaction } from "@boilerplate/contracts";
 import type {
   TaskCustomFieldType,
   TaskLinkType,
@@ -96,6 +97,8 @@ export type TaskComment = {
   body: string;
   mentionIds: string[];
   createdAt: string;
+  parentId: string | null;
+  reactions: { kind: TaskReaction; count: number; mine: boolean }[];
 };
 
 export type TaskActivity = {
@@ -119,9 +122,11 @@ export type TaskTimeLog = {
   minutes: number;
   note: string;
   spentOn: string;
+  billable: boolean;
 };
 
 export type TaskAttachment = {
+  contentType: string;
   id: string;
   fileName: string;
   sizeBytes: number;
@@ -130,6 +135,15 @@ export type TaskAttachment = {
 export type TaskChecklistItem = { id: string; title: string; done: boolean };
 
 export type TaskDetail = Task & {
+  /** A status someone still has to let it into. */
+  pendingApproval?: {
+    requestId: string;
+    toStatus: string;
+    canDecide: boolean;
+  };
+  statusName: string;
+  /** What you may do with this task. */
+  access: "view" | "comment" | "edit" | "manage";
   currentUserId: string;
   comments: TaskComment[];
   activity: TaskActivity[];
@@ -184,6 +198,7 @@ export type TaskStatusRow = {
   wipLimit: number | null;
   allowedTo: string[] | null;
   requirements: TaskStatusRequirement[];
+  requiresApproval: boolean;
 };
 
 export type TaskGrouping = {

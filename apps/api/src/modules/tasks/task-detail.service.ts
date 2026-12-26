@@ -1,3 +1,6 @@
+import { TASK_REACTIONS } from '@boilerplate/contracts';
+import { ApprovalsService } from '../../core/approvals';
+import { taskApproval } from './entities/task-approval';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -5,9 +8,13 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { taskActivity } from './entities/task-activity';
 import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
-import { taskComment } from './entities/task-comment';
+import { taskComment, taskCommentReaction } from './entities/task-comment';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
+import { taskStatus } from './entities/task-status';
+import { accessLevel, isGuest, type AccessLevel } from './domain/access';
+import { taskProject } from './entities/task-project';
+import { projectRole } from './project-roles';
 import { requireTask } from './task-lookups';
 import { taskChecklistItem } from './entities/task-checklist-item';
 import { visibleTasks } from './task-visibility';
@@ -19,6 +26,7 @@ export class TaskDetailService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly people: TaskPeopleService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   findById(tenant: TenantContext, id: string) {
@@ -41,6 +49,28 @@ export class TaskDetailService {
         .from(taskComment)
         .where(eq(taskComment.taskId, found.id))
         .orderBy(asc(taskComment.createdAt));
+      const reacted = comments.length
+        ? await db
+            .select()
+            .from(taskCommentReaction)
+            .where(
+              inArray(
+                taskCommentReaction.commentId,
+                comments.map((c) => c.id),
+              ),
+            )
+        : [];
+      const reactionsOn = (commentId: string) =>
+        TASK_REACTIONS.map((kind) => {
+          const rows = reacted.filter(
+            (r) => r.commentId === commentId && r.kind === kind,
+          );
+          return {
+            kind,
+            count: rows.length,
+            mine: rows.some((r) => r.userId === tenant.userId),
+          };
+        }).filter((r) => r.count);
       const activity = await db
         .select()
         .from(taskActivity)
@@ -73,19 +103,58 @@ export class TaskDetailService {
         .from(taskChecklistItem)
         .where(eq(taskChecklistItem.taskId, found.id))
         .orderBy(asc(taskChecklistItem.createdAt));
+      const [status] = await db
+        .select({ name: taskStatus.name })
+        .from(taskStatus)
+        .where(
+          and(
+            eq(taskStatus.projectId, found.projectId),
+            eq(taskStatus.key, found.status),
+          ),
+        );
+      // What the caller may do here; seen only through another project means to view.
+      const access = await this.access(db, tenant, found.projectId);
+      const guest = isGuest(tenant);
+      const [waiting] = await db
+        .select()
+        .from(taskApproval)
+        .where(
+          and(
+            eq(taskApproval.taskId, found.id),
+            eq(taskApproval.state, 'pending'),
+          ),
+        );
       return {
         ...found,
+        pendingApproval: waiting && {
+          requestId: waiting.approvalRequestId,
+          toStatus: waiting.toStatus,
+          canDecide:
+            waiting.requestedBy !== tenant.userId &&
+            (await this.approvals.assignedTo(
+              db,
+              waiting.approvalRequestId!,
+              tenant.userId,
+            )),
+        },
+        statusName: status?.name ?? found.status,
+        access,
         checklist,
         currentUserId: tenant.userId,
         comments: comments.map((c) => ({
           ...c,
           authorName: nameOf(c.authorUserId),
+          reactions: reactionsOn(c.id),
         })),
-        activity: activity.map((a) => ({
+        // Who did what and how long it took stays inside the company.
+        activity: (guest ? [] : activity).map((a) => ({
           ...a,
           actorName: nameOf(a.actorUserId),
         })),
-        timeLogs: timeLogs.map((t) => ({ ...t, userName: nameOf(t.userId) })),
+        timeLogs: (guest ? [] : timeLogs).map((t) => ({
+          ...t,
+          userName: nameOf(t.userId),
+        })),
         attachments,
         links: await this.links(db, found.id, seen),
         subtasks: await db
@@ -100,6 +169,20 @@ export class TaskDetailService {
           .orderBy(asc(taskCustomField.createdAt)),
       };
     });
+  }
+
+  private async access(
+    db: NodePgDatabase,
+    tenant: TenantContext,
+    projectId: string,
+  ): Promise<AccessLevel> {
+    const [project] = await db
+      .select({ visibility: taskProject.visibility })
+      .from(taskProject)
+      .where(eq(taskProject.id, projectId));
+    const role = await projectRole(db, projectId, tenant.userId);
+    const level = accessLevel(project.visibility, role, tenant);
+    return level === 'none' ? 'view' : level;
   }
 
   private async links(db: NodePgDatabase, taskId: string, seen?: SQL) {

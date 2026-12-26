@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import { clearPayslipCache } from './payslip-cache';
 import {
   SESSION_STORAGE_KEYS,
   type ListResponse,
@@ -24,7 +25,7 @@ declare const process:
   | { env?: { EXPO_PUBLIC_API_URL?: string } }
   | undefined;
 
-const API_URL = normalizeApiUrl(process?.env?.EXPO_PUBLIC_API_URL, 'http://10.0.2.2:3000/api/v1');
+export const API_URL = normalizeApiUrl(process?.env?.EXPO_PUBLIC_API_URL, 'http://10.0.2.2:3000/api/v1');
 
 // Tokens live in the operating system's protected store (Keychain on iOS, Keystore-backed storage on Android), not in
 // AsyncStorage. A synchronous in-memory copy serves getAccessToken() and friends; every write to the store is
@@ -112,6 +113,7 @@ export function clearSession(): void {
   cachedRefreshToken = null;
   cachedTenantSlug = null;
   cachedBackup = null;
+  clearPayslipCache();
 
   for (const key of SESSION_KEYS) queueWrite(() => store.remove(key));
   queueWrite(() => AsyncStorage.removeItem(PROFILE_KEY));

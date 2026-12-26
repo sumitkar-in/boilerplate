@@ -315,16 +315,22 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 ### Checklist
 - [x] 1. My profile: personal, contact, bank with approval, documents (10.3-10.6, 10.23); mark built payslip/tax items (10.14-10.18)
 - [x] 2. My attendance: punch history and shift (10.8, 10.22)
-- [ ] 3. Helpdesk module: HR requests, grievances, feedback (10.24, 10.25, 10.28)
-- [ ] 4. Announcements and policy link (10.26, 10.27)
-- [ ] 5. Mobile self-service (10.2)
+- [x] 3. Helpdesk module: HR requests, grievances, feedback (10.24, 10.25, 10.28)
+- [x] 4. Announcements and policy link (10.26, 10.27)
+- [x] 5. Mobile self-service (10.2)
 
 ### Blocked
 - 10.19 and 10.20: were blocked on `feat/hrms-org`; merged into `main` by that session, now ticked.
 
 ### Needs my approval
 - Replying to the other local session ("Visitor management flow"): its message gave migration numbers and overlapping files. Nothing sent since the working rules arrived.
-- Removing the `boilerplate-ess` worktree and feature branches after merge (deletion).
+- Removing the `boilerplate-ess` worktree and feature branches (deletion).
+- Removing the local test tenants `esscheck` and `esscheck2` (deletion).
+- Local test database only: running `scripts/database/enable_feature.js` (it ignores its arguments) enabled `visitors` for every tenant there. Not undone.
+
+### Not verified
+- Mobile screens: type-checked and bundled, never run on a device or simulator.
+- My pay, My tax and My claims were seen only empty in the browser.
 
 ## Tasks and work management (docs/modules/tasks-checklist.md)
 
@@ -340,10 +346,13 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Review fixes, and tests for rows ticked from the code survey (5.3, 6.3, 8.2, 12.4)
 - [x] Access: task-level restriction and one visibility rule (12.1)
 - [x] Access: user groups with project roles (part of 2.1, 12.3)
-- [ ] Access: cross-project tasks (2.6)
-- [ ] Access: guests (6.6)
-- [ ] Notifications: inbox, in-app, preferences, digests (7.1 to 7.4)
-- [ ] Workflow: approvals, automation rules, escalation, timesheets (4.3, 4.5, 4.6, 8.3)
+- [x] Access: cross-project tasks (2.6)
+- [x] Access: guests (6.6)
+- [x] Notifications: inbox and preferences (7.2, 7.4; 7.1 in app and email)
+- [x] Notifications: digests (7.3)
+- [x] Workflow: approvals (4.3)
+- [x] Workflow: automation rules and escalation (4.5, 4.6)
+- [x] Timers, billable time and timesheets (8.1, 8.3, 8.4)
 - [ ] Search and planning (9.1, 9.2, 9.4, 5.1, 5.6, 5.7, 2.5)
 - [ ] Collaboration and time (1.4, 6.1, 6.2, 6.4, 6.5, 8.1, 8.4)
 - [ ] Reports (10.1 to 10.6)

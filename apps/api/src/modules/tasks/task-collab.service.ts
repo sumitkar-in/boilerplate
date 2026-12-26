@@ -1,5 +1,12 @@
+import { assertFound } from '../../core/common/crud/crud.helpers';
+import { assertDayOpen } from './time-lock';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { TASK_EVENTS, TASK_LIMITS } from '@boilerplate/contracts';
+import {
+  TASK_EVENTS,
+  TASK_REACTIONS,
+  type TaskReaction,
+  TASK_LIMITS,
+} from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -22,7 +29,8 @@ import type {
 } from './dto/collab.dto';
 import { taskActivity } from './entities/task-activity';
 import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
-import { taskComment } from './entities/task-comment';
+import { taskComment, taskCommentReaction } from './entities/task-comment';
+import { isGuest } from './domain/access';
 import { requireTask } from './task-lookups';
 
 const ALLOWED_TYPES = new Set([
@@ -56,13 +64,21 @@ export class TaskCollabService {
   addComment(tenant: TenantContext, taskId: string, dto: TaskCommentDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        await requireTask(tx, tenant, taskId, 'edit');
+        await requireTask(tx, tenant, taskId, 'comment');
+        // Mentioning would let an outsider pick who gets mail.
+        if (isGuest(tenant) && dto.mentionIds?.length)
+          throw new BadRequestException('Guests cannot mention people');
+        const parent = dto.parentId
+          ? await this.comment(tx, taskId, dto.parentId)
+          : null;
         const [comment] = await tx
           .insert(taskComment)
           .values({
             taskId,
             authorUserId: tenant.userId,
             body: dto.body,
+            // A reply to a reply joins the same thread.
+            parentId: parent ? (parent.parentId ?? parent.id) : null,
             mentionIds: unique(dto.mentionIds ?? []),
           })
           .returning();
@@ -90,7 +106,9 @@ export class TaskCollabService {
     dto: TaskCommentDto,
   ) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireTask(db, tenant, taskId, 'edit');
+      await requireTask(db, tenant, taskId, 'comment');
+      if (isGuest(tenant) && dto?.mentionIds?.length)
+        throw new BadRequestException('Guests cannot mention people');
       const own = await this.ownComment(db, tenant, taskId, commentId);
       const [row] = await db
         .update(taskComment)
@@ -107,11 +125,55 @@ export class TaskCollabService {
 
   removeComment(tenant: TenantContext, taskId: string, commentId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireTask(db, tenant, taskId, 'edit');
+      await requireTask(db, tenant, taskId, 'comment');
       await this.ownComment(db, tenant, taskId, commentId);
       await db.delete(taskComment).where(eq(taskComment.id, commentId));
       return { ok: true as const };
     });
+  }
+
+  react(
+    tenant: TenantContext,
+    taskId: string,
+    commentId: string,
+    kind: string,
+    on: boolean,
+  ) {
+    if (!(TASK_REACTIONS as readonly string[]).includes(kind))
+      throw new BadRequestException('There is no such reaction');
+    const reaction = {
+      commentId,
+      userId: tenant.userId,
+      kind: kind as TaskReaction,
+    };
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, taskId, 'comment');
+      await this.comment(db, taskId, commentId);
+      if (on)
+        await db
+          .insert(taskCommentReaction)
+          .values(reaction)
+          .onConflictDoNothing();
+      else
+        await db
+          .delete(taskCommentReaction)
+          .where(
+            and(
+              eq(taskCommentReaction.commentId, commentId),
+              eq(taskCommentReaction.userId, tenant.userId),
+              eq(taskCommentReaction.kind, reaction.kind),
+            ),
+          );
+      return { ok: true as const };
+    });
+  }
+
+  private async comment(db: NodePgDatabase, taskId: string, id: string) {
+    const [row] = await db
+      .select()
+      .from(taskComment)
+      .where(and(eq(taskComment.id, id), eq(taskComment.taskId, taskId)));
+    return assertFound(row, 'Comment');
   }
 
   addLink(tenant: TenantContext, sourceId: string, dto: TaskLinkDto) {
@@ -167,35 +229,44 @@ export class TaskCollabService {
   addTimeLog(tenant: TenantContext, taskId: string, dto: TaskTimeLogDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireTask(db, tenant, taskId, 'edit');
-      const [row] = await db
-        .insert(taskTimeLog)
-        .values({
-          taskId,
-          userId: tenant.userId,
-          minutes: dto.minutes,
-          note: dto.note ?? '',
-          spentOn: dto.spentOn.slice(0, 10),
-        })
-        .returning();
-      return row;
+      const spentOn = dto.spentOn.slice(0, 10);
+      return db.transaction(async (tx) => {
+        await assertDayOpen(tx, tenant.userId, spentOn);
+        const [row] = await tx
+          .insert(taskTimeLog)
+          .values({
+            taskId,
+            userId: tenant.userId,
+            minutes: dto.minutes,
+            note: dto.note ?? '',
+            billable: dto.billable ?? false,
+            spentOn,
+          })
+          .returning();
+        return row;
+      });
     });
   }
 
   removeTimeLog(tenant: TenantContext, taskId: string, logId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireTask(db, tenant, taskId, 'edit');
-      const [row] = await db
-        .delete(taskTimeLog)
-        .where(
-          and(
-            eq(taskTimeLog.id, logId),
-            eq(taskTimeLog.taskId, taskId),
-            eq(taskTimeLog.userId, tenant.userId),
-          ),
-        )
-        .returning({ id: taskTimeLog.id });
-      if (!row) throw new NotFoundException('Time log not found');
-      return { ok: true as const };
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .delete(taskTimeLog)
+          .where(
+            and(
+              eq(taskTimeLog.id, logId),
+              eq(taskTimeLog.taskId, taskId),
+              eq(taskTimeLog.userId, tenant.userId),
+            ),
+          )
+          .returning({ spentOn: taskTimeLog.spentOn });
+        if (!row) throw new NotFoundException('Time log not found');
+        // Thrown after the delete, which the rollback undoes.
+        await assertDayOpen(tx, tenant.userId, row.spentOn);
+        return { ok: true as const };
+      });
     });
   }
 

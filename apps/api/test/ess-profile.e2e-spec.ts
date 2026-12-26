@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { drainEvents } from './utils/drain-events';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -117,6 +118,22 @@ describe('Employee self-service: my profile (e2e)', () => {
     expect(bank.stored).toEqual([]);
     expect(bank.pending[0].to).toContain('9012');
     expect(JSON.stringify(bank)).not.toContain('123456789012');
+  });
+
+  it('stores a held first entry once a second person approves it', async () => {
+    const inbox = (await call(admin, 'get', '/approvals/inbox').expect(200))
+      .body.rows as Array<{ id: string }>;
+    expect(inbox).toHaveLength(1);
+    await call(
+      admin,
+      'post',
+      `/approvals/requests/${inbox[0].id}/approve`,
+      {},
+    ).expect(200);
+    await drainEvents(app, tenant);
+    const bank = (await me('get', '/bank').expect(200)).body;
+    expect(bank.stored[0].value).toContain('9012');
+    expect(bank.pending).toEqual([]);
   });
 
   it("shows their own uploads, and HR's files only once shared", async () => {

@@ -1,12 +1,16 @@
+import { useShortcuts } from "../hooks/useShortcuts";
+import { ShortcutHelp } from "../components/ShortcutHelp";
+import { ProjectHealth } from "../components/ProjectHealth";
+import { Link } from "react-router-dom";
+import { GuestTasks } from "../components/GuestTasks";
 import type { TaskStatus } from "@boilerplate/contracts";
 import {
   Button,
   EmptyState,
   PageHeader,
   ProjectSidebarList,
-  Tabs,
-} from "@boilerplate/ui-common";
-import { Plus, Settings2 } from "lucide-react";
+  Tabs, useTenant } from "@boilerplate/ui-common";
+import { Plus, Settings2, Clock, ChartColumn, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setProjectStarred } from "../api";
@@ -19,6 +23,11 @@ import { useFilters } from "../hooks/useFilters";
 import { useWorkspace } from "../hooks/useWorkspace";
 
 export function TasksPage() {
+  const { user } = useTenant();
+  return user?.isGuest ? <GuestTasks /> : <Workbench />;
+}
+
+function Workbench() {
   const { t } = useTranslation();
   const run = useAction();
   const workspace = useWorkspace();
@@ -27,6 +36,15 @@ export function TasksPage() {
   const [creating, setCreating] = useState<TaskStatus | null>(null);
   const { project } = workspace;
   const [scope, setScope] = useState("project");
+  const [help, setHelp] = useState(false);
+  useShortcuts((shortcut) => {
+    if (shortcut === "help") setHelp(true);
+    else if (shortcut === "board" || shortcut === "list")
+      workspace.setView(shortcut);
+    else if (shortcut === "search")
+      document.querySelector<HTMLInputElement>("[data-task-search]")?.focus();
+    else if (project && !project.archivedAt) setCreating("");
+  });
 
   return (
     <section
@@ -50,6 +68,21 @@ export function TasksPage() {
           subtitle={project?.code}
           actions={
             <div className="flex gap-2">
+              {project && (
+                <ProjectHealth key={project.id} projectId={project.id} />
+              )}
+              <Link to="/tasks/search" className="flex items-center gap-1 text-sm">
+                <Search size={14} aria-hidden="true" />
+                {t("tasks.find.title")}
+              </Link>
+              <Link to="/tasks/reports" className="flex items-center gap-1 text-sm">
+                <ChartColumn size={14} aria-hidden="true" />
+                {t("tasks.reports.title")}
+              </Link>
+              <Link to="/tasks/timesheets" className="flex items-center gap-1 text-sm">
+                <Clock size={14} aria-hidden="true" />
+                {t("tasks.timesheets.title")}
+              </Link>
               <Button variant="outline" size="sm" onClick={() => setSettingsFor(project?.id ?? "")}>
                 <Settings2 size={14} aria-hidden="true" />
                 {t("tasks.settings")}
@@ -100,6 +133,7 @@ export function TasksPage() {
           />
         )}
       </div>
+      {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {settingsFor !== null && (
         <SettingsDialog workspace={workspace} initialId={settingsFor} onClose={() => setSettingsFor(null)} />
       )}

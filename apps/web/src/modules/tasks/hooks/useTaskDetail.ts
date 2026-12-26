@@ -29,8 +29,13 @@ export function useTaskDetail(taskKey: string) {
 
   useEffect(() => {
     void Promise.resolve().then(reload);
-    listSprints().then(setSprints, () => setSprints([]));
   }, [reload]);
+
+  // Only someone who can edit needs the sprints, and only they are allowed them.
+  const canEdit = task?.access === "edit" || task?.access === "manage";
+  useEffect(() => {
+    if (canEdit) listSprints().then(setSprints, () => setSprints([]));
+  }, [canEdit]);
 
   const current = task?.taskKey === taskKey.toUpperCase() ? task : null;
 

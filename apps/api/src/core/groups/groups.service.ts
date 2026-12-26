@@ -21,6 +21,8 @@ export class GroupsService {
   ) {}
 
   async list(tenant: TenantContext) {
+    // Someone who has left the company is not shown, or the group could never be saved again.
+    const current = new Set((await this.people(tenant)).map((p) => p.userId));
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const groups = await db
         .select()
@@ -30,7 +32,9 @@ export class GroupsService {
       return groups.map((g) => ({
         id: g.id,
         name: g.name,
-        userIds: members.filter((m) => m.groupId === g.id).map((m) => m.userId),
+        userIds: members
+          .filter((m) => m.groupId === g.id && current.has(m.userId))
+          .map((m) => m.userId),
       }));
     });
   }

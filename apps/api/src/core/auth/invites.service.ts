@@ -1,4 +1,8 @@
 import {
+  EXTERNAL_GUEST_ROLE,
+  toLegacyTenantRole,
+} from '@boilerplate/contracts';
+import {
   BadRequestException,
   ConflictException,
   HttpException,
@@ -82,8 +86,9 @@ export class InvitesService {
     tenantId: string,
     invitedBy: string,
     email: string,
-    role: TenantRole,
+    roleKey: TenantRole | typeof EXTERNAL_GUEST_ROLE,
   ): Promise<{ inviteToken: string; userId: string }> {
+    const role = toLegacyTenantRole(roleKey);
     await this.assertEmailDomainAllowed(tenantId, email);
     const user = await this.usersService.findOrCreateByEmail(email);
     await this.assertNotAMember(tenantId, user.id);
@@ -91,6 +96,7 @@ export class InvitesService {
       tenantId,
       userId: user.id,
       role,
+      roleKey,
       status: 'invited',
     });
 

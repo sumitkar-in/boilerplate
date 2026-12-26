@@ -9,6 +9,8 @@ import {
   nativeColors,
   nativeSpacing,
 } from '@boilerplate/ui-common/native';
+import { TaskTimer } from '../components/TaskTimer';
+import { TaskComments } from '../components/TaskComments';
 import {
   addComment,
   getTask,
@@ -16,14 +18,14 @@ import {
   setChecklistItem,
   updateStatus,
   type TaskDetail,
-  type TaskStatusRow,
-} from '../api';
+  type TaskStatusRow, decideApproval } from '../api';
 import type { TasksStackParamList } from './types';
 
 export function TaskDetailScreen() {
   const { taskKey } = useRoute<RouteProp<TasksStackParamList, 'TaskDetail'>>().params;
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [comment, setComment] = useState('');
+  const [replyTo, setReplyTo] = useState<string | undefined>();
   const [statuses, setStatuses] = useState<TaskStatusRow[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +50,8 @@ export function TaskDetailScreen() {
 
   if (!task) return error ? <NativeErrorText message={error} /> : <NativeLoadingView />;
 
+  const canEdit = task.access === 'edit' || task.access === 'manage';
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <NativeErrorText message={error} />
@@ -64,8 +68,30 @@ export function TaskDetailScreen() {
           .join(' · ')}
       </Text>
       <Text style={styles.body}>{task.description}</Text>
+      {!canEdit && <Text style={styles.body}>{task.statusName}</Text>}
+      {canEdit && <TaskTimer taskId={task.id} run={run} />}
+      {task.pendingApproval && (
+        <>
+          <Text style={styles.body}>
+            Waiting for approval to move to{' '}
+            {statuses.find((s) => s.key === task.pendingApproval?.toStatus)?.name ?? task.pendingApproval.toStatus}.
+          </Text>
+          {task.pendingApproval.canDecide && (
+            <View style={styles.row}>
+              {(['approve', 'reject'] as const).map((decision) => (
+                <NativeButton
+                  key={decision}
+                  size="sm"
+                  label={decision === 'approve' ? 'Approve' : 'Reject'}
+                  onPress={() => void run(() => decideApproval(task.pendingApproval!.requestId, decision))}
+                />
+              ))}
+            </View>
+          )}
+        </>
+      )}
       <View style={styles.row}>
-        {statuses.map(({ key: status, name }) => (
+        {(canEdit ? statuses : []).map(({ key: status, name }) => (
           <NativeButton
             key={status}
             size="sm"
@@ -79,25 +105,28 @@ export function TaskDetailScreen() {
           key={item.id}
           size="sm"
           label={`${item.done ? '[x]' : '[ ]'} ${item.title}`}
-          onPress={() => void run(() => setChecklistItem(task.id, item.id, !item.done))}
+          onPress={() => {
+            if (canEdit) void run(() => setChecklistItem(task.id, item.id, !item.done));
+          }}
         />
       ))}
-      {task.comments.map((item) => (
-        <Text key={item.id} style={styles.body}>
-          {item.authorName ?? 'System'}: {item.body}
-        </Text>
-      ))}
-      <NativeTextField label="Comment" value={comment} onChangeText={setComment} multiline />
-      <NativeButton
-        label="Add comment"
-        onPress={() => {
-          if (!comment.trim()) return;
-          void run(async () => {
-            await addComment(task.id, comment);
-            setComment('');
-          });
-        }}
-      />
+      <TaskComments task={task} run={run} onReply={setReplyTo} />
+      {task.access !== 'view' && (
+        <>
+          <NativeTextField label={replyTo ? 'Reply' : 'Comment'} value={comment} onChangeText={setComment} multiline />
+          <NativeButton
+            label="Add comment"
+            onPress={() => {
+              if (!comment.trim()) return;
+              void run(async () => {
+                await addComment(task.id, comment, replyTo);
+                setComment('');
+                setReplyTo(undefined);
+              });
+            }}
+          />
+        </>
+      )}
     </ScrollView>
   );
 }

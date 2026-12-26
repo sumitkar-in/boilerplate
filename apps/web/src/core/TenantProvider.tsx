@@ -1,3 +1,4 @@
+import { EXTERNAL_GUEST_ROLE } from "@boilerplate/contracts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -47,6 +48,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         twoFactorSetupRequired: me.twoFactorSetupRequired,
         factorReplacedAt: me.factorReplacedAt,
         isSuperAdmin: me.isSuperAdmin,
+          isGuest: me.roleKey === EXTERNAL_GUEST_ROLE,
+        sessionTimeoutMinutes: me.sessionTimeoutMinutes,
       });
       setTenantId(me.tenantId || null);
       setTenantSlug(me.tenantSlug || null);
@@ -93,6 +96,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           twoFactorSetupRequired: me.twoFactorSetupRequired,
           factorReplacedAt: me.factorReplacedAt,
           isSuperAdmin: me.isSuperAdmin,
+          isGuest: me.roleKey === EXTERNAL_GUEST_ROLE,
+        sessionTimeoutMinutes: me.sessionTimeoutMinutes,
         });
         setTenantId(me.tenantId || null);
         setTenantSlug(me.tenantSlug || null);

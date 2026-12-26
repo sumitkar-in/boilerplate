@@ -8,7 +8,6 @@ import {
 } from './notifications.types';
 import { TenantDbService } from '../../../core/database/tenant-db.service';
 import { notificationLogs } from '../entities/notification-logs';
-import { eq } from 'drizzle-orm';
 
 @Processor(NOTIFICATIONS_QUEUE, { concurrency: 5 })
 export class NotificationsProcessor extends WorkerHost {
@@ -25,17 +24,10 @@ export class NotificationsProcessor extends WorkerHost {
     this.logger.info(`Processing notification job ${job.id}`);
     const data = job.data;
 
-    const tenant = data.tenant;
-
     try {
       await this.handleMessage(data);
 
-      await this.tenantDb.withTenantDb(tenant, async (db) => {
-        await db
-          .update(notificationLogs)
-          .set({ status: 'sent', updatedAt: new Date() })
-          .where(eq(notificationLogs.id, data.logId));
-      });
+      await this.record(data, 'sent');
 
       this.logger.info(`Notification ${data.logId} sent successfully`);
     } catch (error: unknown) {
@@ -43,19 +35,38 @@ export class NotificationsProcessor extends WorkerHost {
       const errorMessage =
         error instanceof Error ? error.message : String(error);
 
-      await this.tenantDb.withTenantDb(tenant, async (db) => {
-        await db
-          .update(notificationLogs)
-          .set({
-            status: 'failed',
-            error: errorMessage,
-            updatedAt: new Date(),
-          })
-          .where(eq(notificationLogs.id, data.logId));
-      });
+      await this.record(data, 'failed', errorMessage);
 
       throw error;
     }
+  }
+
+  /**
+   * The sender may queue the job before its transaction commits. Writing the row by its id waits for that commit
+   * and then updates it, or records the send if the sender rolled back after all.
+   */
+  private async record(
+    data: NotificationJobPayload,
+    status: 'sent' | 'failed',
+    error?: string,
+  ) {
+    await this.tenantDb.withTenantDb(data.tenant, (db) =>
+      db
+        .insert(notificationLogs)
+        .values({
+          id: data.logId,
+          type: data.type,
+          recipient: data.recipient,
+          subject: data.subject,
+          payload: { subject: data.subject, body: data.body },
+          status,
+          error,
+        })
+        .onConflictDoUpdate({
+          target: notificationLogs.id,
+          set: { status, error: error ?? null, updatedAt: new Date() },
+        }),
+    );
   }
 
   private async handleMessage(

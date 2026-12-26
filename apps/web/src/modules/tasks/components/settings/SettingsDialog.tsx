@@ -11,6 +11,7 @@ import { ProjectForm } from "./ProjectForm";
 import { RecurrencesEditor } from "./RecurrencesEditor";
 import { TemplatesEditor } from "./TemplatesEditor";
 import { StatusesEditor } from "./StatusesEditor";
+import { RulesEditor } from "./RulesEditor";
 
 export function SettingsDialog({
   workspace,
@@ -89,6 +90,9 @@ export function SettingsDialog({
           })
         }
       />
+      {project && (
+        <RulesEditor key={`rules-${project.id}`} projectId={project.id} />
+      )}
       {project && (
         <RecurrencesEditor key={`repeat-${project.id}`} projectId={project.id} />
       )}

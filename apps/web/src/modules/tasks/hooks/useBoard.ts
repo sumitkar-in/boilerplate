@@ -1,3 +1,5 @@
+import { useToast } from "@boilerplate/ui-common";
+import { useTranslation } from "react-i18next";
 import {
   TASK_LIMITS,
   type TaskStatus,
@@ -16,6 +18,8 @@ export function useBoard(
   keys: string,
 ) {
   const run = useAction();
+  const { showToast } = useToast();
+  const { t } = useTranslation();
   const [columns, setColumns] = useState<Record<string, Column>>({});
   const [pages, setPages] = useState<Record<string, number>>({});
 
@@ -61,7 +65,11 @@ export function useBoard(
       id: string,
       target: { status: TaskStatus; afterId?: string; beforeId?: string },
     ) => {
-      await run(() => moveTask(id, target));
+      await run(async () => {
+        const moved = await moveTask(id, target);
+        if (moved.pendingApproval)
+          showToast(t("tasks.approval.requested"), "success");
+      });
       await load();
     },
   };

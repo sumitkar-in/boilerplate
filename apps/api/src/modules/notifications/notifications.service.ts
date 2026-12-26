@@ -1,3 +1,4 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -7,7 +8,7 @@ import {
 } from './jobs/notifications.types';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { notificationLogs } from './entities/notification-logs';
+import { notificationLogs, SUBJECT_LENGTH } from './entities/notification-logs';
 import type { ChannelMessage, NotificationChannel } from './adapters/channel';
 import { ChannelRegistry } from './adapters/channel.registry';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -52,26 +53,32 @@ export class NotificationsService {
     subject: string,
     body: string,
     attachments: ChannelMessage['attachments'] = [],
+    db?: NodePgDatabase,
   ) {
-    return this.send(tenant, 'email', {
-      to: recipient,
-      subject,
-      body,
-      attachments,
-    });
+    return this.send(
+      tenant,
+      'email',
+      { to: recipient, subject, body, attachments },
+      db,
+    );
   }
 
-  /** Queues a message on any channel; refused before anything is logged when the channel has no adapter. */
+  /**
+   * Queues a message on any channel; refused before anything is logged when the channel has no adapter. A caller
+   * inside a transaction passes it, so that no second connection is taken while the first is held.
+   */
   async send(
     tenant: TenantContext,
     channel: NotificationChannel,
     message: ChannelMessage,
+    db?: NodePgDatabase,
   ) {
     this.channels.get(channel);
-    const { to: recipient, subject, body, attachments = [] } = message;
-    let logId = '';
-    await this.tenantDb.withTenantDb(tenant, async (db) => {
-      const [inserted] = await db
+    const { to: recipient, body, attachments = [] } = message;
+    // Cut to what the log holds: a long title must not lose the message.
+    const subject = message.subject?.slice(0, SUBJECT_LENGTH);
+    const write = async (on: NodePgDatabase) => {
+      const [inserted] = await on
         .insert(notificationLogs)
         .values({
           type: channel,
@@ -80,8 +87,11 @@ export class NotificationsService {
           payload: { subject, body },
         })
         .returning({ id: notificationLogs.id });
-      logId = inserted.id;
-    });
+      return inserted.id;
+    };
+    const logId = db
+      ? await write(db)
+      : await this.tenantDb.withTenantDb(tenant, write);
 
     await this.queue.add(
       channel,

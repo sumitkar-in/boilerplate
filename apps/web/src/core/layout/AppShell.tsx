@@ -8,6 +8,7 @@ import { AppSidebar, type ShellNavItem } from "./components/AppSidebar";
 import { AppTopbar } from "./components/AppTopbar";
 import { ImpersonationBanner } from "./components/ImpersonationBanner";
 import { ChatWidget } from "./components/ChatWidget";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { PageMotion } from "../components/PageMotion";
 import { useStoredState } from "../hooks/useStoredState";
 import i18n from "../i18n/i18n";
@@ -86,7 +87,7 @@ function buildCustomMenu(
 }
 
 export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
-  const { role, user, sessionType, logout } = useTenant();
+  const { role, user, sessionType, logout, enabledFeatureKeys } = useTenant();
   const navigate = useNavigate();
   const isPlatformSession = sessionType === "platform";
   const [sidebarCollapsed, setSidebarCollapsed, hasStoredSidebarCollapsed] =
@@ -99,6 +100,7 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
   );
 
   useEffect(() => {
+    if (user?.isGuest) return;
     let cancelled = false;
     const request = isPlatformSession
       ? apiGetGlobalMenuOrder()
@@ -119,10 +121,10 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
     return () => {
       cancelled = true;
     };
-  }, [isPlatformSession]);
+  }, [isPlatformSession, user?.isGuest]);
 
   useEffect(() => {
-    if (isPlatformSession) return;
+    if (isPlatformSession || user?.isGuest) return;
     let cancelled = false;
     apiGetTenantSettings().then(
       (settings) => {
@@ -159,7 +161,12 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
     return () => {
       cancelled = true;
     };
-  }, [hasStoredSidebarCollapsed, isPlatformSession, setSidebarCollapsed]);
+  }, [
+    hasStoredSidebarCollapsed,
+    isPlatformSession,
+    setSidebarCollapsed,
+    user?.isGuest,
+  ]);
 
   const handleLogout = useCallback(async () => {
     await logout();
@@ -170,7 +177,8 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
 
   useEffect(() => {
     const sessionTimeoutMinutes =
-      tenantSettings?.settings.security.sessionTimeoutMinutes;
+      tenantSettings?.settings.security.sessionTimeoutMinutes ??
+      user?.sessionTimeoutMinutes;
     if (isPlatformSession || !sessionTimeoutMinutes) return;
 
     let timeoutId: number;
@@ -197,6 +205,7 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
     };
   }, [
     tenantSettings?.settings.security.sessionTimeoutMinutes,
+    user?.sessionTimeoutMinutes,
     isPlatformSession,
     handleLogout,
   ]);
@@ -288,8 +297,9 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
           description: `Open ${item.navLabel}`,
         })),
       );
-    return items;
-  }, [isPlatformSession, navItems, role]);
+    // A guest can use Tasks and nothing else.
+    return user?.isGuest ? items.filter((i) => i.key === "tasks") : items;
+  }, [isPlatformSession, navItems, role, user?.isGuest]);
 
   // The default menu: groups in a fixed, sensible order and modules by their own `order`. A saved custom
   // order (Settings, Menu order) replaces it.
@@ -332,6 +342,14 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
     setSidebarCollapsed((collapsed) => !collapsed);
   }
 
+  // Guests are refused the inbox, and a platform session belongs to no company.
+  const bell =
+    !isPlatformSession &&
+    !user?.isGuest &&
+    enabledFeatureKeys.has("notifications") ? (
+      <NotificationBell />
+    ) : null;
+
   return (
     <div
       className={`app-shell${sidebarCollapsed ? " app-shell--collapsed" : ""}${sidebarOpen ? " app-shell--nav-open" : ""}`}
@@ -371,6 +389,7 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebarCollapse={toggleSidebarCollapsed}
             tenantName={tenantSettings?.companyName ?? undefined}
+            actions={bell}
           />
         ) : (
           <AppTopbar
@@ -382,6 +401,7 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebarCollapse={toggleSidebarCollapsed}
             tenantName={tenantSettings?.companyName ?? undefined}
+            actions={bell}
             hideSearch
           />
         )}
@@ -390,7 +410,7 @@ export function AppShell({ navItems }: { navItems: ModuleNavItem[] }) {
             <Outlet />
           </PageMotion>
         </main>
-        <ChatWidget />
+        {!user?.isGuest && <ChatWidget />}
       </div>
     </div>
   );

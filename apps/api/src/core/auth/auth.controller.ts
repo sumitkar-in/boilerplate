@@ -1,3 +1,6 @@
+import { EXTERNAL_GUEST_ROLE } from '@boilerplate/contracts';
+import { TenantsService } from '../tenants/tenants.service';
+import { GuestAccess } from '../common/decorators/guest-access.decorator';
 import {
   Body,
   Controller,
@@ -53,6 +56,7 @@ export class AuthController {
     private readonly impersonationService: ImpersonationService,
     private readonly twoFactorService: TwoFactorService,
     private readonly usersService: UsersService,
+    private readonly tenantsService: TenantsService,
   ) {}
 
   @Public()
@@ -126,6 +130,7 @@ export class AuthController {
   }
 
   @EnrollmentRoute()
+  @GuestAccess()
   @Post('logout')
   @ApiBearerAuth()
   @ApiOkResponse({ description: 'Revokes a refresh token.' })
@@ -135,6 +140,7 @@ export class AuthController {
   }
 
   @EnrollmentRoute()
+  @GuestAccess()
   @Get('me')
   @ApiBearerAuth()
   @ApiOkResponse({
@@ -165,7 +171,17 @@ export class AuthController {
       tenantId: tenant.tenantId,
       tenantSlug: tenant.tenantSlug,
       role: tenant.role,
-      enabledFeatureKeys: Array.from(tenant.enabledFeatures),
+      roleKey: tenant.roleKey,
+      // A guest may not read the company's settings, but its idle sign-out still applies to them.
+      sessionTimeoutMinutes:
+        tenant.roleKey === EXTERNAL_GUEST_ROLE
+          ? (await this.tenantsService.getSettings(tenant.tenantId))?.settings
+              .security.sessionTimeoutMinutes
+          : undefined,
+      // Tasks is all a guest can use, so it is all that web and mobile are told about.
+      enabledFeatureKeys: Array.from(tenant.enabledFeatures).filter(
+        (key) => tenant.roleKey !== EXTERNAL_GUEST_ROLE || key === 'tasks',
+      ),
       isSuperAdmin: tenant.isSuperAdmin,
       sessionType: tenant.sessionType,
       impersonatedBy: tenant.impersonatedBy,
@@ -274,6 +290,7 @@ export class AuthController {
 
   @EnrollmentRoute()
   @FactorManagement()
+  @GuestAccess()
   @Post('2fa/setup')
   @ApiBearerAuth()
   @ApiOkResponse({
@@ -290,6 +307,7 @@ export class AuthController {
 
   @EnrollmentRoute()
   @FactorManagement()
+  @GuestAccess()
   @Post('2fa/enable')
   @ApiBearerAuth()
   @ApiOkResponse({
@@ -305,6 +323,7 @@ export class AuthController {
   }
 
   @FactorManagement()
+  @GuestAccess()
   @Post('2fa/disable')
   @ApiBearerAuth()
   @ApiOkResponse({ description: 'Disables two-factor authentication.' })

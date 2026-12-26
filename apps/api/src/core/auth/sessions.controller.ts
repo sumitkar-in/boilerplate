@@ -1,3 +1,4 @@
+import { GuestAccess } from '../common/decorators/guest-access.decorator';
 import {
   Controller,
   Delete,
@@ -14,6 +15,7 @@ import { SessionsService } from './sessions.service';
 
 @ApiTags('auth')
 @ApiBearerAuth()
+@GuestAccess()
 @Controller('auth/sessions')
 export class SessionsController {
   constructor(private readonly sessions: SessionsService) {}

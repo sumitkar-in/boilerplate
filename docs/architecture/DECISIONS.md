@@ -184,6 +184,79 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Question:** reuse the teams People now has, or add groups? **Advice:** reuse if something fits, else core groups. **Chosen:** core user groups. **Why:** People teams hold dated employee records and need the People module; access is about sign-in users and must work without it.
 
+## Tasks: tasks shown in other projects
+
+- **Question:** what may the other project do? **Advice:** view only; home keeps key, status, fields and edit rights; publishing from a private project needs its manager. **Chosen:** as advised, listed under "From other projects". **Why:** its status keys need not match the other board, and view only is the narrowest.
+
+## Tasks: links when privacy changes
+
+- **Question:** what happens to "shown in" links when a task becomes private? **Advice:** drop them. **Chosen:** removed when the home project turns private or the task moves into a private one. **Why:** otherwise a link made while it was open keeps showing it.
+
+## Tasks: guests
+
+- **Question:** how are guests kept out of everything else? **Advice:** default deny, not a check per route. **Chosen:** every route refuses the guest role unless marked for guests; a test calls every route as a guest. **Why:** many routes need no permission, and new ones must start closed.
+- **Question:** what may a guest do in a project? **Advice:** invited projects only, read and comment at most. **Chosen:** viewer role reads, member role comments, never manages; no time logs or history; cannot mention people. **Why:** those are for the company.
+- **Question:** which role key? **Advice:** a reserved one. **Chosen:** `external-guest`. **Why:** a tenant may already have its own "guest" role.
+
+## Notifications: the send log
+
+- **Question:** who may read the send log? **Advice:** owners and admins. **Chosen:** as advised. **Why:** it keeps what was sent to everyone, including subjects from private and restricted tasks.
+
+## Notifications: inbox and preferences
+
+- **Question:** how do modules tell people things? **Advice:** one `notify()` in Notifications, with the inbox row written in the event's transaction. **Chosen:** as advised, unique on event and person. **Why:** a retried event cannot tell anyone twice.
+- **Question:** who may be told about a task? **Advice:** one visibility rule, not a copy. **Chosen:** each member is checked with the rule that decides whether they can open the task. Someone with an address but no login is mailed only about tasks hidden from nobody. **Why:** the copy had drifted.
+- **Question:** may guests or an impersonating super admin use the inbox? **Advice:** keep it closed to guests. **Chosen:** guests are refused and see no bell; an impersonation session acts as the person, as for their other own pages. **Why:** guests are default-deny.
+- **Question:** what is on by default? **Chosen:** in the app and by email, which keeps the emails sent before. Declared once in `NOTIFICATION_DEFAULTS`.
+
+## Notifications: digests
+
+- **Question:** on or off by default? **Advice:** off. **Chosen:** off; each person opts in. **Why:** a running worker may have real mail settings, and nobody asked for the mail.
+- **Question:** how is access checked long after the event? **Advice:** modules register a check, so Notifications imports no task code. **Chosen:** as advised; anything no module can check is left out. **Why:** access may have been taken away since.
+- **Question:** one sweep or a schedule per company? **Chosen:** one hourly sweep in the worker, as task reminders do, in each company's time zone, claiming each person and day first. **Why:** a company that turns the module on needs no restart, and a rerun cannot send twice. The generator's per-company stub was rewritten.
+
+## Tasks: approval before a status
+
+- **Question:** where is the gate? **Advice:** beside the requirement checks in create and update, not inside them, so restoring an archived task is not refused. **Chosen:** as advised. The task stays put while it waits; the rest of the same change is saved.
+- **Question:** who approves? **Advice:** any one project manager, else the owner; refuse the request if nobody else could decide. **Chosen:** as advised, through a `project_managers` approver that only the tasks module sets. A tenant's own chain for `tasks.status` takes precedence.
+- **Question:** what if things changed before the answer? **Chosen:** the move is made as the requester with their access as it is then; if the task moved, filled its limit or is no longer theirs, the request closes as out of date and they are told.
+
+## Tasks: automation rules
+
+- **Question:** whose access does a rule use? **Advice:** its owner's, looked up at run time. **Chosen:** as advised, see the task rules ADR.
+- **Question:** what stops loops and repeats? **Chosen:** the chain of rules travels in the event; a rule skips its own chain and chains stop at `TASKS_RULE_MAX_DEPTH`. A unique run per rule, task and event (or waiting period) makes replays harmless.
+- **Question:** how far back does a new time rule reach? **Chosen:** it applies to every open task that already qualifies, once each. Overdue backlogs are what a manager writes it for.
+
+## Tasks: timesheets
+
+- **Question:** what does a sheet lock? **Advice:** every add, edit and delete of time in a sent or approved week; a rejection reopens it. **Chosen:** as advised, by date range, so a changed week start cannot open an old week. One person's time changes are serialised.
+- **Question:** what stays if a task is deleted? **Chosen:** the sheet keeps its own copy of the entries, without titles; titles are looked up for readers who may open the task.
+- **Question:** who approves? **Advice:** the reporting line. **Chosen:** as advised; where it reaches nobody who can sign in (no People module, no linked login), the owner.
+
+## Tasks: webhooks
+
+- **Chosen:** task created, updated and commented are offered to subscribers, with ids only. Titles stay behind the API, which checks access.
+
+## Tasks: replies and reactions
+
+- **Chosen:** one level of replies (a reply to a reply joins the thread); removing a comment leaves its replies standing, so nobody deletes another person's words. Reactions are a fixed set of named icons; guests cannot react.
+
+## Tasks: project reports
+
+- **Chosen:** figures are derived from status history on request, count only tasks the reader may open, and leave out archived ones. Days are UTC. Tasks older than the history are treated as not started until completed.
+
+## Tasks: project status updates
+
+- **Chosen:** managers post (in an open project that is every member, as for its other settings); updates are never edited; the latest one is the project's health.
+
+## Tasks: previews and shortcuts
+
+- **Chosen:** previews only for raster images, PDF and plain text; SVG and HTML are never rendered. The web app has no test runner, so the rules (what may preview, which key does what) live in contracts and are tested with the API unit tests; the screens were checked in a browser.
+
+## Tasks: query language
+
+- **Chosen:** a small fixed grammar parsed into Drizzle conditions, ANDed with what the reader may see; unknown fields are an error rather than ignored. It is a `q` parameter of the task list, so exports and saved views can use it.
+
 ## Payroll: weekly wages and commission (ADR 0133, 0134)
 
 - Weekly wages are money on account, recovered by the month's run; runs stay monthly.

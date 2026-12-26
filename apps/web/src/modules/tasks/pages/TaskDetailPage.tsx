@@ -1,3 +1,4 @@
+import { ApprovalBanner } from "../components/detail/ApprovalBanner";
 import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
 import { ChevronRight } from "lucide-react";
@@ -12,6 +13,8 @@ import { TaskActions } from "../components/detail/TaskActions";
 import { Comments } from "../components/detail/Comments";
 import { Relations } from "../components/detail/Relations";
 import { ReuseTask } from "../components/detail/ReuseTask";
+import { SharedTask } from "../components/detail/SharedTask";
+import { Shares } from "../components/detail/Shares";
 import { Restriction } from "../components/detail/Restriction";
 import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
@@ -20,17 +23,12 @@ import { useEmployees } from "../hooks/useEmployees";
 import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
 import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskDetail } from "../hooks/useTaskDetail";
+import type { TaskDetail, TaskInput, TaskSprint } from "../api";
 
 export function TaskDetailPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { taskKey = "" } = useParams<{ taskKey: string }>();
   const { task, error, sprints, reload, update } = useTaskDetail(taskKey);
-  const { employees } = useEmployees();
-  const { statuses } = useStatuses(task?.projectId);
-  const { groupings } = useGroupings(task?.projectId);
-  const [deleting, setDeleting] = useState(false);
-
   if (error)
     return (
       <section>
@@ -44,10 +42,40 @@ export function TaskDetailPage() {
       </section>
     );
   if (!task) return <section aria-busy="true" />;
+  if (task.access === "view" || task.access === "comment")
+    return <SharedTask key={task.id} task={task} reload={reload} />;
+  return (
+    <TaskEditor
+      key={task.id}
+      task={task}
+      sprints={sprints}
+      reload={reload}
+      update={update}
+    />
+  );
+}
+
+/** The full page. Separate, so that nothing a reader may not load is asked for. */
+function TaskEditor({
+  task,
+  sprints,
+  reload,
+  update,
+}: {
+  task: TaskDetail;
+  sprints: TaskSprint[];
+  reload: () => Promise<void>;
+  update: (patch: TaskInput) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { employees } = useEmployees();
+  const { statuses } = useStatuses(task.projectId);
+  const { groupings } = useGroupings(task.projectId);
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <section
-      key={task.id}
       aria-label={task.taskKey}
       className="task-detail-page"
     >
@@ -58,6 +86,7 @@ export function TaskDetailPage() {
       </nav>
       <div className="task-detail-layout">
         <main className="task-detail-main">
+          <ApprovalBanner task={task} statuses={statuses} reload={reload} />
           <div className="task-detail-titlebar">
             <input
               key={task.title}
@@ -90,6 +119,7 @@ export function TaskDetailPage() {
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
           <Restriction taskId={task.id} />
+          <Shares task={task} />
           <Reminders taskId={task.id} />
           <ReuseTask taskId={task.id} />
           <TimeLogs task={task} reload={reload} />

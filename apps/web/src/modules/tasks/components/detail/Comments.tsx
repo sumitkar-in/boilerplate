@@ -5,12 +5,10 @@ import { useTranslation } from "react-i18next";
 import type { Employee } from "../../../employees/api";
 import {
   addComment,
-  deleteComment,
-  updateComment,
   type TaskDetail,
 } from "../../api";
 import { useAction } from "../../hooks/useAction";
-import { CommentItem } from "./CommentItem";
+import { CommentThread } from "./CommentThread";
 
 export function Comments({
   task,
@@ -34,15 +32,18 @@ export function Comments({
   return (
     <section className="flex flex-col gap-2">
       <h2>{t("tasks.detail.comments")}</h2>
-      {task.comments.map((comment) => (
-        <CommentItem
-          key={comment.id}
-          comment={comment}
-          own={comment.authorUserId === task.currentUserId}
-          onSave={(next) => act(() => updateComment(task.id, comment.id, next))}
-          onDelete={() => void act(() => deleteComment(task.id, comment.id))}
-        />
-      ))}
+      {task.comments
+        .filter((comment) => !comment.parentId)
+        .map((root) => (
+          <CommentThread
+            key={root.id}
+            task={task}
+            root={root}
+            replies={task.comments.filter((c) => c.parentId === root.id)}
+            canReact
+            act={act}
+          />
+        ))}
       <Textarea
         label={t("tasks.detail.addComment")}
         rows={3}

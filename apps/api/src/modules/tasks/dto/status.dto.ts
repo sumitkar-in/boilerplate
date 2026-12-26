@@ -10,6 +10,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -41,6 +42,11 @@ export class CreateTaskStatusDto {
 }
 
 export class UpdateTaskStatusDto {
+  @ApiPropertyOptional()
+  @ValidateIf((_, v) => v !== undefined)
+  @IsBoolean()
+  requiresApproval?: boolean;
+
   @ApiPropertyOptional()
   @ValidateIf((_, v) => v !== undefined)
   @Trim()

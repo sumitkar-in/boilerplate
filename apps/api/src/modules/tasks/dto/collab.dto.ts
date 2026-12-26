@@ -18,6 +18,7 @@ import {
   MaxLength,
   Min,
   IsISO8601,
+  IsBoolean,
 } from 'class-validator';
 import { Trim } from './trim';
 
@@ -35,6 +36,11 @@ export class TaskCommentDto {
   @ArrayMaxSize(TASK_LIMITS.peoplePerTask)
   @IsUUID(undefined, { each: true })
   mentionIds?: string[];
+
+  /** The comment being replied to; only read when a comment is added. */
+  @IsOptional()
+  @IsUUID()
+  parentId?: string;
 }
 
 export class TaskLinkDto {
@@ -59,6 +65,10 @@ export class TaskTimeLogDto {
 
   @IsDateString()
   spentOn!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  billable?: boolean;
 }
 
 export class TaskReminderDto {

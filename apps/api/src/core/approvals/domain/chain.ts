@@ -9,7 +9,9 @@ export type Condition = {
 };
 
 export type ApproverRule = {
-  type: ApproverType;
+  /** `project_managers` is set by the tasks module for one request; tenants cannot put it in a chain. */
+  type: ApproverType | 'project_managers';
+  projectId?: string;
   userId?: string;
   roleKey?: string;
   /** For `reporting_manager`: 1 is the direct manager. */

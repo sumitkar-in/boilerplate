@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, asc, count, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, sql, inArray } from 'drizzle-orm';
 import { CACHE_TTLS, CacheService } from '../../core/cache/cache.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -16,6 +16,7 @@ import {
   highestSequence,
   requireProject,
 } from './task-lookups';
+import { taskProjectLink } from './entities/task-project-link';
 import { taskProjectMember } from './entities/task-project-member';
 
 @Injectable()
@@ -102,6 +103,19 @@ export class TaskProjectsService {
         })
         .where(eq(taskProject.id, id))
         .returning();
+      // Closing a project also ends the showing of its tasks elsewhere.
+      if (dto.visibility === 'private')
+        await db
+          .delete(taskProjectLink)
+          .where(
+            inArray(
+              taskProjectLink.taskId,
+              db
+                .select({ id: task.id })
+                .from(task)
+                .where(eq(task.projectId, id)),
+            ),
+          );
       // Whoever closes a project must still be able to open it.
       if (dto.visibility === 'private')
         await db

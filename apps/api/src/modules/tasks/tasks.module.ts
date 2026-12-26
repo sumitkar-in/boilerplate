@@ -1,3 +1,17 @@
+import { TaskProjectUpdatesService } from './task-project-updates.service';
+import { TaskReportsService } from './task-reports.service';
+import { TaskTimeController } from './task-time.controller';
+import { TaskTimersService } from './task-timers.service';
+import { TaskTimesheetsService } from './task-timesheets.service';
+import { TaskTimesheetHandler } from './events/task-timesheet.handler';
+import { TaskRulesService } from './task-rules.service';
+import { TaskRuleEngine } from './task-rule-engine.service';
+import { TaskRuleHandler } from './events/task-rule.handler';
+import { ApprovalsModule } from '../../core/approvals';
+import { TaskApprovalsService } from './task-approvals.service';
+import { TaskApprovalHandler } from './events/task-approval.handler';
+import { TaskAudience } from './events/task-audience';
+import { TenantsModule } from '../../core/tenants/tenants.module';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -11,6 +25,7 @@ import { TaskPeopleService } from './task-people.service';
 import { TaskProjectsService } from './task-projects.service';
 import { TaskSettingsController } from './task-settings.controller';
 import { TaskSprintsService } from './task-sprints.service';
+import { TaskSharesService } from './task-shares.service';
 import { TaskAccessService } from './task-access.service';
 import { TaskChecklistService } from './task-checklist.service';
 import { TaskRemindersService } from './task-reminders.service';
@@ -27,10 +42,12 @@ import { TasksService } from './tasks.service';
 @Module({
   imports: [
     NotificationsModule,
+    ApprovalsModule,
+    TenantsModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
   ],
   // Settings routes come first so `/tasks/:id` does not capture `/tasks/projects`.
-  controllers: [TaskSettingsController, TasksController],
+  controllers: [TaskSettingsController, TaskTimeController, TasksController],
   providers: [
     TasksService,
     TaskDetailService,
@@ -45,12 +62,24 @@ import { TasksService } from './tasks.service';
     TaskRemindersService,
     TaskChecklistService,
     TaskAccessService,
+    TaskSharesService,
     TaskFieldsService,
     TaskCollabService,
     TaskCsvService,
     TaskPeopleService,
     TaskNotificationsHandler,
+    TaskAudience,
+    TaskApprovalsService,
+    TaskApprovalHandler,
+    TaskRulesService,
+    TaskRuleEngine,
+    TaskRuleHandler,
+    TaskProjectUpdatesService,
+    TaskReportsService,
+    TaskTimersService,
+    TaskTimesheetsService,
+    TaskTimesheetHandler,
   ],
-  exports: [TasksService],
+  exports: [TaskRuleEngine, TasksService],
 })
 export class TasksModule {}

@@ -6,6 +6,7 @@ import {
   TASK_PERSONAL_REMINDER_JOB,
   TASK_REMINDER_JOB,
   TASK_REMINDER_QUEUE,
+  TASK_RULE_JOB,
 } from './task-reminder.types';
 
 /** Keeps one schedule for due-date reminders across all tenants. */
@@ -29,6 +30,11 @@ export class TaskReminderCron implements OnModuleInit {
         pattern: this.config.getOrThrow<string>('TASKS_PERSONAL_REMINDER_CRON'),
       },
       { name: TASK_PERSONAL_REMINDER_JOB },
+    );
+    await this.queue.upsertJobScheduler(
+      TASK_RULE_JOB,
+      { pattern: this.config.getOrThrow<string>('TASKS_RULE_CRON') },
+      { name: TASK_RULE_JOB },
     );
   }
 }

@@ -1,5 +1,6 @@
 import type { TaskLinkType } from '@boilerplate/contracts';
 import {
+  boolean,
   date,
   integer,
   pgTable,
@@ -35,6 +36,7 @@ export const taskTimeLog = pgTable('task_time_logs', {
   minutes: integer('minutes').notNull(),
   note: text('note').notNull().default(''),
   spentOn: date('spent_on').notNull(),
+  billable: boolean('billable').notNull().default(false),
   createdAt: createdAt(),
 });
 

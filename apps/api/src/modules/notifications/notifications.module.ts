@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
+import { notificationConfig } from '../../core/config/notification.config';
+import { InboxController } from './inbox.controller';
+import { InboxService } from './inbox.service';
+import { DigestService } from './digest.service';
 import { webhookConfig } from '../../core/config/webhook.config';
 import { WEBHOOK_QUEUE } from './jobs/webhooks.types';
 import { WebhookEventsHandler } from './webhook-events.handler';
@@ -26,14 +30,23 @@ const CHANNEL_ADAPTERS = [EmailChannel];
 
 @Module({
   imports: [
+    BullModule.registerQueue({ name: 'digest' }),
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     BullModule.registerQueue({ name: WEBHOOK_QUEUE }),
     ConfigModule.forFeature(webhookConfig),
+    ConfigModule.forFeature(notificationConfig),
     TenantsModule,
   ],
-  controllers: [NotificationsController, SmtpController, WebhooksController],
+  controllers: [
+    NotificationsController,
+    InboxController,
+    SmtpController,
+    WebhooksController,
+  ],
   providers: [
     NotificationsService,
+    InboxService,
+    DigestService,
     SmtpConfigService,
     EmailAdapterFactory,
     ...CHANNEL_ADAPTERS,
@@ -52,6 +65,8 @@ const CHANNEL_ADAPTERS = [EmailChannel];
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
     NotificationsService,
+    InboxService,
+    DigestService,
     EmailAdapterFactory,
     ChannelRegistry,
     WebhooksService,

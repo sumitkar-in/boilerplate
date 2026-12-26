@@ -94,6 +94,31 @@ describe('User groups and project access through them (e2e)', () => {
       .expect(400);
   });
 
+  it('does not list someone who has left the company', async () => {
+    const email = `leaver-${tenant.slug}@e2e.test`;
+    const invite = await http(owner, 'post', '/auth/invites')
+      .send({ email, role: 'member' })
+      .expect(201);
+    await server()
+      .post('/api/v1/auth/invites/accept')
+      .set('x-tenant-id', tenant.slug)
+      .send({
+        token: invite.body.inviteToken,
+        password: 'MemberPass1!',
+        fullName: 'Leaver',
+      })
+      .expect(201);
+    const leaver = (
+      await http(owner, 'get', '/groups/people').expect(200)
+    ).body.find((p: { email: string }) => p.email === email).userId;
+    await members([leaver]);
+    await http(owner, 'delete', `/tenants/members/${leaver}`).expect(200);
+    const listedIds = (await http(owner, 'get', '/groups').expect(200)).body[0]
+      .userIds;
+    expect(listedIds).toEqual([]);
+    await members(listedIds);
+  });
+
   it('lets a group into a private project with its role', async () => {
     await http(person, 'get', `/tasks/${taskId}`).expect(404);
     await members([personId]);

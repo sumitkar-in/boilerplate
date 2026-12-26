@@ -4,7 +4,7 @@ Scope: the 27-section feature list (585 items). Plan: phases H0 to H9 below. Sta
 
 `[x]` seen in code (phase `built`). "Missing" with no note means no module, table or endpoint was found in the survey. Unchecked: "Partial" or "Missing". Statutory items marked `[x]` use unverified planning presets and still need adviser sign-off.
 
-Totals: 262 in code, 66 partial, 257 missing.
+Totals: 271 in code, 64 partial, 250 missing.
 
 Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` = `apps/web/src/modules/`, `mob/` = `apps/mobile/src/modules/`.
 
@@ -313,7 +313,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 10. Employee Self-Service (ESS)
 
 - [x] **10.1** Employee login portal (people, H0) - `api/employees/employees.service.ts`. logins linked to employees.
-- [ ] **10.2** Employee mobile application (people, H4) - Partial: has mobile app shell and employee screens; missing self-service. `mob/employees`.
+- [x] **10.2** Employee mobile application (people, H4) - self-service screens in `mob/`: profile, payslips, leave, punch, requests and announcements; type-checked and bundled, not run on a device
 - [x] **10.3** View personal profile (people, H4) - `api/people/my-profile.controller.ts`, People > My profile
 - [x] **10.4** Update personal information (people, H4) - own personal details
 - [x] **10.5** Update contact details (people, H4) - own phone, address, personal email and emergency contacts
@@ -327,7 +327,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **10.13** Apply for regularisation (attendance, H3) - own month
 - [x] **10.14** View salary slips (people, H4) - Payroll > My pay
 - [x] **10.15** Download salary slips (people, H4) - Payroll > My pay, PDF
-- [x] **10.16** View tax deductions (people, H4) - Payroll > My tax
+- [x] **10.16** View tax deductions (people, H4) - Payroll > My pay: each payslip and the yearly statement
 - [x] **10.17** Submit investment declarations (people, H4) - Payroll > My tax
 - [x] **10.18** Upload investment proofs (people, H4) - Payroll > My tax
 - [x] **10.19** Submit reimbursement claims (expenses, H6) - Payroll > My claims
@@ -335,11 +335,11 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **10.21** View company holidays (attendance, H3) - `api/leave/setup.service.ts`.
 - [x] **10.22** View shift schedules (people, H4) - Attendance > Mine, the month's shifts and days off
 - [x] **10.23** Download HR documents (people, H4) - own uploads and files HR has shared, in My profile
-- [ ] **10.24** Raise HR requests (people, H4) - Missing.
-- [ ] **10.25** Submit grievances (people, H4) - Missing.
-- [ ] **10.26** Access company policies (people, H4) - Missing.
-- [ ] **10.27** View announcements (people, H4) - Missing.
-- [ ] **10.28** Employee feedback (people, H4) - Missing.
+- [x] **10.24** Raise HR requests (people, H4) - Helpdesk > My requests; HR works them in the HR queue
+- [x] **10.25** Submit grievances (people, H4) - Helpdesk; readable only with the grievance permission
+- [x] **10.26** Access company policies (people, H4) - Onboarding > My onboarding, linked from Helpdesk > Announcements
+- [x] **10.27** View announcements (people, H4) - Helpdesk > Announcements, by date and branch
+- [x] **10.28** Employee feedback (people, H4) - feedback raised in Helpdesk, read by HR
 
 ## 11. Manager Self-Service (MSS)
 
@@ -661,7 +661,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 26. Mobile Application
 
-- [ ] **26.1** Employee mobile app (mobile, H9) - Partial: has employee list screens; missing self-service app. `mob/employees`.
+- [x] **26.1** Employee mobile app (mobile, H9) - see 10.2; document upload, shifts and tax screens are web only; not run on a device
 - [ ] **26.2** HR administrator mobile app (mobile, H9) - Missing.
 - [ ] **26.3** Manager mobile app (mobile, H9) - Missing.
 - [x] **26.4** Mobile punch-in/punch-out (attendance, H3) - mobile punch; type-checked, not run on a device
@@ -670,12 +670,12 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **26.7** Face verification (attendance, H3) - Missing. pending plan decision 6. Same as 5.4.
 - [x] **26.8** Mobile leave application (leave, H2) - mobile balances, apply and withdraw; type-checked, not run on a device
 - [ ] **26.9** Mobile attendance correction (mobile, H9) - Missing.
-- [ ] **26.10** Payslip access (mobile, H9) - Missing.
+- [x] **26.10** Payslip access (mobile, H9) - mobile payslip list and PDF share; not run on a device
 - [ ] **26.11** Expense submission (expenses, H6) - Missing. Same as 12.1.
 - [ ] **26.12** Document upload (mobile, H9) - Missing.
 - [ ] **26.13** Approval notifications (mobile, H9) - Missing.
 - [ ] **26.14** Shift schedule access (mobile, H9) - Missing.
-- [ ] **26.15** Company announcements (mobile, H9) - Missing.
+- [x] **26.15** Company announcements (mobile, H9) - mobile announcements; not run on a device
 - [ ] **26.16** Employee directory (mobile, H9) - Partial: has employee list; missing self-service directory. `mob/employees`.
 - [ ] **26.17** Offline attendance capture with synchronisation (mobile, H9) - Missing.
 

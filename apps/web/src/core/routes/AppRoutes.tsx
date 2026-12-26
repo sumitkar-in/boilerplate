@@ -1,4 +1,4 @@
-import { Navigate, useParams, useRoutes, type RouteObject } from "react-router-dom";
+import { Navigate, useParams, useRoutes, type RouteObject, useLocation } from "react-router-dom";
 import { useTenant } from "@boilerplate/ui-common";
 import { AppShell } from "../layout/AppShell";
 import { ServiceUnavailable } from "../components/ServiceUnavailable";
@@ -8,6 +8,8 @@ import { AdminTenantsPage } from "../pages/AdminTenantsPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
 import { GroupsSettingsPage } from "../pages/GroupsSettingsPage";
+import { InboxPage } from "../notifications/InboxPage";
+import { PreferencesPage } from "../notifications/PreferencesPage";
 import { MembersSettingsPage } from "../pages/MembersSettingsPage";
 import { MenuOrderPage } from "../pages/MenuOrderPage";
 import { RolesSettingsPage } from "../pages/RolesSettingsPage";
@@ -35,6 +37,15 @@ import { useModuleRoutes } from "./useModuleRoutes";
 function LegacyTaskRedirect() {
   const { taskKey } = useParams();
   return <Navigate to={`/tasks/${taskKey}`} replace />;
+}
+
+/** The dashboard, except for a guest, whose home is their tasks. */
+function Home() {
+  const { user } = useTenant();
+  const { pathname } = useLocation();
+  if (!user?.isGuest) return <DashboardPage />;
+  // Without the Tasks module there is nowhere else to send them.
+  return pathname === "/tasks" ? null : <Navigate to="/tasks" replace />;
 }
 
 export function AppRoutes() {
@@ -65,7 +76,7 @@ export function AppRoutes() {
             {
               element: <AppShell navItems={navItems} />,
               children: [
-                { index: true, element: <DashboardPage /> },
+                { index: true, element: <Home /> },
 
                 {
                   path: "admin",
@@ -140,6 +151,11 @@ export function AppRoutes() {
                     </RequireRole>
                   ),
                 },
+                { path: "notifications", element: <InboxPage /> },
+                {
+                  path: "notifications/preferences",
+                  element: <PreferencesPage />,
+                },
                 {
                   path: "settings/groups",
                   element: (
@@ -166,7 +182,7 @@ export function AppRoutes() {
                 },
                 { path: "task/:taskKey", element: <LegacyTaskRedirect /> },
                 ...routeObjects,
-                { path: "*", element: <DashboardPage /> },
+                { path: "*", element: <Home /> },
               ],
             },
           ],

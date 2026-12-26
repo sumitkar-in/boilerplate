@@ -7,10 +7,12 @@ export type TaskCsvTenant = {
   userId: string;
   /** The rights the job was queued with. */
   role: string;
+  roleKey: string;
   isSuperAdmin: boolean;
 };
 
 export type TaskCsvExportJobData = {
+  format?: 'csv' | 'json';
   tenant: TaskCsvTenant;
   projectId?: string;
 };

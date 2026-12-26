@@ -4,23 +4,23 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 29 in code, 21 partial, 29 missing, of 79.
+Totals: 51 in code, 11 partial, 17 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
 | Task and work item management | 10 | 1 | 0 |
-| Projects and organisation | 3 | 1 | 2 |
+| Projects and organisation | 5 | 1 | 0 |
 | Views | 4 | 0 | 0 |
-| Workflow | 3 | 0 | 3 |
+| Workflow | 6 | 0 | 0 |
 | Agile and planning | 4 | 1 | 2 |
-| Collaboration | 1 | 2 | 3 |
-| Notifications | 0 | 1 | 3 |
-| Time tracking | 1 | 1 | 2 |
-| Search and filters | 1 | 3 | 0 |
-| Reporting | 0 | 3 | 3 |
+| Collaboration | 4 | 0 | 2 |
+| Notifications | 3 | 1 | 0 |
+| Time tracking | 4 | 0 | 0 |
+| Search and filters | 4 | 0 | 0 |
+| Reporting | 3 | 1 | 2 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
-| Integrations and platform | 0 | 5 | 1 |
+| Integrations and platform | 2 | 3 | 1 |
 | AI features | 0 | 0 | 5 |
 
 ## 1. Task and work item management
@@ -43,8 +43,8 @@ Totals: 29 in code, 21 partial, 29 missing, of 79.
 - [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
 - [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
-- [ ] **2.5** Project status updates and health indicators
-- [ ] **2.6** Cross-project tasks - A task belongs to one project.
+- [x] **2.5** Project status updates and health indicators - Managers post on track, at risk or off track with a note; the latest shows on the project.
+- [x] **2.6** Cross-project tasks - A task keeps one home project and can be shown in others, which may view it but not change it.
 
 ## 3. Views
 
@@ -57,10 +57,10 @@ Totals: 29 in code, 21 partial, 29 missing, of 79.
 
 - [x] **4.1** Custom statuses and transitions - Each project names its statuses, orders them and says which may follow which (Project settings).
 - [x] **4.2** Transition rules, required fields and validations - A status can require an assignee, due date, description, points, estimate or done blockers.
-- [ ] **4.3** Approval flows - The platform has an approvals engine; tasks does not use it.
+- [x] **4.3** Approval flows - A status can need approval; project managers (or the owner, or a tenant approval chain) decide, and the task moves only then.
 - [x] **4.4** Work-in-progress limits - Per status; refused when full, shown on the board column.
-- [ ] **4.5** Trigger-based automation rules - Task events are published but nothing lets a user write rules.
-- [ ] **4.6** Auto-assignment and escalation
+- [x] **4.5** Trigger-based automation rules - Per project: on create, status change, overdue or time in a status; change status, priority or labels, assign, or notify. Each runs with its owner's access.
+- [x] **4.6** Auto-assignment and escalation - Rules assign to a person, in turn or to whoever has least; time rules escalate and tell project managers.
 
 ## 5. Agile and planning
 
@@ -74,40 +74,40 @@ Totals: 29 in code, 21 partial, 29 missing, of 79.
 
 ## 6. Collaboration
 
-- [~] **6.1** Comments, threaded replies, mentions and reactions - Has comments (edit, delete) and mentions. Missing replies and reactions.
-- [~] **6.2** File attachments and previews - Upload and download up to 5 MB. Missing previews.
+- [x] **6.1** Comments, threaded replies, mentions and reactions - One level of replies and a fixed set of reactions, on web and mobile.
+- [x] **6.2** File attachments and previews - Upload and download up to 5 MB; images, PDFs and plain text preview in the page.
 - [x] **6.3** Activity history
 - [ ] **6.4** Proofing and annotation on files
 - [ ] **6.5** Shared documents and wiki pages - The platform has Documents and Notes modules, not linked to tasks.
-- [ ] **6.6** Guest and client access
+- [x] **6.6** Guest and client access - Invite as a guest; they see only the projects they are added to, read and comment, and are refused everywhere else.
 
 ## 7. Notifications
 
-- [~] **7.1** In-app, email, push and chat notifications - Email only, to assignees, watchers and mentioned people.
-- [ ] **7.2** Notification inbox
-- [ ] **7.3** Daily or weekly digests
-- [ ] **7.4** User-level notification preferences
+- [~] **7.1** In-app, email, push and chat notifications - In-app inbox and email, to assignees, watchers and mentioned people. Push needs mobile push keys and chat needs a chat app account.
+- [x] **7.2** Notification inbox - Bell with an unread count and an inbox on web; inbox on mobile.
+- [x] **7.3** Daily or weekly digests - Each person opts in; unread items by email, in the company's time zone, leaving out what they can no longer open.
+- [x] **7.4** User-level notification preferences - Per kind of notification, in the app and by email.
 
 ## 8. Time tracking
 
-- [~] **8.1** Timers and manual time logs - Has manual logs. Missing timers.
+- [x] **8.1** Timers and manual time logs - One running timer each, on web and mobile, beside manual logs.
 - [x] **8.2** Estimated versus actual effort - Time spent is shown against the estimate.
-- [ ] **8.3** Timesheets and approvals
-- [ ] **8.4** Billable and non-billable hours
+- [x] **8.3** Timesheets and approvals - A week's time goes to the reporting line (or the owner); sent and approved weeks are locked, a rejected one reopens.
+- [x] **8.4** Billable and non-billable hours - Each log is marked, and a timesheet totals both. No rates or invoicing.
 
 ## 9. Search and filters
 
-- [~] **9.1** Global search - Task search within a project; the top bar searches pages only.
-- [~] **9.2** Advanced filters and query language - Has status, type, priority, assignee, mine and overdue filters. Missing a query language.
+- [x] **9.1** Global search - Across every project the reader can open, from the Find tasks page. The top bar still searches pages only.
+- [x] **9.2** Advanced filters and query language - Filters, and a query language over status, priority, type, label, project, assignee, state, due date and words.
 - [x] **9.3** Saved filters - Saved as part of a view, private or shared.
-- [~] **9.4** Keyboard shortcuts and quick actions - Has Cmd+K page search and arrow keys on board cards. Missing task shortcuts.
+- [x] **9.4** Keyboard shortcuts and quick actions - n, /, b, l and ? on the task list, beside Cmd+K and arrow keys on cards.
 
 ## 10. Reporting
 
 - [ ] **10.1** Custom dashboards and widgets - No task widgets.
-- [~] **10.2** Burndown, burnup and velocity charts - Has sprint burndown. Missing burnup and velocity.
-- [ ] **10.3** Cumulative flow, cycle time and lead time - Completion time is stored, so these can be derived.
-- [~] **10.4** Workload, progress and overdue reports - Has the overdue filter only.
+- [x] **10.2** Burndown, burnup and velocity charts - Sprint burndown; burnup within cumulative flow; points finished per sprint.
+- [x] **10.3** Cumulative flow, cycle time and lead time - Per project, over 7 to 180 days (UTC days).
+- [x] **10.4** Workload, progress and overdue reports - Per project, open and overdue work and estimates by person.
 - [ ] **10.5** Goals and OKR tracking
 - [~] **10.6** Scheduled reports and exports - CSV export on demand. Missing scheduling.
 
@@ -129,9 +129,9 @@ Totals: 29 in code, 21 partial, 29 missing, of 79.
 
 ## 13. Integrations and platform
 
-- [~] **13.1** APIs and webhooks - Has the REST API, API keys and webhooks. No task events in webhooks.
+- [x] **13.1** APIs and webhooks - REST API, API keys and webhooks, including task created, updated and commented (ids only).
 - [~] **13.2** Chat, email, calendar, code repository and file storage integrations - Has outgoing email and file storage. Missing chat, calendar, code repository.
-- [~] **13.3** Import and export (CSV, JSON) - CSV import and export; JSON only through the API.
+- [x] **13.3** Import and export (CSV, JSON) - Both from the task list; JSON import is checked row by row like CSV.
 - [ ] **13.4** App marketplace and plugins
 - [~] **13.5** Mobile and desktop apps with offline support - Mobile lists, opens and creates tasks; web is installable. Missing offline task data and a desktop app.
 - [~] **13.6** Localisation, time zones and dark mode - Has dark mode, translatable strings (English only) and a tenant time zone. Task date handling by time zone not checked.

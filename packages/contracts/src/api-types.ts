@@ -29,6 +29,8 @@ export type SessionUser = {
   tenantSlug: string;
   role: TenantRole;
   enabledFeatureKeys: string[];
+  roleKey?: string;
+  sessionTimeoutMinutes?: number;
   isSuperAdmin: boolean;
   sessionType: SessionType;
   impersonatedBy?: string;

@@ -67,7 +67,12 @@ export const TASK_EVENTS = {
   commented: 'tasks.comment.added',
   due: 'tasks.task.due',
   reminder: 'tasks.reminder.due',
+  approvalRequested: 'tasks.approval.requested',
+  approvalDecided: 'tasks.approval.decided',
 } as const;
+
+/** The approval subject for a task waiting to enter a status. */
+export const TASK_APPROVAL_SUBJECT = 'tasks.status';
 
 export const TASK_LIMITS = {
   titleLength: 255,
@@ -122,3 +127,177 @@ export const TASK_TEMPLATE_LIMIT = 200;
 export const TASK_SCHEDULE_LIMIT = 500;
 export const TASK_GROUP_BY = ['none', 'primaryAssigneeId', 'priority', 'type', 'sectionId'] as const;
 export type TaskGroupBy = (typeof TASK_GROUP_BY)[number];
+
+export const TASK_RULE_TRIGGERS = [
+  'created',
+  'status_changed',
+  'overdue',
+  'in_status_for',
+] as const;
+export type TaskRuleTrigger = (typeof TASK_RULE_TRIGGERS)[number];
+
+export const TASK_RULE_ACTIONS = [
+  'set_status',
+  'set_priority',
+  'add_label',
+  'assign',
+  'notify',
+] as const;
+export type TaskRuleActionType = (typeof TASK_RULE_ACTIONS)[number];
+
+export const TASK_ASSIGN_STRATEGIES = [
+  'person',
+  'round_robin',
+  'least_loaded',
+] as const;
+export type TaskAssignStrategy = (typeof TASK_ASSIGN_STRATEGIES)[number];
+
+export const TASK_NOTIFY_TARGETS = ['managers', 'assignees'] as const;
+export type TaskNotifyTarget = (typeof TASK_NOTIFY_TARGETS)[number];
+
+export const TASK_RULE_LIMITS = {
+  perProject: 50,
+  actions: 5,
+  hours: 8760,
+} as const;
+
+export interface TaskRuleConditions {
+  priority?: string;
+  type?: string;
+  label?: string;
+  unassigned?: boolean;
+}
+
+export interface TaskRuleAction {
+  type: TaskRuleActionType;
+  status?: string;
+  priority?: string;
+  label?: string;
+  strategy?: TaskAssignStrategy;
+  employeeId?: string;
+  to?: TaskNotifyTarget;
+}
+
+export const TASK_TIMESHEET_SUBJECT = 'tasks.timesheet';
+
+export interface TaskTimesheetEntry {
+  logId: string;
+  taskId: string;
+  taskKey: string;
+  /** Only for a reader who may open the task. */
+  title?: string;
+  spentOn: string;
+  minutes: number;
+  billable: boolean;
+  note: string;
+}
+export interface TaskTimesheet {
+  id: string;
+  userId: string;
+  employeeName: string | null;
+  weekStart: string;
+  state: 'submitted' | 'approved' | 'rejected';
+  approvalRequestId: string | null;
+  entries: TaskTimesheetEntry[];
+}
+export interface TaskTimesheetWeek {
+  weekStart: string;
+  sheet: TaskTimesheet | null;
+  /** What the sheet holds, or what it would hold if sent now. */
+  entries: TaskTimesheetEntry[];
+}
+
+export const TASK_REACTIONS = [
+  'like',
+  'love',
+  'celebrate',
+  'seen',
+  'done',
+] as const;
+export type TaskReaction = (typeof TASK_REACTIONS)[number];
+
+/** How many days back a project report may look. */
+export const TASK_REPORT_DAYS = { min: 7, default: 30, max: 180 } as const;
+
+export interface TaskFlowDay {
+  date: string;
+  todo: number;
+  inProgress: number;
+  done: number;
+}
+export interface TaskDurationStats {
+  count: number;
+  averageDays: number | null;
+  medianDays: number | null;
+}
+export interface TaskProjectReport {
+  flow: TaskFlowDay[];
+  cycle: TaskDurationStats;
+  lead: TaskDurationStats;
+  progress: { total: number; done: number; overdue: number };
+  workload: {
+    employeeId: string | null;
+    name: string | null;
+    open: number;
+    overdue: number;
+    estimateMinutes: number;
+  }[];
+  velocity: { sprint: string; points: number; tasks: number }[];
+}
+
+export const TASK_PROJECT_HEALTH = [
+  'on_track',
+  'at_risk',
+  'off_track',
+] as const;
+export type TaskProjectHealth = (typeof TASK_PROJECT_HEALTH)[number];
+
+export const TASK_UPDATE_LIMITS = { body: 4000, shown: 20 } as const;
+
+export interface TaskProjectUpdate {
+  id: string;
+  health: TaskProjectHealth;
+  body: string;
+  authorName: string | null;
+  createdAt: string;
+}
+
+export interface TaskProjectUpdates {
+  canPost: boolean;
+  rows: TaskProjectUpdate[];
+}
+
+/** Keys that act on the task list, when nothing is being typed into. */
+export const TASK_SHORTCUTS = {
+  n: 'new',
+  '/': 'search',
+  b: 'board',
+  l: 'list',
+  '?': 'help',
+} as const;
+export type TaskShortcut =
+  (typeof TASK_SHORTCUTS)[keyof typeof TASK_SHORTCUTS];
+
+export function taskShortcutFor(press: {
+  key: string;
+  withModifier: boolean;
+  /** The focus is in a field, or a dialog is open. */
+  busy: boolean;
+}): TaskShortcut | null {
+  if (press.busy || press.withModifier) return null;
+  return TASK_SHORTCUTS[press.key as keyof typeof TASK_SHORTCUTS] ?? null;
+}
+
+export type TaskPreviewKind = 'image' | 'pdf' | 'text';
+
+/**
+ * How an attachment can be shown in the page. Only formats that cannot run anything: no SVG and no HTML,
+ * whatever the uploader called the file.
+ */
+export function taskPreviewKind(contentType: string): TaskPreviewKind | null {
+  if (/^image\/(png|jpeg|gif|webp)$/.test(contentType)) return 'image';
+  if (contentType === 'application/pdf') return 'pdf';
+  return /^text\/(plain|csv|markdown)$/.test(contentType) ? 'text' : null;
+}
+
+export const TASK_QUERY_LIMITS = { length: 300, terms: 20 } as const;

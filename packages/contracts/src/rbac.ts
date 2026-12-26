@@ -1,6 +1,10 @@
 import { ACCOUNTING_ROLE_PERMISSIONS } from './accounting';
 import { APPROVALS_ROLE_PERMISSIONS } from './approvals';
 import { ASSETS_ROLE_PERMISSIONS } from './assets';
+import {
+  HELPDESK_GRIEVANCE_PERMISSIONS,
+  HELPDESK_ROLE_PERMISSIONS,
+} from './helpdesk';
 import { LOANS_ROLE_PERMISSIONS } from './loans';
 import { LEAVE_ROLE_PERMISSIONS } from './leave';
 import { ONBOARDING_ROLE_PERMISSIONS } from './onboarding';
@@ -50,6 +54,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
     ...SALES_ROLE_PERMISSIONS.admin,
     ...LEAVE_ROLE_PERMISSIONS.admin, ...ONBOARDING_ROLE_PERMISSIONS.admin, ...ATTENDANCE_ROLE_PERMISSIONS.admin,
     ...APPROVALS_ROLE_PERMISSIONS.admin,
+    ...HELPDESK_ROLE_PERMISSIONS.admin,
   ],
   member: [
     'tenant:settings:read',
@@ -90,6 +95,12 @@ export const CASHIER_ROLE_PERMISSIONS: readonly string[] = [
   'accounting:tax-codes:read',
 ];
 
+/**
+ * An outside person: refused by every route that does not say it is for guests (`@GuestAccess()`), and limited in
+ * Tasks to the projects they are added to. The key is reserved so a tenant's own "guest" role is never affected.
+ */
+export const EXTERNAL_GUEST_ROLE = 'external-guest';
+
 export const DEFAULT_TENANT_ROLES = [
   {
     key: 'owner',
@@ -126,6 +137,13 @@ export const DEFAULT_TENANT_ROLES = [
     permissions: CASHIER_ROLE_PERMISSIONS,
     isSystem: true,
   },
+  {
+    key: EXTERNAL_GUEST_ROLE,
+    name: 'Guest',
+    description: 'An outside person who sees only the projects they are added to',
+    permissions: [] as readonly string[],
+    isSystem: true,
+  },
 ] as const;
 
 /**
@@ -135,7 +153,11 @@ export const DEFAULT_TENANT_ROLES = [
  * this catalog derives from it rather than duplicating the list.
  */
 export const PERMISSION_CATALOG: readonly string[] = Array.from(
-  new Set(Object.values(DEFAULT_ROLE_PERMISSIONS).flat()),
+  new Set([
+    ...Object.values(DEFAULT_ROLE_PERMISSIONS).flat(),
+    // Grantable to custom roles, though no default role carries them.
+    ...HELPDESK_GRIEVANCE_PERMISSIONS,
+  ]),
 ).sort();
 
 /**
@@ -163,6 +185,7 @@ export function hasPermission(
 }
 
 export function toLegacyTenantRole(roleKey: string): TenantRole {
+  if (roleKey === EXTERNAL_GUEST_ROLE) return 'viewer';
   if (roleKey === 'owner' || roleKey === 'admin' || roleKey === 'viewer') {
     return roleKey;
   }

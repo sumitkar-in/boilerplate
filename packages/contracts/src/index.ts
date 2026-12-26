@@ -1,3 +1,4 @@
+export * from "./helpdesk";
 export * from './api-types';
 export * from './enums';
 export * from './features';
@@ -26,3 +27,4 @@ export * from './leave';
 export * from './onboarding';
 export * from './attendance';
 export * from './webhooks';
+export * from "./notifications";
