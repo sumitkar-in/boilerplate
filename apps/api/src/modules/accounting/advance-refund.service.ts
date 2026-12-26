@@ -21,6 +21,7 @@ import { acFxSettlement } from './entities/fx';
 import { acParty } from './entities/party';
 import { acVoucher, acVoucherLine } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
+import { acWithholdingEntry } from './entities/withholding';
 import { PostingService, type PostResult } from './posting.service';
 
 /**
@@ -162,6 +163,14 @@ export class AdvanceRefundService {
     if (foreign)
       throw new ConflictException(
         'This is a foreign currency payment: reverse its voucher instead',
+      );
+    const [deducted] = await db
+      .select({ amount: acWithholdingEntry.amountMinor })
+      .from(acWithholdingEntry)
+      .where(eq(acWithholdingEntry.voucherId, dto.voucherId));
+    if (deducted)
+      throw new ConflictException(
+        'Tax was recorded on this advance: reverse its voucher instead',
       );
     const [type] = await db
       .select({ id: acVoucherType.id })

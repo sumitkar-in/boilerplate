@@ -76,6 +76,18 @@ export type Settlement = {
   appliedMinor: string;
   unappliedMinor: string;
 };
+export const payAdvance = (body: {
+  partyId: string;
+  sectionCode: string;
+  date: string;
+  amountMinor: string;
+  moneyLedgerId: string;
+  idempotencyKey: string;
+}) =>
+  apiFetch<{ number: string }>("/accounting/advances/payment", {
+    method: "POST",
+    body,
+  });
 export const refundAdvance = (body: {
   voucherId: string;
   lineNo: number;

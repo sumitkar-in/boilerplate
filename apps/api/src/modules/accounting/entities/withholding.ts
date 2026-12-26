@@ -45,4 +45,8 @@ export const acWithholdingEntry = pgTable('ac_withholding_entries', {
   currency: char('currency', { length: 3 }).notNull(),
   certificateId: uuid('certificate_id'),
   certificateBaseMinor: minor('certificate_base_minor').notNull().default(0n),
+  /** Deducted when the money was paid ahead of a bill. */
+  onAdvance: boolean('on_advance').notNull().default(false),
+  /** Part of a later bill already counted by such an advance, so it is left out of `baseMinor`. */
+  advanceOffsetMinor: minor('advance_offset_minor').notNull().default(0n),
 });

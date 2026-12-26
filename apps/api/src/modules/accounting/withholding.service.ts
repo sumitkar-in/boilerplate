@@ -127,6 +127,7 @@ export class WithholdingService {
           baseMinor: e.baseMinor.toString(),
           liableBaseMinor: e.liableBaseMinor.toString(),
           certificateBaseMinor: e.certificateBaseMinor.toString(),
+          advanceOffsetMinor: e.advanceOffsetMinor.toString(),
           amountMinor: e.amountMinor.toString(),
         })),
       };
@@ -146,6 +147,8 @@ export class WithholdingService {
       date: string;
       currency: string;
       baseMinor: bigint;
+      /** Money paid ahead of a bill. A later bill does not count it again. */
+      onAdvance?: boolean;
       /** The voucher of this same request, when it is being replayed. */
       idempotencyKey: string;
     },
@@ -179,6 +182,7 @@ export class WithholdingService {
       .select({
         base: sql<string>`coalesce(sum(${acWithholdingEntry.baseMinor}), 0)::text`,
         taxed: sql<string>`coalesce(sum(${acWithholdingEntry.liableBaseMinor}), 0)::text`,
+        ahead: sql<string>`coalesce(sum(CASE WHEN ${acWithholdingEntry.onAdvance} THEN ${acWithholdingEntry.baseMinor} ELSE -${acWithholdingEntry.advanceOffsetMinor} END), 0)::text`,
       })
       .from(acWithholdingEntry)
       .where(
@@ -190,9 +194,13 @@ export class WithholdingService {
           sql`NOT EXISTS (SELECT 1 FROM ac_vouchers v WHERE v.id = ${acWithholdingEntry.voucherId} AND v.idempotency_key = ${a.idempotencyKey})`,
         ),
       );
+    const ahead = a.onAdvance ? 0n : BigInt(sums.ahead);
+    const offset =
+      ahead < a.baseMinor ? (ahead > 0n ? ahead : 0n) : a.baseMinor;
+    const base = a.baseMinor - offset;
     const due = liableBase(
       section,
-      a.baseMinor,
+      base,
       BigInt(sums.base),
       BigInt(sums.taxed),
     );
@@ -214,7 +222,9 @@ export class WithholdingService {
         kind: a.kind,
         entryDate: a.date,
         yearStart: year,
-        baseMinor: a.baseMinor,
+        baseMinor: base,
+        onAdvance: !!a.onAdvance,
+        advanceOffsetMinor: offset,
         rateBp: section.rateBp,
         liableBaseMinor: due,
         amountMinor,

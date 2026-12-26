@@ -1,3 +1,5 @@
+import { AdvancePaymentService } from './advance-payment.service';
+import { AdvancePaymentDto } from './dto/advance-payment.dto';
 import { AdvanceRefundService } from './advance-refund.service';
 import { RefundAdvanceDto } from './dto/advance-refund.dto';
 import { ProvisionDto } from './dto/receivable-care.dto';
@@ -31,6 +33,7 @@ export class AllocationsController {
     private readonly allocations: AllocationsService,
     private readonly settlement: BillSettlementService,
     private readonly refunds: AdvanceRefundService,
+    private readonly advancePayments: AdvancePaymentService,
     private readonly drafts: VoucherDraftsService,
     private readonly writeOffs: WriteOffsService,
     private readonly provision: ProvisionService,
@@ -74,6 +77,18 @@ export class AllocationsController {
     @Body() dto: SettleBillDto,
   ) {
     return this.settlement.settle(tenant, id, dto);
+  }
+
+  @Post('advances/payment')
+  @Permissions('accounting:vouchers:create', 'accounting:bills:update')
+  @ApiCreatedResponse({
+    description: 'Pays a supplier ahead of a bill, deducting TDS.',
+  })
+  payAhead(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: AdvancePaymentDto,
+  ) {
+    return this.advancePayments.pay(tenant, dto);
   }
 
   @Post('advances/refund')

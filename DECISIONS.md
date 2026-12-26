@@ -273,3 +273,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: may a mail or an error message carry database text, and is a separate expense report needed?
 - Advice: keep only our own messages; a mail problem must not stop the sweep.
 - Chose: that. Expense by account is already the profit and loss, so no separate expense report was built.
+
+## TDS at payment
+
+- Question: which payment paths deduct, and how is a later bill kept from deducting again?
+- Advice: deduct on the part not set against a bill.
+- Chose: a dedicated supplier advance that deducts when a section is chosen, as a bill does. Settling a bill and payment batches pay billed amounts, so nothing is left to deduct. The entry is marked as an advance and a later bill under the same section and year leaves that amount out. Hand-typed payment vouchers do not deduct. An advance with recorded tax is reversed, not refunded. An adviser should confirm the treatment.

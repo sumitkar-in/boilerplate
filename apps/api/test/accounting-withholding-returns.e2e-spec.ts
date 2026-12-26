@@ -154,4 +154,73 @@ describe('TDS challans, certificates and returns (e2e)', () => {
     }).expect(200);
     expect((await get(q).expect(200)).body.issued).toHaveLength(1);
   });
+
+  it('deducts on an advance and not again on the bill it pays for', async () => {
+    const supplier = (
+      await post('/accounting/parties', {
+        code: 'W2',
+        name: 'Paid ahead',
+        kind: 'vendor',
+      }).expect(201)
+    ).body.id as string;
+    const groups = (await get('/accounting/groups?limit=200').expect(200)).body
+      .rows as Array<{ id: string; name: string }>;
+    const money = (
+      await post('/accounting/ledgers', {
+        name: 'Till',
+        code: 'TILL-W',
+        nature: 'asset',
+        groupId: groups.find((g) => g.name === 'Cash')!.id,
+      }).expect(201)
+    ).body.id as string;
+    const paid = {
+      partyId: supplier,
+      sectionCode: section,
+      date: '2026-05-10',
+      amountMinor: '50000000',
+      moneyLedgerId: money,
+      idempotencyKey: randomUUID(),
+    };
+    const made = (await post('/accounting/advances/payment', paid).expect(201))
+      .body as { voucherId: string };
+    expect(
+      (await post('/accounting/advances/payment', paid).expect(201)).body,
+    ).toMatchObject({ replayed: true, voucherId: made.voucherId });
+    const lines = (
+      await get(`/accounting/vouchers/${made.voucherId}`).expect(200)
+    ).body.lines as Array<{ debitMinor: string; creditMinor: string }>;
+    expect(lines).toHaveLength(3);
+    expect(lines[0].debitMinor).toBe('50000000');
+
+    // Gross stays open as the advance, and it is not refunded past the deduction.
+    await post('/accounting/advances/refund', {
+      voucherId: made.voucherId,
+      lineNo: 1,
+      date: '2026-05-11',
+      amountMinor: '100',
+      moneyLedgerId: money,
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+
+    const later = (amountMinor: string) =>
+      post('/accounting/invoices/purchase', {
+        partyId: supplier,
+        billNo: randomUUID().slice(0, 8),
+        date: '2026-05-20',
+        currency: 'INR',
+        idempotencyKey: randomUUID(),
+        withholdingSection: section,
+        items: [{ ledgerId: expense, amountMinor }],
+      }).expect(201);
+    const taxOf = async (voucherId: string) =>
+      (
+        (await get('/accounting/withholding/entries?limit=50').expect(200)).body
+          .rows as Array<{ voucherId: string; amountMinor: string }>
+      ).find((r) => r.voucherId === voucherId)!.amountMinor;
+    expect(Number(await taxOf(made.voucherId))).toBeGreaterThan(0);
+    expect(await taxOf((await later('50000000')).body.id as string)).toBe('0');
+    expect(
+      Number(await taxOf((await later('20000000')).body.id as string)),
+    ).toBeGreaterThan(0);
+  });
 });

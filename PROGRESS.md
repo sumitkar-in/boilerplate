@@ -47,7 +47,7 @@ recommendations and proposed layouts are used.
 - [x] 10b. GST-2 input credit reversal and reclaim (ADR 0141 proposed; not yet in GSTR-3B)
 - [x] 10c. GST-1 overview and GST-3 set-off, payment, filing status (rules unverified)
 - [x] 11a. PAN, lower-rate certificates, challans, quarterly data, TXR-1 links
-- [ ] 11b. Deduction at payment on the part not allocated to a bill, across every payment path
+- [x] 11b. TDS on a supplier advance, not deducted again on the later bill (accounting migration 0065)
 - [x] 12a. FY-1 pre-close checks
 - [ ] 12b. FY-1: year list, month and quarter lock buttons, unreconciled and opening balance checks, audit view
 - [x] 12c. AUD-1 view, INT-1 set-up gaps, INT-2 retry

@@ -1044,6 +1044,13 @@ export const en = {
         adjust: "Adjust against bills",
         refund: "Record a refund",
         refundTitle: "Refund of {{number}}",
+        payTitle: "Pay an advance with TDS",
+        gross: "Amount before TDS",
+        pick: {
+          partyId: "Supplier",
+          sectionCode: "TDS section",
+          moneyLedgerId: "Paid from",
+        },
         empty: "No open advances",
       },
       reportList: {

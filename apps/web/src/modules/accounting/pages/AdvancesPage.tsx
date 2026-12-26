@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -8,9 +8,12 @@ import {
   MoneyDisplay,
   Select,
   useAccess,
+  useAsyncData,
   type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
 import { listSettlements } from "../api/receivables";
+import { getSettings } from "../api/settings";
+import { PayAdvanceDialog } from "../components/receivables/PayAdvanceDialog";
 import { RefundDialog } from "../components/receivables/RefundDialog";
 import { usePagedList } from "../components/receivables/usePagedList";
 
@@ -36,6 +39,11 @@ export function AdvancesPage() {
   );
   const { canWrite } = useAccess();
   const [refunding, setRefunding] = useState<Row>();
+  const [paying, setPaying] = useState(false);
+  const currency = useAsyncData(
+    useCallback(async () => (await getSettings()).baseCurrency ?? "", []),
+    t("accounting.loadFailed"),
+  ).data;
   const plain = { sortable: false, filterable: false } as const;
   const columns: AdvancedTableColumn<Row>[] = [
     {
@@ -102,8 +110,20 @@ export function AdvancesPage() {
               table.setPage(0);
             }}
           />
+          {canWrite && currency && (
+            <Button variant="outline" onClick={() => setPaying(true)}>
+              {t("accounting.advances.payTitle")}
+            </Button>
+          )}
           <Link to="../settlements">{t("accounting.advances.adjust")}</Link>
         </div>
+        {paying && currency && (
+          <PayAdvanceDialog
+            currency={currency}
+            onClose={() => setPaying(false)}
+            onDone={() => void reload()}
+          />
+        )}
         {refunding && (
           <RefundDialog
             key={`${refunding.voucherId}:${refunding.lineNo}`}

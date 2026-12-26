@@ -474,3 +474,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Budget alerts (BUD-2)
 
 - The daily reminder job mails the writer and the approver of an approved budget the first time a line passes its alert share. A revised budget can alert again. Posting is never blocked. Needs the notifications feature.
+
+## TDS on advances
+
+- `advances/payment` pays a supplier ahead of a bill: debit the payable with the gross, credit cash or bank with the net and the section's ledger with the tax. A later bill under that section in the same year does not count the advance again. An advance carried into the next year is not set off.
