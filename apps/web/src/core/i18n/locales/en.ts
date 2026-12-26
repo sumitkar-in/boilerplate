@@ -259,6 +259,10 @@ export const en = {
           "sales-register": "Sales register",
           "purchase-register": "Purchase register",
         "credit-notes": "Credit notes",
+        receivables: "Receivables",
+        payables: "Payables",
+        "receivable-invoices": "Open invoices",
+        "payable-invoices": "Open supplier bills",
         "debit-notes": "Debit notes",
         },
         from: "From",
@@ -1237,6 +1241,21 @@ export const en = {
       },
       draftImport: {
         help: "Columns: reference, date, type, narration, ledger, debit, credit, lineNarration",
+      },
+      balances: {
+        amounts: {
+          bills: "Open bills",
+          overdue: "Overdue",
+          unapplied: "Unapplied",
+          other: "Other entries",
+          balance: "Balance",
+        },
+        oldestDue: "Oldest due",
+        openBills: "Open bills of {{name}}",
+        overdueDays: "Days overdue",
+        bucket: "Age",
+        compareTo: "Compare with",
+        asOf: "Open on {{date}}",
       },
       registers: {
         note: {

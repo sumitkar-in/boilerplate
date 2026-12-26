@@ -22,6 +22,10 @@ export const ACCOUNTING_REPORT_RESOURCES = [
   'voucher-list',
   'register-sales',
   'register-purchase',
+  'receivables',
+  'payables',
+  'receivable-bills',
+  'payable-bills',
 ] as const;
 export type AccountingReportResource =
   (typeof ACCOUNTING_REPORT_RESOURCES)[number];
@@ -164,6 +168,10 @@ export const ACCOUNTING_CSV_PERMISSION: Record<
   'voucher-list': 'vouchers',
   'register-sales': 'reports',
   'register-purchase': 'reports',
+  receivables: 'reports',
+  payables: 'reports',
+  'receivable-bills': 'reports',
+  'payable-bills': 'reports',
   tally: 'vouchers',
 };
 

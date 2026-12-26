@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Card, MoneyDisplay } from "@boilerplate/ui-common";
 import type { AgeingReport } from "../../api/receivables";
 
@@ -26,7 +27,12 @@ export function AgeingTable({ data }: { data: AgeingReport }) {
             {data.rows.map((r) => (
               <tr key={r.partyId}>
                 <td className="whitespace-nowrap">
-                  {r.partyCode} {r.partyName}
+                  <Link
+                    className="underline-offset-2 hover:underline"
+                    to={`../${data.direction}-invoices?partyId=${r.partyId}&asOf=${data.asOf}`}
+                  >
+                    {r.partyCode} {r.partyName}
+                  </Link>
                 </td>
                 {r.bucketsMinor.map((m, i) => (
                   <td key={i} className="!text-end whitespace-nowrap">
