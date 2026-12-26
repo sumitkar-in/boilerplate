@@ -280,6 +280,29 @@ describe('Limiting a user to some branches (e2e)', () => {
     expect(bs.profitToDateMinor).toBe('1400');
   });
 
+  it('shows them a dashboard added up from their branch only', async () => {
+    const range = 'from=2026-04-01&to=2027-03-31';
+    const board = (
+      await get(memberToken, `/accounting/reports/dashboard?${range}`).expect(
+        200,
+      )
+    ).body;
+    const own = (
+      await get(
+        adminToken,
+        `/accounting/reports/profit-loss?${range}&branchId=${a}`,
+      ).expect(200)
+    ).body;
+    const all = (
+      await get(adminToken, `/accounting/reports/profit-loss?${range}`).expect(
+        200,
+      )
+    ).body;
+    expect(board.incomeMinor).toBe(own.income.totalMinor);
+    expect(board.profitMinor).toBe(own.profitMinor);
+    expect(board.incomeMinor).not.toBe(all.income.totalMinor);
+  });
+
   it('shows the by-branch reports with only their branches, and no unassigned column', async () => {
     const mine = (
       await get(

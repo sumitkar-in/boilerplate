@@ -26,7 +26,7 @@ recommendations and proposed layouts are used.
 - [x] 5d. BNK-1 contra shortcuts and bank branch name
 - [x] 6. D-1, D-2
 - [x] 6b. Dashboard: GST to pay, profit series, quick create, month export, widget choice
-- [ ] 6e. Dashboard: date and branch carried into drill-downs, equality test for a branch-limited user
+- [x] 6e. Dashboard filters carried into drill-downs; branch-limited equality test
 - [x] 6c. Bank match window setting; dashboard starts from the fiscal year
 - [ ] 6d. Browser checks of every screen added since write-off (none done after it)
 - [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
@@ -59,7 +59,8 @@ recommendations and proposed layouts are used.
 - [x] 13a. RPT-1 directory (ratios and typed register views not built)
 - [x] 13. RPT-2: scheduled report mail (accounting migration 0066)
 - [x] 13c. RPT-1 registers and ratios
-- [ ] 13b. RPT-2: saved views, grouping and column choice on report screens
+- [x] 13b. Saved views of report filters
+- [ ] 13d. RPT-2: grouping and column choice on report screens (not built)
 - [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)
 - [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
 - [ ] 15. Multi-currency and consolidation (deferred by the plan; assess after row 13)

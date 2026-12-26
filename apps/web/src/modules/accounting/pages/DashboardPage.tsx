@@ -66,7 +66,9 @@ export function DashboardPage() {
         {data && (
           <>
             <DashboardTools data={data} view={view} onView={setView} />
-            {!view.hidden.includes("figures") && <FigureCards data={data} />}
+            {!view.hidden.includes("figures") && (
+              <FigureCards data={data} branchId={branchId || undefined} />
+            )}
             {!view.hidden.includes("gst") && (
               <GstCard period={to.slice(0, 7)} />
             )}

@@ -11,6 +11,7 @@ import { PdfButton } from "../../../core/components/PdfButton";
 import type { Range } from "../api";
 import { getProfitLoss, getProfitLossByCostCentre } from "../api/statements";
 import { useCostCentres } from "../components/costCentres/useCostCentres";
+import { useUrlRange } from "../components/useUrlRange";
 import { RangeBar } from "../components/RangeBar";
 import { ByCostCentreTable } from "../components/statements/ByCostCentreTable";
 import { ledgerLink } from "../components/statements/ledgerLink";
@@ -24,7 +25,8 @@ const SPLIT = "split";
 /** Income, expense and profit over a period, by group; optionally for one cost centre or split by all. */
 export function ProfitLossPage() {
   const { t } = useTranslation();
-  const [range, setRange] = useState<Range>({});
+  const fromUrl = useUrlRange();
+  const [range, setRange] = useState<Range>(fromUrl);
   const [centre, setCentre] = useState("");
   const [applied, setApplied] = useState("");
   const { options } = useCostCentres();
@@ -81,11 +83,17 @@ export function ProfitLossPage() {
       </div>
       {!split && (
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={bySection} onChange={(e) => setBySection(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={bySection}
+            onChange={(e) => setBySection(e.target.checked)}
+          />
           {t("accounting.columns.bySection")}
         </label>
       )}
-      {bySection && !split && <SectionedProfitLoss range={range} costCentreId={applied} />}
+      {bySection && !split && (
+        <SectionedProfitLoss range={range} costCentreId={applied} />
+      )}
       {!split && !bySection && (
         <div className="flex justify-end gap-2">
           <ExportButtons

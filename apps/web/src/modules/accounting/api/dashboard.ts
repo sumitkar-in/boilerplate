@@ -9,6 +9,8 @@ export type PeriodFigures = {
 };
 type Side = { balanceMinor: string; overdueMinor: string };
 export type Dashboard = PeriodFigures & {
+  from: string;
+  to: string;
   previous: PeriodFigures;
   months: Array<PeriodFigures & { month: string }>;
   receivables: Side;

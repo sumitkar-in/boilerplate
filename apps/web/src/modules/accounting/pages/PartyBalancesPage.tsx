@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { PartySide } from "@boilerplate/contracts";
 import {
@@ -22,7 +23,11 @@ import { ExportButtons } from "../components/ExportButtons";
 export function PartyBalancesPage({ side }: { side: PartySide }) {
   const { t } = useTranslation();
   const table = useServerTable();
-  const [filters, setFilters] = useState<BalanceFilters>({});
+  const [query] = useSearchParams();
+  const [filters, setFilters] = useState<BalanceFilters>(() => ({
+    asOf: query.get("asOf") ?? undefined,
+    branchId: query.get("branchId") ?? undefined,
+  }));
   const { search, limit, offset } = table.query;
   const load = useCallback(
     () => listPartyBalances(side, { ...filters, search, limit, offset }),
