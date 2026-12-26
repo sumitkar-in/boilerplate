@@ -169,6 +169,17 @@ describe('GSTR-2B import and matching (e2e)', () => {
       reversibleMinor: line.amountMinor,
       reclaimableMinor: '0',
     });
+    // The return shows what was given back and taken again, not only the set-off.
+    const { rows } = (
+      await get(
+        '/accounting/tax/returns?report=gstr3b&from=2026-06-01&to=2026-06-30&limit=100',
+      ).expect(200)
+    ).body;
+    const box = (name: string) =>
+      rows.find((r: { box: string }) => r.box === name);
+    const tax = (name: string) => Number(box(name).totalTax);
+    expect(tax('4(B)(2)')).toBeGreaterThan(0);
+    expect(tax('4(D)(1)')).toBe(tax('4(B)(2)'));
   });
 
   it('sets off a month once and records the filing', async () => {

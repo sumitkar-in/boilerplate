@@ -211,8 +211,14 @@ export function gstr1(
   ];
 }
 
+/** Credit reversed or reclaimed in the period, already placed in its box. */
+export type ItcEntry = { box: string; head: TaxHead; minor: bigint };
+
 /** GSTR-3B: the summary boxes, netted for returns. */
-export function gstr3b(docs: readonly ReturnDocument[]): ReportRow[] {
+export function gstr3b(
+  docs: readonly ReturnDocument[],
+  itc: readonly ItcEntry[] = [],
+): ReportRow[] {
   const box = new Map<string, Amounts>(
     [
       '3.1(a)',
@@ -259,6 +265,11 @@ export function gstr3b(docs: readonly ReturnDocument[]): ReportRow[] {
       add(box.get(d.reverseCharge ? '4(A)(3)' : '4(A)(5)')!, i, by);
       if (i.blocked > 0n) add(box.get('4(B)(1)')!, i, by);
     }
+  }
+  for (const entry of itc) {
+    const amounts = box.get(entry.box) ?? zero();
+    amounts[entry.head] += entry.minor;
+    box.set(entry.box, amounts);
   }
   return [
     ...[...box].map(([name, amounts]) => ({ box: name, ...amounts })),

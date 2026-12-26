@@ -7,6 +7,8 @@ export interface GstReturnData {
   b2cLargeAboveMinor: string;
   /** Which return column each tax component code adds to. */
   heads: Record<string, TaxHead>;
+  /** GSTR-3B boxes for credit given back and taken again; a reclaim also counts as credit available. */
+  itcBoxes: { reversal: string; reclaim: string; available: string };
 }
 
 const heads: Record<string, TaxHead> = {
@@ -33,7 +35,15 @@ const rules = (
   verified: false,
   source:
     'Secondary guides on GSTR-1 table 5; confirm against the CBIC notification before filing',
-  data: { b2cLargeAboveMinor, heads },
+  data: {
+    b2cLargeAboveMinor,
+    heads,
+    itcBoxes: {
+      reversal: '4(B)(2)',
+      reclaim: '4(D)(1)',
+      available: '4(A)(5)',
+    },
+  },
 });
 
 export const GST_RETURN_RULES = new RuleSet([

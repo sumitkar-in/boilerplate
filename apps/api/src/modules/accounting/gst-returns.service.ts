@@ -11,6 +11,7 @@ import { currency, money, toMajorString } from '../../core/money';
 import {
   gstr1,
   gstr3b,
+  type ItcEntry,
   gstReportColumns,
   GST_AMOUNTS as AMOUNTS,
   isOutward,
@@ -67,7 +68,7 @@ export class GstReturnsService {
       q.report === 'gstr1'
         ? gstr1(documents, (date) => this.limit(date))
         : q.report === 'gstr3b'
-          ? gstr3b(documents)
+          ? gstr3b(documents, await this.itcEntries(tenant, gstin, q))
           : register(documents.filter((d) => isOutward(d) === outward));
     const major = (minor: bigint) =>
       toMajorString(money(minor, currency(code)));
@@ -90,6 +91,50 @@ export class GstReturnsService {
         totalTax: major(totalTax(row)),
       })),
     };
+  }
+
+  /** Reversals and reclaims whose journal is posted and dated in the range (ADR 0141). */
+  private async itcEntries(
+    tenant: TenantContext,
+    gstin: string,
+    range: { from: string; to: string },
+  ): Promise<ItcEntry[]> {
+    const scope = await this.access.scope(tenant);
+    const { heads, itcBoxes } = GST_RETURN_RULES.resolve<GstReturnData>(
+      'accounting.gst.returns',
+      range.to,
+    ).data;
+    const found = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.execute(sql`
+        SELECT a.kind, lower(t.component) AS component, a.amount_minor::text AS minor,
+               v.branch_id AS "branchId"
+        FROM ac_itc_adjustments a
+        JOIN ac_tax_lines t ON t.id = a.tax_line_id
+        JOIN ac_voucher_drafts d ON d.id = a.draft_id AND d.status = 'posted'
+        JOIN ac_vouchers v ON v.id = d.voucher_id
+        JOIN ac_tax_documents doc ON doc.voucher_id = t.voucher_id
+        WHERE doc.seller_gstin = ${gstin}
+          AND v.voucher_date BETWEEN ${range.from}::date AND ${range.to}::date
+          AND NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = v.id)`),
+    );
+    return (
+      found.rows as Array<{
+        kind: 'reversal' | 'reclaim';
+        component: string;
+        minor: string;
+        branchId: string | null;
+      }>
+    )
+      .filter((r) => inScope(scope, r.branchId))
+      .flatMap((r) => {
+        const head = heads[r.component];
+        if (!head) return [];
+        const boxes =
+          r.kind === 'reversal'
+            ? [itcBoxes.reversal]
+            : [itcBoxes.reclaim, itcBoxes.available];
+        return boxes.map((box) => ({ box, head, minor: BigInt(r.minor) }));
+      });
   }
 
   /** Standing purchases from registered suppliers dated in the range. */
