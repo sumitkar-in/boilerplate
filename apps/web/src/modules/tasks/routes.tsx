@@ -1,3 +1,4 @@
+import { WorkloadPage } from "./pages/WorkloadPage";
 import { PortfoliosPage } from "./pages/PortfoliosPage";
 import type { RouteObject } from "react-router-dom";
 import { TaskDetailPage } from "./pages/TaskDetailPage";
@@ -12,6 +13,7 @@ const routes: RouteObject[] = [
   { path: "timesheets", element: <TimesheetsPage /> },
   { path: "reports", element: <ReportsPage /> },
   { path: "portfolios", element: <PortfoliosPage /> },
+  { path: "workload", element: <WorkloadPage /> },
   { path: "search", element: <SearchPage /> },
   { path: ":taskKey", element: <TaskDetailPage /> },
 ];

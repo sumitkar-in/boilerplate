@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 54 in code, 9 partial, 16 missing, of 79.
+Totals: 55 in code, 9 partial, 15 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Totals: 54 in code, 9 partial, 16 missing, of 79.
 | Projects and organisation | 6 | 0 | 0 |
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
-| Agile and planning | 6 | 0 | 1 |
+| Agile and planning | 7 | 0 | 0 |
 | Collaboration | 4 | 0 | 2 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
@@ -69,7 +69,7 @@ Totals: 54 in code, 9 partial, 16 missing, of 79.
 - [x] **5.3** Story points and estimation - Story points and estimated minutes.
 - [x] **5.4** Epics and roadmaps - A roadmap of goals and epics across projects, dated from their children when undated.
 - [x] **5.5** Release and version tracking - Releases per project with a date, progress and released mark; tasks are set and filtered by release.
-- [ ] **5.6** Capacity and workload planning
+- [x] **5.6** Capacity and workload planning - Owners and admins see planned hours from open estimates against capacity by week, less holidays and leave.
 - [x] **5.7** Baselines and critical path - On the Gantt view: the critical path from blocking links, and saved baselines to compare due dates against.
 
 ## 6. Collaboration

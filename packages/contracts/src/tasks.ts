@@ -355,3 +355,24 @@ export interface TaskPlan {
   slips: TaskSlip[];
   addedSince: number;
 }
+
+export const TASK_WORKLOAD_WEEKS = { default: 6, max: 12 } as const;
+/** A task spanning longer than this is spread over only its last part. */
+export const TASK_WORKLOAD_SPAN_DAYS = 730;
+
+export interface TaskWorkloadPerson {
+  employeeId: string;
+  name: string;
+  /** One per week, in hours. */
+  weeks: { capacity: number; planned: number }[];
+  /** Open tasks with dates but no estimate, so not in the figures. */
+  unestimated: number;
+  /** Open tasks with no dates at all. */
+  unscheduled: number;
+}
+
+export interface TaskWorkload {
+  /** First day of each week. */
+  weeks: string[];
+  people: TaskWorkloadPerson[];
+}

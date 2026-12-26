@@ -376,6 +376,8 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 5.1: ranked product backlog.
 - [x] Tasks 2.1: portfolios.
 - [x] Tasks 5.7: baselines and critical path.
+- [x] Tasks 5.6: capacity and workload.
+
 
 
 ## Attendance management (checklist section 5)

@@ -1,3 +1,5 @@
+import { TaskWorkloadService } from './task-workload.service';
+import { WorkloadQueryDto } from './dto/workload.dto';
 import { TaskPlanService } from './task-plan.service';
 import { CreateBaselineDto, PlanQueryDto } from './dto/baseline.dto';
 import { TaskPortfoliosService } from './task-portfolios.service';
@@ -72,6 +74,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly workloads: TaskWorkloadService,
     private readonly plans: TaskPlanService,
     private readonly portfolios: TaskPortfoliosService,
     private readonly updates: TaskProjectUpdatesService,
@@ -143,6 +146,17 @@ export class TaskSettingsController {
     @Query() query: TaskReportQueryDto,
   ) {
     return this.reports.project(tenant, id, query.days);
+  }
+
+  @Get('workload')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:read')
+  workload(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: WorkloadQueryDto,
+  ) {
+    return this.workloads.read(tenant, query);
   }
 
   @Get('portfolios')

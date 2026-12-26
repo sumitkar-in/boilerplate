@@ -97,7 +97,9 @@ export class TaskPeopleService {
   /** Everyone who can be assigned; nobody where Employees is off. */
   async allEmployees(db: NodePgDatabase) {
     if (!(await this.hasEmployees(db))) return [];
-    return db.select({ id: employee.id, email: employee.email }).from(employee);
+    return db
+      .select({ id: employee.id, email: employee.email, name: employee.name })
+      .from(employee);
   }
 
   async employeeEmails(db: NodePgDatabase, ids: string[]): Promise<string[]> {
