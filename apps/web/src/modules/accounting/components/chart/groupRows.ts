@@ -13,6 +13,7 @@ export function groupRows(nodes: ChartNode[], depth = 0): GroupRow[] {
       nature: g.nature,
       parentId: g.parentId,
       schedule: g.schedule,
+      statementSection: g.statementSection,
       depth,
       siblings,
     },

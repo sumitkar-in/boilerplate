@@ -1,3 +1,4 @@
+import { TaskExportSchedulesService } from '../task-export-schedules.service';
 import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { TASKS_FEATURE_KEY } from '@boilerplate/contracts';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
@@ -20,7 +21,7 @@ type Tenant = Awaited<
   ReturnType<TenantSweepService['getActiveTenants']>
 >[number];
 
-/** Worker-only consumer. Each due schedule makes one task, then moves to its next date. */
+/** Worker-only consumer. Each due schedule makes one task or export, then moves to its next date. */
 @Processor(TASK_RECURRENCE_QUEUE)
 export class TaskRecurrenceProcessor extends WorkerHost {
   private readonly logger = new Logger(TaskRecurrenceProcessor.name);
@@ -30,6 +31,7 @@ export class TaskRecurrenceProcessor extends WorkerHost {
     private readonly featureFlags: FeatureFlagsService,
     private readonly tenantDb: TenantDbService,
     private readonly tasks: TasksService,
+    private readonly exports: TaskExportSchedulesService,
     private readonly clock: TenantClock,
     @Inject(CORE_DB) private readonly coreDb: CoreDb,
   ) {
@@ -45,6 +47,7 @@ export class TaskRecurrenceProcessor extends WorkerHost {
       try {
         const today = await this.clock.today({ tenantId: tenant.id });
         created += await this.sweep(tenant, today);
+        await this.exports.runDue(tenant, today);
       } catch (err) {
         this.logger.error(
           `Repeating tasks failed for tenant ${tenant.id}: ${err instanceof Error ? err.message : 'unknown error'}`,

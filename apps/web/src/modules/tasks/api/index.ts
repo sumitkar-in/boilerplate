@@ -1,3 +1,8 @@
+import type {
+  TaskExportFormat,
+  TaskExportSchedule,
+  TaskRepeatFrequency,
+} from "@boilerplate/contracts";
 import type { TaskKeyResult } from "@boilerplate/contracts";
 import type { TaskHints } from "@boilerplate/contracts";
 import type { TaskDocumentLink } from "@boilerplate/contracts";
@@ -447,3 +452,14 @@ export const updateKeyResult = (
 ) => put<unknown>(`/tasks/${taskId}/key-results/${id}`, input);
 export const removeKeyResult = (taskId: string, id: string) =>
   remove(`/tasks/${taskId}/key-results/${id}`);
+export const listExportSchedules = () =>
+  apiFetch<TaskExportSchedule[]>("/tasks/export-schedules");
+export const createExportSchedule = (input: {
+  projectId?: string;
+  format: TaskExportFormat;
+  frequency: TaskRepeatFrequency;
+}) => post<unknown>("/tasks/export-schedules", input);
+export const removeExportSchedule = (id: string) =>
+  remove(`/tasks/export-schedules/${id}`);
+export const downloadExportRun = (runId: string) =>
+  apiDownload(`/tasks/export-runs/${runId}/download`);

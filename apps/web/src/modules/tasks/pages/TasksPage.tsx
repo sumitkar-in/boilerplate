@@ -81,6 +81,9 @@ function Workbench() {
                   {t("tasks.workload.title")}
                 </Link>
               )}
+              <Link to="/tasks/exports" className="text-sm">
+                {t("tasks.exports.title")}
+              </Link>
               <Link to="/tasks/search" className="flex items-center gap-1 text-sm">
                 <Search size={14} aria-hidden="true" />
                 {t("tasks.find.title")}

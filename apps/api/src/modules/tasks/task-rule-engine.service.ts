@@ -1,11 +1,11 @@
+import { actingAs } from './task-acting';
 import { taskToday } from './task-today';
 import { TenantClock } from '../../core/tenants/tenant-clock';
-import { TASKS_FEATURE_KEY, type TaskRuleAction } from '@boilerplate/contracts';
+import { type TaskRuleAction } from '@boilerplate/contracts';
 import { HttpException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, count, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { permits } from '../../core/approvals';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import { MemberAccessService } from '../../core/tenants/member-access.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -40,11 +40,11 @@ export class TaskRuleEngine {
   constructor(
     private readonly tasks: TasksService,
     private readonly clock: TenantClock,
-    private readonly access: MemberAccessService,
+    readonly access: MemberAccessService,
     private readonly people: TaskPeopleService,
     private readonly audience: TaskAudience,
     private readonly inbox: InboxService,
-    private readonly features: FeatureFlagsService,
+    readonly features: FeatureFlagsService,
     private readonly config: ConfigService,
   ) {}
 
@@ -187,23 +187,8 @@ export class TaskRuleEngine {
     }
   }
 
-  private async owner(tenant: Tenant, rule: Rule) {
-    if (!(await this.features.isEnabled(tenant.id, TASKS_FEATURE_KEY)))
-      return null;
-    const member = await this.access.resolve(tenant.id, rule.ownerUserId);
-    if (!member) return null;
-    const caller = {
-      tenantId: tenant.id,
-      schemaName: tenant.schemaName,
-      userId: rule.ownerUserId,
-      role: member.role,
-      roleKey: member.roleKey,
-      permissions: member.permissions,
-      isSuperAdmin: member.isSuperAdmin,
-    } as TenantContext;
-    return !isGuest(caller) && permits(caller, 'modules:update')
-      ? caller
-      : null;
+  private owner(tenant: Tenant, rule: Rule) {
+    return actingAs(this, tenant, rule.ownerUserId, 'modules:update');
   }
 
   private async act(

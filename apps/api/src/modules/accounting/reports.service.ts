@@ -13,7 +13,9 @@ import {
   sumTrialBalance,
   toBalance,
   trialBalanceRow,
+  type TrialBalanceRow,
 } from './domain/reports';
+import { yearEarlier } from './domain/period-columns';
 import {
   buildBalanceSheet,
   buildProfitLoss,
@@ -26,7 +28,7 @@ import type {
   BalanceSheetQueryDto,
   DayBookQueryDto,
   LedgerReportQueryDto,
-  TrialBalanceQueryDto,
+  TrialBalanceOptionsDto,
   ProfitLossQueryDto,
 } from './dto/report-query.dto';
 import { byGroupOrder } from './domain/group-tree';
@@ -34,7 +36,7 @@ import { previousPeriod } from './domain/periods-compare';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
 import { acVoucherType } from './entities/voucher-type';
-import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
+import { acSettings, acVoucher } from './entities/voucher';
 import { lineSource } from './line-source';
 
 const big = (v: unknown): bigint =>
@@ -319,23 +321,96 @@ export class ReportsService {
   }
 
   /** Every ledger with movement or a balance: opening, period debit and credit, closing. Σ debit = Σ credit. */
-  async trialBalance(tenant: TenantContext, q: TrialBalanceQueryDto) {
+  async trialBalance(tenant: TenantContext, q: TrialBalanceOptionsDto) {
     const scope = await this.access.scope(tenant);
     range(q);
-    const net = sql`${acVoucherLine.debitMinor} - ${acVoucherLine.creditMinor}`;
+    if (q.compare && (!q.from || !q.to))
+      throw new BadRequestException(
+        'A comparison needs both a from and a to date',
+      );
+    const currency = await this.currency(tenant);
+    const now = await this.trialLines(tenant, q, scope);
+    const before = q.compare
+      ? await this.trialLines(
+          tenant,
+          { ...q, from: yearEarlier(q.from!), to: yearEarlier(q.to!) },
+          scope,
+        )
+      : [];
+    const empty = { opening: 0n, debit: 0n, credit: 0n };
+    const everyLedger =
+      q.includeZero === 'true' ? await this.ledgerNames(tenant) : [];
+    const ledgers = new Map(
+      [...everyLedger, ...before, ...now].map((r) => [r.ledgerId, r]),
+    );
+    const current = new Map(now.map((r) => [r.ledgerId, r]));
+    const previous = new Map(before.map((r) => [r.ledgerId, r]));
+    const lines = [...ledgers.values()]
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .map((r) => ({
+        r,
+        row: trialBalanceRow(current.get(r.ledgerId)?.amounts ?? empty),
+        last: trialBalanceRow(previous.get(r.ledgerId)?.amounts ?? empty),
+      }))
+      // A ledger that has activity but nets to nothing everywhere is noise, unless every ledger was asked for.
+      .filter(
+        ({ row, last }) =>
+          q.includeZero === 'true' || !isBlank(row) || !isBlank(last),
+      );
+    const totals = sumTrialBalance(lines.map((l) => l.row));
+    const names = [...new Set(lines.map((l) => l.r.groupName))].sort((a, b) =>
+      a.localeCompare(b),
+    );
+    return {
+      currency,
+      from: q.from ?? null,
+      to: q.to ?? null,
+      rows: lines.map(({ r, row, last }) => ({
+        ledgerId: r.ledgerId,
+        code: r.code,
+        name: r.name,
+        nature: r.nature as AccountNature,
+        groupName: r.groupName,
+        ...minorColumns(row),
+        ...(q.compare && {
+          previousDebitMinor: str(last.closingDebit),
+          previousCreditMinor: str(last.closingCredit),
+        }),
+      })),
+      // Each column is added up on its own, so the subtotals always add up to the totals.
+      groups: names.map((name) => {
+        const mine = lines.filter((l) => l.r.groupName === name);
+        return {
+          name,
+          ...minorColumns(sumTrialBalance(mine.map((l) => l.row))),
+          ...(q.compare && previousTotals(mine.map((l) => l.last))),
+        };
+      }),
+      totals: {
+        ...minorColumns(totals),
+        ...(q.compare && previousTotals(lines.map((l) => l.last))),
+      },
+      balanced: totals.balanced,
+      // Amounts without a cost centre are left out of a cost centre view, so its two sides can differ.
+      mayNotBalance: Boolean(q.costCentreId),
+    };
+  }
+
+  private async trialLines(
+    tenant: TenantContext,
+    q: TrialBalanceOptionsDto,
+    scope: Awaited<ReturnType<BranchAccessService['scope']>>,
+  ) {
     const before = q.from
       ? sql`${acVoucher.voucherDate} < ${q.from}`
       : sql`false`;
     const inPeriod = q.from
       ? sql`${acVoucher.voucherDate} >= ${q.from}`
       : sql`true`;
-    const cond = and(
-      q.to ? lte(acVoucher.voucherDate, q.to) : undefined,
-      branchCondition(acVoucher.branchId, q.branchId, scope),
-    );
-    const currency = await this.currency(tenant);
-    const raw = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
+    const raw = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const src = await lineSource(db, q.costCentreId);
+      const net = sql`${src.debitMinor} - ${src.creditMinor}`;
+      return db
         .select({
           ledgerId: acLedger.id,
           code: acLedger.code,
@@ -343,67 +418,44 @@ export class ReportsService {
           nature: acLedger.nature,
           groupName: acGroup.name,
           opening: sql<string>`coalesce(sum(case when ${before} then ${net} else 0 end), 0)`,
-          debit: sql<string>`coalesce(sum(case when ${inPeriod} then ${acVoucherLine.debitMinor} else 0 end), 0)`,
-          credit: sql<string>`coalesce(sum(case when ${inPeriod} then ${acVoucherLine.creditMinor} else 0 end), 0)`,
+          debit: sql<string>`coalesce(sum(case when ${inPeriod} then ${src.debitMinor} else 0 end), 0)`,
+          credit: sql<string>`coalesce(sum(case when ${inPeriod} then ${src.creditMinor} else 0 end), 0)`,
         })
-        .from(acVoucherLine)
-        .innerJoin(acVoucher, eq(acVoucher.id, acVoucherLine.voucherId))
-        .innerJoin(acLedger, eq(acLedger.id, acVoucherLine.ledgerId))
+        .from(src)
+        .innerJoin(acVoucher, eq(acVoucher.id, src.voucherId))
+        .innerJoin(acLedger, eq(acLedger.id, src.ledgerId))
         .innerJoin(acGroup, eq(acGroup.id, acLedger.groupId))
-        .where(cond)
-        .groupBy(acLedger.id, acGroup.name)
-        .orderBy(asc(acLedger.code)),
-    );
-    const lines = raw
-      .map((r) => ({
-        r,
-        row: trialBalanceRow({
-          opening: big(r.opening),
-          debit: big(r.debit),
-          credit: big(r.credit),
-        }),
-      }))
-      // A ledger that has activity but nets to nothing everywhere is noise.
-      .filter(
-        ({ row }) =>
-          row.openingDebit +
-            row.openingCredit +
-            row.debit +
-            row.credit +
-            row.closingDebit +
-            row.closingCredit >
-          0n,
-      );
-    const totals = sumTrialBalance(lines.map((l) => l.row));
-    const out = (v: bigint) => str(v);
-    return {
-      currency,
-      from: q.from ?? null,
-      to: q.to ?? null,
-      rows: lines.map(({ r, row }) => ({
-        ledgerId: r.ledgerId,
-        code: r.code,
-        name: r.name,
-        nature: r.nature as AccountNature,
-        groupName: r.groupName,
-        openingDebitMinor: out(row.openingDebit),
-        openingCreditMinor: out(row.openingCredit),
-        debitMinor: out(row.debit),
-        creditMinor: out(row.credit),
-        closingDebitMinor: out(row.closingDebit),
-        closingCreditMinor: out(row.closingCredit),
-      })),
-      totals: {
-        openingDebitMinor: out(totals.openingDebit),
-        openingCreditMinor: out(totals.openingCredit),
-        debitMinor: out(totals.debit),
-        creditMinor: out(totals.credit),
-        closingDebitMinor: out(totals.closingDebit),
-        closingCreditMinor: out(totals.closingCredit),
+        .where(
+          and(
+            q.to ? lte(acVoucher.voucherDate, q.to) : undefined,
+            branchCondition(acVoucher.branchId, q.branchId, scope),
+          ),
+        )
+        .groupBy(acLedger.id, acGroup.name);
+    });
+    return raw.map(({ opening, debit, credit, ...r }) => ({
+      ...r,
+      amounts: {
+        opening: big(opening),
+        debit: big(debit),
+        credit: big(credit),
       },
-      // False means the books are broken (cannot happen through PostingService); the report says so rather than hide it.
-      balanced: totals.balanced,
-    };
+    }));
+  }
+
+  private ledgerNames(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          ledgerId: acLedger.id,
+          code: acLedger.code,
+          name: acLedger.name,
+          nature: acLedger.nature,
+          groupName: acGroup.name,
+        })
+        .from(acLedger)
+        .innerJoin(acGroup, eq(acGroup.id, acLedger.groupId)),
+    );
   }
 
   /** Every group and each ledger's net movement (debit minus credit) over the date bounds, for the statements. */
@@ -506,6 +558,30 @@ export class ReportsService {
     };
   }
 }
+
+const isBlank = (r: TrialBalanceRow) =>
+  r.openingDebit +
+    r.openingCredit +
+    r.debit +
+    r.credit +
+    r.closingDebit +
+    r.closingCredit ===
+  0n;
+const minorColumns = (r: TrialBalanceRow) => ({
+  openingDebitMinor: str(r.openingDebit),
+  openingCreditMinor: str(r.openingCredit),
+  debitMinor: str(r.debit),
+  creditMinor: str(r.credit),
+  closingDebitMinor: str(r.closingDebit),
+  closingCreditMinor: str(r.closingCredit),
+});
+const previousTotals = (rows: TrialBalanceRow[]) => {
+  const t = sumTrialBalance(rows);
+  return {
+    previousDebitMinor: str(t.closingDebit),
+    previousCreditMinor: str(t.closingCredit),
+  };
+};
 
 const like = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
 

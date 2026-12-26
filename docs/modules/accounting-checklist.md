@@ -18,14 +18,14 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 - [x] **COA-1** Active flag, description, applicability flags, balance columns, duplicate, chart CSV (page 2). The GST and TDS flags are recorded only; posting does not enforce them
 - [x] **COA-2** Opening balance per ledger, merge as transfer and deactivate (page 2). Merge needs all-branch access
-- [~] **COA-3** Account groups tab, ordering, statement mapping (page 3). Done: tab, ordering, schedule line. Pending: statements do not yet group by schedule line
+- [x] **COA-3** Account groups tab, ordering, statement mapping (page 3): tab, ordering, schedule line, profit and loss section inherited from the parent group
 - [x] **GL-1** General ledger (page 4): type, number or reference, Dr/Cr and reversed filters, other accounts, files and history, previous period, filtered export
 - [x] **JV-1** Journal entries (page 5): reference, duplicate, bulk import into drafts, backdating window; reverse is on the voucher list
 - [x] **VM-1** Voucher list (page 6): vouchers and drafts in one list, filters, export, history and files, print, reverse, adjustment and opening voucher types, print title, footer and terms
-- [~] **TB-1** Trial balance (page 7). Done: CSV, Excel. Pending: group subtotals, previous year, cost centre filter, zero-balance toggle
+- [x] **TB-1** Trial balance (page 7): CSV, Excel, group subtotals, previous year, cost centre filter, zero balance toggle
 - [ ] **D-1** Dashboard figures, API (page 1)
 - [ ] **D-2** Dashboard screen (page 1)
-- [x] **APR-1** Approval centre (page 36): waiting vouchers, approval setting changes and period lock requests in one view, with history and comments for vouchers
+- [~] **APR-1** Approval centre (page 36). Done: waiting vouchers, setting changes and lock requests in one view, history and comments for vouchers, amount and branch chain conditions. Pending: department condition, delegation in core approvals
 
 ## Phase 2: sales, purchase, receivables, payables (P0)
 
@@ -55,7 +55,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Phase 5: statements and operations (P1)
 
-- [~] **FS-1** Profit and loss (page 32). Done: CSV, Excel. Pending: sectioned layout, period columns, comparison
+- [x] **FS-1** Profit and loss (page 32): CSV, Excel, view by section from revenue to net profit, month, quarter and year columns, previous year
 - [~] **FS-2** Balance sheet (page 33). Done: CSV, Excel. Pending: schedule presentation, previous year, company view
 - [~] **FS-3** Cash flow (page 34). Done: CSV, Excel, PDF. Pending: direct method, period columns, comparison
 - [ ] **EXP-1** Expense list, approval, attachments (page 20)

@@ -2,6 +2,22 @@
 
 Each entry: the question, the advice (from the advisor review), what was chosen, and why. Architecture ADRs stay in `docs/adr/`.
 
+## 2026-12-26 — How the profit and loss knows its sections
+- Question: group by the free-text schedule line, or a typed field?
+- Advice: a typed section on the group, inherited, with preset defaults and a fallback by nature.
+- Chosen: that. The schedule line stays as text for the balance sheet presentation.
+- Why: free text cannot drive a subtotal safely.
+
+## 2026-12-26 — APR-1 was ticked too early
+- Question: does the approvals page meet the whole plan entry?
+- Advice: no; amount, branch and department conditions, return-for-correction and delegation must be checked.
+- Chosen: back to partial. Amount and branch are already in the approval context; delegation is missing from core and drafts carry no department. Rejecting returns a draft to its author, which serves as return-for-correction.
+- Why: the checklist must say what is really there.
+
+## 2026-12-26 — Default GST and TDS accounts (SET-1)
+- Chosen: nothing new. GST accounts are the tax ledger map (`tax/ledger-map`), TDS accounts are set with the withholding sections.
+- Why: a second mapping could disagree with the first.
+
 ## 2026-12-26 — Accounting: the plan asks for confirmation at each phase
 - Question: stop for confirmation, as CLAUDE.md and the pages plan ask?
 - Advice: the later "do not stop to ask" instruction overrides it.

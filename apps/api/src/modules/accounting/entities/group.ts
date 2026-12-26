@@ -1,4 +1,4 @@
-import type { CashFlowClass } from '@boilerplate/contracts';
+import type { CashFlowClass, StatementSection } from '@boilerplate/contracts';
 import {
   integer,
   pgTable,
@@ -14,6 +14,9 @@ export const acGroup = pgTable('ac_groups', {
   parentId: uuid('parent_id'),
   sortOrder: integer('sort_order').notNull().default(0),
   schedule: varchar('schedule', { length: 120 }),
+  statementSection: varchar('statement_section', {
+    length: 24,
+  }).$type<StatementSection>(),
   templateCode: varchar('template_code', { length: 64 }),
   cashFlowClass: varchar('cash_flow_class', {
     length: 16,

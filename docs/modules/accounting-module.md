@@ -290,3 +290,9 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `PUT settings/print`: title, footer and terms of the voucher PDF.
 - `AJ` adjustment and `OB` opening voucher types are journals with their own number series. Existing tenants get them from "install default voucher types".
 - `GET approvals` lists what is waiting; deciding stays on each item's own endpoint, so its rules still apply.
+
+## Statement sections, period columns and trial balance options (COA-3, FS-1, TB-1)
+
+- An income or expense group has an optional `statementSection`; a child inherits its parent's, and a group placed nowhere falls back to revenue or operating expenses, so every amount is in exactly one section. Defaults are in `rules/presets/statement-sections-default.ts`; migration `0046` applies them to existing tenants.
+- `GET reports/profit-loss/sections` (`from`, `to`, `interval=month|quarter|year`, `compare=previous-year`, `branchId`, `costCentreId`). Quarters and years follow the fiscal year start. At most 24 periods (`statement-limits.ts`). Export resource `profit-loss-sections`.
+- `GET reports/trial-balance` also takes `costCentreId`, `includeZero` and `compare=previous-year`, and returns a subtotal a group. A cost centre view can be unbalanced and says so (`mayNotBalance`).

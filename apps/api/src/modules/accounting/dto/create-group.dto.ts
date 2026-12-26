@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ACCOUNT_NATURES, type AccountNature } from '@boilerplate/contracts';
+import {
+  ACCOUNT_NATURES,
+  STATEMENT_SECTIONS,
+  type AccountNature,
+  type StatementSection,
+} from '@boilerplate/contracts';
 import {
   IsIn,
   IsNotEmpty,
@@ -32,4 +37,14 @@ export class CreateGroupDto {
   @IsString()
   @MaxLength(120)
   schedule?: string;
+
+  @ApiPropertyOptional({
+    enum: STATEMENT_SECTIONS,
+    nullable: true,
+    description:
+      "Profit and loss section of an income or expense group; empty inherits the parent's.",
+  })
+  @IsOptional()
+  @IsIn([...STATEMENT_SECTIONS])
+  statementSection?: StatementSection | null;
 }

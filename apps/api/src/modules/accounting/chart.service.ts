@@ -1,3 +1,4 @@
+import { STATEMENT_SECTIONS_PRESET } from './rules/presets/statement-sections-default';
 import { Injectable } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { AccountNature } from '@boilerplate/contracts';
@@ -39,6 +40,7 @@ export class ChartService {
         parentId: g.parentId,
         sortOrder: g.sortOrder,
         schedule: g.schedule,
+        statementSection: g.statementSection,
       })),
       ledgers.map((l) => ({
         id: l.id,
@@ -128,6 +130,7 @@ export class ChartService {
               parentId,
               templateCode: g.code,
               cashFlowClass: CASH_FLOW_PRESET.data[g.code],
+              statementSection: STATEMENT_SECTIONS_PRESET.data.byGroup[g.code],
             })
             .returning({ id: acGroup.id });
           ids.set(g.code, row.id);

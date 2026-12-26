@@ -1,3 +1,4 @@
+import { ExportsPage } from "./pages/ExportsPage";
 import { WorkloadPage } from "./pages/WorkloadPage";
 import { PortfoliosPage } from "./pages/PortfoliosPage";
 import type { RouteObject } from "react-router-dom";
@@ -14,6 +15,7 @@ const routes: RouteObject[] = [
   { path: "reports", element: <ReportsPage /> },
   { path: "portfolios", element: <PortfoliosPage /> },
   { path: "workload", element: <WorkloadPage /> },
+  { path: "exports", element: <ExportsPage /> },
   { path: "search", element: <SearchPage /> },
   { path: ":taskKey", element: <TaskDetailPage /> },
 ];
