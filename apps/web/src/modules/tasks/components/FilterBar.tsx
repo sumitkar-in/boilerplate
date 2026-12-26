@@ -26,6 +26,7 @@ export function FilterBar({
     <div className="flex flex-wrap items-end gap-3">
       <Input
         label={t("tasks.search")}
+        data-task-search
         value={filters.search}
         onChange={(event) => change({ search: event.target.value })}
       />

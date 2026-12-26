@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 46 in code, 16 partial, 17 missing, of 79.
+Totals: 48 in code, 14 partial, 17 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -13,10 +13,10 @@ Totals: 46 in code, 16 partial, 17 missing, of 79.
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
 | Agile and planning | 4 | 1 | 2 |
-| Collaboration | 3 | 1 | 2 |
+| Collaboration | 4 | 0 | 2 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
-| Search and filters | 1 | 3 | 0 |
+| Search and filters | 2 | 2 | 0 |
 | Reporting | 3 | 1 | 2 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
@@ -75,7 +75,7 @@ Totals: 46 in code, 16 partial, 17 missing, of 79.
 ## 6. Collaboration
 
 - [x] **6.1** Comments, threaded replies, mentions and reactions - One level of replies and a fixed set of reactions, on web and mobile.
-- [~] **6.2** File attachments and previews - Upload and download up to 5 MB. Missing previews.
+- [x] **6.2** File attachments and previews - Upload and download up to 5 MB; images, PDFs and plain text preview in the page.
 - [x] **6.3** Activity history
 - [ ] **6.4** Proofing and annotation on files
 - [ ] **6.5** Shared documents and wiki pages - The platform has Documents and Notes modules, not linked to tasks.
@@ -100,7 +100,7 @@ Totals: 46 in code, 16 partial, 17 missing, of 79.
 - [~] **9.1** Global search - Task search within a project; the top bar searches pages only.
 - [~] **9.2** Advanced filters and query language - Has status, type, priority, assignee, mine and overdue filters. Missing a query language.
 - [x] **9.3** Saved filters - Saved as part of a view, private or shared.
-- [~] **9.4** Keyboard shortcuts and quick actions - Has Cmd+K page search and arrow keys on board cards. Missing task shortcuts.
+- [x] **9.4** Keyboard shortcuts and quick actions - n, /, b, l and ? on the task list, beside Cmd+K and arrow keys on cards.
 
 ## 10. Reporting
 

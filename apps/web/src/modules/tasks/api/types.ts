@@ -126,6 +126,7 @@ export type TaskTimeLog = {
 };
 
 export type TaskAttachment = {
+  contentType: string;
   id: string;
   fileName: string;
   sizeBytes: number;

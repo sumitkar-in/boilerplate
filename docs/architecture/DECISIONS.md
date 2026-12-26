@@ -248,3 +248,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: project status updates
 
 - **Chosen:** managers post (in an open project that is every member, as for its other settings); updates are never edited; the latest one is the project's health.
+
+## Tasks: previews and shortcuts
+
+- **Chosen:** previews only for raster images, PDF and plain text; SVG and HTML are never rendered. The web app has no test runner, so the rules (what may preview, which key does what) live in contracts and are tested with the API unit tests; the screens were checked in a browser.

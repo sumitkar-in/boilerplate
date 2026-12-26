@@ -266,3 +266,36 @@ export interface TaskProjectUpdates {
   canPost: boolean;
   rows: TaskProjectUpdate[];
 }
+
+/** Keys that act on the task list, when nothing is being typed into. */
+export const TASK_SHORTCUTS = {
+  n: 'new',
+  '/': 'search',
+  b: 'board',
+  l: 'list',
+  '?': 'help',
+} as const;
+export type TaskShortcut =
+  (typeof TASK_SHORTCUTS)[keyof typeof TASK_SHORTCUTS];
+
+export function taskShortcutFor(press: {
+  key: string;
+  withModifier: boolean;
+  /** The focus is in a field, or a dialog is open. */
+  busy: boolean;
+}): TaskShortcut | null {
+  if (press.busy || press.withModifier) return null;
+  return TASK_SHORTCUTS[press.key as keyof typeof TASK_SHORTCUTS] ?? null;
+}
+
+export type TaskPreviewKind = 'image' | 'pdf' | 'text';
+
+/**
+ * How an attachment can be shown in the page. Only formats that cannot run anything: no SVG and no HTML,
+ * whatever the uploader called the file.
+ */
+export function taskPreviewKind(contentType: string): TaskPreviewKind | null {
+  if (/^image\/(png|jpeg|gif|webp)$/.test(contentType)) return 'image';
+  if (contentType === 'application/pdf') return 'pdf';
+  return /^text\/(plain|csv|markdown)$/.test(contentType) ? 'text' : null;
+}

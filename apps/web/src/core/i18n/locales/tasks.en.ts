@@ -222,6 +222,14 @@ export const tasksEn = {
     at_risk: "At risk",
     off_track: "Off track",
   },
+  shortcuts: {
+    title: "Keyboard shortcuts",
+    new: "New task",
+    search: "Search tasks",
+    board: "Board view",
+    list: "List view",
+    help: "Show this list",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",
@@ -341,6 +349,7 @@ export const tasksEn = {
     duplicates: { out: "Duplicates", in: "Duplicated by" },
   },
   detail: {
+    preview: "Preview",
     reply: "Reply",
     notFound: "Task {{key}} was not found",
     failed: "Could not load {{key}}",

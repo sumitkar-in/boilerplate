@@ -1,10 +1,13 @@
-import { TASK_LIMITS } from "@boilerplate/contracts";
-import { Paperclip, X } from "lucide-react";
+import { TASK_LIMITS, taskPreviewKind } from "@boilerplate/contracts";
+import { useState } from "react";
+import { AttachmentPreview } from "./AttachmentPreview";
+import { Eye, Paperclip, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   addAttachment,
   deleteAttachment,
   downloadAttachment,
+  type TaskAttachment,
   type TaskDetail,
 } from "../../api";
 import { useAction } from "../../hooks/useAction";
@@ -19,6 +22,7 @@ export function Attachments({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const [preview, setPreview] = useState<TaskAttachment | null>(null);
 
   return (
     <section className="flex flex-col gap-2">
@@ -37,6 +41,15 @@ export function Attachments({
             {file.fileName}
           </button>
           <small>{Math.ceil(file.sizeBytes / 1024)} KB</small>
+          {taskPreviewKind(file.contentType) && (
+            <button
+              type="button"
+              aria-label={`${t("tasks.detail.preview")}: ${file.fileName}`}
+              onClick={() => setPreview(file)}
+            >
+              <Eye size={13} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             aria-label={t("tasks.delete")}
@@ -46,6 +59,13 @@ export function Attachments({
           </button>
         </p>
       ))}
+      {preview && (
+        <AttachmentPreview
+          taskId={task.id}
+          file={preview}
+          onClose={() => setPreview(null)}
+        />
+      )}
       <label className="text-sm">
         {t("tasks.detail.attach", { mb: TASK_LIMITS.attachmentBytes / 1024 / 1024 })}{" "}
         <input

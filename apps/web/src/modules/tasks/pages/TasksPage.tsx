@@ -1,3 +1,5 @@
+import { useShortcuts } from "../hooks/useShortcuts";
+import { ShortcutHelp } from "../components/ShortcutHelp";
 import { ProjectHealth } from "../components/ProjectHealth";
 import { Link } from "react-router-dom";
 import { GuestTasks } from "../components/GuestTasks";
@@ -34,6 +36,15 @@ function Workbench() {
   const [creating, setCreating] = useState<TaskStatus | null>(null);
   const { project } = workspace;
   const [scope, setScope] = useState("project");
+  const [help, setHelp] = useState(false);
+  useShortcuts((shortcut) => {
+    if (shortcut === "help") setHelp(true);
+    else if (shortcut === "board" || shortcut === "list")
+      workspace.setView(shortcut);
+    else if (shortcut === "search")
+      document.querySelector<HTMLInputElement>("[data-task-search]")?.focus();
+    else if (project && !project.archivedAt) setCreating("");
+  });
 
   return (
     <section
@@ -118,6 +129,7 @@ function Workbench() {
           />
         )}
       </div>
+      {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {settingsFor !== null && (
         <SettingsDialog workspace={workspace} initialId={settingsFor} onClose={() => setSettingsFor(null)} />
       )}
