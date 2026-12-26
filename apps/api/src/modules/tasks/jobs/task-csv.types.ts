@@ -12,6 +12,7 @@ export type TaskCsvTenant = {
 };
 
 export type TaskCsvExportJobData = {
+  format?: 'csv' | 'json';
   tenant: TaskCsvTenant;
   projectId?: string;
 };

@@ -88,3 +88,63 @@ export function parseTaskRow(
     storyPoints: points ? Number(points) : undefined,
   };
 }
+
+/** The same columns as the CSV, named as JSON properties, in the same order. */
+export const TASK_JSON_KEYS = [
+  'key',
+  'title',
+  'description',
+  'type',
+  'status',
+  'priority',
+  'assigneeEmail',
+  'labels',
+  'startDate',
+  'dueDate',
+  'storyPoints',
+];
+
+export function tasksToJson(rows: string[][]): string {
+  return JSON.stringify(
+    rows.map((row) =>
+      Object.fromEntries(
+        TASK_JSON_KEYS.map((key, i) => [
+          key,
+          key === 'labels'
+            ? row[i].split(';').filter(Boolean)
+            : key === 'storyPoints' && row[i]
+              ? Number(row[i])
+              : row[i],
+        ]),
+      ),
+    ),
+    null,
+    2,
+  );
+}
+
+/** A JSON array of tasks as a header and rows, so it is checked exactly as a CSV is. */
+export function jsonTable(text: string): string[][] {
+  let items: unknown;
+  try {
+    items = JSON.parse(text);
+  } catch {
+    throw new Error('The file is not valid JSON');
+  }
+  if (
+    !Array.isArray(items) ||
+    !items.every((i) => i && typeof i === 'object' && !Array.isArray(i))
+  )
+    throw new Error('The JSON must be an array of tasks');
+  const cell = (value: unknown): string => {
+    if (Array.isArray(value)) return value.map(cell).join(';');
+    if (typeof value === 'number') return String(value);
+    return typeof value === 'string' ? value : '';
+  };
+  return [
+    TASK_CSV_HEADER,
+    ...(items as Record<string, unknown>[]).map((item) =>
+      TASK_JSON_KEYS.map((key) => cell(item[key])),
+    ),
+  ];
+}

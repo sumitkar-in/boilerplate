@@ -4,7 +4,13 @@ import { asc, eq, and } from 'drizzle-orm';
 import { parseCsv, toCsv } from '../../../core/common/csv';
 import { TenantDbService } from '../../../core/database/tenant-db.service';
 import { StorageService } from '../../../core/storage/storage.service';
-import { columnIndex, parseTaskRow, TASK_CSV_HEADER } from '../domain/task-csv';
+import {
+  columnIndex,
+  jsonTable,
+  parseTaskRow,
+  TASK_CSV_HEADER,
+  tasksToJson,
+} from '../domain/task-csv';
 import { task } from '../entities/task';
 import { TasksService } from '../tasks.service';
 import {
@@ -43,6 +49,7 @@ export class TaskCsvProcessor extends WorkerHost {
   private async exportTasks({
     tenant,
     projectId,
+    format,
   }: TaskCsvExportJobData): Promise<TaskCsvExportResult> {
     const rows = await this.tenantDb.withTenantDb(tenant, async (db) => {
       const people = await this.people.allEmployees(db);
@@ -71,15 +78,16 @@ export class TaskCsvProcessor extends WorkerHost {
         row.storyPoints?.toString() ?? '',
       ]);
     });
-    const fileName = `tasks-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`;
+    const json = format === 'json';
+    const fileName = `tasks-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${json ? 'json' : 'csv'}`;
     const { key } = await this.storage.uploadFile({
       tenantId: tenant.tenantId,
       path: `exports/${fileName}`,
       content: Buffer.from(
-        `\uFEFF${toCsv([TASK_CSV_HEADER, ...rows])}`,
+        json ? tasksToJson(rows) : `\uFEFF${toCsv([TASK_CSV_HEADER, ...rows])}`,
         'utf8',
       ),
-      contentType: 'text/csv',
+      contentType: json ? 'application/json' : 'text/csv',
     });
     return { key, fileName, rowCount: rows.length };
   }
@@ -90,11 +98,12 @@ export class TaskCsvProcessor extends WorkerHost {
     projectId,
     csv,
   }: TaskCsvImportJobData): Promise<TaskCsvImportResult> {
-    const [header, ...lines] = parseCsv(csv);
+    // A CSV header never starts with a bracket.
+    const [header, ...lines] = csv.trimStart().startsWith('[')
+      ? jsonTable(csv)
+      : parseCsv(csv);
     if (!header || !lines.length)
-      throw new Error(
-        'CSV must contain a header row and at least one data row',
-      );
+      throw new Error('The file must contain at least one task');
     const index = columnIndex(header);
     const result: TaskCsvImportResult = {
       total: lines.length,

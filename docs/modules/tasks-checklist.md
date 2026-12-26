@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 50 in code, 12 partial, 17 missing, of 79.
+Totals: 51 in code, 11 partial, 17 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Totals: 50 in code, 12 partial, 17 missing, of 79.
 | Reporting | 3 | 1 | 2 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
-| Integrations and platform | 1 | 4 | 1 |
+| Integrations and platform | 2 | 3 | 1 |
 | AI features | 0 | 0 | 5 |
 
 ## 1. Task and work item management
@@ -131,7 +131,7 @@ Totals: 50 in code, 12 partial, 17 missing, of 79.
 
 - [x] **13.1** APIs and webhooks - REST API, API keys and webhooks, including task created, updated and commented (ids only).
 - [~] **13.2** Chat, email, calendar, code repository and file storage integrations - Has outgoing email and file storage. Missing chat, calendar, code repository.
-- [~] **13.3** Import and export (CSV, JSON) - CSV import and export; JSON only through the API.
+- [x] **13.3** Import and export (CSV, JSON) - Both from the task list; JSON import is checked row by row like CSV.
 - [ ] **13.4** App marketplace and plugins
 - [~] **13.5** Mobile and desktop apps with offline support - Mobile lists, opens and creates tasks; web is installable. Missing offline task data and a desktop app.
 - [~] **13.6** Localisation, time zones and dark mode - Has dark mode, translatable strings (English only) and a tenant time zone. Task date handling by time zone not checked.

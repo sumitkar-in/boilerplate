@@ -167,9 +167,9 @@ export const downloadAttachment = (id: string, attachmentId: string) =>
 export const deleteAttachment = (id: string, attachmentId: string) =>
   remove(`/tasks/${id}/attachments/${attachmentId}`);
 
-export const startExport = (projectId: string) =>
+export const startExport = (projectId: string, format: "csv" | "json") =>
   post<{ jobId: string }>(
-    `/tasks/export${buildQueryString({ projectId })}`,
+    `/tasks/export${buildQueryString({ projectId, format })}`,
   );
 export const startImport = (projectId: string, csv: string) =>
   post<{ jobId: string }>("/tasks/import", { projectId, csv });

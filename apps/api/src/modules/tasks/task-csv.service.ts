@@ -29,10 +29,14 @@ export class TaskCsvService {
     private readonly storage: StorageService,
   ) {}
 
-  async enqueueExport(tenant: TenantContext, projectId?: string) {
+  async enqueueExport(
+    tenant: TenantContext,
+    projectId?: string,
+    format: 'csv' | 'json' = 'csv',
+  ) {
     const job = await this.queue.add(
       'export',
-      { tenant: toJobTenant(tenant), projectId },
+      { tenant: toJobTenant(tenant), projectId, format },
       JOB_OPTIONS,
     );
     return { jobId: String(job.id) };

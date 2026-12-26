@@ -12,6 +12,8 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
+  DefaultValuePipe,
+  ParseEnumPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { TASK_LIMITS } from '@boilerplate/contracts';
@@ -112,8 +114,14 @@ export class TasksController {
     @CurrentTenant() tenant: TenantContext,
     @Query('projectId', new ParseUUIDPipe({ optional: true }))
     projectId?: string,
+    @Query(
+      'format',
+      new DefaultValuePipe('csv'),
+      new ParseEnumPipe(['csv', 'json']),
+    )
+    format: 'csv' | 'json' = 'csv',
   ) {
-    return this.csv.enqueueExport(tenant, projectId);
+    return this.csv.enqueueExport(tenant, projectId, format);
   }
 
   @Post('import')
