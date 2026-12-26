@@ -1,3 +1,10 @@
+import { TaskRequestsService } from './task-requests.service';
+import {
+  AcceptRequestDto,
+  CreateRequestDto,
+  DeclineRequestDto,
+  QueryRequestsDto,
+} from './dto/request.dto';
 import type { Response } from 'express';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import { TaskExportSchedulesService } from './task-export-schedules.service';
@@ -81,6 +88,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly requests: TaskRequestsService,
     private readonly exportSchedules: TaskExportSchedulesService,
     private readonly clock: TenantClock,
     private readonly hinter: TaskHintsService,
@@ -100,6 +108,44 @@ export class TaskSettingsController {
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
   ) {}
+
+  @Get('requests')
+  @Permissions('modules:read')
+  listRequests(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: QueryRequestsDto,
+  ) {
+    return this.requests.list(tenant, query);
+  }
+
+  @Post('requests')
+  @Permissions('modules:read')
+  createRequest(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: CreateRequestDto,
+  ) {
+    return this.requests.create(tenant, dto);
+  }
+
+  @Post('requests/:id/accept')
+  @Permissions('modules:update')
+  acceptRequest(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AcceptRequestDto,
+  ) {
+    return this.requests.accept(tenant, id, dto);
+  }
+
+  @Post('requests/:id/decline')
+  @Permissions('modules:update')
+  declineRequest(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DeclineRequestDto,
+  ) {
+    return this.requests.decline(tenant, id, dto.note);
+  }
 
   @Get('export-schedules')
   @Permissions('modules:read')

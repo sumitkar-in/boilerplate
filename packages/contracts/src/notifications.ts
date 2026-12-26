@@ -10,6 +10,7 @@ export const NOTIFICATION_TYPES = [
   "tasks.approval.decided",
   "tasks.rule",
   "tasks.export",
+  "tasks.request",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

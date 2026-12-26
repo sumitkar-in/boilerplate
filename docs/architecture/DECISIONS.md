@@ -331,3 +331,17 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** keep a run record with the storage key and owner (queue jobs expire after a day), build it with the owner's current access, check access again on download, send a link.
 - **Chosen:** as advised; the hourly recurrence worker does it; the last ten files of each schedule are kept and older ones removed.
 - **Why:** reuses the existing worker schedule, and files cannot pile up without limit.
+
+## Tasks: dashboard widgets
+
+- **Question:** a new dashboard builder, or widgets on the existing dashboard?
+- **Advice:** find the existing dashboard and add task widgets to it.
+- **Chosen:** as advised; a person picks panels and project, remembered on the device and saved by name through saved views.
+- **Why:** the company already chooses its widgets there, and saved views already stores personal choices.
+
+## Tasks: request queue
+
+- **Question:** reuse Helpdesk tickets, or a queue of its own?
+- **Advice:** reuse Helpdesk queue code if it is exported; keep requests in their own table and create a task only on acceptance, through the task service.
+- **Chosen:** own table; Helpdesk tickets are tied to employees and export nothing.
+- **Why:** a request is not yet work, so it takes no task number and shows on no board until accepted.

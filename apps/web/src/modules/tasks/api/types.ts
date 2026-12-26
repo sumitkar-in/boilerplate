@@ -170,6 +170,8 @@ export type TaskListParams = {
   assigneeIds?: string;
   mine?: boolean;
   overdue?: boolean;
+  /** Query language. */
+  q?: string;
   archived?: boolean;
   sortBy?: string;
   sortDir?: "asc" | "desc";

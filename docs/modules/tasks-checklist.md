@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 62 in code, 7 partial, 10 missing, of 79.
+Totals: 64 in code, 7 partial, 8 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -17,8 +17,8 @@ Totals: 62 in code, 7 partial, 10 missing, of 79.
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
 | Search and filters | 4 | 0 | 0 |
-| Reporting | 5 | 0 | 1 |
-| Intake and service requests | 0 | 0 | 4 |
+| Reporting | 6 | 0 | 0 |
+| Intake and service requests | 1 | 0 | 3 |
 | Users, security and administration | 2 | 3 | 1 |
 | Integrations and platform | 2 | 3 | 1 |
 | AI features | 3 | 0 | 2 |
@@ -104,7 +104,7 @@ Totals: 62 in code, 7 partial, 10 missing, of 79.
 
 ## 10. Reporting
 
-- [ ] **10.1** Custom dashboards and widgets - No task widgets.
+- [x] **10.1** Custom dashboards and widgets - A My work widget on the dashboard: open, overdue and due in the next 7 days, by project; your choice can be saved and shared as a view.
 - [x] **10.2** Burndown, burnup and velocity charts - Sprint burndown; burnup within cumulative flow; points finished per sprint.
 - [x] **10.3** Cumulative flow, cycle time and lead time - Per project, over 7 to 180 days (UTC days).
 - [x] **10.4** Workload, progress and overdue reports - Per project, open and overdue work and estimates by person.
@@ -115,7 +115,7 @@ Totals: 62 in code, 7 partial, 10 missing, of 79.
 
 - [ ] **11.1** Public and internal request forms - A public form is a new unauthenticated route and needs explicit sign-off.
 - [ ] **11.2** Email-to-task
-- [ ] **11.3** Request queues and triage
+- [x] **11.3** Request queues and triage - Each project has a request queue; anyone who sees the project asks, those who edit it accept into a task or decline with a reason.
 - [ ] **11.4** SLA tracking
 
 ## 12. Users, security and administration

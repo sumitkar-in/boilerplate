@@ -1,3 +1,4 @@
+import { TaskRequestsService } from './task-requests.service';
 import { TaskExportFiles } from './task-export-files';
 import { TaskExportSchedulesService } from './task-export-schedules.service';
 import { TaskKeyResultsService } from './task-key-results.service';
@@ -87,6 +88,7 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskRequestsService,
     TaskExportFiles,
     TaskExportSchedulesService,
     TaskKeyResultsService,

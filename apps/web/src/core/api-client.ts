@@ -297,7 +297,7 @@ export type TenantSettings = {
 };
 
 export type DashboardWidgetKey =
-  "tenant" | "role" | "modules" | "quickLinks" | "activity";
+  "tenant" | "role" | "modules" | "quickLinks" | "activity" | "tasks";
 
 export type TenantSettingsPayload = {
   general: {

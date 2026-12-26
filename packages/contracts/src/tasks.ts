@@ -475,3 +475,21 @@ export interface TaskExportSchedule {
   nextOn: string;
   runs: TaskExportRun[];
 }
+
+export const TASK_REQUEST_STATUSES = ['new', 'accepted', 'declined'] as const;
+export type TaskRequestStatus = (typeof TASK_REQUEST_STATUSES)[number];
+export const TASK_REQUEST_LIMITS = { title: 255, details: 4_000, note: 500 } as const;
+
+export interface TaskRequest {
+  id: string;
+  projectId: string;
+  title: string;
+  details: string;
+  requesterName: string;
+  status: TaskRequestStatus;
+  /** Why it was declined. */
+  note: string | null;
+  /** The task made from it, once accepted and while the reader may open it. */
+  taskKey: string | null;
+  createdAt: string;
+}
