@@ -15,6 +15,7 @@ import {
   type CommissionRule,
   type EsiRule,
   type GratuityExitRule,
+  type GratuityWaiverRule,
   type GratuityRule,
   type EsiPeriodRule,
   type PfRoundingRule,
@@ -81,6 +82,7 @@ export interface Rules {
   commission?: CommissionRule;
   gratuity?: GratuityRule;
   gratuityExit?: GratuityExitRule;
+  gratuityWaiver?: GratuityWaiverRule;
   settlementDeadline?: SettlementDeadlineRule;
   esiPeriod?: EsiPeriodRule;
   pfRounding?: PfRoundingRule;

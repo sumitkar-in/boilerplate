@@ -126,8 +126,11 @@ export type Payee = {
   name: string;
   leavingDate?: string | null;
 };
-export const prepareSettlement = (employeeId: string) =>
-  post<{ id: string }>("/payroll/settlements", { employeeId });
+export const prepareSettlement = (employeeId: string, exitReason?: string) =>
+  post<{ id: string }>("/payroll/settlements", {
+    employeeId,
+    exitReason: exitReason || undefined,
+  });
 export type Assignment = {
   id: string;
   structureId: string;

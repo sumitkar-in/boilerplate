@@ -27,6 +27,8 @@ export async function exitGratuity(
     employeeId: string;
     joinedOn: string;
     leftOn: string;
+    /** Death or disablement: no minimum service is asked for. */
+    waived?: boolean;
     /** The full month's wage, not prorated for the last one. */
     wageMinor: bigint;
     currency: CurrencyCode;
@@ -78,12 +80,13 @@ export async function exitGratuity(
     0n,
   );
   const entitled =
-    service.completed < rules.gratuity.minYears
+    !input.waived && service.completed < rules.gratuity.minYears
       ? 0n
       : gratuityDue(
           input.wageMinor,
           service.counted,
-          rules.gratuity,
+          // The amount has its own check of the minimum, waived with the rest.
+          input.waived ? { ...rules.gratuity, minYears: 0 } : rules.gratuity,
           input.currency,
           input.mode,
         );

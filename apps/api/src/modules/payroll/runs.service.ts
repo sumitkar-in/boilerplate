@@ -8,7 +8,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LOANS_FEATURE_KEY, PAYROLL_EVENTS } from '@boilerplate/contracts';
+import {
+  LOANS_FEATURE_KEY,
+  PAYROLL_EVENTS,
+  type PayrollExitReason,
+} from '@boilerplate/contracts';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import {
   and,
@@ -398,7 +402,12 @@ export class RunsService {
     tenant: TenantContext,
     dto: PrepareRunDto,
     /** Set to settle one person who is leaving instead. */
-    exit?: { employeeId: string; joinedOn: string; leftOn: string },
+    exit?: {
+      employeeId: string;
+      joinedOn: string;
+      leftOn: string;
+      reason?: PayrollExitReason;
+    },
   ) {
     const kind = exit
       ? 'settlement'
@@ -844,7 +853,11 @@ export class RunsService {
           .set({
             currency: cur ?? 'XXX',
             roundingMode: s.roundingMode,
-            ruleSnapshot: { rules: [...snapshotKeys.values()], skipped },
+            ruleSnapshot: {
+              rules: [...snapshotKeys.values()],
+              skipped,
+              exitReason: exit?.reason,
+            },
             totalGrossMinor: totals.gross,
             totalNetMinor: totals.net,
             totalEmployerMinor: totals.employer,
@@ -862,14 +875,18 @@ export class RunsService {
    * The settlement of someone who has left: their last month, less anything already paid for it, with everything
    * still owed to or by them.
    */
-  async settle(tenant: TenantContext, employeeId: string) {
+  async settle(
+    tenant: TenantContext,
+    employeeId: string,
+    reason?: PayrollExitReason,
+  ) {
     const stint = await this.roster.lastStint(tenant, employeeId);
     if (!stint?.leftOn)
       throw new BadRequestException('Record their leaving date first');
     return this.prepare(
       tenant,
       { month: stint.leftOn.slice(0, 7), employeeIds: [employeeId] },
-      { employeeId, joinedOn: stint.joinedOn, leftOn: stint.leftOn },
+      { employeeId, joinedOn: stint.joinedOn, leftOn: stint.leftOn, reason },
     );
   }
 

@@ -1274,7 +1274,7 @@ describe('Payroll (e2e)', () => {
         componentIds: [comp.BASIC, accrual],
       }).expect(201)
     ).body.id as string;
-    const settle = async (joiningDate: string) => {
+    const settle = async (joiningDate: string, exitReason?: string) => {
       const id = await employee();
       await post('/people/profiles', { employeeId: id, joiningDate }).expect(
         201,
@@ -1293,7 +1293,10 @@ describe('Payroll (e2e)', () => {
         leavingDate: '2025-09-30',
       }).expect(200);
       const run = (
-        await post('/payroll/settlements', { employeeId: id }).expect(201)
+        await post('/payroll/settlements', {
+          employeeId: id,
+          exitReason,
+        }).expect(201)
       ).body;
       await post(`/payroll/runs/${run.id}/approve`, {
         idempotencyKey: `grat-${id}`,
@@ -1351,6 +1354,17 @@ describe('Payroll (e2e)', () => {
     expect(short.lines.map((l) => l.componentCode)).not.toContain('GRATUITY');
     expect(await balance(owed)).toBe(0n);
     expect((await balance(expense)) - before).toBe(9_000_000n);
+    // Death or disablement needs no minimum service: one and a half years pays for one.
+    const died = await settle('2024-04-01', 'death');
+    expect(
+      died.lines
+        .filter((l) => l.componentCode === 'GRATUITY')
+        .reduce((t, l) => t + BigInt(l.amountMinor), 0n),
+    ).toBe(1_500_000n);
+    await post('/payroll/settlements', {
+      employeeId: first.employeeId,
+      exitReason: 'resigned',
+    }).expect(400);
   });
 
   it('encashes what is left of leave in the settlement, once', async () => {

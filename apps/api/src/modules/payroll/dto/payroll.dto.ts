@@ -8,6 +8,8 @@ import {
   PAYROLL_TDS_REGIMES,
   PAYROLL_WAGE_CATEGORIES,
   type PayrollWageCategory,
+  PAYROLL_EXIT_REASONS,
+  type PayrollExitReason,
 } from '@boilerplate/contracts';
 import { Type } from 'class-transformer';
 import {
@@ -83,6 +85,10 @@ export class StructureDefaultDto {
 
 export class SettlementDto {
   @ApiProperty() @IsUUID() employeeId!: string;
+  @ApiPropertyOptional({ enum: PAYROLL_EXIT_REASONS })
+  @IsOptional()
+  @IsIn(PAYROLL_EXIT_REASONS)
+  exitReason?: PayrollExitReason;
 }
 
 export class RecalculateDto {

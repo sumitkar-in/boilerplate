@@ -180,3 +180,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: what is an expense policy here?
 - Chosen: optional most-per-claim and most-per-month on each category, in a stated currency; a claim counts until rejected or withdrawn; the month is the tenant's month when the claim is sent. No limit is set by default.
 - Why: categories already carry the policy that exists; grade or role policies need a rule model nobody has asked for.
+
+## Gratuity waiver on exit
+
+- Question: where is the reason for leaving recorded, and which cases waive the five years?
+- Chosen: the reason is chosen when the settlement is prepared (death or disablement) and kept in the run's rule snapshot; the list of reasons is a dated rule (`gratuity_waiver`), installed with "Install rules". Fixed-term is not built.
+- Why: death and disablement are plain in the 1972 Act s.4(1). For fixed-term contracts the pro-rata threshold was reported inconsistently and the official text was not found. A nominee's bank details are not handled: a death settlement pays into the employee's account on file.

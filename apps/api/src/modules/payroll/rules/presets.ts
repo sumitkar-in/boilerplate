@@ -172,6 +172,11 @@ export interface GratuityExitRule {
   roundUpAfterMonths: number;
 }
 
+/** Ways employment ends for which gratuity needs no minimum service. */
+export interface GratuityWaiverRule {
+  reasons: string[];
+}
+
 export interface PfRule {
   employeeBp: number;
   employerBp: number;
@@ -386,6 +391,11 @@ export const RULE_PRESETS: Array<{
     key: 'gratuity_exit',
     value: { roundUpAfterMonths: 6 } satisfies GratuityExitRule,
     source: 'planning default: gratuity service',
+  },
+  {
+    key: 'gratuity_waiver',
+    value: { reasons: ['death', 'disablement'] } satisfies GratuityWaiverRule,
+    source: 'Payment of Gratuity Act 1972 s.4(1): death or disablement',
   },
   {
     key: 'settlement_deadline',

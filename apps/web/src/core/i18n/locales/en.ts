@@ -259,12 +259,12 @@ export const en = {
           gstr3b: "GSTR-3B summary",
           "sales-register": "Sales register",
           "purchase-register": "Purchase register",
-        "credit-notes": "Credit notes",
-        receivables: "Receivables",
-        payables: "Payables",
-        "receivable-invoices": "Open invoices",
-        "payable-invoices": "Open supplier bills",
-        "debit-notes": "Debit notes",
+          "credit-notes": "Credit notes",
+          receivables: "Receivables",
+          payables: "Payables",
+          "receivable-invoices": "Open invoices",
+          "payable-invoices": "Open supplier bills",
+          "debit-notes": "Debit notes",
         },
         from: "From",
         to: "To",
@@ -1269,7 +1269,10 @@ export const en = {
       },
       registers: {
         note: {
-          new: { sales: "Credit note against {{number}}", purchase: "Debit note against {{number}}" },
+          new: {
+            sales: "Credit note against {{number}}",
+            purchase: "Debit note against {{number}}",
+          },
           against: { sales: "Against invoice", purchase: "Against bill" },
           reason: "Reason",
           reasons: {
@@ -1292,10 +1295,22 @@ export const en = {
         party: { sales: "Customer", purchase: "Supplier" },
         gstin: "GSTIN",
         itc: "Input credit",
-        itcStatus: { eligible: "Eligible", blocked: "Blocked", partly: "Partly eligible" },
+        itcStatus: {
+          eligible: "Eligible",
+          blocked: "Blocked",
+          partly: "Partly eligible",
+        },
         receipt: "Goods receipt",
-        receiptStatus: { received: "Received", partly: "Partly received", pending: "Not received" },
-        statuses: { posted: "Posted", reversed: "Reversed", reversal: "Reversal" },
+        receiptStatus: {
+          received: "Received",
+          partly: "Partly received",
+          pending: "Not received",
+        },
+        statuses: {
+          posted: "Posted",
+          reversed: "Reversed",
+          reversal: "Reversal",
+        },
         amounts: {
           value: "Value",
           cgst: "CGST",
@@ -1997,6 +2012,12 @@ export const en = {
         pensionExempt: "Not a member of the pension scheme",
         lockAnyway:
           "Lock anyway: missing punches and unrequested overtime stay unpaid",
+        exitReason: "How the employment ended",
+        exitReasons: {
+          other: "Left (any other reason)",
+          death: "Death",
+          disablement: "Disablement",
+        },
         settlementReady: "The settlement is ready to review in payroll runs",
         corrected:
           "A correction for {{month}} is ready to review in payroll runs",

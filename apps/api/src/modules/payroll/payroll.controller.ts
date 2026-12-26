@@ -150,7 +150,7 @@ export class PayrollController {
   @Post('settlements')
   @Permissions('payroll:runs:run')
   settle(@CurrentTenant() t: TenantContext, @Body() dto: SettlementDto) {
-    return this.runs.settle(t, dto.employeeId);
+    return this.runs.settle(t, dto.employeeId, dto.exitReason);
   }
 
   @Post('runs/:id/discard')
