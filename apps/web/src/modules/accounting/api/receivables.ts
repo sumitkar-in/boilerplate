@@ -160,3 +160,8 @@ export const getAgeing = (p: {
   branchId?: string;
 }) =>
   apiFetch<AgeingReport>(`/accounting/reports/ageing${buildQueryString(p)}`);
+
+export const settleBill = (
+  billId: string,
+  body: { date: string; amountMinor: string; moneyLedgerId: string; reference?: string; idempotencyKey: string },
+) => apiFetch<{ number: string }>(`/accounting/bills/${billId}/settle`, { method: "POST", body });
