@@ -319,3 +319,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - What is still owed on the original is settled by the note as it posts; the rest stays unapplied for a later bill or a refund. To reverse such a note, reverse its allocation first.
 - Retail bills are returned in Retail. Pages: Credit notes, Debit notes, and "new note" on a register row.
 - Not there yet: approval of notes before posting. The older return entry (without a linked invoice) is unchanged.
+
+## Receivables, payables and invoice-wise ageing (AR-1 and AP-1 views, AG-1)
+
+- `GET receivables` and `GET payables` (`asOf`, `branchId`, `partyId`, `search`, paged): per party the open bills, overdue, receipts or payments not yet set against a bill, other entries on the party's ledger, and the balance. Open bills minus unapplied plus other equals the ledger balance. Across one branch, an allocation between branches shows in "other".
+- `GET receivables/bills` and `payables/bills` (also `compareTo`): open bills with days overdue and age bucket; their total matches the ageing report for the same date. The ageing page drills down to them.
+- A party's statement is its ledger export. Export resources `receivables`, `payables`, `receivable-bills`, `payable-bills`.
+- Still to come: receipt or payment from the row, write-off and provision, reminders, payment batches.

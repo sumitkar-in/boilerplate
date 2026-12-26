@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { ReceiptMatch, RegisterSide } from '@boilerplate/contracts';
-import { sql, type SQL } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
-import { BranchAccessService, type BranchScope } from '../../core/org';
+import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { assertRange, ReportRangeError } from './domain/reports';
-import { BRANCH_NONE } from './dto/branch-filter';
+import { voucherBranchFilter } from './branch-sql';
 import type { RegisterQueryDto } from './dto/register-query.dto';
 import { ReceiptMatchRegistry } from './register-match.registry';
 import { registerRows } from './registers.query';
@@ -69,7 +69,7 @@ export class RegistersService {
       partyId: q.partyId,
       search: q.search,
       notesOnly: q.notesOnly === 'true',
-      branch: branchFilter(await this.access.scope(tenant), q.branchId),
+      branch: voucherBranchFilter(await this.access.scope(tenant), q.branchId),
       // A new set of return rules adds component codes; it does not move an old code to another head.
       heads: GST_RETURN_RULES.resolve<GstReturnData>(
         'accounting.gst.returns',
@@ -116,24 +116,4 @@ export class RegistersService {
       totals: totals as Record<Amount, string>,
     };
   }
-}
-
-function branchFilter(
-  scope: BranchScope,
-  branchId: string | undefined,
-): SQL | undefined {
-  const where: SQL[] = [];
-  if (branchId === BRANCH_NONE) where.push(sql`v.branch_id IS NULL`);
-  else if (branchId) where.push(sql`v.branch_id = ${branchId}::uuid`);
-  // The same rule as `scopeCondition`: a restricted user sees only their own branches' vouchers.
-  if (scope)
-    where.push(
-      scope.length
-        ? sql`v.branch_id IN (${sql.join(
-            scope.map((id) => sql`${id}::uuid`),
-            sql`, `,
-          )})`
-        : sql`false`,
-    );
-  return where.length ? sql.join(where, sql` AND `) : undefined;
 }

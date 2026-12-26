@@ -124,6 +124,10 @@ describe('Accounting report exports (e2e)', () => {
     ['bills', {}],
     ['register-sales', {}],
     ['register-purchase', {}],
+    ['receivables', {}],
+    ['payables', {}],
+    ['receivable-bills', {}],
+    ['payable-bills', { compareTo: '2026-01-31' }],
   ];
 
   it.each(resources)(

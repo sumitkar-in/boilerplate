@@ -1,3 +1,6 @@
+import type { PartySide } from '@boilerplate/contracts';
+import { PartyBalanceQueryDto } from './dto/party-balance-query.dto';
+import { PartyBalancesService } from './party-balances.service';
 import type { RegisterSide } from '@boilerplate/contracts';
 import { RegisterQueryDto } from './dto/register-query.dto';
 import { REGISTER_AMOUNTS, RegistersService } from './registers.service';
@@ -157,6 +160,7 @@ export class ReportExportService {
     private readonly drafts: VoucherDraftsService,
     private readonly vouchers: VoucherListService,
     private readonly registers: RegistersService,
+    private readonly partyBalancesService: PartyBalancesService,
   ) {}
 
   async table(
@@ -262,6 +266,20 @@ export class ReportExportService {
           tenant,
           'purchase',
           await valid(RegisterQueryDto, query),
+        );
+      case 'receivables':
+      case 'payables':
+        return this.partyBalances(
+          tenant,
+          resource === 'receivables' ? 'receivable' : 'payable',
+          await valid(PartyBalanceQueryDto, query),
+        );
+      case 'receivable-bills':
+      case 'payable-bills':
+        return this.partyBills(
+          tenant,
+          resource === 'receivable-bills' ? 'receivable' : 'payable',
+          await valid(PartyBalanceQueryDto, query),
         );
       case 'voucher-list':
         return this.voucherList(
@@ -696,6 +714,98 @@ export class ReportExportService {
         })),
         { partyName: 'Total', ...amounts(totals, currency) },
       ],
+    };
+  }
+
+  private async partyBalances(
+    tenant: TenantContext,
+    side: PartySide,
+    q: PartyBalanceQueryDto,
+  ): Promise<ExportTable> {
+    let currency: string | null = null;
+    let totals: Record<string, string> = {};
+    let asOf = q.asOf;
+    const rows = await all(async (limit, offset) => {
+      const page = await this.partyBalancesService.parties(tenant, side, {
+        ...q,
+        limit,
+        offset,
+      });
+      totals = page.totals;
+      currency = page.currency;
+      asOf = page.asOf;
+      return page;
+    });
+    const keys = [
+      ['bills', 'Open bills'],
+      ['overdue', 'Overdue'],
+      ['unapplied', 'Unapplied'],
+      ['other', 'Other'],
+      ['balance', 'Balance'],
+    ] as const;
+    const amounts = (of: Partial<Record<string, string | null>>) =>
+      Object.fromEntries(keys.map(([k]) => [k, money(currency)(of[k])]));
+    return {
+      title: side === 'receivable' ? 'Receivables' : 'Payables',
+      subtitle: `As of ${asOf}`,
+      columns: [
+        col('partyCode', 'Code'),
+        col('partyName', 'Name'),
+        ...keys.map(([k, title]) => amount(k, title)),
+        col('oldestDueDate', 'Oldest due'),
+      ],
+      rows: [
+        ...rows.map((r): Row => ({
+          partyCode: r.partyCode,
+          partyName: r.partyName,
+          oldestDueDate: r.oldestDueDate,
+          ...amounts(r),
+        })),
+        { partyName: 'Total', ...amounts(totals) },
+      ],
+    };
+  }
+
+  private async partyBills(
+    tenant: TenantContext,
+    side: PartySide,
+    q: PartyBalanceQueryDto,
+  ): Promise<ExportTable> {
+    let asOf = q.asOf;
+    const rows = await all(async (limit, offset) => {
+      const page = await this.partyBalancesService.bills(tenant, side, {
+        ...q,
+        limit,
+        offset,
+      });
+      asOf = page.asOf;
+      return page;
+    });
+    return {
+      title: side === 'receivable' ? 'Open invoices' : 'Open supplier bills',
+      subtitle: `As of ${asOf}`,
+      columns: [
+        col('partyName', 'Name'),
+        col('billNo', 'Number'),
+        col('billDate', 'Date'),
+        col('dueDate', 'Due'),
+        col('overdueDays', 'Days overdue'),
+        col('bucket', 'Bucket'),
+        amount('amount', 'Amount'),
+        amount('outstanding', 'Outstanding'),
+        ...(q.compareTo ? [amount('compared', `As of ${q.compareTo}`)] : []),
+      ],
+      rows: rows.map((r): Row => ({
+        partyName: r.partyName,
+        billNo: r.billNo,
+        billDate: r.billDate,
+        dueDate: r.dueDate,
+        overdueDays: String(r.overdueDays),
+        bucket: r.bucket,
+        amount: money(r.currency)(r.amount),
+        outstanding: money(r.currency)(r.outstanding),
+        compared: money(r.currency)(r.compared),
+      })),
     };
   }
 

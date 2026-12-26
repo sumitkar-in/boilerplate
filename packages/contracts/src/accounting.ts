@@ -285,3 +285,6 @@ export const NOTE_REASONS = [
   "price",
 ] as const;
 export type NoteReason = (typeof NOTE_REASONS)[number];
+
+export const PARTY_SIDES = ['receivable', 'payable'] as const;
+export type PartySide = (typeof PARTY_SIDES)[number];
