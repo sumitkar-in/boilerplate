@@ -525,3 +525,4 @@ CI on 2026-12-26: the one failing e2e on main was payroll-weekly (stale construc
 Needs my approval: ADR 0141 (input tax credit adjustments, proposed).
 Needs my approval: a TDS return export with full (unmasked) PANs.
 - [x] performance: goals, KPIs, OKRs, progress (14.1-14.3, 14.15)
+- [x] performance: cycles, assessments, 360 feedback, competencies, approval and release (14.4-14.13, 14.16); no browser check yet

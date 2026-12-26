@@ -402,19 +402,19 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **14.1** Employee goal setting (performance, H7) - goals set by the employee, a manager or HR, on Performance.
 - [x] **14.2** KPI management (performance, H7) - KPIs with a unit, target and weight.
 - [x] **14.3** OKR management (performance, H7) - objectives with key results under them.
-- [ ] **14.4** Performance review cycles (performance, H7) - Missing.
-- [ ] **14.5** Annual performance appraisal (performance, H7) - Missing.
-- [ ] **14.6** Half-yearly appraisals (performance, H7) - Missing.
-- [ ] **14.7** Quarterly appraisals (performance, H7) - Missing.
-- [ ] **14.8** Self-assessment (performance, H7) - Missing.
-- [ ] **14.9** Manager assessment (performance, H7) - Missing.
-- [ ] **14.10** 360-degree feedback (performance, H7) - Missing.
-- [ ] **14.11** Peer reviews (performance, H7) - Missing.
-- [ ] **14.12** Competency assessment (performance, H7) - Missing.
-- [ ] **14.13** Performance rating scales (performance, H7) - Missing.
+- [x] **14.4** Performance review cycles (performance, H7) - HR opens a cycle for everyone employed, on Performance > Review cycles.
+- [x] **14.5** Annual performance appraisal (performance, H7) - annual cycles.
+- [x] **14.6** Half-yearly appraisals (performance, H7) - half-yearly cycles.
+- [x] **14.7** Quarterly appraisals (performance, H7) - quarterly cycles.
+- [x] **14.8** Self-assessment (performance, H7) - competency ratings and a comment, locked on submit.
+- [x] **14.9** Manager assessment (performance, H7) - by the reporting manager at the time the cycle opened. With no manager set, nobody writes it and the review cannot be submitted.
+- [x] **14.10** 360-degree feedback (performance, H7) - self, manager, peers and reports, asked for by the manager or HR; the person reviewed sees only an average and unnamed comments.
+- [x] **14.11** Peer reviews (performance, H7) - peers asked by the manager or HR.
+- [x] **14.12** Competency assessment (performance, H7) - competencies you name, rated in every review.
+- [x] **14.13** Performance rating scales (performance, H7) - one scale for the company, editable; a cycle keeps the scale it opened with.
 - [ ] **14.14** Performance improvement plans (performance, H7) - Missing.
 - [x] **14.15** Goal tracking (performance, H7) - progress recorded with a history; percent from start to target.
-- [ ] **14.16** Review approval workflow (performance, H7) - Missing.
+- [x] **14.16** Review approval workflow (performance, H7) - sent through the approvals inbox, then released by HR.
 - [ ] **14.17** Promotion recommendations (performance, H7) - Missing.
 - [ ] **14.18** Increment recommendations (performance, H7) - Missing.
 - [ ] **14.19** Performance analytics (performance, H7) - Missing.

@@ -105,6 +105,7 @@ import { TaskCsvProcessor } from './modules/tasks/jobs/task-csv.processor';
 import { TASK_CSV_QUEUE } from './modules/tasks/jobs/task-csv.types';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { OnboardingEventsModule } from './modules/onboarding/onboarding-events.module';
+import { PerformanceEventsModule } from './modules/performance/performance-events.module';
 
 import { RetailModule } from './modules/retail';
 import { SalesModule } from './modules/sales';
@@ -177,6 +178,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     NotificationsModule,
     TasksModule,
     OnboardingEventsModule,
+    PerformanceEventsModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
     BullModule.registerQueue({ name: TASK_REMINDER_QUEUE }),
     BullModule.registerQueue({ name: TASK_RECURRENCE_QUEUE }),

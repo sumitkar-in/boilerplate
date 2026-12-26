@@ -372,6 +372,18 @@ export class EmployeesService {
     return result.rows.map((r) => r.id as string);
   }
 
+  /** Each of those employees' direct manager, or null. */
+  async managersOf(tenant: TenantContext, ids: readonly string[]) {
+    if (ids.length === 0) return new Map<string, string | null>();
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ id: employee.id, managerId: employee.managerId })
+        .from(employee)
+        .where(inArray(employee.id, [...ids])),
+    );
+    return new Map(rows.map((r) => [r.id, r.managerId]));
+  }
+
   /** An employee's department, read through the caller's connection. */
   async departmentOf(db: NodePgDatabase, employeeId: string) {
     const [row] = await db

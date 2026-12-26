@@ -214,6 +214,21 @@ export class RosterService {
     });
   }
 
+  /** Everyone with an HR profile who has not left by the date. */
+  async activeIds(tenant: TenantContext, on: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          id: hrProfile.employeeId,
+          leavingDate: hrProfile.leavingDate,
+        })
+        .from(hrProfile),
+    );
+    return rows
+      .filter((r) => !r.leavingDate || r.leavingDate >= on)
+      .map((r) => r.id);
+  }
+
   /**
    * Unmasked bank account and bank code, for building a payment file. Callers must be allowed to export pay data;
    * the values never go in a log or a list response.

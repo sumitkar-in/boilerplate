@@ -7,6 +7,7 @@ import {
   teardownTestTenant,
   type TestTenant,
 } from './utils/test-db';
+import { drainEvents } from './utils/drain-events';
 
 describe('Performance (e2e)', () => {
   let app: INestApplication<App>;
@@ -120,5 +121,88 @@ describe('Performance (e2e)', () => {
       .post(`/performance/me/goals/${set.id}/progress`, { value: 40 })
       .expect(400);
     expect((await get('/performance/goals').expect(200)).body.total).toBe(1);
+  });
+
+  it('takes a review from self-assessment to release without leaking it', async () => {
+    const lead = await person('lead');
+    const dev = await person('dev', lead.id);
+    const mate = await person('mate');
+    for (const p of [lead, dev, mate])
+      await post('/people/profiles', {
+        employeeId: p.id,
+        joiningDate: '2026-01-01',
+      }).expect(201);
+
+    const cycle = (
+      await post('/performance/cycles', {
+        name: 'FY26 H1',
+        cadence: 'half_yearly',
+        periodFrom: '2026-04-01',
+        periodTo: '2026-09-30',
+      }).expect(201)
+    ).body;
+    expect(cycle.enrolled).toBe(3);
+    expect(
+      (await post(`/performance/cycles/${cycle.id}/enrol`).expect(200)).body,
+    ).toEqual({ enrolled: 0 });
+
+    const reviewId = (await dev.get('/performance/me/reviews').expect(200)).body
+      .own[0].id;
+    const base = `/performance/me/reviews/${reviewId}`;
+    await mate.get(base).expect(403);
+    await dev
+      .post(`${base}/reviewers`, { employeeId: mate.id, kind: 'peer' })
+      .expect(403);
+    await lead
+      .post(`${base}/reviewers`, { employeeId: mate.id, kind: 'peer' })
+      .expect(201);
+    await dev.post(`${base}/submit`, {}).expect(403);
+    await lead.post(`${base}/submit`, {}).expect(409);
+
+    const write = async (who: typeof dev, score: number, comment: string) => {
+      const task = (await who.get('/performance/me/reviews')).body.toWrite.find(
+        (a: { reviewId: string }) => a.reviewId === reviewId,
+      );
+      const ratings = task.competencies.map((c: { id: string }) => ({
+        competencyId: c.id,
+        score,
+      }));
+      const url = `/performance/me/assessments/${task.id}`;
+      await who.put(url, { ratings: [], submit: true }).expect(400);
+      await who.put(url, { ratings, comment, submit: true }).expect(200);
+      await who.put(url, { ratings, submit: true }).expect(409);
+      return url;
+    };
+    const devUrl = await write(dev, 3, 'I shipped it');
+    await lead.put(devUrl, { ratings: [] }).expect(403);
+    await write(lead, 4, 'Strong half');
+    await write(mate, 5, 'Helpful');
+
+    const before = (await dev.get(base).expect(200)).body;
+    expect(before.finalScore).toBeNull();
+    expect(before.feedback).toBeNull();
+    expect(before.assessments.map((a: { kind: string }) => a.kind)).toEqual([
+      'self',
+    ]);
+
+    await lead.post(`${base}/submit`, {}).expect(200);
+    const pending = (
+      await get('/approvals/inbox?subject=performance.review').expect(200)
+    ).body;
+    const request = (pending.rows ?? pending)[0];
+    await post(`/approvals/requests/${request.id}/approve`).expect(200);
+    await drainEvents(app, tenant);
+    expect(
+      (await post(`/performance/cycles/${cycle.id}/release`).expect(200)).body,
+    ).toEqual({ released: 1 });
+
+    const after = (await dev.get(base).expect(200)).body;
+    expect(after.finalScore).toBe(4);
+    expect(after.feedback).toEqual({
+      responses: 1,
+      score: 5,
+      comments: ['Helpful'],
+    });
+    expect(JSON.stringify(after)).not.toContain(mate.id);
   });
 });

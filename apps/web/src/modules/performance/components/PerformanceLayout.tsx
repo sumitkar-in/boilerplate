@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ModuleMenuBar, PageShell, useAccess } from "@boilerplate/ui-common";
 
-const TABS = ["goals", "team", "all"] as const;
-const HR_TABS: ReadonlySet<string> = new Set(["all"]);
+const TABS = ["goals", "team", "reviews", "all", "cycles"] as const;
+const HR_TABS: ReadonlySet<string> = new Set(["all", "cycles"]);
 
 export function PerformanceLayout() {
   const { t } = useTranslation();
