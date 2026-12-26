@@ -40,6 +40,15 @@ export class DefaultsDto {
   @IsOptional()
   @IsUUID()
   badDebtLedgerId?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Where a petty cash shortfall or excess is booked.',
+  })
+  @ValidateIf((_, v) => v !== null)
+  @IsOptional()
+  @IsUUID()
+  cashDifferenceLedgerId?: string | null;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() blockNegativeCash?: boolean;
 }
 

@@ -73,6 +73,7 @@ export const acSettings = pgTable('ac_settings', {
   defaultBankLedgerId: uuid('default_bank_ledger_id'),
   defaultBranchId: uuid('default_branch_id'),
   badDebtLedgerId: uuid('bad_debt_ledger_id'),
+  cashDifferenceLedgerId: uuid('cash_difference_ledger_id'),
   provisionRatesBp: integer('provision_rates_bp').array(),
   provisionExpenseLedgerId: uuid('provision_expense_ledger_id'),
   provisionLedgerId: uuid('provision_ledger_id'),

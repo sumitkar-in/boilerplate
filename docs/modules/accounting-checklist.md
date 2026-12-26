@@ -70,7 +70,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [ ] **CC-1** Cost allocation rules (page 29)
 - [ ] **BUD-1** Budgets (page 30)
 - [ ] **BUD-2** Actual against budget (page 30)
-- [ ] **PC-1** Petty cash (page 19)
+- [~] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting built; choosing another custodian, editing the float on screen and a count history screen pending
 - [ ] **LA-1** Loans and advances view (page 31)
 - [ ] **RPT-2** Saved report views and scheduled email (page 35)
 - [ ] **FY-1** Financial year screen (page 38)

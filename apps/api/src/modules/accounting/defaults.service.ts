@@ -31,6 +31,11 @@ const LEDGERS = {
     natures: ['asset', 'liability'],
     cash: true,
   },
+  cashDifferenceLedgerId: {
+    column: 'cashDifferenceLedgerId',
+    natures: ['expense', 'income'],
+    cash: false,
+  },
   badDebtLedgerId: {
     column: 'badDebtLedgerId',
     natures: ['expense'],
@@ -65,6 +70,7 @@ export class DefaultsService {
       bankLedgerId: row?.defaultBankLedgerId ?? null,
       branchId: row?.defaultBranchId ?? null,
       badDebtLedgerId: row?.badDebtLedgerId ?? null,
+      cashDifferenceLedgerId: row?.cashDifferenceLedgerId ?? null,
       blockNegativeCash: row?.blockNegativeCash ?? false,
       print: {
         title: row?.printTitle ?? null,

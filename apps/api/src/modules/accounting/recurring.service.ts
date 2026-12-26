@@ -16,7 +16,6 @@ import type { RecurringDto } from './dto/recurring.dto';
 import { acRecurringRun, acRecurringTemplate } from './entities/recurring';
 import { acVoucherDraft } from './entities/voucher-draft';
 import { VoucherDraftsService } from './voucher-drafts.service';
-import { DraftApprovalService } from './draft-approval.service';
 
 type Template = typeof acRecurringTemplate.$inferSelect;
 
@@ -26,7 +25,6 @@ export class RecurringService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly drafts: VoucherDraftsService,
-    private readonly approval: DraftApprovalService,
     private readonly config: ConfigService,
   ) {}
 
@@ -156,12 +154,7 @@ export class RecurringService {
       date,
       key,
     );
-    if (!t.autoPost || draft.status !== 'draft') return draft.id;
-    const needs = await this.tenantDb.withTenantDb(as, (db) =>
-      this.approval.needs(db, t.kind, t.payload.document),
-    );
-    if (needs) await this.drafts.submit(as, draft.id);
-    else await this.drafts.post(as, draft.id);
+    if (t.autoPost) await this.drafts.finish(as, draft, t.payload.document);
     return draft.id;
   }
 

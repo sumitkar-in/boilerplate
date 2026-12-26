@@ -1,3 +1,4 @@
+import type { DraftDocument } from './entities/voucher-draft';
 import type { DraftKind } from '@boilerplate/contracts';
 import type { DocumentDraftKind } from '@boilerplate/contracts';
 import { assertNotBackdated } from './backdating-check';
@@ -389,6 +390,20 @@ export class VoucherDraftsService {
         .returning();
       return draftToApi(row);
     });
+  }
+
+  /** Sends a fresh draft on its way: to approval where its kind needs it, else into the books. */
+  async finish(
+    tenant: TenantContext,
+    draft: { id: string; kind: DraftKind; status: string },
+    document?: DraftDocument,
+  ) {
+    if (draft.status !== 'draft') return;
+    const needs = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.required.needs(db, draft.kind, document),
+    );
+    if (needs) await this.submit(tenant, draft.id);
+    else await this.post(tenant, draft.id);
   }
 
   /** A new draft with a template's contents, once per key. */

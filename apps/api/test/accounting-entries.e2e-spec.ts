@@ -195,6 +195,53 @@ describe('Accounting expense and income entries (e2e)', () => {
     expect(list.body.total).toBe(0);
   });
 
+  it('keeps a petty cash box within its float and books a shortfall', async () => {
+    const till = await ledger('PETTY', 'asset', 'Cash');
+    const short = await ledger('SHORT', 'expense', 'Operating Expenses');
+    await put('/accounting/settings/defaults', {
+      cashDifferenceLedgerId: short,
+    }).expect(200);
+    const box = (
+      await post('/accounting/petty-cash', {
+        name: 'Front desk',
+        ledgerId: till,
+        floatMinor: '1000',
+      }).expect(201)
+    ).body;
+    const url = `/accounting/petty-cash/${box.id}`;
+    const top = {
+      date: '2026-06-05',
+      fromLedgerId: ids.cash,
+      idempotencyKey: key(),
+    };
+    await post(`${url}/replenish`, top).expect(200);
+    await post(`${url}/replenish`, top).expect(200);
+    expect(await balance(till)).toBe('1000');
+    await post(`${url}/replenish`, {
+      ...top,
+      amountMinor: '1',
+      idempotencyKey: key(),
+    }).expect(409);
+    const count = {
+      date: '2026-06-06',
+      countedMinor: '900',
+      idempotencyKey: key(),
+    };
+    await post(`${url}/count`, count).expect(200);
+    await post(`${url}/count`, count).expect(200);
+    expect(await balance(till)).toBe('900');
+    expect(await balance(short)).toBe('100');
+    const listed = await get('/accounting/petty-cash').expect(200);
+    expect(listed.body.rows[0].balanceMinor).toBe('900');
+    const theirs = await login(other);
+    const list = await as(
+      api().get('/api/v1/accounting/petty-cash'),
+      other,
+      theirs,
+    ).expect(200);
+    expect(list.body.total).toBe(0);
+  });
+
   it('waits for approval where asked, and the direct route refuses', async () => {
     await put('/accounting/settings/draft-approval', {
       kinds: ['expense'],

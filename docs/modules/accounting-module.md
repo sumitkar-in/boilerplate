@@ -397,3 +397,11 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - Post automatically sends the draft for approval where approval is on. A failed date is recorded and retried; later dates wait.
 - It posts in its creator's name and keeps doing so until paused, so creating it needs the right to post.
 - A vendor bill number gets the date appended.
+
+## Petty cash (PC-1)
+
+- Route `petty-cash`; `accounting/petty-cash` with `:id/replenish`, `:id/count`, `:id/counts` (migration `0056`).
+- A box is a cash ledger with a float limit and a custodian. Spending is an expense entry paid from that ledger.
+- A top-up is a contra that may not take the box above its float; only one may be waiting at a time.
+- A count records book and counted cash; a difference is posted to the cash difference account in Settings.
+- Both follow the usual approval rule for their voucher kind.

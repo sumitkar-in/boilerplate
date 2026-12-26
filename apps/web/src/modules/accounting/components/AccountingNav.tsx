@@ -26,7 +26,7 @@ const GROUPS = [
   },
   {
     id: "banking",
-    tabs: ["bank-accounts", "cash-book", "bank-book", "reconciliation"],
+    tabs: ["bank-accounts", "cash-book", "bank-book", "reconciliation", "petty-cash"],
   },
   { id: "taxation", tabs: ["tax", "gst-returns", "withholding"] },
   { id: "management", tabs: ["cost-centres"] },

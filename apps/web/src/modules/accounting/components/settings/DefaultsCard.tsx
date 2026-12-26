@@ -63,6 +63,7 @@ export function DefaultsCard({ ledgers, branches, canConfigure }: Props) {
             "cashLedgerId",
             "bankLedgerId",
             "badDebtLedgerId",
+            "cashDifferenceLedgerId",
           ] as const
         ).map((key) => (
           <li key={key}>
