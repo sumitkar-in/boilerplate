@@ -92,6 +92,21 @@ export class RangeListDto extends ListQueryDto {
 }
 
 export class AttendanceSettingsDto {
+  @ApiPropertyOptional({
+    description: 'Accept reads from registered terminals',
+  })
+  @IsOptional()
+  @IsBoolean()
+  deviceCapture?: boolean;
+  @ApiPropertyOptional({
+    description: "Ignore a terminal's repeat read within this many seconds",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(3600)
+  duplicatePunchSeconds?: number;
+
   @ApiPropertyOptional({ description: 'Addresses or CIDR ranges' })
   @IsOptional()
   @IsArray()

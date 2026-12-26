@@ -2,6 +2,11 @@ import { FieldCheckinsService } from './field-checkins.service';
 import { NotificationsModule } from '../notifications';
 import { ShortageAlertsService } from './shortage-alerts.service';
 import { UsersModule } from '../../core/users/users.module';
+import { DeviceImportService } from './device-import.service';
+import { DeviceIntakeService } from './device-intake.service';
+import { DevicesController } from './devices.controller';
+import { DevicesService } from './devices.service';
+import { DEVICE_IMPORT_QUEUE } from './jobs/device-import.types';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { TenantsModule } from '../../core/tenants/tenants.module';
@@ -38,7 +43,10 @@ import { ShiftsService } from './shifts.service';
     PeopleModule,
     LeaveModule,
     TenantsModule,
-    BullModule.registerQueue({ name: ATTENDANCE_DAYS_QUEUE }),
+    BullModule.registerQueue(
+      { name: ATTENDANCE_DAYS_QUEUE },
+      { name: DEVICE_IMPORT_QUEUE },
+    ),
   ],
   controllers: [
     ShiftsController,
@@ -48,6 +56,7 @@ import { ShiftsService } from './shifts.service';
     CaptureController,
     ReportsController,
     RosterController,
+    DevicesController,
   ],
   providers: [
     ShiftsService,
@@ -55,6 +64,9 @@ import { ShiftsService } from './shifts.service';
     ShortageAlertsService,
     AttendanceDaysService,
     PunchesService,
+    DevicesService,
+    DeviceIntakeService,
+    DeviceImportService,
     AttendanceReportsService,
     CaptureService,
     FieldCheckinsService,
@@ -67,6 +79,7 @@ import { ShiftsService } from './shifts.service';
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],
   exports: [
+    DeviceIntakeService,
     ShiftsService,
     AttendanceDaysService,
     AttendancePeriodsService,
