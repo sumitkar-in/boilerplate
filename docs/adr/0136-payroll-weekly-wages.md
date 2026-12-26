@@ -1,4 +1,4 @@
-# ADR 0133 — PY: Weekly wages are paid on account
+# ADR 0136 — PY: Weekly wages are paid on account
 
 - Status: proposed
 - Alignment with boilerplate: Adopted
@@ -30,8 +30,13 @@ month's run remains the only statutory record.
 - Attendance: exposes a read of a few days of an open month. Missing punches and overtime wait for the month.
 - A flat (not pro-rated) amount waits for the month. A constant written inside a formula is still paid each week; the
   month's run takes it back.
+- A paid week can be reversed until an approved run has taken it back: the voucher is reversed, the recovery is
+  cancelled and both are kept. A draft prepared before the reversal cannot be approved until prepared again.
+- Paid weeks go into a bank file, built in the worker: one per paying ledger, each payment in one file only, so cash
+  wages stay out. A paid week has a wage slip.
 - Not covered: monthly salaries paid weekly, and weekly statutory filing.
 
 ## Links
 
+- Numbered 0133, then 0135, until each was found to be taken by another ADR; migration `0023_weekly_pay.sql` still cites 0133.
 - [Money](../architecture/MONEY.md)

@@ -11,6 +11,9 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ArrayNotEmpty,
+  IsArray,
+  IsNotEmpty,
 } from 'class-validator';
 import { IsMoneyMinor } from '../../../core/money';
 
@@ -90,4 +93,26 @@ export class PayWeekDto extends WeekDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   paidOn?: string;
+  @ApiPropertyOptional({
+    description: 'Pay only these rows; all prepared if absent',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsUUID(undefined, { each: true })
+  rowIds?: string[];
+}
+
+export class ReverseWeeklyDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class WeeklyFileDto extends WeekDto {
+  @ApiProperty({ description: 'The bank ledger the wages left from' })
+  @IsUUID()
+  ledgerId!: string;
 }

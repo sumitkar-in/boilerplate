@@ -32,7 +32,12 @@ export class AdjustmentsService {
       db
         .select()
         .from(prAdjustment)
-        .where(month ? eq(prAdjustment.month, month) : undefined)
+        .where(
+          and(
+            isNull(prAdjustment.cancelledAt),
+            month ? eq(prAdjustment.month, month) : undefined,
+          ),
+        )
         .orderBy(asc(prAdjustment.createdAt)),
     );
     return rows.map((r) => out(r));
@@ -84,6 +89,7 @@ export class AdjustmentsService {
         and(
           eq(prAdjustment.employeeId, employeeId),
           isNull(prAdjustment.appliedRunId),
+          isNull(prAdjustment.cancelledAt),
         ),
       );
   }
@@ -103,6 +109,7 @@ export class AdjustmentsService {
             and(isNotNull(prAdjustment.source), lte(prAdjustment.month, month)),
           ),
           isNull(prAdjustment.appliedRunId),
+          isNull(prAdjustment.cancelledAt),
         ),
       );
   }

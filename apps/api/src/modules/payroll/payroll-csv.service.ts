@@ -21,6 +21,7 @@ import { TdsReturnService } from './tds-return.service';
 import { PayslipPages } from './prints/payslip-pages';
 import { PaymentsService } from './payments.service';
 import { RunsService } from './runs.service';
+import { WeeklyDocumentsService } from './weekly-documents.service';
 
 const JOB_RETENTION = { age: 24 * 60 * 60 };
 
@@ -38,6 +39,7 @@ export class PayrollCsvService {
     private readonly pdf: PayslipPages,
     private readonly returns: EcrService,
     private readonly taxReturns: TdsReturnService,
+    private readonly weeklyPay: WeeklyDocumentsService,
   ) {}
 
   /** Claims who is to be paid first, so a missing bank account fails here and not in a job nobody watches. */
@@ -47,6 +49,18 @@ export class PayrollCsvService {
       runId,
       await this.payments.claim(tenant, runId),
     );
+  }
+
+  /** The bank file of a week's wages paid from one ledger, for those not yet in one. */
+  async weekly(tenant: TenantContext, weekStart: string, ledgerId: string) {
+    const batch = await this.weeklyPay.claim(tenant, weekStart, ledgerId);
+    return this.add('weekly-payment-file', tenant, { batch });
+  }
+
+  /** An earlier weekly file, built again. */
+  async weeklyAgain(tenant: TenantContext, batch: string) {
+    await this.weeklyPay.rows(tenant, batch);
+    return this.add('weekly-payment-file', tenant, { batch });
   }
 
   /** The salary register as a file, built in the worker like every export. */
@@ -105,7 +119,12 @@ export class PayrollCsvService {
 
   private async add(
     name:
-      'payment-file' | 'salary-register' | 'payslips' | 'ecr' | 'tds-return',
+      | 'payment-file'
+      | 'weekly-payment-file'
+      | 'salary-register'
+      | 'payslips'
+      | 'ecr'
+      | 'tds-return',
     tenant: TenantContext,
     data: {
       runId?: string;

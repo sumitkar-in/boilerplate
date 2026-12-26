@@ -7,9 +7,12 @@ import { allLedgers } from "../api/payroll";
 /** Working a finished week out, then handing the money over from a ledger. */
 export function WeekActions({
   weekStart,
+  rowIds,
   onDone,
 }: {
   weekStart: string;
+  /** The rows ticked; everything prepared if none. */
+  rowIds: string[];
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -74,12 +77,15 @@ export function WeekActions({
             const { paid, skipped } = await payWeek({
               weekStart,
               ledgerId: ledger,
+              rowIds: rowIds.length ? rowIds : undefined,
             });
             return note(paid, skipped, "paid");
           })
         }
       >
-        {t("payroll.weekly.pay")}
+        {rowIds.length
+          ? t("payroll.weekly.paySelected", { count: rowIds.length })
+          : t("payroll.weekly.pay")}
       </Button>
     </div>
   );

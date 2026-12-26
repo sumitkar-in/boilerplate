@@ -40,6 +40,7 @@ import { PayrollSettingsService } from './payroll-settings.service';
 import { PayrollRulesService } from './rules.service';
 import { HoldsService } from './holds.service';
 import { PaymentsService } from './payments.service';
+import { WeeklyDocumentsService } from './weekly-documents.service';
 import { RecalculationService } from './recalculation.service';
 import { RunsService } from './runs.service';
 import { SlipService } from './slip.service';
@@ -91,6 +92,7 @@ import { StructuresService } from './structures.service';
     RunsService,
     HoldsService,
     PaymentsService,
+    WeeklyDocumentsService,
     RecalculationService,
     SlipService,
     PayrollCsvService,
@@ -103,6 +105,7 @@ import { StructuresService } from './structures.service';
     EcrService,
     RunsService,
     PaymentsService,
+    WeeklyDocumentsService,
     StructuresService,
   ],
 })

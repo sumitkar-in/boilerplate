@@ -271,6 +271,8 @@ export const prAdjustment = pgTable('pr_adjustments', {
   sourceId: varchar('source_id', { length: 96 }),
   createdBy: uuid('created_by'),
   createdAt: stamp(),
+  /** Set when the document that raised it is reversed: kept, never applied. */
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
 });
 
 export const prLoanRecovery = pgTable('pr_loan_recoveries', {
