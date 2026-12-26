@@ -1,3 +1,4 @@
+import { KeyResults } from "../components/detail/KeyResults";
 import { Documents } from "../components/detail/Documents";
 import { Description } from "../components/detail/Description";
 import { ApprovalBanner } from "../components/detail/ApprovalBanner";
@@ -113,6 +114,7 @@ function TaskEditor({
             value={task.description}
             onSave={(description) => update({ description })}
           />
+          {task.type === "goal" && <KeyResults key={`results-${task.id}`} taskId={task.id} />}
           <Checklist task={task} reload={reload} />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />

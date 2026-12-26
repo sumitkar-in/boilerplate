@@ -1,3 +1,7 @@
+import type { Response } from 'express';
+import { TenantClock } from '../../core/tenants/tenant-clock';
+import { TaskExportSchedulesService } from './task-export-schedules.service';
+import { CreateExportScheduleDto } from './dto/export-schedule.dto';
 import { TaskHintsService } from './task-hints.service';
 import { TaskHintsQueryDto } from './dto/hints.dto';
 import { TaskWorkloadService } from './task-workload.service';
@@ -23,6 +27,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -76,6 +81,8 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly exportSchedules: TaskExportSchedulesService,
+    private readonly clock: TenantClock,
     private readonly hinter: TaskHintsService,
     private readonly workloads: TaskWorkloadService,
     private readonly plans: TaskPlanService,
@@ -93,6 +100,51 @@ export class TaskSettingsController {
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
   ) {}
+
+  @Get('export-schedules')
+  @Permissions('modules:read')
+  listExportSchedules(@CurrentTenant() tenant: TenantContext) {
+    return this.exportSchedules.list(tenant);
+  }
+
+  @Post('export-schedules')
+  @Permissions('modules:read')
+  async createExportSchedule(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: CreateExportScheduleDto,
+  ) {
+    return this.exportSchedules.create(
+      tenant,
+      dto,
+      await this.clock.today(tenant),
+    );
+  }
+
+  @Delete('export-schedules/:id')
+  @Permissions('modules:read')
+  removeExportSchedule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.exportSchedules.remove(tenant, id);
+  }
+
+  @Get('export-runs/:id/download')
+  @Permissions('modules:read')
+  async downloadExportRun(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.exportSchedules.download(tenant, id);
+    res.set({
+      'Content-Type':
+        file.format === 'json' ? 'application/json' : 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${file.fileName}"`,
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(file.buffer);
+  }
 
   @Get('projects/:id/rules')
   @Permissions('modules:read')

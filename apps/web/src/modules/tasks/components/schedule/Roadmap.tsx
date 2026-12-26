@@ -50,6 +50,8 @@ export function Roadmap() {
               {item.taskKey} {item.title}
             </Link>{" "}
             · {item.projectName} · {t("tasks.grouping.progress", item)}
+            {item.keyResultPercent !== null &&
+              ` · ${t("tasks.okr.percent", { percent: item.keyResultPercent })}`}
           </li>
         ))}
       </ul>

@@ -240,4 +240,5 @@ export type RoadmapItem = ScheduleItem & {
   projectName: string;
   total: number;
   done: number;
+  keyResultPercent: number | null;
 };

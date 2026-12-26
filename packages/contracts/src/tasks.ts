@@ -436,3 +436,42 @@ export interface TaskAtRisk {
   dueDate: string | null;
   reasons: TaskRiskReason[];
 }
+
+export const TASK_KEY_RESULT_LIMITS = {
+  title: 200,
+  perGoal: 10,
+  value: 1_000_000_000_000,
+} as const;
+
+export interface TaskKeyResult {
+  id: string;
+  title: string;
+  /** Where it began, where it should get to and where it is. A target below the start counts down. */
+  start: number;
+  target: number;
+  current: number;
+  /** 0 to 100. */
+  percent: number;
+}
+
+export const TASK_EXPORT_FORMATS = ['csv', 'json'] as const;
+export type TaskExportFormat = (typeof TASK_EXPORT_FORMATS)[number];
+export const TASK_EXPORT_LIMITS = { schedulesPerUser: 10, keptRuns: 10 } as const;
+
+export interface TaskExportRun {
+  id: string;
+  createdAt: string;
+  rowCount: number;
+  /** Why no file was made. */
+  error: string | null;
+}
+
+export interface TaskExportSchedule {
+  id: string;
+  projectId: string | null;
+  projectName: string | null;
+  format: TaskExportFormat;
+  frequency: TaskRepeatFrequency;
+  nextOn: string;
+  runs: TaskExportRun[];
+}

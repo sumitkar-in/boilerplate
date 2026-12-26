@@ -1,3 +1,5 @@
+import { goalPercent } from './domain/key-results';
+import { taskKeyResult } from './entities/task-key-result';
 import { TASK_SCHEDULE_LIMIT } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -121,6 +123,12 @@ export class TaskScheduleService {
             .groupBy(task.parentId)
         : [];
       const byParent = new Map(children.map((c) => [c.parentId, c]));
+      const results = ids.length
+        ? await db
+            .select()
+            .from(taskKeyResult)
+            .where(inArray(taskKeyResult.taskId, ids))
+        : [];
       // An epic with no dates of its own spans its children's.
       return items.map((item) => {
         const under = byParent.get(item.id);
@@ -130,6 +138,9 @@ export class TaskScheduleService {
           dueDate: item.dueDate ?? under?.last ?? null,
           total: under?.total ?? 0,
           done: under?.done ?? 0,
+          keyResultPercent: goalPercent(
+            results.filter((r) => r.taskId === item.id),
+          ),
         };
       });
     });

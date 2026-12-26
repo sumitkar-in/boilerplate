@@ -1,3 +1,5 @@
+import { TaskKeyResultsService } from './task-key-results.service';
+import { KeyResultDto } from './dto/key-result.dto';
 import { TaskDocumentsService } from './task-documents.service';
 import { LinkDocumentDto } from './dto/document.dto';
 import { TaskBacklogService } from './task-backlog.service';
@@ -69,6 +71,7 @@ function attach(res: Response, fileName: string, type: string, body: Buffer) {
 export class TasksController {
   constructor(
     private readonly tasks: TasksService,
+    private readonly keyResults: TaskKeyResultsService,
     private readonly documents: TaskDocumentsService,
     private readonly backlog: TaskBacklogService,
     private readonly details: TaskDetailService,
@@ -213,6 +216,46 @@ export class TasksController {
     @Param('documentId', ParseUUIDPipe) documentId: string,
   ) {
     return this.documents.remove(tenant, id, documentId);
+  }
+
+  @Get(':id/key-results')
+  @Permissions('modules:read')
+  listKeyResults(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.keyResults.list(tenant, id);
+  }
+
+  @Post(':id/key-results')
+  @Permissions('modules:update')
+  addKeyResult(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: KeyResultDto,
+  ) {
+    return this.keyResults.add(tenant, id, dto);
+  }
+
+  @Put(':id/key-results/:resultId')
+  @Permissions('modules:update')
+  updateKeyResult(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('resultId', ParseUUIDPipe) resultId: string,
+    @Body() dto: KeyResultDto,
+  ) {
+    return this.keyResults.update(tenant, id, resultId, dto);
+  }
+
+  @Delete(':id/key-results/:resultId')
+  @Permissions('modules:update')
+  removeKeyResult(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('resultId', ParseUUIDPipe) resultId: string,
+  ) {
+    return this.keyResults.remove(tenant, id, resultId);
   }
 
   @Put(':id/rank')

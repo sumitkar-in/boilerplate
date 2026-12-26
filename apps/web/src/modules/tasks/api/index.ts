@@ -1,3 +1,9 @@
+import type {
+  TaskExportFormat,
+  TaskExportSchedule,
+  TaskRepeatFrequency,
+} from "@boilerplate/contracts";
+import type { TaskKeyResult } from "@boilerplate/contracts";
 import type { TaskHints } from "@boilerplate/contracts";
 import type { TaskDocumentLink } from "@boilerplate/contracts";
 import type { TaskWorkload } from "@boilerplate/contracts";
@@ -434,3 +440,26 @@ export const getHints = (projectId: string, title: string) =>
   apiFetch<TaskHints>(
     `/tasks/hints${buildQueryString({ projectId, title })}`,
   );
+export type KeyResultInput = Omit<TaskKeyResult, "id" | "percent">;
+export const listKeyResults = (taskId: string) =>
+  apiFetch<TaskKeyResult[]>(`/tasks/${taskId}/key-results`);
+export const addKeyResult = (taskId: string, input: KeyResultInput) =>
+  post<unknown>(`/tasks/${taskId}/key-results`, input);
+export const updateKeyResult = (
+  taskId: string,
+  id: string,
+  input: KeyResultInput,
+) => put<unknown>(`/tasks/${taskId}/key-results/${id}`, input);
+export const removeKeyResult = (taskId: string, id: string) =>
+  remove(`/tasks/${taskId}/key-results/${id}`);
+export const listExportSchedules = () =>
+  apiFetch<TaskExportSchedule[]>("/tasks/export-schedules");
+export const createExportSchedule = (input: {
+  projectId?: string;
+  format: TaskExportFormat;
+  frequency: TaskRepeatFrequency;
+}) => post<unknown>("/tasks/export-schedules", input);
+export const removeExportSchedule = (id: string) =>
+  remove(`/tasks/export-schedules/${id}`);
+export const downloadExportRun = (runId: string) =>
+  apiDownload(`/tasks/export-runs/${runId}/download`);
