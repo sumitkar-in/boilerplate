@@ -10,6 +10,7 @@ export const HR_TABS = [
   "teams",
   "org-chart",
   "headcount",
+  "exits",
   "rules",
 ] as const;
 
@@ -20,4 +21,5 @@ export const HR_ADMIN_TABS = new Set<string>([
   "job-roles",
   "business-units",
   "rules",
+  "exits",
 ]);

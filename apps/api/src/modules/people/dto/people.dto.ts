@@ -24,6 +24,10 @@ import {
   Max,
   MaxLength,
   Min,
+  IsArray,
+  ArrayMaxSize,
+  ArrayUnique,
+  IsNotEmpty,
 } from 'class-validator';
 import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 
@@ -184,6 +188,20 @@ export class CreateRuleDto {
 }
 
 export class UpdateHrSettingsDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  noticeDays?: number;
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsNotEmpty({ each: true })
+  @MaxLength(64, { each: true })
+  exitClearanceAreas?: string[];
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

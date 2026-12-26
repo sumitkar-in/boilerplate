@@ -19,6 +19,11 @@ export const hrSettings = pgTable('hr_settings', {
   probationMonths: integer('probation_months').notNull().default(6),
   // Largest single employee document; uploads are never accepted above the 10 MB transport limit.
   documentMaxMb: integer('document_max_mb').notNull().default(5),
+  noticeDays: integer('notice_days').notNull().default(30),
+  exitClearanceAreas: jsonb('exit_clearance_areas')
+    .$type<string[]>()
+    .notNull()
+    .default([]),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

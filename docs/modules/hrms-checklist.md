@@ -502,16 +502,16 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 19. Employee Exit & Full and Final Settlement
 
-- [ ] **19.1** Resignation submission (exit, H7) - Missing.
-- [ ] **19.2** Resignation approval (exit, H7) - Missing.
-- [ ] **19.3** Notice period configuration (exit, H7) - Missing.
-- [ ] **19.4** Notice period tracking (exit, H7) - Missing.
+- [x] **19.1** Resignation submission (exit, H7) - an employee gives notice from People > My profile.
+- [x] **19.2** Resignation approval (exit, H7) - HR approves or rejects on People > Exits; approval records the leaving date. No manager step.
+- [x] **19.3** Notice period configuration (exit, H7) - days of notice asked, for the whole company (People > Exits). No per-grade periods.
+- [x] **19.4** Notice period tracking (exit, H7) - the last day and the days of notice not served are shown per exit.
 - [ ] **19.5** Notice period buyout (exit, H7) - Missing.
-- [ ] **19.6** Exit interview (exit, H7) - Missing.
-- [ ] **19.7** Clearance workflow (exit, H7) - Missing.
-- [ ] **19.8** Department-wise NOC (exit, H7) - Missing.
+- [x] **19.6** Exit interview (exit, H7) - interview notes kept on the exit, seen by HR only. No question form.
+- [x] **19.7** Clearance workflow (exit, H7) - each approved exit opens a clearance per configured area.
+- [x] **19.8** Department-wise NOC (exit, H7) - clearance areas are yours to name, one per department if wanted.
 - [ ] **19.9** IT asset recovery (exit, H7) - Missing.
-- [ ] **19.10** Access revocation checklist (exit, H7) - Missing.
+- [ ] **19.10** Access revocation checklist (exit, H7) - Partial: one "Access revocation" clearance; no list of systems to revoke.
 - [x] **19.11** Leave encashment (leave, H2) - encashed leave is priced and paid once in payroll
 - [x] **19.12** Salary payable calculation (exit, H7) - a settlement run pays salary up to the leaving date from the locked days.
 - [x] **19.13** Pending reimbursement settlement (exit, H7) - approved reimbursements not yet paid go into the settlement; claims still waiting for approval do not.
@@ -522,8 +522,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **19.18** Final payslip (exit, H7) - the settlement run's payslip, with its PDF.
 - [x] **19.19** Experience certificate (exit, H7) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
 - [x] **19.20** Relieving letter (exit, H7) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
-- [ ] **19.21** Employee exit analytics (exit, H7) - Missing.
-- [ ] **19.22** Alumni employee database (exit, H7) - Missing.
+- [x] **19.21** Employee exit analytics (exit, H7) - approved exits counted by month and kind.
+- [x] **19.22** Alumni employee database (exit, H7) - People > HR profiles filtered by status "left" lists former employees.
 
 ## 20. HR Helpdesk & Grievance Management
 

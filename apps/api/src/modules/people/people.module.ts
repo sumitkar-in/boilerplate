@@ -1,3 +1,5 @@
+import { ExitsController } from './exits.controller';
+import { ExitsService } from './exits.service';
 import { OrganisationController } from './organisation.controller';
 import { OrgViewsService } from './org-views.service';
 import { TeamsService } from './teams.service';
@@ -57,6 +59,7 @@ import { RulesService } from './rules.service';
     ),
   ],
   controllers: [
+    ExitsController,
     MyProfileController,
     DocumentSharingController,
     PeopleController,
@@ -69,6 +72,7 @@ import { RulesService } from './rules.service';
     OrganisationController,
   ],
   providers: [
+    ExitsService,
     MyProfileService,
     PeopleSettingsService,
     PeopleCsvService,
@@ -96,6 +100,7 @@ import { RulesService } from './rules.service';
   ],
   // Payroll and other modules read HR data through these services, never the entities.
   exports: [
+    ExitsService,
     PeopleScope,
     DocumentsService,
     PersonalService,
