@@ -461,3 +461,8 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 
 - Only its creator changes a schedule; a new frequency counts from the next date. A creator who is no longer active or may no longer post has the entry paused; a new failure is mailed to the creator once.
 - A petty cash box shows its count history; its float can be changed and the box closed or reopened.
+
+## Audit view and integration (AUD-1, INT-1, INT-2)
+
+- `audit` is accounting's rows of the tenant trail, for owners and admins. It has no before and after values and no IP address; those need a core change.
+- `integration` lists the missing base currency, voucher kinds and system ledgers, and accounting's failed events. A given-up event is queued again under the same id, so handlers that ran are skipped. Per-source-module ledger mapping and an unposted-document report are not built.

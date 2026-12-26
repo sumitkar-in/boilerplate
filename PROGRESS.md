@@ -50,7 +50,8 @@ recommendations and proposed layouts are used.
 - [ ] 11b. Deduction at payment on the part not allocated to a bill, across every payment path
 - [x] 12a. FY-1 pre-close checks
 - [ ] 12b. FY-1: year list, month and quarter lock buttons, unreconciled and opening balance checks, audit view
-- [ ] 12. AUD-1, INT-1, INT-2
+- [x] 12c. AUD-1 view, INT-1 set-up gaps, INT-2 retry
+- [ ] 12d. AUD-1 before/after and IP (core change), INT-1 per-module mapping, unposted-document report
 - [x] 13a. RPT-1 directory (ratios and typed register views not built)
 - [ ] 13. RPT-2
 - [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)

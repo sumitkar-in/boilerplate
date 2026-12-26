@@ -36,7 +36,7 @@ const GROUPS = [
   },
   {
     id: "administration",
-    tabs: ["periods", "voucher-types", "branches", "companies", "settings"],
+    tabs: ["periods", "voucher-types", "branches", "companies", "settings", "integration", "audit"],
   },
 ] as const;
 

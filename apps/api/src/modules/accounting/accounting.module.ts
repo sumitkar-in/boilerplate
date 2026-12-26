@@ -1,3 +1,5 @@
+import { IntegrationController } from './integration.controller';
+import { IntegrationService } from './integration.service';
 import { WithholdingReturnsController } from './withholding-returns.controller';
 import { WithholdingReturnsService } from './withholding-returns.service';
 import { GstSettlementController } from './gst-settlement.controller';
@@ -191,6 +193,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ItcController,
     GstSettlementController,
     WithholdingReturnsController,
+    IntegrationController,
     HsnCodesController,
     UqcController,
   ],
@@ -234,6 +237,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ItcService,
     GstSettlementService,
     WithholdingReturnsService,
+    IntegrationService,
     WithholdingService,
     EinvoiceService,
     TaxCodesService,
