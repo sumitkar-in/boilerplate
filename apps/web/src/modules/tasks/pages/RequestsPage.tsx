@@ -1,3 +1,4 @@
+import { SlaForm } from "../components/SlaForm";
 import { listOpenForms } from "../api/forms";
 import { ProjectForms } from "../components/ProjectForms";
 import { Select } from "@boilerplate/ui-common";
@@ -54,6 +55,7 @@ export function RequestsPage() {
         onChange={(event) => setQueue(event.target.value)}
       />
       <RequestTable key={`${queue}-${sent}`} projectId={queue} />
+      {queue && <SlaForm key={`sla-${queue}`} projectId={queue} />}
       {queue && <ProjectForms key={queue} projectId={queue} />}
     </section>
   );

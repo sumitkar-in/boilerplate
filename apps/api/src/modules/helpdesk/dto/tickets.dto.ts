@@ -1,9 +1,11 @@
 import {
   HELPDESK_CATEGORIES,
   HELPDESK_KINDS,
+  HELPDESK_PRIORITIES,
   HELPDESK_STATUSES,
   type HelpdeskCategory,
   type HelpdeskKind,
+  type HelpdeskPriority,
   type HelpdeskStatus,
 } from '@boilerplate/contracts';
 import {
@@ -37,6 +39,7 @@ export class StaffReplyDto extends ReplyDto {
 
 export class TicketUpdateDto {
   @IsOptional() @IsIn(HELPDESK_STATUSES) status?: HelpdeskStatus;
+  @IsOptional() @IsIn(HELPDESK_PRIORITIES) priority?: HelpdeskPriority;
   /** Take the ticket yourself, or release it. */
   @IsOptional() @IsBoolean() mine?: boolean;
 }

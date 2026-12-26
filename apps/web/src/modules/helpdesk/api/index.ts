@@ -1,4 +1,8 @@
-import type { HelpdeskKind, HelpdeskStatus } from "@boilerplate/contracts";
+import type {
+  HelpdeskKind,
+  HelpdeskPriority,
+  HelpdeskStatus,
+} from "@boilerplate/contracts";
 import {
   buildQueryString,
   type ServerTableQuery,
@@ -13,6 +17,9 @@ export type Ticket = {
   subject: string;
   body: string;
   status: HelpdeskStatus;
+  priority: HelpdeskPriority;
+  dueAt: string | null;
+  overdue: boolean;
   createdAt: string;
   employeeName?: string;
 };
@@ -75,3 +82,21 @@ export const branches = () =>
   apiFetch<{ rows: { id: string; name: string }[] }>(
     "/org/branches?limit=200",
   ).then((r) => r.rows);
+
+export type SlaTarget = { priority: HelpdeskPriority; hours: number };
+type Tally = { key: string; count: number }[];
+export type HelpdeskReport = {
+  byStatus: Tally;
+  byCategory: Tally;
+  byPriority: Tally;
+  overdue: number;
+  averageResolveHours: number | null;
+};
+export const helpdeskReport = () =>
+  apiFetch<HelpdeskReport>("/helpdesk/report");
+export const slaTargets = () => apiFetch<SlaTarget[]>("/helpdesk/sla");
+export const saveSla = (targets: { priority: string; hours?: number }[]) =>
+  apiFetch<SlaTarget[]>("/helpdesk/sla", {
+    method: "PUT",
+    body: { targets },
+  });

@@ -18,6 +18,9 @@ export type Claim = {
 };
 export type ClaimRow = Claim & { employeeName: string };
 export type Category = {
+  maxClaimMinor: string | null;
+  monthlyLimitMinor: string | null;
+  limitCurrency: string | null;
   id: string;
   name: string;
   expenseLedgerId: string;
@@ -132,3 +135,15 @@ export const payWeek = (body: {
     method: "POST",
     body,
   });
+
+export const saveCategoryLimits = (id: string, body: object) =>
+  apiFetch(`/payroll/claim-categories/${id}`, { method: "PATCH", body });
+export type ClaimReportRow = {
+  category: string;
+  status: string;
+  currency: string;
+  claims: number;
+  totalMinor: string;
+};
+export const claimReport = (from: string, to: string) =>
+  apiFetch<ClaimReportRow[]>(`/payroll/claim-report?from=${from}&to=${to}`);

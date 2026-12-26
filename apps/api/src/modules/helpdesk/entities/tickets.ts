@@ -1,6 +1,11 @@
-import type { HelpdeskKind, HelpdeskStatus } from '@boilerplate/contracts';
+import type {
+  HelpdeskKind,
+  HelpdeskPriority,
+  HelpdeskStatus,
+} from '@boilerplate/contracts';
 import {
   boolean,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -23,6 +28,12 @@ export const hrTicket = pgTable('hr_tickets', {
     .default('open')
     .$type<HelpdeskStatus>(),
   assigneeUserId: uuid('assignee_user_id'),
+  priority: varchar('priority', { length: 8 })
+    .notNull()
+    .default('normal')
+    .$type<HelpdeskPriority>(),
+  dueAt: timestamp('due_at', { withTimezone: true }),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   createdAt: stamp('created_at'),
   updatedAt: stamp('updated_at'),
 });
@@ -34,4 +45,12 @@ export const hrTicketReply = pgTable('hr_ticket_replies', {
   body: text('body').notNull(),
   internal: boolean('internal').notNull().default(false),
   createdAt: stamp('created_at'),
+});
+
+export const hrSla = pgTable('hr_sla', {
+  priority: varchar('priority', { length: 8 })
+    .primaryKey()
+    .$type<HelpdeskPriority>(),
+  hours: integer('hours').notNull(),
+  updatedAt: stamp('updated_at'),
 });

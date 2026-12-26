@@ -355,8 +355,8 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - Choices: a returned document reduces the next calculation; if returns outweigh new sales nothing is deducted from pay, the documents stay uncounted until sales cover them. A sale queued offline keeps its salesperson, since the queued request carries it. A held bill does not keep its salesperson; it is chosen again when the bill is resumed.
 
 ## Needs my approval
-- Accepting ADR 0136 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
-- Dropping the `ui_check` scratch database in the `bp-e2e-pg` container, used for the browser checks.
+- Blocked rows that need accounts or credentials from you: WhatsApp (16.16, 25.7), SMS (16.18, 25.8), bank payout and payment gateway (25.12, 25.14), single sign-on (24.13), certified e-signature (4.12, 18.17, 25.15).
+- A public route for the career portal (3.3).
 
 ## Employee Self-Service (checklist section 10)
 
@@ -420,7 +420,8 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 10.1: dashboard widgets for your own work.
 - [x] Tasks 11.3: request queue and triage.
 - [x] Tasks 11.1: request forms, internal and public.
-- [ ] Intake and platform (11.4, 12.3, 12.5, 13.2, 13.5)
+- [x] Tasks 11.4: request targets and missed-target notices.
+- [ ] Intake and platform (12.3, 12.5, 13.2, 13.5)
 - [ ] AI with a model (14.1, 14.2)
 
 ### Blocked
@@ -442,3 +443,12 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Weekly pay ADR renumbered to 0136
 
 A bank file is made per ledger the wages left from, so cash payments stay out of it. Weeks paid before this change have no ledger recorded and are not offered a file.
+
+## Pending rows ("complete all pending")
+
+- [x] 9.28, 9.29 minimum wage configuration and payslip warning
+- [x] Reconciled rows already built by the helpdesk work: 16.1, 16.3, 16.4, 20.1, 20.2, 20.6, 20.9, 20.11, 20.12, 20.14, 20.15
+- [x] 20.3 ticket priority, 20.7 response targets, 20.16 report (20.8 partial)
+- [x] Reconciled rows already built by payroll claims and settlements: 12.1-12.9, 12.14-12.17, 19.12-19.14, 19.18, 22.15, 22.17
+- [x] 12.11, 12.12 claim limits and 12.18 claims report
+- [x] Reconciled 13.2, 13.13, 21.10, 22.21; fixed a refused claim leaving its receipt behind

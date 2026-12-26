@@ -6,6 +6,8 @@ import {
   PAYROLL_COMPONENT_KINDS,
   PAYROLL_STATUTORY_CODES,
   PAYROLL_TDS_REGIMES,
+  PAYROLL_WAGE_CATEGORIES,
+  type PayrollWageCategory,
 } from '@boilerplate/contracts';
 import { Type } from 'class-transformer';
 import {
@@ -154,6 +156,13 @@ export class AssignDto {
   @IsOptional()
   @IsIn(['monthly', 'weekly'])
   payFrequency?: 'monthly' | 'weekly';
+  @ApiPropertyOptional({
+    enum: PAYROLL_WAGE_CATEGORIES,
+    description: 'Checked against the state minimum wage.',
+  })
+  @IsOptional()
+  @IsIn(PAYROLL_WAGE_CATEGORIES)
+  wageCategory?: PayrollWageCategory | null;
 }
 
 export class SettleEncashmentDto {

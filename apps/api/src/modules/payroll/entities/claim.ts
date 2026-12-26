@@ -18,6 +18,9 @@ export const prClaimCategory = pgTable('pr_claim_categories', {
   name: varchar('name', { length: 120 }).notNull(),
   expenseLedgerId: uuid('expense_ledger_id').notNull(),
   isActive: boolean('is_active').notNull().default(true),
+  maxClaimMinor: bigint('max_claim_minor', { mode: 'bigint' }),
+  monthlyLimitMinor: bigint('monthly_limit_minor', { mode: 'bigint' }),
+  limitCurrency: char('limit_currency', { length: 3 }),
   createdAt: time('created_at').notNull().defaultNow(),
 });
 
@@ -30,6 +33,7 @@ export const prClaim = pgTable('pr_claims', {
   currency: char('currency', { length: 3 }).notNull(),
   reason: varchar('reason', { length: 500 }).notNull(),
   instalments: integer('instalments').notNull().default(1),
+  claimMonth: char('claim_month', { length: 7 }),
   documentId: uuid('document_id'),
   status: varchar('status', { length: 10 }).notNull().default('pending'),
   voucherId: uuid('voucher_id'),

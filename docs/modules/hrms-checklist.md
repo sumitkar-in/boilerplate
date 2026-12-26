@@ -83,7 +83,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [ ] **3.1** Job requisition management (recruitment, H7) - Missing.
 - [ ] **3.2** Job posting management (recruitment, H7) - Missing.
-- [ ] **3.3** Career portal (recruitment, H7) - Missing.
+- [ ] **3.3** Career portal (recruitment, H7) - Blocked: needs your approval for a public, unauthenticated route.
 - [ ] **3.4** Candidate database (recruitment, H7) - Missing.
 - [ ] **3.5** Resume upload and parsing (recruitment, H7) - Missing.
 - [ ] **3.6** Applicant tracking pipeline (recruitment, H7) - Missing.
@@ -115,7 +115,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **4.9** Offer letter generation (recruitment, H7) - Partial: offer letters for someone who already has an employee record; missing candidate offers (no recruitment module). `api/onboarding/letters.service.ts`. Same as 3.13.
 - [x] **4.10** Appointment letter generation (onboarding, H7) - `api/onboarding/letters.service.ts`.
 - [x] **4.11** Policy acknowledgement (onboarding, H7) - Versioned policies with a record of who accepted. `api/onboarding/policies.service.ts`.
-- [ ] **4.12** Digital signature integration (onboarding, H7) - Partial: records the typed name, time and IP address; no certified electronic signature provider. `api/onboarding/letters.service.ts`.
+- [ ] **4.12** Digital signature integration (onboarding, H7) - Partial: records the typed name, time and IP address; no certified electronic signature provider. Blocked: needs a provider account. `api/onboarding/letters.service.ts`.
 - [x] **4.13** Welcome email and notifications (onboarding, H7) - Welcome and task emails when the notifications module is on (delivery needs mail set up); the invitation link is not emailed, HR passes it on. `api/onboarding/events/`.
 - [x] **4.14** Employee handbook (onboarding, H7) - Handbook as versioned text that employees accept. `api/onboarding/policies.service.ts`.
 - [x] **4.15** Onboarding checklist (onboarding, H7) - `api/onboarding/templates.service.ts`.
@@ -303,8 +303,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.25** Labour welfare fund (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
 - [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly accrual and payment on exit after the minimum service; missing the waiver on death or disablement and fixed-term eligibility. `api/payroll/gratuity-exit.ts`.
 - [ ] **9.27** Bonus compliance (payroll, H5) - Partial: has bonus accrual; missing payment register, due date. `api/payroll/domain/statutory.ts`.
-- [ ] **9.28** Minimum wage compliance (payroll, H5) - Missing.
-- [ ] **9.29** State-wise minimum wage configuration (payroll, H5) - Missing.
+- [x] **9.28** Minimum wage compliance (payroll, H5) - payroll warns on each payslip whose basic wage or rate is below the entered minimum for the person's state and wage category. It does not block approval, and a basic wage set by formula is reported as not checked.
+- [x] **9.29** State-wise minimum wage configuration (payroll, H5) - dated rates per state and skill category (`min_wage.<STATE>` rules), entered from Payroll settings. No rates are shipped.
 - [ ] **9.30** Applicable labour law compliance (payroll, H5) - Missing.
 - [ ] **9.31** Statutory registers (payroll, H5) - Missing.
 - [ ] **9.32** Compliance due-date reminders (payroll, H5) - Missing.
@@ -361,29 +361,29 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 12. Expense & Reimbursement Management
 
-- [ ] **12.1** Employee expense claims (expenses, H6) - Missing.
-- [ ] **12.2** Travel expense claims (expenses, H6) - Missing.
-- [ ] **12.3** Food and meal reimbursements (expenses, H6) - Missing.
-- [ ] **12.4** Fuel reimbursements (expenses, H6) - Missing.
-- [ ] **12.5** Mobile and internet reimbursements (expenses, H6) - Missing.
-- [ ] **12.6** Medical reimbursements (expenses, H6) - Missing.
-- [ ] **12.7** Business expense claims (expenses, H6) - Missing.
-- [ ] **12.8** Expense category management (expenses, H6) - Missing.
-- [ ] **12.9** Receipt and invoice upload (expenses, H6) - Missing.
+- [x] **12.1** Employee expense claims (expenses, H6) - Payroll > My claims: a reimbursement with a receipt, approved and paid with the next run.
+- [x] **12.2** Travel expense claims (expenses, H6) - claimed under a category the company adds for travel; no preset categories.
+- [x] **12.3** Food and meal reimbursements (expenses, H6) - claimed under a category the company adds for food and meals; no preset categories.
+- [x] **12.4** Fuel reimbursements (expenses, H6) - claimed under a category the company adds for fuel; no preset categories.
+- [x] **12.5** Mobile and internet reimbursements (expenses, H6) - claimed under a category the company adds for mobile and internet; no preset categories.
+- [x] **12.6** Medical reimbursements (expenses, H6) - claimed under a category the company adds for medical; no preset categories.
+- [x] **12.7** Business expense claims (expenses, H6) - reimbursement claims with a reason and category.
+- [x] **12.8** Expense category management (expenses, H6) - Payroll > Claims: categories with their expense ledger, which can be switched off.
+- [x] **12.9** Receipt and invoice upload (expenses, H6) - a receipt is required on every reimbursement claim.
 - [ ] **12.10** OCR-based receipt extraction (expenses, H6) - Missing.
-- [ ] **12.11** Expense policy configuration (expenses, H6) - Missing.
-- [ ] **12.12** Expense limits (expenses, H6) - Missing.
+- [x] **12.11** Expense policy configuration (expenses, H6) - per category: a receipt is always required, with an optional most-per-claim and most-per-month. No per-grade or per-role policies.
+- [x] **12.12** Expense limits (expenses, H6) - optional limits per claim and per person per month on each category (Payroll > Claims).
 - [ ] **12.13** Mileage calculation (expenses, H6) - Missing.
-- [ ] **12.14** Approval workflows (expenses, H6) - Missing.
-- [ ] **12.15** Claim rejection and resubmission (expenses, H6) - Missing.
-- [ ] **12.16** Reimbursement tracking (expenses, H6) - Missing.
-- [ ] **12.17** Reimbursement through payroll (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`. Same as 8.30.
-- [ ] **12.18** Reimbursement reports (expenses, H6) - Missing.
+- [x] **12.14** Approval workflows (expenses, H6) - claims go through the approvals engine.
+- [x] **12.15** Claim rejection and resubmission (expenses, H6) - a rejected claim stays rejected with its history; the employee raises a new one.
+- [x] **12.16** Reimbursement tracking (expenses, H6) - the employee sees each claim's status; payroll sees all claims.
+- [x] **12.17** Reimbursement through payroll (payroll, H5) - an approved reimbursement is paid, untaxed, with the next run.
+- [x] **12.18** Reimbursement reports (expenses, H6) - Payroll > Claims: claims by category, status and currency over a span of months. On screen only, no export.
 
 ## 13. Loan & Salary Advance Management
 
 - [x] **13.1** Employee loan creation (loans, built) - `api/loans/loans.controller.ts`.
-- [ ] **13.2** Salary advance requests (loans, H6) - Partial: has loan accounts; missing employee request screen. `api/loans/lifecycle.service.ts`.
+- [x] **13.2** Salary advance requests (loans, H6) - Payroll > My claims: an employee asks for a salary advance with instalments; it is approved, paid and recovered from pay.
 - [ ] **13.3** Loan eligibility rules (loans, H6) - Missing.
 - [ ] **13.4** Loan approval workflows (loans, H6) - Missing.
 - [x] **13.5** Interest configuration (loans, built) - `api/loans/products.service.ts`.
@@ -394,7 +394,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **13.10** Early repayment (loans, built) - `api/loans/loans.controller.ts`. prepay.
 - [ ] **13.11** Loan closure (loans, H6) - Partial: has repay and prepay to zero; missing closure verified as a status and letter. `api/loans/lifecycle.service.ts`.
 - [ ] **13.12** Loan statement (loans, H6) - Partial: has schedule and events; missing printable statement. `api/loans/loans.controller.ts`.
-- [ ] **13.13** Advance salary adjustment (loans, H6) - Partial: has manual recovery; missing advance ledger. `api/payroll/adjustments.service.ts`.
+- [x] **13.13** Advance salary adjustment (loans, H6) - a paid advance is booked to the advances ledger and recovered by instalments in the runs; what pay cannot bear waits.
 - [ ] **13.14** Loan reports (loans, H6) - Missing.
 
 ## 14. Performance Management
@@ -440,10 +440,10 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 16. Employee Communication & Engagement
 
-- [ ] **16.1** Company announcements (engagement, H8) - Missing.
+- [x] **16.1** Company announcements (engagement, H8) - Helpdesk > Announcements, company-wide with publish and expiry dates.
 - [ ] **16.2** Department-wise announcements (engagement, H8) - Missing.
-- [ ] **16.3** Branch-wise announcements (engagement, H8) - Missing.
-- [ ] **16.4** Internal notice board (engagement, H8) - Missing.
+- [x] **16.3** Branch-wise announcements (engagement, H8) - announcements can be limited to one branch.
+- [x] **16.4** Internal notice board (engagement, H8) - employees read current announcements in Helpdesk > Announcements.
 - [x] **16.5** Employee directory (people, built) - `web/employees/pages/EmployeePage.tsx`. HR-facing list; no self-service directory. Same as 1.20.
 - [ ] **16.6** Birthday reminders (engagement, H8) - Missing.
 - [ ] **16.7** Work anniversary reminders (engagement, H8) - Missing.
@@ -455,9 +455,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **16.13** Employee engagement programmes (engagement, H8) - Missing.
 - [ ] **16.14** Internal communication (engagement, H8) - Missing.
 - [x] **16.15** Email notifications (integrations, built) - `api/notifications/notifications.service.ts`. Same as 25.9.
-- [ ] **16.16** WhatsApp notifications (integrations, H9) - Missing. Same as 25.7.
+- [ ] **16.16** WhatsApp notifications (integrations, H9) - Blocked: needs a WhatsApp Business account (25.7).
 - [ ] **16.17** Push notifications (engagement, H8) - Missing.
-- [ ] **16.18** SMS notifications (integrations, H9) - Missing. Same as 25.8.
+- [ ] **16.18** SMS notifications (integrations, H9) - Blocked: needs an SMS gateway account (25.8).
 
 ## 17. Asset & IT Management
 
@@ -496,7 +496,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **18.14** Salary certificates (people, H8) - Missing.
 - [ ] **18.15** Employment verification letters (people, H8) - Missing.
 - [ ] **18.16** Automated document generation (people, H8) - Missing.
-- [ ] **18.17** Digital signatures (onboarding, H7) - Missing. Same as 4.12.
+- [ ] **18.17** Digital signatures (onboarding, H7) - Blocked: needs a certified e-signature provider (4.12).
 - [ ] **18.18** Document expiry reminders (people, H1) - Missing. Same as 1.19.
 - [ ] **18.19** Document access permissions (people, H8) - Missing.
 
@@ -513,13 +513,13 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **19.9** IT asset recovery (exit, H7) - Missing.
 - [ ] **19.10** Access revocation checklist (exit, H7) - Missing.
 - [x] **19.11** Leave encashment (leave, H2) - encashed leave is priced and paid once in payroll
-- [ ] **19.12** Salary payable calculation (exit, H7) - Partial: has proration by active days; missing final settlement calculation. `api/payroll/domain/engine.ts`.
-- [ ] **19.13** Pending reimbursement settlement (exit, H7) - Missing.
-- [ ] **19.14** Loan and advance recovery (exit, H7) - Partial: has loan instalment recovery in regular runs; missing recovery of the whole balance on exit. `api/payroll/runs.service.ts`.
+- [x] **19.12** Salary payable calculation (exit, H7) - a settlement run pays salary up to the leaving date from the locked days.
+- [x] **19.13** Pending reimbursement settlement (exit, H7) - approved reimbursements not yet paid go into the settlement; claims still waiting for approval do not.
+- [x] **19.14** Loan and advance recovery (exit, H7) - a settlement takes the whole loan balance and waiting instalments, and warns if the pay does not cover it.
 - [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: same as 9.26: paid in the final settlement; missing death, disablement and fixed-term cases. `api/payroll/gratuity-exit.ts`.
 - [ ] **19.16** Notice period deduction (exit, H7) - Missing.
 - [x] **19.17** Full and final settlement (payroll, H5) - Same as 8.27. `api/payroll/runs.service.ts`.
-- [ ] **19.18** Final payslip (exit, H7) - Missing.
+- [x] **19.18** Final payslip (exit, H7) - the settlement run's payslip, with its PDF.
 - [ ] **19.19** Experience certificate (exit, H7) - Missing.
 - [ ] **19.20** Relieving letter (exit, H7) - Missing.
 - [ ] **19.21** Employee exit analytics (exit, H7) - Missing.
@@ -527,22 +527,22 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 20. HR Helpdesk & Grievance Management
 
-- [ ] **20.1** Employee HR ticket creation (helpdesk, H8) - Missing.
-- [ ] **20.2** Ticket categories (helpdesk, H8) - Missing.
-- [ ] **20.3** Ticket priority (helpdesk, H8) - Missing.
-- [ ] **20.4** Ticket assignment (helpdesk, H8) - Missing.
+- [x] **20.1** Employee HR ticket creation (helpdesk, H8) - Helpdesk > My requests.
+- [x] **20.2** Ticket categories (helpdesk, H8) - a fixed list (payroll, leave, attendance, documents, IT, workplace, other); not editable per tenant.
+- [x] **20.3** Ticket priority (helpdesk, H8) - HR sets low, normal, high or urgent on a ticket.
+- [ ] **20.4** Ticket assignment (helpdesk, H8) - Partial: HR can take or release a ticket; assigning it to someone else is missing.
 - [ ] **20.5** HR team assignment (helpdesk, H8) - Missing.
-- [ ] **20.6** Ticket status tracking (helpdesk, H8) - Missing.
-- [ ] **20.7** SLA configuration (helpdesk, H8) - Missing.
-- [ ] **20.8** Ticket escalation (helpdesk, H8) - Missing.
-- [ ] **20.9** Internal comments (helpdesk, H8) - Missing.
+- [x] **20.6** Ticket status tracking (helpdesk, H8) - open, in progress, resolved, closed.
+- [x] **20.7** SLA configuration (helpdesk, H8) - clock hours per priority set in Helpdesk > Report; each ticket shows when an answer is due and whether it is overdue. No business-hours calendar.
+- [ ] **20.8** Ticket escalation (helpdesk, H8) - Partial: overdue tickets are marked and counted; nothing is escalated or notified automatically.
+- [x] **20.9** Internal comments (helpdesk, H8) - internal replies are never sent to the employee.
 - [ ] **20.10** Employee attachments (helpdesk, H8) - Missing.
-- [ ] **20.11** Grievance registration (helpdesk, H8) - Missing.
-- [ ] **20.12** Confidential complaints (helpdesk, H8) - Missing.
+- [x] **20.11** Grievance registration (helpdesk, H8) - raised in Helpdesk as its own kind.
+- [x] **20.12** Confidential complaints (helpdesk, H8) - grievances are readable only with the grievance permission, which no default role except owner holds.
 - [ ] **20.13** Anonymous feedback (where appropriate) (helpdesk, H8) - Missing.
-- [ ] **20.14** Complaint resolution workflow (helpdesk, H8) - Missing.
-- [ ] **20.15** Employee query history (helpdesk, H8) - Missing.
-- [ ] **20.16** Helpdesk analytics (helpdesk, H8) - Missing.
+- [x] **20.14** Complaint resolution workflow (helpdesk, H8) - status moves and replies on the grievance routes.
+- [x] **20.15** Employee query history (helpdesk, H8) - an employee sees all their own tickets and replies.
+- [x] **20.16** Helpdesk analytics (helpdesk, H8) - Helpdesk > Report: counts by status, priority and category, overdue now and average hours to resolve, for requests and feedback (grievances are left out).
 
 ## 21. Workflow & Automation
 
@@ -555,7 +555,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **21.7** Leave approval automation (core/workflow, H8) - leave follows approval chains
 - [ ] **21.8** Attendance approval automation (core/workflow, H8) - Missing.
 - [ ] **21.9** Payroll approval automation (core/workflow, H8) - Partial: has two-person approval; missing multi-level rules. `api/payroll/runs.service.ts`.
-- [ ] **21.10** Expense approval automation (core/workflow, H8) - Missing.
+- [x] **21.10** Expense approval automation (core/workflow, H8) - expense claims go through the approvals engine, with chains set up there.
 - [ ] **21.11** Employee onboarding automation (core/workflow, H8) - Partial: a checklist creates dated tasks and emails; onboarding is started by hand, not on hire. `api/onboarding/journeys.service.ts`.
 - [ ] **21.12** Employee exit automation (core/workflow, H8) - Missing.
 - [ ] **21.13** Automated reminders (core/workflow, H8) - Partial: approval reminders only
@@ -580,13 +580,13 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **22.12** Leave utilisation report (reports, H8) - Missing.
 - [ ] **22.13** Leave liability report (reports, H8) - Missing.
 - [ ] **22.14** Payroll summary (reports, H8) - Partial: has per-run summary; missing period and department views. `api/payroll/runs.service.ts`.
-- [ ] **22.15** Salary register (payroll, H5) - Partial: has per-run component totals; missing salary register report and export. `api/payroll/runs.service.ts`. Same as 8.38.
+- [x] **22.15** Salary register (payroll, H5) - the salary register export of a run.
 - [x] **22.16** PF and ESIC reports (reports, H8) - Missing.
-- [ ] **22.17** TDS reports (reports, H8) - Missing.
+- [x] **22.17** TDS reports (reports, H8) - Payroll > Tax returns: the quarter's salary tax figures as a file.
 - [ ] **22.18** Professional Tax reports (reports, H8) - Missing.
 - [ ] **22.19** Employee cost analysis (reports, H8) - Missing.
 - [ ] **22.20** Department-wise salary expenses (reports, H8) - Missing.
-- [ ] **22.21** Reimbursement reports (reports, H8) - Missing.
+- [x] **22.21** Reimbursement reports (reports, H8) - Payroll > Claims report (12.18). On screen only, no export.
 - [ ] **22.22** Employee performance reports (reports, H8) - Missing.
 - [ ] **22.23** Recruitment funnel reports (reports, H8) - Missing.
 - [ ] **22.24** Training reports (reports, H8) - Missing.
@@ -628,7 +628,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **24.10** Salary information restrictions (core, H8) - Partial: has payroll permissions; missing salary masking by role. `api/payroll/payroll.controller.ts`.
 - [ ] **24.11** Sensitive document access control (core, H8) - Missing.
 - [x] **24.12** Multi-factor authentication (core, built) - `core/auth/auth.controller.ts`. TOTP two-factor.
-- [ ] **24.13** Single sign-on (core, H8) - Missing.
+- [ ] **24.13** Single sign-on (core, H8) - Blocked: needs the identity provider to support and a test application there.
 - [ ] **24.14** Login history (core, H8) - Missing.
 - [ ] **24.15** Device management (core, H8) - Missing.
 - [ ] **24.16** IP restrictions (core, H8) - Missing.
@@ -641,20 +641,20 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 25. Integrations & Hardware Support
 
 - [x] **25.1** Biometric attendance devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware
-- [ ] **25.2** ZKTeco integration (integrations, H9) - Missing.
-- [ ] **25.3** eSSL integration (integrations, H9) - Missing.
+- [ ] **25.2** ZKTeco integration (integrations, H9) - Partial: attendance terminals read the ZKTeco push format and log files (`docs/modules/ATTENDANCE-DEVICES.md`); never run on real hardware.
+- [ ] **25.3** eSSL integration (integrations, H9) - Partial: as 25.2, for eSSL; never run on real hardware.
 - [x] **25.4** RFID devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware
 - [x] **25.5** Face recognition devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware; the terminal does the face matching
 - [ ] **25.6** GPS attendance integration (attendance, H3) - Partial: consented location on web punches; no third-party GPS integration
-- [ ] **25.7** WhatsApp Business API (integrations, H9) - Missing.
-- [ ] **25.8** SMS gateway (integrations, H9) - Missing.
+- [ ] **25.7** WhatsApp Business API (integrations, H9) - Blocked: needs a WhatsApp Business account and its credentials.
+- [ ] **25.8** SMS gateway (integrations, H9) - Blocked: needs an SMS gateway account and its credentials.
 - [x] **25.9** Email integration (integrations, built) - `api/notifications/notifications.service.ts`.
 - [ ] **25.10** Accounting software integration (integrations, H9) - Partial: has payroll journal posted to Accounting; missing external accounting export. `api/payroll/runs.service.ts`.
 - [ ] **25.11** Tally integration (integrations, H9) - Missing.
-- [ ] **25.12** Banking and payout APIs (integrations, H9) - Missing.
+- [ ] **25.12** Banking and payout APIs (integrations, H9) - Blocked: needs a banking or payout provider account.
 - [ ] **25.13** Salary disbursement integration (integrations, H9) - Partial: has generic bank CSV; missing bank-specific formats and payout API. `api/payroll/payroll.controller.ts`.
-- [ ] **25.14** Payment gateway integration (integrations, H9) - Missing.
-- [ ] **25.15** E-signature integration (onboarding, H7) - Missing. Same as 4.12.
+- [ ] **25.14** Payment gateway integration (integrations, H9) - Blocked: needs a payment gateway account.
+- [ ] **25.15** E-signature integration (onboarding, H7) - Blocked: needs a certified e-signature provider (4.12).
 - [ ] **25.16** REST API (integrations, H9) - Partial: has REST API with Swagger decorators; missing public API keys. `apps/api/src/main.ts`.
 - [ ] **25.17** Webhooks (integrations, H9) - Partial: has outbound webhook job; missing subscriptions, signing, retries per event. `api/notifications/notifications.service.ts`.
 - [ ] **25.18** Third-party application integration (integrations, H9) - Missing.

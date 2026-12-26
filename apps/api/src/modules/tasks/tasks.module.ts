@@ -1,3 +1,4 @@
+import { TaskIntakeService } from './task-intake.service';
 import { TaskFormsService } from './task-forms.service';
 import { PublicTaskFormsController } from './public-task-forms.controller';
 import { TaskRequestsService } from './task-requests.service';
@@ -95,6 +96,7 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskIntakeService,
     TaskFormsService,
     TaskRequestsService,
     TaskExportFiles,
@@ -113,6 +115,7 @@ import { TasksService } from './tasks.service';
     TaskTimesheetHandler,
   ],
   exports: [
+    TaskIntakeService,
     TaskRuleEngine,
     TasksService,
     TaskExportFiles,

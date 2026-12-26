@@ -1,3 +1,5 @@
+import { TaskIntakeService } from './task-intake.service';
+import { SaveSlaDto } from './dto/sla.dto';
 import { TaskFormsService } from './task-forms.service';
 import { SaveFormDto, SubmitFormDto } from './dto/form.dto';
 import { TaskRequestsService } from './task-requests.service';
@@ -90,6 +92,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly intake: TaskIntakeService,
     private readonly forms: TaskFormsService,
     private readonly requests: TaskRequestsService,
     private readonly exportSchedules: TaskExportSchedulesService,
@@ -111,6 +114,25 @@ export class TaskSettingsController {
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
   ) {}
+
+  @Get('projects/:id/sla')
+  @Permissions('modules:read')
+  sla(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.intake.policy(tenant, id);
+  }
+
+  @Put('projects/:id/sla')
+  @Permissions('modules:update')
+  setSla(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveSlaDto,
+  ) {
+    return this.intake.setPolicy(tenant, id, dto);
+  }
 
   @Get('projects/:id/forms')
   @Permissions('modules:read')

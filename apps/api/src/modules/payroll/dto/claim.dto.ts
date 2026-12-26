@@ -21,6 +21,18 @@ export class CategoryDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(120) name!: string;
   @ApiProperty() @IsUUID() expenseLedgerId!: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
+  @ApiPropertyOptional({ description: 'Null removes the limit' })
+  @IsOptional()
+  @IsMoneyMinor()
+  maxClaimMinor?: string | null;
+  @ApiPropertyOptional({ description: 'Per calendar month; null removes it' })
+  @IsOptional()
+  @IsMoneyMinor()
+  monthlyLimitMinor?: string | null;
+  @ApiPropertyOptional({ example: 'INR' })
+  @IsOptional()
+  @Matches(/^[A-Z]{3}$/)
+  limitCurrency?: string;
 }
 
 /** Arrives as form fields beside the receipt. */
@@ -115,4 +127,13 @@ export class WeeklyFileDto extends WeekDto {
   @ApiProperty({ description: 'The bank ledger the wages left from' })
   @IsUUID()
   ledgerId!: string;
+}
+
+export class ClaimReportDto {
+  @ApiProperty({ example: '2026-04' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  from!: string;
+  @ApiProperty({ example: '2027-03' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  to!: string;
 }

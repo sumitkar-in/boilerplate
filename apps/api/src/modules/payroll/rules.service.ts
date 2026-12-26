@@ -1,3 +1,4 @@
+import { PAYROLL_WAGE_CATEGORIES } from '@boilerplate/contracts';
 import { BadRequestException } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, lte, lt } from 'drizzle-orm';
@@ -7,7 +8,13 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { Rules } from './domain/engine';
 import type { RuleDto } from './dto/payroll.dto';
 import { prRulePack } from './entities/payroll';
-import { PRESET_EFFECTIVE_FROM, RULE_PRESETS, ptKey } from './rules/presets';
+import {
+  MIN_WAGE,
+  PRESET_EFFECTIVE_FROM,
+  RULE_PRESETS,
+  minWageKey,
+  ptKey,
+} from './rules/presets';
 import { PayrollSettingsService } from './payroll-settings.service';
 
 /** A rule row as stored in a run's snapshot. */
@@ -48,7 +55,47 @@ function assertShiftAllowance(value: unknown) {
     );
 }
 
+const RATE_BASES = ['monthlyMinor', 'dailyMinor', 'hourlyMinor'];
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** A mistyped category or basis would later read as "not entered", so it is refused here. */
+function assertMinimumWage(key: string, value: unknown) {
+  const rates = (value as { rates?: unknown } | null)?.rates;
+  const valid =
+    key.length > MIN_WAGE.length &&
+    isObject(rates) &&
+    Object.keys(rates).length > 0 &&
+    Object.entries(rates).every(
+      ([category, rate]) =>
+        (PAYROLL_WAGE_CATEGORIES as readonly string[]).includes(category) &&
+        isObject(rate) &&
+        Object.entries(rate).every(
+          ([basis, v]) =>
+            RATE_BASES.includes(basis) &&
+            typeof v === 'string' &&
+            /^\d+$/.test(v),
+        ),
+    );
+  if (!valid)
+    throw new BadRequestException(
+      'A minimum wage rule is keyed min_wage.<STATE> with { rates: { <category>: { monthlyMinor?, dailyMinor?, hourlyMinor? } } }',
+    );
+}
+
+/** Rules that differ by state are keyed `<kind>.<STATE>`. */
+const stateKey = (key: string) => {
+  if (key.startsWith('pt.')) return ptKey(key.slice(3));
+  if (key.startsWith(MIN_WAGE)) return minWageKey(key.slice(MIN_WAGE.length));
+  return key;
+};
+
 const MAX_RATE_BP = 10_000;
+
+const stateOnly = (key: string) =>
+  key.startsWith('pt.') || key.startsWith(MIN_WAGE)
+    ? key.slice(key.indexOf('.') + 1)
+    : null;
 
 function assertCommission(value: unknown) {
   const rate = (value as { rateBp?: unknown } | null)?.rateBp;
@@ -126,13 +173,14 @@ export class PayrollRulesService {
   add(tenant: TenantContext, dto: RuleDto) {
     if (dto.key === 'shift_allowance') assertShiftAllowance(dto.value);
     if (dto.key === 'commission') assertCommission(dto.value);
+    if (dto.key.startsWith(MIN_WAGE)) assertMinimumWage(dto.key, dto.value);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const s = await this.settings.read(db);
       const [row] = await db
         .insert(prRulePack)
         .values({
           pack: s.rulePack,
-          key: dto.key.startsWith('pt.') ? ptKey(dto.key.slice(3)) : dto.key,
+          key: stateKey(dto.key),
           value: dto.value,
           effectiveFrom: dto.effectiveFrom,
           verified: dto.verified ?? false,
@@ -184,8 +232,8 @@ export class PayrollRulesService {
           (r) => r.key === p.key && r.effectiveFrom >= p.effectiveFrom!,
         ),
     ).map((p) => p.key);
-    const used = [...latest.values()].filter(
-      (r) => !r.key.startsWith('pt.') || r.key === ptKey(ptState),
+    const used = [...latest.values()].filter((r) =>
+      [null, ptState.toUpperCase()].includes(stateOnly(r.key)),
     );
     return {
       outdated,
@@ -210,6 +258,7 @@ export class PayrollRulesService {
         encashment: val('leave_encashment'),
         shiftAllowance: val('shift_allowance'),
         commission: val('commission'),
+        minimumWage: val(minWageKey(ptState)),
       },
       snapshot: used.map((r) => ({
         key: r.key,

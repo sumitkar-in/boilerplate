@@ -20,14 +20,15 @@ import type { PayrollSettingsService } from './payroll-settings.service';
 import { currency } from '../../core/money';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
-  WAGE_TAG,
   calculatePayslip,
+  WAGE_TAG,
   type Adjustment,
   type ComponentDef,
   type ComponentKind,
   type EngineInput,
   type LineSource,
 } from './domain/engine';
+import { checkMinimumWage } from './domain/minimum-wage';
 import { PayrollRuleError } from './domain/formula';
 import { PayrollRulesService } from './rules.service';
 import { StructuresService } from './structures.service';
@@ -150,6 +151,27 @@ const named = <T>(who: string, fn: () => T): T => {
     throw e;
   }
 };
+
+const MINIMUM_WAGE_NOTES = {
+  BELOW_MINIMUM_WAGE: 'The basic wage is below the minimum for the category',
+  MINIMUM_WAGE_NOT_SET: 'No minimum wage is entered for the state and category',
+  MINIMUM_WAGE_NOT_CHECKED:
+    'The basic wage is worked out by a formula and was not checked',
+} as const;
+
+/** The agreed basic wage or rate, or null where no fixed amount states it. */
+function basicWage(
+  values: { componentId: string; amountMinor: bigint }[],
+  comps: (typeof prComponent.$inferSelect)[],
+) {
+  const basic = new Set(
+    comps
+      .filter((c) => c.calc === 'fixed' && c.tags.includes(WAGE_TAG))
+      .map((c) => c.id),
+  );
+  const own = values.filter((v) => basic.has(v.componentId));
+  return own.length ? own.reduce((t, v) => t + v.amountMinor, 0n) : null;
+}
 
 /** What a run has read once and every payslip in it is worked out from. */
 export interface SlipContext {
@@ -423,6 +445,14 @@ export class SlipService {
       taxable: slip.taxableMinor,
       tds: tdsNow,
     };
+    const floor = checkMinimumWage({
+      category: assignment.wageCategory,
+      basis: assignment.payBasis,
+      wageMinor: basicWage(values, comp),
+      rule: rules.minimumWage,
+    });
+    if (floor && kind === 'regular')
+      slip.warnings.push({ code: floor, message: MINIMUM_WAGE_NOTES[floor] });
     if (shortfall)
       slip.warnings.push({
         code: 'LOAN_SHORTFALL',

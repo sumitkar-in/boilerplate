@@ -1,3 +1,4 @@
+import type { MinimumWage } from './minimum-wage';
 import type { Reliefs } from './reliefs';
 import {
   Rational,
@@ -70,6 +71,7 @@ export interface ComponentDef {
 }
 
 export interface Rules {
+  minimumWage?: MinimumWage;
   pf?: PfRule;
   eps?: EpsRule;
   esi?: EsiRule;

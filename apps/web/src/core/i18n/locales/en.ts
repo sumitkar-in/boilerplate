@@ -113,7 +113,8 @@ export const en = {
         bySection: "Show by section",
         grouped: "Group subtotals",
         includeZero: "Ledgers with nothing in them",
-        mayNotBalance: "Amounts without a cost centre are left out, so debits and credits may differ.",
+        mayNotBalance:
+          "Amounts without a cost centre are left out, so debits and credits may differ.",
       },
       approvals: {
         title: "Waiting for approval",
@@ -1739,6 +1740,13 @@ export const en = {
         category: "Category",
         categories: "Claim categories",
         addCategory: "Add category",
+        limits: "Limits",
+        maxClaim: "Most for one claim",
+        monthlyLimit: "Most in a month, per person",
+        report: "Claims report",
+        from: "From",
+        to: "To",
+        count: "Claims",
         expenseLedger: "Expense ledger",
         amount: "Amount",
         instalments: "Months to repay",
@@ -1780,6 +1788,19 @@ export const en = {
         settings: "Settings and rules",
       },
       loadFailed: "Could not load payroll",
+      minimumWage: {
+        add: "Add minimum wages",
+        notChecked: "Not checked",
+        monthlyMinor: "a month",
+        dailyMinor: "a day",
+        hourlyMinor: "an hour",
+        categories: {
+          unskilled: "Unskilled",
+          semiskilled: "Semi-skilled",
+          skilled: "Skilled",
+          highlyskilled: "Highly skilled",
+        },
+      },
       returns: {
         company: "Company",
         mainCompany: "Main company",
@@ -1904,6 +1925,9 @@ export const en = {
         RULES_OUTDATED:
           "Statutory rules are older than the law: install payroll rules",
         LOAN_SHORTFALL: "Loan balance not fully recovered",
+        BELOW_MINIMUM_WAGE: "Below the minimum wage",
+        MINIMUM_WAGE_NOT_SET: "No minimum wage entered for their state",
+        MINIMUM_WAGE_NOT_CHECKED: "Minimum wage not checked",
         GRATUITY_NOT_SET_UP: "Gratuity is due but not in their structure",
       },
       runs: {
@@ -1975,6 +1999,7 @@ export const en = {
         currency: "Currency",
         useDefault: "Use the default",
         frequency: "Paid",
+        wageCategory: "Wage category",
         frequencies: { monthly: "By the month", weekly: "By the week" },
         basis: "Pay basis",
         bases: {
@@ -2323,7 +2348,7 @@ export const en = {
         tasks_approval_decided: "Tasks: your approval request is decided",
         tasks_rule: "A task rule fired",
         tasks_export: "Tasks: a scheduled export is ready",
-        tasks_request: "Tasks: your request is accepted or declined",
+        tasks_request: "Tasks: requests and their targets",
       },
     },
     userGroups: {

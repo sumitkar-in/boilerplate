@@ -543,3 +543,8 @@ export const RULE_PRESETS: Array<{
 
 /** The rule key for professional tax in a state, for example `pt.WB`. */
 export const ptKey = (state: string): string => `pt.${state.toUpperCase()}`;
+
+/** Minimum wages have no preset: the tenant enters them from each state's notification. */
+export const MIN_WAGE = 'min_wage.';
+export const minWageKey = (state: string): string =>
+  `${MIN_WAGE}${state.toUpperCase()}`;

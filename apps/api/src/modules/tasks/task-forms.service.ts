@@ -1,3 +1,4 @@
+import { TaskIntakeService } from './task-intake.service';
 import {
   TASK_FORM_LIMITS,
   TASKS_FEATURE_KEY,
@@ -70,6 +71,7 @@ export class TaskFormsService {
     private readonly tenants: TenantsService,
     private readonly features: FeatureFlagsService,
     private readonly people: TaskPeopleService,
+    private readonly intake: TaskIntakeService,
   ) {}
 
   ofProject(tenant: TenantContext, projectId: string) {
@@ -169,7 +171,7 @@ export class TaskFormsService {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const form = await this.fillable(db, eq(taskRequestForm.id, id));
       const email = await this.people.userEmail(tenant.userId);
-      return this.record(db, form, dto, {
+      return this.record(db, tenant, form, dto, {
         requesterUserId: tenant.userId,
         requesterName: email ?? tenant.userId,
       });
@@ -203,7 +205,7 @@ export class TaskFormsService {
             'This form is not taking more requests for now',
             HttpStatus.TOO_MANY_REQUESTS,
           );
-        await this.record(tx, form, dto, {
+        await this.record(tx, tenant, form, dto, {
           requesterName: `${dto.name} (${dto.email})`,
         });
         // Nothing about the workspace goes back to a stranger.
@@ -257,23 +259,20 @@ export class TaskFormsService {
     return row.form;
   }
 
-  private async record(
+  private record(
     db: NodePgDatabase,
+    tenant: TenantContext,
     form: Row,
     dto: SubmitFormDto,
     from: { requesterUserId?: string; requesterName: string },
   ) {
-    const [row] = await db
-      .insert(taskRequest)
-      .values({
-        ...from,
-        projectId: form.projectId,
-        formId: form.id,
-        title: dto.title,
-        details: compose(form, dto),
-      })
-      .returning({ id: taskRequest.id });
-    return row;
+    return this.intake.add(db, tenant, {
+      ...from,
+      projectId: form.projectId,
+      formId: form.id,
+      title: dto.title,
+      details: compose(form, dto),
+    });
   }
 
   private managed<T>(

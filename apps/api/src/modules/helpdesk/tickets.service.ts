@@ -7,6 +7,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import { PeopleScope, UserLinksService } from '../people';
+import { isOverdue, resolvedAtFor } from './domain/sla';
 import { afterEmployeeReply, canMove } from './domain/status';
 import type {
   NewTicketDto,
@@ -15,6 +16,7 @@ import type {
   TicketUpdateDto,
 } from './dto/tickets.dto';
 import { hrTicket, hrTicketReply } from './entities/tickets';
+import { SlaService } from './sla.service';
 
 const listConfig: ListQueryConfig = {
   fields: {
@@ -25,6 +27,10 @@ const listConfig: ListQueryConfig = {
   searchFields: ['subject'],
   defaultSort: { field: 'createdAt', direction: 'desc' },
 };
+
+const late = <T extends { dueAt: Date | null; resolvedAt: Date | null }>(
+  row: T,
+) => ({ ...row, overdue: isOverdue(row, new Date()) });
 
 /**
  * Every staff read and write names the kinds its route may touch, so a grievance is "not found" anywhere
@@ -37,6 +43,7 @@ export class TicketsService {
     private readonly links: UserLinksService,
     private readonly employees: EmployeesService,
     private readonly scope: PeopleScope,
+    private readonly sla: SlaService,
   ) {}
 
   async mine(tenant: TenantContext, query: TicketQueryDto) {
@@ -46,18 +53,25 @@ export class TicketsService {
 
   async raise(tenant: TenantContext, dto: NewTicketDto) {
     const { id } = await this.links.self(tenant);
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+    const [row] = await this.tenantDb.withTenantDb(tenant, async (db) =>
       db
         .insert(hrTicket)
-        .values({ ...dto, employeeId: id })
+        .values({
+          ...dto,
+          employeeId: id,
+          dueAt: await this.sla.dueFor(db, 'normal', new Date()),
+        })
         .returning(),
     );
-    return row;
+    return late(row);
   }
 
   async myTicket(tenant: TenantContext, ticketId: string) {
     const ticket = await this.own(tenant, ticketId);
-    return { ...ticket, replies: await this.replies(tenant, ticketId, false) };
+    return {
+      ...late(ticket),
+      replies: await this.replies(tenant, ticketId, false),
+    };
   }
 
   async myReply(tenant: TenantContext, ticketId: string, body: string) {
@@ -65,7 +79,15 @@ export class TicketsService {
     const status = afterEmployeeReply(ticket.status);
     if (!status)
       throw new ConflictException('This ticket is closed. Raise a new one');
-    await this.write(tenant, ticketId, { body, internal: false }, { status });
+    await this.write(
+      tenant,
+      ticketId,
+      { body, internal: false },
+      {
+        status,
+        resolvedAt: resolvedAtFor(ticket.status, status, new Date()),
+      },
+    );
     return this.myTicket(tenant, ticketId);
   }
 
@@ -86,7 +108,7 @@ export class TicketsService {
     const row = await this.visible(tenant, kinds, id);
     const names = await this.employees.namesOf(tenant, [row.employeeId]);
     return {
-      ...row,
+      ...late(row),
       employeeName: names.get(row.employeeId) ?? '',
       takenByMe: row.assigneeUserId === tenant.userId,
       replies: await this.replies(tenant, id, true),
@@ -122,10 +144,23 @@ export class TicketsService {
     }
     const assigneeUserId =
       dto.mine === undefined ? undefined : dto.mine ? tenant.userId : null;
-    await this.tenantDb.withTenantDb(tenant, (db) =>
+    await this.tenantDb.withTenantDb(tenant, async (db) =>
       db
         .update(hrTicket)
-        .set({ status: dto.status, assigneeUserId, updatedAt: new Date() })
+        .set({
+          status: dto.status,
+          assigneeUserId,
+          priority: dto.priority,
+          // The clock still runs from when it was raised.
+          dueAt:
+            dto.priority && dto.priority !== row.priority
+              ? await this.sla.dueFor(db, dto.priority, row.createdAt)
+              : undefined,
+          resolvedAt: dto.status
+            ? resolvedAtFor(row.status, dto.status, new Date())
+            : undefined,
+          updatedAt: new Date(),
+        })
         .where(eq(hrTicket.id, id)),
     );
     return this.ticket(tenant, kinds, id);
@@ -133,9 +168,10 @@ export class TicketsService {
 
   private page(tenant: TenantContext, query: TicketQueryDto, where: SQL[]) {
     if (query.status) where.push(eq(hrTicket.status, query.status));
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      listAndCount(db, hrTicket, query, listConfig, where),
-    );
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const page = await listAndCount(db, hrTicket, query, listConfig, where);
+      return { ...page, rows: page.rows.map(late) };
+    });
   }
 
   private async own(tenant: TenantContext, ticketId: string) {
@@ -189,7 +225,10 @@ export class TicketsService {
     tenant: TenantContext,
     ticketId: string,
     reply: { body: string; internal: boolean },
-    change: { status?: (typeof hrTicket.$inferSelect)['status'] },
+    change: {
+      status?: (typeof hrTicket.$inferSelect)['status'];
+      resolvedAt?: Date | null;
+    },
   ) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {

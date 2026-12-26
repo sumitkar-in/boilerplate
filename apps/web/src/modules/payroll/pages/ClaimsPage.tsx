@@ -4,6 +4,7 @@ import { Button, useAccess } from "@boilerplate/ui-common";
 import { claimPage, type ClaimRow } from "../api/claims";
 import { claimColumns } from "../claimColumns";
 import { ClaimCategories } from "../components/ClaimCategories";
+import { ClaimReport } from "../components/ClaimReport";
 import { col, drawn } from "../components/col";
 import { ListPage } from "../components/ListPage";
 import { PayClaimModal } from "../components/PayClaimModal";
@@ -44,6 +45,7 @@ export function ClaimsPage() {
         columns={columns}
         rowKey={(r) => r.id}
       />
+      <ClaimReport />
       {paying && (
         <PayClaimModal
           claim={paying}
