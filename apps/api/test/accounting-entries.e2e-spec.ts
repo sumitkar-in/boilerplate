@@ -284,6 +284,10 @@ describe('Accounting expense and income entries (e2e)', () => {
       }).expect(201)
     ).body;
     const url = `/accounting/petty-cash/${box.id}`;
+    // Only a member may hold a box.
+    await as(api().patch(`/api/v1${url}`))
+      .send({ custodianUserId: randomUUID() })
+      .expect(400);
     const top = {
       date: '2026-06-05',
       fromLedgerId: ids.cash,

@@ -16,11 +16,13 @@ import {
   TrialBalanceOptions,
   type TrialView,
 } from "../components/statements/TrialBalanceOptions";
+import { useUrlRange } from "../components/useUrlRange";
 
 /** Opening, period and closing balances per ledger; the totals must agree, and say so when they do not. */
 export function TrialBalancePage() {
   const { t } = useTranslation();
-  const [range, setRange] = useState<Range>({});
+  const fromUrl = useUrlRange();
+  const [range, setRange] = useState<Range>(fromUrl);
   const [tb, setTb] = useState<TrialBalance | null>(null);
   const [error, setError] = useState("");
   const [view, setView] = useState<TrialView>({
@@ -70,17 +72,33 @@ export function TrialBalancePage() {
         />
       </div>
       {error && <ErrorState title={error} onRetry={() => void load()} />}
-      <TrialBalanceOptions view={view} bounded={Boolean(range.from && range.to)} onChange={setView} />
-      {tb?.mayNotBalance && <p className="text-sm">{t("accounting.columns.mayNotBalance")}</p>}
+      <TrialBalanceOptions
+        view={view}
+        bounded={Boolean(range.from && range.to)}
+        onChange={setView}
+      />
+      {tb?.mayNotBalance && (
+        <p className="text-sm">{t("accounting.columns.mayNotBalance")}</p>
+      )}
       {tb && !tb.balanced && !tb.mayNotBalance && (
         <div>
-          <StatusPill label={t("accounting.reports.notBalanced")} tone="danger" />
+          <StatusPill
+            label={t("accounting.reports.notBalanced")}
+            tone="danger"
+          />
         </div>
       )}
       <Card>
-        {tb && tb.rows.length === 0 && <EmptyState title={t("accounting.reports.empty")} />}
+        {tb && tb.rows.length === 0 && (
+          <EmptyState title={t("accounting.reports.empty")} />
+        )}
         {tb && tb.rows.length > 0 && (
-          <TrialBalanceTable tb={tb} range={range} compared={compared} grouped={view.grouped} />
+          <TrialBalanceTable
+            tb={tb}
+            range={range}
+            compared={compared}
+            grouped={view.grouped}
+          />
         )}
       </Card>
     </section>

@@ -4,10 +4,12 @@ import { AsyncBoundary, Card, useAsyncData } from "@boilerplate/ui-common";
 import type { Range } from "../api";
 import { getRatios, RATIOS } from "../api/ratios";
 import { RangeBar } from "../components/RangeBar";
+import { useUrlRange } from "../components/useUrlRange";
 
 export function RatiosPage() {
   const { t } = useTranslation();
-  const [range, setRange] = useState<Range>({});
+  const fromUrl = useUrlRange();
+  const [range, setRange] = useState<Range>(fromUrl);
   const load = useCallback(() => getRatios(range), [range]);
   const { data, loading, error, reload } = useAsyncData(
     load,

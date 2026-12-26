@@ -10,12 +10,14 @@ import { CashFlowTable } from "../components/statements/CashFlowTable";
 import { useReport } from "../components/statements/useReport";
 import { ExportButtons } from "../components/ExportButtons";
 import { useCanConfigure } from "../hooks";
+import { useUrlRange } from "../components/useUrlRange";
 
 /** Where the period's cash came from and went. */
 export function CashFlowPage() {
   const { t } = useTranslation();
   const canConfigure = useCanConfigure();
-  const [range, setRange] = useState<Range>({});
+  const fromUrl = useUrlRange();
+  const [range, setRange] = useState<Range>(fromUrl);
   const load = useCallback(() => getCashFlow(range), [range]);
   const { data, error, reload } = useReport(load);
 
@@ -32,28 +34,30 @@ export function CashFlowPage() {
         plain={
           <>
             <ExportButtons resource="cash-flow" query={range} />
-      {error && <ErrorState title={error} onRetry={() => void reload()} />}
-      {data && !data.balanced && (
-        <div>
-          <StatusPill
-            label={t("accounting.statements.cashNotExplained")}
-            tone="danger"
-          />
-        </div>
-      )}
-      {data && !data.cashConfigured && (
-        <div>
-          <StatusPill
-            label={t("accounting.statements.noCashGroup")}
-            tone="warning"
-          />
-        </div>
-      )}
-      {data && (
-        <Card>
-          <CashFlowTable flow={data} filters={range} />
-        </Card>
-      )}
+            {error && (
+              <ErrorState title={error} onRetry={() => void reload()} />
+            )}
+            {data && !data.balanced && (
+              <div>
+                <StatusPill
+                  label={t("accounting.statements.cashNotExplained")}
+                  tone="danger"
+                />
+              </div>
+            )}
+            {data && !data.cashConfigured && (
+              <div>
+                <StatusPill
+                  label={t("accounting.statements.noCashGroup")}
+                  tone="warning"
+                />
+              </div>
+            )}
+            {data && (
+              <Card>
+                <CashFlowTable flow={data} filters={range} />
+              </Card>
+            )}
           </>
         }
       />

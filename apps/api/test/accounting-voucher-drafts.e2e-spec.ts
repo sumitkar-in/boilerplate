@@ -65,7 +65,9 @@ describe('Accounting voucher drafts (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    tenant = await provisionTestTenant({ features: ['accounting'] });
+    tenant = await provisionTestTenant({
+      features: ['accounting', 'people', 'employees', 'departments'],
+    });
     other = await provisionTestTenant({ features: ['accounting'] });
     token = await login(tenant);
     otherToken = await login(other);
@@ -329,6 +331,66 @@ describe('Accounting voucher drafts (e2e)', () => {
           idempotencyKey: randomUUID(),
         })
         .expect(409);
+    });
+
+    it('lets a stand-in approve from the approval centre, by a department chain', async () => {
+      const me = (t: string) =>
+        (
+          JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()) as {
+            sub: string;
+          }
+        ).sub;
+      const department = (
+        await as(token).post('/departments', { name: 'Books' }).expect(201)
+      ).body.id as string;
+      const employee = (
+        await as(token)
+          .post('/employees', {
+            name: 'Owner',
+            phone: '+15550007111',
+            email: tenant.ownerEmail,
+            departmentId: department,
+          })
+          .expect(201)
+      ).body.id as string;
+      await as(token)
+        .put(`/people/profiles/${employee}/user-link`, { userId: me(token) })
+        .expect(200);
+      const chain = (
+        await as(token)
+          .post('/approvals/chains', {
+            subject: 'accounting.voucher-draft',
+            name: 'Books department',
+            priority: 10,
+            conditions: [
+              { field: 'departmentId', op: 'eq', value: department },
+            ],
+            steps: [{ approver: { type: 'user', userId: me(checker) } }],
+          })
+          .expect(201)
+      ).body.id as string;
+
+      const { id, request: requestId } = await submit();
+      const asked = await as(checker)
+        .get(`/approvals/requests/${requestId}`)
+        .expect(200);
+      expect(asked.body.chainId).toBe(chain);
+      await decide(requestId, 'approve', member).expect(403);
+
+      await as(checker)
+        .post('/approvals/delegations', {
+          toEmail: `member-${tenant.slug}@e2e.test`,
+          startsAt: new Date(Date.now() - 3_600_000).toISOString(),
+          endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+        })
+        .expect(201);
+      const centre = await as(member).get('/accounting/approvals').expect(200);
+      expect(centre.body).toContainEqual(
+        expect.objectContaining({ id, canDecide: true }),
+      );
+      await decide(requestId, 'approve', member).expect(200);
+      await drainEvents(app, tenant);
+      expect((await read(id)).status).toBe('posted');
     });
 
     it('needs a second person to switch approval off', async () => {

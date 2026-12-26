@@ -15,6 +15,7 @@ import { useCanConfigure } from "../hooks";
 import { PartySelect } from "../components/receivables/PartySelect";
 import { registerColumns } from "../components/registers/registerColumns";
 import { RegisterTotals } from "../components/registers/RegisterTotals";
+import { useUrlRange } from "../components/useUrlRange";
 
 /** What was sold or bought, one row per posted document. */
 export function RegisterPage({
@@ -33,7 +34,8 @@ export function RegisterPage({
     : `${side}-register`;
   const only = notesOnly ? ("true" as const) : undefined;
   const table = useServerTable();
-  const [range, setRange] = useState<Range>({});
+  const fromUrl = useUrlRange();
+  const [range, setRange] = useState<Range>(fromUrl);
   const [partyId, setPartyId] = useState("");
   const { search, limit, offset } = table.query;
   const load = useCallback(

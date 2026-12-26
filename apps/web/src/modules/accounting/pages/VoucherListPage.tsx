@@ -14,6 +14,7 @@ import { RangeBar } from "../components/RangeBar";
 import { VoucherListFilters } from "../components/voucher/VoucherListFilters";
 import { voucherListColumns } from "../components/voucher/voucherListColumns";
 import { useCanConfigure } from "../hooks";
+import { useUrlRange } from "../components/useUrlRange";
 
 /** Every voucher and every draft, in one place. */
 export function VoucherListPage() {
@@ -23,7 +24,8 @@ export function VoucherListPage() {
   const table = useServerTable();
   const [status, setStatus] = useState("");
   const [kind, setKind] = useState("");
-  const [range, setRange] = useState<Range>({});
+  const fromUrl = useUrlRange();
+  const [range, setRange] = useState<Range>(fromUrl);
   const { search } = table.query;
   const { limit, offset } = table.query;
   const load = useCallback(

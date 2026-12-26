@@ -49,7 +49,13 @@ export class ApproversService {
     userId: string,
     given: Context,
   ): Promise<Context> {
-    if (given.departmentId !== undefined || !this.departmentOf) return given;
+    // Some background jobs build a context without the feature list; they get no department rather than fail.
+    if (
+      given.departmentId !== undefined ||
+      !this.departmentOf ||
+      !tenant.enabledFeatures
+    )
+      return given;
     return {
       ...given,
       departmentId: await this.departmentOf(db, tenant, userId),

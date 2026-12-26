@@ -31,7 +31,12 @@ export class RecurringEntriesCronProcessor extends WorkerHost {
         tenantId: tenant.id,
         tenantSlug: tenant.slug,
         schemaName: tenant.schemaName,
-        enabledFeatures: new Set(['accounting']),
+        // People decides which department chain an automatic entry follows.
+        enabledFeatures: new Set(
+          (await this.featureFlags.isEnabled(tenant.id, 'people'))
+            ? ['accounting', 'people']
+            : ['accounting'],
+        ),
         permissions: new Set<string>(),
       } as unknown as TenantContext;
       try {

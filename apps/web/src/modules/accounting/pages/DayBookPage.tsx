@@ -15,13 +15,15 @@ import { ExportButtons } from "../components/ExportButtons";
 import { AttachmentsButton } from "../components/AttachmentsButton";
 import { RangeBar } from "../components/RangeBar";
 import { TallyButton } from "../components/TallyButton";
+import { useUrlRange } from "../components/useUrlRange";
 
 /** Every voucher in date order for a range. The server pages and orders it; the table only shows the page. */
 export function DayBookPage() {
   const { t } = useTranslation();
   const table = useServerTable();
   const { byId: branchById } = useBranches(false);
-  const [range, setRange] = useState<Range>({});
+  const fromUrl = useUrlRange();
+  const [range, setRange] = useState<Range>(fromUrl);
   const [params] = useSearchParams();
   // A journal, payment or receipt register is the day book narrowed to that kind.
   const kind = params.get("kind") ?? undefined;
