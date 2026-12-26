@@ -110,6 +110,7 @@ import { StructuresService } from './structures.service';
     TdsReturnService,
     PayslipNoticeService,
     EcrService,
+    EsiReturnService,
     RunsService,
     PaymentsService,
     WeeklyDocumentsService,
