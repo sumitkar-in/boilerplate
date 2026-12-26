@@ -13,6 +13,7 @@ import { BranchAccessService, BranchesService, inScope } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { todayUtc } from './clock';
 import { assertBankAccounts } from './bank-check';
+import { assertCashStaysPositive } from './cash-guard';
 import { assertCostCentres } from './cost-centre-check';
 import { acLineCostCentre } from './entities/cost-centre';
 import {
@@ -463,6 +464,10 @@ export class PostingService {
       ledgers: found,
       isReversal: Boolean(input.reversalOfId),
     });
+
+    // A reversal or the year-end close must stay possible whatever the balance.
+    if (settings.blockNegativeCash && !input.reversalOfId && !input.closing)
+      await assertCashStaysPositive(tx, draft);
 
     const billPlans = await this.planBills(tx, draft, input);
 

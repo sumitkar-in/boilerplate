@@ -65,6 +65,15 @@ export const acSettings = pgTable('ac_settings', {
   fiscalYearStartMonth: smallint('fiscal_year_start_month')
     .notNull()
     .default(1),
+  defaultSalesLedgerId: uuid('default_sales_ledger_id'),
+  defaultPurchaseLedgerId: uuid('default_purchase_ledger_id'),
+  defaultCashLedgerId: uuid('default_cash_ledger_id'),
+  defaultBankLedgerId: uuid('default_bank_ledger_id'),
+  defaultBranchId: uuid('default_branch_id'),
+  blockNegativeCash: boolean('block_negative_cash').notNull().default(false),
+  printTitle: varchar('print_title', { length: 120 }),
+  printFooter: varchar('print_footer', { length: 500 }),
+  printTerms: varchar('print_terms', { length: 2000 }),
   draftApprovalKinds: text('draft_approval_kinds')
     .array()
     .$type<VoucherDraftKind[]>()

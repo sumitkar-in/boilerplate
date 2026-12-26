@@ -21,11 +21,11 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **COA-3** Account groups tab, ordering, statement mapping (page 3). Done: tab, ordering, schedule line. Pending: statements do not yet group by schedule line
 - [x] **GL-1** General ledger (page 4): type, number or reference, Dr/Cr and reversed filters, other accounts, files and history, previous period, filtered export
 - [x] **JV-1** Journal entries (page 5): reference, duplicate, bulk import into drafts, backdating window; reverse is on the voucher list
-- [~] **VM-1** Voucher list (page 6). Done: one list of vouchers and drafts, filters, export, history and files, print, reverse, open draft. Pending: adjustment and opening voucher types, print template settings
+- [x] **VM-1** Voucher list (page 6): vouchers and drafts in one list, filters, export, history and files, print, reverse, adjustment and opening voucher types, print title, footer and terms
 - [~] **TB-1** Trial balance (page 7). Done: CSV, Excel. Pending: group subtotals, previous year, cost centre filter, zero-balance toggle
 - [ ] **D-1** Dashboard figures, API (page 1)
 - [ ] **D-2** Dashboard screen (page 1)
-- [~] **APR-1** Approval centre (page 36). Done: approve and reject a draft, approve a settings change. Pending: one view of all pending accounting items with comments and history
+- [x] **APR-1** Approval centre (page 36): waiting vouchers, approval setting changes and period lock requests in one view, with history and comments for vouchers
 
 ## Phase 2: sales, purchase, receivables, payables (P0)
 
@@ -74,7 +74,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [ ] **LA-1** Loans and advances view (page 31)
 - [ ] **RPT-2** Saved report views and scheduled email (page 35)
 - [ ] **FY-1** Financial year screen (page 38)
-- [ ] **SET-1** Default accounts and rules (page 39)
+- [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before
 - [ ] **AUD-1** Accounting audit view (page 37)
 - [ ] **INT-1** Integration status page (page 40)
 - [ ] **INT-2** Failed event retry and unposted documents (page 40)

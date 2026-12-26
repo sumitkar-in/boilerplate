@@ -98,7 +98,8 @@ export class InvoicesController {
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: ExpenseDto,
   ) {
-    if (dto.paidFromLedgerId) await this.approval.assertPaidExpense(tenant);
+    // Anything not on credit is paid now, whether or not it names the account (a default may supply it).
+    if (!dto.partyId) await this.approval.assertPaidExpense(tenant);
     return this.invoices.expense(tenant, dto);
   }
 }

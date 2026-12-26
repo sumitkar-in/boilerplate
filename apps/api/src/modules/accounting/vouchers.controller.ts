@@ -1,3 +1,4 @@
+import { DefaultsService } from './defaults.service';
 import {
   Body,
   Get,
@@ -33,6 +34,7 @@ const toApi = postResultToApi;
 @TenantModuleController('accounting', 'accounting/vouchers')
 export class VouchersController {
   constructor(
+    private readonly defaults: DefaultsService,
     private readonly vouchers: VouchersService,
     private readonly posting: PostingService,
     private readonly pdf: PdfService,
@@ -104,7 +106,8 @@ export class VouchersController {
     @Res() res: Response,
   ) {
     const found = await this.vouchers.printData(tenant, id);
-    const doc = voucherPdf(found, this.pdf.localeFor(lang));
+    const { print } = await this.defaults.get(tenant);
+    const doc = voucherPdf(found, this.pdf.localeFor(lang), print);
     sendPdf(
       res,
       await this.pdf.render(tenant, { ...doc, branchId: found.branchId }),
