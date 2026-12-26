@@ -1,3 +1,4 @@
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
   BadRequestException,
   Injectable,
@@ -15,7 +16,10 @@ import { requireProject, requireTask } from './task-lookups';
 /** Tasks that are made again on a schedule. The worker makes them. */
 @Injectable()
 export class TaskRecurrencesService {
-  constructor(private readonly tenantDb: TenantDbService) {}
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly clock: TenantClock,
+  ) {}
 
   list(tenant: TenantContext, projectId: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
@@ -28,8 +32,12 @@ export class TaskRecurrencesService {
     });
   }
 
-  create(tenant: TenantContext, taskId: string, dto: CreateRecurrenceDto) {
-    if (dto.startOn < new Date().toISOString().slice(0, 10))
+  async create(
+    tenant: TenantContext,
+    taskId: string,
+    dto: CreateRecurrenceDto,
+  ) {
+    if (dto.startOn < (await this.clock.today(tenant)))
       throw new BadRequestException('Start today or later');
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const source = await requireTask(db, tenant, taskId, 'edit');

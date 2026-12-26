@@ -1,3 +1,5 @@
+import { taskToday } from './task-today';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import { TASKS_FEATURE_KEY, type TaskRuleAction } from '@boilerplate/contracts';
 import { HttpException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -37,6 +39,7 @@ const HOUR = 3_600_000;
 export class TaskRuleEngine {
   constructor(
     private readonly tasks: TasksService,
+    private readonly clock: TenantClock,
     private readonly access: MemberAccessService,
     private readonly people: TaskPeopleService,
     private readonly audience: TaskAudience,
@@ -90,7 +93,15 @@ export class TaskRuleEngine {
         const late = await tx
           .select()
           .from(task)
-          .where(and(open, lt(task.dueDate, at)));
+          .where(
+            and(
+              open,
+              lt(
+                task.dueDate,
+                await taskToday(this.clock, { tenantId: tenant.id }, at),
+              ),
+            ),
+          );
         for (const row of late)
           await this.run(
             tx,
