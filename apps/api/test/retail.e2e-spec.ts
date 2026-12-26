@@ -192,6 +192,11 @@ describe('Retail: bills, purchase entries and GRN post to the books (e2e)', () =
     );
     if (grni) expect(grni.debitMinor).toBe(grni.creditMinor);
     expect((await get('/retail/grns').expect(200)).body.total).toBe(2);
+    // The purchase register shows what has arrived against the bill.
+    const register = (await get('/accounting/registers/purchase').expect(200))
+      .body;
+    expect(register.rows[0].receipt).toMatchObject({ status: 'received' });
+    expect(register.rows[0].receipt.receipts).toHaveLength(2);
   });
 
   it('posts a bill, issues the stock and answers the day report', async () => {

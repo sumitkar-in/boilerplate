@@ -303,3 +303,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `GET reports/cash-flow/statement` (`method=indirect|direct`, `from`, `to`, `interval`, `compare`, `branchId`). The direct method takes the other lines of every voucher that touched a cash-class ledger. Both methods give the same opening, change and closing cash; per section they differ by the non-cash movements, shown as a memo line.
 - Year-end closing journals are left out of both cash flow methods.
 - Export resources `balance-sheet-schedule` and `cash-flow-statement`.
+
+## Sales and purchase registers (REG-1, PUR-1)
+
+- `GET registers/sales` and `GET registers/purchase` (`from`, `to`, `partyId`, `branchId`, `search`, paged): one row per posted voucher with value, tax by head, total, paid and outstanding, and totals over the whole filter. Export resources `register-sales`, `register-purchase`; the PDF holds fewer columns than CSV and Excel.
+- A reversal is its own row on its own date, negated, and so is a return, so a period adds up to the sales, purchase and tax ledgers. Vouchers with tax but no tax document are listed too.
+- Purchases show input credit eligibility and, with Retail on, the goods receipts (ADR 0137). Attachments hold the supplier's invoice.
+- Not there yet: there is no discount column (discounts are not recorded on posted documents), and note creation from a row comes with CN-1. Unposted invoice detection is INT-2.
