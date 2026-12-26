@@ -211,3 +211,10 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: a new exit module, or part of People?
 - Chosen: part of People, which already holds leaving dates and employment stints. HR decides an exit directly rather than through approval chains, because approval must record the leaving date in the same action. The settlement takes death or disablement from the approved exit when nothing is chosen.
 - Why: a new module would read and write the profile across a boundary.
+
+## Expense and income entries are voucher drafts
+
+- Question: a new expense table, or the draft table?
+- Advice: store the request as a draft document and work out tax at posting through the existing invoice service.
+- Chose: that. No new table; approval, attachments, history and cancel come with drafts.
+- Why: one posting path, and an unposted entry cannot touch a balance.

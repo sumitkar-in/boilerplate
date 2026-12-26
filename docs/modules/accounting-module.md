@@ -380,3 +380,11 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - Bank files carry decimal amounts; an exported batch cannot be cancelled.
 - Settling a bill, booking a statement line and confirming a batch now obey the backdating limit and write the audit entry.
 - A note or write-off is raised in one transaction with a client key, and its draft shows what it would do.
+
+## Expense and income entries (EXP-1, INC-1)
+
+- Routes `expenses` and `income`; endpoints `GET`, `POST`, `PUT /:id` on `accounting/expense-entries` and `accounting/income-entries`.
+- An entry is a voucher draft of kind `expense` or `income` (migration `0054`). It changes no balance until posted, and posts by the same code as a direct expense or sales invoice, so tax is worked out at posting.
+- Approval is set per kind in Settings. Money paid or received at once also obeys the payment or receipt switch.
+- Income on credit is a sales invoice; income received at once posts a receipt voucher with output tax.
+- The lists show entries made here. Expenses posted outright from Documents appear in the day book only.

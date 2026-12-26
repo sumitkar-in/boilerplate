@@ -34,26 +34,53 @@ export const totalMinor = (items: readonly DocItem[]): bigint =>
 export const isBuying = (kind: DocKind) =>
   kind === "purchase" || kind === "purchase_return" || kind === "expense";
 
-export function useDocumentForm(kind: DocKind, currency: string) {
-  const [date, setDate] = useState(today);
-  const [dueDate, setDueDate] = useState("");
-  const [partyId, setPartyId] = useState("");
-  const [billNo, setBillNo] = useState("");
-  const [paidMode, setPaidMode] = useState<PaidMode>("now");
-  const [paidFromLedgerId, setPaidFrom] = useState("");
-  const [narration, setNarration] = useState("");
-  const [priceInclusive, setPriceInclusive] = useState(false);
-  const [reverseCharge, setReverseCharge] = useState(false);
-  const [withholdingSection, setWithholdingSection] = useState("");
-  const [counterpartyJurisdiction, setCounterpartyJurisdiction] = useState("");
-  const [branchId, setBranchId] = useState("");
-  const [items, setItems] = useState<FormItem[]>(() => [blankItem()]);
+export type FormInitial = {
+  date: string;
+  narration?: string | null;
+  input: Partial<Omit<DocInput, "kind" | "date" | "currency" | "idempotencyKey">>;
+};
+
+export function useDocumentForm(
+  kind: DocKind,
+  currency: string,
+  initial?: FormInitial,
+) {
+  const was = initial?.input;
+  const [date, setDate] = useState(() => initial?.date ?? today());
+  const [dueDate, setDueDate] = useState(was?.dueDate ?? "");
+  const [partyId, setPartyId] = useState(was?.partyId ?? "");
+  const [billNo, setBillNo] = useState(was?.billNo ?? "");
+  const [paidMode, setPaidMode] = useState<PaidMode>(
+    was?.partyId ? "credit" : "now",
+  );
+  const [paidFromLedgerId, setPaidFrom] = useState(
+    was?.paidFromLedgerId ?? was?.receivedIntoLedgerId ?? "",
+  );
+  const [narration, setNarration] = useState(initial?.narration ?? "");
+  const [priceInclusive, setPriceInclusive] = useState(
+    was?.priceInclusive ?? false,
+  );
+  const [reverseCharge, setReverseCharge] = useState(
+    was?.reverseCharge ?? false,
+  );
+  const [withholdingSection, setWithholdingSection] = useState(
+    was?.withholdingSection ?? "",
+  );
+  const [counterpartyJurisdiction, setCounterpartyJurisdiction] = useState(
+    was?.counterpartyJurisdiction ?? "",
+  );
+  const [branchId, setBranchId] = useState(was?.branchId ?? "");
+  const [items, setItems] = useState<FormItem[]>(() =>
+    was?.items?.length
+      ? was.items.map((item) => ({ ...blankItem(), ...item }))
+      : [blankItem()],
+  );
   const [stockItems, setStockItems] = useState<FormStockItem[]>([]);
   const [saving, setSaving] = useState(false);
   const attempt = useRef<{ body: string; key: string } | null>(null);
 
-  const onCredit =
-    kind === "purchase" || (kind === "expense" && paidMode === "credit");
+  const isEntry = kind === "expense" || kind === "income";
+  const onCredit = kind === "purchase" || (isEntry && paidMode === "credit");
   const isReturn = kind === "sales_return" || kind === "purchase_return";
   const needsParty = kind === "sales" || isReturn || onCredit;
   const total = totalMinor(items);
@@ -75,8 +102,8 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     items.length > 0 &&
     items.every((i) => i.ledgerId) &&
     (!needsParty || partyId !== "") &&
-    (!onCredit || billNo.trim() !== "") &&
-    (kind !== "expense" || paidMode === "credit" || paidFromLedgerId !== "");
+    (!onCredit || kind === "income" || billNo.trim() !== "") &&
+    (!isEntry || paidMode === "credit" || paidFromLedgerId !== "");
 
   const hasTax = items.some((i) => i.taxCodeId);
   const build = (key: string): DocInput => ({
@@ -123,26 +150,33 @@ export function useDocumentForm(kind: DocKind, currency: string) {
     ...(hasTax &&
       (kind === "sales" ||
         kind === "sales_return" ||
-        (kind === "expense" && paidMode === "now")) &&
+        (isEntry && paidMode === "now")) &&
       counterpartyJurisdiction.trim() && {
         counterpartyJurisdiction: counterpartyJurisdiction.trim(),
       }),
     ...(dueDate &&
       (kind === "sales" || kind === "purchase" || onCredit) && { dueDate }),
     ...(needsParty && { partyId }),
-    ...(needsParty && withholdingSection && { withholdingSection }),
-    ...(onCredit && { billNo: billNo.trim() }),
+    ...(needsParty &&
+      kind !== "income" &&
+      withholdingSection && { withholdingSection }),
+    ...(onCredit && kind !== "income" && { billNo: billNo.trim() }),
     ...(kind === "expense" && paidMode === "now" && { paidFromLedgerId }),
+    ...(kind === "income" &&
+      paidMode === "now" && { receivedIntoLedgerId: paidFromLedgerId }),
   });
 
-  async function submit(): Promise<PostedDoc> {
+  async function submit<T = PostedDoc>(
+    send?: (body: DocInput) => Promise<T>,
+  ): Promise<T> {
     setSaving(true);
     try {
       const probe = JSON.stringify({ ...build(""), idempotencyKey: "" });
       if (attempt.current?.body !== probe) {
         attempt.current = { body: probe, key: newIdempotencyKey() };
       }
-      return await postDocument(build(attempt.current.key));
+      const body = build(attempt.current.key);
+      return send ? await send(body) : ((await postDocument(body)) as T);
     } finally {
       setSaving(false);
     }

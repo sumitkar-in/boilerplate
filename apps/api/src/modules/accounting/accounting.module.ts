@@ -56,6 +56,8 @@ import { PartyBalancesController } from './party-balances.controller';
 import { PartyBalancesService } from './party-balances.service';
 import { BillSettlementService } from './bill-settlement.service';
 import { DraftDocumentsService } from './draft-documents.service';
+import { EntriesController } from './entries.controller';
+import { EntriesService } from './entries.service';
 import { WriteOffsService } from './write-offs.service';
 import { PaymentBatchesController } from './payment-batches.controller';
 import { PaymentBatchesService } from './payment-batches.service';
@@ -140,6 +142,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     AccountingAttachmentsController,
     AccountingActivityController,
     VoucherDraftsController,
+    EntriesController,
     BankAccountsController,
     ReconciliationsController,
     CostCentresController,
@@ -192,6 +195,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ProvisionService,
     PaymentBatchesService,
     DraftDocumentsService,
+    EntriesService,
     WriteOffsService,
     BillSettlementService,
     PartyBalancesService,

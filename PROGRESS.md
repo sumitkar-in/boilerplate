@@ -28,7 +28,8 @@ recommendations and proposed layouts are used.
 - [ ] 6b. Dashboard: GST figures, more series, quick create, export, widget choice, date and branch filters carried to drill-downs, equality test for a branch-limited user
 - [ ] 6c. Bank match window setting screen; financial year start on the dashboard from settings, not fixed to April
 - [ ] 6d. Browser checks of every screen added since write-off (none done after it)
-- [ ] 7. EXP-1, INC-1, RCR-1, PC-1
+- [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
+- [ ] 7. RCR-1, PC-1
 - [ ] 8. CC-1, BUD-1, BUD-2
 - [ ] 9. FA-1, DEP-1, LA-1
 - [ ] 10. GST-1, GST-2, GST-3 (needs an adviser's sign-off)
@@ -471,7 +472,7 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 ## Final test pass (run once all rows are done)
 
 - User's instruction, 2026-12-26: merge each row straight to main; run the full tests after all the work.
-- Seen after merging main on 2026-12-26: `SCIM provisioning (e2e)` failures. Not diagnosed.
+- Seen after merging main on 2026-12-26: `SCIM provisioning (e2e)` failures. Resolved: core migration 0038 had not been applied locally.
 
 ## Tests and browser checks still to run
 

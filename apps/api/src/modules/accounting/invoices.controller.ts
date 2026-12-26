@@ -101,6 +101,7 @@ export class InvoicesController {
     @Body() dto: ExpenseDto,
   ) {
     // Anything not on credit is paid now, whether or not it names the account (a default may supply it).
+    await this.approval.assertDocumentPost(tenant, 'expense');
     if (!dto.partyId) await this.approval.assertPaidExpense(tenant);
     return this.invoices.expense(tenant, dto);
   }

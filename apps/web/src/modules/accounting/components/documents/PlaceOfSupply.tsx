@@ -13,7 +13,8 @@ type Props = { kind: DocKind; form: ReturnType<typeof useDocumentForm> };
 export function PlaceOfSupply({ kind, form: f }: Props) {
   const { t } = useTranslation();
   const regions = useCompanyRegions();
-  const sale = kind === "sales" || kind === "sales_return";
+  const sale =
+    kind === "sales" || kind === "sales_return" || kind === "income";
   const label = t(
     sale
       ? "accounting.documents.placeOfSupply"

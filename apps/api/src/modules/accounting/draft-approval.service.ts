@@ -1,3 +1,4 @@
+import type { DraftDocument } from './entities/voucher-draft';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
@@ -107,9 +108,16 @@ export class DraftApprovalService {
    * cannot be drafted are refused there too, so journal lines cannot be posted under a sales or note type.
    */
   /** Whether a draft of this kind must be approved. A write-off always must. */
-  async needs(db: NodePgDatabase, kind: DraftKind) {
+  async needs(db: NodePgDatabase, kind: DraftKind, document?: DraftDocument) {
     if (kind === 'write_off') return true;
-    return (await this.kinds(db)).includes(kind);
+    const required = await this.kinds(db);
+    if (required.includes(kind)) return true;
+    // Money moving at once is a payment or receipt, whatever the entry is called.
+    if (document?.type === 'expense' && document.input.paidFromLedgerId)
+      return required.includes('payment');
+    if (document?.type === 'income' && document.input.receivedIntoLedgerId)
+      return required.includes('receipt');
+    return false;
   }
 
   async requires(tenant: TenantContext, kind: ApprovalKind) {

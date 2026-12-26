@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
+import { InvoicesService } from './invoices.service';
 import { acBill } from './entities/bill';
 import { acLedger } from './entities/ledger';
 import { acParty } from './entities/party';
@@ -53,10 +54,39 @@ export class DraftDocumentsService {
     private readonly access: BranchAccessService,
     private readonly notes: NotesService,
     private readonly writeOffs: WriteOffsService,
+    private readonly invoices: InvoicesService,
   ) {}
 
   /** What a person asked to approve needs to see; the stored request holds only ids. */
   async describe(db: NodePgDatabase, document: DraftDocument) {
+    if (document.type === 'expense' || document.type === 'income') {
+      const { input } = document;
+      const [party] = input.partyId
+        ? await db
+            .select({ name: acParty.name })
+            .from(acParty)
+            .where(eq(acParty.id, input.partyId))
+        : [];
+      const names = await db
+        .select({ name: acLedger.name })
+        .from(acLedger)
+        .where(
+          inArray(
+            acLedger.id,
+            input.items.map((i) => i.ledgerId!),
+          ),
+        );
+      return {
+        number: input.billNo,
+        party: party?.name,
+        ledger: names.map((n) => n.name).join(', '),
+        reason: undefined,
+        items: input.items.map((i) => ({
+          itemNo: undefined,
+          amountMinor: i.amountMinor,
+        })),
+      };
+    }
     if (document.type === 'write_off') {
       const [bill] = await db
         .select({
@@ -103,6 +133,17 @@ export class DraftDocumentsService {
     const idempotencyKey = `voucher-draft:${draft.id}`;
     // Posting and allocating read the tenant and the user, and nothing else of the context.
     const as = tenant as TenantContext;
+    if (document!.type === 'expense' || document!.type === 'income') {
+      let result: PostResult | undefined;
+      await this.invoices.postEntry(
+        as,
+        document!.type,
+        document!.input,
+        { date: draft.voucherDate, narration, idempotencyKey },
+        { tx, posted: (r) => (result = r) },
+      );
+      return result!;
+    }
     if (document!.type === 'note')
       return (
         await this.notes.postWithin(

@@ -26,7 +26,8 @@ export function useTaxPreview(
 ): DocumentTaxPreview {
   const [state, setState] = useState<DocumentTaxPreview>(NONE);
   const place = f.counterpartyJurisdiction.trim();
-  const party = kind === "expense" && f.paidMode === "now" ? "" : f.partyId;
+  const entry = kind === "expense" || kind === "income";
+  const party = entry && f.paidMode === "now" ? "" : f.partyId;
   const wanted = f.hasTax && (party !== "" || place !== "");
   const itemsKey = JSON.stringify(
     f.items.map((i) => [i.taxCodeId, i.amountMinor]),

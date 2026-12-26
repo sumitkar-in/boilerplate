@@ -15,7 +15,7 @@ export interface SelectOption {
 }
 
 export interface AccountingDocumentFormProps {
-  kind: "sales" | "sales_return" | "purchase" | "purchase_return" | "expense";
+  kind: "sales" | "sales_return" | "purchase" | "purchase_return" | "expense" | "income";
   currency: string;
   date: string;
   dueDate: string;
@@ -121,7 +121,7 @@ export const AccountingDocumentForm: React.FC<AccountingDocumentFormProps> = ({
         {headerExtra}
         {(kind === "sales" ||
           kind === "purchase" ||
-          (kind === "expense" && onCredit)) && (
+          ((kind === "expense" || kind === "income") && onCredit)) && (
           <Input
             type="date"
             label={labels.dueDate ?? "Due date"}
@@ -129,7 +129,7 @@ export const AccountingDocumentForm: React.FC<AccountingDocumentFormProps> = ({
             onChange={(e) => onDueDateChange(e.target.value)}
           />
         )}
-        {kind === "expense" && (
+        {(kind === "expense" || kind === "income") && (
           <Select
             label={labels.payment ?? "Payment"}
             value={paidMode}
@@ -152,7 +152,7 @@ export const AccountingDocumentForm: React.FC<AccountingDocumentFormProps> = ({
             onValueChange={onPartyChange}
           />
         )}
-        {onCredit && (
+        {onCredit && kind !== "income" && (
           <Input
             label={labels.billNo ?? "Bill no."}
             value={billNo}
@@ -160,7 +160,7 @@ export const AccountingDocumentForm: React.FC<AccountingDocumentFormProps> = ({
             onChange={(e) => onBillNoChange(e.target.value)}
           />
         )}
-        {kind === "expense" && paidMode === "now" && (
+        {(kind === "expense" || kind === "income") && paidMode === "now" && (
           <SearchableSelect
             label={labels.paidFrom ?? "Paid from"}
             value={paidFromLedgerId}

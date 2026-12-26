@@ -361,3 +361,22 @@ export class ExpenseDto extends DocumentBaseDto {
   @Matches(DATE)
   dueDate?: string;
 }
+
+/** Income without a sales invoice: received into cash or bank, or on credit to a customer. */
+export class IncomeDto extends DocumentBaseDto {
+  @ApiPropertyOptional({ description: 'Cash or bank ledger received into.' })
+  @IsOptional()
+  @IsUUID()
+  receivedIntoLedgerId?: string;
+
+  @ApiPropertyOptional({ description: 'A customer, for income on credit.' })
+  @IsOptional()
+  @IsUUID()
+  partyId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(DATE)
+  dueDate?: string;
+}

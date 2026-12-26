@@ -127,6 +127,9 @@ export class VoucherDraftsService {
     return {
       ...this.view(tenant, draft, await this.decidable(tenant)),
       history,
+      needsApproval: await this.tenantDb.withTenantDb(tenant, (db) =>
+        this.required.needs(db, draft.kind, document),
+      ),
       about: document
         ? await this.tenantDb.withTenantDb(tenant, (db) =>
             this.documents.describe(db, document),
@@ -153,7 +156,7 @@ export class VoucherDraftsService {
     this.assertCreator(tenant, draft);
     this.assertEditable(draft);
     await this.access.assertCanPost(tenant, draft.branchId);
-    if (!(await this.required.needs(tx, draft.kind)))
+    if (!(await this.required.needs(tx, draft.kind, draft.payload.document)))
       throw new ConflictException(
         `A ${draft.kind} voucher needs no approval: post it`,
       );
@@ -277,7 +280,7 @@ export class VoucherDraftsService {
       if (draft.status === 'posted') return draftToApi(draft);
       this.assertEditable(draft);
       await this.access.assertCanPost(tenant, draft.branchId);
-      if (await this.required.needs(tx, draft.kind))
+      if (await this.required.needs(tx, draft.kind, draft.payload.document))
         throw new ConflictException(
           `A ${draft.kind} voucher needs approval: submit it`,
         );
@@ -342,10 +345,48 @@ export class VoucherDraftsService {
             createdBy: tenant.userId,
           })
           .returning();
-        // A kind that needs no approval is refused here, and the insert goes with it.
+        // An entry that needs no approval stays a draft to post; any other kind is refused by submit,
+        // and the insert goes with it.
+        const entry =
+          given.document.type === 'expense' || given.document.type === 'income';
+        if (
+          entry &&
+          !(await this.required.needs(tx, given.kind, given.document))
+        )
+          return draftToApi(row);
         return this.submitWithin(tenant, tx, row);
       }),
     );
+  }
+
+  /** Replaces an entry that is not waiting or posted; it goes back to draft. */
+  async revise(tenant: TenantContext, id: string, given: DocumentRequest) {
+    const checked = await this.documents.check(tenant, given);
+    return this.inLockedDraft(tenant, id, async (tx, draft) => {
+      this.assertCreator(tenant, draft);
+      this.assertEditable(draft);
+      if (draft.kind !== given.kind)
+        throw new ConflictException(`That draft is not an ${given.kind} entry`);
+      const [row] = await tx
+        .update(acVoucherDraft)
+        .set({
+          ...checked,
+          voucherDate: given.date,
+          payload: {
+            ...draft.payload,
+            voucherDate: given.date,
+            currency: checked.currency,
+            narration: given.narration,
+            document: given.document,
+          },
+          status: 'draft',
+          approvalRequestId: null,
+          failureReason: null,
+        })
+        .where(eq(acVoucherDraft.id, id))
+        .returning();
+      return draftToApi(row);
+    });
   }
 
   private async raised(tenant: TenantContext, key: string) {

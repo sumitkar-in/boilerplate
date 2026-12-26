@@ -1,3 +1,6 @@
+import type { EntryInput } from './entities/voucher-draft';
+import { receivedIncomeLines } from './domain/invoice';
+import type { PostResult } from './posting.service';
 import { DefaultsService } from './defaults.service';
 import {
   BadRequestException,
@@ -57,7 +60,7 @@ export interface InvoiceExtension {
 }
 
 type VoucherKind =
-  'sales' | 'purchase' | 'payment' | 'credit_note' | 'debit_note';
+  'sales' | 'purchase' | 'payment' | 'receipt' | 'credit_note' | 'debit_note';
 
 export interface StockReturnRequest {
   noteVoucherId: string;
@@ -90,6 +93,12 @@ type DocumentLike = { items?: { ledgerId?: string }[]; branchId?: string };
  * voucher (balance, period lock, base currency, numbering, idempotency) applies unchanged. No tables of its own.
  * Tax lines are not here yet (T-178); amounts are whole totals per item.
  */
+/** A caller's transaction to post in, and where the posting result goes. */
+export type Within = {
+  tx: NodePgDatabase;
+  posted: (result: PostResult) => void;
+};
+
 @Injectable()
 export class InvoicesService {
   private stockReturnHandler: StockReturnHandler | null = null;
@@ -116,12 +125,89 @@ export class InvoicesService {
     this.purchaseReturnHandler = handler;
   }
 
+  /** Fills an entry's defaults once, so what is approved is what posts. */
+  async resolveEntry(
+    tenant: TenantContext,
+    kind: 'expense' | 'income',
+    input: EntryInput,
+  ): Promise<EntryInput> {
+    return this.withDefaults(
+      tenant,
+      input,
+      kind === 'expense' ? 'expense' : 'sales',
+    );
+  }
+
+  /** Posts a stored entry inside the caller's transaction, by the same path that posts one outright. */
+  async postEntry(
+    tenant: TenantContext,
+    kind: 'expense' | 'income',
+    input: EntryInput,
+    head: { date: string; narration?: string; idempotencyKey: string },
+    within: Within,
+  ): Promise<void> {
+    const dto = { ...input, ...head };
+    if (kind === 'expense') await this.expense(tenant, dto, within);
+    else if (dto.partyId)
+      await this.sales(tenant, dto as SalesInvoiceDto, undefined, within);
+    else await this.receivedIncome(tenant, dto, within);
+  }
+
+  /** Income taken straight into cash or bank: no party and no bill. */
+  private async receivedIncome(
+    tenant: TenantContext,
+    dto: EntryInput & {
+      date: string;
+      narration?: string;
+      idempotencyKey: string;
+    },
+    within: Within,
+  ) {
+    if (!dto.receivedIntoLedgerId)
+      throw new BadRequestException(
+        'Give the cash or bank account received into, or a customer',
+      );
+    const items = this.items(dto.items);
+    const ctx = await this.prepare(tenant, {
+      voucherKind: 'receipt',
+      docKind: 'sales',
+      paidFromLedgerId: dto.receivedIntoLedgerId,
+      itemLedgerIds: items.map((i) => i.ledgerId),
+    });
+    const tax = await this.taxFor(
+      tenant,
+      'sales',
+      { ...dto, items: dto.items },
+      items,
+    );
+    await this.post(
+      tenant,
+      dto,
+      ctx.typeId,
+      () =>
+        receivedIncomeLines({
+          receivedIntoLedgerId: dto.receivedIntoLedgerId!,
+          items: tax.items,
+          tax: tax.ledgerLines,
+        }),
+      tax.taxLines,
+      undefined,
+      tax.document,
+      undefined,
+      undefined,
+      within,
+    );
+  }
+
   async sales(
     tenant: TenantContext,
     given: SalesInvoiceDto,
     extension?: InvoiceExtension,
+    within?: Within,
   ) {
-    const dto = await this.withDefaults(tenant, given, 'sales');
+    const dto = within
+      ? given
+      : await this.withDefaults(tenant, given, 'sales');
     const items = this.items(dto.items);
     const ctx = await this.prepare(tenant, {
       voucherKind: 'sales',
@@ -153,7 +239,10 @@ export class InvoicesService {
       extension ? undefined : tax.document,
       this.withhold(dto, 'tcs', [...tax.items, ...(tax.ledgerLines ?? [])]),
       extension?.afterPost,
+      within,
     );
+    // Inside a caller's transaction the voucher is not yet visible to read warnings from.
+    if (within) return { ...posted, warnings: [] };
     return {
       ...posted,
       warnings: await this.tenantDb.withTenantDb(tenant, async (db) =>
@@ -355,8 +444,10 @@ export class InvoicesService {
     );
   }
 
-  async expense(tenant: TenantContext, given: ExpenseDto) {
-    const dto = await this.withDefaults(tenant, given, 'expense');
+  async expense(tenant: TenantContext, given: ExpenseDto, within?: Within) {
+    const dto = within
+      ? given
+      : await this.withDefaults(tenant, given, 'expense');
     const onCredit = dto.partyId !== undefined;
     if (onCredit === (dto.paidFromLedgerId !== undefined)) {
       throw new BadRequestException(
@@ -406,6 +497,8 @@ export class InvoicesService {
       undefined,
       tax.document,
       this.withhold(dto, 'tds', tax.items),
+      undefined,
+      within,
     );
   }
 
@@ -563,7 +656,13 @@ export class InvoicesService {
     taxDocument?: TaxDocumentDraft,
     withhold?: (db: NodePgDatabase) => Promise<WithholdingPlan>,
     afterPost?: InvoiceExtension['afterPost'],
+    within?: Within,
   ) {
+    tx ??= within?.tx;
+    const posted = (r: PostResult) => {
+      within?.posted(r);
+      return r;
+    };
     const linesFor = (extra: ItemInput[]) => {
       try {
         return build(extra);
@@ -588,15 +687,17 @@ export class InvoicesService {
       const plain = { ...input, lines: linesFor([]) };
       return postResultToApi(
         tx
-          ? await this.posting.postWithin(tx, {
-              ...plain,
-              actorId: tenant.userId,
-            })
+          ? posted(
+              await this.posting.postWithin(tx, {
+                ...plain,
+                actorId: tenant.userId,
+              }),
+            )
           : await this.posting.post(tenant, plain),
       );
     }
     // The tax depends on the year's total, so it is worked out in the transaction that posts it.
-    await this.access.assertCanPost(tenant, dto.branchId);
+    if (!tx) await this.access.assertCanPost(tenant, dto.branchId);
     const run = async (db: NodePgDatabase) => {
       const plan = await withhold(db);
       const extra =
@@ -616,7 +717,7 @@ export class InvoicesService {
         afterPost: (t, voucher) => this.withholding.record(t, voucher.id, plan),
       });
     };
-    if (tx) return postResultToApi(await run(tx));
+    if (tx) return postResultToApi(posted(await run(tx)));
     const result = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(run),
     );
