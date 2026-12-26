@@ -18,7 +18,7 @@ recommendations and proposed layouts are used.
 - [x] 4b. Receipt or payment from the row
 - [x] 4c. Draft document payload, note approval (3b) and AR-2 write-off
 - [ ] 4e. AR-2 bad debt provision and overdue reminders
-- [ ] 4d. AP-1 payment batch (ADR, maker and checker, generic bank CSV)
+- [x] 4d. AP-1 payment batch (ADR 0139, maker and checker, generic bank CSV)
 - [ ] 5. BNK-1, BK-1, REC-1
 - [ ] 6. D-1, D-2
 - [ ] 7. EXP-1, INC-1, RCR-1, PC-1
@@ -471,3 +471,5 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - Full `pnpm test` and `test:e2e` on everything since the statutory batch.
 - Loans: e2e for approval, product limits, statement and closure PDFs, report.
 - Browser: slab editor, deposit reminders, bonus register, ESIC button, exit reason, loan approval and limits.
+
+- Browser check of the payment batches page is still to do.

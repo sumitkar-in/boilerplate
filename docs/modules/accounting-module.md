@@ -337,3 +337,9 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - Credit and debit notes go through approval once ticked in Settings; the direct note and sales/purchase return routes then answer 409. `POST notes/drafts` raises one.
 - `POST bills/:id/write-off` always needs a second person. It debits the bad debt ledger (Settings defaults, or named in the request), credits the party control ledger and allocates to the bill. Output tax is not changed.
 - Migration `accounting/0048_document_drafts.sql`.
+
+## Supplier payment batches (row 4d, ADR 0139)
+
+- `GET/POST payment-batches`, `GET payment-batches/:id`, `POST :id/approve|cancel|file|confirm`; page under Receivables and payables.
+- Approve needs `vouchers:approve` and a different person from the one who raised it. `confirm` takes `paidOn` and `failedLineIds`.
+- Migration `accounting/0049_payment_batches.sql`.
