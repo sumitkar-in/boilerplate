@@ -140,3 +140,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0134 | PY Commission reads sales from Retail | Payroll, Retail | Proposed |
 | 0135 | Attendance terminals reach the API through a local collector | Attendance | Proposed |
 | 0136 | PY Weekly wages are paid on account | Payroll, Attendance | Proposed |
+| 0137 | AC Registers read the ledgers; Retail supplies the receipt match | Accounting, Retail | Proposed |

@@ -1,3 +1,6 @@
+import type { RegisterSide } from '@boilerplate/contracts';
+import { RegisterQueryDto } from './dto/register-query.dto';
+import { REGISTER_AMOUNTS, RegistersService } from './registers.service';
 import { StatementLayoutsService } from './statement-layouts.service';
 import { StatementColumnsService } from './statement-columns.service';
 import type { ListResponse } from '@boilerplate/contracts';
@@ -79,6 +82,7 @@ const SECTION_TITLES = {
 } as const;
 
 const col = (key: string, header: string) => ({ key, header });
+const wide = <C extends object>(column: C) => ({ ...column, wideOnly: true });
 const amount = (key: string, header: string) => ({ key, header, money: true });
 const money =
   (currency: string | null) =>
@@ -152,6 +156,7 @@ export class ReportExportService {
     private readonly bankAccounts: BankAccountsService,
     private readonly drafts: VoucherDraftsService,
     private readonly vouchers: VoucherListService,
+    private readonly registers: RegistersService,
   ) {}
 
   async table(
@@ -245,6 +250,18 @@ export class ReportExportService {
             ifsc: 'IFSC',
             accountLast4: 'Account ends',
           },
+        );
+      case 'register-sales':
+        return this.register(
+          tenant,
+          'sales',
+          await valid(RegisterQueryDto, query),
+        );
+      case 'register-purchase':
+        return this.register(
+          tenant,
+          'purchase',
+          await valid(RegisterQueryDto, query),
         );
       case 'voucher-list':
         return this.voucherList(
@@ -603,6 +620,82 @@ export class ReportExportService {
           }),
         ),
       ),
+    };
+  }
+
+  private async register(
+    tenant: TenantContext,
+    side: RegisterSide,
+    q: RegisterQueryDto,
+  ): Promise<ExportTable> {
+    let totals: Partial<Record<string, string>> = {};
+    const rows = await all(async (limit, offset) => {
+      const page = await this.registers.list(tenant, side, {
+        ...q,
+        limit,
+        offset,
+      });
+      totals = page.totals;
+      return page;
+    });
+    const purchase = side === 'purchase';
+    const amounts = (
+      of: Partial<Record<(typeof REGISTER_AMOUNTS)[number], string | null>>,
+      currency: string | null,
+    ) =>
+      Object.fromEntries(
+        REGISTER_AMOUNTS.map((a) => [a, money(currency)(of[a])]),
+      );
+    const currency = rows[0]?.currency ?? null;
+    return {
+      title: purchase ? 'Purchase register' : 'Sales register',
+      columns: [
+        col('date', 'Date'),
+        col('number', 'Voucher'),
+        col('documentNo', purchase ? 'Bill number' : 'Invoice number'),
+        wide(col('reference', 'Reference')),
+        wide(col('kind', 'Type')),
+        col('partyName', purchase ? 'Supplier' : 'Customer'),
+        wide(col('buyerGstin', 'GSTIN')),
+        wide(col('placeOfSupply', 'Place of supply')),
+        amount('value', 'Value'),
+        amount('cgst', 'CGST'),
+        amount('sgst', 'SGST'),
+        amount('igst', 'IGST'),
+        wide(amount('cess', 'Cess')),
+        wide(amount('otherTax', 'Other tax')),
+        amount('total', 'Total'),
+        wide(amount('paid', 'Paid')),
+        amount('outstanding', 'Outstanding'),
+        wide(col('dueDate', 'Due date')),
+        ...(purchase
+          ? [
+              wide(col('itc', 'Input credit')),
+              wide(col('receipt', 'Goods receipt')),
+            ]
+          : []),
+        wide(col('status', 'Status')),
+      ],
+      rows: [
+        ...rows.map((r): Row => ({
+          date: r.date,
+          number: r.number,
+          documentNo: r.documentNo,
+          reference: r.reference,
+          kind: r.kind,
+          partyName: r.partyName,
+          buyerGstin: r.buyerGstin,
+          placeOfSupply: r.placeOfSupply,
+          ...amounts(r, r.currency),
+          dueDate: r.dueDate,
+          itc: r.itc,
+          receipt: r.receipt
+            ? [r.receipt.status, ...r.receipt.receipts].join(' ')
+            : null,
+          status: r.status,
+        })),
+        { partyName: 'Total', ...amounts(totals, currency) },
+      ],
     };
   }
 

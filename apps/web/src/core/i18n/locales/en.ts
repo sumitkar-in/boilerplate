@@ -724,6 +724,8 @@ export const en = {
       },
       tabs: {
         "voucher-list": "Voucher list",
+        "sales-register": "Sales register",
+        "purchase-register": "Purchase register",
         "account-groups": "Account groups",
         drafts: "Drafts",
         approvals: "Approvals",
@@ -1233,6 +1235,28 @@ export const en = {
       },
       draftImport: {
         help: "Columns: reference, date, type, narration, ledger, debit, credit, lineNarration",
+      },
+      registers: {
+        totals: "Totals for the filtered register",
+        documentNo: { sales: "Invoice number", purchase: "Bill number" },
+        party: { sales: "Customer", purchase: "Supplier" },
+        gstin: "GSTIN",
+        itc: "Input credit",
+        itcStatus: { eligible: "Eligible", blocked: "Blocked", partly: "Partly eligible" },
+        receipt: "Goods receipt",
+        receiptStatus: { received: "Received", partly: "Partly received", pending: "Not received" },
+        statuses: { posted: "Posted", reversed: "Reversed", reversal: "Reversal" },
+        amounts: {
+          value: "Value",
+          cgst: "CGST",
+          sgst: "SGST",
+          igst: "IGST",
+          cess: "Cess",
+          otherTax: "Other tax",
+          total: "Total",
+          paid: "Paid",
+          outstanding: "Outstanding",
+        },
       },
       voucherList: {
         anyStatus: "Any status",
