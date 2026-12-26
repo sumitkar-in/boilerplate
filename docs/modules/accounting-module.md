@@ -441,3 +441,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 
 - Claimable input tax is listed per tax line. Reverse or reclaim part of it; each posts a journal (or waits for approval) and the tax line stays as posted.
 - GSTR-3B figures do not yet include these adjustments.
+
+## GST overview and set-off (GST-1, GST-3)
+
+- `gst` shows output tax, reverse charge, input credit (net of adjustments) and cash by head, cumulative to the month's end less earlier set-offs.
+- One live set-off per GSTIN and month, never before an already set-off later month. It posts a journal (or waits for approval); reverse charge is paid in cash.
+- The set-off order is dated rule data with `verified: false`. Interest and late fees are entered, not computed. Filing is recorded by hand.
+- One ledger per tax head is assumed (the most recent line's).

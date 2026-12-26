@@ -171,6 +171,79 @@ describe('GSTR-2B import and matching (e2e)', () => {
     });
   });
 
+  it('sets off a month once and records the filing', async () => {
+    const overview = async (period = '2026-06') =>
+      (await get(`/accounting/gst/overview?period=${period}`).expect(200)).body;
+    const before = await overview();
+    // Purchases only: everything is credit, nothing to pay.
+    expect(Number(before.credit.cgst)).toBeGreaterThan(0);
+    expect(before.cashTotalMinor).toBe('0');
+
+    const group = (
+      await get('/accounting/groups?search=Sales').expect(200)
+    ).body.rows.find((g: { nature: string }) => g.nature === 'income').id;
+    const income = (
+      await post('/accounting/ledgers', {
+        name: 'Income',
+        code: 'INC-2B',
+        nature: 'income',
+        groupId: group,
+      }).expect(201)
+    ).body.id;
+    const customer = (
+      await post('/accounting/parties', {
+        code: 'C1',
+        name: 'Buyer',
+        kind: 'customer',
+      }).expect(201)
+    ).body.id;
+    await put(`/accounting/parties/${customer}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+    }).expect(200);
+    const taxCodeId = (
+      await get('/accounting/tax-codes?limit=50').expect(200)
+    ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
+    await post('/accounting/invoices/sales', {
+      partyId: customer,
+      date: '2026-06-10',
+      dueDate: '2026-12-31',
+      currency: 'INR',
+      idempotencyKey: randomUUID(),
+      items: [{ ledgerId: income, amountMinor: '1000000', taxCodeId }],
+    }).expect(201);
+    const cash = (
+      await get('/accounting/ledgers?limit=200').expect(200)
+    ).body.rows.find((l: { nature: string }) => l.nature === 'asset').id;
+    const due = await overview();
+    expect(Number(due.cashTotalMinor)).toBeGreaterThan(0);
+    const body = {
+      period: '2026-06',
+      date: '2026-07-15',
+      paidFromLedgerId: cash,
+    };
+    await post('/accounting/gst/settlements', {
+      ...body,
+      date: '2026-06-30',
+    }).expect(400);
+    const done = (await post('/accounting/gst/settlements', body).expect(201))
+      .body;
+    expect(done).toMatchObject({
+      posted: true,
+      cashMinor: due.cashTotalMinor,
+    });
+    await post('/accounting/gst/settlements', body).expect(409);
+    const after = await overview();
+    expect(after.settled).toBe(true);
+    expect(after.cashTotalMinor).toBe('0');
+    await put('/accounting/gst/filings', {
+      period: '2026-06',
+      returnType: 'gstr3b',
+      filedOn: '2026-07-20',
+      reference: 'ARN-1',
+    }).expect(200);
+    expect((await overview()).filings).toHaveLength(1);
+  });
+
   it('queues an import and refuses a request without one file', async () => {
     await post('/accounting/gstr-2b/import', { period: '2026-06' }).expect(400);
     await post('/accounting/gstr-2b/import', {

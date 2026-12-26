@@ -1,3 +1,5 @@
+import { GstSettlementController } from './gst-settlement.controller';
+import { GstSettlementService } from './gst-settlement.service';
 import { ItcController } from './itc.controller';
 import { ItcService } from './itc.service';
 import { Gstr2bController } from './gstr2b.controller';
@@ -185,6 +187,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     YearCloseController,
     Gstr2bController,
     ItcController,
+    GstSettlementController,
     HsnCodesController,
     UqcController,
   ],
@@ -226,6 +229,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     GstReturnsService,
     Gstr2bService,
     ItcService,
+    GstSettlementService,
     WithholdingService,
     EinvoiceService,
     TaxCodesService,

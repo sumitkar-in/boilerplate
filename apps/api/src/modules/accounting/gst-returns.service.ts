@@ -40,6 +40,9 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
   return out;
 }
 
+/** GST began on this day: nothing earlier can be in a set-off. */
+const GST_START = '2017-07-01';
+
 /** GST registers and return figures, summed from what was posted. Nothing is recalculated. */
 @Injectable()
 export class GstReturnsService {
@@ -102,6 +105,19 @@ export class GstReturnsService {
     return documents.filter(
       (d) => !isOutward(d) && !d.cancelled && d.buyerGstin,
     );
+  }
+
+  /**
+   * Every tax line up to a day with the sign a return gives it: returns and cancellations count the other
+   * way. What the set-off adds up.
+   */
+  async taxMovements(tenant: TenantContext, gstin: string, to: string) {
+    const { movements, code } = await this.load(tenant, gstin, {
+      from: GST_START,
+      to,
+      report: 'gstr3b',
+    });
+    return { movements, code };
   }
 
   private limit(date: string): bigint {
@@ -247,8 +263,37 @@ export class GstReturnsService {
           }),
         };
       });
+      const signs = new Map(
+        mine.map((h) => [
+          h.doc.voucherId,
+          {
+            sign:
+              (h.doc.kind.endsWith('_return') ? -1n : 1n) *
+              (h.earlier ? -1n : 1n),
+            reverseCharge: h.doc.reverseCharge,
+            date: h.doc.documentDate,
+          },
+        ]),
+      );
+      const movements = lines.map((l) => {
+        const doc = signs.get(l.voucherId)!;
+        const rules = GST_RETURN_RULES.resolve<GstReturnData>(
+          'accounting.gst.returns',
+          doc.date,
+        ).data;
+        return {
+          head: rules.heads[l.component.toLowerCase()],
+          ledgerId: l.ledgerId,
+          direction: l.direction,
+          recoverable: l.recoverable,
+          reverseCharge: doc.reverseCharge,
+          minor: l.amountMinor * doc.sign,
+        };
+      });
+
       return {
         documents,
+        movements,
         excluded,
         gstins,
         code: mine[0]?.doc.currency ?? 'INR',

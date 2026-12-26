@@ -243,3 +243,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: build a parser for the portal's JSON?
 - Advice: no official schema, so do not guess from vendor samples; import our own documented columns.
 - Chose: CSV/XLSX with fixed column names. The official FAQ (tutorial.gst.gov.in FAQ_gstr2b) names Excel and JSON downloads but publishes no schema; the manual page could not be fetched.
+
+## GST set-off
+
+- Question: what can be confirmed about the credit utilisation order?
+- Advice: keep it as dated rule data with verified false, and check an official source.
+- Chose: that. The CBIC Act pages returned 404 and the circulars page failed, so nothing is confirmed; an adviser must sign off.
