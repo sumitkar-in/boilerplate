@@ -130,9 +130,12 @@ export class TaskNotificationsHandler implements OnModuleInit {
       ...new Set(emails),
     ]);
     const open = await this.isOpenToAll(ctx, row);
+    const departed = await this.people.departed(ctx.tenant.id, [
+      ...new Set(emails),
+    ]);
     const recipients: Recipient[] = [];
     for (const email of new Set(emails)) {
-      if (email === actor) continue;
+      if (email === actor || departed.has(email)) continue;
       const userId = logins.get(email);
       // Someone with no login has no access to check, so they hear only of tasks that hide from nobody.
       const may = userId
