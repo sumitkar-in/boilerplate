@@ -84,7 +84,7 @@ export function IntegrationPage() {
                 </li>
               ))}
             </ul>
-            <Link to="../expenses">{t("accounting.nav.expenses")}</Link>
+            <Link to="../expenses">{t("accounting.tabs.expenses")}</Link>
           </Card>
           <Card title={t("accounting.integration.failed")}>
             {data?.failedEvents.length === 0 && (

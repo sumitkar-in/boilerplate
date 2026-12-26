@@ -24,7 +24,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **VM-1** Voucher list (page 6): vouchers and drafts in one list, filters, export, history and files, print, reverse, adjustment and opening voucher types, print title, footer and terms
 - [x] **TB-1** Trial balance (page 7): CSV, Excel, group subtotals, previous year, cost centre filter, zero balance toggle
 - [x] **D-1** Dashboard figures, API (page 1) — headline figures, comparison, monthly series, gross profit, groups, branches and collections; GST is read from the GST overview
-- [x] **D-2** Dashboard screen (page 1) — cards, links carrying filters, monthly chart, breakdown, GST to pay, quick create, CSV export and widget choice; browser check pending
+- [x] **D-2** Dashboard screen (page 1) — cards, links carrying filters, monthly chart, breakdown, GST to pay, quick create, CSV export and widget choice
 - [x] **APR-1** Approval centre (page 36) — waiting vouchers, setting changes and lock requests in one view, history and comments for vouchers, amount, branch and department chain conditions, stand-in approvers (ADR 0142). Chains are set up through the API
 
 ## Phase 2: sales, purchase, receivables, payables (P0)
@@ -67,11 +67,11 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Phase 6: management and administration (P2)
 
-- [~] **CC-1** Cost allocation rules (page 29) — templates, apply at entry, default centre per ledger and centre ledger filter built; browser check pending
+- [x] **CC-1** Cost allocation rules (page 29) — templates, apply at entry, default centre per ledger and centre ledger filter built
 - [x] **BUD-1** Budgets (page 30) — budgets, versions, approval, draft editing, cost centre and branch on screen
 - [x] **BUD-2** Actual against budget (page 30) — variance, utilisation, overspend flag, CSV export and alert mail
 - [x] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close, custodian and count history
-- [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; employee loans stay in the Loans module, which has its own pages; browser check pending
+- [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; employee loans stay in the Loans module, which has its own pages
 - [x] **RPT-2** Saved report views and scheduled email (page 35) — reports mailed daily, weekly or monthly; saved views of dates and branch; day book grouping by type, day or month with column choice
 - [x] **FY-1** Financial year screen (page 38) — year list, month and quarter lock buttons, pre-close refusals, unreconciled-line and opening balance warnings, link to the audit view
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before
@@ -94,7 +94,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] Screens walked through in a browser with two users
 - [x] k6 draft flow run once
 - [ ] Grafana panel seen with Prometheus running
-- [ ] Member and viewer roles in a browser (covered by API tests only)
+- [x] Member and viewer roles in a browser — every accounting page opened as owner, member and viewer on 2026-12-26 (reading only; writes are covered by API tests)
 
 ## Known limits
 

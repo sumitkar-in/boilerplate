@@ -28,7 +28,7 @@ recommendations and proposed layouts are used.
 - [x] 6b. Dashboard: GST to pay, profit series, quick create, month export, widget choice
 - [x] 6e. Dashboard filters carried into drill-downs; branch-limited equality test
 - [x] 6c. Bank match window setting; dashboard starts from the fiscal year
-- [ ] 6d. Browser checks of every screen added since write-off (none done after it)
+- [x] 6d. Browser pass over every accounting page as owner, member and viewer; fixed missing menu labels, the dashboard branch filter and a link label
 - [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
 - [x] 7b. RCR-1 (schedule editing and failure mails pending)
 - [x] 7c. PC-1 (custodian choice, float edit and count history screens pending)
