@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AdvancedDataTable,
@@ -11,8 +11,7 @@ import { DraftDetail } from "../components/drafts/DraftDetail";
 import { EntryDialog } from "../components/entries/EntryDialog";
 import { entryColumns } from "../components/entries/entryColumns";
 import { usePagedList } from "../components/receivables/usePagedList";
-
-const NO_FILTERS = {};
+import { TextInput } from "../components/tds/TextInput";
 
 /** Expense or income entries: saved as drafts, posted or approved from the entry's own window. */
 export function EntriesPage({ kind }: { kind: EntryKind }) {
@@ -20,13 +19,24 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
   const { canWrite } = useAccess();
   const [open, setOpen] = useState<string>();
   const [form, setForm] = useState<{ entry: Entry | null }>();
+  const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const filters = useMemo(
+    () => ({
+      search: search.trim() || undefined,
+      from: from || undefined,
+      to: to || undefined,
+    }),
+    [search, from, to],
+  );
   const list = useCallback(
-    (q: { limit: number; offset: number }) => listEntries(kind, q),
+    (q: Parameters<typeof listEntries>[1]) => listEntries(kind, q),
     [kind],
   );
   const { table, data, loading, error, reload } = usePagedList(
     list,
-    NO_FILTERS,
+    filters,
     t("accounting.loadFailed"),
   );
   const columns = entryColumns(
@@ -41,6 +51,26 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
     >
       <div className="ui-page-body">
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
+        <div className="flex flex-wrap items-end gap-3 px-4 py-2 text-sm">
+          {(
+            [
+              ["search", "text", search, setSearch],
+              ["from", "date", from, setFrom],
+              ["to", "date", to, setTo],
+            ] as const
+          ).map(([key, type, value, set]) => (
+            <TextInput
+              key={key}
+              type={type}
+              label={t(`accounting.entries.filters.${key}`)}
+              value={value}
+              onChange={(v) => {
+                set(v);
+                table.setPage(0);
+              }}
+            />
+          ))}
+        </div>
         {canWrite && (
           <div className="flex justify-end px-4 py-2">
             <Button variant="primary" onClick={() => setForm({ entry: null })}>

@@ -21,7 +21,13 @@ export type Entry = {
 
 export const listEntries = (
   kind: EntryKind,
-  q: { limit: number; offset: number },
+  q: {
+    limit: number;
+    offset: number;
+    search?: string;
+    from?: string;
+    to?: string;
+  },
 ) =>
   apiFetch<ListResult<Entry>>(
     `/accounting/${kind}-entries${buildQueryString(q)}`,

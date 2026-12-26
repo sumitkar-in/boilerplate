@@ -1054,6 +1054,11 @@ export const en = {
         },
       },
       entries: {
+        filters: {
+          search: "Search narration, bill or party",
+          from: "From",
+          to: "To",
+        },
         save: "Save",
         saved: "Saved. Open it to post or submit.",
         number: "Number",

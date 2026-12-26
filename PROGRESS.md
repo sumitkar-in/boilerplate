@@ -32,7 +32,7 @@ recommendations and proposed layouts are used.
 - [x] 7b. RCR-1 (schedule editing and failure mails pending)
 - [x] 7c. PC-1 (custodian choice, float edit and count history screens pending)
 - [x] 8. CC-1, BUD-1, BUD-2 (partial: templates not yet applied in voucher entry; no alert notifications)
-- [ ] 7d. Expense and income: search on the lists, expense reports
+- [x] 7d. Expense and income: search and date range on the lists (expense by account is the profit and loss; no separate report)
 - [x] 7e. Recurring: edit a schedule, mail on failure, pause when the creator may no longer post
 - [x] 7f. Petty cash: float edit, close and reopen, count history
 - [ ] 7g. Petty cash: choose the custodian on screen

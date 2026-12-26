@@ -1,7 +1,7 @@
 import { BranchAccessService } from '../../core/org';
 import { scopeCondition } from './branch-scope';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { listAndCount } from '../../core/common/crud/crud.helpers';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -84,7 +84,7 @@ export class EntriesService {
       const page = await listAndCount(
         db,
         acVoucherDraft,
-        query,
+        { ...query, search: undefined },
         {
           fields: {
             voucherDate: acVoucherDraft.voucherDate,
@@ -97,6 +97,11 @@ export class EntriesService {
             eq(acVoucherDraft.kind, kind),
             query.status ? eq(acVoucherDraft.status, query.status) : undefined,
             limited,
+            query.from
+              ? gte(acVoucherDraft.voucherDate, query.from)
+              : undefined,
+            query.to ? lte(acVoucherDraft.voucherDate, query.to) : undefined,
+            query.search ? matching(query.search) : undefined,
           )!,
         ],
       );
@@ -151,4 +156,12 @@ export class EntriesService {
 function input(row: typeof acVoucherDraft.$inferSelect): EntryInput | null {
   const { document } = row.payload;
   return document && 'input' in document ? document.input : null;
+}
+
+/** Entries whose narration, bill number or party name holds the text. */
+function matching(text: string) {
+  const like = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+  return sql`(${acVoucherDraft.payload} ->> 'narration' ILIKE ${like}
+    OR ${acVoucherDraft.payload} #>> '{document,input,billNo}' ILIKE ${like}
+    OR EXISTS (SELECT 1 FROM ${acParty} WHERE ${acParty.id}::text = ${acVoucherDraft.payload} #>> '{document,input,partyId}' AND ${acParty.name} ILIKE ${like}))`;
 }

@@ -196,6 +196,11 @@ describe('Accounting expense and income entries (e2e)', () => {
       name: 'Rent monthly',
       endDate: null,
     });
+    const found = async (q: string) =>
+      (await get(`/accounting/expense-entries?${q}`).expect(200)).body.total;
+    expect(await found('search=no-such-text%25')).toBe(0);
+    expect(await found('to=1999-01-01')).toBe(0);
+    expect(await found('from=1999-01-01')).toBeGreaterThan(0);
     const theirs = await login(other);
     const list = await as(
       api().get('/api/v1/accounting/recurring'),
