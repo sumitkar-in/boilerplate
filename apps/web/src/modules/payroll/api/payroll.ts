@@ -186,8 +186,8 @@ export const paymentFile = (runId: string) =>
 export const paymentFileAgain = (runId: string, batchId: string) =>
   fileFrom(`/payroll/runs/${runId}/payment-batches/${batchId}/file`);
 
-export const weeklyFile = (weekStart: string) =>
-  fileFrom("/payroll/weekly/payment-file", { weekStart });
+export const weeklyFile = (weekStart: string, ledgerId: string) =>
+  fileFrom("/payroll/weekly/payment-file", { weekStart, ledgerId });
 export const weeklyFileAgain = (batchId: string) =>
   fileFrom(`/payroll/weekly/batches/${batchId}/file`);
 

@@ -97,6 +97,7 @@ export type WeeklyPayRow = {
   id: string;
   employeeId: string;
   paymentBatchId: string | null;
+  paidLedgerId: string | null;
   employeeName: string;
   fromDate: string;
   toDate: string;
@@ -125,7 +126,7 @@ export const wageSlip = (id: string) =>
 export const payWeek = (body: {
   weekStart: string;
   ledgerId: string;
-  employeeIds?: string[];
+  rowIds?: string[];
 }) =>
   apiFetch<{ paid: number; skipped: Skipped[] }>("/payroll/weekly/pay", {
     method: "POST",

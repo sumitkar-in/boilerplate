@@ -272,9 +272,7 @@ export class WeeklyPayService {
             and(
               eq(prWeeklyPay.weekStart, dto.weekStart),
               eq(prWeeklyPay.status, 'prepared'),
-              dto.employeeIds
-                ? inArray(prWeeklyPay.employeeId, dto.employeeIds)
-                : undefined,
+              dto.rowIds ? inArray(prWeeklyPay.id, dto.rowIds) : undefined,
             ),
           )
           .for('update');
@@ -336,6 +334,7 @@ export class WeeklyPayService {
             .set({
               status: 'paid',
               voucherId: voucher.id,
+              paidLedgerId: dto.ledgerId,
               paidBy: tenant.userId,
               paidAt: new Date(),
             })

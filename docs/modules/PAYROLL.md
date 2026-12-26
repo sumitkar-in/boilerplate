@@ -118,6 +118,6 @@ Formula (annual-amortised): `instalments = allocate(employee_share_annual, month
 
 See ADR 0135 (weekly pay on account) and ADR 0134 (commission from Retail sales).
 
-Weekly pay: work out a finished week, pay everyone prepared or only those ticked, then make the bank file and give
-wage slips. A wrong payment is reversed from its row and the week worked out again. Once an approved run has taken
+Weekly pay: work out a finished week, pay everything prepared or only the ticked rows, then make the bank file for
+the bank ledger they were paid from (cash is left out) and give wage slips. A wrong payment is reversed from its row and the week worked out again. Once an approved run has taken
 a payment back, correct it with an arrear instead.

@@ -94,10 +94,11 @@ export class WeeklyDocumentsService {
   }
 
   /** Puts paid amounts that are in no file yet into a new one. Bank details are checked first. */
-  async claim(tenant: TenantContext, weekStart: string) {
+  async claim(tenant: TenantContext, weekStart: string, ledgerId: string) {
     const due = and(
       eq(prWeeklyPay.weekStart, weekStart),
       eq(prWeeklyPay.status, 'paid'),
+      eq(prWeeklyPay.paidLedgerId, ledgerId),
       isNull(prWeeklyPay.paymentBatchId),
     );
     const first = await this.tenantDb.withTenantDb(tenant, (db) =>
@@ -170,8 +171,13 @@ export class WeeklyDocumentsService {
       throw new ConflictException(
         `No bank details for: ${missing.map((id) => names.get(id) ?? id).join(', ')}`,
       );
-    return ids.map((id) => {
-      const own = rows.filter((r) => r.employeeId === id);
+    const lines = new Map<string, Row[]>();
+    for (const r of rows) {
+      const key = `${r.employeeId}:${r.currency}`;
+      lines.set(key, [...(lines.get(key) ?? []), r]);
+    }
+    return [...lines.values()].map((own) => {
+      const id = own[0].employeeId;
       return {
         name: names.get(id) ?? '',
         account: bank.get(id)!.account!,

@@ -15,7 +15,12 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { PayWeekDto, ReverseWeeklyDto, WeekDto } from './dto/claim.dto';
+import {
+  PayWeekDto,
+  ReverseWeeklyDto,
+  WeekDto,
+  WeeklyFileDto,
+} from './dto/claim.dto';
 import { PayrollCsvService } from './payroll-csv.service';
 import { wageSlipPdf } from './prints/weekly.print';
 import { WeeklyDocumentsService } from './weekly-documents.service';
@@ -61,8 +66,8 @@ export class WeeklyPayController {
 
   @Post('weekly/payment-file')
   @Permissions('payroll:runs:export')
-  paymentFile(@CurrentTenant() t: TenantContext, @Body() dto: WeekDto) {
-    return this.csv.weekly(t, dto.weekStart);
+  paymentFile(@CurrentTenant() t: TenantContext, @Body() dto: WeeklyFileDto) {
+    return this.csv.weekly(t, dto.weekStart, dto.ledgerId);
   }
 
   @Post('weekly/batches/:batchId/file')

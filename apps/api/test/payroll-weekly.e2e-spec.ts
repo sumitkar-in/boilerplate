@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -380,18 +381,56 @@ describe('Payroll weekly wages (e2e)', () => {
         employeeId: third,
         punchedAt: `${WEEK_2}T${at}Z`,
       }).expect(201);
-    const [row] = (await week(WEEK_2)).body.rows as Array<{ id: string }>;
+    const fourth = (
+      await post('/employees', {
+        name: 'Cash Worker',
+        phone: '+919800000906',
+        email: 'cash@example.com',
+      }).expect(201)
+    ).body.id as string;
+    await post('/people/profiles', {
+      employeeId: fourth,
+      joiningDate: '2026-01-01',
+    }).expect(201);
+    await post(`/people/profiles/${fourth}/payroll-status`, {
+      status: 'payroll',
+      effectiveMonth: '2026-11',
+    }).expect(201);
+    await post(`/payroll/employees/${fourth}/assignments`, {
+      structureId,
+      effectiveFrom: '2026-11-01',
+      currency: 'INR',
+      payBasis: 'daily',
+      payFrequency: 'weekly',
+      values: [{ componentId: basic, amountMinor: '100000' }],
+    }).expect(201);
+    for (const at of ['09:00:00', '18:00:00'])
+      await post('/attendance/punches', {
+        employeeId: fourth,
+        punchedAt: `${WEEK_2}T${at}Z`,
+      }).expect(201);
+    const prepared = (await week(WEEK_2)).body.rows as Array<{
+      id: string;
+      employeeId: string;
+    }>;
+    const row = prepared.find((r) => r.employeeId === third)!;
+    const cash = await ledger('CASHBOX', 'asset', 'Current Assets');
+    await post('/payroll/weekly/pay', {
+      weekStart: WEEK_2,
+      ledgerId: cash,
+      rowIds: [prepared.find((r) => r.employeeId === fourth)!.id],
+    }).expect(201);
     await get(`/payroll/weekly/${row.id}/pdf`).expect(409);
     await post(`/payroll/weekly/${row.id}/reverse`, { reason: 'x' }).expect(
       409,
     );
-    // Only those named are paid.
+    // Only the rows named are paid.
     expect(
       (
         await post('/payroll/weekly/pay', {
           weekStart: WEEK_2,
           ledgerId: bank,
-          employeeIds: [worker],
+          rowIds: [randomUUID()],
         }).expect(201)
       ).body.paid,
     ).toBe(0);
@@ -404,9 +443,10 @@ describe('Payroll weekly wages (e2e)', () => {
       .expect(200)
       .expect('content-type', /pdf/);
     // No bank details yet: nothing is claimed.
-    await post('/payroll/weekly/payment-file', { weekStart: WEEK_2 }).expect(
-      409,
-    );
+    await post('/payroll/weekly/payment-file', {
+      weekStart: WEEK_2,
+      ledgerId: bank,
+    }).expect(409);
     for (const [kind, value] of [
       ['bank_account', '1234567890'],
       ['bank_code', 'HDFC0000001'],
@@ -415,12 +455,14 @@ describe('Payroll weekly wages (e2e)', () => {
         kind,
         value,
       }).expect(200);
-    await post('/payroll/weekly/payment-file', { weekStart: WEEK_2 }).expect(
-      201,
-    );
-    await post('/payroll/weekly/payment-file', { weekStart: WEEK_2 }).expect(
-      409,
-    );
+    await post('/payroll/weekly/payment-file', {
+      weekStart: WEEK_2,
+      ledgerId: bank,
+    }).expect(201);
+    await post('/payroll/weekly/payment-file', {
+      weekStart: WEEK_2,
+      ledgerId: bank,
+    }).expect(409);
 
     // The worker's side, run by hand: one line per person, and none once reversed.
     const storage = app.get(StorageService, { strict: false });
@@ -437,8 +479,8 @@ describe('Payroll weekly wages (e2e)', () => {
     );
     const batch = (
       (await get(`/payroll/weekly?weekStart=${WEEK_2}`).expect(200))
-        .body as Array<{ paymentBatchId: string }>
-    )[0].paymentBatchId;
+        .body as Array<{ paymentBatchId: string | null }>
+    ).find((r) => r.paymentBatchId)!.paymentBatchId;
     const job = {
       id: 'wages',
       name: 'weekly-payment-file',
@@ -472,15 +514,22 @@ describe('Payroll weekly wages (e2e)', () => {
       id: string;
       status: string;
     }>;
-    expect(again.map((r) => r.status).sort()).toEqual(['prepared', 'reversed']);
+    expect(again.map((r) => r.status).sort()).toEqual([
+      'paid',
+      'prepared',
+      'reversed',
+    ]);
     expect((await pay(WEEK_2).expect(201)).body.paid).toBe(1);
     const november = await prepareRun('2026-11');
     // Taken back once: the second payment only.
+    expect(november.payslips).toHaveLength(2);
     expect(november.payslips).toMatchObject([
+      { grossMinor: '100000', netMinor: '20000' },
       { grossMinor: '100000', netMinor: '20000' },
     ]);
     await approve(november.id).expect(201);
-    expect(await balance(advances)).toBe(before);
+    // The run also takes back the 800.00 handed over in cash, which `before` held.
+    expect(await balance(advances)).toBe(before - 80000n);
     const paidAgain = again.find((r) => r.status === 'prepared')!;
     await post(`/payroll/weekly/${paidAgain.id}/reverse`, {
       reason: 'Too late',

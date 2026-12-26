@@ -51,9 +51,9 @@ export class PayrollCsvService {
     );
   }
 
-  /** The bank file of a week's paid wages, for everyone not yet in one. */
-  async weekly(tenant: TenantContext, weekStart: string) {
-    const batch = await this.weeklyPay.claim(tenant, weekStart);
+  /** The bank file of a week's wages paid from one ledger, for those not yet in one. */
+  async weekly(tenant: TenantContext, weekStart: string, ledgerId: string) {
+    const batch = await this.weeklyPay.claim(tenant, weekStart, ledgerId);
     return this.add('weekly-payment-file', tenant, { batch });
   }
 

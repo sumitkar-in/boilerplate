@@ -1,10 +1,14 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useToast } from "@boilerplate/ui-common";
+import { Button, useAsyncData, useToast } from "@boilerplate/ui-common";
 import type { WeeklyPayRow } from "../api/claims";
-import { weeklyFile, weeklyFileAgain } from "../api/payroll";
+import { allLedgers, weeklyFile, weeklyFileAgain } from "../api/payroll";
 import { saveBlob } from "./money";
 
-/** The bank file for wages paid and not yet in one, and the earlier files of the week again. */
+/**
+ * A bank file for each ledger wages left from that are not yet in one, named so that cash is not sent to the
+ * bank, and the earlier files of the week again.
+ */
 export function WeeklyFiles({
   weekStart,
   rows,
@@ -16,7 +20,17 @@ export function WeeklyFiles({
 }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const waiting = rows.some((r) => r.status === "paid" && !r.paymentBatchId);
+  const load = useCallback(() => allLedgers(), []);
+  const { data: ledgers } = useAsyncData(load, t("payroll.loadFailed"));
+  const waiting = [
+    ...new Set(
+      rows.flatMap((r) =>
+        r.status === "paid" && !r.paymentBatchId && r.paidLedgerId
+          ? [r.paidLedgerId]
+          : [],
+      ),
+    ),
+  ];
   const batches = [
     ...new Set(
       rows.flatMap((r) =>
@@ -39,14 +53,17 @@ export function WeeklyFiles({
 
   return (
     <div className="flex flex-wrap gap-2">
-      {waiting && (
+      {waiting.map((id) => (
         <Button
+          key={id}
           size="sm"
-          onClick={() => void save(() => weeklyFile(weekStart))}
+          onClick={() => void save(() => weeklyFile(weekStart, id))}
         >
-          {t("payroll.weekly.bankFile")}
+          {t("payroll.weekly.bankFile", {
+            ledger: ledgers?.find((l) => l.id === id)?.name ?? "",
+          })}
         </Button>
-      )}
+      ))}
       {batches.map((id, i) => (
         <Button
           key={id}

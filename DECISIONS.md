@@ -79,7 +79,7 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 
 - Question: 8.2 was ticked on `main`; what was still missing for daily and hourly workers?
 - Advice: keep ADR 0135's design (no weekly statutory runs, no weekly pay for monthly salaries) and close the operational gaps.
-- Chosen: reversal of a wrong payment, one bank file per paid week row, a wage slip, and paying chosen people.
+- Chosen: reversal of a wrong payment, a bank file per paying ledger (each row in one file only), a wage slip, and paying chosen rows.
 - Why: without these a mistake could not be undone and one disputed worker blocked everyone.
 
 ## Weekly pay: when a payment can no longer be reversed

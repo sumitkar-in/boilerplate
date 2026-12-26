@@ -31,13 +31,10 @@ export function WeeklyPayPage() {
     setTicked([]);
     void reload();
   };
-  const employeeIds = [
-    ...new Set(
-      (data ?? [])
-        .filter((r) => ticked.includes(r.id) && r.status === "prepared")
-        .map((r) => r.employeeId),
-    ),
-  ];
+  // A row paid meanwhile may still be ticked.
+  const rowIds = (data ?? [])
+    .filter((r) => ticked.includes(r.id) && r.status === "prepared")
+    .map((r) => r.id);
   const amount = (r: WeeklyPayRow, value: string) =>
     money(value, r.currency, i18n.language);
   const columns = [
@@ -83,11 +80,7 @@ export function WeeklyPayPage() {
           />
         </label>
         {canConfigure && (
-          <WeekActions
-            weekStart={weekStart}
-            employeeIds={employeeIds}
-            onDone={done}
-          />
+          <WeekActions weekStart={weekStart} rowIds={rowIds} onDone={done} />
         )}
         {canConfigure && (
           <WeeklyFiles weekStart={weekStart} rows={data ?? []} onDone={done} />

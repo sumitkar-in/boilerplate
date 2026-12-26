@@ -382,4 +382,4 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Pay chosen people only
 - [x] Weekly pay ADR renumbered to 0135
 
-Note: a paid week is included in the bank file whichever ledger it was paid from; do not make a file for wages handed over in cash.
+A bank file is made per ledger the wages left from, so cash payments stay out of it. Weeks paid before this change have no ledger recorded and are not offered a file.

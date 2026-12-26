@@ -93,12 +93,14 @@ export class PayWeekDto extends WeekDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   paidOn?: string;
-  @ApiPropertyOptional({ description: 'Pay only these people; all if absent' })
+  @ApiPropertyOptional({
+    description: 'Pay only these rows; all prepared if absent',
+  })
   @IsOptional()
   @IsArray()
   @ArrayNotEmpty()
   @IsUUID(undefined, { each: true })
-  employeeIds?: string[];
+  rowIds?: string[];
 }
 
 export class ReverseWeeklyDto {
@@ -107,4 +109,10 @@ export class ReverseWeeklyDto {
   @IsNotEmpty()
   @MaxLength(500)
   reason!: string;
+}
+
+export class WeeklyFileDto extends WeekDto {
+  @ApiProperty({ description: 'The bank ledger the wages left from' })
+  @IsUUID()
+  ledgerId!: string;
 }
