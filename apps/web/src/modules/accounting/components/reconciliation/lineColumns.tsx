@@ -15,6 +15,7 @@ export function lineColumns(
   actions?: {
     onMatch: (l: StatementLine) => void;
     onUnmatch: (l: StatementLine) => void;
+    onBook: (l: StatementLine) => void;
   },
 ): AdvancedTableColumn<StatementLine>[] {
   const text = (
@@ -45,19 +46,30 @@ export function lineColumns(
             title: "",
             isAction: true,
             render: (l: StatementLine) => (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  l.matches.length ? actions.onUnmatch(l) : actions.onMatch(l)
-                }
-              >
-                {t(
-                  l.matches.length
-                    ? "accounting.reconciliation.unmatch"
-                    : "accounting.reconciliation.match",
+              <span className="inline-flex w-max gap-1.5">
+                {!l.matches.length && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => actions.onBook(l)}
+                  >
+                    {t("accounting.suggestions.book")}
+                  </Button>
                 )}
-              </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    l.matches.length ? actions.onUnmatch(l) : actions.onMatch(l)
+                  }
+                >
+                  {t(
+                    l.matches.length
+                      ? "accounting.reconciliation.unmatch"
+                      : "accounting.reconciliation.match",
+                  )}
+                </Button>
+              </span>
             ),
           },
         ]

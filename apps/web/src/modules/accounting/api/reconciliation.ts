@@ -98,3 +98,18 @@ export const getReconciliation = (p: {
   bankAccountId: string;
   asOf?: string;
 }) => apiFetch<ReconciliationReport>(`${base}/report${buildQueryString(p)}`);
+
+export type Suggestion = {
+  lineId: string;
+  lineDate: string;
+  description: string;
+  amountMinor: string;
+  sure: boolean;
+  entries: Array<{ voucherId: string; lineNo: number; number: string; date: string }>;
+};
+export const listSuggestions = (bankAccountId: string) =>
+  apiFetch<{ rows: Suggestion[] }>(`${base}/suggestions${buildQueryString({ bankAccountId })}`);
+export const bookLine = (
+  id: string,
+  body: { ledgerId: string; narration?: string; idempotencyKey: string },
+) => apiFetch<{ number: string }>(`${base}/lines/${id}/voucher`, { method: "POST", body });

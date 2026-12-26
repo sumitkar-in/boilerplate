@@ -41,7 +41,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 - [ ] **BNK-1** Cash beside bank balances, contra shortcuts, default accounts (page 15)
 - [ ] **BK-1** Daily closing, cheque details, statement comparison (pages 16, 17)
-- [ ] **REC-1** Auto-match suggestions, voucher from a statement line, unmatched report (page 18)
+- [~] **REC-1** Auto-match suggestions, voucher from a statement line, unmatched report (page 18) — suggestions and voucher from a line built; unmatched export, duplicate report and XLSX upload pending
 
 ## Phase 4: tax (P1, needs an adviser's sign-off)
 

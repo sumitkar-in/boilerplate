@@ -828,6 +828,13 @@ export const en = {
         },
         lineStatuses: { pending: "Pending", paid: "Paid", failed: "Not paid" },
       },
+      suggestions: {
+        title: "Suggested matches",
+        sure: "Only candidate",
+        choose: "Choose one",
+        match: "Match",
+        book: "Record it",
+      },
       care: {
         title: "Bad debts and reminders",
         help: "Give a rate for each ageing bucket to provide for doubtful debts. Customers with an email address are reminded at the days listed; leave the days empty to send nothing.",

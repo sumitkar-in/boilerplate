@@ -5,6 +5,7 @@ import { getReconciliation } from "../api/reconciliation";
 import { useBankAccounts } from "../components/bank/useBankAccounts";
 import { ImportCard } from "../components/reconciliation/ImportCard";
 import { StatementLines } from "../components/reconciliation/StatementLines";
+import { SuggestionsCard } from "../components/reconciliation/SuggestionsCard";
 import { SummaryCard } from "../components/reconciliation/SummaryCard";
 import { useReport } from "../components/statements/useReport";
 import { useCanConfigure } from "../hooks";
@@ -73,6 +74,13 @@ export function ReconciliationPage() {
               onImported={bump}
             />
           )}
+          <SuggestionsCard
+            key={`suggestions:${account.id}:${version}`}
+            bankAccountId={account.id}
+            currency={account.currency}
+            canEdit={canEdit}
+            onChanged={bump}
+          />
           <StatementLines
             key={`${account.id}:${version}`}
             bankAccountId={account.id}

@@ -124,3 +124,28 @@ export class UnmatchDto {
   @MaxLength(150)
   idempotencyKey!: string;
 }
+
+export class SuggestionsQueryDto {
+  @ApiProperty()
+  @IsUUID()
+  bankAccountId!: string;
+}
+
+export class LineVoucherDto {
+  @ApiProperty({
+    description: 'The other side: a charge, interest or party ledger.',
+  })
+  @IsUUID()
+  ledgerId!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  narration?: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(80)
+  idempotencyKey!: string;
+}

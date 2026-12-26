@@ -20,6 +20,8 @@ recommendations and proposed layouts are used.
 - [x] 4e. AR-2 bad debt provision and overdue reminders (reminders tested as logic only, no mail sent)
 - [x] 4d. AP-1 payment batch (ADR 0139, maker and checker, generic bank CSV)
 - [ ] 5. BNK-1, BK-1, REC-1
+- [x] 5a. REC-1 suggested matches and voucher from a statement line
+- [ ] 5b. REC-1 unmatched export, duplicate report, XLSX upload
 - [ ] 6. D-1, D-2
 - [ ] 7. EXP-1, INC-1, RCR-1, PC-1
 - [ ] 8. CC-1, BUD-1, BUD-2

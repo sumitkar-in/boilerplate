@@ -74,6 +74,7 @@ export const acSettings = pgTable('ac_settings', {
   provisionRatesBp: integer('provision_rates_bp').array(),
   provisionExpenseLedgerId: uuid('provision_expense_ledger_id'),
   provisionLedgerId: uuid('provision_ledger_id'),
+  bankMatchDays: integer('bank_match_days').notNull().default(3),
   reminderDays: integer('reminder_days').array().notNull().default([]),
   blockNegativeCash: boolean('block_negative_cash').notNull().default(false),
   printTitle: varchar('print_title', { length: 120 }),

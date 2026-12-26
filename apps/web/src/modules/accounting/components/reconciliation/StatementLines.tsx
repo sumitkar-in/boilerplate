@@ -10,6 +10,7 @@ import {
 import { usePagedList } from "../receivables/usePagedList";
 import { lineColumns } from "./lineColumns";
 import { MatchDialog } from "./MatchDialog";
+import { BookLineDialog } from "./BookLineDialog";
 
 type Props = {
   bankAccountId: string;
@@ -29,6 +30,7 @@ export function StatementLines({
   const { showToast } = useToast();
   const [status, setStatus] = useState<LineStatus>("unmatched");
   const [matching, setMatching] = useState<StatementLine | null>(null);
+  const [booking, setBooking] = useState<StatementLine | null>(null);
   const filters = useMemo(
     () => ({ bankAccountId, status }),
     [bankAccountId, status],
@@ -40,6 +42,7 @@ export function StatementLines({
   );
   const changed = () => {
     setMatching(null);
+    setBooking(null);
     void reload();
     onChanged();
   };
@@ -78,7 +81,11 @@ export function StatementLines({
           t,
           currency,
           canEdit
-            ? { onMatch: setMatching, onUnmatch: (l) => void unmatch(l) }
+            ? {
+                onMatch: setMatching,
+                onUnmatch: (l) => void unmatch(l),
+                onBook: setBooking,
+              }
             : undefined,
         )}
         rowKey={(l) => l.id}
@@ -93,6 +100,14 @@ export function StatementLines({
           onPageSizeChange: table.setPageSize,
         }}
       />
+      {booking && (
+        <BookLineDialog
+          line={booking}
+          currency={currency}
+          onClose={() => setBooking(null)}
+          onDone={changed}
+        />
+      )}
       {matching && (
         <MatchDialog
           bankAccountId={bankAccountId}

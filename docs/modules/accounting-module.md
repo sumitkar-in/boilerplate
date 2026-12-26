@@ -350,3 +350,9 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `GET receivables-provision?asOf=` shows called for, already provided and the difference; `POST` drafts a journal for the difference only, so journal approval applies. Needs access to every branch.
 - The worker job `accounting-overdue-reminders` (`ACCOUNTING_REMINDER_CRON`) mails customers once per bill per stage, when Notifications is on. What is owed is read just before sending.
 - Migration `accounting/0050_receivable_care.sql`.
+
+## Match suggestions and booking a statement line (REC-1)
+
+- `GET reconciliations/suggestions?bankAccountId=`: equal amounts within `bank_match_days` (default 3). `sure` only when neither side has another partner; nothing is applied without a click.
+- `POST reconciliations/lines/:id/voucher` (`ledgerId`): posts the receipt or payment on the line's date and matches it, in one transaction. Same approval rule as typed vouchers.
+- Migration `accounting/0051_bank_match_window.sql`.

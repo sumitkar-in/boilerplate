@@ -1,3 +1,8 @@
+import { BankSuggestionsService } from './bank-suggestions.service';
+import {
+  LineVoucherDto,
+  SuggestionsQueryDto,
+} from './dto/bank-reconciliation.dto';
 import {
   Body,
   Delete,
@@ -34,6 +39,7 @@ export class ReconciliationsController {
     private readonly matching: BankMatchingService,
     private readonly reports: BankReconciliationReportService,
     private readonly csv: AccountingCsvService,
+    private readonly suggestions: BankSuggestionsService,
   ) {}
 
   @Post('statements/import')
@@ -77,6 +83,30 @@ export class ReconciliationsController {
     @Query() q: StatementLinesQueryDto,
   ) {
     return this.matching.lines(tenant, q);
+  }
+
+  @Get('suggestions')
+  @Permissions('accounting:reconciliations:read')
+  @ApiOkResponse({ description: 'Likely matches; none is applied.' })
+  suggest(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: SuggestionsQueryDto,
+  ) {
+    return this.suggestions.suggestions(tenant, q.bankAccountId);
+  }
+
+  @Post('lines/:id/voucher')
+  @Permissions(
+    'accounting:reconciliations:update',
+    'accounting:vouchers:create',
+  )
+  @ApiCreatedResponse({ description: 'Books a statement line and matches it.' })
+  book(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LineVoucherDto,
+  ) {
+    return this.suggestions.book(tenant, id, dto);
   }
 
   @Get('candidates')

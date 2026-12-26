@@ -232,4 +232,31 @@ describe('Accounting bank reconciliation (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(409);
   });
+
+  it('suggests but never matches, and books what only the bank has', async () => {
+    const a = await journal('2026-07-02', account.ledgerId, income, '700');
+    await journal('2026-07-02', account.ledgerId, income, '700');
+    await importStatement('148000', '148650', [
+      '2026-07-02,Twin,N9,,7.00',
+      '2026-07-05,Fee,N10,0.50,',
+    ]);
+    const { rows } = (
+      await get(`${base}/suggestions?bankAccountId=${account.id}`).expect(200)
+    ).body;
+    const twin = rows.find((r: any) => r.description === 'Twin');
+    expect(twin.sure).toBe(false);
+    expect(twin.entries.map((e: any) => e.voucherId)).toContain(a);
+    expect(await lines('matched')).not.toContainEqual(
+      expect.objectContaining({ description: 'Twin' }),
+    );
+    const fee = (await lines('unmatched')).find(
+      (l) => l.description === 'Fee',
+    )!;
+    const body = { ledgerId: expense, idempotencyKey: randomUUID() };
+    await post(`${base}/lines/${fee.id}/voucher`, body).expect(201);
+    await post(`${base}/lines/${fee.id}/voucher`, body).expect(409);
+    expect((await lines('unmatched')).map((l) => l.description)).not.toContain(
+      'Fee',
+    );
+  });
 });
