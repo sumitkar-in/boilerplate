@@ -20,15 +20,25 @@ export interface VoucherPrint {
 }
 
 /** A posted voucher: its details, every line with its ledger, and the debit and credit totals. */
-export function voucherPdf(v: VoucherPrint, locale: string): PdfDocument {
+export type PrintTemplate = {
+  title: string | null;
+  footer: string | null;
+  terms: string | null;
+};
+
+export function voucherPdf(
+  v: VoucherPrint,
+  locale: string,
+  template?: PrintTemplate,
+): PdfDocument {
   const money = (minor: string) => ({ money: { minor, currency: v.currency } });
   const dash = (minor: string) => (minor === '0' ? '' : money(minor));
   return {
-    title: `${v.typeName || 'Voucher'} ${v.number}`,
+    title: `${template?.title || v.typeName || 'Voucher'} ${v.number}`,
     locale,
     fileName: `voucher-${v.number}`,
     watermark: v.isReversal ? 'REVERSAL' : undefined,
-    footerNote: 'This is a computer generated document',
+    footerNote: template?.footer || 'This is a computer generated document',
     blocks: [
       {
         type: 'keyValues',
@@ -71,6 +81,9 @@ export function voucherPdf(v: VoucherPrint, locale: string): PdfDocument {
         ],
       },
       ...taxBreakupBlocks(v.taxLines ?? [], v.currency),
+      ...(template?.terms
+        ? [{ type: 'text' as const, text: template.terms }]
+        : []),
     ],
   };
 }

@@ -62,7 +62,7 @@ describe('Accounting voucher types and series (e2e)', () => {
     const first = await post('/accounting/voucher-types/seed-default').expect(
       201,
     );
-    expect(first.body).toEqual({ typesCreated: 8, seriesCreated: 8 });
+    expect(first.body).toEqual({ typesCreated: 10, seriesCreated: 10 });
     const again = await post('/accounting/voucher-types/seed-default').expect(
       201,
     );

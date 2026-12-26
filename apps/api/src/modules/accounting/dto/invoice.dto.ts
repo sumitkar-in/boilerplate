@@ -24,10 +24,11 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export class ItemDto {
   @ApiProperty({
     description:
-      'Sales: an income ledger. Purchase: an expense or asset ledger. Expense: an expense ledger.',
+      'Sales: an income ledger. Purchase: an expense or asset ledger. Expense: an expense ledger. Sales and purchase documents fall back to the default ledger.',
   })
+  @IsOptional()
   @IsUUID()
-  ledgerId!: string;
+  ledgerId?: string;
 
   @ApiProperty({
     example: '250000',

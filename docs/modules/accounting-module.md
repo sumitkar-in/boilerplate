@@ -282,3 +282,11 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `PUT accounting/groups/order` orders sibling groups. `ac_settings.backdate_days` (`PUT accounting/settings/backdating`) limits how far back a manual voucher or draft may be dated.
 - `GET accounting/vouchers/list` lists vouchers and unposted drafts together; drafts appear only to users who may read drafts.
 - `GET accounting/reports/ledger` filters by `kind`, `find`, `side` and `reversed`. Filters narrow the lines listed; the running, opening and closing balances stay those of the whole ledger.
+
+## Defaults, printing and the approvals page (SET-1, VM-1, APR-1)
+
+- `GET/PUT settings/defaults`: sales, purchase, cash and bank ledgers, default branch, and `blockNegativeCash`. A sales or purchase line without a ledger takes the default; an expense that names no account is paid from the default cash, else bank, account; a document without a branch takes the default branch if the caller may use it.
+- `blockNegativeCash` refuses a voucher that would leave a cash or bank ledger (`cash-ledgers.ts`) below zero. Overdraft and cash credit accounts, reversals and the year-end close are exempt.
+- `PUT settings/print`: title, footer and terms of the voucher PDF.
+- `AJ` adjustment and `OB` opening voucher types are journals with their own number series. Existing tenants get them from "install default voucher types".
+- `GET approvals` lists what is waiting; deciding stays on each item's own endpoint, so its rules still apply.

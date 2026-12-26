@@ -1,3 +1,5 @@
+import { DefaultsService } from './defaults.service';
+import { DefaultsDto, PrintSettingsDto } from './dto/defaults.dto';
 import { Body, Get, Put } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -20,6 +22,7 @@ import { BackdatingDto } from './dto/backdating.dto';
 @TenantModuleController('accounting', 'accounting/settings')
 export class SettingsController {
   constructor(
+    private readonly defaults: DefaultsService,
     private readonly settings: AccountingSettingsService,
     private readonly approval: DraftApprovalService,
   ) {}
@@ -49,6 +52,36 @@ export class SettingsController {
   @ApiOkResponse({ description: 'Accounting settings.' })
   get(@CurrentTenant() tenant: TenantContext) {
     return this.settings.get(tenant);
+  }
+
+  @Get('defaults')
+  @Permissions('accounting:periods:read')
+  getDefaults(@CurrentTenant() tenant: TenantContext) {
+    return this.defaults.get(tenant);
+  }
+
+  @Get('cash-ledgers')
+  @Permissions('accounting:periods:read')
+  cashLedgers(@CurrentTenant() tenant: TenantContext) {
+    return this.defaults.cashChoices(tenant);
+  }
+
+  @Put('defaults')
+  @Permissions('accounting:periods:update')
+  putDefaults(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: DefaultsDto,
+  ) {
+    return this.defaults.put(tenant, dto);
+  }
+
+  @Put('print')
+  @Permissions('accounting:periods:update')
+  putPrint(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: PrintSettingsDto,
+  ) {
+    return this.defaults.putPrint(tenant, dto);
   }
 
   @Get('maps')

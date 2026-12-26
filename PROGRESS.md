@@ -3,6 +3,31 @@
 Source lists: the visitor management request, then `docs/modules/hrms-checklist.md` (phases H0 to H9).
 One task at a time: implement, test, tick, commit. Nothing is pushed or deployed.
 
+## Accounting checklist (`docs/modules/accounting-checklist.md`)
+
+One PR per row (split if large), in this order. Acceptance for each item is the plan's "Done when" as an e2e test.
+The plan asks for confirmation per phase; the later "do not stop to ask" instruction overrides it, so its
+recommendations and proposed layouts are used.
+
+- [x] 1. SET-1, VM-1, APR-1: migration `accounting/0045`, settings and approvals screens checked in a browser. New draft kinds move to the items that add their documents.
+- [ ] 2. COA-3, TB-1, FS-1, FS-2, FS-3
+- [ ] 3. REG-1, PUR-1, CN-1
+- [ ] 4. AR-1, AR-2, AG-1, AP-1
+- [ ] 5. BNK-1, BK-1, REC-1
+- [ ] 6. D-1, D-2
+- [ ] 7. EXP-1, INC-1, RCR-1, PC-1
+- [ ] 8. CC-1, BUD-1, BUD-2
+- [ ] 9. FA-1, DEP-1, LA-1
+- [ ] 10. GST-1, GST-2, GST-3 (needs an adviser's sign-off)
+- [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)
+- [ ] 12. FY-1, AUD-1, INT-1, INT-2
+- [ ] 13. RPT-1, RPT-2
+- [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
+- [ ] 15. Multi-currency and consolidation (deferred by the plan; assess after row 13)
+
+### Blocked
+- Bank feeds and direct tax filing need outside providers.
+
 ## Attendance management (checklist section 5)
 
 ### Checklist

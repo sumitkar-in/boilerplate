@@ -1,3 +1,4 @@
+import { ApprovalCentrePage } from "./pages/ApprovalCentrePage";
 import { BranchReportsPage } from "./pages/BranchReportsPage";
 import { Navigate, type RouteObject } from "react-router-dom";
 import { AccountingLayout } from "./components/AccountingNav";
@@ -44,6 +45,7 @@ const routes: RouteObject[] = [
       { path: "documents", element: <DocumentsPage /> },
       { path: "vouchers", element: <VoucherEntryPage /> },
       { path: "drafts", element: <VoucherDraftsPage /> },
+      { path: "approvals", element: <ApprovalCentrePage /> },
       { path: "parties", element: <PartiesPage /> },
       { path: "bills", element: <BillsPage /> },
       { path: "foreign", element: <ForeignPage /> },

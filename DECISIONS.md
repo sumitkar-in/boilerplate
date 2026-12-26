@@ -2,6 +2,26 @@
 
 Each entry: the question, the advice (from the advisor review), what was chosen, and why. Architecture ADRs stay in `docs/adr/`.
 
+## 2026-12-26 — Accounting: the plan asks for confirmation at each phase
+- Question: stop for confirmation, as CLAUDE.md and the pages plan ask?
+- Advice: the later "do not stop to ask" instruction overrides it.
+- Chosen: follow the plan's recommendations and proposed layouts, one PR per PROGRESS.md row.
+- Why: it is the newer and more specific instruction.
+
+## 2026-12-26 — Which drafts are built with which item
+- Question: add the expense, income, note and write-off draft kinds with SET-1, VM-1 and APR-1?
+- Chosen: each arrives with its own item (EXP-1, INC-1, CN-1, AR-2). The approvals page lists whatever drafts exist.
+- Why: a draft kind without its document has nothing to post.
+
+## 2026-12-26 — What counts as cash for the negative balance rule and default accounts
+- Question: which ledgers must not go below zero?
+- Chosen: ledgers in a group classed as cash for the cash flow statement, plus registered bank accounts; overdraft and cash credit accounts are exempt, and so are reversals and the year-end close.
+- Why: `is_contra` marks offset accounts, not cash. An e2e test with a real bank account showed the difference.
+
+## 2026-12-26 — An expense that names no account
+- Chosen: it is paid from the default cash account, else the default bank account, and still needs payment approval where payments need it.
+- Why: the approval check looked for a named account, so the default would have skipped it.
+
 ## 2026-12-26 — Where reimbursement and advance requests live
 - Question: build on the shared approvals engine, or approve inside Payroll with a permission?
 - Advice: claim, approve, then a generated adjustment with a source so it cannot be paid twice; create advance instalments only when the money is paid.

@@ -13,6 +13,7 @@ const GROUPS = [
       "vouchers",
       "voucher-list",
       "drafts",
+      "approvals",
       "day-book",
       "trial-balance",
     ],
