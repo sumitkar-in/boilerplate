@@ -71,7 +71,7 @@ export function registerRows(f: RegisterFilter): SQL {
       sql`(v.number ILIKE ${like} OR v.reference ILIKE ${like} OR p.name ILIKE ${like} OR d.document_no ILIKE ${like})`,
     );
   }
-  const signed = (amount: SQL) => sql`(k.sign * ${amount})::bigint`;
+  const signed = (amount: SQL) => sql`(k.sign * (${amount}))::bigint`;
   return sql`
     SELECT v.id AS "id", src.id AS "sourceId", v.voucher_date::text AS "date", v.number AS "number",
       COALESCE(d.document_no, src.number) AS "documentNo", src.reference AS "reference", vt.kind AS "kind",

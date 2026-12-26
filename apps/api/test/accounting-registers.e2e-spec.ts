@@ -276,6 +276,17 @@ describe('Accounting sales and purchase registers (e2e)', () => {
     expect(r.totals).toMatchObject({ value: '110000', total: '120800' });
     expect(await movement(sql`l.ledger_id = ${expense}::uuid`)).toBe(110000n);
     expect(await movement(sql`g.code LIKE 'TAXIN-%'`)).toBe(sumOf(r.totals));
+    // A reversed reverse-charge bill takes off exactly what it added.
+    await post(`/accounting/vouchers/${r.rows[1].id}/reverse`, {
+      voucherDate: '2026-06-20',
+      idempotencyKey: key(),
+    }).expect(201);
+    const after = await register('purchase');
+    expect(after.rows.at(-1)).toMatchObject({
+      value: '-50000',
+      total: '-50000',
+    });
+    expect(after.totals.total).toBe('70800');
     // Neither side picks up the other's documents.
     expect((await register('sales')).total).toBe(4);
   });
