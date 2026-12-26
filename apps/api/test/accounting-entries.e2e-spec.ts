@@ -1,0 +1,173 @@
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+describe('Accounting expense and income entries (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let other: TestTenant;
+  let token: string;
+  const ids: Record<string, string> = {};
+  const api = () => request(app.getHttpServer());
+  const as = (r: request.Test, t = tenant, bearer = token) =>
+    r.set('x-tenant-id', t.slug).set('Authorization', `Bearer ${bearer}`);
+  const get = (url: string) => as(api().get(`/api/v1${url}`));
+  const post = (url: string, body: object = {}) =>
+    as(api().post(`/api/v1${url}`)).send(body);
+  const put = (url: string, body: object) =>
+    as(api().put(`/api/v1${url}`)).send(body);
+  const key = () => `k-${randomUUID()}`;
+  const login = async (t: TestTenant) =>
+    (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', t.slug)
+        .send({ email: t.ownerEmail, password: t.ownerPassword })
+        .expect(201)
+    ).body.accessToken as string;
+  const ledger = async (code: string, nature: string, group: string) => {
+    const groups = await get(
+      `/accounting/groups?search=${encodeURIComponent(group)}`,
+    ).expect(200);
+    return (
+      await post('/accounting/ledgers', {
+        name: code,
+        code,
+        nature,
+        groupId: groups.body.rows.find(
+          (g: { name: string }) => g.name === group,
+        ).id,
+      }).expect(201)
+    ).body.id as string;
+  };
+  const expense = (over: object = {}) => ({
+    date: '2026-06-01',
+    currency: 'INR',
+    idempotencyKey: key(),
+    paidFromLedgerId: ids.cash,
+    items: [{ ledgerId: ids.rent, amountMinor: '500' }],
+    ...over,
+  });
+  const balance = async (id: string) =>
+    (
+      await get(
+        `/accounting/reports/ledger?ledgerId=${id}&from=2026-04-01&to=2027-03-31`,
+      ).expect(200)
+    ).body.closing.minor as string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({ features: ['accounting'] });
+    other = await provisionTestTenant({ features: ['accounting'] });
+    token = await login(tenant);
+    await post('/accounting/chart/seed-default').expect(201);
+    await post('/accounting/voucher-types/seed-default').expect(201);
+    await put('/accounting/settings/base-currency', { currency: 'INR' }).expect(
+      200,
+    );
+    ids.cash = await ledger('TILL', 'asset', 'Cash');
+    ids.rent = await ledger('RENT', 'expense', 'Operating Expenses');
+    ids.other = await ledger('OTH', 'income', 'Sales');
+    ids.vendor = (
+      await post('/accounting/parties', {
+        code: 'V-1',
+        name: 'Landlord',
+        kind: 'vendor',
+      }).expect(201)
+    ).body.id;
+  });
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await teardownTestTenant(other);
+    await app.close();
+  });
+
+  it('leaves balances alone until the entry is posted, once', async () => {
+    const body = expense();
+    const draft = (await post('/accounting/expense-entries', body).expect(201))
+      .body;
+    expect(draft.status).toBe('draft');
+    expect(
+      (await post('/accounting/expense-entries', body).expect(201)).body.id,
+    ).toBe(draft.id);
+    expect(await balance(ids.rent)).toBe('0');
+    await put(
+      `/accounting/expense-entries/${draft.id}`,
+      expense({ items: [{ ledgerId: ids.rent, amountMinor: '700' }] }),
+    ).expect(200);
+    const url = `/accounting/voucher-drafts/${draft.id}/post`;
+    await post(url).expect(200);
+    await post(url).expect(200);
+    expect(await balance(ids.rent)).toBe('700');
+    const list = await get('/accounting/expense-entries').expect(200);
+    expect(list.body.rows[0]).toMatchObject({
+      status: 'posted',
+      totalMinor: '700',
+      outstandingMinor: null,
+    });
+    expect(list.body.rows[0].number).toBeTruthy();
+  });
+
+  it('shows what is unpaid on credit, and books income', async () => {
+    const credit = (
+      await post(
+        '/accounting/expense-entries',
+        expense({
+          paidFromLedgerId: undefined,
+          partyId: ids.vendor,
+          billNo: 'LL-1',
+        }),
+      ).expect(201)
+    ).body;
+    await post(`/accounting/voucher-drafts/${credit.id}/post`).expect(200);
+    const listed = await get('/accounting/expense-entries').expect(200);
+    expect(listed.body.rows[0]).toMatchObject({
+      party: 'Landlord',
+      outstandingMinor: '500',
+    });
+    const income = (
+      await post('/accounting/income-entries', {
+        date: '2026-06-02',
+        currency: 'INR',
+        idempotencyKey: key(),
+        receivedIntoLedgerId: ids.cash,
+        items: [{ ledgerId: ids.other, amountMinor: '900' }],
+      }).expect(201)
+    ).body;
+    await post(`/accounting/voucher-drafts/${income.id}/post`).expect(200);
+    expect(await balance(ids.other)).toBe('900');
+    await post('/accounting/expense-entries', {
+      ...expense(),
+      partyId: ids.vendor,
+    }).expect(400);
+  });
+
+  it('waits for approval where asked, and the direct route refuses', async () => {
+    await put('/accounting/settings/draft-approval', {
+      kinds: ['expense'],
+    }).expect(200);
+    await post('/accounting/expenses', expense()).expect(409);
+    const draft = (
+      await post('/accounting/expense-entries', expense()).expect(201)
+    ).body;
+    expect(draft.status).toBe('submitted');
+    await post(`/accounting/voucher-drafts/${draft.id}/post`).expect(409);
+  });
+
+  it('keeps one company’s entries out of another’s', async () => {
+    const theirs = await login(other);
+    const list = await as(
+      api().get('/api/v1/accounting/expense-entries'),
+      other,
+      theirs,
+    ).expect(200);
+    expect(list.body.total).toBe(0);
+  });
+});

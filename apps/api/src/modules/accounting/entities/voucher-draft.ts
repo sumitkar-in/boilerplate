@@ -28,7 +28,34 @@ export type DraftDocument =
       billId: string;
       amountMinor: string;
       expenseLedgerId: string;
-    };
+    }
+  | { type: 'expense'; input: EntryInput }
+  | { type: 'income'; input: EntryInput };
+
+/** An expense or income entry as typed, with its defaults already filled in; tax is worked out when it posts. */
+export type EntryInput = {
+  currency: string;
+  branchId?: string;
+  priceInclusive?: boolean;
+  counterpartyJurisdiction?: string;
+  reverseCharge?: boolean;
+  withholdingSection?: string;
+  partyId?: string;
+  billNo?: string;
+  dueDate?: string;
+  paidFromLedgerId?: string;
+  receivedIntoLedgerId?: string;
+  items: Array<{
+    ledgerId?: string;
+    amountMinor: string;
+    narration?: string;
+    taxCodeId?: string;
+    costCentreId?: string;
+    hsnCode?: string;
+    unitCode?: string;
+    quantity?: string;
+  }>;
+};
 
 /** What the draft will post: the posting request without its idempotency key. Amounts are minor-unit strings. */
 export interface VoucherDraftPayload {

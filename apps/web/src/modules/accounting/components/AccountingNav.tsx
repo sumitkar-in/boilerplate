@@ -19,7 +19,7 @@ const GROUPS = [
       "trial-balance",
     ],
   },
-  { id: "salesPurchases", tabs: ["documents", "sales-register", "purchase-register", "credit-notes", "debit-notes", "einvoices"] },
+  { id: "salesPurchases", tabs: ["documents", "expenses", "income", "sales-register", "purchase-register", "credit-notes", "debit-notes", "einvoices"] },
   {
     id: "receivables",
     tabs: ["receivables", "payables", "receivable-invoices", "payable-invoices", "payment-batches", "parties", "bills", "settlements", "ageing", "foreign"],

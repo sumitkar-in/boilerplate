@@ -203,3 +203,20 @@ export function paidExpenseLines(a: {
     { ledgerId: a.paidFromLedgerId, side: 'credit', minor: total },
   ];
 }
+
+/** Income received at once: money in, income and output tax out. */
+export function receivedIncomeLines(a: {
+  receivedIntoLedgerId: string;
+  items: readonly ItemInput[];
+  tax?: readonly ItemInput[];
+}): DraftLine[] {
+  return [
+    {
+      ledgerId: a.receivedIntoLedgerId,
+      side: 'debit',
+      minor: sumItems(a.items) + sumTax(a.tax),
+    },
+    ...a.items.map((it) => lineOf(it, 'credit')),
+    ...(a.tax ?? []).map((it) => lineOf(it, 'credit')),
+  ];
+}

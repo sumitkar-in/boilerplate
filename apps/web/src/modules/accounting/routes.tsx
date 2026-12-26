@@ -14,6 +14,7 @@ import { VoucherDraftsPage } from "./pages/VoucherDraftsPage";
 import { AgeingPage } from "./pages/AgeingPage";
 import { PaymentBatchesPage } from "./pages/PaymentBatchesPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { EntriesPage } from "./pages/EntriesPage";
 import { BillsPage } from "./pages/BillsPage";
 import { ForeignPage } from "./pages/ForeignPage";
 import { PartiesPage } from "./pages/PartiesPage";
@@ -57,6 +58,8 @@ const routes: RouteObject[] = [
       { path: "payable-invoices", element: <OpenBillsPage key="payable" side="payable" /> },
       { path: "account-groups", element: <AccountGroupsPage /> },
       { path: "documents", element: <DocumentsPage /> },
+      { path: "expenses", element: <EntriesPage key="expense" kind="expense" /> },
+      { path: "income", element: <EntriesPage key="income" kind="income" /> },
       { path: "vouchers", element: <VoucherEntryPage /> },
       { path: "drafts", element: <VoucherDraftsPage /> },
       { path: "approvals", element: <ApprovalCentrePage /> },

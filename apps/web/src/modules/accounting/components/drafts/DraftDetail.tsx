@@ -8,7 +8,7 @@ import {
   useAsyncData,
 } from "@boilerplate/ui-common";
 import { listLedgers } from "../../api/documents";
-import { getDraft, getDraftApproval } from "../../api/drafts";
+import { getDraft } from "../../api/drafts";
 import { ActivityPanel } from "../ActivityPanel";
 import { AttachmentsPanel } from "../AttachmentsPanel";
 import { DraftActions } from "./DraftActions";
@@ -23,7 +23,6 @@ export function DraftDetail({ id, onClose, onChanged }: Props) {
   const load = useCallback(
     async () => ({
       draft: await getDraft(id),
-      approval: await getDraftApproval(),
       ledgers: (await listLedgers()).rows,
     }),
     [id],
@@ -71,10 +70,7 @@ export function DraftDetail({ id, onClose, onChanged }: Props) {
             />
             <DraftActions
               draft={draft}
-              needsApproval={
-                draft.kind === "write_off" ||
-                (data.approval.kinds as string[]).includes(draft.kind)
-              }
+              needsApproval={draft.needsApproval ?? false}
               onDone={() => {
                 void reload();
                 onChanged();

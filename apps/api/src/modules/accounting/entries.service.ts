@@ -1,0 +1,146 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { and, eq, inArray } from 'drizzle-orm';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import { listAndCount } from '../../core/common/crud/crud.helpers';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { AllocationsService } from './allocations.service';
+import type { EntryQueryDto } from './dto/entry-query.dto';
+import type { ExpenseDto, IncomeDto } from './dto/invoice.dto';
+import { acBill } from './entities/bill';
+import { acParty } from './entities/party';
+import { acVoucher } from './entities/voucher';
+import { acVoucherDraft, type EntryInput } from './entities/voucher-draft';
+import { InvoicesService } from './invoices.service';
+import { VoucherDraftsService } from './voucher-drafts.service';
+
+export type EntryKind = 'expense' | 'income';
+
+/** Expense and income entries: drafts until posted, listed with what is still unpaid. */
+@Injectable()
+export class EntriesService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly invoices: InvoicesService,
+    private readonly drafts: VoucherDraftsService,
+    private readonly allocations: AllocationsService,
+  ) {}
+
+  async create(
+    tenant: TenantContext,
+    kind: EntryKind,
+    dto: ExpenseDto | IncomeDto,
+  ) {
+    return this.drafts.raise(tenant, await this.request(tenant, kind, dto));
+  }
+
+  async revise(
+    tenant: TenantContext,
+    kind: EntryKind,
+    id: string,
+    dto: ExpenseDto | IncomeDto,
+  ) {
+    return this.drafts.revise(
+      tenant,
+      id,
+      await this.request(tenant, kind, dto),
+    );
+  }
+
+  private async request(
+    tenant: TenantContext,
+    kind: EntryKind,
+    dto: ExpenseDto | IncomeDto,
+  ) {
+    const { date, narration, idempotencyKey, ...rest } = dto;
+    const input = await this.invoices.resolveEntry(tenant, kind, rest);
+    this.assertOnePayment(kind, input);
+    return {
+      kind,
+      date,
+      narration,
+      idempotencyKey,
+      document: { type: kind, input },
+    };
+  }
+
+  private assertOnePayment(kind: EntryKind, input: EntryInput) {
+    const money =
+      kind === 'expense' ? input.paidFromLedgerId : input.receivedIntoLedgerId;
+    if (!!money === !!input.partyId)
+      throw new BadRequestException(
+        'Give either the cash or bank account, or a party on credit',
+      );
+  }
+
+  list(tenant: TenantContext, kind: EntryKind, query: EntryQueryDto) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const page = await listAndCount(
+        db,
+        acVoucherDraft,
+        query,
+        {
+          fields: {
+            voucherDate: acVoucherDraft.voucherDate,
+            createdAt: acVoucherDraft.createdAt,
+          },
+          defaultSort: { field: 'createdAt', direction: 'desc' },
+        },
+        [
+          and(
+            eq(acVoucherDraft.kind, kind),
+            query.status ? eq(acVoucherDraft.status, query.status) : undefined,
+          )!,
+        ],
+      );
+      const vouchers = page.rows.flatMap((r) => r.voucherId ?? []);
+      const posted = vouchers.length
+        ? await db
+            .select({ id: acVoucher.id, number: acVoucher.number })
+            .from(acVoucher)
+            .where(inArray(acVoucher.id, vouchers))
+        : [];
+      const bills = vouchers.length
+        ? await db
+            .select()
+            .from(acBill)
+            .where(inArray(acBill.voucherId, vouchers))
+        : [];
+      const owed = await this.allocations.outstandingOfBills(db, bills);
+      const parties = await db
+        .select({ id: acParty.id, name: acParty.name })
+        .from(acParty)
+        .where(
+          inArray(
+            acParty.id,
+            page.rows.flatMap((r) => input(r)?.partyId ?? []),
+          ),
+        );
+      return {
+        ...page,
+        rows: page.rows.map((r) => {
+          const bill = bills.find((b) => b.voucherId === r.voucherId);
+          return {
+            id: r.id,
+            date: r.voucherDate,
+            status: r.status,
+            number: posted.find((v) => v.id === r.voucherId)?.number ?? null,
+            voucherId: r.voucherId,
+            party:
+              parties.find((p) => p.id === input(r)?.partyId)?.name ?? null,
+            narration: r.payload.narration ?? null,
+            totalMinor: r.totalMinor.toString(),
+            outstandingMinor: bill ? owed.get(bill.id)!.toString() : null,
+            currency: r.currency,
+            createdBy: r.createdBy,
+            input: input(r),
+          };
+        }),
+      };
+    });
+  }
+}
+
+function input(row: typeof acVoucherDraft.$inferSelect): EntryInput | null {
+  const { document } = row.payload;
+  return document && 'input' in document ? document.input : null;
+}

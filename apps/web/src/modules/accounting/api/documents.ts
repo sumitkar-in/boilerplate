@@ -1,7 +1,7 @@
 import { apiFetch } from "../../../core/api-client";
 
 export type DocKind =
-  "sales" | "sales_return" | "purchase" | "purchase_return" | "expense";
+  "sales" | "sales_return" | "purchase" | "purchase_return" | "expense" | "income";
 export type LedgerOption = {
   id: string;
   code: string;
@@ -44,6 +44,7 @@ export type DocInput = {
   items: DocItem[];
   stockItems?: StockReturnItem[];
   idempotencyKey: string;
+  receivedIntoLedgerId?: string;
   partyId?: string;
   billNo?: string;
   paidFromLedgerId?: string;
@@ -114,6 +115,7 @@ const PATHS: Record<DocKind, string> = {
   purchase: "/accounting/invoices/purchase",
   purchase_return: "/accounting/invoices/purchase-return",
   expense: "/accounting/expenses",
+  income: "/accounting/income-entries",
 };
 
 /** The server builds the voucher; the client only sends what the user entered. */

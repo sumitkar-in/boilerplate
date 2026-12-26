@@ -58,8 +58,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **FS-1** Profit and loss (page 32): CSV, Excel, view by section from revenue to net profit, month, quarter and year columns, previous year
 - [x] **FS-2** Balance sheet (page 33): CSV, Excel, view by schedule line, previous year, company columns on the by-branch page
 - [x] **FS-3** Cash flow (page 34): CSV, Excel, PDF, indirect and direct methods, month, quarter and year columns, previous year
-- [ ] **EXP-1** Expense list, approval, attachments (page 20)
-- [ ] **INC-1** Income entry and register (page 21)
+- [~] **EXP-1** Expense list, approval, attachments (page 20) — list, drafts, edit, approval, attachments, split lines and payment status built; reports and search pending
+- [~] **INC-1** Income entry and register (page 21) — entry, tax, approval and register built; search pending
 - [ ] **RCR-1** Recurring transactions (page 22)
 - [ ] **FA-1** Fixed asset additions, in `assets` (page 27)
 - [ ] **DEP-1** Depreciation preview and approval, in `assets` (page 28)

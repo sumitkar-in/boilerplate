@@ -199,6 +199,8 @@ export const DOCUMENT_DRAFT_KINDS = [
   "credit_note",
   "debit_note",
   "write_off",
+  "expense",
+  "income",
 ] as const;
 export type DocumentDraftKind = (typeof DOCUMENT_DRAFT_KINDS)[number];
 export type DraftKind = VoucherDraftKind | DocumentDraftKind;
@@ -208,6 +210,8 @@ export const APPROVAL_KINDS = [
   ...VOUCHER_DRAFT_KINDS,
   "credit_note",
   "debit_note",
+  "expense",
+  "income",
 ] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 

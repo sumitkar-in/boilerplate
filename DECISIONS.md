@@ -205,3 +205,10 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: what makes a loan eligible or approved without reading payroll from the loans module?
 - Chosen: per product, an approval switch (approvals engine, subject `loans.account`), a most-per-loan amount and a most-open-per-employee count; statement and closure letter as PDFs.
 - Why: salary-based rules would cross the module boundary; service-length rules need a People dependency loans does not have. Tests are deferred to the end at the user's request.
+
+## Expense and income entries are voucher drafts
+
+- Question: a new expense table, or the draft table?
+- Advice: store the request as a draft document and work out tax at posting through the existing invoice service.
+- Chose: that. No new table; approval, attachments, history and cancel come with drafts.
+- Why: one posting path, and an unposted entry cannot touch a balance.

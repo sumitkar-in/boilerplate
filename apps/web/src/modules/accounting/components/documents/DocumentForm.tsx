@@ -6,6 +6,7 @@ import {
 } from "@boilerplate/ui-common";
 import { getCompany } from "../../../../core/pages/settings/company/companyApi";
 import type {
+  DocInput,
   DocKind,
   LedgerOption,
   PartyOption,
@@ -17,14 +18,21 @@ import { DocumentTaxFields } from "./DocumentTaxFields";
 import { WithholdingField } from "./WithholdingField";
 import { StockReturnEditor } from "./StockReturnEditor";
 import { SuggestAccount } from "./SuggestAccount";
-import { blankItem, useDocumentForm } from "./useDocumentForm";
+import {
+  blankItem,
+  useDocumentForm,
+  type FormInitial,
+} from "./useDocumentForm";
 
 type Props = {
   kind: DocKind;
   currency: string;
   parties: PartyOption[];
   ledgers: LedgerOption[];
-  onPosted: (doc: PostedDoc) => void;
+  onPosted?: (doc: PostedDoc) => void;
+  /** Saves the input as a draft in place of posting it. */
+  save?: (body: DocInput) => Promise<void>;
+  initial?: FormInitial;
 };
 
 const ITEM_NATURES: Record<DocKind, LedgerOption["nature"][]> = {
@@ -33,6 +41,7 @@ const ITEM_NATURES: Record<DocKind, LedgerOption["nature"][]> = {
   purchase: ["expense", "asset"],
   purchase_return: ["expense", "asset"],
   expense: ["expense"],
+  income: ["income"],
 };
 
 /** One form for a sales invoice, a purchase invoice or an expense; the server builds and posts the voucher. */
@@ -42,10 +51,12 @@ export function DocumentForm({
   parties,
   ledgers,
   onPosted,
+  save,
+  initial,
 }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const f = useDocumentForm(kind, currency);
+  const f = useDocumentForm(kind, currency, initial);
   const { canWrite } = useAccess();
   const company = useLoad(getCompany);
   const branchAccounting = company.data?.branchAccounting ?? false;
@@ -82,6 +93,10 @@ export function DocumentForm({
       return;
     }
     try {
+      if (save) {
+        await f.submit(save);
+        return;
+      }
       const doc = await f.submit();
       showToast(
         t(
@@ -93,7 +108,7 @@ export function DocumentForm({
         "success",
       );
       f.reset();
-      onPosted(doc);
+      onPosted?.(doc);
     } catch (e) {
       showToast(
         e instanceof Error ? e.message : t("accounting.documents.failed"),
@@ -132,13 +147,21 @@ export function DocumentForm({
         date: t("accounting.documents.date"),
         dueDate: t("accounting.documents.dueDate"),
         payment: t("accounting.documents.payment"),
-        paidNow: t("accounting.documents.paidNow"),
+        paidNow: t(
+          kind === "income"
+            ? "accounting.entries.receivedNow"
+            : "accounting.documents.paidNow",
+        ),
         onCredit: t("accounting.documents.onCredit"),
         selectParty: t("accounting.documents.selectParty"),
         selectLedger: t("accounting.documents.selectLedger"),
         search: t("accounting.documents.search"),
         billNo: t("accounting.documents.billNo"),
-        paidFrom: t("accounting.documents.paidFrom"),
+        paidFrom: t(
+          kind === "income"
+            ? "accounting.entries.receivedInto"
+            : "accounting.documents.paidFrom",
+        ),
         ledger: t("accounting.documents.ledger"),
         amount: t("accounting.documents.amount"),
         itemNarration: t("accounting.documents.itemNarration"),
@@ -146,7 +169,9 @@ export function DocumentForm({
         addItem: t("accounting.documents.addItem"),
         narration: t("accounting.documents.narration"),
         total: t("accounting.documents.total"),
-        post: t("accounting.documents.post"),
+        post: t(
+          save ? "accounting.entries.save" : "accounting.documents.post",
+        ),
         posting: t("accounting.documents.posting"),
         readOnly: t("accounting.documents.readOnly"),
       }}
@@ -172,6 +197,7 @@ export function DocumentForm({
           )}
           <DocumentTaxFields kind={kind} form={f} currency={currency} />
           {f.needsParty &&
+            kind !== "income" &&
             kind !== "sales_return" &&
             kind !== "purchase_return" && (
               <WithholdingField

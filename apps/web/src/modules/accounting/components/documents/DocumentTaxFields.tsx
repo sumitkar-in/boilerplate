@@ -29,7 +29,7 @@ export function DocumentTaxFields({ kind, form: f, currency }: Props) {
   const showPlace =
     kind === "sales" ||
     kind === "sales_return" ||
-    (kind === "expense" && f.paidMode === "now");
+    ((kind === "expense" || kind === "income") && f.paidMode === "now");
   const codes = (data?.rows ?? []).filter((c) => c.isActive);
   if (codes.length === 0) return null;
   const options = [
