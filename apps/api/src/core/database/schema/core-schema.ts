@@ -5,6 +5,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -312,3 +313,28 @@ export const coreSchema = {
   invites,
   menuPreferences,
 };
+
+export const scimTokens = pgTable('scim_tokens', {
+  tenantId: uuid('tenant_id').primaryKey(),
+  tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+  prefix: varchar('prefix', { length: 12 }).notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+});
+
+export const scimUsers = pgTable(
+  'scim_users',
+  {
+    tenantId: uuid('tenant_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    externalId: varchar('external_id', { length: 255 }),
+    displayName: varchar('display_name', { length: 255 }),
+    savedRole: tenantRoleEnum('saved_role'),
+    savedRoleKey: text('saved_role_key'),
+    savedStatus: membershipStatusEnum('saved_status'),
+  },
+  (table) => [primaryKey({ columns: [table.tenantId, table.userId] })],
+);

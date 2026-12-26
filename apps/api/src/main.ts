@@ -9,7 +9,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { appConfig, staticEnv } from './core/config';
-import { useRawBodies } from './core/common/http/raw-body';
+import { useRawBodies, useScimBodies } from './core/common/http/raw-body';
 
 function securityHeaders(
   isProduction: boolean,
@@ -67,6 +67,7 @@ async function bootstrap() {
       deviceImport(req, res, next),
   );
   useRawBodies(app);
+  useScimBodies(app);
   app.setGlobalPrefix('api/v1', {
     exclude: [
       'docs',

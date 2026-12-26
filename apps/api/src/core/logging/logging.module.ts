@@ -75,6 +75,13 @@ function buildTransportTargets(
             '*.token',
             '*.refreshToken',
           ],
+          // Directory lookups put email addresses in the query string.
+          serializers: {
+            req: (req: { url?: string; query?: unknown }) =>
+              req.url?.startsWith('/api/v1/scim')
+                ? { ...req, url: req.url.split('?')[0], query: {} }
+                : req,
+          },
           autoLogging: { ignore: (req) => req.url === '/metrics' },
           transport: { targets: buildTransportTargets(logging, app) },
         },

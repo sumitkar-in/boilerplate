@@ -5,6 +5,7 @@ import {
   Building2,
   Database,
   KeyRound,
+  UsersRound,
   Webhook,
   History,
   LayoutDashboard,
@@ -65,6 +66,7 @@ const SECTIONS = [
     icon: LinkIcon,
   },
   { path: "api-keys", labelKey: "apiKeys.title", icon: KeyRound },
+  { path: "provisioning", labelKey: "scim.title", icon: UsersRound },
   { path: "webhooks", labelKey: "webhooks.title", icon: Webhook },
   { path: "data", labelKey: "tenantSettings.sectionData", icon: Database },
 ] as const;

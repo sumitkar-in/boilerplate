@@ -360,3 +360,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** fix the due times on the request when it arrives, one to decide and one to finish; check them in the existing rule sweep; one row per breach as the notice id; tell managers when a request arrives.
 - **Chosen:** as advised, with elapsed hours.
 - **Why:** there is no working calendar for projects, and elapsed hours are predictable.
+
+## Tasks: provisioning from an identity provider
+
+- **Question:** how may one company's directory change people who may belong to several?
+- **Advice:** its own token table; change only this company's membership; invite, never create with access; keep the last owner; managed groups; read bodies leniently.
+- **Chosen:** as advised (ADR 0138). Deactivating keeps group places so that reactivating restores them; deleting removes them.
+- **Why:** access already depends on membership, and providers do not resend group membership on reactivation.

@@ -1,16 +1,20 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CORE_DB, type CoreDb } from '../database/database.providers';
 import { tenantMemberships, users } from '../database/schema/core-schema';
 import { TenantDbService } from '../database/tenant-db.service';
 import type { TenantContext } from '../tenants/tenant-context';
 import type { UserGroupDto, UserGroupMembersDto } from './group.dto';
 import { userGroup, userGroupMember } from './group.schema';
+
+const MANAGED = 'This group is kept by your identity provider';
 
 /** Groups of this company's users. */
 @Injectable()
@@ -32,6 +36,7 @@ export class GroupsService {
       return groups.map((g) => ({
         id: g.id,
         name: g.name,
+        directoryManaged: g.directoryManaged,
         userIds: members
           .filter((m) => m.groupId === g.id && current.has(m.userId))
           .map((m) => m.userId),
@@ -55,12 +60,18 @@ export class GroupsService {
         .insert(userGroup)
         .values({ name: dto.name })
         .returning();
-      return { id: row.id, name: row.name, userIds: [] };
+      return {
+        id: row.id,
+        name: row.name,
+        directoryManaged: false,
+        userIds: [],
+      };
     });
   }
 
   rename(tenant: TenantContext, id: string, dto: UserGroupDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await this.assertByHand(db, id);
       const [row] = await db
         .update(userGroup)
         .set({ name: dto.name })
@@ -73,6 +84,7 @@ export class GroupsService {
 
   remove(tenant: TenantContext, id: string) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await this.assertByHand(db, id);
       const [row] = await db
         .delete(userGroup)
         .where(eq(userGroup.id, id))
@@ -99,6 +111,7 @@ export class GroupsService {
           .where(eq(userGroup.id, id))
           .for('update');
         if (!group) throw new NotFoundException('Group not found');
+        if (group.directoryManaged) throw new ConflictException(MANAGED);
         await tx.delete(userGroupMember).where(eq(userGroupMember.groupId, id));
         if (userIds.length)
           await tx
@@ -107,5 +120,14 @@ export class GroupsService {
       }),
     );
     return { ok: true as const };
+  }
+
+  /** What the identity provider keeps would be overwritten by it, so it is not edited here. */
+  private async assertByHand(db: NodePgDatabase, id: string) {
+    const [group] = await db
+      .select({ managed: userGroup.directoryManaged })
+      .from(userGroup)
+      .where(eq(userGroup.id, id));
+    if (group?.managed) throw new ConflictException(MANAGED);
   }
 }

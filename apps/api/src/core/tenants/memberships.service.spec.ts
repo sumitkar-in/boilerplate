@@ -124,13 +124,36 @@ describe('MembershipsService', () => {
     );
   });
 
+  const removal = (owners: { userId: string }[]) => {
+    const deleteWhere = jest.fn().mockResolvedValue(undefined);
+    const tx = {
+      select: jest
+        .fn()
+        .mockReturnValueOnce({
+          from: () => ({ where: () => ({ for: () => owners }) }),
+        })
+        .mockReturnValue({ from: () => ({ where: () => [] }) }),
+      delete: jest.fn(() => ({ where: deleteWhere })),
+      update: jest.fn(() => ({ set: () => ({ where: jest.fn() }) })),
+    };
+    const db = { transaction: (work: (t: typeof tx) => unknown) => work(tx) };
+    return { service: new MembershipsService(db as never), deleteWhere };
+  };
+
   it('removeMember() deletes the membership row', async () => {
-    const { db, deleteMock, deleteWhereMock } = createDbMock();
-    const service = new MembershipsService(db as never);
+    const { service, deleteWhere } = removal([{ userId: 'u2' }]);
 
     await service.removeMember('t1', 'u1');
 
-    expect(deleteMock).toHaveBeenCalled();
-    expect(deleteWhereMock).toHaveBeenCalled();
+    expect(deleteWhere).toHaveBeenCalled();
+  });
+
+  it('removeMember() keeps the last owner', async () => {
+    const { service, deleteWhere } = removal([{ userId: 'u1' }]);
+
+    await expect(service.removeMember('t1', 'u1')).rejects.toThrow(
+      'at least one owner',
+    );
+    expect(deleteWhere).not.toHaveBeenCalled();
   });
 });
