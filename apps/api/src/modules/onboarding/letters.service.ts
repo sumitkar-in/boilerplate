@@ -13,7 +13,7 @@ import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import { ProfilesService } from '../people';
-import { renderLetter, unknownFields } from './domain/rules';
+import { emptyFields, renderLetter, unknownFields } from './domain/rules';
 import type { IssueLetterDto, LetterTemplateDto } from './dto/onboarding.dto';
 import {
   onbJourney,
@@ -42,7 +42,7 @@ const letterList: ListQueryConfig = {
   defaultSort: { field: 'issuedAt', direction: 'desc' },
 };
 
-/** Offer, appointment and agreement letters: templates, issue, acceptance and print. */
+/** Employment letters: templates, issue, acceptance and print. */
 @Injectable()
 export class LettersService {
   constructor(
@@ -117,9 +117,22 @@ export class LettersService {
           ),
         );
       const joiningDate = journey?.joiningDate ?? profile?.joiningDate;
-      if (/\{\{\s*joiningDate/.test(template.body) && !joiningDate)
+      const values = {
+        'employee.name': employee.name,
+        'employee.email': employee.email ?? '',
+        'employee.code': profile?.employeeCode ?? '',
+        designation: profile?.designation ?? '',
+        joiningDate: joiningDate ?? '',
+        leavingDate: profile?.leavingDate ?? '',
+        details: dto.details?.trim() ?? '',
+        today,
+        company: brand.name,
+      };
+      // A letter with a blank in it is worse than none.
+      const blank = emptyFields(template.body, values);
+      if (blank.length)
         throw new BadRequestException(
-          'This letter states a joining date and none is recorded',
+          `Nothing is recorded to fill: ${blank.join(', ')}`,
         );
       const [row] = await db
         .insert(onbLetter)
@@ -127,13 +140,7 @@ export class LettersService {
           employeeId: dto.employeeId,
           kind: template.kind,
           title: template.name,
-          body: renderLetter(template.body, {
-            'employee.name': employee.name,
-            'employee.email': employee.email,
-            joiningDate: joiningDate ?? '',
-            today,
-            company: brand.name,
-          }),
+          body: renderLetter(template.body, values),
           issuedBy: tenant.userId,
         })
         .returning();

@@ -484,18 +484,18 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **18.2** Document categorisation (people, H8) - Missing.
 - [ ] **18.3** Document version management (people, H8) - Partial: has wiki page revisions; missing employee document versions. `api/documents/entities/document-revision.ts`.
 - [x] **18.4** Offer letter templates (recruitment, H7) - Offer letter templates. `api/onboarding/letters.service.ts`. Same as 3.13.
-- [ ] **18.5** Appointment letter templates (onboarding, H7) - Missing. Same as 4.10.
-- [ ] **18.6** Confirmation letters (people, H8) - Missing.
-- [ ] **18.7** Promotion letters (people, H8) - Missing.
-- [ ] **18.8** Increment letters (people, H8) - Missing.
-- [ ] **18.9** Transfer letters (people, H8) - Missing.
-- [ ] **18.10** Warning letters (people, H8) - Missing.
-- [ ] **18.11** Experience certificates (exit, H7) - Missing. Same as 19.19.
-- [ ] **18.12** Relieving letters (exit, H7) - Missing. Same as 19.20.
-- [ ] **18.13** Resignation acceptance letters (people, H8) - Missing.
+- [x] **18.5** Appointment letter templates (onboarding, H7) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **18.6** Confirmation letters (people, H8) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **18.7** Promotion letters (people, H8) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The new role or pay is typed in when issuing ({{details}}); it is not read from payroll.
+- [x] **18.8** Increment letters (people, H8) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The new role or pay is typed in when issuing ({{details}}); it is not read from payroll.
+- [x] **18.9** Transfer letters (people, H8) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **18.10** Warning letters (people, H8) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **18.11** Experience certificates (exit, H7) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **18.12** Relieving letters (exit, H7) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **18.13** Resignation acceptance letters (people, H8) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
 - [ ] **18.14** Salary certificates (people, H8) - Missing.
-- [ ] **18.15** Employment verification letters (people, H8) - Missing.
-- [ ] **18.16** Automated document generation (people, H8) - Missing.
+- [x] **18.15** Employment verification letters (people, H8) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **18.16** Automated document generation (people, H8) - templates are filled from the profile when a letter is issued; issuing is by hand, one person at a time.
 - [ ] **18.17** Digital signatures (onboarding, H7) - Blocked: needs a certified e-signature provider (4.12).
 - [ ] **18.18** Document expiry reminders (people, H1) - Missing. Same as 1.19.
 - [ ] **18.19** Document access permissions (people, H8) - Missing.
@@ -520,8 +520,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **19.16** Notice period deduction (exit, H7) - Missing.
 - [x] **19.17** Full and final settlement (payroll, H5) - Same as 8.27. `api/payroll/runs.service.ts`.
 - [x] **19.18** Final payslip (exit, H7) - the settlement run's payslip, with its PDF.
-- [ ] **19.19** Experience certificate (exit, H7) - Missing.
-- [ ] **19.20** Relieving letter (exit, H7) - Missing.
+- [x] **19.19** Experience certificate (exit, H7) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
+- [x] **19.20** Relieving letter (exit, H7) - a letter type on Onboarding > letter templates, filled from the profile and printed as PDF. The wording is yours to write; no templates are shipped.
 - [ ] **19.21** Employee exit analytics (exit, H7) - Missing.
 - [ ] **19.22** Alumni employee database (exit, H7) - Missing.
 

@@ -473,3 +473,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - Browser: slab editor, deposit reminders, bonus register, ESIC button, exit reason, loan approval and limits.
 
 - Browser check of the payment batches page is still to do.
+- [x] employment letters (18.5-18.13, 18.15, 18.16, 19.19, 19.20); 18.14 salary certificate needs pay data

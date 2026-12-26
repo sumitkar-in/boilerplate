@@ -28,6 +28,7 @@ export const onboardingEn = {
     issued: "Issued letters",
     issue: "Issue",
     withdraw: "Withdraw",
+    details: "What this letter says",
   },
   fields: {
     name: "Name",
@@ -74,6 +75,15 @@ export const onboardingEn = {
     offer: "Offer letter",
     appointment: "Appointment letter",
     agreement: "Employment agreement",
+    confirmation: "Confirmation letter",
+    promotion: "Promotion letter",
+    increment: "Increment letter",
+    transfer: "Transfer letter",
+    warning: "Warning letter",
+    experience: "Experience certificate",
+    relieving: "Relieving letter",
+    resignation_acceptance: "Resignation acceptance",
+    employment_verification: "Employment verification",
   },
   letterStatuses: {
     issued: "Waiting for acceptance",

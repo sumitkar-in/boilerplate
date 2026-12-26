@@ -72,7 +72,7 @@ export const onbTask = pgTable('onb_tasks', {
 
 export const onbLetterTemplate = pgTable('onb_letter_templates', {
   id: id(),
-  kind: word<OnboardingLetterKind>('kind').notNull(),
+  kind: varchar('kind', { length: 32 }).$type<OnboardingLetterKind>().notNull(),
   name: varchar('name', { length: 255 }).notNull(),
   body: text('body').notNull(),
   createdAt: at('created_at').notNull().defaultNow(),
@@ -81,7 +81,7 @@ export const onbLetterTemplate = pgTable('onb_letter_templates', {
 export const onbLetter = pgTable('onb_letters', {
   id: id(),
   employeeId: uuid('employee_id').notNull(),
-  kind: word<OnboardingLetterKind>('kind').notNull(),
+  kind: varchar('kind', { length: 32 }).$type<OnboardingLetterKind>().notNull(),
   title: varchar('title', { length: 255 }).notNull(),
   body: text('body').notNull(),
   status: word<OnboardingLetterStatus>('status').notNull().default('issued'),

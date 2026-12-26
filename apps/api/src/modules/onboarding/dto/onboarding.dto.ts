@@ -92,6 +92,8 @@ export class LetterTemplateDto {
 export class IssueLetterDto {
   @IsUUID() templateId!: string;
   @IsUUID() employeeId!: string;
+  /** What this one letter says, filling {{details}}. */
+  @IsOptional() @IsString() @MaxLength(5000) details?: string;
 }
 
 export class PolicyDto {
