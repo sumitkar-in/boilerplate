@@ -307,7 +307,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 ## Needs my approval
 - Device integrations (5.3, 5.4, 5.11) are blocked: they need the device models and vendor access from you. No biometric templates will be stored.
 - Accepting ADR 0135 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
-- Pushing the commits made on `feat/hrms-org` after the merge to `main` (commission, weekly pay).
+- Merging `feat/payroll-weekly-complete` (the rest of weekly pay, 8.2) into `main` and pushing it. Commission and weekly pay themselves are already on `main` (PR #130).
 - Dropping the `ui_check` scratch database in the `bp-e2e-pg` container, used for the browser checks.
 
 ## Employee Self-Service (checklist section 10)

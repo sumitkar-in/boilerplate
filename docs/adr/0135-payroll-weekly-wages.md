@@ -32,7 +32,8 @@ month's run remains the only statutory record.
   month's run takes it back.
 - A paid week can be reversed until an approved run has taken it back: the voucher is reversed, the recovery is
   cancelled and both are kept. A draft prepared before the reversal cannot be approved until prepared again.
-- A paid week can be put into one bank file, built in the worker, and has a wage slip.
+- Paid weeks go into a bank file, built in the worker: one per paying ledger, each payment in one file only, so cash
+  wages stay out. A paid week has a wage slip.
 - Not covered: monthly salaries paid weekly, and weekly statutory filing.
 
 ## Links
