@@ -1,3 +1,4 @@
+import { ComplianceService } from '../src/modules/payroll/compliance.service';
 import { EsiReturnService } from '../src/modules/payroll/esi-return.service';
 import { EcrService } from '../src/modules/payroll/ecr.service';
 import { PdfService } from '../src/core/pdf';
@@ -1941,6 +1942,21 @@ describe('Payroll (e2e)', () => {
       values: [{ componentId: comp.BASIC, amountMinor: '4000000' }],
     }).expect(ok(201));
     expect(await esi('2024-06')).toBe('30000');
+    // The June deposit is owed until 15 July; its reminder goes once.
+    const compliance = app.get(ComplianceService, { strict: false });
+    const context = { ...tenant, enabledFeatures: new Set<string>() };
+    expect(await compliance.upcoming(context, '2024-07-10')).toContainEqual({
+      code: 'esi',
+      month: '2024-06',
+      dueOn: '2024-07-15',
+    });
+    expect(await compliance.upcoming(context, '2024-07-16')).not.toContainEqual(
+      expect.objectContaining({ code: 'esi', month: '2024-06' }),
+    );
+    await get('/payroll/compliance-dues').expect(200);
+    await put('/payroll/settings', {
+      complianceAlertEmails: ['not-an-email'],
+    }).expect(400);
     // The month's contribution sheet asks for the insurance number first, then carries it.
     await post('/payroll/esi-return', { month: '2024-06' }).expect(409);
     await put(`/people/profiles/${person}/identifiers`, {

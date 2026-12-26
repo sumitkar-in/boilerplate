@@ -186,3 +186,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: where is the reason for leaving recorded, and which cases waive the five years?
 - Chosen: the reason is chosen when the settlement is prepared (death or disablement) and kept in the run's rule snapshot; the list of reasons is a dated rule (`gratuity_waiver`), installed with "Install rules". Fixed-term is not built.
 - Why: death and disablement are plain in the 1972 Act s.4(1). For fixed-term contracts the pro-rata threshold was reported inconsistently and the official text was not found. A nominee's bank details are not handled: a death settlement pays into the employee's account on file.
+
+## Statutory deposit reminders (9.32)
+
+- Question: what is reminded, to whom, and when?
+- Chosen: PF, ESI and tax deducted, from dates in a dated rule, only for months with approved run lines; emailed once per deposit to addresses in payroll settings, a set number of days ahead (default 7), by a daily worker job.
+- Why: the dates vary by law and change, so they are rule data; professional tax and welfare fund dates differ by state and were not sourced.

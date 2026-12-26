@@ -6,6 +6,7 @@ import { PayrollCompaniesService } from './companies.service';
 import { BonusService } from './bonus.service';
 import { ClaimsController } from './claims.controller';
 import { ClaimPolicyService } from './claim-policy.service';
+import { ComplianceService } from './compliance.service';
 import { ClaimsService } from './claims.service';
 import { AttendanceReopenGuard } from './attendance-reopen.guard';
 import { PerquisitesService } from './perquisites.service';
@@ -89,6 +90,7 @@ import { StructuresService } from './structures.service';
     AdjustmentsService,
     ClaimsService,
     ClaimPolicyService,
+    ComplianceService,
     BonusService,
     CommissionService,
     WeeklyPayService,
@@ -104,6 +106,7 @@ import { StructuresService } from './structures.service';
   ],
   // Other modules read payroll through these services, never by importing entities/.
   exports: [
+    ComplianceService,
     TdsReturnService,
     PayslipNoticeService,
     EcrService,

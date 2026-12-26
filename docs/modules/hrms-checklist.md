@@ -287,7 +287,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.9** Employee and employer ESIC contributions (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
 - [x] **9.10** ESIC IP number management (payroll, H5) - the insurance number is labelled for ESIC, and an approved run downloads a monthly contribution sheet carrying it. The column layout is unverified against the portal. `api/payroll/esi-return.service.ts`.
 - [x] **9.11** Professional Tax calculation (payroll, built) - `api/payroll/domain/statutory.ts`.
-- [ ] **9.12** State-wise Professional Tax slabs (payroll, H5) - Partial: has state-keyed slabs, West Bengal seeded; missing other states, slab editor. `api/payroll/rules/presets.ts`.
+- [ ] **9.12** State-wise Professional Tax slabs (payroll, H5) - Partial: dated slabs per state entered in Settings (checked for gaps), West Bengal seeded. Missing the other states\' figures, half-yearly states and a different February amount. `api/payroll/domain/pt-slabs.ts`.
 - [x] **9.13** TDS on salary calculation (payroll, built) - `api/payroll/domain/tds.ts`. projection, rebate, surcharge, cess.
 - [x] **9.14** Income tax regime selection (payroll, built) - `api/payroll/runs.service.ts`. regime per assignment.
 - [x] **9.15** Old and new tax regime (payroll, built) - `api/payroll/rules/presets.ts`. unverified preset.
@@ -307,7 +307,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.29** State-wise minimum wage configuration (payroll, H5) - dated rates per state and skill category (`min_wage.<STATE>` rules), entered from Payroll settings. No rates are shipped.
 - [ ] **9.30** Applicable labour law compliance (payroll, H5) - Missing.
 - [ ] **9.31** Statutory registers (payroll, H5) - Missing.
-- [ ] **9.32** Compliance due-date reminders (payroll, H5) - Missing.
+- [x] **9.32** Compliance due-date reminders (payroll, H5) - PF, ESI and tax deposit dates for approved runs show on the Runs page and are emailed once each to the addresses in payroll settings. Whether a deposit was made is not recorded; professional tax and welfare fund dates are not covered. `api/payroll/compliance.service.ts`.
 - [ ] **9.33** Statutory reports and exports (payroll, H5) - Partial: has component totals and payment file; missing statutory formats. `api/payroll/runs.service.ts`.
 
 ## 10. Employee Self-Service (ESS)

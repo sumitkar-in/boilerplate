@@ -1818,6 +1818,15 @@ export const en = {
         settings: "Settings and rules",
       },
       loadFailed: "Could not load payroll",
+      dues: {
+        title: "Statutory deposits coming due",
+        line: "{{what}} for {{month}}: deposit by {{date}}",
+        codes: {
+          pf: "Provident fund",
+          esi: "State insurance",
+          tds: "Tax deducted at source",
+        },
+      },
       ptSlabs: {
         add: "Add professional tax slabs",
         lines:
@@ -2123,6 +2132,8 @@ export const en = {
         netPayableLedgerId: "Net salary payable ledger",
         advanceLedgerId: "Employee advances ledger",
         weeklyPayPercent: "Weekly pay, percent of the wage earned",
+        complianceAlertEmails: "Email deposit reminders to",
+        complianceAlertDays: "Days before the date to remind",
         advanceMaxInstalments: "Most months an advance is repaid over",
         loanRecoveryLedgerId:
           "Loan recovery ledger (instalments withheld from pay)",

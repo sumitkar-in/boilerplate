@@ -456,3 +456,5 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] 9.26 / 19.15 gratuity waiver on death or disablement (fixed-term still open)
 - [x] 9.10 ESIC contribution sheet (layout unverified against the portal)
 - [x] 9.27 bonus payment register and due date
+- [x] 9.12 professional tax slab editor (other states' figures still to be entered)
+- [x] 9.32 statutory deposit reminders

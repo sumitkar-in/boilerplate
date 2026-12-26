@@ -255,6 +255,7 @@ export class PayrollRulesService {
         gratuityExit: val('gratuity_exit'),
         gratuityWaiver: val('gratuity_waiver'),
         bonusPayment: val('bonus_payment'),
+        complianceDues: val('compliance_dues'),
         settlementDeadline: val('settlement_deadline'),
         esiPeriod: val('esi_period'),
         pfRounding: val('pf_rounding'),

@@ -17,6 +17,7 @@ import {
   type GratuityExitRule,
   type GratuityWaiverRule,
   type BonusPaymentRule,
+  type ComplianceDuesRule,
   type GratuityRule,
   type EsiPeriodRule,
   type PfRoundingRule,
@@ -85,6 +86,7 @@ export interface Rules {
   gratuityExit?: GratuityExitRule;
   gratuityWaiver?: GratuityWaiverRule;
   bonusPayment?: BonusPaymentRule;
+  complianceDues?: ComplianceDuesRule;
   settlementDeadline?: SettlementDeadlineRule;
   esiPeriod?: EsiPeriodRule;
   pfRounding?: PfRoundingRule;

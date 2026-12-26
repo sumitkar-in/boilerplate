@@ -105,6 +105,8 @@ export type PayRule = {
   source: string | null;
 };
 export type PayrollSettings = {
+  complianceAlertEmails: string[];
+  complianceAlertDays: number;
   roundingMode: string;
   tdsRegime: string;
   fyStartMonth: number;
@@ -361,3 +363,7 @@ export const tdsReturnFile = async (
   });
   return fileOf(jobId);
 };
+
+export type ComplianceDue = { code: string; month: string; dueOn: string };
+export const complianceDues = () =>
+  apiFetch<ComplianceDue[]>("/payroll/compliance-dues");

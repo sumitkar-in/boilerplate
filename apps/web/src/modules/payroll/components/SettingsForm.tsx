@@ -51,6 +51,10 @@ export function SettingsForm({
         advanceLedgerId: String(v.advanceLedgerId ?? "") || undefined,
         advanceMaxInstalments: Number(v.advanceMaxInstalments) || undefined,
         weeklyPayPercent: Number(v.weeklyPayPercent) || undefined,
+        complianceAlertEmails: String(v.complianceAlertEmails ?? "")
+          .split(/[\s,;]+/)
+          .filter(Boolean),
+        complianceAlertDays: Number(v.complianceAlertDays),
       });
       showToast(t("payroll.saved"), "success");
       onDone();
@@ -84,6 +88,8 @@ export function SettingsForm({
         advanceLedgerId: settings.advanceLedgerId,
         advanceMaxInstalments: String(settings.advanceMaxInstalments),
         weeklyPayPercent: String(settings.weeklyPayPercent),
+        complianceAlertEmails: settings.complianceAlertEmails.join(", "),
+        complianceAlertDays: String(settings.complianceAlertDays),
       }}
       fields={[
         {
@@ -152,6 +158,16 @@ export function SettingsForm({
         {
           key: "weeklyPayPercent",
           label: t("payroll.settings.weeklyPayPercent"),
+          type: "number",
+        },
+        {
+          key: "complianceAlertEmails",
+          label: t("payroll.settings.complianceAlertEmails"),
+          colSpan: 2,
+        },
+        {
+          key: "complianceAlertDays",
+          label: t("payroll.settings.complianceAlertDays"),
           type: "number",
         },
         {

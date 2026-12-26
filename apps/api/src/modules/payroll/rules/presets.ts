@@ -177,6 +177,16 @@ export interface BonusPaymentRule {
   monthsAfterYearEnd: number;
 }
 
+/** When a month's deductions must reach the authority: a day of the following month. */
+export interface ComplianceDuesRule {
+  dues: {
+    code: 'pf' | 'esi' | 'tds';
+    day: number;
+    /** MM-DD that replaces the day for March, where the law gives longer. */
+    marchDue?: string;
+  }[];
+}
+
 /** Ways employment ends for which gratuity needs no minimum service. */
 export interface GratuityWaiverRule {
   reasons: string[];
@@ -386,6 +396,17 @@ export const RULE_PRESETS: Array<{
     key: 'bonus_payment',
     value: { monthsAfterYearEnd: 8 } satisfies BonusPaymentRule,
     source: 'Payment of Bonus Act 1965 s.19: eight months from the year end',
+  },
+  {
+    key: 'compliance_dues',
+    value: {
+      dues: [
+        { code: 'pf', day: 15 },
+        { code: 'esi', day: 15 },
+        { code: 'tds', day: 7, marchDue: '04-30' },
+      ],
+    } satisfies ComplianceDuesRule,
+    source: 'planning default: deposit dates for PF, ESI and tax deducted',
   },
   {
     key: 'gratuity',

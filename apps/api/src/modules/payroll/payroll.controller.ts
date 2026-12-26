@@ -1,3 +1,5 @@
+import { ComplianceService } from './compliance.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
   Body,
   Get,
@@ -54,6 +56,8 @@ import { RecalculationService } from './recalculation.service';
 @TenantModuleController('payroll', 'payroll')
 export class PayrollController {
   constructor(
+    private readonly clock: TenantClock,
+    private readonly compliance: ComplianceService,
     private readonly settings: PayrollSettingsService,
     private readonly rules: PayrollRulesService,
     private readonly components: ComponentsService,
@@ -247,6 +251,12 @@ export class PayrollController {
   @Permissions('payroll:runs:read')
   listRuns(@CurrentTenant() t: TenantContext, @Query() query: ListQueryDto) {
     return this.runs.list(t, query);
+  }
+
+  @Get('compliance-dues')
+  @Permissions('payroll:runs:read')
+  async complianceDues(@CurrentTenant() t: TenantContext) {
+    return this.compliance.upcoming(t, await this.clock.today(t));
   }
 
   @Get('runs/:id/summary')

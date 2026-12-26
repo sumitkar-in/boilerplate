@@ -17,6 +17,7 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsEmail,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -257,6 +258,18 @@ export class CreateAdjustmentDto {
 }
 
 export class UpdatePayrollSettingsDto {
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsEmail({}, { each: true })
+  complianceAlertEmails?: string[];
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  complianceAlertDays?: number;
   @ApiPropertyOptional({
     description: "The employer's deduction account number",
   })
