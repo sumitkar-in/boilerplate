@@ -361,23 +361,23 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 12. Expense & Reimbursement Management
 
-- [ ] **12.1** Employee expense claims (expenses, H6) - Missing.
-- [ ] **12.2** Travel expense claims (expenses, H6) - Missing.
-- [ ] **12.3** Food and meal reimbursements (expenses, H6) - Missing.
-- [ ] **12.4** Fuel reimbursements (expenses, H6) - Missing.
-- [ ] **12.5** Mobile and internet reimbursements (expenses, H6) - Missing.
-- [ ] **12.6** Medical reimbursements (expenses, H6) - Missing.
-- [ ] **12.7** Business expense claims (expenses, H6) - Missing.
-- [ ] **12.8** Expense category management (expenses, H6) - Missing.
-- [ ] **12.9** Receipt and invoice upload (expenses, H6) - Missing.
+- [x] **12.1** Employee expense claims (expenses, H6) - Payroll > My claims: a reimbursement with a receipt, approved and paid with the next run.
+- [x] **12.2** Travel expense claims (expenses, H6) - claimed under a category the company adds for travel; no preset categories.
+- [x] **12.3** Food and meal reimbursements (expenses, H6) - claimed under a category the company adds for food and meals; no preset categories.
+- [x] **12.4** Fuel reimbursements (expenses, H6) - claimed under a category the company adds for fuel; no preset categories.
+- [x] **12.5** Mobile and internet reimbursements (expenses, H6) - claimed under a category the company adds for mobile and internet; no preset categories.
+- [x] **12.6** Medical reimbursements (expenses, H6) - claimed under a category the company adds for medical; no preset categories.
+- [x] **12.7** Business expense claims (expenses, H6) - reimbursement claims with a reason and category.
+- [x] **12.8** Expense category management (expenses, H6) - Payroll > Claims: categories with their expense ledger, which can be switched off.
+- [x] **12.9** Receipt and invoice upload (expenses, H6) - a receipt is required on every reimbursement claim.
 - [ ] **12.10** OCR-based receipt extraction (expenses, H6) - Missing.
 - [ ] **12.11** Expense policy configuration (expenses, H6) - Missing.
 - [ ] **12.12** Expense limits (expenses, H6) - Missing.
 - [ ] **12.13** Mileage calculation (expenses, H6) - Missing.
-- [ ] **12.14** Approval workflows (expenses, H6) - Missing.
-- [ ] **12.15** Claim rejection and resubmission (expenses, H6) - Missing.
-- [ ] **12.16** Reimbursement tracking (expenses, H6) - Missing.
-- [ ] **12.17** Reimbursement through payroll (payroll, H5) - Partial: has reimbursement adjustment; missing claims to feed it. `api/payroll/adjustments.service.ts`. Same as 8.30.
+- [x] **12.14** Approval workflows (expenses, H6) - claims go through the approvals engine.
+- [x] **12.15** Claim rejection and resubmission (expenses, H6) - a rejected claim stays rejected with its history; the employee raises a new one.
+- [x] **12.16** Reimbursement tracking (expenses, H6) - the employee sees each claim's status; payroll sees all claims.
+- [x] **12.17** Reimbursement through payroll (payroll, H5) - an approved reimbursement is paid, untaxed, with the next run.
 - [ ] **12.18** Reimbursement reports (expenses, H6) - Missing.
 
 ## 13. Loan & Salary Advance Management
@@ -513,13 +513,13 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **19.9** IT asset recovery (exit, H7) - Missing.
 - [ ] **19.10** Access revocation checklist (exit, H7) - Missing.
 - [x] **19.11** Leave encashment (leave, H2) - encashed leave is priced and paid once in payroll
-- [ ] **19.12** Salary payable calculation (exit, H7) - Partial: has proration by active days; missing final settlement calculation. `api/payroll/domain/engine.ts`.
-- [ ] **19.13** Pending reimbursement settlement (exit, H7) - Missing.
-- [ ] **19.14** Loan and advance recovery (exit, H7) - Partial: has loan instalment recovery in regular runs; missing recovery of the whole balance on exit. `api/payroll/runs.service.ts`.
+- [x] **19.12** Salary payable calculation (exit, H7) - a settlement run pays salary up to the leaving date from the locked days.
+- [x] **19.13** Pending reimbursement settlement (exit, H7) - approved reimbursements not yet paid go into the settlement; claims still waiting for approval do not.
+- [x] **19.14** Loan and advance recovery (exit, H7) - a settlement takes the whole loan balance and waiting instalments, and warns if the pay does not cover it.
 - [ ] **19.15** Gratuity calculation (payroll, H5) - Partial: same as 9.26: paid in the final settlement; missing death, disablement and fixed-term cases. `api/payroll/gratuity-exit.ts`.
 - [ ] **19.16** Notice period deduction (exit, H7) - Missing.
 - [x] **19.17** Full and final settlement (payroll, H5) - Same as 8.27. `api/payroll/runs.service.ts`.
-- [ ] **19.18** Final payslip (exit, H7) - Missing.
+- [x] **19.18** Final payslip (exit, H7) - the settlement run's payslip, with its PDF.
 - [ ] **19.19** Experience certificate (exit, H7) - Missing.
 - [ ] **19.20** Relieving letter (exit, H7) - Missing.
 - [ ] **19.21** Employee exit analytics (exit, H7) - Missing.
@@ -580,9 +580,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **22.12** Leave utilisation report (reports, H8) - Missing.
 - [ ] **22.13** Leave liability report (reports, H8) - Missing.
 - [ ] **22.14** Payroll summary (reports, H8) - Partial: has per-run summary; missing period and department views. `api/payroll/runs.service.ts`.
-- [ ] **22.15** Salary register (payroll, H5) - Partial: has per-run component totals; missing salary register report and export. `api/payroll/runs.service.ts`. Same as 8.38.
+- [x] **22.15** Salary register (payroll, H5) - the salary register export of a run.
 - [x] **22.16** PF and ESIC reports (reports, H8) - Missing.
-- [ ] **22.17** TDS reports (reports, H8) - Missing.
+- [x] **22.17** TDS reports (reports, H8) - Payroll > Tax returns: the quarter's salary tax figures as a file.
 - [ ] **22.18** Professional Tax reports (reports, H8) - Missing.
 - [ ] **22.19** Employee cost analysis (reports, H8) - Missing.
 - [ ] **22.20** Department-wise salary expenses (reports, H8) - Missing.
