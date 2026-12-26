@@ -286,6 +286,9 @@ describe('Accounting statements by section and trial balance options (e2e)', () 
           `/accounting/reports/cash-flow/statement?${RANGE}&method=${method}&interval=month&compare=previous-year`,
         ).expect(200)
       ).body;
+    await get(
+      '/accounting/reports/cash-flow/statement?from=2026-05-31&to=2026-04-01&interval=month',
+    ).expect(400);
     const indirect = await run('indirect');
     const direct = await run('direct');
     const amounts = (

@@ -1,3 +1,4 @@
+import { ReportRangeError } from './domain/reports';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, eq, gte, inArray, lte, notInArray, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -278,7 +279,11 @@ export class StatementLayoutsService {
         ACCOUNTING_STATEMENT_LIMITS.maxColumns,
       );
     } catch (e) {
-      if (e instanceof ReportColumnsError || e instanceof TooManyColumnsError)
+      if (
+        e instanceof ReportRangeError ||
+        e instanceof ReportColumnsError ||
+        e instanceof TooManyColumnsError
+      )
         throw new BadRequestException(e.message);
       throw e;
     }
