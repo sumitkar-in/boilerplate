@@ -378,3 +378,4 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 5.7: baselines and critical path.
 - [x] Tasks 5.6: capacity and workload.
 - [x] Tasks 1.4: formatted task descriptions.
+- [x] Tasks 6.5: documents linked to tasks.

@@ -1,3 +1,4 @@
+import type { TaskDocumentLink } from "@boilerplate/contracts";
 import type { TaskWorkload } from "@boilerplate/contracts";
 import type { TaskBaseline, TaskPlan } from "@boilerplate/contracts";
 import type { TaskPortfolio } from "@boilerplate/contracts";
@@ -418,3 +419,13 @@ export const deleteBaseline = (projectId: string, id: string) =>
   remove(`/tasks/projects/${projectId}/baselines/${id}`);
 export const getWorkload = (from?: string) =>
   apiFetch<TaskWorkload>(`/tasks/workload${buildQueryString({ from })}`);
+export const listTaskDocuments = (taskId: string) =>
+  apiFetch<TaskDocumentLink[]>(`/tasks/${taskId}/documents`);
+export const linkDocument = (taskId: string, documentId: string) =>
+  post<unknown>(`/tasks/${taskId}/documents`, { documentId });
+export const unlinkDocument = (taskId: string, documentId: string) =>
+  remove(`/tasks/${taskId}/documents/${documentId}`);
+export const searchPages = (search: string) =>
+  apiFetch<{ rows: { id: string; title: string }[] }>(
+    `/documents/pages${buildQueryString({ search, limit: 10 })}`,
+  );

@@ -289,6 +289,12 @@ export const tasksEn = {
     link: "Link",
     code: "Code",
   },
+  documents: {
+    title: "Documents",
+    search: "Find a page to link",
+    link: "Link {{title}}",
+    none: "No pages match.",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

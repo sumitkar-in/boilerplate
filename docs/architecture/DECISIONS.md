@@ -290,3 +290,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Question:** store HTML from the Documents editor, or Markdown?
 - **Chosen:** Markdown in the existing column, so CSV, JSON, search and mobile keep working; a small parser in contracts, drawn as elements, so no HTML is ever injected and only http, https and mailto links are live.
+
+## Tasks: documents on tasks
+
+- **Chosen:** reuse the Documents module as the wiki; a task stores page ids only and asks Documents for titles, showing them to readers who have that module. Notes are not linked.

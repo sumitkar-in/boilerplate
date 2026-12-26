@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class CreateSpaceDto {
   @ApiProperty({ example: 'ENG' })
@@ -16,6 +22,7 @@ export class CreateSpaceDto {
   name!: string;
 
   @ApiPropertyOptional()
+  @IsOptional()
   @IsString()
   @MaxLength(1000)
   description?: string;

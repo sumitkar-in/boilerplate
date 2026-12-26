@@ -376,3 +376,14 @@ export interface TaskWorkload {
   weeks: string[];
   people: TaskWorkloadPerson[];
 }
+
+/** Feature key of the Documents module, whose pages a task may link. */
+export const DOCUMENTS_FEATURE_KEY = 'documents';
+export const TASK_DOCUMENT_LIMIT = 20;
+
+export interface TaskDocumentLink {
+  id: string;
+  title: string;
+  slug: string;
+  spaceKey: string;
+}
