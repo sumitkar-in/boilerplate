@@ -70,6 +70,8 @@ export class CashFlowService {
         .where(
           and(
             q.to ? lte(acVoucher.voucherDate, q.to) : undefined,
+            // A year-end close moves profit into equity without moving money.
+            sql`NOT ${acVoucher.isClosing}`,
             branchCondition(acVoucher.branchId, q.branchId, scope),
           ),
         )

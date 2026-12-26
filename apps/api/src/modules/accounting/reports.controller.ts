@@ -1,3 +1,4 @@
+import { StatementLayoutsService } from './statement-layouts.service';
 import { StatementColumnsService } from './statement-columns.service';
 import { ConflictException, Get, Headers, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
@@ -14,6 +15,8 @@ import {
   ByBranchQueryDto,
   ByCostCentreQueryDto,
   ProfitLossQueryDto,
+  BalanceSheetScheduleQueryDto,
+  CashFlowStatementQueryDto,
   SectionedProfitLossQueryDto,
   DayBookQueryDto,
   LedgerReportQueryDto,
@@ -52,6 +55,7 @@ export class ReportsController {
   constructor(
     private readonly books: BooksService,
     private readonly reports: ReportsService,
+    private readonly layouts: StatementLayoutsService,
     private readonly columns: StatementColumnsService,
     private readonly ageing: AgeingService,
     private readonly byBranch: BranchReportsService,
@@ -165,6 +169,32 @@ export class ReportsController {
     @Query() q: SectionedProfitLossQueryDto,
   ) {
     return this.columns.profitLoss(tenant, q);
+  }
+
+  @Get('balance-sheet/schedule')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({
+    description:
+      'The balance sheet by schedule line, optionally beside the year before.',
+  })
+  balanceSheetSchedule(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: BalanceSheetScheduleQueryDto,
+  ) {
+    return this.layouts.balanceSheet(tenant, q);
+  }
+
+  @Get('cash-flow/statement')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({
+    description:
+      'Cash flow by the indirect or direct method, a column a period.',
+  })
+  cashFlowStatement(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: CashFlowStatementQueryDto,
+  ) {
+    return this.layouts.cashFlowStatement(tenant, q);
   }
 
   @Get('balance-sheet')

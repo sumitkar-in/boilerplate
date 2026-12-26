@@ -1,3 +1,4 @@
+import { CashFlowColumns } from "../components/statements/CashFlowColumns";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, ErrorState, StatusPill } from "@boilerplate/ui-common";
@@ -26,7 +27,11 @@ export function CashFlowPage() {
       <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
         <RangeBar onApply={setRange} />
       </div>
-      <ExportButtons resource="cash-flow" query={range} />
+      <CashFlowColumns
+        range={range}
+        plain={
+          <>
+            <ExportButtons resource="cash-flow" query={range} />
       {error && <ErrorState title={error} onRetry={() => void reload()} />}
       {data && !data.balanced && (
         <div>
@@ -49,6 +54,9 @@ export function CashFlowPage() {
           <CashFlowTable flow={data} filters={range} />
         </Card>
       )}
+          </>
+        }
+      />
       <CashFlowClassesCard
         canEdit={canConfigure}
         onChanged={() => void reload()}

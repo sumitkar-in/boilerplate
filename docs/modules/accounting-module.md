@@ -296,3 +296,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - An income or expense group has an optional `statementSection`; a child inherits its parent's, and a group placed nowhere falls back to revenue or operating expenses, so every amount is in exactly one section. Defaults are in `rules/presets/statement-sections-default.ts`; migration `0046` applies them to existing tenants.
 - `GET reports/profit-loss/sections` (`from`, `to`, `interval=month|quarter|year`, `compare=previous-year`, `branchId`, `costCentreId`). Quarters and years follow the fiscal year start. At most 24 periods (`statement-limits.ts`). Export resource `profit-loss-sections`.
 - `GET reports/trial-balance` also takes `costCentreId`, `includeZero` and `compare=previous-year`, and returns a subtotal a group. A cost centre view can be unbalanced and says so (`mayNotBalance`).
+
+## Balance sheet by schedule line and cash flow methods (FS-2, FS-3)
+
+- `GET reports/balance-sheet/schedule` (`asOf`, `compare=previous-year`, `branchId`): a group's ledgers go to its schedule line, else its parent's, else the group's own name. The company view is the by-branch report with `by=company`.
+- `GET reports/cash-flow/statement` (`method=indirect|direct`, `from`, `to`, `interval`, `compare`, `branchId`). The direct method takes the other lines of every voucher that touched a cash-class ledger. Both methods give the same opening, change and closing cash; per section they differ by the non-cash movements, shown as a memo line.
+- Year-end closing journals are left out of both cash flow methods.
+- Export resources `balance-sheet-schedule` and `cash-flow-statement`.

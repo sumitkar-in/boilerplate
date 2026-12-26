@@ -1,3 +1,4 @@
+import { StatementLayoutsService } from './statement-layouts.service';
 import { StatementColumnsService } from './statement-columns.service';
 import type { ListResponse } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
@@ -19,6 +20,8 @@ import { BillsQueryDto } from './dto/bills-query.dto';
 import {
   AgeingQueryDto,
   BalanceSheetQueryDto,
+  BalanceSheetScheduleQueryDto,
+  CashFlowStatementQueryDto,
   DayBookQueryDto,
   LedgerReportQueryDto,
   ProfitLossQueryDto,
@@ -40,6 +43,23 @@ type Node = {
 };
 type Row = Record<string, ExportCell>;
 const INDENT = '    ';
+const ROW_TITLES: Record<string, string> = {
+  assets: 'Assets',
+  liabilities: 'Liabilities',
+  equity: 'Equity',
+  liabilitiesAndEquity: 'Liabilities and equity',
+  profitToDate: 'Profit to date',
+  operating: 'Operating activities',
+  investing: 'Investing activities',
+  financing: 'Financing activities',
+  profit: 'Profit',
+  receipts: 'Received',
+  payments: 'Paid',
+  nonCash: 'Non-cash movements',
+  openingCash: 'Opening cash',
+  netChange: 'Net change in cash',
+  closingCash: 'Closing cash',
+};
 type TrialColumn =
   | 'openingDebit'
   | 'openingCredit'
@@ -122,6 +142,7 @@ async function all<T>(
 export class ReportExportService {
   constructor(
     private readonly reports: ReportsService,
+    private readonly layouts: StatementLayoutsService,
     private readonly columns: StatementColumnsService,
     private readonly ageing: AgeingService,
     private readonly bills: BillsService,
@@ -156,6 +177,22 @@ export class ReportExportService {
         return this.trialBalance(
           tenant,
           await valid(TrialBalanceOptionsDto, query),
+        );
+      case 'balance-sheet-schedule':
+        return this.flat(
+          'Balance sheet',
+          await this.layouts.balanceSheet(
+            tenant,
+            await valid(BalanceSheetScheduleQueryDto, query),
+          ),
+        );
+      case 'cash-flow-statement':
+        return this.flat(
+          'Cash flow',
+          await this.layouts.cashFlowStatement(
+            tenant,
+            await valid(CashFlowStatementQueryDto, query),
+          ),
         );
       case 'profit-loss-sections':
         return this.sectioned(
@@ -311,6 +348,37 @@ export class ReportExportService {
           ...balance(head.closing),
         },
       ],
+    };
+  }
+
+  private flat(
+    title: string,
+    r: Awaited<ReturnType<StatementLayoutsService['balanceSheet']>>,
+  ): ExportTable {
+    const m = money(r.currency);
+    const label = (row: (typeof r.rows)[number]) => {
+      const fixed = row.key ? (ROW_TITLES[row.key] ?? row.key) : '';
+      if (row.kind === 'total') return `Total ${fixed.toLowerCase()}`;
+      if (row.kind === 'heading') return fixed;
+      return `${INDENT}${[fixed, row.name].filter(Boolean).join(': ')}`;
+    };
+    return {
+      title,
+      columns: [
+        col('name', 'Account'),
+        ...r.columns.map((c, i) =>
+          amount(
+            `c${i}`,
+            [c.from, c.to].filter(Boolean).join(' to ') || 'Amount',
+          ),
+        ),
+      ],
+      rows: r.rows.map((row) => ({
+        name: label(row),
+        ...Object.fromEntries(
+          (row.amountsMinor ?? []).map((v, i) => [`c${i}`, m(v)]),
+        ),
+      })),
     };
   }
 

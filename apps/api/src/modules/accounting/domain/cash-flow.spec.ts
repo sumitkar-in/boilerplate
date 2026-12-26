@@ -3,6 +3,7 @@ import {
   buildCashFlow,
   classOf,
   type FlowGroup,
+  buildDirectCashFlow,
 } from './cash-flow';
 
 const group = (
@@ -66,5 +67,36 @@ describe('cash flow', () => {
     expect(() => assertClassAllowed('asset', 'cash')).not.toThrow();
     expect(() => assertClassAllowed('liability', 'cash')).toThrow(/asset/);
     expect(() => assertClassAllowed('income', 'operating')).toThrow(/profit/);
+  });
+});
+
+describe('direct cash flow', () => {
+  const groups = [
+    {
+      id: 'sales',
+      name: 'Sales',
+      nature: 'income' as const,
+      parentId: null,
+      cashFlowClass: null,
+    },
+    {
+      id: 'plant',
+      name: 'Plant',
+      nature: 'asset' as const,
+      parentId: null,
+      cashFlowClass: 'investing' as const,
+    },
+  ];
+
+  it('nets receipts against payments by group and class', () => {
+    const flow = buildDirectCashFlow(groups, [
+      { groupId: 'sales', receipts: 100n, payments: 10n },
+      { groupId: 'plant', receipts: 0n, payments: 40n },
+    ]);
+    expect(flow.lines.map((l) => [l.name, l.section])).toEqual([
+      ['Sales', 'operating'],
+      ['Plant', 'investing'],
+    ]);
+    expect(flow.net).toBe(50n);
   });
 });
