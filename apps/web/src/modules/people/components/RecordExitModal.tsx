@@ -1,10 +1,17 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HR_EXIT_KINDS } from "@boilerplate/contracts";
-import { SchemaFormModal, useAsyncData } from "@boilerplate/ui-common";
+import { Button, Input, Modal, Select } from "@boilerplate/ui-common";
+import { EmployeePicker } from "../../../core/components/EmployeePicker";
 import { recordExit } from "../api/exits";
-import { listProfiles } from "../api/people";
 import { useExitAct } from "./useExitAct";
+
+const BLANK = {
+  employeeId: "",
+  kind: "resignation",
+  lastWorkingDay: "",
+  reason: "",
+};
 
 /** HR recording an exit for someone: a retirement, a termination or a death as much as a resignation. */
 export function RecordExitModal({
@@ -17,59 +24,65 @@ export function RecordExitModal({
   const { t } = useTranslation();
   const act = useExitAct();
   const [saving, setSaving] = useState(false);
-  const load = useCallback(
-    () => listProfiles({ limit: 100, offset: 0 }, { status: "active" }),
-    [],
-  );
-  const { data } = useAsyncData(load, t("people.loadFailed"));
+  const [form, setForm] = useState(BLANK);
+  const set = (key: keyof typeof BLANK) => (v: string) =>
+    setForm((f) => ({ ...f, [key]: v }));
+  const save = async () => {
+    setSaving(true);
+    const ok = await act(() => recordExit(form));
+    setSaving(false);
+    if (!ok) return;
+    onDone();
+    onClose();
+  };
 
   return (
-    <SchemaFormModal
+    <Modal
       isOpen
+      maxWidth="520px"
       title={t("people.exits.record")}
-      cancelLabel={t("people.cancel")}
-      saveLabel={t("people.save")}
-      isSubmitting={saving}
-      initial={{ kind: "resignation" }}
-      fields={[
-        {
-          key: "employeeId",
-          label: t("people.exits.employee"),
-          type: "select",
-          required: true,
-          options: (data?.rows ?? []).map((p) => ({
-            value: p.employeeId,
-            label: p.name,
-          })),
-        },
-        {
-          key: "kind",
-          label: t("people.exits.kind"),
-          type: "select",
-          required: true,
-          options: HR_EXIT_KINDS.map((k) => ({
-            value: k,
-            label: t(`people.exits.kinds.${k}`),
-          })),
-        },
-        {
-          key: "lastWorkingDay",
-          label: t("people.exits.lastDay"),
-          required: true,
-          placeholder: "YYYY-MM-DD",
-        },
-        { key: "reason", label: t("people.exits.reason"), required: true },
-      ]}
       onClose={onClose}
-      onSubmit={(v) => {
-        setSaving(true);
-        void act(() => recordExit(v)).then((ok) => {
-          setSaving(false);
-          if (!ok) return;
-          onDone();
-          onClose();
-        });
-      }}
-    />
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t("people.cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={saving || Object.values(form).some((v) => !v.trim())}
+            onClick={() => void save()}
+          >
+            {t("people.save")}
+          </Button>
+        </>
+      }
+    >
+      <EmployeePicker
+        label={t("people.exits.employee")}
+        value={form.employeeId}
+        onChange={set("employeeId")}
+      />
+      <Select
+        label={t("people.exits.kind")}
+        value={form.kind}
+        onChange={(e) => set("kind")(e.target.value)}
+        options={HR_EXIT_KINDS.map((k) => ({
+          value: k,
+          label: t(`people.exits.kinds.${k}`),
+        }))}
+      />
+      <Input
+        type="date"
+        label={t("people.exits.lastDay")}
+        value={form.lastWorkingDay}
+        onChange={(e) => set("lastWorkingDay")(e.target.value)}
+      />
+      <Input
+        label={t("people.exits.reason")}
+        maxLength={500}
+        value={form.reason}
+        onChange={(e) => set("reason")(e.target.value)}
+      />
+    </Modal>
   );
 }

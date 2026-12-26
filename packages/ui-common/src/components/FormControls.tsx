@@ -81,6 +81,8 @@ export interface SearchableSelectProps {
   id?: string;
   disabled?: boolean;
   onValueChange: (value: string) => void;
+  /** Given when the options come from a server search; they are then shown as they arrive. */
+  onQueryChange?: (query: string) => void;
 }
 
 function getScrollParent(node: HTMLElement | null): HTMLElement | null {
@@ -114,6 +116,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   id,
   disabled,
   onValueChange,
+  onQueryChange,
 }) => {
   // Unique per field: two fields may carry the same label.
   const generatedId = React.useId();
@@ -127,6 +130,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   
   const selected = options.find((option) => String(option.value) === String(value));
   const filteredOptions = options.filter((option) => {
+    if (onQueryChange) return true;
     const normalized = `${option.label} ${option.description ?? ''}`.toLowerCase();
     return normalized.includes(query.trim().toLowerCase());
   });
@@ -234,7 +238,10 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         >
           <input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              onQueryChange?.(event.target.value);
+            }}
             placeholder={searchPlaceholder}
             autoFocus
           />

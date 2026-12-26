@@ -16,6 +16,8 @@ type Props<T> = {
   rowKey: (row: T) => string;
   toolbar?: (reload: () => Promise<unknown>) => React.ReactNode;
   actions?: (row: T, reload: () => Promise<unknown>) => React.ReactNode;
+  /** Bumped by the page when something outside the table changed its rows. */
+  version?: number;
 };
 
 /** A server-searched, server-paged list with an optional toolbar and actions column. */
@@ -26,10 +28,14 @@ export function ListPage<T>({
   rowKey,
   toolbar,
   actions,
+  version,
 }: Props<T>) {
   const { t } = useTranslation();
   const table = useServerTable();
-  const fetchRows = useCallback(() => load(table.query), [load, table.query]);
+  const fetchRows = useCallback(
+    () => load(table.query),
+    [load, table.query, version],
+  );
   const { data, loading, reload } = useAsyncData(
     fetchRows,
     t("people.loadFailed"),

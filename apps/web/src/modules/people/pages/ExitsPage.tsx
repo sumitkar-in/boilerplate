@@ -20,6 +20,7 @@ export function ExitsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState<(() => unknown) | null>(null);
   const counts = useAsyncData(exitCounts, t("people.loadFailed"));
+  const [version, setVersion] = useState(0);
   const load = useCallback((q: ServerTableQuery) => listExits(q), []);
   const columns = useMemo(
     () => [
@@ -39,6 +40,7 @@ export function ExitsPage() {
       <ListPage<Exit>
         i18n="people.exits"
         load={load}
+        version={version}
         columns={columns}
         rowKey={(r) => r.id}
         toolbar={(reload) =>
@@ -66,7 +68,10 @@ export function ExitsPage() {
         <ExitDetail
           key={open}
           id={open}
-          onChanged={() => void counts.reload()}
+          onChanged={() => {
+            setVersion((v) => v + 1);
+            void counts.reload();
+          }}
         />
       )}
       <ul aria-label={t("people.exits.counts")}>

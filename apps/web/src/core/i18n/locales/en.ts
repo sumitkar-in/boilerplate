@@ -1912,6 +1912,12 @@ export const en = {
           "Install the default chart of groups and system ledgers to get started. Review it with your accountant.",
       },
     },
+    employeePicker: {
+      placeholder: "Choose an employee",
+      search: "Search by name, phone or email",
+      empty: "No one found",
+      failed: "Could not load employees",
+    },
     people: {
       title: "People",
       tabs: {
