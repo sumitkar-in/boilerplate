@@ -205,3 +205,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: what makes a loan eligible or approved without reading payroll from the loans module?
 - Chosen: per product, an approval switch (approvals engine, subject `loans.account`), a most-per-loan amount and a most-open-per-employee count; statement and closure letter as PDFs.
 - Why: salary-based rules would cross the module boundary; service-length rules need a People dependency loans does not have. Tests are deferred to the end at the user's request.
+
+## Exit management (19)
+
+- Question: a new exit module, or part of People?
+- Chosen: part of People, which already holds leaving dates and employment stints. HR decides an exit directly rather than through approval chains, because approval must record the leaving date in the same action. The settlement takes death or disablement from the approved exit when nothing is chosen.
+- Why: a new module would read and write the profile across a boundary.

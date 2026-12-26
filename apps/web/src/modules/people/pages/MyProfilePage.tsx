@@ -12,6 +12,7 @@ import { MyBankSection } from "../components/MyBankSection";
 import { MyDocumentsSection } from "../components/MyDocumentsSection";
 import { MyJobCard } from "../components/MyJobCard";
 import { PersonalCard } from "../components/PersonalCard";
+import { ResignationSection } from "../components/ResignationSection";
 
 const SAVE = {
   details: saveMyPersonal,
@@ -40,6 +41,7 @@ export function MyProfilePage() {
       )}
       <MyBankSection />
       <MyDocumentsSection />
+      <ResignationSection />
     </>
   );
 }

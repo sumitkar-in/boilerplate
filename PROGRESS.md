@@ -483,3 +483,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] employment letters (18.5-18.13, 18.15, 18.16, 19.19, 19.20); 18.14 salary certificate needs pay data
 
 Needs my approval: ADR 0139 (supplier payment batches, proposed).
+- [x] exit management 19.1-19.4, 19.6-19.8, 19.21, 19.22 (buyout, notice deduction and asset recovery still open)

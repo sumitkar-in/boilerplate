@@ -10,6 +10,7 @@ import {
 import { TeamsPage } from "./pages/TeamsPage";
 import { OrgChartPage } from "./pages/OrgChartPage";
 import { HeadcountPage } from "./pages/HeadcountPage";
+import { ExitsPage } from "./pages/ExitsPage";
 import { PeopleHome } from "./components/PeopleHome";
 import { PeopleLayout } from "./components/PeopleLayout";
 import { ProfileDetailPage } from "./pages/ProfileDetailPage";
@@ -35,6 +36,7 @@ const routes: RouteObject[] = [
       { path: "teams", element: <TeamsPage /> },
       { path: "org-chart", element: <OrgChartPage /> },
       { path: "headcount", element: <HeadcountPage /> },
+      { path: "exits", element: <ExitsPage /> },
       { path: "rules", element: <RulesPage /> },
     ],
   },

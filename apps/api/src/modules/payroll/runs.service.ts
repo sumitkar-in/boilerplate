@@ -12,6 +12,7 @@ import {
   LOANS_FEATURE_KEY,
   PAYROLL_EVENTS,
   type PayrollExitReason,
+  PAYROLL_EXIT_REASONS,
 } from '@boilerplate/contracts';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import {
@@ -37,7 +38,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AccountingSettingsService, PostingService } from '../accounting';
 import { EmployeesService } from '../employees';
 import { AccountsService, LifecycleService } from '../loans';
-import { RosterService } from '../people';
+import { RosterService, ExitsService } from '../people';
 import { AdjustmentsService } from './adjustments.service';
 import { breakdown } from './domain/breakdown';
 import { type ComponentKind } from './domain/engine';
@@ -117,6 +118,7 @@ export class RunsService {
     private readonly structures: StructuresService,
     private readonly adjustments: AdjustmentsService,
     private readonly roster: RosterService,
+    private readonly exits: ExitsService,
     private readonly posting: PostingService,
     private readonly accounting: AccountingSettingsService,
     private readonly events: EventsService,
@@ -886,8 +888,24 @@ export class RunsService {
     return this.prepare(
       tenant,
       { month: stint.leftOn.slice(0, 7), employeeIds: [employeeId] },
-      { employeeId, joinedOn: stint.joinedOn, leftOn: stint.leftOn, reason },
+      {
+        employeeId,
+        joinedOn: stint.joinedOn,
+        leftOn: stint.leftOn,
+        reason:
+          reason ?? (await this.exitReason(tenant, employeeId, stint.leftOn)),
+      },
     );
+  }
+
+  /** Death or disablement recorded on the person's exit, when nothing was chosen. */
+  private async exitReason(
+    tenant: TenantContext,
+    employeeId: string,
+    leftOn: string,
+  ) {
+    const kind = await this.exits.kindOf(tenant, employeeId, leftOn);
+    return PAYROLL_EXIT_REASONS.find((r) => r === kind);
   }
 
   /**

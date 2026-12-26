@@ -20,8 +20,10 @@ export const PEOPLE_ACTIONS = ["read", "create", "update", "delete"] as const;
 export type PeopleAction = (typeof PEOPLE_ACTIONS)[number];
 
 /** `people:<resource>:<action>` */
-export const peoplePermission = (resource: PeopleResource, action: PeopleAction) =>
-  `people:${resource}:${action}` as const;
+export const peoplePermission = (
+  resource: PeopleResource,
+  action: PeopleAction,
+) => `people:${resource}:${action}` as const;
 
 /** Members read profiles and history; identifiers, bank details, rules and settings stay with admins. */
 export const PEOPLE_ROLE_PERMISSIONS = {
@@ -62,23 +64,80 @@ export const HR_JOB_CHANGE_KINDS = ["transfer", "promotion"] as const;
 export type HrJobChangeKind = (typeof HR_JOB_CHANGE_KINDS)[number];
 
 /** Worked out from dates, in this order of precedence: left, suspended, notice, probation, confirmed. */
-export const HR_EMPLOYMENT_STATUSES = ["left", "suspended", "notice", "probation", "confirmed"] as const;
+export const HR_EMPLOYMENT_STATUSES = [
+  "left",
+  "suspended",
+  "notice",
+  "probation",
+  "confirmed",
+] as const;
 export type HrEmploymentStatus = (typeof HR_EMPLOYMENT_STATUSES)[number];
 
-export const HR_HISTORY_EVENTS = ["join", "leave", "rehire", "transfer", "promotion", "change"] as const;
+export const HR_HISTORY_EVENTS = [
+  "join",
+  "leave",
+  "rehire",
+  "transfer",
+  "promotion",
+  "change",
+] as const;
 export type HrHistoryEvent = (typeof HR_HISTORY_EVENTS)[number];
 
 export const HR_PAYROLL_STATUSES = ["payroll", "non_payroll"] as const;
 export type HrPayrollStatus = (typeof HR_PAYROLL_STATUSES)[number];
 
-export const HR_GENDERS = ["female", "male", "non_binary", "undisclosed"] as const;
+export const HR_GENDERS = [
+  "female",
+  "male",
+  "non_binary",
+  "undisclosed",
+] as const;
 export type HrGender = (typeof HR_GENDERS)[number];
-export const HR_MARITAL_STATUSES = ["single", "married", "divorced", "widowed", "undisclosed"] as const;
+export const HR_MARITAL_STATUSES = [
+  "single",
+  "married",
+  "divorced",
+  "widowed",
+  "undisclosed",
+] as const;
 export type HrMaritalStatus = (typeof HR_MARITAL_STATUSES)[number];
 export const HR_ADDRESS_KINDS = ["current", "permanent"] as const;
 export type HrAddressKind = (typeof HR_ADDRESS_KINDS)[number];
-export const HR_RELATIONSHIPS = ["spouse", "child", "parent", "sibling", "friend", "other"] as const;
+export const HR_RELATIONSHIPS = [
+  "spouse",
+  "child",
+  "parent",
+  "sibling",
+  "friend",
+  "other",
+] as const;
 export type HrRelationship = (typeof HR_RELATIONSHIPS)[number];
-export const HR_DOCUMENT_CATEGORIES = ["photo", "identity", "education", "experience", "contract", "letter", "certificate", "tax_proof", "other"] as const;
+export const HR_DOCUMENT_CATEGORIES = [
+  "photo",
+  "identity",
+  "education",
+  "experience",
+  "contract",
+  "letter",
+  "certificate",
+  "tax_proof",
+  "other",
+] as const;
 export type HrDocumentCategory = (typeof HR_DOCUMENT_CATEGORIES)[number];
-export const HR_DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
+export const HR_DOCUMENT_MIME_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
+
+/** Why an employment ends. */
+export const HR_EXIT_KINDS = [
+  "resignation",
+  "retirement",
+  "termination",
+  "end_of_contract",
+  "death",
+  "disablement",
+] as const;
+export type HrExitKind = (typeof HR_EXIT_KINDS)[number];
