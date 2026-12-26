@@ -18,7 +18,7 @@ recommendations and proposed layouts are used.
 - [x] 4b. Receipt or payment from the row
 - [x] 4c. Draft document payload, note approval (3b) and AR-2 write-off
 - [ ] 4e. AR-2 bad debt provision and overdue reminders
-- [ ] 4d. AP-1 payment batch (ADR, maker and checker, generic bank CSV)
+- [x] 4d. AP-1 payment batch (ADR 0139, maker and checker, generic bank CSV)
 - [ ] 5. BNK-1, BK-1, REC-1
 - [ ] 6. D-1, D-2
 - [ ] 7. EXP-1, INC-1, RCR-1, PC-1
@@ -464,3 +464,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 
 - User's instruction, 2026-12-26: merge each row straight to main; run the full tests after all the work.
 - Seen after merging main on 2026-12-26: `SCIM provisioning (e2e)` failures. Not diagnosed.
+- Browser check of the payment batches page is still to do.
