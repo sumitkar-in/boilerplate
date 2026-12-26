@@ -386,3 +386,7 @@ export const searchTasks = (q: string, limit: number, offset: number) =>
   apiFetch<{ rows: Task[]; total: number }>(
     `/tasks${buildQueryString({ q, limit, offset })}`,
   );
+export const rankTask = (
+  id: string,
+  input: { afterId?: string; beforeId?: string },
+) => put<unknown>(`/tasks/${id}/rank`, input);

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   TASK_PRIORITIES,
   TASK_TYPES,
@@ -79,6 +80,10 @@ export const task = pgTable(
     storyPoints: integer('story_points'),
     estimateMinutes: integer('estimate_minutes'),
     position: doublePrecision('position').notNull().default(0),
+    /** Place in the backlog; new tasks go to the bottom. */
+    backlogRank: doublePrecision('backlog_rank')
+      .notNull()
+      .default(sql`nextval('task_backlog_rank_seq')`),
     completedAt: timestamp('completed_at', { withTimezone: true }),
     remindedAt: timestamp('reminded_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })

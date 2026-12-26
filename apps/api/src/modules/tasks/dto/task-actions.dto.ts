@@ -84,6 +84,17 @@ export class BulkUpdateTasksDto extends BulkTaskIdsDto {
   startDate?: string | null;
 }
 
+export class RankTaskDto {
+  /** Task that ends up directly above the moved one. */
+  @IsOptional()
+  @IsUUID()
+  afterId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  beforeId?: string;
+}
+
 export class MoveTaskDto {
   @IsString()
   @MaxLength(TASK_STATUS_LIMITS.keyLength)
