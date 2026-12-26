@@ -416,3 +416,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Pre-close checks (FY-1)
 
 - A year close is refused, at request and at approval, while drafts dated in the year, open payment batches or recurring entries still due exist. The preview shows the counts.
+
+## Report directory (RPT-1)
+
+- Route `reports`: every report by category with search; one not built is listed as such.

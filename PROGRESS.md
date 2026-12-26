@@ -46,7 +46,8 @@ recommendations and proposed layouts are used.
 - [x] 12a. FY-1 pre-close checks
 - [ ] 12b. FY-1: year list, month and quarter lock buttons, unreconciled and opening balance checks, audit view
 - [ ] 12. AUD-1, INT-1, INT-2
-- [ ] 13. RPT-1, RPT-2
+- [x] 13a. RPT-1 directory (ratios and typed register views not built)
+- [ ] 13. RPT-2
 - [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)
 - [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
 - [ ] 15. Multi-currency and consolidation (deferred by the plan; assess after row 13)

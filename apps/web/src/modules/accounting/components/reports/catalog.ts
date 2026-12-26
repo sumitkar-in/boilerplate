@@ -1,0 +1,60 @@
+/**
+ * Every report the accounting plan names, by category, with the page that shows it. A report with no page is
+ * not built and is listed as such.
+ */
+export const REPORT_CATALOG: Array<{
+  category: string;
+  reports: Array<{ id: string; path?: string }>;
+}> = [
+  {
+    category: "statements",
+    reports: [
+      { id: "trialBalance", path: "trial-balance" },
+      { id: "profitLoss", path: "profit-loss" },
+      { id: "balanceSheet", path: "balance-sheet" },
+      { id: "cashFlow", path: "cash-flow" },
+      { id: "branchProfit", path: "by-branch" },
+      { id: "ratios" },
+    ],
+  },
+  {
+    category: "books",
+    reports: [
+      { id: "dayBook", path: "day-book" },
+      { id: "ledger", path: "ledger" },
+      { id: "cashBook", path: "cash-book" },
+      { id: "bankBook", path: "bank-book" },
+      { id: "vouchers", path: "voucher-list" },
+      { id: "reconciliation", path: "reconciliation" },
+    ],
+  },
+  {
+    category: "trade",
+    reports: [
+      { id: "salesRegister", path: "sales-register" },
+      { id: "purchaseRegister", path: "purchase-register" },
+      { id: "creditNotes", path: "credit-notes" },
+      { id: "debitNotes", path: "debit-notes" },
+      { id: "receivables", path: "receivables" },
+      { id: "payables", path: "payables" },
+      { id: "ageing", path: "ageing" },
+      { id: "expenses", path: "expenses" },
+      { id: "income", path: "income" },
+    ],
+  },
+  {
+    category: "tax",
+    reports: [
+      { id: "gstReturns", path: "gst-returns" },
+      { id: "withholding", path: "withholding" },
+    ],
+  },
+  {
+    category: "management",
+    reports: [
+      { id: "budgetVariance", path: "budgets" },
+      { id: "costCentres", path: "cost-centres" },
+      { id: "pettyCash", path: "petty-cash" },
+    ],
+  },
+];

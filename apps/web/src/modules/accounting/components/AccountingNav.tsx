@@ -32,7 +32,7 @@ const GROUPS = [
   { id: "management", tabs: ["cost-centres", "budgets"] },
   {
     id: "reports",
-    tabs: ["profit-loss", "balance-sheet", "cash-flow", "by-branch"],
+    tabs: ["reports", "profit-loss", "balance-sheet", "cash-flow", "by-branch"],
   },
   {
     id: "administration",
