@@ -32,6 +32,11 @@ describe('description markdown', () => {
       { type: 'text', text: ' ' },
       { type: 'link', text: 'https://b.test', href: 'https://b.test' },
     ]);
+    expect(line('see https://b.test/a.b.')).toEqual([
+      { type: 'text', text: 'see ' },
+      { type: 'link', text: 'https://b.test/a.b', href: 'https://b.test/a.b' },
+      { type: 'text', text: '.' },
+    ]);
     for (const bad of [
       '[x](javascript:alert)',
       '[x](data:text/html,hi)',

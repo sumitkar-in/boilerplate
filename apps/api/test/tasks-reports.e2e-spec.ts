@@ -110,6 +110,30 @@ describe('Task project reports (e2e)', () => {
     ]);
   });
 
+  it('does not reveal a blocker the reader may not see', async () => {
+    const secret = (
+      await http('post', '/tasks/projects')
+        .send({ name: 'Secret', code: 'SC', visibility: 'private' })
+        .expect(201)
+    ).body.id;
+    const blocker = (
+      await http('post', '/tasks')
+        .send({ projectId: secret, title: 'hidden blocker' })
+        .expect(201)
+    ).body.id;
+    const late = (await report()).atRisk.find((r) => r.title === 'Late one')!;
+    const found = await http('get', `/tasks/by-key/${late.taskKey}`).expect(
+      200,
+    );
+    await http('post', `/tasks/${blocker}/links`)
+      .send({ type: 'blocks', targetTaskId: found.body.id })
+      .expect(201);
+    const reasons = async (as?: string) =>
+      (await report(as)).atRisk.find((r) => r.title === 'Late one')!.reasons;
+    expect(await reasons()).toContain('blocked');
+    expect(await reasons(member)).not.toContain('blocked');
+  });
+
   it('checks the period and who may read the project', async () => {
     await http('get', `/tasks/projects/${projectId}/reports?days=5000`).expect(
       400,

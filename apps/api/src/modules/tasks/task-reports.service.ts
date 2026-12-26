@@ -62,13 +62,14 @@ export class TaskReportsService {
         },
         workload: await this.workload(db, rows, overdue),
         velocity: await this.velocity(db, projectId, rows),
-        atRisk: await this.atRisk(db, projectId, rows, today),
+        atRisk: await this.atRisk(db, tenant, projectId, rows, today),
       };
     });
   }
 
   private async atRisk(
     db: NodePgDatabase,
+    tenant: TenantContext,
     projectId: string,
     rows: Row[],
     today: Date,
@@ -92,7 +93,7 @@ export class TaskReportsService {
       .where(inArray(taskTimeLog.taskId, ids))
       .groupBy(taskTimeLog.taskId);
     const minutes = new Map(logged.map((l) => [l.taskId, l.minutes]));
-    // A blocker may sit in another project; its due date alone is read.
+    // A blocker may sit in another project.
     const blockers = await db
       .select({ to: taskLink.targetTaskId, due: task.dueDate })
       .from(taskLink)
@@ -103,6 +104,8 @@ export class TaskReportsService {
           inArray(taskLink.targetTaskId, ids),
           isNull(task.completedAt),
           isNull(task.archivedAt),
+          // As on the task itself, a blocker the reader may not open does not exist for them.
+          visibleTasks(tenant),
         ),
       );
     return risks(

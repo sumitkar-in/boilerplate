@@ -356,6 +356,8 @@ export interface TaskPlan {
   /** Empty unless a baseline was asked for. */
   slips: TaskSlip[];
   addedSince: number;
+  /** The project has more tasks than are planned over, so the figures are partial. */
+  truncated: boolean;
 }
 
 export const TASK_WORKLOAD_WEEKS = { default: 6, max: 12 } as const;

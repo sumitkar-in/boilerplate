@@ -98,7 +98,7 @@ export class TaskPlanService {
   ): Promise<TaskPlan> {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireProject(db, tenant, projectId);
-      const rows = await db
+      const found = await db
         .select()
         .from(task)
         .where(
@@ -109,7 +109,8 @@ export class TaskPlanService {
           ),
         )
         .orderBy(asc(task.startDate), asc(task.taskKey))
-        .limit(TASK_SCHEDULE_LIMIT);
+        .limit(TASK_SCHEDULE_LIMIT + 1);
+      const rows = found.slice(0, TASK_SCHEDULE_LIMIT);
       const path = await this.path(db, rows);
       const byId = new Map(rows.map((r) => [r.id, r]));
       const compared = baselineId
@@ -122,6 +123,7 @@ export class TaskPlanService {
         }),
         length: path.length,
         cycle: path.cycle,
+        truncated: found.length > rows.length,
         ...compared,
       };
     });

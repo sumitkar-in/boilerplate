@@ -35,6 +35,7 @@ export function PlanPanel({ projectId }: { projectId: string }) {
     <div className="flex flex-col gap-2">
       <h2>{t("tasks.plan.critical", { count: plan.length })}</h2>
       {plan.cycle && <p role="alert">{t("tasks.plan.cycle")}</p>}
+      {plan.truncated && <p role="alert">{t("tasks.schedule.truncated")}</p>}
       {plan.critical.length ? (
         <ol>
           {plan.critical.map((item) => (

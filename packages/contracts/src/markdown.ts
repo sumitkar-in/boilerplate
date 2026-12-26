@@ -36,7 +36,13 @@ export function parseInline(text: string): MarkdownInline[] {
         ? [{ type: 'link', text: part.slice(1, at), href }]
         : [{ type: 'text', text: part }];
     }
-    return [{ type: 'link', text: part, href: part }];
+    // Punctuation closing a sentence is not part of the address.
+    const href = part.replace(/(?<![.,;:!?])[.,;:!?]+$/, '');
+    const rest = part.slice(href.length);
+    return [
+      { type: 'link', text: href, href },
+      ...(rest ? [{ type: 'text' as const, text: rest }] : []),
+    ];
   });
 }
 

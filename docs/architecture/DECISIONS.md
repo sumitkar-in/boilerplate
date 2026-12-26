@@ -303,3 +303,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: risk flags
 
 - **Chosen:** fixed, explainable signs computed with the project report instead of a predicted date; each row says why it is listed.
+
+## Tasks: order of the remaining work, and review fixes
+
+- **Question:** what to build next, and were shipped reports safe?
+- **Advice:** fix a hidden-blocker leak in the risk report, the silent cap in the critical path, leave outside the shown weeks and punctuation in bare links; then goals, scheduled exports, dashboard widgets, request triage and forms, service levels, provisioning, repository webhooks, retention. Leave rows needing outside accounts open.
+- **Chosen:** as advised.
+- **Why:** each point matched the code when checked.

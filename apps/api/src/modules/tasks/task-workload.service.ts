@@ -1,6 +1,7 @@
 import {
   LEAVE_FEATURE_KEY,
   LEAVE_UNITS_PER_DAY,
+  TASK_WORKLOAD_SPAN_DAYS,
   TASK_WORKLOAD_WEEKS,
   type TaskWorkload,
 } from '@boilerplate/contracts';
@@ -58,10 +59,19 @@ export class TaskWorkloadService {
           ),
       }),
     );
+    // Estimates spread over each task's whole span, so days off are needed beyond the weeks shown.
+    const last = rows.reduce(
+      (latest, r) => {
+        const due = day(r.dueDate);
+        return due && due > latest ? due : latest;
+      },
+      addDays(from, weeks.length * 7 - 1),
+    );
+    const horizon = addDays(today, TASK_WORKLOAD_SPAN_DAYS);
     const available = await this.availability(
       tenant,
-      from,
-      addDays(from, weeks.length * 7 - 1),
+      from < today ? from : today,
+      last < horizon ? last : horizon,
     );
     const figures = workload({
       weeks,
