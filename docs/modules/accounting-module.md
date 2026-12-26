@@ -326,3 +326,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `GET receivables/bills` and `payables/bills` (also `compareTo`): open bills with days overdue and age bucket; their total matches the ageing report for the same date. The ageing page drills down to them.
 - A party's statement is its ledger export. Export resources `receivables`, `payables`, `receivable-bills`, `payable-bills`.
 - Still to come: receipt or payment from the row, write-off and provision, reminders, payment batches.
+
+## Receipt or payment from a bill (row 4b)
+
+- `POST bills/:id/settle` (`date`, `amountMinor`, `moneyLedgerId`, `reference`): posts the receipt or payment and allocates it in one transaction under a lock on the bill. Needs `bills:update` and `vouchers:create`. Refused while that voucher kind needs approval, and for foreign-currency bills.

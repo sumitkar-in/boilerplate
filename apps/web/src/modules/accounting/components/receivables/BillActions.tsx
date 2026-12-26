@@ -7,16 +7,28 @@ type Props = {
   canAllocate: boolean;
   onView: (bill: Bill) => void;
   onAllocate: (bill: Bill) => void;
+  onSettle: (bill: Bill) => void;
 };
 
 /** Row actions of a bill: everyone can view it; allocating needs the configure role and an open bill. */
-export function BillActions({ bill, canAllocate, onView, onAllocate }: Props) {
+export function BillActions({
+  bill,
+  canAllocate,
+  onView,
+  onAllocate,
+  onSettle,
+}: Props) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
       <Button size="sm" variant="ghost" onClick={() => onView(bill)}>
         {t("accounting.bills.view")}
       </Button>
+      {canAllocate && bill.status === "open" && (
+        <Button size="sm" variant="outline" onClick={() => onSettle(bill)}>
+          {t(`accounting.bills.settle.action.${bill.direction}`)}
+        </Button>
+      )}
       {canAllocate && bill.status === "open" && (
         <Button size="sm" variant="outline" onClick={() => onAllocate(bill)}>
           {t("accounting.bills.allocate")}
