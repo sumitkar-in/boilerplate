@@ -17,6 +17,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  Matches,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -41,6 +42,23 @@ export class CreateProductDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() accruedLedgerId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() settlementLedgerId?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
+  @ApiPropertyOptional({ description: 'Wait for approval before paying out' })
+  @IsOptional()
+  @IsBoolean()
+  requiresApproval?: boolean;
+  @ApiPropertyOptional({ description: 'Most one loan may be; null removes it' })
+  @IsOptional()
+  @IsMoneyMinor()
+  maxPrincipalMinor?: string | null;
+  @ApiPropertyOptional({ example: 'INR' })
+  @IsOptional()
+  @Matches(/^[A-Z]{3}$/)
+  maxPrincipalCurrency?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  maxOpenPerEmployee?: number | null;
 }
 export class UpdateProductDto extends PartialType(CreateProductDto) {}
 

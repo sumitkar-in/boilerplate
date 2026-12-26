@@ -1,3 +1,4 @@
+import { LoanOverview } from "../components/LoanOverview";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
@@ -34,6 +35,7 @@ export function AccountsPage() {
   }, [t, i18n.language]);
   return (
     <>
+      <LoanOverview />
       <ListPage<LoanAccount>
         i18n="loans.accounts"
         load={listAccounts}

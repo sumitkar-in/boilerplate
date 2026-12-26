@@ -458,3 +458,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] 9.27 bonus payment register and due date
 - [x] 9.12 professional tax slab editor (other states' figures still to be entered)
 - [x] 9.32 statutory deposit reminders
+- [x] 13.3, 13.4, 13.11, 13.12, 13.14 loans (compiles; tests not yet run)

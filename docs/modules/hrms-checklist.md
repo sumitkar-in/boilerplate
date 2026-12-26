@@ -384,18 +384,18 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **13.1** Employee loan creation (loans, built) - `api/loans/loans.controller.ts`.
 - [x] **13.2** Salary advance requests (loans, H6) - Payroll > My claims: an employee asks for a salary advance with instalments; it is approved, paid and recovered from pay.
-- [ ] **13.3** Loan eligibility rules (loans, H6) - Missing.
-- [ ] **13.4** Loan approval workflows (loans, H6) - Missing.
+- [x] **13.3** Loan eligibility rules (loans, H6) - each product can cap one loan's amount and how many an employee has open. No service-length or salary-multiple rules.
+- [x] **13.4** Loan approval workflows (loans, H6) - a product can require approval; the loan waits in the approvals inbox (Loans > Accounts) and cannot be paid out until approved.
 - [x] **13.5** Interest configuration (loans, built) - `api/loans/products.service.ts`.
 - [x] **13.6** EMI calculation (loans, built) - `api/loans/domain/loans.ts`.
 - [x] **13.7** Monthly salary deductions (loans, built) - `api/payroll/runs.service.ts`.
 - [x] **13.8** Loan repayment schedule (loans, built) - `api/loans/loans.controller.ts`.
 - [x] **13.9** Outstanding loan balance (loans, built) - `api/loans/loans.controller.ts`.
 - [x] **13.10** Early repayment (loans, built) - `api/loans/loans.controller.ts`. prepay.
-- [ ] **13.11** Loan closure (loans, H6) - Partial: has repay and prepay to zero; missing closure verified as a status and letter. `api/loans/lifecycle.service.ts`.
-- [ ] **13.12** Loan statement (loans, H6) - Partial: has schedule and events; missing printable statement. `api/loans/loans.controller.ts`.
+- [x] **13.11** Loan closure (loans, H6) - a repaid loan closes and downloads a closure letter.
+- [x] **13.12** Loan statement (loans, H6) - a statement PDF of the loan and its entries.
 - [x] **13.13** Advance salary adjustment (loans, H6) - a paid advance is booked to the advances ledger and recovered by instalments in the runs; what pay cannot bear waits.
-- [ ] **13.14** Loan reports (loans, H6) - Missing.
+- [x] **13.14** Loan reports (loans, H6) - totals by status and currency and the amount past due, on the Accounts page. No export.
 
 ## 14. Performance Management
 

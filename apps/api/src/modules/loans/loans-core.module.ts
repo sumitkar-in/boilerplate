@@ -3,6 +3,8 @@ import { OrgModule } from '../../core/org';
 import { AccountingModule } from '../accounting';
 import { EmployeesModule } from '../employees';
 import { AccountsService } from './accounts.service';
+import { LoanApprovalService } from './approval.service';
+import { LoanReportsService } from './reports.service';
 import { LifecycleService } from './lifecycle.service';
 import { LoansSettingsService } from './loans-settings.service';
 import { ProductsService } from './products.service';
@@ -18,12 +20,16 @@ import { ProductsService } from './products.service';
     AccountsService,
     LoansSettingsService,
     LifecycleService,
+    LoanApprovalService,
+    LoanReportsService,
   ],
   exports: [
     ProductsService,
     AccountsService,
     LoansSettingsService,
     LifecycleService,
+    LoanApprovalService,
+    LoanReportsService,
   ],
 })
 export class LoansCoreModule {}

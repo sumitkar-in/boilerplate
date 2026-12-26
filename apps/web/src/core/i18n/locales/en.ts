@@ -2152,6 +2152,17 @@ export const en = {
       title: "Loans",
       tabs: { accounts: "Accounts", products: "Products" },
       loadFailed: "Could not load loans",
+      approval: {
+        approve: "Approve",
+        reject: "Reject",
+        pending: "Waiting for approval",
+        rejected: "Not approved",
+      },
+      report: {
+        title: "Loan totals",
+        line: "{{status}}: {{n}} loans, lent {{principal}}, outstanding {{outstanding}}",
+        overdue: "Past due: {{amount}}",
+      },
       search: "Search",
       cancel: "Cancel",
       save: "Save",
@@ -2190,6 +2201,10 @@ export const en = {
       },
       statuses: { draft: "Draft", active: "Active", closed: "Closed" },
       products: {
+        maxPrincipal: "Most one loan may be",
+        currency: "Currency of that limit",
+        maxOpenPerEmployee: "Most open at once, per employee",
+        requiresApproval: "Needs approval before it is paid out",
         title: "Products",
         empty: "No products yet",
         new: "New product",
@@ -2244,6 +2259,8 @@ export const en = {
         },
       },
       actions: {
+        statement: "Statement",
+        closureLetter: "Closure letter",
         date: "Date",
         amount: "Amount",
         disburse: "Disburse",

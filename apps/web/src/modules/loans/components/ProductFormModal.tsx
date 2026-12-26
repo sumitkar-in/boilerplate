@@ -9,10 +9,16 @@ import {
   LOAN_DAY_COUNTS,
   LOAN_METHODS,
   LOAN_PRODUCT_KINDS,
+  decimalToMinor,
+  minorToDecimal,
 } from "@boilerplate/contracts";
 import { allLedgers, saveProduct, type LoanProduct } from "../api/loans";
 
 const id = (v: unknown) => String(v ?? "") || undefined;
+const currency = (v: Record<string, unknown>) =>
+  String(v.maxPrincipalCurrency ?? "")
+    .trim()
+    .toUpperCase() || "INR";
 
 /** A product: its kind, how it is repaid and counted, and the four ledgers it posts to. */
 export function ProductFormModal({
@@ -62,6 +68,12 @@ export function ProductFormModal({
         interestLedgerId: id(v.interestLedgerId),
         accruedLedgerId: id(v.accruedLedgerId),
         settlementLedgerId: id(v.settlementLedgerId),
+        requiresApproval: v.requiresApproval === true,
+        maxPrincipalMinor: String(v.maxPrincipal ?? "").trim()
+          ? decimalToMinor(String(v.maxPrincipal).trim(), currency(v))
+          : null,
+        maxPrincipalCurrency: currency(v),
+        maxOpenPerEmployee: Number(v.maxOpenPerEmployee) || null,
       });
       showToast(t("loans.saved"), "success");
       onDone();
@@ -91,6 +103,15 @@ export function ProductFormModal({
         interestLedgerId: row?.interestLedgerId,
         accruedLedgerId: row?.accruedLedgerId,
         settlementLedgerId: row?.settlementLedgerId,
+        requiresApproval: String(row?.requiresApproval ?? false),
+        maxPrincipalCurrency: row?.maxPrincipalCurrency ?? "INR",
+        maxPrincipal: row?.maxPrincipalMinor
+          ? minorToDecimal(
+              row.maxPrincipalMinor,
+              row.maxPrincipalCurrency ?? "INR",
+            )
+          : "",
+        maxOpenPerEmployee: String(row?.maxOpenPerEmployee ?? ""),
       }}
       fields={[
         { key: "code", label: t("loans.code"), required: true },
@@ -102,6 +123,18 @@ export function ProductFormModal({
         pick("interestLedgerId"),
         pick("accruedLedgerId"),
         pick("settlementLedgerId"),
+        { key: "maxPrincipal", label: t("loans.products.maxPrincipal") },
+        { key: "maxPrincipalCurrency", label: t("loans.products.currency") },
+        {
+          key: "maxOpenPerEmployee",
+          label: t("loans.products.maxOpenPerEmployee"),
+          type: "number",
+        },
+        {
+          key: "requiresApproval",
+          label: t("loans.products.requiresApproval"),
+          type: "checkbox",
+        },
       ]}
       onClose={onClose}
       onSubmit={(v) => void submit(v)}

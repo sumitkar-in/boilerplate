@@ -6,9 +6,12 @@ import {
   AdvancedDataTable,
   useAccess,
   useAsyncData,
+  useToast,
   type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
 import {
+  closureLetterFile,
+  statementFile,
   getAccount,
   getEvents,
   getSchedule,
@@ -17,7 +20,7 @@ import {
   type ScheduleLine,
 } from "../api/loans";
 import { AccountActionModal } from "../components/AccountActionModal";
-import { money, percent } from "../components/money";
+import { money, percent, saveBlob } from "../components/money";
 
 const col = <T,>(
   key: string,
@@ -46,6 +49,13 @@ export function AccountDetailPage() {
     [id],
   );
   const { data, reload } = useAsyncData(load, failed);
+  const { showToast } = useToast();
+  const download = (file: Promise<Blob>, name: string) =>
+    void file
+      .then((blob) => saveBlob(blob, `loan-${name}.pdf`))
+      .catch((e: unknown) =>
+        showToast(e instanceof Error ? e.message : failed, "error"),
+      );
   if (!data) return null;
   const { account: a, schedule, events } = data;
   const m = (v: string) => money(v, a.currency, i18n.language);
@@ -95,6 +105,23 @@ export function AccountDetailPage() {
           {t("loans.accounts.accrued")}: {m(a.accruedMinor)}
         </p>
         <div className="mb-4 flex gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => download(statementFile(id), "statement")}
+          >
+            {t("loans.actions.statement")}
+          </Button>
+          {a.status === "closed" && (
+            <Button
+              variant="ghost"
+              onClick={() => download(closureLetterFile(id), "closure")}
+            >
+              {t("loans.actions.closureLetter")}
+            </Button>
+          )}
+          {a.approvalStatus && a.approvalStatus !== "approved" && (
+            <span>{t(`loans.approval.${a.approvalStatus}`)}</span>
+          )}
           {can("draft") && (
             <Button variant="primary" onClick={() => setAction("disburse")}>
               {t("loans.actions.disburse")}
