@@ -40,6 +40,8 @@ export function FigureCards({
       note: data.previous.profitMinor,
       noteKey: "previous",
     },
+    { key: "grossProfit", to: "profit-loss", value: data.grossProfitMinor },
+    { key: "collections", to: "day-book", value: data.collectionsMinor },
     {
       key: "receivables",
       to: "receivables",

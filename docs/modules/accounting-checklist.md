@@ -23,8 +23,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **JV-1** Journal entries (page 5): reference, duplicate, bulk import into drafts, backdating window; reverse is on the voucher list
 - [x] **VM-1** Voucher list (page 6): vouchers and drafts in one list, filters, export, history and files, print, reverse, adjustment and opening voucher types, print title, footer and terms
 - [x] **TB-1** Trial balance (page 7): CSV, Excel, group subtotals, previous year, cost centre filter, zero balance toggle
-- [~] **D-1** Dashboard figures, API (page 1) — headline figures, comparison and monthly series built; GST, gross profit, group, branch and collection series pending
-- [~] **D-2** Dashboard screen (page 1) — cards, links and monthly chart built; quick create, export and per-user widgets pending
+- [x] **D-1** Dashboard figures, API (page 1) — headline figures, comparison, monthly series, gross profit, groups, branches and collections; GST is read from the GST overview
+- [x] **D-2** Dashboard screen (page 1) — cards, links carrying filters, monthly chart, breakdown, GST to pay, quick create, CSV export and widget choice; browser check pending
 - [x] **APR-1** Approval centre (page 36) — waiting vouchers, setting changes and lock requests in one view, history and comments for vouchers, amount, branch and department chain conditions, stand-in approvers (ADR 0142). Chains are set up through the API
 
 ## Phase 2: sales, purchase, receivables, payables (P0)

@@ -4,6 +4,7 @@ import { AsyncBoundary, Input, useAsyncData } from "@boilerplate/ui-common";
 import { getFiscalYears } from "../api";
 import { getDashboard } from "../api/dashboard";
 import { BranchSelect } from "../components/branches/BranchSelect";
+import { Breakdown } from "../components/dashboard/Breakdown";
 import { DashboardTools } from "../components/dashboard/DashboardTools";
 import { FigureCards } from "../components/dashboard/FigureCards";
 import { GstCard } from "../components/dashboard/GstCard";
@@ -73,6 +74,7 @@ export function DashboardPage() {
               <GstCard period={to.slice(0, 7)} />
             )}
             {!view.hidden.includes("chart") && <MonthlyChart data={data} />}
+            {!view.hidden.includes("breakdown") && <Breakdown data={data} />}
           </>
         )}
       </AsyncBoundary>

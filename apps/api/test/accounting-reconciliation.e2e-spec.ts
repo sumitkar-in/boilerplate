@@ -350,6 +350,15 @@ describe('Accounting bank reconciliation (e2e)', () => {
       await get(`/accounting/reports/profit-loss?${range}`).expect(200)
     ).body;
     expect(board.incomeMinor).toBe(pl.income.totalMinor);
+    const top = (list: Array<{ amountMinor: string }>) =>
+      list.reduce((sum, g) => sum + BigInt(g.amountMinor), 0n).toString();
+    expect(top(board.groups.income)).toBe(pl.income.totalMinor);
+    expect(top(board.groups.expense)).toBe(pl.expense.totalMinor);
+    const sections = (
+      await get(`/accounting/reports/profit-loss/sections?${range}`).expect(200)
+    ).body;
+    expect(board.grossProfitMinor).toBe(sections.grossProfitMinor[0]);
+    expect(BigInt(board.collectionsMinor)).toBeGreaterThanOrEqual(0n);
     expect(board.profitMinor).toBe(pl.profitMinor);
     expect(board.months.map((m: any) => m.month)).toEqual([
       '2026-06',

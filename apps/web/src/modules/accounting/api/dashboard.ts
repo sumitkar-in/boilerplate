@@ -11,6 +11,13 @@ type Side = { balanceMinor: string; overdueMinor: string };
 export type Dashboard = PeriodFigures & {
   from: string;
   to: string;
+  grossProfitMinor: string;
+  collectionsMinor: string;
+  groups: Record<
+    "income" | "expense",
+    Array<{ name: string; amountMinor: string }>
+  >;
+  branches: Array<{ name: string; profitMinor: string }>;
   previous: PeriodFigures;
   months: Array<PeriodFigures & { month: string }>;
   receivables: Side;
