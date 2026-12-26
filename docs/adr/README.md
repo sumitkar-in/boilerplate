@@ -143,3 +143,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0137 | AC Registers read the ledgers; Retail supplies the receipt match | Accounting, Retail | Proposed |
 | 0139 | AC Supplier payment batches | Accounting | Proposed |
 | 0140 | AC Reversing a depreciation run | Assets, Accounting | Proposed |
+| 0141 | AC Input tax credit reversal and reclaim | Accounting | Proposed |

@@ -20,6 +20,7 @@ import { PettyCashPage } from "./pages/PettyCashPage";
 import { BudgetsPage } from "./pages/BudgetsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { Gstr2bPage } from "./pages/Gstr2bPage";
+import { ItcPage } from "./pages/ItcPage";
 import { BillsPage } from "./pages/BillsPage";
 import { ForeignPage } from "./pages/ForeignPage";
 import { PartiesPage } from "./pages/PartiesPage";
@@ -84,6 +85,7 @@ const routes: RouteObject[] = [
       { path: "withholding", element: <WithholdingPage /> },
       { path: "gst-returns", element: <GstReturnsPage /> },
       { path: "gstr-2b", element: <Gstr2bPage /> },
+      { path: "itc", element: <ItcPage /> },
       { path: "periods", element: <PeriodsPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "day-book", element: <DayBookPage /> },

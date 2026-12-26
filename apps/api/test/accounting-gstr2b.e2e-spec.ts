@@ -134,6 +134,43 @@ describe('GSTR-2B import and matching (e2e)', () => {
     );
   });
 
+  it('reverses input credit and reclaims it, never past the line', async () => {
+    const list = (await get('/accounting/itc').expect(200)).body;
+    expect(list.total).toBe(4);
+    const line = list.rows[0];
+    const expense = (
+      await get('/accounting/ledgers?search=RENT-2B').expect(200)
+    ).body.rows[0].id;
+    const half = String(Number(line.amountMinor) / 2);
+    const body = (amountMinor: string) => ({
+      amountMinor,
+      date: '2026-06-30',
+      reason: 'Not paid in time',
+      idempotencyKey: randomUUID(),
+    });
+    const reverse = `/accounting/itc/${line.id}/reverse`;
+    const reclaim = `/accounting/itc/${line.id}/reclaim`;
+    await post(reclaim, body(half)).expect(409);
+    const first = { ...body(half), expenseLedgerId: expense };
+    await post(reverse, first).expect(201);
+    expect((await post(reverse, first).expect(201)).body.replayed).toBe(true);
+    await post(reverse, {
+      ...body(line.amountMinor),
+      expenseLedgerId: expense,
+    }).expect(409);
+    await post(reclaim, body(half)).expect(201);
+    await post(reclaim, body('1')).expect(409);
+    const after = (await get('/accounting/itc').expect(200)).body.rows.find(
+      (r: { id: string }) => r.id === line.id,
+    );
+    expect(after).toMatchObject({
+      reversedMinor: half,
+      reclaimedMinor: half,
+      reversibleMinor: line.amountMinor,
+      reclaimableMinor: '0',
+    });
+  });
+
   it('queues an import and refuses a request without one file', async () => {
     await post('/accounting/gstr-2b/import', { period: '2026-06' }).expect(400);
     await post('/accounting/gstr-2b/import', {

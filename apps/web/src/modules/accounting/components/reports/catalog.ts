@@ -47,6 +47,7 @@ export const REPORT_CATALOG: Array<{
     reports: [
       { id: "gstReturns", path: "gst-returns" },
       { id: "gstr2b", path: "gstr-2b" },
+      { id: "itc", path: "itc" },
       { id: "withholding", path: "withholding" },
     ],
   },

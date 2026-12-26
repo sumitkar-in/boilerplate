@@ -1,3 +1,5 @@
+import { ItcController } from './itc.controller';
+import { ItcService } from './itc.service';
 import { Gstr2bController } from './gstr2b.controller';
 import { Gstr2bService } from './gstr2b.service';
 import { StatementLayoutsService } from './statement-layouts.service';
@@ -182,6 +184,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     VouchersController,
     YearCloseController,
     Gstr2bController,
+    ItcController,
     HsnCodesController,
     UqcController,
   ],
@@ -222,6 +225,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     PartyBalancesService,
     GstReturnsService,
     Gstr2bService,
+    ItcService,
     WithholdingService,
     EinvoiceService,
     TaxCodesService,

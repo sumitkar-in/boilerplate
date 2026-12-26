@@ -436,3 +436,8 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - Import is CSV or XLSX in our own columns, parsed in the worker; a month is replaced as a whole. The GST portal's JSON is not read: no official schema could be obtained (FAQ on tutorial.gst.gov.in publishes none).
 - Match on supplier GSTIN, document type and normalised number; date and amounts within `ACCOUNTING_GSTR2B_DATE_TOLERANCE_DAYS` and `ACCOUNTING_GSTR2B_TOLERANCE_MINOR`.
 - Books side is purchases dated in that month. A document that appears in a later month's statement shows as only in books, then only in 2B. Supplier credit notes match only when entered under the supplier's number.
+
+## Input tax credit adjustments (GST-2, ADR 0141)
+
+- Claimable input tax is listed per tax line. Reverse or reclaim part of it; each posts a journal (or waits for approval) and the tax line stays as posted.
+- GSTR-3B figures do not yet include these adjustments.
