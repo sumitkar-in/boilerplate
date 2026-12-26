@@ -1,23 +1,27 @@
-import { ACCOUNTING_ROLE_PERMISSIONS } from './accounting';
-import { APPROVALS_ROLE_PERMISSIONS } from './approvals';
-import { ASSETS_ROLE_PERMISSIONS } from './assets';
+import { ACCOUNTING_ROLE_PERMISSIONS } from "./accounting";
+import { APPROVALS_ROLE_PERMISSIONS } from "./approvals";
+import { ASSETS_ROLE_PERMISSIONS } from "./assets";
 import {
   HELPDESK_GRIEVANCE_PERMISSIONS,
   HELPDESK_ROLE_PERMISSIONS,
-} from './helpdesk';
-import { LOANS_ROLE_PERMISSIONS } from './loans';
-import { LEAVE_ROLE_PERMISSIONS } from './leave';
-import { ONBOARDING_ROLE_PERMISSIONS } from './onboarding';
-import { ATTENDANCE_COLLECTOR_PERMISSIONS, ATTENDANCE_ROLE_PERMISSIONS } from './attendance';
-import { PEOPLE_ROLE_PERMISSIONS } from './people';
-import { PAYROLL_ROLE_PERMISSIONS } from './payroll';
-import { CRM_ROLE_PERMISSIONS } from './crm';
-import { INVENTORY_ROLE_PERMISSIONS } from './inventory';
-import { ORG_ROLE_PERMISSIONS } from './org';
-import { RETAIL_ROLE_PERMISSIONS } from './retail';
-import { SALES_ROLE_PERMISSIONS } from './sales';
+} from "./helpdesk";
+import { LOANS_ROLE_PERMISSIONS } from "./loans";
+import { LEAVE_ROLE_PERMISSIONS } from "./leave";
+import { ONBOARDING_ROLE_PERMISSIONS } from "./onboarding";
+import {
+  ATTENDANCE_COLLECTOR_PERMISSIONS,
+  ATTENDANCE_ROLE_PERMISSIONS,
+} from "./attendance";
+import { PEOPLE_ROLE_PERMISSIONS } from "./people";
+import { PERFORMANCE_ROLE_PERMISSIONS } from "./performance";
+import { PAYROLL_ROLE_PERMISSIONS } from "./payroll";
+import { CRM_ROLE_PERMISSIONS } from "./crm";
+import { INVENTORY_ROLE_PERMISSIONS } from "./inventory";
+import { ORG_ROLE_PERMISSIONS } from "./org";
+import { RETAIL_ROLE_PERMISSIONS } from "./retail";
+import { SALES_ROLE_PERMISSIONS } from "./sales";
 
-export const TENANT_ROLE_KEYS = ['owner', 'admin', 'member', 'viewer'] as const;
+export const TENANT_ROLE_KEYS = ["owner", "admin", "member", "viewer"] as const;
 
 export type TenantRole = (typeof TENANT_ROLE_KEYS)[number];
 
@@ -29,19 +33,19 @@ export const ROLE_RANK: Record<TenantRole, number> = {
 };
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
-  owner: ['*'],
+  owner: ["*"],
   admin: [
-    'tenant:settings:read',
-    'tenant:settings:update',
-    'tenant:members:read',
-    'tenant:members:create',
-    'tenant:members:update',
-    'tenant:members:delete',
-    'tenant:roles:read',
-    'tenant:roles:create',
-    'tenant:roles:update',
-    'tenant:roles:delete',
-    'modules:*',
+    "tenant:settings:read",
+    "tenant:settings:update",
+    "tenant:members:read",
+    "tenant:members:create",
+    "tenant:members:update",
+    "tenant:members:delete",
+    "tenant:roles:read",
+    "tenant:roles:create",
+    "tenant:roles:update",
+    "tenant:roles:delete",
+    "modules:*",
     ...CRM_ROLE_PERMISSIONS.admin,
     ...ACCOUNTING_ROLE_PERMISSIONS.admin,
     ...ORG_ROLE_PERMISSIONS.admin,
@@ -52,16 +56,19 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
     ...PAYROLL_ROLE_PERMISSIONS.admin,
     ...RETAIL_ROLE_PERMISSIONS.admin,
     ...SALES_ROLE_PERMISSIONS.admin,
-    ...LEAVE_ROLE_PERMISSIONS.admin, ...ONBOARDING_ROLE_PERMISSIONS.admin, ...ATTENDANCE_ROLE_PERMISSIONS.admin,
+    ...LEAVE_ROLE_PERMISSIONS.admin,
+    ...ONBOARDING_ROLE_PERMISSIONS.admin,
+    ...ATTENDANCE_ROLE_PERMISSIONS.admin,
     ...APPROVALS_ROLE_PERMISSIONS.admin,
     ...HELPDESK_ROLE_PERMISSIONS.admin,
+    ...PERFORMANCE_ROLE_PERMISSIONS.admin,
   ],
   member: [
-    'tenant:settings:read',
-    'modules:read',
-    'modules:create',
-    'modules:update',
-    'modules:delete',
+    "tenant:settings:read",
+    "modules:read",
+    "modules:create",
+    "modules:update",
+    "modules:delete",
     ...CRM_ROLE_PERMISSIONS.member,
     ...ACCOUNTING_ROLE_PERMISSIONS.member,
     ...ORG_ROLE_PERMISSIONS.member,
@@ -71,9 +78,24 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
     ...PEOPLE_ROLE_PERMISSIONS.member,
     ...RETAIL_ROLE_PERMISSIONS.member,
     ...SALES_ROLE_PERMISSIONS.member,
-    ...LEAVE_ROLE_PERMISSIONS.member, ...ATTENDANCE_ROLE_PERMISSIONS.member,
+    ...LEAVE_ROLE_PERMISSIONS.member,
+    ...ATTENDANCE_ROLE_PERMISSIONS.member,
   ],
-  viewer: ['tenant:settings:read', 'modules:read', ...CRM_ROLE_PERMISSIONS.viewer, ...ACCOUNTING_ROLE_PERMISSIONS.viewer, ...ORG_ROLE_PERMISSIONS.viewer, ...INVENTORY_ROLE_PERMISSIONS.viewer, ...ASSETS_ROLE_PERMISSIONS.viewer, ...LOANS_ROLE_PERMISSIONS.viewer, ...PEOPLE_ROLE_PERMISSIONS.viewer, ...RETAIL_ROLE_PERMISSIONS.viewer, ...SALES_ROLE_PERMISSIONS.viewer, ...LEAVE_ROLE_PERMISSIONS.viewer, ...ATTENDANCE_ROLE_PERMISSIONS.viewer],
+  viewer: [
+    "tenant:settings:read",
+    "modules:read",
+    ...CRM_ROLE_PERMISSIONS.viewer,
+    ...ACCOUNTING_ROLE_PERMISSIONS.viewer,
+    ...ORG_ROLE_PERMISSIONS.viewer,
+    ...INVENTORY_ROLE_PERMISSIONS.viewer,
+    ...ASSETS_ROLE_PERMISSIONS.viewer,
+    ...LOANS_ROLE_PERMISSIONS.viewer,
+    ...PEOPLE_ROLE_PERMISSIONS.viewer,
+    ...RETAIL_ROLE_PERMISSIONS.viewer,
+    ...SALES_ROLE_PERMISSIONS.viewer,
+    ...LEAVE_ROLE_PERMISSIONS.viewer,
+    ...ATTENDANCE_ROLE_PERMISSIONS.viewer,
+  ],
 };
 
 /**
@@ -82,65 +104,66 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<TenantRole, readonly string[]> = {
  * drizzle/core/0026_cashier_role.sql.
  */
 export const CASHIER_ROLE_PERMISSIONS: readonly string[] = [
-  'tenant:settings:read',
-  'org:branches:read',
-  'retail:bills:read',
-  'retail:bills:create',
-  'retail:settings:read',
-  'inventory:items:read',
-  'inventory:warehouses:read',
-  'inventory:categories:read',
-  'accounting:parties:read',
-  'accounting:parties:create',
-  'accounting:tax-codes:read',
+  "tenant:settings:read",
+  "org:branches:read",
+  "retail:bills:read",
+  "retail:bills:create",
+  "retail:settings:read",
+  "inventory:items:read",
+  "inventory:warehouses:read",
+  "inventory:categories:read",
+  "accounting:parties:read",
+  "accounting:parties:create",
+  "accounting:tax-codes:read",
 ];
 
 /**
  * An outside person: refused by every route that does not say it is for guests (`@GuestAccess()`), and limited in
  * Tasks to the projects they are added to. The key is reserved so a tenant's own "guest" role is never affected.
  */
-export const EXTERNAL_GUEST_ROLE = 'external-guest';
+export const EXTERNAL_GUEST_ROLE = "external-guest";
 
 export const DEFAULT_TENANT_ROLES = [
   {
-    key: 'owner',
-    name: 'Owner',
-    description: 'Full tenant administration access',
+    key: "owner",
+    name: "Owner",
+    description: "Full tenant administration access",
     permissions: DEFAULT_ROLE_PERMISSIONS.owner,
     isSystem: true,
   },
   {
-    key: 'admin',
-    name: 'Admin',
-    description: 'Manage tenant settings, users, and module data',
+    key: "admin",
+    name: "Admin",
+    description: "Manage tenant settings, users, and module data",
     permissions: DEFAULT_ROLE_PERMISSIONS.admin,
     isSystem: true,
   },
   {
-    key: 'member',
-    name: 'Member',
-    description: 'Create and manage module data',
+    key: "member",
+    name: "Member",
+    description: "Create and manage module data",
     permissions: DEFAULT_ROLE_PERMISSIONS.member,
     isSystem: true,
   },
   {
-    key: 'viewer',
-    name: 'Viewer',
-    description: 'Read-only access to tenant module data',
+    key: "viewer",
+    name: "Viewer",
+    description: "Read-only access to tenant module data",
     permissions: DEFAULT_ROLE_PERMISSIONS.viewer,
     isSystem: true,
   },
   {
-    key: 'cashier',
-    name: 'Cashier',
-    description: 'Bill and take payment at the counter',
+    key: "cashier",
+    name: "Cashier",
+    description: "Bill and take payment at the counter",
     permissions: CASHIER_ROLE_PERMISSIONS,
     isSystem: true,
   },
   {
     key: EXTERNAL_GUEST_ROLE,
-    name: 'Guest',
-    description: 'An outside person who sees only the projects they are added to',
+    name: "Guest",
+    description:
+      "An outside person who sees only the projects they are added to",
     permissions: [] as readonly string[],
     isSystem: true,
   },
@@ -180,17 +203,17 @@ export function hasPermission(
   permissions: ReadonlySet<string>,
   required: string,
 ): boolean {
-  if (permissions.has('*') || permissions.has(required)) return true;
-  const [resource] = required.split(':');
+  if (permissions.has("*") || permissions.has(required)) return true;
+  const [resource] = required.split(":");
   return permissions.has(`${resource}:*`);
 }
 
 export function toLegacyTenantRole(roleKey: string): TenantRole {
-  if (roleKey === EXTERNAL_GUEST_ROLE) return 'viewer';
-  if (roleKey === 'owner' || roleKey === 'admin' || roleKey === 'viewer') {
+  if (roleKey === EXTERNAL_GUEST_ROLE) return "viewer";
+  if (roleKey === "owner" || roleKey === "admin" || roleKey === "viewer") {
     return roleKey;
   }
-  return 'member';
+  return "member";
 }
 
 export const USER_GROUP_NAME_LENGTH = 120;

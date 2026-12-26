@@ -61,6 +61,7 @@ import { LeaveModule } from './modules/leave/leave.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { HelpdeskModule } from './modules/helpdesk/helpdesk.module';
+import { PerformanceModule } from './modules/performance/performance.module';
 // Toggles the Prometheus /metrics endpoint and its collection
 // interceptor — leave off unless the `observability` compose profile
 // (infra/docker/docker-compose.yml) is actually running. See README
@@ -148,6 +149,7 @@ const nestLensEnabled =
     AuthModule,
     ScimModule,
     // feature modules are registered below this line, one per generated module — see scripts/generators/generate-module.js
+    PerformanceModule,
     HelpdeskModule,
     OnboardingModule,
     AttendanceModule,

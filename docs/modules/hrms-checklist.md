@@ -399,9 +399,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 14. Performance Management
 
-- [ ] **14.1** Employee goal setting (performance, H7) - Missing.
-- [ ] **14.2** KPI management (performance, H7) - Missing.
-- [ ] **14.3** OKR management (performance, H7) - Missing.
+- [x] **14.1** Employee goal setting (performance, H7) - goals set by the employee, a manager or HR, on Performance.
+- [x] **14.2** KPI management (performance, H7) - KPIs with a unit, target and weight.
+- [x] **14.3** OKR management (performance, H7) - objectives with key results under them.
 - [ ] **14.4** Performance review cycles (performance, H7) - Missing.
 - [ ] **14.5** Annual performance appraisal (performance, H7) - Missing.
 - [ ] **14.6** Half-yearly appraisals (performance, H7) - Missing.
@@ -413,7 +413,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **14.12** Competency assessment (performance, H7) - Missing.
 - [ ] **14.13** Performance rating scales (performance, H7) - Missing.
 - [ ] **14.14** Performance improvement plans (performance, H7) - Missing.
-- [ ] **14.15** Goal tracking (performance, H7) - Missing.
+- [x] **14.15** Goal tracking (performance, H7) - progress recorded with a history; percent from start to target.
 - [ ] **14.16** Review approval workflow (performance, H7) - Missing.
 - [ ] **14.17** Promotion recommendations (performance, H7) - Missing.
 - [ ] **14.18** Increment recommendations (performance, H7) - Missing.

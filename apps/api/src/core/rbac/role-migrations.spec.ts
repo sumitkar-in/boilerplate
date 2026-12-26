@@ -12,6 +12,7 @@ import {
   INVENTORY_ROLE_PERMISSIONS,
   LEAVE_ROLE_PERMISSIONS,
   ONBOARDING_ROLE_PERMISSIONS,
+  PERFORMANCE_ROLE_PERMISSIONS,
   ATTENDANCE_ROLE_PERMISSIONS,
   LOANS_ROLE_PERMISSIONS,
   ORG_ROLE_PERMISSIONS,
@@ -71,6 +72,11 @@ describe.each([
     'onboarding',
     ['0035_onboarding_role_permissions.sql'],
     ONBOARDING_ROLE_PERMISSIONS,
+  ],
+  [
+    'performance',
+    ['0039_performance_role_permissions.sql'],
+    PERFORMANCE_ROLE_PERMISSIONS,
   ],
   [
     'helpdesk',

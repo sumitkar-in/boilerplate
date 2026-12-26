@@ -524,3 +524,4 @@ Needs my approval: ADR 0140 (depreciation run reversal, proposed).
 CI on 2026-12-26: the one failing e2e on main was payroll-weekly (stale constructor arguments after the ESIC commit); fixed in passing.
 Needs my approval: ADR 0141 (input tax credit adjustments, proposed).
 Needs my approval: a TDS return export with full (unmasked) PANs.
+- [x] performance: goals, KPIs, OKRs, progress (14.1-14.3, 14.15)

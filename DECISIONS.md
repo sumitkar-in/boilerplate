@@ -307,3 +307,8 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: a fresh tenant's dashboard starts in January but voucher numbers run April to March.
 - Advice: check where each comes from; keep January if intended, confirm it can be changed, and record it.
 - Chose: left as is. ADR 0099 sets the tenant default to January and it is changeable on the Periods page. Changing the default would move year close for existing tenants.
+
+## Performance module (14)
+
+- Question: CLAUDE.md asks for the module spec to be confirmed first.
+- Chosen: went ahead without asking, as instructed, and recorded the shape in ADR 0143. Generated with `generate:module` and `generate:frontend-module`; the unused mobile stub was removed.

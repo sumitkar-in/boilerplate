@@ -145,3 +145,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0140 | AC Reversing a depreciation run | Assets, Accounting | Proposed |
 | 0141 | AC Input tax credit reversal and reclaim | Accounting | Proposed |
 | 0142 | Stand-in approvers and department conditions | Core approvals | Accepted |
+| 0143 | Performance is its own module | Performance | Accepted |
