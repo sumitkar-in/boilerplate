@@ -32,6 +32,15 @@ export class ScimGuard extends ThrottlerGuard {
     return true;
   }
 
+  /** One allowance for the company, whichever address of the directory is called. */
+  protected generateKey(
+    _: ExecutionContext,
+    tracker: string,
+    name: string,
+  ): string {
+    return `scim:${name}:${tracker}`;
+  }
+
   protected getTracker(req: ScimHttpRequest): Promise<string> {
     return Promise.resolve(req.scim?.tenantId ?? req.ip ?? '');
   }

@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -79,13 +78,19 @@ export class ScimUsersService {
   async create(caller: ScimCaller, input: ScimUserInput) {
     if (!input.userName || !isEmail(input.userName))
       throw new BadRequestException('userName must be an email address');
-    const user = await this.users.findOrCreateByEmail(input.userName);
-    const [known] = await this.query(caller, eq(users.id, user.id));
-    if (known) throw new ConflictException('That person is already here');
-    if (input.active !== false) await this.invite(caller, input.userName);
-    await this.describe(caller, user.id, input);
-    await this.record(caller, 'scim.user_created', user.id);
-    return this.get(caller, user.id);
+    const existing = await this.users.findByEmail(input.userName);
+    if (existing) {
+      const [known] = await this.query(caller, eq(users.id, existing.id));
+      if (known) throw new ConflictException('That person is already here');
+    }
+    // Inviting first: it refuses a domain the company does not allow before any account is made.
+    const id =
+      input.active === false
+        ? (await this.users.findOrCreateByEmail(input.userName)).id
+        : (await this.invite(caller, input.userName)).userId;
+    await this.describe(caller, id, input);
+    await this.record(caller, 'scim.user_created', id);
+    return this.get(caller, id);
   }
 
   async update(caller: ScimCaller, id: string, input: ScimUserInput) {
@@ -123,15 +128,13 @@ export class ScimUsersService {
       id,
     );
     if (!membership) return;
-    if (membership.role === 'owner' || membership.role === 'admin')
-      throw new ForbiddenException(
-        'Owners and administrators are removed in the application, not by the directory',
-      );
     const saved = {
       savedRole: membership.role,
       savedRoleKey: membership.roleKey,
       savedStatus: membership.status,
     };
+    // First, so a refused removal of the last owner leaves nothing behind; it also clears what was saved.
+    await this.memberships.removeMember(caller.tenantId, id);
     await this.db
       .insert(scimUsers)
       .values({ tenantId: caller.tenantId, userId: id, ...saved })
@@ -139,7 +142,6 @@ export class ScimUsersService {
         target: [scimUsers.tenantId, scimUsers.userId],
         set: saved,
       });
-    await this.memberships.removeMember(caller.tenantId, id);
     await this.record(caller, 'scim.user_deactivated', id);
   }
 

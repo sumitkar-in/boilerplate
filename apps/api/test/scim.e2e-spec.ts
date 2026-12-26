@@ -185,15 +185,63 @@ describe('SCIM provisioning (e2e)', () => {
     expect(JSON.parse(removed.text).members).toEqual([]);
   });
 
-  it('leaves owners alone and keeps the last one', async () => {
+  const promote = (userId: string, roleKey: string) =>
+    http('patch', `/tenants/members/${userId}/role`, ownerA)
+      .send({ roleKey })
+      .expect(200);
+
+  it('switches off an administrator, but never the last owner', async () => {
+    const email = `admin-${a.slug}@e2e.test`;
+    const id = await addMember(ownerA, email);
+    await promote(id, 'admin');
+    const session = (await login(a, email, 'MemberPass123!').expect(201)).body;
+    await send('patch', `/Users/${id}`, active(false)).expect(200);
+    await http('get', '/tasks/projects', session.accessToken).expect(401);
+
+    await send('patch', `/Users/${id}`, active(true)).expect(200);
+    await promote(id, 'owner');
     const members = await http('get', '/tenants/members', ownerA).expect(200);
-    const owner = (
+    const first = (
       members.body.rows as { userId: string; email: string }[]
     ).find((m) => m.email === a.ownerEmail)!;
-    await send('patch', `/Users/${owner.userId}`, active(false)).expect(403);
-    await http('delete', `/tenants/members/${owner.userId}`, ownerA).expect(
-      409,
+    const results = await Promise.all(
+      [first.userId, id].map((u) =>
+        send('patch', `/Users/${u}`, active(false)),
+      ),
     );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    // Whoever stayed signs the rest of the tests.
+    if (results[0].status === 200) {
+      await send('patch', `/Users/${first.userId}`, active(true)).expect(200);
+      ownerA = await token(a);
+    }
+  });
+
+  it('forgets a role once the person is removed by hand', async () => {
+    const email = `back-${a.slug}@e2e.test`;
+    const id = await addMember(ownerA, email);
+    await send('patch', `/Users/${id}`, active(false)).expect(200);
+    await send('patch', `/Users/${id}`, active(true)).expect(200);
+    await http('delete', `/tenants/members/${id}`, ownerA).expect(200);
+    await send('patch', `/Users/${id}`, active(true)).expect(200);
+    await login(a, email, 'MemberPass123!').expect(401);
+  });
+
+  it('takes back the member list it gave, switched off people included', async () => {
+    const id = await addMember(ownerA, `listed-${a.slug}@e2e.test`);
+    const group = JSON.parse(
+      (
+        await send('post', '/Groups', {
+          displayName: 'Night shift',
+          members: [{ value: id }],
+        }).expect(201)
+      ).text,
+    ) as { id: string; members: { value: string }[] };
+    await send('patch', `/Users/${id}`, active(false)).expect(200);
+    await send('put', `/Groups/${group.id}`, {
+      displayName: 'Night shift',
+      members: group.members,
+    }).expect(200);
   });
 
   it('stops at once when disconnected', async () => {

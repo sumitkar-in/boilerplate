@@ -286,7 +286,7 @@ export class TaskRuleEngine {
     for (const userId of new Set(userIds)) {
       if (!(await this.audience.canOpen(tx, owner.tenantId, userId, row.id)))
         continue;
-      const email = await this.people.userEmail(userId);
+      const email = await this.people.memberEmail(owner.tenantId, userId);
       const title = `[${row.taskKey}] ${rule.name}: ${row.title}`;
       if (email)
         recipients.push({

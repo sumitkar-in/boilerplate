@@ -184,7 +184,7 @@ export class TaskTimesheetsService {
       return;
     const recipients: Recipient[] = [];
     for (const userId of note.userIds) {
-      const email = await this.people.userEmail(userId);
+      const email = await this.people.memberEmail(tenant.tenantId, userId);
       if (email)
         recipients.push({
           userId,

@@ -365,5 +365,5 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Question:** how may one company's directory change people who may belong to several?
 - **Advice:** its own token table; change only this company's membership; invite, never create with access; keep the last owner; managed groups; read bodies leniently.
-- **Chosen:** as advised (ADR 0138). Deactivating keeps group places so that reactivating restores them; deleting removes them.
+- **Chosen:** as advised (ADR 0138). Administrators are removed like anyone else, so a leaver never keeps access. Deactivating keeps group places so that reactivating restores them; deleting removes them.
 - **Why:** access already depends on membership, and providers do not resend group membership on reactivation.

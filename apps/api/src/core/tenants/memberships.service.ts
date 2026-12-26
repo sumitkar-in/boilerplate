@@ -6,6 +6,7 @@ import { CORE_DB, type CoreDb } from '../database/database.providers';
 import {
   invites,
   refreshTokens,
+  scimUsers,
   tenantMemberships,
   users,
 } from '../database/schema/core-schema';
@@ -206,6 +207,13 @@ export class MembershipsService {
       if (owners.length === 1 && owners[0].userId === userId)
         throw new ConflictException('A company needs at least one owner');
       await tx.delete(tenantMemberships).where(mine);
+      // A role remembered for the directory must not survive a removal made here.
+      await tx
+        .update(scimUsers)
+        .set({ savedRole: null, savedRoleKey: null, savedStatus: null })
+        .where(
+          and(eq(scimUsers.tenantId, tenantId), eq(scimUsers.userId, userId)),
+        );
       const [account] = await tx
         .select({ email: users.email })
         .from(users)

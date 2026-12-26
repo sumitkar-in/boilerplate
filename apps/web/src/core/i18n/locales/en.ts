@@ -3767,7 +3767,7 @@ export const en = {
     },
     scim: {
       title: "Directory provisioning",
-      hint: "Your identity provider can add and remove people and keep groups, using SCIM 2.0. New people are invited as members: invite them from Members to get their link. Owners and administrators are never removed by it.",
+      hint: "Your identity provider can add and remove people and keep groups, using SCIM 2.0. New people are invited as members: invite them from Members to get their link. Whoever it switches off loses access, whatever their role; the last owner is kept.",
       address: "Base URL:",
       once: "Copy this token now, it is not shown again:",
       detail: "Token {{prefix}}…, last used {{used}}",

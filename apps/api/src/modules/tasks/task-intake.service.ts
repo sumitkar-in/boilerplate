@@ -183,7 +183,7 @@ export class TaskIntakeService {
     const recipients: Recipient[] = [];
     for (const { userId, role } of await projectPeople(db, projectId)) {
       if (role !== 'manager' || userId === except) continue;
-      const email = await this.people.userEmail(userId);
+      const email = await this.people.memberEmail(tenant.tenantId, userId);
       if (email)
         recipients.push({
           userId,

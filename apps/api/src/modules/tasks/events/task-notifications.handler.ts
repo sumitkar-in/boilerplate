@@ -97,13 +97,17 @@ export class TaskNotificationsHandler implements OnModuleInit {
           .from(taskComment)
           .where(eq(taskComment.id, comment.parentId))
       : [];
-    const starter = parent?.by ? await this.people.userEmail(parent.by) : null;
+    const starter = parent?.by
+      ? await this.people.memberEmail(ctx.tenant.id, parent.by)
+      : null;
     // A personal reminder goes to the person who asked for it and nobody else.
     const own = payload.userId
-      ? await this.people.userEmail(payload.userId)
+      ? await this.people.memberEmail(ctx.tenant.id, payload.userId)
       : null;
     const named = await Promise.all(
-      (payload.userIds ?? []).map((id) => this.people.userEmail(id)),
+      (payload.userIds ?? []).map((id) =>
+        this.people.memberEmail(ctx.tenant.id, id),
+      ),
     );
     const emails = payload.userIds
       ? named.filter((e): e is string => !!e)

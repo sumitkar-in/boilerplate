@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -10,7 +11,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { AuditLogService } from '../common/audit-log.service';
 import { scimLimits } from '../config/scim.config';
 import { CORE_DB, type CoreDb } from '../database/database.providers';
-import { tenantMemberships } from '../database/schema/core-schema';
+import { scimUsers, tenantMemberships } from '../database/schema/core-schema';
 import { TenantDbService } from '../database/tenant-db.service';
 import { userGroup, userGroupMember } from '../groups/group.schema';
 import {
@@ -78,6 +79,14 @@ export class ScimGroupsService {
     const members = await this.people(caller, change.members ?? []);
     const created = await this.tenantDb.withTenantDb(caller, (db) =>
       db.transaction(async (tx) => {
+        const [taken] = await tx
+          .select({ id: userGroup.id })
+          .from(userGroup)
+          .where(sql`lower(${userGroup.name}) = lower(${name})`);
+        if (taken)
+          throw new ConflictException(
+            'A group with that name already exists here',
+          );
         const [group] = await tx
           .insert(userGroup)
           .values({
@@ -150,18 +159,28 @@ export class ScimGroupsService {
   private async people(caller: ScimCaller, ids: string[]) {
     const wanted = [...new Set(ids)];
     if (!wanted.length) return [];
-    const found = wanted.every((id) => isUUID(id))
-      ? await this.coreDb
-          .select({ userId: tenantMemberships.userId })
-          .from(tenantMemberships)
-          .where(
-            and(
-              eq(tenantMemberships.tenantId, caller.tenantId),
-              inArray(tenantMemberships.userId, wanted),
-            ),
-          )
-      : [];
-    if (found.length !== wanted.length)
+    if (!wanted.every((id) => isUUID(id)))
+      throw new BadRequestException('A member is not in this company');
+    const found = await this.coreDb
+      .select({ userId: tenantMemberships.userId })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, caller.tenantId),
+          inArray(tenantMemberships.userId, wanted),
+        ),
+      );
+    // Someone switched off keeps their group places, so a list read back may still name them.
+    const off = await this.coreDb
+      .select({ userId: scimUsers.userId })
+      .from(scimUsers)
+      .where(
+        and(
+          eq(scimUsers.tenantId, caller.tenantId),
+          inArray(scimUsers.userId, wanted),
+        ),
+      );
+    if (new Set([...found, ...off].map((r) => r.userId)).size !== wanted.length)
       throw new BadRequestException('A member is not in this company');
     return wanted;
   }

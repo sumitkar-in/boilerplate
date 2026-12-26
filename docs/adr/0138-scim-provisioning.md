@@ -15,11 +15,12 @@ membership is per company, so one company's directory must not be able to change
 - A new person is invited as a member; nobody gets access without accepting.
 - Switching a person off removes this company's membership, invites and sessions. The account's
   email, password and active flag are never written.
-- Owners and administrators cannot be removed by the directory, and a company keeps at least one owner
-  however a member is removed.
+- The directory removes whoever it switches off, administrators included. A company keeps at least
+  one owner however a member is removed.
 - The directory sees only the groups it made, and those are not edited by hand while it is connected.
 - Request bodies differ between providers, so they are read by tested pure functions, not DTOs.
 
 ## Consequences
 
-Provisioned people need an invite link until single sign-on exists. Disconnecting releases the groups.
+Provisioned people need an invite link until single sign-on exists. Disconnecting releases the groups; after
+reconnecting, a group of the same name must be renamed or deleted before the directory can make it.
