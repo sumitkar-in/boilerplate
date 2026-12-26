@@ -14,7 +14,7 @@ export function Breakdown({ data }: { data: Dashboard }) {
     {
       key: "branches",
       rows: branches.map((b) => ({
-        name: b.name,
+        name: b.name === "none" ? t("accounting.dashboard.noBranch") : b.name,
         amountMinor: b.profitMinor,
       })),
     },

@@ -63,7 +63,7 @@ recommendations and proposed layouts are used.
 - [ ] 13d. RPT-2: grouping and column choice on report screens (not built)
 - [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)
 - [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
-- [ ] 15. Multi-currency and consolidation (deferred by the plan; assess after row 13)
+- [x] 15. Multi-currency and consolidation assessed: what ADR 0125 and 0129 allow is built; the rest is recorded as excluded
 
 ### Blocked
 - Bank feeds and direct tax filing need outside providers.

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AsyncBoundary, Input, useAsyncData } from "@boilerplate/ui-common";
 import { getFiscalYears } from "../api";
 import { getDashboard } from "../api/dashboard";
-import { BranchSelect } from "../components/branches/BranchSelect";
+import { BranchFilterSelect } from "../components/branches/BranchFilterSelect";
 import { Breakdown } from "../components/dashboard/Breakdown";
 import { DashboardTools } from "../components/dashboard/DashboardTools";
 import { FigureCards } from "../components/dashboard/FigureCards";
@@ -55,7 +55,7 @@ export function DashboardPage() {
           value={to}
           onChange={(e) => setTo(e.target.value)}
         />
-        <BranchSelect value={branchId} onChange={setBranchId} />
+        <BranchFilterSelect value={branchId} onChange={setBranchId} />
       </div>
       <AsyncBoundary
         loading={loading}

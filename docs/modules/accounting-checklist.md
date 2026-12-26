@@ -81,10 +81,10 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Later
 
-- [ ] Multi-currency
-- [ ] Consolidation
-- [ ] Direct tax filing
-- [ ] Bank feeds
+- [~] Multi-currency — foreign documents on base-currency books with realised gain or loss are built (ADR 0129). Multi-currency ledgers were rejected there; period-end revaluation is one of its recorded exclusions
+- [~] Consolidation — several companies in one tenant with profit and loss, trial balance and balance sheet by company as a plain sum (ADR 0125). Inter-company eliminations are not built and need a new ADR
+- [ ] Direct tax filing — blocked: needs a filing provider or portal credentials, which this work does not have
+- [ ] Bank feeds — blocked: needs a bank or aggregator provider and credentials; statements are imported from files
 - [x] Tally export (built on `main`, not by this work)
 - [x] Public API keys and outbound webhooks (built on `main`, not by this work)
 
