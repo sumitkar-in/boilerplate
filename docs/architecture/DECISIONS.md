@@ -277,3 +277,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: portfolios
 
 - **Chosen:** owners and admins manage them; everyone who has the module reads them, but only projects and tasks the reader may see are listed or counted.
+
+## Tasks: baselines and critical path
+
+- **Chosen:** a baseline is a stored snapshot of dates; the critical path is computed on request from "blocks" links and task lengths, ignoring calendars and non-working days. Circles are reported and left out.

@@ -1,3 +1,5 @@
+import { TaskPlanService } from './task-plan.service';
+import { CreateBaselineDto, PlanQueryDto } from './dto/baseline.dto';
 import { TaskPortfoliosService } from './task-portfolios.service';
 import { SavePortfolioDto } from './dto/portfolio.dto';
 import { Roles } from '../../core/common/decorators/roles.decorator';
@@ -70,6 +72,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly plans: TaskPlanService,
     private readonly portfolios: TaskPortfoliosService,
     private readonly updates: TaskProjectUpdatesService,
     private readonly reports: TaskReportsService,
@@ -180,6 +183,45 @@ export class TaskSettingsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.portfolios.remove(tenant, id);
+  }
+
+  @Get('projects/:id/plan')
+  @Permissions('modules:read')
+  plan(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: PlanQueryDto,
+  ) {
+    return this.plans.plan(tenant, id, query.baselineId);
+  }
+
+  @Get('projects/:id/baselines')
+  @Permissions('modules:read')
+  listBaselines(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.plans.baselines(tenant, id);
+  }
+
+  @Post('projects/:id/baselines')
+  @Permissions('modules:update')
+  saveBaseline(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateBaselineDto,
+  ) {
+    return this.plans.save(tenant, id, dto);
+  }
+
+  @Delete('projects/:id/baselines/:baselineId')
+  @Permissions('modules:update')
+  removeBaseline(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('baselineId', ParseUUIDPipe) baselineId: string,
+  ) {
+    return this.plans.remove(tenant, id, baselineId);
   }
 
   @Get('projects/:id/updates')

@@ -1,3 +1,4 @@
+import type { TaskBaseline, TaskPlan } from "@boilerplate/contracts";
 import type { TaskPortfolio } from "@boilerplate/contracts";
 import type {
   TaskProjectHealth,
@@ -404,3 +405,13 @@ export const savePortfolio = (id: string | null, input: PortfolioInput) =>
     : post<unknown>("/tasks/portfolios", input);
 export const deletePortfolio = (id: string) =>
   remove(`/tasks/portfolios/${id}`);
+export const getPlan = (projectId: string, baselineId?: string) =>
+  apiFetch<TaskPlan>(
+    `/tasks/projects/${projectId}/plan${buildQueryString({ baselineId })}`,
+  );
+export const listBaselines = (projectId: string) =>
+  apiFetch<TaskBaseline[]>(`/tasks/projects/${projectId}/baselines`);
+export const saveBaseline = (projectId: string, name: string) =>
+  post<{ id: string }>(`/tasks/projects/${projectId}/baselines`, { name });
+export const deleteBaseline = (projectId: string, id: string) =>
+  remove(`/tasks/projects/${projectId}/baselines/${id}`);
