@@ -1,3 +1,4 @@
+import type { TaskWorkload } from "@boilerplate/contracts";
 import type { TaskBaseline, TaskPlan } from "@boilerplate/contracts";
 import type { TaskPortfolio } from "@boilerplate/contracts";
 import type {
@@ -415,3 +416,5 @@ export const saveBaseline = (projectId: string, name: string) =>
   post<{ id: string }>(`/tasks/projects/${projectId}/baselines`, { name });
 export const deleteBaseline = (projectId: string, id: string) =>
   remove(`/tasks/projects/${projectId}/baselines/${id}`);
+export const getWorkload = (from?: string) =>
+  apiFetch<TaskWorkload>(`/tasks/workload${buildQueryString({ from })}`);

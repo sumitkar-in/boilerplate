@@ -281,3 +281,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: baselines and critical path
 
 - **Chosen:** a baseline is a stored snapshot of dates; the critical path is computed on request from "blocks" links and task lengths, ignoring calendars and non-working days. Circles are reported and left out.
+
+## Tasks: workload
+
+- **Chosen:** computed on request from open estimates, spread from today over each person's working days and split between assignees. Leave is asked through its exported calendar service; without Leave the weekly days off come from configuration. Owners and admins only, since it reflects people's leave.

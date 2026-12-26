@@ -1,3 +1,5 @@
+import { TaskWorkloadService } from './task-workload.service';
+import { LeaveModule } from '../leave';
 import { TaskPlanService } from './task-plan.service';
 import { TaskPortfoliosService } from './task-portfolios.service';
 import { TaskBacklogService } from './task-backlog.service';
@@ -47,6 +49,7 @@ import { TasksService } from './tasks.service';
     NotificationsModule,
     ApprovalsModule,
     TenantsModule,
+    LeaveModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
   ],
   // Settings routes come first so `/tasks/:id` does not capture `/tasks/projects`.
@@ -77,6 +80,7 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskWorkloadService,
     TaskPlanService,
     TaskPortfoliosService,
     TaskBacklogService,

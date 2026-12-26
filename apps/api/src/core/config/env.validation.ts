@@ -12,6 +12,8 @@ import {
   MinLength,
   ValidateIf,
   validateSync,
+  IsNumber,
+  Matches,
 } from 'class-validator';
 
 /**
@@ -170,6 +172,20 @@ export class EnvSchema {
   @IsString()
   @IsOptional()
   TASKS_RECURRENCE_CRON = '0 * * * *';
+
+  /** Workload planning: working hours in a day. */
+  @Transform(({ value }) => Number(value))
+  @IsNumber()
+  @Min(1)
+  @Max(24)
+  @IsOptional()
+  TASKS_CAPACITY_HOURS_PER_DAY = 8;
+
+  /** Days of the week off (0 Sunday to 6 Saturday) where the Leave module is not on. */
+  @IsString()
+  @Matches(/^[0-6](,[0-6])*$/)
+  @IsOptional()
+  TASKS_CAPACITY_WEEKLY_OFF = '0,6';
 
   /** Event relay: attempts before an event is dead-lettered. */
   @Transform(({ value }) => Number(value))

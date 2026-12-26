@@ -267,6 +267,17 @@ export const tasksEn = {
     slip: "Days late",
     unchanged: "No due date has moved.",
   },
+  workload: {
+    title: "Workload",
+    help: "Planned hours of open estimates / capacity. Weekends, holidays and approved leave are taken out.",
+    person: "Person",
+    unestimated: "No estimate",
+    unscheduled: "No dates",
+    over: "Over capacity",
+    earlier: "Earlier weeks",
+    later: "Later weeks",
+    none: "No employees to show.",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",
