@@ -100,6 +100,17 @@ export class AllocationsService {
     return out;
   }
 
+  /** What is still unpaid on each bill, by bill id: a voucher may have raised several. */
+  async outstandingOfBills(
+    tx: NodePgDatabase,
+    bills: ReadonlyArray<{ id: string; amountMinor: bigint }>,
+  ): Promise<Map<string, bigint>> {
+    const out = new Map<string, bigint>();
+    for (const bill of bills)
+      out.set(bill.id, bill.amountMinor - (await this.netToBill(tx, bill.id)));
+    return out;
+  }
+
   /** The open item a voucher raised, such as the receivable of a credit sale. */
   async billOfVoucher(tx: NodePgDatabase, voucherId: string) {
     const [row] = await tx

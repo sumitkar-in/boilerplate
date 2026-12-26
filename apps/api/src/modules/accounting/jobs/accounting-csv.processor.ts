@@ -30,6 +30,7 @@ import { fromJobTenant } from './job-tenant';
 import { PdfService } from '../../../core/pdf';
 import { tableRows, type ExportTable } from '../domain/export-table';
 import { toPdf } from '../prints/export.print';
+import { statementCsv } from '../domain/statement-sheet';
 import { toXlsx, xlsxRows } from '../domain/xlsx';
 import { ReportExportService } from '../report-export.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
@@ -98,7 +99,9 @@ export class AccountingCsvProcessor extends WorkerHost {
       return this.import(job as Job<AccountingCsvImportJobData>);
     if (job.name === 'bank-statement') {
       const data = (job as Job<BankStatementJobData>).data;
-      return this.statements.import(data.tenant, data);
+      const { xlsx, ...statement } = data;
+      if (xlsx) statement.csv = await statementCsv(xlsx);
+      return this.statements.import(data.tenant, statement);
     }
     throw new Error(`Unknown job "${job.name}" on ${ACCOUNTING_CSV_QUEUE}`);
   }

@@ -6,6 +6,7 @@ import {
   IsUUID,
   Matches,
   MaxLength,
+  MinLength,
 } from 'class-validator';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,4 +34,12 @@ export class WriteOffDto {
   @IsString()
   @MaxLength(1000)
   narration?: string;
+
+  @ApiProperty({
+    description: 'A repeat with the same key raises nothing new.',
+  })
+  @IsString()
+  @MinLength(8)
+  @MaxLength(120)
+  idempotencyKey!: string;
 }

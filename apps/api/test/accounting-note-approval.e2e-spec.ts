@@ -108,6 +108,7 @@ describe('Accounting note approval and write-offs (e2e)', () => {
 
   let checker: string;
   let badDebt: string;
+  let cash: string;
   const decide = async (draftId: string, token_ = checker) => {
     const draft = (await get(`/accounting/voucher-drafts/${draftId}`)).body;
     return post(
@@ -139,6 +140,7 @@ describe('Accounting note approval and write-offs (e2e)', () => {
     }).expect(201);
     checker = await login(email, 'E2ePassw0rd!Aa1');
     badDebt = await ledger('BAD', 'expense', 'Operating Expenses');
+    cash = await ledger('TILL', 'asset', 'Cash');
   });
 
   it('writes off a bill only when a second person agrees', async () => {
@@ -149,6 +151,7 @@ describe('Accounting note approval and write-offs (e2e)', () => {
         date: '2026-06-20',
         amountMinor,
         expenseLedgerId: badDebt,
+        idempotencyKey: key(),
       });
     await writeOff('1001').expect(409);
     const draft = (await writeOff('400').expect(201)).body;
@@ -201,5 +204,53 @@ describe('Accounting note approval and write-offs (e2e)', () => {
         JOIN ac_voucher_types t ON t.id = v.voucher_type_id WHERE t.kind = 'credit_note'`,
     );
     expect(numbers.rows[0]).toEqual({ n: 1, top: 1 });
+  });
+
+  it('raises one draft per key, and caps each bill of a voucher on its own', async () => {
+    const invoice = await raise('1000');
+    const body = {
+      date: '2026-06-20',
+      amountMinor: '100',
+      expenseLedgerId: badDebt,
+      idempotencyKey: key(),
+    };
+    const url = `/accounting/bills/${invoice.bills[0].id}/write-off`;
+    const first = (await post(url, body).expect(201)).body;
+    expect((await post(url, body).expect(201)).body.id).toBe(first.id);
+    const shown = (
+      await get(`/accounting/voucher-drafts/${first.id}`).expect(200)
+    ).body;
+    expect(shown.about).toMatchObject({ party: 'Local' });
+
+    const types = (await get('/accounting/voucher-types?limit=50')).body.rows;
+    const control = (await get(`/accounting/parties/${customerIn.id}`)).body
+      .receivableLedgerId;
+    const two = (
+      await post('/accounting/vouchers', {
+        voucherTypeId: types.find((t: any) => t.kind === 'journal').id,
+        voucherDate: '2026-06-02',
+        currency: 'INR',
+        idempotencyKey: key(),
+        lines: [
+          ...['A', 'B'].map((n) => ({
+            ledgerId: control,
+            side: 'debit',
+            minor: '1000',
+            bill: { billNo: `TWO-${n}` },
+          })),
+          { ledgerId: income, side: 'credit', minor: '2000' },
+        ],
+      }).expect(201)
+    ).body;
+    const [a] = two.bills;
+    const settle = (amountMinor: string) =>
+      post(`/accounting/bills/${a.id}/settle`, {
+        date: '2026-06-20',
+        amountMinor,
+        moneyLedgerId: cash,
+        idempotencyKey: key(),
+      });
+    await settle('1500').expect(409);
+    await settle('1000').expect(201);
   });
 });

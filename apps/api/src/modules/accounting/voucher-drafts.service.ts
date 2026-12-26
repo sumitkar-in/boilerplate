@@ -6,7 +6,7 @@ import {
   HttpException,
   Injectable,
 } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -123,9 +123,15 @@ export class VoucherDraftsService {
       },
     );
     const draft = assertFound(row, 'Voucher draft');
+    const { document } = draft.payload;
     return {
       ...this.view(tenant, draft, await this.decidable(tenant)),
       history,
+      about: document
+        ? await this.tenantDb.withTenantDb(tenant, (db) =>
+            this.documents.describe(db, document),
+          )
+        : undefined,
     };
   }
 
@@ -134,39 +140,47 @@ export class VoucherDraftsService {
    * it. The title carries no narration: it is shown in inboxes and reminders.
    */
   submit(tenant: TenantContext, id: string) {
-    return this.inLockedDraft(tenant, id, async (tx, draft) => {
-      this.assertCreator(tenant, draft);
-      this.assertEditable(draft);
-      await this.access.assertCanPost(tenant, draft.branchId);
-      if (!(await this.required.needs(tx, draft.kind)))
-        throw new ConflictException(
-          `A ${draft.kind} voucher needs no approval: post it`,
-        );
-      if (!draft.payload.document) this.assertBalanced(draft);
-      await assertNotBackdated(tx, draft.voucherDate);
-      const request = await this.approvals.submit(tx, tenant, {
-        subject: VOUCHER_DRAFT_SUBJECT,
-        subjectId: draft.id,
-        title: `${draft.kind} voucher dated ${draft.voucherDate}`,
-        subjectUserId: draft.createdBy,
-        context: {
-          kind: draft.kind,
-          branchId: draft.branchId,
-          totalMinor: draft.totalMinor.toString(),
-        },
-        overridePermission: 'accounting:vouchers:approve',
-      });
-      const [row] = await tx
-        .update(acVoucherDraft)
-        .set({
-          status: 'submitted',
-          approvalRequestId: request.id,
-          failureReason: null,
-        })
-        .where(eq(acVoucherDraft.id, id))
-        .returning();
-      return draftToApi(row);
+    return this.inLockedDraft(tenant, id, (tx, draft) =>
+      this.submitWithin(tenant, tx, draft),
+    );
+  }
+
+  private async submitWithin(
+    tenant: TenantContext,
+    tx: NodePgDatabase,
+    draft: VoucherDraftRow,
+  ) {
+    this.assertCreator(tenant, draft);
+    this.assertEditable(draft);
+    await this.access.assertCanPost(tenant, draft.branchId);
+    if (!(await this.required.needs(tx, draft.kind)))
+      throw new ConflictException(
+        `A ${draft.kind} voucher needs no approval: post it`,
+      );
+    if (!draft.payload.document) this.assertBalanced(draft);
+    await assertNotBackdated(tx, draft.voucherDate);
+    const request = await this.approvals.submit(tx, tenant, {
+      subject: VOUCHER_DRAFT_SUBJECT,
+      subjectId: draft.id,
+      title: `${draft.kind} voucher dated ${draft.voucherDate}`,
+      subjectUserId: draft.createdBy,
+      context: {
+        kind: draft.kind,
+        branchId: draft.branchId,
+        totalMinor: draft.totalMinor.toString(),
+      },
+      overridePermission: 'accounting:vouchers:approve',
     });
+    const [row] = await tx
+      .update(acVoucherDraft)
+      .set({
+        status: 'submitted',
+        approvalRequestId: request.id,
+        failureReason: null,
+      })
+      .where(eq(acVoucherDraft.id, draft.id))
+      .returning();
+    return draftToApi(row);
   }
 
   /**
@@ -300,28 +314,54 @@ export class VoucherDraftsService {
 
   /** A note or write-off, checked as if posted, saved, and sent for approval where its kind needs it. */
   async raise(tenant: TenantContext, given: DocumentRequest) {
+    const prior = await this.raised(tenant, given.idempotencyKey);
+    if (prior) return prior;
     const checked = await this.documents.check(tenant, given);
-    const draft = await this.tenantDb.withTenantDb(tenant, async (db) => {
-      const [row] = await db
-        .insert(acVoucherDraft)
-        .values({
-          ...checked,
-          kind: given.kind,
-          voucherDate: given.date,
-          payload: {
-            voucherTypeId: '',
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':ac-draft-key:' || ${given.idempotencyKey}))`,
+        );
+        const again = await this.findByKey(tx, given.idempotencyKey);
+        if (again) return draftToApi(again);
+        const [row] = await tx
+          .insert(acVoucherDraft)
+          .values({
+            ...checked,
+            kind: given.kind,
             voucherDate: given.date,
-            currency: checked.currency,
-            narration: given.narration,
-            lines: [],
-            document: given.document,
-          },
-          createdBy: tenant.userId,
-        })
-        .returning();
-      return row;
-    });
-    return this.submit(tenant, draft.id);
+            payload: {
+              voucherTypeId: '',
+              voucherDate: given.date,
+              currency: checked.currency,
+              narration: given.narration,
+              lines: [],
+              document: given.document,
+              clientKey: given.idempotencyKey,
+            },
+            createdBy: tenant.userId,
+          })
+          .returning();
+        // A kind that needs no approval is refused here, and the insert goes with it.
+        return this.submitWithin(tenant, tx, row);
+      }),
+    );
+  }
+
+  private async raised(tenant: TenantContext, key: string) {
+    const row = await this.tenantDb.withTenantDb(tenant, (db) =>
+      this.findByKey(db, key),
+    );
+    return row ? draftToApi(row) : undefined;
+  }
+
+  private async findByKey(db: NodePgDatabase, key: string) {
+    const [row] = await db
+      .select()
+      .from(acVoucherDraft)
+      .where(sql`${acVoucherDraft.payload} ->> 'clientKey' = ${key}`)
+      .limit(1);
+    return row;
   }
 
   /** The voucher is recorded as created by whoever drafted it. */

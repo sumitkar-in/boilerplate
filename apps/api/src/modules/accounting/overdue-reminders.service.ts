@@ -63,6 +63,7 @@ export class OverdueRemindersService {
           dueDate: acBill.dueDate,
           currency: acBill.currency,
           voucherId: acBill.voucherId,
+          amountMinor: acBill.amountMinor,
           email: sql<string>`${acParty.email}`,
         })
         .from(acBill)
@@ -73,6 +74,7 @@ export class OverdueRemindersService {
             eq(acBill.direction, 'receivable'),
             lt(acBill.dueDate, before),
             isNull(reversal.id),
+            sql`${acBill.amountMinor} > ac_net_allocated_to_bill(${acBill.id})`,
             sql`coalesce(${acParty.email}, '') <> ''`,
           ),
         )
@@ -90,6 +92,7 @@ export class OverdueRemindersService {
       dueDate: string;
       currency: string;
       voucherId: string;
+      amountMinor: bigint;
       email: string;
     },
     days: number,
@@ -110,8 +113,8 @@ export class OverdueRemindersService {
         const due = dueStages(stages, days, new Set(sent.map((s) => s.stage)));
         if (!due.length) return 0;
         const owed = (
-          await this.allocations.outstandingOfVouchers(tx, [bill.voucherId])
-        ).get(bill.voucherId)!;
+          await this.allocations.outstandingOfBills(tx, [bill])
+        ).get(bill.id)!;
         if (owed <= 0n) return 0;
         await this.notifications.sendEmail(
           tenant,

@@ -1,3 +1,8 @@
+import { eq } from 'drizzle-orm';
+import { acBill } from './entities/bill';
+import { acLedger } from './entities/ledger';
+import { acParty } from './entities/party';
+import { acVoucher } from './entities/voucher';
 import { Injectable } from '@nestjs/common';
 import type { DocumentDraftKind } from '@boilerplate/contracts';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -20,6 +25,7 @@ export type DraftTenant = Pick<
 
 export type DocumentRequest = {
   kind: DocumentDraftKind;
+  idempotencyKey: string;
   date: string;
   narration?: string;
   document: DraftDocument;
@@ -48,6 +54,44 @@ export class DraftDocumentsService {
     private readonly notes: NotesService,
     private readonly writeOffs: WriteOffsService,
   ) {}
+
+  /** What a person asked to approve needs to see; the stored request holds only ids. */
+  async describe(db: NodePgDatabase, document: DraftDocument) {
+    if (document.type === 'write_off') {
+      const [bill] = await db
+        .select({
+          number: acBill.billNo,
+          party: acParty.name,
+        })
+        .from(acBill)
+        .innerJoin(acParty, eq(acParty.id, acBill.partyId))
+        .where(eq(acBill.id, document.billId));
+      const [ledger] = await db
+        .select({ name: acLedger.name })
+        .from(acLedger)
+        .where(eq(acLedger.id, document.expenseLedgerId));
+      return {
+        ...bill,
+        ledger: ledger?.name,
+        reason: undefined,
+        items: [{ itemNo: undefined, amountMinor: document.amountMinor }],
+      };
+    }
+    const [original] = await db
+      .select({ number: acVoucher.number, party: acParty.name })
+      .from(acVoucher)
+      .leftJoin(acBill, eq(acBill.voucherId, acVoucher.id))
+      .leftJoin(acParty, eq(acParty.id, acBill.partyId))
+      .where(eq(acVoucher.id, document.originalVoucherId))
+      .limit(1);
+    return {
+      number: original?.number,
+      party: original?.party ?? undefined,
+      ledger: undefined,
+      reason: document.reason,
+      items: document.items,
+    };
+  }
 
   async postWithin(
     tenant: DraftTenant,

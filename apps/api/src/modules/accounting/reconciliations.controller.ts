@@ -1,5 +1,3 @@
-import { statementCsv } from './domain/statement-sheet';
-import { XlsxError } from './domain/xlsx';
 import { BankSuggestionsService } from './bank-suggestions.service';
 import {
   LineVoucherDto,
@@ -13,7 +11,6 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
-  BadRequestException,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -56,13 +53,7 @@ export class ReconciliationsController {
     @Body() dto: ImportStatementDto,
   ) {
     await this.statements.assertMayImport(tenant, dto.bankAccountId);
-    const { xlsx, ...rest } = dto;
-    if (xlsx)
-      rest.csv = await statementCsv(xlsx).catch((e: unknown) => {
-        if (e instanceof XlsxError) throw new BadRequestException(e.message);
-        throw e;
-      });
-    return this.csv.enqueueStatement(tenant, rest);
+    return this.csv.enqueueStatement(tenant, dto);
   }
 
   @Get('statements')

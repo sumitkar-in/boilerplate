@@ -1,3 +1,4 @@
+import { minorToDecimal } from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -32,7 +33,8 @@ import {
 } from './entities/payment-batch';
 import { acVoucher } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
-import { PostingService } from './posting.service';
+import { assertNotBackdated } from './backdating-check';
+import { PostingService, type PostResult } from './posting.service';
 
 type Batch = typeof acPaymentBatch.$inferSelect;
 type Bill = typeof acBill.$inferSelect;
@@ -160,7 +162,8 @@ export class PaymentBatchesService {
 
   async cancel(tenant: TenantContext, id: string) {
     const done = await this.locked(tenant, id, async (tx, batch) => {
-      this.assertStatus(batch, LIVE);
+      // Once the file is out the bank may pay it: confirm it, failing the lines that were not paid.
+      this.assertStatus(batch, ['submitted', 'approved']);
       return this.move(tx, id, { status: 'cancelled' });
     });
     await this.record(tenant, 'cancelled', id);
@@ -179,7 +182,7 @@ export class PaymentBatchesService {
           [
             'beneficiary_code',
             'beneficiary_name',
-            'amount_minor',
+            'amount',
             'currency',
             'reference',
             'value_date',
@@ -187,7 +190,7 @@ export class PaymentBatchesService {
           ...lines.map((l) => [
             l.partyCode,
             l.partyName,
-            l.amountMinor.toString(),
+            minorToDecimal(l.amountMinor.toString(), batch.currency),
             batch.currency,
             l.billNo,
             batch.plannedDate,
@@ -205,6 +208,7 @@ export class PaymentBatchesService {
     id: string,
     dto: ConfirmPaymentBatchDto,
   ) {
+    const posted: PostResult[] = [];
     const done = await this.locked(tenant, id, async (tx, batch) => {
       this.assertStatus(batch, ['approved', 'exported']);
       await this.access.assertCanPost(tenant, batch.branchId ?? undefined);
@@ -217,6 +221,7 @@ export class PaymentBatchesService {
         tx,
         paid.map((l) => l.billId),
       );
+      await assertNotBackdated(tx, dto.paidOn);
       await this.assertOwed(tx, bills, paid, false);
       const [type] = await tx
         .select({ id: acVoucherType.id })
@@ -232,13 +237,15 @@ export class PaymentBatchesService {
       if (!type)
         throw new ConflictException('Install the default voucher types first');
       for (const line of paid)
-        await this.pay(tenant, tx, {
-          batch,
-          line,
-          bill: bills.find((b) => b.id === line.billId)!,
-          typeId: type.id,
-          date: dto.paidOn,
-        });
+        posted.push(
+          await this.pay(tenant, tx, {
+            batch,
+            line,
+            bill: bills.find((b) => b.id === line.billId)!,
+            typeId: type.id,
+            date: dto.paidOn,
+          }),
+        );
       if (failed.size)
         await tx
           .update(acPaymentBatchLine)
@@ -246,6 +253,7 @@ export class PaymentBatchesService {
           .where(inArray(acPaymentBatchLine.id, [...failed]));
       return this.move(tx, id, { status: 'paid', paidOn: dto.paidOn });
     });
+    for (const result of posted) await this.posting.auditPosted(tenant, result);
     await this.record(tenant, 'paid', id);
     return done;
   }
@@ -300,6 +308,7 @@ export class PaymentBatchesService {
       .update(acPaymentBatchLine)
       .set({ status: 'paid', voucherId: result.voucher.id })
       .where(eq(acPaymentBatchLine.id, p.line.id));
+    return result;
   }
 
   /** Locked in id order, so two batches over the same bills cannot deadlock. */
@@ -360,7 +369,7 @@ export class PaymentBatchesService {
       .limit(1);
     if (reversed)
       throw new ConflictException('A bill in this batch has been reversed');
-    const owed = await this.allocations.outstandingOfVouchers(tx, voucherIds);
+    const owed = await this.allocations.outstandingOfBills(tx, bills);
     const held = new Map<string, bigint>();
     if (holding) {
       const rows = await tx
@@ -387,10 +396,7 @@ export class PaymentBatchesService {
     }
     for (const line of lines) {
       const bill = bills.find((b) => b.id === line.billId)!;
-      if (
-        line.amountMinor + (held.get(bill.id) ?? 0n) >
-        owed.get(bill.voucherId)!
-      )
+      if (line.amountMinor + (held.get(bill.id) ?? 0n) > owed.get(bill.id)!)
         throw new ConflictException(
           `Bill ${bill.billNo} is not owed that much, counting batches already raised`,
         );

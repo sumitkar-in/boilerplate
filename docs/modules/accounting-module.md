@@ -373,3 +373,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 
 - `GET reports/dashboard?from=&to=&branchId=`: income, expense, profit, the previous period of equal length, up to twelve months, receivables and payables with overdue, cash, bank and approvals waiting. Each figure comes from the service behind its own page.
 - The page is the accounting module's first; cards link to their reports.
+
+## Review fixes (2026-12-26)
+
+- What is owed is now read per bill, not per voucher, in settlement, write-off, payment batches and reminders.
+- Bank files carry decimal amounts; an exported batch cannot be cancelled.
+- Settling a bill, booking a statement line and confirming a batch now obey the backdating limit and write the audit entry.
+- A note or write-off is raised in one transaction with a client key, and its draft shows what it would do.

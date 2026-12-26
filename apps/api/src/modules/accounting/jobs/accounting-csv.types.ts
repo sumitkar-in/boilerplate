@@ -208,6 +208,8 @@ export type BankStatementJobData = {
   openingBalanceMinor: string;
   closingBalanceMinor: string;
   csv: string;
+  /** Base64 workbook, turned into CSV by the worker. */
+  xlsx?: string;
 };
 export type AccountingCsvJobData =
   | AccountingCsvExportJobData

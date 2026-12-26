@@ -40,10 +40,12 @@ export class NotesController {
   @Permissions('accounting:vouchers:create', 'accounting:voucher-drafts:update')
   async raise(@CurrentTenant() t: TenantContext, @Body() dto: CreateNoteDto) {
     const { originalVoucherId, reason, items, date, narration } = dto;
+    const { idempotencyKey } = dto;
     return this.drafts.raise(t, {
       kind: await this.notes.kindOf(t, originalVoucherId),
       date,
       narration,
+      idempotencyKey,
       document: { type: 'note', originalVoucherId, reason, items },
     });
   }

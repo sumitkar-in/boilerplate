@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -19,6 +19,7 @@ export function WriteOffDialog({ bill, onClose, onDone }: Props) {
   const [amount, setAmount] = useState(bill.outstandingMinor);
   const [narration, setNarration] = useState("");
   const [saving, setSaving] = useState(false);
+  const key = useRef(`write-off-${crypto.randomUUID()}`);
   const title = t("accounting.bills.writeOff.title", { number: bill.billNo });
 
   async function submit() {
@@ -28,6 +29,7 @@ export function WriteOffDialog({ bill, onClose, onDone }: Props) {
         date,
         amountMinor: amount,
         narration: narration || undefined,
+        idempotencyKey: key.current,
       });
       showToast(t("accounting.drafts.done.submit"), "success");
       onDone();

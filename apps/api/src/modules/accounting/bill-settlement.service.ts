@@ -20,7 +20,8 @@ import { acFxDocument } from './entities/fx';
 import { acParty } from './entities/party';
 import { acVoucher } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
-import { PostingService } from './posting.service';
+import { assertNotBackdated } from './backdating-check';
+import { PostingService, type PostResult } from './posting.service';
 
 /**
  * Takes a receipt, or records a payment, straight from a bill: the voucher and its allocation are one
@@ -64,7 +65,8 @@ export class BillSettlementService {
     await this.access.assertCanPost(tenant, branchId);
     // The same rule as a voucher typed by hand: no way round approval from here.
     await this.approval.assertDirectPost(tenant, found.typeId);
-    return this.tenantDb.withTenantDb(tenant, (db) =>
+    let posted: PostResult | undefined;
+    const settled = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [bill] = await tx
           .select()
@@ -73,6 +75,7 @@ export class BillSettlementService {
           .for('update');
         const prior = await this.replay(tx, billId, dto);
         if (prior) return { ...prior, replayed: true };
+        await assertNotBackdated(tx, dto.date);
         const amount = BigInt(dto.amountMinor);
         await this.assertSettleable(tx, bill, dto, amount);
         const [party] = await tx
@@ -105,6 +108,7 @@ export class BillSettlementService {
           lines: found.receipt ? [money, owed] : [owed, money],
           actorId: tenant.userId,
         });
+        posted = result;
         const line = result.lines.find((l) => l.ledgerId === partyLedgerId)!;
         await this.allocations.allocateWithin(
           tx,
@@ -128,6 +132,8 @@ export class BillSettlementService {
         };
       }),
     );
+    if (posted) await this.posting.auditPosted(tenant, posted);
+    return settled;
   }
 
   private async assertSettleable(
@@ -155,9 +161,9 @@ export class BillSettlementService {
       );
     if (!(await cashLedgers(tx)).some((l) => l.id === dto.moneyLedgerId))
       throw new BadRequestException('Choose a cash or bank ledger');
-    const owed = (
-      await this.allocations.outstandingOfVouchers(tx, [bill.voucherId])
-    ).get(bill.voucherId)!;
+    const owed = (await this.allocations.outstandingOfBills(tx, [bill])).get(
+      bill.id,
+    )!;
     if (amount > owed)
       throw new ConflictException(
         'That is more than is still owed on this bill',

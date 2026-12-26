@@ -1,6 +1,6 @@
 # 0139 — Supplier payment batches
 
-Status: accepted, 2026-12-26
+Status: proposed, 2026-12-26
 
 ## Context
 
@@ -15,6 +15,8 @@ AP-1 asks for several supplier bills to be approved together, sent to the bank, 
 - Live batches hold what they mean to pay, so two batches cannot pay the same amount. What is owed is rechecked at approval and at confirmation.
 - The bank file is a plain CSV naming beneficiaries by party code. No account numbers are stored or written (ADR 0096).
 - One branch and one currency per batch; foreign currency bills are left out.
+
+- Amounts in the file are decimal units. An exported batch cannot be cancelled: confirm it, marking unpaid lines.
 
 ## Consequences
 

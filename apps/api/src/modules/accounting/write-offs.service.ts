@@ -149,9 +149,9 @@ export class WriteOffsService {
       throw new BadRequestException(
         'A write-off cannot be dated before the bill',
       );
-    const owed = (
-      await this.allocations.outstandingOfVouchers(tx, [bill.voucherId])
-    ).get(bill.voucherId)!;
+    const owed = (await this.allocations.outstandingOfBills(tx, [bill])).get(
+      bill.id,
+    )!;
     if (amount > owed)
       throw new ConflictException(
         'That is more than is still owed on this bill',

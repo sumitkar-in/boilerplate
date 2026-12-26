@@ -106,6 +106,14 @@ export class ProvisionService {
       asOf,
     });
     const buckets = aged.totalsMinor.map(BigInt);
+    // Rates set for other bucket edges would leave some bucket unprovided without saying so.
+    if (cfg.provisionRatesBp.length !== buckets.length)
+      throw new ConflictException(
+        'The ageing buckets have changed: set the provision rates again',
+      );
+    const [base] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.select({ currency: acSettings.baseCurrency }).from(acSettings),
+    );
     const required = requiredProvision(buckets, cfg.provisionRatesBp);
     const [held] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
@@ -124,7 +132,7 @@ export class ProvisionService {
     const booked = BigInt(held.minor);
     return {
       asOf,
-      currency: aged.currency,
+      currency: base?.currency ?? aged.currency,
       buckets: cfg.buckets.map((label, i) => ({
         label,
         outstandingMinor: (buckets[i] ?? 0n).toString(),

@@ -24,6 +24,13 @@ export type VoucherDraft = {
   isMine: boolean;
   canDecide: boolean;
   updatedAt: string;
+  about?: {
+    number?: string;
+    party?: string;
+    ledger?: string;
+    reason?: string;
+    items: Array<{ itemNo?: number; amountMinor: string }>;
+  };
   history?: Array<{ action: string; note: string | null; createdAt: string }>;
 };
 

@@ -41,6 +41,8 @@ export interface VoucherDraftPayload {
   instrumentNo?: string;
   instrumentDate?: string;
   branchId?: string;
+  /** The client's key for a raised document, so a repeat returns the same draft. */
+  clientKey?: string;
   /** Set for a document draft, which has no lines of its own. */
   document?: DraftDocument;
   lines: Array<{

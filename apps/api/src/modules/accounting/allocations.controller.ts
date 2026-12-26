@@ -107,6 +107,7 @@ export class AllocationsController {
   ) {
     return this.drafts.raise(tenant, {
       kind: 'write_off',
+      idempotencyKey: dto.idempotencyKey,
       date: dto.date,
       narration: dto.narration,
       document: {

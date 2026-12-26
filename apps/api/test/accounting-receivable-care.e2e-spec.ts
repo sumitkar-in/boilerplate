@@ -1,3 +1,7 @@
+import { jest } from '@jest/globals';
+import { NotificationsService } from '../src/modules/notifications';
+import { OverdueRemindersService } from '../src/modules/accounting/overdue-reminders.service';
+import type { TenantContext } from '../src/core/tenants/tenant-context';
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -130,5 +134,32 @@ describe('Accounting provision and reminders (e2e)', () => {
     await post('/accounting/receivables-provision', {
       asOf: '2026-06-20',
     }).expect(409);
+  });
+
+  it('mails an overdue customer once per stage', async () => {
+    const mail = app.get(NotificationsService);
+    const sent: string[] = [];
+    const spy = jest.spyOn(mail, 'sendEmail').mockImplementation((_t, to) => {
+      sent.push(to);
+      return Promise.resolve(undefined as never);
+    });
+    await api()
+      .patch(`/api/v1/accounting/parties/${customerIn.id}`)
+      .set('x-tenant-id', tenant.slug)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ email: 'customer@e2e.test' })
+      .expect(200);
+    const context = {
+      tenantId: tenant.tenantId,
+      schemaName: tenant.schemaName,
+      userId: tenant.tenantId,
+    } as TenantContext;
+    const run = () =>
+      app.get(OverdueRemindersService).run(context, '2026-06-30');
+    expect(await run()).toBeGreaterThan(0);
+    const first = sent.length;
+    expect(await run()).toBe(0);
+    expect(sent).toHaveLength(first);
+    spy.mockRestore();
   });
 });

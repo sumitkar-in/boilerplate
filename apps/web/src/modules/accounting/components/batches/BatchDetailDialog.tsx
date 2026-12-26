@@ -135,7 +135,7 @@ export function BatchDetailDialog({ id, onClose, onChanged }: Props) {
                   </Button>
                 </>
               )}
-              {live && canWrite && (
+              {live && batch.status !== "exported" && canWrite && (
                 <Button
                   size="sm"
                   variant="ghost"

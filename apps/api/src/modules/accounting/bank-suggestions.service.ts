@@ -16,7 +16,8 @@ import { acBankAccount } from './entities/bank-account';
 import { acBankMatch, acBankStatementLine } from './entities/bank-statement';
 import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
-import { PostingService } from './posting.service';
+import { assertNotBackdated } from './backdating-check';
+import { PostingService, type PostResult } from './posting.service';
 
 /** The most unmatched rows of either side looked at in one go, oldest first. */
 const SCAN = 500;
@@ -173,7 +174,8 @@ export class BankSuggestionsService {
       minor: amount,
     };
     const key = `bank-line:${line.id}:${dto.idempotencyKey}`;
-    return this.tenantDb.withTenantDb(tenant, (db) =>
+    let posted: PostResult | undefined;
+    const booked = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await tx
           .select({ id: acBankStatementLine.id })
@@ -185,6 +187,7 @@ export class BankSuggestionsService {
         );
         if (matched.rows.length)
           throw new ConflictException('This statement line is already matched');
+        await assertNotBackdated(tx, line.lineDate);
         const result = await this.posting.postWithin(tx, {
           voucherTypeId: found.typeId,
           voucherDate: line.lineDate,
@@ -195,11 +198,14 @@ export class BankSuggestionsService {
           lines: inward ? [bankLine, otherLine] : [otherLine, bankLine],
           actorId: tenant.userId,
         });
-        const posted = result.lines.find((l) => l.ledgerId === found.ledgerId)!;
+        posted = result;
+        const bankSide = result.lines.find(
+          (l) => l.ledgerId === found.ledgerId,
+        )!;
         await tx.insert(acBankMatch).values({
           statementLineId: lineId,
           voucherId: result.voucher.id,
-          lineNo: posted.lineNo,
+          lineNo: bankSide.lineNo,
           batchKey: key,
           requestHash: '0'.repeat(64),
           createdBy: tenant.userId,
@@ -207,5 +213,7 @@ export class BankSuggestionsService {
         return { voucherId: result.voucher.id, number: result.voucher.number };
       }),
     );
+    if (posted) await this.posting.auditPosted(tenant, posted);
+    return booked;
   }
 }

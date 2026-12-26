@@ -168,5 +168,5 @@ export const settleBill = (
 
 export const writeOffBill = (
   billId: string,
-  body: { date: string; amountMinor: string; narration?: string },
+  body: { date: string; amountMinor: string; narration?: string; idempotencyKey: string },
 ) => apiFetch<{ id: string }>(`/accounting/bills/${billId}/write-off`, { method: "POST", body });
