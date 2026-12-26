@@ -63,6 +63,7 @@ import { NotificationsModule } from '../notifications';
 import { OverdueRemindersService } from './overdue-reminders.service';
 import { ProvisionService } from './provision.service';
 import { BankSuggestionsService } from './bank-suggestions.service';
+import { DashboardService } from './dashboard.service';
 import { NotesController } from './notes.controller';
 import { NotesService } from './notes.service';
 import { RegistersController } from './registers.controller';
@@ -185,6 +186,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ReceiptMatchRegistry,
     RegistersService,
     NotesService,
+    DashboardService,
     BankSuggestionsService,
     OverdueRemindersService,
     ProvisionService,

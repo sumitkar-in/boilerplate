@@ -13,6 +13,7 @@ import { VoucherEntryPage } from "./pages/VoucherEntryPage";
 import { VoucherDraftsPage } from "./pages/VoucherDraftsPage";
 import { AgeingPage } from "./pages/AgeingPage";
 import { PaymentBatchesPage } from "./pages/PaymentBatchesPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { BillsPage } from "./pages/BillsPage";
 import { ForeignPage } from "./pages/ForeignPage";
 import { PartiesPage } from "./pages/PartiesPage";
@@ -42,7 +43,8 @@ const routes: RouteObject[] = [
   {
     element: <AccountingLayout />,
     children: [
-      { index: true, element: <Navigate to="chart" replace /> },
+      { index: true, element: <Navigate to="dashboard" replace /> },
+      { path: "dashboard", element: <DashboardPage /> },
       { path: "chart", element: <ChartPage /> },
       { path: "voucher-list", element: <VoucherListPage /> },
       { path: "sales-register", element: <RegisterPage key="sales" side="sales" /> },

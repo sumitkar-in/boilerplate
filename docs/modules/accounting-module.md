@@ -368,3 +368,8 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 
 - Statement import also takes `.xlsx` (same columns). `GET reconciliations/duplicates?bankAccountId=` lists lines that repeat; unmatched lines export as CSV, XLSX or PDF (`statement-lines`).
 - Bank accounts carry a branch name; the page links to a contra voucher for deposits, withdrawals and transfers. Migration `accounting/0053_bank_branch_name.sql`.
+
+## Dashboard (D-1, D-2)
+
+- `GET reports/dashboard?from=&to=&branchId=`: income, expense, profit, the previous period of equal length, up to twelve months, receivables and payables with overdue, cash, bank and approvals waiting. Each figure comes from the service behind its own page.
+- The page is the accounting module's first; cards link to their reports.

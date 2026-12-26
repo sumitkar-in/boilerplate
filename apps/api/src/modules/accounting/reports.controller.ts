@@ -1,3 +1,5 @@
+import { DashboardService } from './dashboard.service';
+import { DashboardQueryDto } from './dto/dashboard.dto';
 import { DailyBookQueryDto } from './dto/daily-book.dto';
 import { StatementLayoutsService } from './statement-layouts.service';
 import { StatementColumnsService } from './statement-columns.service';
@@ -55,6 +57,7 @@ function priced<T extends { currency: string | null }>(
 export class ReportsController {
   constructor(
     private readonly books: BooksService,
+    private readonly dashboards: DashboardService,
     private readonly reports: ReportsService,
     private readonly layouts: StatementLayoutsService,
     private readonly columns: StatementColumnsService,
@@ -72,6 +75,16 @@ export class ReportsController {
   })
   dayBook(@CurrentTenant() tenant: TenantContext, @Query() q: DayBookQueryDto) {
     return this.reports.dayBook(tenant, q);
+  }
+
+  @Get('dashboard')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({ description: 'Headline figures for a period.' })
+  dashboard(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: DashboardQueryDto,
+  ) {
+    return this.dashboards.figures(tenant, q);
   }
 
   @Get('books')

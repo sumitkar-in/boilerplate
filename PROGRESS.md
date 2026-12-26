@@ -24,7 +24,8 @@ recommendations and proposed layouts are used.
 - [x] 5b. REC-1 unmatched export, duplicate report, XLSX upload
 - [x] 5c. BK-1 daily closing and cheque details; BNK-1 cash balances
 - [x] 5d. BNK-1 contra shortcuts and bank branch name
-- [ ] 6. D-1, D-2
+- [x] 6. D-1, D-2
+- [ ] 6b. Dashboard: GST figures, more series, quick create, export, widget choice
 - [ ] 7. EXP-1, INC-1, RCR-1, PC-1
 - [ ] 8. CC-1, BUD-1, BUD-2
 - [ ] 9. FA-1, DEP-1, LA-1

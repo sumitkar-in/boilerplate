@@ -7,6 +7,7 @@ const GROUPS = [
   {
     id: "accounting",
     tabs: [
+      "dashboard",
       "chart",
       "account-groups",
       "ledger",

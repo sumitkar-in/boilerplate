@@ -307,4 +307,28 @@ describe('Accounting bank reconciliation (e2e)', () => {
       expect.objectContaining({ reference: 'R1', count: 2 }),
     );
   });
+
+  it('shows on the dashboard what the books show', async () => {
+    const range = 'from=2026-06-01&to=2026-09-30';
+    const board = (
+      await get(`/accounting/reports/dashboard?${range}`).expect(200)
+    ).body;
+    const pl = (
+      await get(`/accounting/reports/profit-loss?${range}`).expect(200)
+    ).body;
+    expect(board.incomeMinor).toBe(pl.income.totalMinor);
+    expect(board.profitMinor).toBe(pl.profitMinor);
+    expect(board.months.map((m: any) => m.month)).toEqual([
+      '2026-06',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+    ]);
+    const book = (
+      await get(
+        `/accounting/reports/ledger?ledgerId=${account.ledgerId}&${range}`,
+      ).expect(200)
+    ).body;
+    expect(board.bankMinor).toBe(book.closing.minor);
+  });
 });
