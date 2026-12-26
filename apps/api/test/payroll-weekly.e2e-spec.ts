@@ -475,6 +475,7 @@ describe('Payroll weekly wages (e2e)', () => {
       unused,
       unused,
       unused,
+      unused,
       app.get(WeeklyDocumentsService, { strict: false }),
     );
     const batch = (

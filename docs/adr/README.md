@@ -141,3 +141,5 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0135 | Attendance terminals reach the API through a local collector | Attendance | Proposed |
 | 0136 | PY Weekly wages are paid on account | Payroll, Attendance | Accepted |
 | 0137 | AC Registers read the ledgers; Retail supplies the receipt match | Accounting, Retail | Proposed |
+| 0139 | AC Supplier payment batches | Accounting | Proposed |
+| 0140 | AC Reversing a depreciation run | Assets, Accounting | Proposed |

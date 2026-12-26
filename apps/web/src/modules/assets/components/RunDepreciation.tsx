@@ -50,6 +50,7 @@ export function RunDepreciation({
         "success",
       );
       setShown(undefined);
+      attempt.current = null;
       onDone();
     } catch (e) {
       showToast(

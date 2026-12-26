@@ -194,6 +194,11 @@ export class DepreciationService {
               },
             ]),
           });
+          // A key used before would hand back that old voucher and book nothing now.
+          if (result.replayed)
+            throw new ConflictException(
+              'This run was already posted once: start a new one',
+            );
           vouchers.set(gKey, result.voucher.id);
         }
         const total = updates.reduce((s, u) => s + u.amount, 0n);

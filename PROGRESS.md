@@ -498,3 +498,5 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 Needs my approval: ADR 0139 (supplier payment batches, proposed).
 - [x] exit management 19.1-19.4, 19.6-19.8, 19.21, 19.22 (buyout, notice deduction and asset recovery still open)
 Needs my approval: ADR 0140 (depreciation run reversal, proposed).
+
+CI on 2026-12-26: the one failing e2e on main was payroll-weekly (stale constructor arguments after the ESIC commit); fixed in passing.
