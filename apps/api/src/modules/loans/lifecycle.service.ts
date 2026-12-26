@@ -186,6 +186,12 @@ export class LifecycleService {
         const { account, product } = await this.load(tx, id);
         if (account.status !== 'draft')
           throw new ConflictException('This account is already disbursed');
+        if (account.approvalStatus && account.approvalStatus !== 'approved')
+          throw new ConflictException(
+            account.approvalStatus === 'pending'
+              ? 'This loan is waiting for approval'
+              : 'This loan was not approved',
+          );
         if (dto.date < account.startDate)
           throw new BadRequestException('Disburse on or after the start date');
         await this.access.assertCanPost(tenant, account.branchId);

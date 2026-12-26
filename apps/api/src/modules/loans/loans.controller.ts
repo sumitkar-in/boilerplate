@@ -2,13 +2,22 @@ import {
   Body,
   Delete,
   Get,
+  Headers,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import {
+  PdfService,
+  safeFileName,
+  sendPdf,
+  type PdfDocument,
+} from '../../core/pdf';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
@@ -28,6 +37,8 @@ import {
 } from './dto/loans.dto';
 import { LifecycleService } from './lifecycle.service';
 import { LoansSettingsService } from './loans-settings.service';
+import { closureLetterPdf, loanStatementPdf } from './loan.print';
+import { LoanReportsService } from './reports.service';
 import { ProductsService } from './products.service';
 
 @TenantModuleController('loans', 'loans')
@@ -37,6 +48,8 @@ export class LoansController {
     private readonly accounts: AccountsService,
     private readonly lifecycle: LifecycleService,
     private readonly settings: LoansSettingsService,
+    private readonly reports: LoanReportsService,
+    private readonly pdf: PdfService,
   ) {}
 
   @Get('settings')
@@ -110,6 +123,44 @@ export class LoansController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.accounts.findOne(t, id);
+  }
+
+  @Get('report')
+  @Permissions('loans:accounts:read')
+  report(@CurrentTenant() t: TenantContext) {
+    return this.reports.summary(t);
+  }
+
+  @Get('accounts/:id/statement')
+  @Permissions('loans:accounts:read')
+  async statement(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reports.print(t, id);
+    await this.send(t, res, loanStatementPdf(data, this.pdf.localeFor(lang)));
+  }
+
+  @Get('accounts/:id/closure-letter')
+  @Permissions('loans:accounts:read')
+  async closure(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const data = await this.reports.print(t, id, true);
+    await this.send(t, res, closureLetterPdf(data, this.pdf.localeFor(lang)));
+  }
+
+  private async send(t: TenantContext, res: Response, doc: PdfDocument) {
+    sendPdf(
+      res,
+      await this.pdf.render(t, doc),
+      safeFileName(doc.fileName, 'loan'),
+    );
   }
 
   @Get('accounts/:id/schedule')

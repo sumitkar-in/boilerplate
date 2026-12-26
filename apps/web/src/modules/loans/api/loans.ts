@@ -7,7 +7,7 @@ import type {
   LoanEventType,
   LoanProductKind,
 } from "@boilerplate/contracts";
-import { apiFetch } from "../../../core/api-client";
+import { apiDownload, apiFetch } from "../../../core/api-client";
 
 export type ListResult<T> = { rows: T[]; total: number };
 
@@ -23,6 +23,10 @@ export type LoanProduct = {
   accruedLedgerId: string | null;
   settlementLedgerId: string | null;
   isActive: boolean;
+  requiresApproval?: boolean;
+  maxPrincipalMinor?: string | null;
+  maxPrincipalCurrency?: string | null;
+  maxOpenPerEmployee?: number | null;
 };
 export type LoanAccount = {
   id: string;
@@ -37,6 +41,7 @@ export type LoanAccount = {
   termMonths: number;
   startDate: string;
   status: LoanAccountStatus;
+  approvalStatus?: string | null;
   outstandingMinor: string;
   accruedMinor: string;
 };
@@ -106,3 +111,29 @@ export const allLedgers = () =>
   apiFetch<ListResult<Ledger>>(
     `/accounting/ledgers${buildQueryString({ limit: PICKER_PAGE })}`,
   ).then((r) => r.rows);
+
+export const statementFile = (id: string) =>
+  apiDownload(`/loans/accounts/${id}/statement`);
+export const closureLetterFile = (id: string) =>
+  apiDownload(`/loans/accounts/${id}/closure-letter`);
+export type LoanReport = {
+  totals: {
+    kind: string;
+    status: string;
+    currency: string;
+    loans: number;
+    principalMinor: string;
+    outstandingMinor: string;
+  }[];
+  overdue: { kind: string; currency: string; amountMinor: string }[];
+};
+export const loanReport = () => apiFetch<LoanReport>("/loans/report");
+export const waitingLoans = () =>
+  apiFetch<{ rows: { id: string; subjectId: string; title: string }[] }>(
+    "/approvals/inbox?subject=loans.account&limit=100",
+  );
+export const decideLoan = (requestId: string, decision: "approve" | "reject") =>
+  apiFetch(`/approvals/requests/${requestId}/${decision}`, {
+    method: "POST",
+    body: {},
+  });

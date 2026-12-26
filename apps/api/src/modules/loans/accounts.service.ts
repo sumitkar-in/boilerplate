@@ -8,7 +8,7 @@ import {
   type LoanCounterpartyType,
   type LoanProductKind,
 } from '@boilerplate/contracts';
-import { and, asc, desc, eq, inArray, isNull, lte, gt } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, gt, sql } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
@@ -17,6 +17,8 @@ import { currency } from '../../core/money';
 import { BranchesService } from '../../core/org';
 import { EmployeesService } from '../employees';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { LoanApprovalService } from './approval.service';
+import { ineligibility } from './domain/eligibility';
 import { LoanRuleError, validateTerms } from './domain/loans';
 import type { CreateAccountDto, RateRevisionDto } from './dto/loans.dto';
 import { LoansSettingsService } from './loans-settings.service';
@@ -55,6 +57,7 @@ export class AccountsService {
     private readonly branches: BranchesService,
     private readonly employees: EmployeesService,
     private readonly settings: LoansSettingsService,
+    private readonly approval: LoanApprovalService,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto) {
@@ -103,16 +106,47 @@ export class AccountsService {
         product.kind as LoanProductKind,
         dto,
       );
-      const [r] = await db
-        .insert(lnAccount)
-        .values({
-          ...dto,
-          counterpartyType: counterparty,
+      return db.transaction(async (tx) => {
+        const employeeId = dto.employeeId;
+        // Two loans entered together cannot both fit under the number allowed.
+        if (employeeId)
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtext(current_schema() || ':loan:' || ${employeeId}))`,
+          );
+        const open = employeeId
+          ? await tx
+              .select({
+                status: lnAccount.status,
+                approval: lnAccount.approvalStatus,
+              })
+              .from(lnAccount)
+              .where(
+                and(
+                  eq(lnAccount.employeeId, employeeId),
+                  eq(lnAccount.productId, product.id),
+                  inArray(lnAccount.status, ['draft', 'active']),
+                ),
+              )
+          : null;
+        const refused = ineligibility(product, {
           principalMinor: principal,
-          createdBy: tenant.userId,
-        })
-        .returning();
-      return r;
+          currency: dto.currency,
+          open: open && open.filter((a) => a.approval !== 'rejected').length,
+        });
+        if (refused) throw new BadRequestException(refused);
+        const [r] = await tx
+          .insert(lnAccount)
+          .values({
+            ...dto,
+            counterpartyType: counterparty,
+            principalMinor: principal,
+            approvalStatus: product.requiresApproval ? 'pending' : null,
+            createdBy: tenant.userId,
+          })
+          .returning();
+        if (product.requiresApproval) await this.approval.submit(tx, tenant, r);
+        return r;
+      });
     });
     return out(row);
   }
@@ -348,6 +382,11 @@ export class AccountsService {
       assertFound(acc, 'Account');
       if (acc.status === 'closed')
         throw new ConflictException('A closed account has no rate to revise');
+      // What was sent for approval is what gets paid out.
+      if (acc.status === 'draft' && acc.approvalStatus)
+        throw new ConflictException(
+          'The terms of a loan sent for approval cannot change',
+        );
       const [row] = await db
         .insert(lnRateRevision)
         .values({

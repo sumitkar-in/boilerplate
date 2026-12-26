@@ -29,7 +29,13 @@ export function BonusRegister({ year }: { year: number }) {
   return (
     <div>
       <h3>{t("payroll.bonus.register")}</h3>
-      {data?.dueOn && <p>{t("payroll.bonus.dueOn", { date: data.dueOn })}</p>}
+      {data && (
+        <p>
+          {data.dueOn
+            ? t("payroll.bonus.dueOn", { date: data.dueOn })
+            : t("payroll.dues.notInstalled")}
+        </p>
+      )}
       <AdvancedDataTable<BonusPaid>
         data={data?.rows ?? []}
         columns={columns}

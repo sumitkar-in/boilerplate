@@ -459,9 +459,17 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] 9.27 bonus payment register and due date
 - [x] 9.12 professional tax slab editor (other states' figures still to be entered)
 - [x] 9.32 statutory deposit reminders
+- [x] 13.3, 13.4, 13.11, 13.12, 13.14 loans (compiles; tests not yet run)
 
 ## Final test pass (run once all rows are done)
 
 - User's instruction, 2026-12-26: merge each row straight to main; run the full tests after all the work.
 - Seen after merging main on 2026-12-26: `SCIM provisioning (e2e)` failures. Not diagnosed.
+
+## Tests and browser checks still to run
+
+- Full `pnpm test` and `test:e2e` on everything since the statutory batch.
+- Loans: e2e for approval, product limits, statement and closure PDFs, report.
+- Browser: slab editor, deposit reminders, bonus register, ESIC button, exit reason, loan approval and limits.
+
 - Browser check of the payment batches page is still to do.

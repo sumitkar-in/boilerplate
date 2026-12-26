@@ -1,5 +1,8 @@
 import {
+  bigint,
   boolean,
+  char,
+  integer,
   pgTable,
   timestamp,
   uuid,
@@ -18,6 +21,10 @@ export const lnProduct = pgTable('ln_products', {
   accruedLedgerId: uuid('accrued_ledger_id'),
   settlementLedgerId: uuid('settlement_ledger_id'),
   isActive: boolean('is_active').notNull().default(true),
+  requiresApproval: boolean('requires_approval').notNull().default(false),
+  maxPrincipalMinor: bigint('max_principal_minor', { mode: 'bigint' }),
+  maxPrincipalCurrency: char('max_principal_currency', { length: 3 }),
+  maxOpenPerEmployee: integer('max_open_per_employee'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

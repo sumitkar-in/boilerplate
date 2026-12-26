@@ -199,3 +199,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: what is reminded, to whom, and when?
 - Chosen: PF, ESI and tax deducted, from dates in a dated rule, only for months with approved run lines; emailed once per deposit to addresses in payroll settings, a set number of days ahead (default 7), by a daily worker job.
 - Why: the dates vary by law and change, so they are rule data; professional tax and welfare fund dates differ by state and were not sourced.
+
+## Loan approval, limits and papers (13)
+
+- Question: what makes a loan eligible or approved without reading payroll from the loans module?
+- Chosen: per product, an approval switch (approvals engine, subject `loans.account`), a most-per-loan amount and a most-open-per-employee count; statement and closure letter as PDFs.
+- Why: salary-based rules would cross the module boundary; service-length rules need a People dependency loans does not have. Tests are deferred to the end at the user's request.

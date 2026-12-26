@@ -81,6 +81,20 @@ export class ComplianceService {
     });
   }
 
+  /** False until the payroll rules holding the dates have been installed. */
+  hasDates(tenant: TenantContext, today: string) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const s = await this.settings.read(db);
+      const { rules } = await this.rules.inForce(
+        db,
+        s.rulePack,
+        today,
+        s.ptState,
+      );
+      return !!rules.complianceDues;
+    });
+  }
+
   /** Emails the chosen people once about each deposit that is near. */
   async remind(tenant: TenantContext, today: string) {
     const { complianceAlertEmails: to, complianceAlertDays: days } =

@@ -1872,6 +1872,8 @@ export const en = {
       loadFailed: "Could not load payroll",
       dues: {
         title: "Statutory deposits coming due",
+        notInstalled:
+          "Due dates need the latest payroll rules: use Install rules in Settings and rules.",
         line: "{{what}} for {{month}}: deposit by {{date}}",
         codes: {
           pf: "Provident fund",
@@ -2204,6 +2206,17 @@ export const en = {
       title: "Loans",
       tabs: { accounts: "Accounts", products: "Products" },
       loadFailed: "Could not load loans",
+      approval: {
+        approve: "Approve",
+        reject: "Reject",
+        pending: "Waiting for approval",
+        rejected: "Not approved",
+      },
+      report: {
+        title: "Loan totals",
+        line: "{{kind}}, {{status}}: {{n}} accounts, principal {{principal}}, outstanding {{outstanding}}",
+        overdue: "{{kind}}, past due: {{amount}}",
+      },
       search: "Search",
       cancel: "Cancel",
       save: "Save",
@@ -2242,6 +2255,10 @@ export const en = {
       },
       statuses: { draft: "Draft", active: "Active", closed: "Closed" },
       products: {
+        maxPrincipal: "Most one loan may be",
+        currency: "Currency of that limit",
+        maxOpenPerEmployee: "Most open at once, per employee",
+        requiresApproval: "Needs approval before it is paid out",
         title: "Products",
         empty: "No products yet",
         new: "New product",
@@ -2296,6 +2313,8 @@ export const en = {
         },
       },
       actions: {
+        statement: "Statement",
+        closureLetter: "Closure letter",
         date: "Date",
         amount: "Amount",
         disburse: "Disburse",

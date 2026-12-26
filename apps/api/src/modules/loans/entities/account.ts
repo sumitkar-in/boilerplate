@@ -27,6 +27,7 @@ export const lnAccount = pgTable('ln_accounts', {
   startDate: date('start_date', { mode: 'string' }).notNull(),
   collateralRef: varchar('collateral_ref', { length: 255 }),
   status: varchar('status', { length: 8 }).notNull().default('draft'),
+  approvalStatus: varchar('approval_status', { length: 8 }),
   outstandingMinor: bigint('outstanding_minor', { mode: 'bigint' })
     .notNull()
     .default(0n),

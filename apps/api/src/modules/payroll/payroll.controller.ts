@@ -256,7 +256,11 @@ export class PayrollController {
   @Get('compliance-dues')
   @Permissions('payroll:runs:read')
   async complianceDues(@CurrentTenant() t: TenantContext) {
-    return this.compliance.upcoming(t, await this.clock.today(t));
+    const today = await this.clock.today(t);
+    return {
+      installed: await this.compliance.hasDates(t, today),
+      dues: await this.compliance.upcoming(t, today),
+    };
   }
 
   @Get('runs/:id/summary')
