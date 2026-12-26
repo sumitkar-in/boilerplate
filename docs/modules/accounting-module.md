@@ -465,7 +465,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Audit view and integration (AUD-1, INT-1, INT-2)
 
 - `audit` is accounting's rows of the tenant trail, for owners and admins. It has no before and after values and no IP address; those need a core change.
-- `integration` lists the missing base currency, voucher kinds and system ledgers, and accounting's failed events. A given-up event is queued again under the same id, so handlers that ran are skipped. Per-source-module ledger mapping and an unposted-document report are not built.
+- `integration` lists the missing base currency, voucher kinds and system ledgers, and accounting's failed events. A given-up event is queued again under the same id, so handlers that ran are skipped. Assets, retail and payroll report their own missing ledgers through `PostingSources`; entries not yet posted are counted by state.
 
 ## Advances (LA-1)
 

@@ -1,3 +1,4 @@
+import { PostingSources } from './posting-sources';
 import { AdvancePaymentService } from './advance-payment.service';
 import { AdvanceRefundService } from './advance-refund.service';
 import { BudgetAlertsService } from './budget-alerts.service';
@@ -244,6 +245,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     GstSettlementService,
     WithholdingReturnsService,
     IntegrationService,
+    PostingSources,
     WithholdingService,
     EinvoiceService,
     TaxCodesService,
@@ -290,6 +292,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // Other modules access this module's data through AccountingService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
+    PostingSources,
     RecurringService,
     OverdueRemindersService,
     BudgetAlertsService,

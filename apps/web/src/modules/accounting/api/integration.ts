@@ -4,6 +4,8 @@ import type { ListResult } from "./index";
 
 export type IntegrationStatus = {
   baseCurrency: string | null;
+  unposted: { status: string; n: number }[];
+  sources: { module: string; missing: string[] }[];
   missingVoucherKinds: string[];
   missingSystemLedgers: string[];
   failedEvents: Array<{

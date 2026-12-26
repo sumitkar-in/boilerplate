@@ -39,6 +39,8 @@ describe('Accounting integration status and audit view (e2e)', () => {
   it('lists what is not set up and retries only a given-up event', async () => {
     const before = (await get('/accounting/integration').expect(200)).body;
     expect(before.baseCurrency).toBeNull();
+    expect(before.unposted).toEqual([]);
+    expect(before.sources).toEqual([]);
     expect(before.missingSystemLedgers).toContain('round_off');
     await post('/accounting/chart/seed-default').expect(201);
     await post('/accounting/voucher-types/seed-default').expect(201);

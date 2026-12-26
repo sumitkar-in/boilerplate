@@ -1,3 +1,4 @@
+import { AssetsPostingSource } from './assets-posting-source';
 import { AssetEventsService } from './asset-events.service';
 import { PeopleModule } from '../people';
 import { MyAssetsController } from './my-assets.controller';
@@ -37,6 +38,7 @@ import { ZonesService } from './zones.service';
     AssetsController,
   ],
   providers: [
+    AssetsPostingSource,
     CategoriesService,
     SubCategoriesService,
     ZonesService,

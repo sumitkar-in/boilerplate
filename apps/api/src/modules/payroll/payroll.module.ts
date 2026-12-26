@@ -1,3 +1,4 @@
+import { PayrollPostingSource } from './payroll-posting-source';
 import { WeeklyPayController } from './weekly-pay.controller';
 import { WeeklyPayService } from './weekly-pay.service';
 import { CommissionService } from './commission.service';
@@ -72,6 +73,7 @@ import { StructuresService } from './structures.service';
     WeeklyPayController,
   ],
   providers: [
+    PayrollPostingSource,
     PayslipPages,
     AttendanceReopenGuard,
     DeclarationsService,

@@ -24,3 +24,4 @@ export {
 } from './dto/party-extras.dto';
 export { BillsService as OpenBillsService } from './bills.service';
 export { ReceiptMatchRegistry } from './register-match.registry';
+export { PostingSources, type PostingSource } from './posting-sources';

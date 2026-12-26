@@ -75,9 +75,9 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [ ] **RPT-2** Saved report views and scheduled email (page 35)
 - [x] **FY-1** Financial year screen (page 38) — year list, month and quarter lock buttons, pre-close refusals, unreconciled-line and opening balance warnings, link to the audit view
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before
-- [~] **AUD-1** Accounting audit view (page 37) — filtered view built; before and after values, IP and refused deletes need core changes
-- [~] **INT-1** Integration status page (page 40) — set-up gaps shown; per-module mapping not shown
-- [~] **INT-2** Failed event retry and unposted documents (page 40) — failed events and retry built; unposted-document report pending
+- [~] **AUD-1** Accounting audit view (page 37) — owner and admin view of accounting rows, including refused writes with outcome error; before and after values need a core change with a privacy review; IP is stored by core but not shown here
+- [x] **INT-1** Integration status page (page 40) — set-up gaps of accounting and of assets, retail and payroll
+- [x] **INT-2** Failed event retry and unposted documents (page 40) — failed events with retry under the same id, and counts of entries not yet in the books (Retail posts with the sale; Sales posts nothing)
 
 ## Later
 

@@ -1,3 +1,4 @@
+import { RetailPostingSource } from './retail-posting-source';
 import { SalesFactsService } from './sales-facts.service';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { ReportSchedulesService } from './report-schedules.service';
@@ -114,6 +115,7 @@ import { RetailSettingsService } from './settings.service';
     StoreHooksController,
   ],
   providers: [
+    RetailPostingSource,
     SalesFactsService,
     ReceiptMatchProvider,
     RetailSettingsService,

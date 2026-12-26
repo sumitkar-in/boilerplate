@@ -53,7 +53,8 @@ recommendations and proposed layouts are used.
 - [x] 12a. FY-1 pre-close checks
 - [x] 12b. FY-1: year list, lock buttons, checks, audit link
 - [x] 12c. AUD-1 view, INT-1 set-up gaps, INT-2 retry
-- [ ] 12d. AUD-1 before/after and IP (core change), INT-1 per-module mapping, unposted-document report
+- [x] 12d. INT-1 per-module set-up gaps, unposted entries
+- [ ] 12e. AUD-1 before and after values — core change, needs a privacy review
 - [x] 13a. RPT-1 directory (ratios and typed register views not built)
 - [ ] 13. RPT-2
 - [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)

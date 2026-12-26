@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import {
   AsyncBoundary,
   Button,
@@ -57,6 +58,33 @@ export function IntegrationPage() {
                 <li key={m}>{m}</li>
               ))}
             </ul>
+          </Card>
+          <Card title={t("accounting.integration.modules")}>
+            <ul>
+              {data?.sources.map((s) => (
+                <li key={s.module}>
+                  {t(`accounting.integration.moduleNames.${s.module}`)}:{" "}
+                  {s.missing.length
+                    ? s.missing
+                        .map((m) => t(`accounting.integration.sources.${m}`))
+                        .join(", ")
+                    : t("accounting.integration.moduleReady")}
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title={t("accounting.integration.unposted")}>
+            {data?.unposted.length === 0 && (
+              <p>{t("accounting.integration.noUnposted")}</p>
+            )}
+            <ul>
+              {data?.unposted.map((u) => (
+                <li key={u.status}>
+                  {t(`accounting.integration.draftStatus.${u.status}`)}: {u.n}
+                </li>
+              ))}
+            </ul>
+            <Link to="../expenses">{t("accounting.nav.expenses")}</Link>
           </Card>
           <Card title={t("accounting.integration.failed")}>
             {data?.failedEvents.length === 0 && (

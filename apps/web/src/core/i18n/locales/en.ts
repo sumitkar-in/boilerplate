@@ -1029,6 +1029,23 @@ export const en = {
         retry: "Retry",
         retrying: "Still retrying",
         attempts: "attempts",
+        modules: "Modules that post here",
+        moduleReady: "ready",
+        moduleNames: { assets: "Assets", retail: "Retail", payroll: "Payroll" },
+        sources: {
+          categoryLedgers: "some categories have no ledgers",
+          gainLossLedger: "no disposal gain or loss ledger",
+          salesLedger: "no sales ledger",
+          netPayableLedger: "no net salary payable ledger",
+        },
+        unposted: "Not yet in the books",
+        noUnposted: "Every entry is posted",
+        draftStatus: {
+          draft: "Drafts",
+          submitted: "Waiting for approval",
+          rejected: "Rejected",
+          failed: "Failed to post",
+        },
       },
       auditView: {
         title: "Accounting audit log",
