@@ -1,6 +1,7 @@
 import type {
   AttachmentSubject,
-  VoucherDraftKind,
+  ApprovalKind,
+  DraftKind,
   VoucherDraftStatus,
 } from "@boilerplate/contracts";
 import { buildQueryString } from "@boilerplate/ui-common";
@@ -11,12 +12,12 @@ import type { VoucherInput } from "./vouchers";
 export type DraftInput = Omit<VoucherInput, "idempotencyKey">;
 export type VoucherDraft = {
   id: string;
-  kind: VoucherDraftKind;
+  kind: DraftKind;
   status: VoucherDraftStatus;
   voucherDate: string;
   currency: string;
   totalMinor: string;
-  payload: DraftInput;
+  payload: DraftInput & { document?: { type: "note" | "write_off" } };
   approvalRequestId: string | null;
   voucherId: string | null;
   failureReason: string | null;
@@ -59,16 +60,16 @@ export const decideRequest = (
   });
 
 export type DraftApproval = {
-  kinds: VoucherDraftKind[];
+  kinds: ApprovalKind[];
   pending: {
     requestId: string;
-    kinds: VoucherDraftKind[];
+    kinds: ApprovalKind[];
     canDecide: boolean;
   } | null;
 };
 const APPROVAL = "/accounting/settings/draft-approval";
 export const getDraftApproval = () => apiFetch<DraftApproval>(APPROVAL);
-export const setDraftApproval = (kinds: VoucherDraftKind[]) =>
+export const setDraftApproval = (kinds: ApprovalKind[]) =>
   apiFetch<DraftApproval>(APPROVAL, { method: "PUT", body: { kinds } });
 
 export type Attachment = {

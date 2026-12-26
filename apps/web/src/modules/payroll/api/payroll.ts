@@ -366,4 +366,6 @@ export const tdsReturnFile = async (
 
 export type ComplianceDue = { code: string; month: string; dueOn: string };
 export const complianceDues = () =>
-  apiFetch<ComplianceDue[]>("/payroll/compliance-dues");
+  apiFetch<{ installed: boolean; dues: ComplianceDue[] }>(
+    "/payroll/compliance-dues",
+  );

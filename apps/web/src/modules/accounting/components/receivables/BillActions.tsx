@@ -8,6 +8,7 @@ type Props = {
   onView: (bill: Bill) => void;
   onAllocate: (bill: Bill) => void;
   onSettle: (bill: Bill) => void;
+  onWriteOff: (bill: Bill) => void;
 };
 
 /** Row actions of a bill: everyone can view it; allocating needs the configure role and an open bill. */
@@ -17,6 +18,7 @@ export function BillActions({
   onView,
   onAllocate,
   onSettle,
+  onWriteOff,
 }: Props) {
   const { t } = useTranslation();
   return (
@@ -34,6 +36,13 @@ export function BillActions({
           {t("accounting.bills.allocate")}
         </Button>
       )}
+      {canAllocate &&
+        bill.status === "open" &&
+        bill.direction === "receivable" && (
+          <Button size="sm" variant="ghost" onClick={() => onWriteOff(bill)}>
+            {t("accounting.bills.writeOff.action")}
+          </Button>
+        )}
     </span>
   );
 }

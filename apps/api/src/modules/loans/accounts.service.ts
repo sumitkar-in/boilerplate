@@ -382,6 +382,11 @@ export class AccountsService {
       assertFound(acc, 'Account');
       if (acc.status === 'closed')
         throw new ConflictException('A closed account has no rate to revise');
+      // What was sent for approval is what gets paid out.
+      if (acc.status === 'draft' && acc.approvalStatus)
+        throw new ConflictException(
+          'The terms of a loan sent for approval cannot change',
+        );
       const [row] = await db
         .insert(lnRateRevision)
         .values({

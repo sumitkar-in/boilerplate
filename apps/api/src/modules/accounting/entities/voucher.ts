@@ -1,4 +1,4 @@
-import type { VoucherDraftKind } from '@boilerplate/contracts';
+import type { ApprovalKind } from '@boilerplate/contracts';
 import {
   bigint,
   boolean,
@@ -70,20 +70,21 @@ export const acSettings = pgTable('ac_settings', {
   defaultCashLedgerId: uuid('default_cash_ledger_id'),
   defaultBankLedgerId: uuid('default_bank_ledger_id'),
   defaultBranchId: uuid('default_branch_id'),
+  badDebtLedgerId: uuid('bad_debt_ledger_id'),
   blockNegativeCash: boolean('block_negative_cash').notNull().default(false),
   printTitle: varchar('print_title', { length: 120 }),
   printFooter: varchar('print_footer', { length: 500 }),
   printTerms: varchar('print_terms', { length: 2000 }),
   draftApprovalKinds: text('draft_approval_kinds')
     .array()
-    .$type<VoucherDraftKind[]>()
+    .$type<ApprovalKind[]>()
     .notNull()
     .default([]),
   /** A removal of kinds waiting for a second person (ADR 0128). */
   draftApprovalPending: jsonb('draft_approval_pending').$type<{
     requestId: string;
     subjectId: string;
-    kinds: VoucherDraftKind[];
+    kinds: ApprovalKind[];
   }>(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()

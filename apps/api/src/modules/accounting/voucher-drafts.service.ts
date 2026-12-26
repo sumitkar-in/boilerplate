@@ -23,6 +23,11 @@ import {
 import type { VoucherDraftBulkAction } from '@boilerplate/contracts';
 import { scopeCondition } from './branch-scope';
 import { DraftApprovalService } from './draft-approval.service';
+import {
+  DraftDocumentsService,
+  type DocumentRequest,
+  type DraftTenant,
+} from './draft-documents.service';
 import { VoucherRuleError, validateVoucher } from './domain/voucher';
 import type { VoucherDraftDto } from './dto/voucher-draft.dto';
 import {
@@ -75,6 +80,7 @@ export class VoucherDraftsService {
     private readonly posting: PostingService,
     private readonly approvals: ApprovalsService,
     private readonly required: DraftApprovalService,
+    private readonly documents: DraftDocumentsService,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto = {}) {
@@ -132,11 +138,11 @@ export class VoucherDraftsService {
       this.assertCreator(tenant, draft);
       this.assertEditable(draft);
       await this.access.assertCanPost(tenant, draft.branchId);
-      if (!(await this.required.kinds(tx)).includes(draft.kind))
+      if (!(await this.required.needs(tx, draft.kind)))
         throw new ConflictException(
           `A ${draft.kind} voucher needs no approval: post it`,
         );
-      this.assertBalanced(draft);
+      if (!draft.payload.document) this.assertBalanced(draft);
       await assertNotBackdated(tx, draft.voucherDate);
       const request = await this.approvals.submit(tx, tenant, {
         subject: VOUCHER_DRAFT_SUBJECT,
@@ -211,6 +217,10 @@ export class VoucherDraftsService {
     return this.inLockedDraft(tenant, id, async (tx, draft) => {
       this.assertCreator(tenant, draft);
       this.assertEditable(draft);
+      if (draft.payload.document)
+        throw new ConflictException(
+          'A note or write-off is not edited: cancel it and raise it again',
+        );
       const [row] = await tx
         .update(acVoucherDraft)
         .set({
@@ -253,13 +263,13 @@ export class VoucherDraftsService {
       if (draft.status === 'posted') return draftToApi(draft);
       this.assertEditable(draft);
       await this.access.assertCanPost(tenant, draft.branchId);
-      if ((await this.required.kinds(tx)).includes(draft.kind))
+      if (await this.required.needs(tx, draft.kind))
         throw new ConflictException(
           `A ${draft.kind} voucher needs approval: submit it`,
         );
-      this.assertBalanced(draft);
+      if (!draft.payload.document) this.assertBalanced(draft);
       await assertNotBackdated(tx, draft.voucherDate);
-      posted = await this.postDraft(tx, draft);
+      posted = await this.postDraft(tenant, tx, draft);
       return draftToApi(await this.markPosted(tx, id, posted.voucher.id));
     });
     if (posted) await this.posting.auditPosted(tenant, posted);
@@ -288,8 +298,40 @@ export class VoucherDraftsService {
     return new Set(inbox.rows.map((r) => r.id));
   }
 
+  /** A note or write-off, checked as if posted, saved, and sent for approval where its kind needs it. */
+  async raise(tenant: TenantContext, given: DocumentRequest) {
+    const checked = await this.documents.check(tenant, given);
+    const draft = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .insert(acVoucherDraft)
+        .values({
+          ...checked,
+          kind: given.kind,
+          voucherDate: given.date,
+          payload: {
+            voucherTypeId: '',
+            voucherDate: given.date,
+            currency: checked.currency,
+            narration: given.narration,
+            lines: [],
+            document: given.document,
+          },
+          createdBy: tenant.userId,
+        })
+        .returning();
+      return row;
+    });
+    return this.submit(tenant, draft.id);
+  }
+
   /** The voucher is recorded as created by whoever drafted it. */
-  postDraft(tx: NodePgDatabase, draft: VoucherDraftRow) {
+  postDraft(tenant: DraftTenant, tx: NodePgDatabase, draft: VoucherDraftRow) {
+    if (draft.payload.document)
+      return this.documents.postWithin(
+        { ...tenant, userId: draft.createdBy },
+        tx,
+        draft,
+      );
     return this.posting.postWithin(tx, {
       ...toPostInput(draft.payload, draftPostingKey(draft.id)),
       source: { type: DRAFT_SOURCE_TYPE, id: draft.id },

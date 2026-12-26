@@ -10,7 +10,7 @@ import {
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
-import { createNote, returnable } from "../../api/notes";
+import { createNote, raiseNote, returnable } from "../../api/notes";
 import { NoteItems } from "./NoteItems";
 
 type Props = {
@@ -43,17 +43,20 @@ export function NoteDialog({ voucherId, title, onClose, onDone }: Props) {
     }
     setSaving(true);
     try {
-      const made = await createNote({
+      const body = {
         originalVoucherId: voucherId,
         date,
         reason,
         idempotencyKey: key.current,
         items,
-      });
-      showToast(
-        t("accounting.registers.note.created", { number: made.number }),
-        "success",
-      );
+      };
+      if (data?.needsApproval) {
+        await raiseNote(body);
+        showToast(t("accounting.drafts.done.submit"), "success");
+      } else {
+        const { number } = await createNote(body);
+        showToast(t("accounting.registers.note.created", { number }), "success");
+      }
       onDone();
       onClose();
     } catch (e) {
@@ -81,7 +84,7 @@ export function NoteDialog({ voucherId, title, onClose, onDone }: Props) {
             disabled={saving || !data}
             onClick={() => void submit()}
           >
-            {t("accounting.registers.note.post")}
+            {t(data?.needsApproval ? "accounting.drafts.submit" : "accounting.registers.note.post")}
           </Button>
         </div>
       }

@@ -2,6 +2,13 @@
 
 Each entry: the question, the advice (from the advisor review), what was chosen, and why. Architecture ADRs stay in `docs/adr/`.
 
+## 2026-12-26 — Notes and write-offs wait as voucher drafts
+
+- Question: how does a note or write-off get approval without a second approval path?
+- Advice: carry a document payload on the voucher draft, and revalidate at posting.
+- Chosen: the draft stores the request; the usual services post it. Raising it runs a trial post in a rolled-back transaction, so the checks exist once. A write-off always needs approval; notes only when ticked. Write-off leaves output tax alone.
+- Why: one maker-checker path, one set of rules. Output tax relief on bad debts needs the tax adviser's answer.
+
 ## 2026-12-26 — Where the cap on notes lives
 - Question: cap notes in the new notes service only, or for every note?
 - Advice: inside the posting transaction under a lock on the original, counting Retail's notes too.

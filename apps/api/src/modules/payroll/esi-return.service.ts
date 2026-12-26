@@ -5,7 +5,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { IdentifiersService, RosterService } from '../people';
 import { companyKey, MAIN_COMPANY } from './domain/companies';
 import { esiSheet, type EsiMember } from './domain/esi-return';
-import { prPayslip, prRun } from './entities/payroll';
+import { prComponent, prPayslip, prRun, prRunLine } from './entities/payroll';
 
 type Wages = { wageMinor: string; days: number };
 
@@ -42,6 +42,32 @@ export class EsiReturnService {
     );
     const wagesOf = (id: string) =>
       (latest.get(id)!.inputs as { esiWages?: Wages }).esiWages;
+    // Paid before the wages were kept: leaving them out would understate the return.
+    const unkept = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .selectDistinct({ payslipId: prRunLine.payslipId })
+        .from(prRunLine)
+        .innerJoin(prComponent, eq(prComponent.code, prRunLine.componentCode))
+        .where(
+          and(
+            inArray(prComponent.statutory, ['esi_employee', 'esi_employer']),
+            inArray(
+              prRunLine.payslipId,
+              [...latest.values()]
+                .filter((s) => !(s.inputs as { esiWages?: Wages }).esiWages)
+                .map((s) => s.id),
+            ),
+          ),
+        ),
+    );
+    if (unkept.length) {
+      const names = [...latest.values()]
+        .filter((s) => unkept.some((u) => u.payslipId === s.id))
+        .map((s) => s.employeeName);
+      throw new ConflictException(
+        `${names.slice(0, 10).join(', ')}${names.length > 10 ? ` and ${names.length - 10} more` : ''}: paid before the sheet's wages were kept, so this month cannot be filed from here`,
+      );
+    }
     const ids = [...latest.keys()].filter(wagesOf);
     if (!ids.length)
       throw new ConflictException(

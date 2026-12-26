@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { APPROVAL_DECIDED_EVENT } from '@boilerplate/contracts';
 import { ApprovalsService } from '../../core/approvals';
+import { UserLinksService } from '../people';
 import { EventRegistry } from '../../core/events/event-registry.service';
 import type {
   EventEnvelope,
@@ -21,6 +22,7 @@ export class LoanApprovalService implements OnModuleInit {
   constructor(
     private readonly approvals: ApprovalsService,
     private readonly events: EventRegistry,
+    private readonly links: UserLinksService,
   ) {}
 
   onModuleInit() {
@@ -37,7 +39,12 @@ export class LoanApprovalService implements OnModuleInit {
     tenant: TenantContext,
     account: typeof lnAccount.$inferSelect,
   ) {
+    // The borrower's own login, so that they cannot decide their own loan.
+    const borrower = account.employeeId
+      ? await this.links.userIdFor(tenant, account.employeeId)
+      : null;
     await this.approvals.submit(tx, tenant, {
+      subjectUserId: borrower,
       subject: LOAN_SUBJECT,
       subjectId: account.id,
       title: `Loan ${account.accountNo}: ${account.partyRef}`,

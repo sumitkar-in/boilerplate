@@ -80,13 +80,15 @@ export function DraftActions({ draft, needsApproval, onDone }: Props) {
               onClick={() => void act(needsApproval ? "submit" : "post")}>
               {t(`accounting.drafts.${needsApproval ? "submit" : "post"}`)}
             </Button>
-            <Button size="sm" variant="outline" disabled={busy}
-              onClick={() => navigate(`../vouchers?draft=${draft.id}`)}>
-              {t("accounting.drafts.edit")}
-            </Button>
+            {!draft.payload.document && (
+              <Button size="sm" variant="outline" disabled={busy}
+                onClick={() => navigate(`../vouchers?draft=${draft.id}`)}>
+                {t("accounting.drafts.edit")}
+              </Button>
+            )}
           </>
         )}
-        {canWrite && (
+        {!draft.payload.document && (
           <Button size="sm" variant="outline" disabled={busy}
             onClick={() => navigate(`../vouchers?copy=${draft.id}`)}>
             {t("accounting.drafts.duplicate")}

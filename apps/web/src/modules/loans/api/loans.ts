@@ -118,13 +118,14 @@ export const closureLetterFile = (id: string) =>
   apiDownload(`/loans/accounts/${id}/closure-letter`);
 export type LoanReport = {
   totals: {
+    kind: string;
     status: string;
     currency: string;
     loans: number;
     principalMinor: string;
     outstandingMinor: string;
   }[];
-  overdue: { currency: string; amountMinor: string }[];
+  overdue: { kind: string; currency: string; amountMinor: string }[];
 };
 export const loanReport = () => apiFetch<LoanReport>("/loans/report");
 export const waitingLoans = () =>

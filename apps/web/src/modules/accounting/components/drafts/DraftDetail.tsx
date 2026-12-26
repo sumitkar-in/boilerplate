@@ -71,7 +71,10 @@ export function DraftDetail({ id, onClose, onChanged }: Props) {
             />
             <DraftActions
               draft={draft}
-              needsApproval={data.approval.kinds.includes(draft.kind)}
+              needsApproval={
+                draft.kind === "write_off" ||
+                (data.approval.kinds as string[]).includes(draft.kind)
+              }
               onDone={() => {
                 void reload();
                 onChanged();

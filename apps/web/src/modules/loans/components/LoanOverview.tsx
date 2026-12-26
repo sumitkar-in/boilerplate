@@ -40,8 +40,9 @@ export function LoanOverview() {
       ))}
       <ul aria-label={t("loans.report.title")}>
         {report?.totals.map((x) => (
-          <li key={`${x.status}:${x.currency}`}>
+          <li key={`${x.kind}:${x.status}:${x.currency}`}>
             {t("loans.report.line", {
+              kind: t(`loans.kinds.${x.kind}`),
               status: t(`loans.statuses.${x.status}`),
               n: x.loans,
               principal: m(x.principalMinor, x.currency),
@@ -50,8 +51,9 @@ export function LoanOverview() {
           </li>
         ))}
         {report?.overdue.map((x) => (
-          <li key={x.currency}>
+          <li key={`${x.kind}:${x.currency}`}>
             {t("loans.report.overdue", {
+              kind: t(`loans.kinds.${x.kind}`),
               amount: m(x.amountMinor, x.currency),
             })}
           </li>

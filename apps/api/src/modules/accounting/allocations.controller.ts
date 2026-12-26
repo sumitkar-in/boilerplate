@@ -1,3 +1,6 @@
+import { WriteOffDto } from './dto/write-off.dto';
+import { VoucherDraftsService } from './voucher-drafts.service';
+import { WriteOffsService } from './write-offs.service';
 import { Body, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -23,6 +26,8 @@ export class AllocationsController {
   constructor(
     private readonly allocations: AllocationsService,
     private readonly settlement: BillSettlementService,
+    private readonly drafts: VoucherDraftsService,
+    private readonly writeOffs: WriteOffsService,
   ) {}
 
   @Get('settlements')
@@ -63,6 +68,32 @@ export class AllocationsController {
     @Body() dto: SettleBillDto,
   ) {
     return this.settlement.settle(tenant, id, dto);
+  }
+
+  @Post('bills/:id/write-off')
+  @Permissions('accounting:vouchers:create', 'accounting:voucher-drafts:update')
+  @ApiCreatedResponse({
+    description: 'Raises a write-off of this bill and sends it for approval.',
+  })
+  async writeOff(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: WriteOffDto,
+  ) {
+    return this.drafts.raise(tenant, {
+      kind: 'write_off',
+      date: dto.date,
+      narration: dto.narration,
+      document: {
+        type: 'write_off',
+        billId: id,
+        amountMinor: dto.amountMinor,
+        expenseLedgerId: await this.writeOffs.ledgerFor(
+          tenant,
+          dto.expenseLedgerId,
+        ),
+      },
+    });
   }
 
   @Post('bills/:id/allocate')

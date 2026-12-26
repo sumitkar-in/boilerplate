@@ -5,6 +5,7 @@ import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AccountsService } from './accounts.service';
 import { lnAccount } from './entities/account';
+import { lnProduct } from './entities/product';
 import { lnScheduleLine } from './entities/schedule-line';
 import type { LoanPrint } from './loan.print';
 
@@ -23,6 +24,7 @@ export class LoanReportsService {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const totals = await db
         .select({
+          kind: lnProduct.kind,
           status: lnAccount.status,
           currency: lnAccount.currency,
           loans: count(),
@@ -30,15 +32,18 @@ export class LoanReportsService {
           outstandingMinor: sum(lnAccount.outstandingMinor),
         })
         .from(lnAccount)
-        .groupBy(lnAccount.status, lnAccount.currency)
-        .orderBy(lnAccount.status, lnAccount.currency);
+        .innerJoin(lnProduct, eq(lnProduct.id, lnAccount.productId))
+        .groupBy(lnProduct.kind, lnAccount.status, lnAccount.currency)
+        .orderBy(lnProduct.kind, lnAccount.status, lnAccount.currency);
       const overdue = await db
         .select({
+          kind: lnProduct.kind,
           currency: lnAccount.currency,
           amountMinor: sql<string>`sum(${lnScheduleLine.principalMinor} - ${lnScheduleLine.paidPrincipalMinor} + ${lnScheduleLine.interestMinor} - ${lnScheduleLine.paidInterestMinor})`,
         })
         .from(lnScheduleLine)
         .innerJoin(lnAccount, eq(lnAccount.id, lnScheduleLine.accountId))
+        .innerJoin(lnProduct, eq(lnProduct.id, lnAccount.productId))
         .where(
           and(
             eq(lnAccount.status, 'active'),
@@ -46,7 +51,7 @@ export class LoanReportsService {
             lt(lnScheduleLine.dueDate, today),
           ),
         )
-        .groupBy(lnAccount.currency);
+        .groupBy(lnProduct.kind, lnAccount.currency);
       return {
         totals: totals.map((t) => ({
           ...t,
@@ -69,10 +74,22 @@ export class LoanReportsService {
       unknown
     > as unknown as Record<keyof LoanPrint, string> & {
       partyRef: string;
+      productId: string;
       rateBp: number;
     };
-    if (mustBeClosed && account.status !== 'closed')
-      throw new ConflictException('This loan is not closed yet');
+    if (mustBeClosed) {
+      if (account.status !== 'closed')
+        throw new ConflictException('This loan is not closed yet');
+      // A letter is the lender's to issue.
+      const [product] = await this.tenantDb.withTenantDb(tenant, (db) =>
+        db
+          .select({ kind: lnProduct.kind })
+          .from(lnProduct)
+          .where(eq(lnProduct.id, account.productId)),
+      );
+      if (product.kind !== 'loan_given')
+        throw new ConflictException('The lender issues this letter');
+    }
     const events = await this.accounts.events(tenant, id);
     return {
       ...account,

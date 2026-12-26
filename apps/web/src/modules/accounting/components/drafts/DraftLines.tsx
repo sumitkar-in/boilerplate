@@ -8,6 +8,14 @@ type Props = { draft: VoucherDraft; ledgers: LedgerOption[] };
 export function DraftLines({ draft, ledgers }: Props) {
   const { t } = useTranslation();
   const name = new Map(ledgers.map((l) => [l.id, `${l.code} ${l.name}`]));
+  const { document } = draft.payload;
+  if (document)
+    return (
+      <p className="text-sm">
+        {t(`accounting.drafts.document.${document.type}`)}
+        {draft.payload.narration && `: ${draft.payload.narration}`}
+      </p>
+    );
   return (
     <div className="overflow-x-auto">
       <table className="ui-table">

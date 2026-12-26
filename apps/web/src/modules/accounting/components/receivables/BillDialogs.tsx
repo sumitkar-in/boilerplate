@@ -2,6 +2,7 @@ import type { Bill } from "../../api/receivables";
 import { AllocateDialog } from "./AllocateDialog";
 import { BillViewDialog } from "./BillViewDialog";
 import { SettleDialog } from "./SettleDialog";
+import { WriteOffDialog } from "./WriteOffDialog";
 
 type Props = {
   viewing: Bill | null;
@@ -12,6 +13,8 @@ type Props = {
   onCloseAllocate: () => void;
   settling: Bill | null;
   onCloseSettle: () => void;
+  writingOff: Bill | null;
+  onCloseWriteOff: () => void;
 };
 
 /** The two dialogs a bill row can open: its view (with applied amounts and Undo) and the allocate form. */
@@ -24,6 +27,8 @@ export function BillDialogs({
   onCloseAllocate,
   settling,
   onCloseSettle,
+  writingOff,
+  onCloseWriteOff,
 }: Props) {
   return (
     <>
@@ -48,6 +53,14 @@ export function BillDialogs({
           key={settling.id}
           bill={settling}
           onClose={onCloseSettle}
+          onDone={onChanged}
+        />
+      )}
+      {writingOff && (
+        <WriteOffDialog
+          key={writingOff.id}
+          bill={writingOff}
+          onClose={onCloseWriteOff}
           onDone={onChanged}
         />
       )}
