@@ -28,6 +28,9 @@ export const VOUCHER_TYPES_PRESET: RuleFile<VoucherTypesPresetData> = {
       { code: 'PV', name: 'Payment Voucher', kind: 'payment' },
       { code: 'RV', name: 'Receipt Voucher', kind: 'receipt' },
       { code: 'CV', name: 'Contra Voucher', kind: 'contra' },
+      // Journals under their own number series, so year-end and opening entries can be told apart.
+      { code: 'AJ', name: 'Adjustment Voucher', kind: 'journal' },
+      { code: 'OB', name: 'Opening Voucher', kind: 'journal' },
       { code: 'SI', name: 'Sales Invoice', kind: 'sales' },
       { code: 'PI', name: 'Purchase Invoice', kind: 'purchase' },
       { code: 'CN', name: 'Credit Note', kind: 'credit_note' },

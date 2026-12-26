@@ -1,3 +1,4 @@
+import { DefaultsService } from './defaults.service';
 import {
   BadRequestException,
   ConflictException,
@@ -81,6 +82,8 @@ export type StockReturnHandler = (
   req: StockReturnRequest,
 ) => Promise<StockReturnSummary>;
 
+type DocumentLike = { items?: { ledgerId?: string }[]; branchId?: string };
+
 /**
  * Invoice and expense entry. A thin layer: it checks the document (party kind, ledger natures), builds the
  * voucher lines with pure code, and posts through the single `PostingService`, so every rule that protects a
@@ -95,6 +98,7 @@ export class InvoicesService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly posting: PostingService,
+    private readonly defaults: DefaultsService,
     private readonly taxes: TaxService,
     private readonly documents: TaxDocumentsService,
     private readonly credit: PartyCreditService,
@@ -114,9 +118,10 @@ export class InvoicesService {
 
   async sales(
     tenant: TenantContext,
-    dto: SalesInvoiceDto,
+    given: SalesInvoiceDto,
     extension?: InvoiceExtension,
   ) {
+    const dto = await this.withDefaults(tenant, given, 'sales');
     const items = this.items(dto.items);
     const ctx = await this.prepare(tenant, {
       voucherKind: 'sales',
@@ -168,7 +173,8 @@ export class InvoicesService {
    * unallocated settlement (no bill). When `stockItems` are given, returns them to stock inside the same
    * database transaction via the handler registered by InventoryModule.
    */
-  async salesReturn(tenant: TenantContext, dto: SalesReturnDto) {
+  async salesReturn(tenant: TenantContext, given: SalesReturnDto) {
+    const dto = await this.withDefaults(tenant, given, 'sales');
     const hasStock = Boolean(dto.stockItems?.length);
     if (hasStock && !this.stockReturnHandler) {
       throw new BadRequestException(
@@ -235,7 +241,8 @@ export class InvoicesService {
    * credits expense/asset and input tax ledgers. When `stockItems` are given, issues them out of stock
    * inside the same database transaction via the handler registered by InventoryModule.
    */
-  async purchaseReturn(tenant: TenantContext, dto: PurchaseReturnDto) {
+  async purchaseReturn(tenant: TenantContext, given: PurchaseReturnDto) {
+    const dto = await this.withDefaults(tenant, given, 'purchase');
     const hasStock = Boolean(dto.stockItems?.length);
     if (hasStock && !this.purchaseReturnHandler) {
       throw new BadRequestException(
@@ -301,12 +308,13 @@ export class InvoicesService {
   /** With `tx` the voucher is posted inside the caller's transaction (retail purchase entry); without it, alone. */
   async purchase(
     tenant: TenantContext,
-    dto: PurchaseInvoiceDto,
+    given: PurchaseInvoiceDto,
     tx?: NodePgDatabase,
     /** The stock-received-not-billed ledger of a stock purchase: a liability that items may be booked to (ADR 0090). */
     stockClearingLedgerId?: string,
     extension?: InvoiceExtension,
   ) {
+    const dto = await this.withDefaults(tenant, given, 'purchase');
     const items = this.items(dto.items);
     const ctx = await this.prepare(tenant, {
       voucherKind: 'purchase',
@@ -347,7 +355,8 @@ export class InvoicesService {
     );
   }
 
-  async expense(tenant: TenantContext, dto: ExpenseDto) {
+  async expense(tenant: TenantContext, given: ExpenseDto) {
+    const dto = await this.withDefaults(tenant, given, 'expense');
     const onCredit = dto.partyId !== undefined;
     if (onCredit === (dto.paidFromLedgerId !== undefined)) {
       throw new BadRequestException(
@@ -404,7 +413,8 @@ export class InvoicesService {
 
   private items(dtos: ItemDto[]): ItemInput[] {
     return dtos.map((d) => ({
-      ledgerId: d.ledgerId,
+      // withDefaults has refused any item still without one.
+      ledgerId: d.ledgerId!,
       minor: BigInt(d.amountMinor),
       narration: d.narration,
       costCentreId: d.costCentreId,
@@ -495,6 +505,46 @@ export class InvoicesService {
         await this.credit.creditDays(db, partyId),
       ),
     );
+  }
+
+  /** Fills what the document left out from the accounting settings. */
+  private async withDefaults<T extends DocumentLike>(
+    tenant: TenantContext,
+    dto: T,
+    kind: 'sales' | 'purchase' | 'expense',
+  ): Promise<T> {
+    const d = await this.defaults.forDocument(tenant);
+    const ledgerId =
+      kind === 'sales'
+        ? d.salesLedgerId
+        : kind === 'purchase'
+          ? d.purchaseLedgerId
+          : null;
+    const paid = dto as T & {
+      partyId?: string;
+      billNo?: string;
+      paidFromLedgerId?: string;
+    };
+    const items = dto.items?.map((item) =>
+      item.ledgerId || !ledgerId ? item : { ...item, ledgerId },
+    );
+    if (items?.some((item) => !item.ledgerId))
+      throw new BadRequestException(
+        'Choose a ledger for every item, or set a default in Accounting settings',
+      );
+    return {
+      ...dto,
+      ...(items ? { items } : {}),
+      branchId: dto.branchId ?? d.branchId ?? undefined,
+      // An expense that names neither was paid from the usual account.
+      ...(kind === 'expense' &&
+      !paid.partyId &&
+      !paid.billNo &&
+      !paid.paidFromLedgerId &&
+      d.paidFromLedgerId
+        ? { paidFromLedgerId: d.paidFromLedgerId }
+        : {}),
+    };
   }
 
   private async post(

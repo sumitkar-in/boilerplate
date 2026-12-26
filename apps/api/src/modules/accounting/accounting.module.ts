@@ -1,3 +1,6 @@
+import { ApprovalCentreController } from './approval-centre.controller';
+import { ApprovalCentreService } from './approval-centre.service';
+import { DefaultsService } from './defaults.service';
 import { AiModule } from '../../core/ai/ai.module';
 import { ExpenseSuggestService } from './expense-suggest.service';
 import { PartyExtrasService } from './party-extras.service';
@@ -108,6 +111,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     }),
   ],
   controllers: [
+    ApprovalCentreController,
     FxController,
     AccountingAttachmentsController,
     AccountingActivityController,
@@ -138,6 +142,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     UqcController,
   ],
   providers: [
+    ApprovalCentreService,
+    DefaultsService,
     ExpenseSuggestService,
     ReportExportService,
     AccountingAttachmentsService,

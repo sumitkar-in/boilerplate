@@ -1,3 +1,4 @@
+import { DefaultsCard } from "../components/settings/DefaultsCard";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { AsyncBoundary, Card, useAsyncData } from "@boilerplate/ui-common";
@@ -75,6 +76,11 @@ export function SettingsPage() {
           {canConfigure && data.branches.length > 0 && (
             <BranchAccessCard branches={data.branches} />
           )}
+          <DefaultsCard
+            ledgers={data.ledgers}
+            branches={data.branches}
+            canConfigure={canConfigure}
+          />
           <DraftApprovalCard canConfigure={canConfigure} />
           <BackdatingCard canConfigure={canConfigure} />
           <AgeingEdgesCard
