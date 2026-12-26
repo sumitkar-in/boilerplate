@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 56 in code, 8 partial, 15 missing, of 79.
+Totals: 57 in code, 8 partial, 14 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Totals: 56 in code, 8 partial, 15 missing, of 79.
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
 | Agile and planning | 7 | 0 | 0 |
-| Collaboration | 4 | 0 | 2 |
+| Collaboration | 5 | 0 | 1 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
 | Search and filters | 4 | 0 | 0 |
@@ -78,7 +78,7 @@ Totals: 56 in code, 8 partial, 15 missing, of 79.
 - [x] **6.2** File attachments and previews - Upload and download up to 5 MB; images, PDFs and plain text preview in the page.
 - [x] **6.3** Activity history
 - [ ] **6.4** Proofing and annotation on files
-- [ ] **6.5** Shared documents and wiki pages - The platform has Documents and Notes modules, not linked to tasks.
+- [x] **6.5** Shared documents and wiki pages - Tasks link pages of the Documents module, which has spaces and revisions.
 - [x] **6.6** Guest and client access - Invite as a guest; they see only the projects they are added to, read and comment, and are refused everywhere else.
 
 ## 7. Notifications

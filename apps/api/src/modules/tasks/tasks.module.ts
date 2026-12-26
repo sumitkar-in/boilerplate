@@ -1,3 +1,5 @@
+import { TaskDocumentsService } from './task-documents.service';
+import { DocumentsModule } from '../documents';
 import { TaskWorkloadService } from './task-workload.service';
 import { LeaveModule } from '../leave';
 import { TaskPlanService } from './task-plan.service';
@@ -49,6 +51,7 @@ import { TasksService } from './tasks.service';
     NotificationsModule,
     ApprovalsModule,
     TenantsModule,
+    DocumentsModule,
     LeaveModule,
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
   ],
@@ -80,6 +83,7 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskDocumentsService,
     TaskWorkloadService,
     TaskPlanService,
     TaskPortfoliosService,

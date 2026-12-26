@@ -1,3 +1,4 @@
+import { Documents } from "../components/detail/Documents";
 import { Description } from "../components/detail/Description";
 import { ApprovalBanner } from "../components/detail/ApprovalBanner";
 import { TASK_LIMITS } from "@boilerplate/contracts";
@@ -115,6 +116,7 @@ function TaskEditor({
           <Checklist task={task} reload={reload} />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
+          <Documents taskId={task.id} />
           <Restriction taskId={task.id} />
           <Shares task={task} />
           <Reminders taskId={task.id} />

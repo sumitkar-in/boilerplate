@@ -1,3 +1,5 @@
+import { TaskDocumentsService } from './task-documents.service';
+import { LinkDocumentDto } from './dto/document.dto';
 import { TaskBacklogService } from './task-backlog.service';
 import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
 import {
@@ -67,6 +69,7 @@ function attach(res: Response, fileName: string, type: string, body: Buffer) {
 export class TasksController {
   constructor(
     private readonly tasks: TasksService,
+    private readonly documents: TaskDocumentsService,
     private readonly backlog: TaskBacklogService,
     private readonly details: TaskDetailService,
     private readonly collab: TaskCollabService,
@@ -181,6 +184,35 @@ export class TasksController {
     @Body() dto: UpdateTaskDto,
   ) {
     return this.tasks.update(tenant, id, dto);
+  }
+
+  @Get(':id/documents')
+  @Permissions('modules:read')
+  listDocuments(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.documents.list(tenant, id);
+  }
+
+  @Post(':id/documents')
+  @Permissions('modules:update')
+  linkDocument(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LinkDocumentDto,
+  ) {
+    return this.documents.add(tenant, id, dto.documentId);
+  }
+
+  @Delete(':id/documents/:documentId')
+  @Permissions('modules:update')
+  unlinkDocument(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+  ) {
+    return this.documents.remove(tenant, id, documentId);
   }
 
   @Put(':id/rank')
