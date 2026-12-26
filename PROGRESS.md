@@ -454,3 +454,8 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] Reconciled rows already built by payroll claims and settlements: 12.1-12.9, 12.14-12.17, 19.12-19.14, 19.18, 22.15, 22.17
 - [x] 12.11, 12.12 claim limits and 12.18 claims report
 - [x] Reconciled 13.2, 13.13, 21.10, 22.21; fixed a refused claim leaving its receipt behind
+
+## Final test pass (run once all rows are done)
+
+- User's instruction, 2026-12-26: merge each row straight to main; run the full tests after all the work.
+- Seen after merging main on 2026-12-26: `SCIM provisioning (e2e)` failures. Not diagnosed.
