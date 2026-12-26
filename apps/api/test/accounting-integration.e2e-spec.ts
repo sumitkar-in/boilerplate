@@ -68,7 +68,19 @@ describe('Accounting integration status and audit view (e2e)', () => {
   it("shows only accounting's rows of the audit trail", async () => {
     const trail = (await get('/accounting/audit?limit=200').expect(200)).body;
     expect(trail.total).toBeGreaterThan(0);
-    for (const row of trail.rows as Array<{ action: string }>)
-      expect(row.action.startsWith('accounting.')).toBe(true);
+    const rows = trail.rows as Array<{
+      action: string;
+      entity: string | null;
+      metadata: Record<string, unknown>;
+    }>;
+    // The generic write rows are there too, not only accounting's own named actions.
+    expect(rows.map((r) => r.entity)).toContain('accounting/chart');
+    for (const row of rows) {
+      expect(
+        row.action.startsWith('accounting.') ||
+          !!row.entity?.startsWith('accounting'),
+      ).toBe(true);
+      expect(row.metadata.ip).toBeUndefined();
+    }
   });
 });

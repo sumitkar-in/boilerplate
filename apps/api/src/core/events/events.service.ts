@@ -1,9 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, ne, sql, or } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eventOutbox } from '../database/schema/tenant-schema';
 import { assertEventName } from './event-name';
 import type { DomainEvent } from './events.types';
+
+type Handler = { eventType: string; name: string };
+
+/** Another module's failure on a shared event type does not count. */
+const unfinished = (handlers: Handler[]) =>
+  or(
+    ...handlers.map((h) =>
+      and(
+        eq(eventOutbox.eventType, h.eventType),
+        sql`NOT EXISTS (SELECT 1 FROM event_inbox i WHERE i.event_id = ${eventOutbox.id} AND i.handler = ${h.name})`,
+      ),
+    ),
+  );
 
 @Injectable()
 export class EventsService {
@@ -12,22 +25,21 @@ export class EventsService {
    * so the event commits or rolls back together with the data change. Do not pass a plain
    * `withTenantDb` handle outside a transaction if atomicity matters.
    */
-  /** Events of these types that have failed, newest first: still retrying or given up (`dead`). */
-  async failed(db: NodePgDatabase, types: string[], limit: number) {
-    if (!types.length) return [];
+  /** Events one of these handlers has not finished, newest first: still retrying or given up (`dead`). */
+  async failed(db: NodePgDatabase, handlers: Handler[], limit: number) {
+    if (!handlers.length) return [];
     return db
       .select({
         id: eventOutbox.id,
         eventType: eventOutbox.eventType,
         status: eventOutbox.status,
         attempts: eventOutbox.attempts,
-        lastError: eventOutbox.lastError,
         createdAt: eventOutbox.createdAt,
       })
       .from(eventOutbox)
       .where(
         and(
-          inArray(eventOutbox.eventType, types),
+          unfinished(handlers),
           isNotNull(eventOutbox.lastError),
           ne(eventOutbox.status, 'dispatched'),
         ),
@@ -40,8 +52,8 @@ export class EventsService {
    * Puts a given-up event back in the queue under the same id, so handlers that already ran are skipped.
    * False when there is no such dead event.
    */
-  async requeue(db: NodePgDatabase, id: string, types: string[]) {
-    if (!types.length) return false;
+  async requeue(db: NodePgDatabase, id: string, handlers: Handler[]) {
+    if (!handlers.length) return false;
     const rows = await db
       .update(eventOutbox)
       .set({
@@ -54,7 +66,7 @@ export class EventsService {
         and(
           eq(eventOutbox.id, id),
           eq(eventOutbox.status, 'dead'),
-          inArray(eventOutbox.eventType, types),
+          unfinished(handlers),
         ),
       )
       .returning({ id: eventOutbox.id });

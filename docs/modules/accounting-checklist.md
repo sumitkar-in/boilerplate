@@ -58,9 +58,9 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **FS-1** Profit and loss (page 32): CSV, Excel, view by section from revenue to net profit, month, quarter and year columns, previous year
 - [x] **FS-2** Balance sheet (page 33): CSV, Excel, view by schedule line, previous year, company columns on the by-branch page
 - [x] **FS-3** Cash flow (page 34): CSV, Excel, PDF, indirect and direct methods, month, quarter and year columns, previous year
-- [~] **EXP-1** Expense list, approval, attachments (page 20) — list, drafts, edit, approval, attachments, split lines and payment status built; reports and search pending
+- [~] **EXP-1** Expense list, approval, attachments (page 20) — list, drafts, edit, approval, attachments, split lines, payment status, search and date range built; a separate expense report is not built
 - [~] **INC-1** Income entry and register (page 21) — entry, tax, approval and register built; search pending
-- [~] **RCR-1** Recurring transactions (page 22) — schedules, sweep, auto-post with approval, pause and history built; editing a schedule and failure mails pending
+- [x] **RCR-1** Recurring transactions (page 22) — schedules, sweep, auto-post with approval, pause, history, editing, failure mail and stop when the creator loses the right
 - [ ] **FA-1** Fixed asset additions, in `assets` (page 27)
 - [~] **DEP-1** Depreciation preview and approval, in `assets` (page 28) — preview and reversal of the latest run built (ADR 0140 proposed); approval, schedule and reports pending
 - [~] **RPT-1** Report directory and missing registers (page 35) — directory built; financial ratios and separate journal, payment and receipt register views not built
@@ -68,10 +68,10 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 ## Phase 6: management and administration (P2)
 
 - [~] **CC-1** Cost allocation rules (page 29) — templates, apply at entry, default centre per ledger and centre ledger filter built; browser check pending
-- [~] **BUD-1** Budgets (page 30) — budgets, versions and approval built; editing a draft on screen, cost centre and branch on screen pending
-- [~] **BUD-2** Actual against budget (page 30) — variance, utilisation and overspend flag built; alert notifications and export pending
-- [~] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting built; choosing another custodian, editing the float on screen and a count history screen pending
-- [~] **LA-1** Loans and advances view (page 31) — party advances view built; loans are not shown here; browser check pending
+- [x] **BUD-1** Budgets (page 30) — budgets, versions, approval, draft editing, cost centre and branch on screen
+- [x] **BUD-2** Actual against budget (page 30) — variance, utilisation, overspend flag, CSV export and alert mail
+- [~] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close and count history built; choosing another custodian pending
+- [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; loans are not shown here; browser check pending
 - [ ] **RPT-2** Saved report views and scheduled email (page 35)
 - [~] **FY-1** Financial year screen (page 38) — close refused while work is unfinished; year list, monthly and quarterly lock buttons, unreconciled-line check, opening balance check and audit view pending
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before

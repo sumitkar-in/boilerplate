@@ -66,7 +66,8 @@ export function IntegrationPage() {
               {data?.failedEvents.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center gap-2">
                   <span>
-                    {e.eventType} · {e.createdAt.slice(0, 10)} · {e.lastError}
+                    {e.eventType} · {e.createdAt.slice(0, 10)} · {e.attempts}{" "}
+                    {t("accounting.integration.attempts")}
                   </span>
                   {e.status === "dead" ? (
                     canConfigure && (

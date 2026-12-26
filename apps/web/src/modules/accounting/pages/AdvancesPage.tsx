@@ -3,12 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   AdvancedDataTable,
+  Button,
   ErrorState,
   MoneyDisplay,
   Select,
+  useAccess,
   type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
 import { listSettlements } from "../api/receivables";
+import { RefundDialog } from "../components/receivables/RefundDialog";
 import { usePagedList } from "../components/receivables/usePagedList";
 
 type Row = Awaited<ReturnType<typeof listSettlements>>["rows"][number];
@@ -31,6 +34,8 @@ export function AdvancesPage() {
     SIDES[side],
     t("accounting.loadFailed"),
   );
+  const { canWrite } = useAccess();
+  const [refunding, setRefunding] = useState<Row>();
   const plain = { sortable: false, filterable: false } as const;
   const columns: AdvancedTableColumn<Row>[] = [
     {
@@ -60,6 +65,18 @@ export function AdvancesPage() {
         <MoneyDisplay minorUnits={r[key]} currency={r.currency} />
       ),
     })),
+    {
+      key: "actions",
+      title: "",
+      ...plain,
+      getValue: () => "",
+      render: (r) =>
+        canWrite && (
+          <Button size="sm" variant="ghost" onClick={() => setRefunding(r)}>
+            {t("accounting.advances.refund")}
+          </Button>
+        ),
+    },
   ];
 
   return (
@@ -86,8 +103,15 @@ export function AdvancesPage() {
             }}
           />
           <Link to="../settlements">{t("accounting.advances.adjust")}</Link>
-          <Link to="../vouchers">{t("accounting.advances.refund")}</Link>
         </div>
+        {refunding && (
+          <RefundDialog
+            key={`${refunding.voucherId}:${refunding.lineNo}`}
+            advance={refunding}
+            onClose={() => setRefunding(undefined)}
+            onDone={() => void reload()}
+          />
+        )}
         <AdvancedDataTable<Row>
           data={data?.rows ?? []}
           columns={columns}

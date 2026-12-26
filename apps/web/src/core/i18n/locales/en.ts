@@ -1023,6 +1023,7 @@ export const en = {
         noFailed: "Nothing has failed",
         retry: "Retry",
         retrying: "Still retrying",
+        attempts: "attempts",
       },
       auditView: {
         title: "Accounting audit log",
@@ -1042,6 +1043,7 @@ export const en = {
         unappliedMinor: "Open",
         adjust: "Adjust against bills",
         refund: "Record a refund",
+        refundTitle: "Refund of {{number}}",
         empty: "No open advances",
       },
       reportList: {

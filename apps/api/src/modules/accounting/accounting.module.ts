@@ -1,3 +1,4 @@
+import { AdvanceRefundService } from './advance-refund.service';
 import { BudgetAlertsService } from './budget-alerts.service';
 import { IntegrationController } from './integration.controller';
 import { IntegrationService } from './integration.service';
@@ -233,6 +234,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     RecurringService,
     WriteOffsService,
     BillSettlementService,
+    AdvanceRefundService,
     PartyBalancesService,
     GstReturnsService,
     Gstr2bService,

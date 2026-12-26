@@ -48,13 +48,26 @@ export class IntegrationController {
   @Roles('owner', 'admin')
   @Permissions('accounting:reports:read')
   @ApiOkResponse({ description: "Accounting's rows of the audit trail." })
-  trail(
+  async trail(
     @CurrentTenant() tenant: TenantContext,
     @Query() q: AccountingAuditDto,
   ) {
-    return this.audit.page(tenant.tenantId, {
+    const page = await this.audit.page(tenant.tenantId, {
       ...q,
-      actionPrefix: 'accounting.',
+      moduleKey: 'accounting',
     });
+    return { ...page, rows: page.rows.map(withoutDetail) };
   }
+}
+
+/** No IP address, browser or raw error text in this view. */
+function withoutDetail<T extends { metadata: unknown }>(row: T) {
+  const {
+    ip: _ip,
+    userAgent: _agent,
+    status: _status,
+    requestId: _request,
+    ...metadata
+  } = (row.metadata ?? {}) as Record<string, unknown>;
+  return { ...row, metadata };
 }

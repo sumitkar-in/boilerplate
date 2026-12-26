@@ -1,3 +1,4 @@
+import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import { permits } from '../../core/approvals';
 import { MemberAccessService } from '../../core/tenants/member-access.service';
 import { NotificationsService } from '../notifications';
@@ -7,6 +8,8 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  HttpException,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RECURRING_KINDS, type RecurringKind } from '@boilerplate/contracts';
@@ -26,6 +29,8 @@ type Template = typeof acRecurringTemplate.$inferSelect;
 /** Repeats a draft on a schedule. Nothing here posts but through the draft it makes. */
 @Injectable()
 export class RecurringService {
+  private readonly logger = new Logger(RecurringService.name);
+
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly drafts: VoucherDraftsService,
@@ -33,6 +38,7 @@ export class RecurringService {
     private readonly access: BranchAccessService,
     private readonly members: MemberAccessService,
     private readonly notifications: NotificationsService,
+    private readonly features: FeatureFlagsService,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto) {
@@ -200,21 +206,48 @@ export class RecurringService {
         made += 1;
         await this.advance(tenant, t.id, { nextDate, occurrences });
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e);
+        // Only our own messages are kept: a database error carries query values.
+        const error =
+          e instanceof HttpException
+            ? e.message
+            : 'It could not be made; see the server log';
+        if (!(e instanceof HttpException))
+          this.logger.error(
+            `Recurring entry ${t.id} failed: ${e instanceof Error ? e.name : 'unknown'}`,
+          );
         await this.record(tenant, t.id, nextDate!, { error });
         await this.advance(tenant, t.id, { lastError: error });
         // Once per failure, not on every retry of it.
         if (t.lastError !== error)
-          await this.notifications.sendEmail(
-            tenant,
-            member.email,
-            `Recurring entry failed: ${t.name}`,
-            `The entry due on ${nextDate} could not be made: ${error}`,
-          );
+          await this.tell(tenant, member.email, t, nextDate!, error);
         break;
       }
     }
     return made;
+  }
+
+  /** A mail that cannot be sent is logged; it never stops the sweep. */
+  private async tell(
+    tenant: TenantContext,
+    email: string,
+    t: Template,
+    date: string,
+    error: string,
+  ) {
+    if (!(await this.features.isEnabled(tenant.tenantId, 'notifications')))
+      return;
+    try {
+      await this.notifications.sendEmail(
+        tenant,
+        email,
+        `Recurring entry failed: ${t.name}`,
+        `The entry due on ${date} could not be made: ${error}`,
+      );
+    } catch (e) {
+      this.logger.error(
+        `Could not mail about recurring entry ${t.id}: ${e instanceof Error ? e.name : 'unknown'}`,
+      );
+    }
   }
 
   private async make(as: TenantContext, t: Template, date: string) {

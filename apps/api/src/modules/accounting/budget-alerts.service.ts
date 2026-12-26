@@ -1,3 +1,5 @@
+import { ORG_BRANCH_ACCESS_BYPASS } from '@boilerplate/contracts';
+import { hasPermission } from '../../core/rbac/permissions';
 import { Injectable } from '@nestjs/common';
 import { eq, inArray } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -39,7 +41,12 @@ export class BudgetAlertsService {
         return access && { userId: userId!, ...access };
       }),
     );
-    const [reader, ...others] = members.filter((m) => !!m);
+    const found = members.filter((m) => !!m);
+    // Someone who sees every branch, so a company-wide overspend is not understated.
+    const reader =
+      found.find((m) =>
+        hasPermission(m.permissions, ORG_BRANCH_ACCESS_BYPASS),
+      ) ?? found[0];
     if (!reader) return 0;
     // Read as a person, so their branch limits apply to the figures.
     const as = {
@@ -72,7 +79,7 @@ export class BudgetAlertsService {
           `${r.ledgerName as string}, ${r.periodStart as string} to ${r.periodEnd as string}`,
       )
       .join('\n');
-    for (const member of [reader, ...others])
+    for (const member of found)
       await this.notifications.sendEmail(
         tenant,
         member.email,

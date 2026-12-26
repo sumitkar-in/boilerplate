@@ -11,7 +11,6 @@ export type IntegrationStatus = {
     eventType: string;
     status: string;
     attempts: number;
-    lastError: string;
     createdAt: string;
   }>;
 };

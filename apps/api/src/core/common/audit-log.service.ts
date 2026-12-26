@@ -13,8 +13,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface AuditTrailFilter {
   userId?: string;
   action?: string;
-  /** Every action of a module: `accounting.` */
-  actionPrefix?: string;
+  /** A module's rows: its own `<key>.` actions and the writes recorded against its routes. */
+  moduleKey?: string;
   entity?: string;
   entityId?: string;
   outcome?: 'success' | 'error';
@@ -165,7 +165,14 @@ export class AuditLogService {
     const c: SQL[] = [eq(auditLogs.tenantId, tenantId)];
     if (q.userId) c.push(eq(auditLogs.userId, q.userId));
     if (q.action) c.push(eq(auditLogs.action, q.action));
-    if (q.actionPrefix) c.push(ilike(auditLogs.action, `${q.actionPrefix}%`));
+    if (q.moduleKey)
+      c.push(
+        or(
+          ilike(auditLogs.action, `${q.moduleKey}.%`),
+          eq(auditLogs.entity, q.moduleKey),
+          ilike(auditLogs.entity, `${q.moduleKey}/%`),
+        )!,
+      );
     if (q.entity) c.push(eq(auditLogs.entity, q.entity));
     if (q.entityId) c.push(eq(auditLogs.entityId, q.entityId));
     if (q.outcome) c.push(eq(auditLogs.outcome, q.outcome));

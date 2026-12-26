@@ -1,3 +1,5 @@
+import { AdvanceRefundService } from './advance-refund.service';
+import { RefundAdvanceDto } from './dto/advance-refund.dto';
 import { ProvisionDto } from './dto/receivable-care.dto';
 import { ProvisionService } from './provision.service';
 import { WriteOffDto } from './dto/write-off.dto';
@@ -28,6 +30,7 @@ export class AllocationsController {
   constructor(
     private readonly allocations: AllocationsService,
     private readonly settlement: BillSettlementService,
+    private readonly refunds: AdvanceRefundService,
     private readonly drafts: VoucherDraftsService,
     private readonly writeOffs: WriteOffsService,
     private readonly provision: ProvisionService,
@@ -71,6 +74,18 @@ export class AllocationsController {
     @Body() dto: SettleBillDto,
   ) {
     return this.settlement.settle(tenant, id, dto);
+  }
+
+  @Post('advances/refund')
+  @Permissions('accounting:bills:update', 'accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description: 'Posts the refund of an advance and closes it, together.',
+  })
+  refund(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: RefundAdvanceDto,
+  ) {
+    return this.refunds.refund(tenant, dto);
   }
 
   @Get('receivables-provision')

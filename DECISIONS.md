@@ -255,3 +255,21 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: where does the PAN cipher live, when Accounting must not import People?
 - Advice: move the cipher to core and prove old ciphertext still opens.
 - Chose: nothing to move. `SecretCipher` is already in core; People's `PiiService` is a thin wrapper and stays. Accounting uses the cipher and `pii.config` with its own purpose and context.
+
+## Advances and refunds
+
+- Question: what counts as an advance, and how is one refunded?
+- Advice: an ordinary refund voucher leaves the advance open; give the refund a bill and allocate the advance to it in the same transaction.
+- Chose: unapplied party lines of payment and receipt vouchers (journals and credit notes are not advances). `advances/refund` does both together and is refused where receipts or payments need approval, like settling a bill.
+
+## Accounting audit view and failed events
+
+- Question: what does the accounting view of the audit trail show, and which events may be retried?
+- Advice: generic write rows are named by route, so filter by entity too; show no raw error text; list only events an accounting handler has not finished.
+- Chose: that. Owners and admins only, as for the tenant trail. No IP, browser or error text. Failed events show type, date and attempts; the detail stays in the server log.
+
+## Failure mail and expense reports
+
+- Question: may a mail or an error message carry database text, and is a separate expense report needed?
+- Advice: keep only our own messages; a mail problem must not stop the sweep.
+- Chose: that. Expense by account is already the profit and loss, so no separate expense report was built.

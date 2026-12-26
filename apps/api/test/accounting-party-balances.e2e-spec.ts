@@ -277,6 +277,48 @@ describe('Accounting receivables and payables (e2e)', () => {
       }),
     );
 
+    // An advance to the supplier, given back: it closes and does not stay open beside the refund.
+    const types = (await get('/accounting/voucher-types?limit=50').expect(200))
+      .body.rows as Array<{ id: string; kind: string }>;
+    const advance = (
+      await post('/accounting/vouchers', {
+        voucherTypeId: types.find((t) => t.kind === 'payment')!.id,
+        voucherDate: '2026-06-21',
+        currency: 'INR',
+        idempotencyKey: key(),
+        lines: [
+          { ledgerId: vendor.payableLedgerId, side: 'debit', minor: '250' },
+          { ledgerId: cash, side: 'credit', minor: '250' },
+        ],
+      }).expect(201)
+    ).body as { id: string };
+    const open = async () =>
+      (
+        (
+          await get(
+            `/accounting/settlements?advances=true&partyId=${vendor.id}`,
+          ).expect(200)
+        ).body.rows as Array<{ voucherId: string; unappliedMinor: string }>
+      ).find((r) => r.voucherId === advance.id)?.unappliedMinor;
+    const refund = {
+      voucherId: advance.id,
+      lineNo: 1,
+      date: '2026-06-22',
+      amountMinor: '250',
+      moneyLedgerId: cash,
+      idempotencyKey: key(),
+    };
+    expect(await open()).toBe('250');
+    await post('/accounting/advances/refund', refund).expect(201);
+    expect(await open()).toBeUndefined();
+    expect(
+      (await post('/accounting/advances/refund', refund).expect(201)).body,
+    ).toMatchObject({ replayed: true });
+    await post('/accounting/advances/refund', {
+      ...refund,
+      idempotencyKey: key(),
+    }).expect(409);
+
     // Approval of receipts closes this route too.
     await put('/accounting/settings/draft-approval', {
       kinds: ['receipt'],

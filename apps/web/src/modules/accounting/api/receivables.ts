@@ -76,6 +76,19 @@ export type Settlement = {
   appliedMinor: string;
   unappliedMinor: string;
 };
+export const refundAdvance = (body: {
+  voucherId: string;
+  lineNo: number;
+  date: string;
+  amountMinor: string;
+  moneyLedgerId: string;
+  reference?: string;
+  idempotencyKey: string;
+}) =>
+  apiFetch<{ number: string }>("/accounting/advances/refund", {
+    method: "POST",
+    body,
+  });
 export type SettlementShow = "unapplied" | "applied" | "all";
 export const listSettlements = (
   p: {

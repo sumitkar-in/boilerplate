@@ -29,7 +29,7 @@ export class IntegrationService {
   ) {}
 
   async status(tenant: TenantContext) {
-    const types = this.registry.typesHandledBy('accounting');
+    const handlers = this.registry.handlersOf('accounting');
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [settings] = await db
         .select({ currency: acSettings.baseCurrency })
@@ -57,15 +57,15 @@ export class IntegrationService {
         missingSystemLedgers: Object.keys(CHART_PRESET.data.roleNatures).filter(
           (r) => !roles.has(r),
         ),
-        failedEvents: await this.events.failed(db, types, FAILED_SHOWN),
+        failedEvents: await this.events.failed(db, handlers, FAILED_SHOWN),
       };
     });
   }
 
   async retry(tenant: TenantContext, id: string) {
-    const types = this.registry.typesHandledBy('accounting');
+    const handlers = this.registry.handlersOf('accounting');
     const done = await this.tenantDb.withTenantDb(tenant, (db) =>
-      this.events.requeue(db, id, types),
+      this.events.requeue(db, id, handlers),
     );
     if (!done)
       throw new ConflictException('Only an event that was given up is retried');

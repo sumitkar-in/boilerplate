@@ -23,13 +23,13 @@ export class EventRegistry {
     this.handlers.set(registration.eventType, list);
   }
 
-  /** The event types a module's handlers consume; handler names are `<module>.<handler>`. */
-  typesHandledBy(moduleKey: string): string[] {
-    return [...this.handlers]
-      .filter(([, list]) =>
-        list.some((h) => h.name.startsWith(`${moduleKey}.`)),
-      )
-      .map(([type]) => type);
+  /** A module's handlers, as event type and handler name; handler names are `<module>.<handler>`. */
+  handlersOf(moduleKey: string): Array<{ eventType: string; name: string }> {
+    return [...this.handlers].flatMap(([eventType, list]) =>
+      list
+        .filter((h) => h.name.startsWith(`${moduleKey}.`))
+        .map((h) => ({ eventType, name: h.name })),
+    );
   }
 
   handlersFor(eventType: string): readonly EventHandlerRegistration[] {

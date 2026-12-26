@@ -1,3 +1,6 @@
+import { sql } from 'drizzle-orm';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { NotificationsService } from '../src/modules/notifications';
 import { BudgetAlertsService } from '../src/modules/accounting/budget-alerts.service';
 import type { TenantContext } from '../src/core/tenants/tenant-context';
 import { RecurringService } from '../src/modules/accounting/recurring.service';
@@ -71,9 +74,7 @@ describe('Accounting expense and income entries (e2e)', () => {
     tenant = await provisionTestTenant({
       features: ['accounting', 'notifications'],
     });
-    other = await provisionTestTenant({
-      features: ['accounting', 'notifications'],
-    });
+    other = await provisionTestTenant({ features: ['accounting'] });
     token = await login(tenant);
     await post('/accounting/chart/seed-default').expect(201);
     await post('/accounting/voucher-types/seed-default').expect(201);
@@ -206,6 +207,59 @@ describe('Accounting expense and income entries (e2e)', () => {
     expect(await found('search=no-such-text%25')).toBe(0);
     expect(await found('to=1999-01-01')).toBe(0);
     expect(await found('from=1999-01-01')).toBeGreaterThan(0);
+    const supplier = (
+      await post('/accounting/parties', {
+        code: 'SRCH1',
+        name: 'Zebra Traders',
+        kind: 'vendor',
+      }).expect(201)
+    ).body;
+    await post('/accounting/expense-entries', {
+      ...expense({ paidFromLedgerId: undefined, partyId: supplier.id }),
+      billNo: 'QX-778',
+      narration: 'Quarterly pest control',
+    }).expect(201);
+    for (const q of ['pest control', 'QX-778', 'zebra'])
+      expect(await found(`search=${encodeURIComponent(q)}`)).toBe(1);
+    // A mail that fails and an entry that fails do not stop the next one.
+    const spare = (
+      await post('/accounting/ledgers', {
+        code: 'SPARE',
+        name: 'Spare',
+        nature: 'expense',
+        groupId: (await get(`/accounting/ledgers/${ids.rent}`).expect(200)).body
+          .groupId,
+      }).expect(201)
+    ).body;
+    const every = async (name: string, ledgerId: string) => {
+      const from = (
+        await post(
+          '/accounting/expense-entries',
+          expense({ items: [{ ledgerId, amountMinor: '10' }] }),
+        ).expect(201)
+      ).body;
+      await post('/accounting/recurring', {
+        draftId: from.id,
+        name,
+        frequency: 'monthly',
+        startDate: '2026-11-01',
+        endDate: '2026-11-30',
+        autoPost: true,
+      }).expect(201);
+    };
+    await every('Broken', spare.id);
+    await every('Fine', ids.rent);
+    await as(api().patch(`/api/v1/accounting/ledgers/${spare.id}`))
+      .send({ isActive: false })
+      .expect(200);
+    const mail = app.get(NotificationsService);
+    const send = mail.sendEmail.bind(mail);
+    mail.sendEmail = () => Promise.reject(new Error('mail is down'));
+    try {
+      expect(await sweep()).toBe(1);
+    } finally {
+      mail.sendEmail = send;
+    }
     const theirs = await login(other);
     const list = await as(
       api().get('/api/v1/accounting/recurring'),
@@ -402,7 +456,29 @@ describe('Accounting expense and income entries (e2e)', () => {
         .send({ note: 'checked' })
         .expect(200);
     }
+    // The first decision is given up before delivery, retried, and still posts exactly once.
+    const events = (query: ReturnType<typeof sql>) =>
+      app
+        .get(TenantDbService)
+        .withTenantDb(
+          { id: tenant.tenantId, schemaName: tenant.schemaName },
+          (db) => db.execute(query),
+        );
+    const [dead] = (
+      await events(
+        sql`UPDATE event_outbox SET status = 'dead', attempts = 8, last_error = 'x'
+            WHERE id = (SELECT id FROM event_outbox WHERE event_type LIKE 'approval%' AND status = 'pending' ORDER BY created_at LIMIT 1)
+            RETURNING id`,
+      )
+    ).rows as Array<{ id: string }>;
+    await post(`/accounting/integration/events/${dead.id}/retry`).expect(200);
     await drainEvents(app, tenant);
+    await drainEvents(app, tenant);
+    await events(
+      sql`UPDATE event_outbox SET status = 'dead', last_error = 'x' WHERE id = ${dead.id}`,
+    );
+    // Its handler has run, so there is nothing of ours left to retry.
+    await post(`/accounting/integration/events/${dead.id}/retry`).expect(409);
     await drainEvents(app, tenant);
     for (const draft of drafts) {
       const after = (

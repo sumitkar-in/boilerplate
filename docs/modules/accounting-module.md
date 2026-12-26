@@ -469,7 +469,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 
 ## Advances (LA-1)
 
-- `advances` lists unapplied payments and receipts by party with their age. Adjusting uses settlements; a refund is an ordinary voucher under the normal approval rule. Loans stay in the Loans module.
+- `advances` lists unapplied payments and receipts by party with their age. Adjusting uses settlements. A refund posts the money back and closes that part of the advance in one step; it is refused where the voucher kind needs approval. Loans stay in the Loans module.
 
 ## Budget alerts (BUD-2)
 
