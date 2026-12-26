@@ -232,7 +232,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 8. Payroll Management
 
 - [x] **8.1** Monthly payroll processing (payroll, built) - `api/payroll/runs.service.ts`.
-- [x] **8.2** Weekly payroll processing (payroll, H5) - daily and hourly wages paid each week on account and recovered by the month's run (ADR 0133). Monthly salaries are not paid weekly, and statutory filing stays monthly
+- [x] **8.2** Weekly payroll processing (payroll, H5) - daily and hourly wages paid each week on account and recovered by the month's run; pay all or chosen people, bank file, wage slip, reversal (ADR 0135). Monthly salaries are not paid weekly, and statutory filing stays monthly
 - [x] **8.3** Daily wage payroll (payroll, H5) - daily rate times days counted by the locked attendance month
 - [x] **8.4** Hourly wage payroll (payroll, H5) - hourly rate times ordinary hours from the locked attendance month
 - [x] **8.5** Salary structure configuration (payroll, built) - `api/payroll/structures.service.ts`.

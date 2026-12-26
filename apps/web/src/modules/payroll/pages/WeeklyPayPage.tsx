@@ -6,9 +6,11 @@ import {
   useAsyncData,
 } from "@boilerplate/ui-common";
 import { weeklyPay, type WeeklyPayRow } from "../api/claims";
-import { col } from "../components/col";
+import { col, drawn } from "../components/col";
 import { localDate, money } from "../components/money";
 import { WeekActions } from "../components/WeekActions";
+import { WeeklyFiles } from "../components/WeeklyFiles";
+import { WeeklyRowActions } from "../components/WeeklyRowActions";
 
 const DAY_MS = 86_400_000;
 /** The last Monday whose week has ended. */
@@ -22,8 +24,20 @@ export function WeeklyPayPage() {
   const { t, i18n } = useTranslation();
   const { canConfigure } = useAccess();
   const [weekStart, setWeekStart] = useState(lastMonday);
+  const [ticked, setTicked] = useState<string[]>([]);
   const load = useCallback(() => weeklyPay(weekStart), [weekStart]);
   const { data, loading, reload } = useAsyncData(load, t("payroll.loadFailed"));
+  const done = () => {
+    setTicked([]);
+    void reload();
+  };
+  const employeeIds = [
+    ...new Set(
+      (data ?? [])
+        .filter((r) => ticked.includes(r.id) && r.status === "prepared")
+        .map((r) => r.employeeId),
+    ),
+  ];
   const amount = (r: WeeklyPayRow, value: string) =>
     money(value, r.currency, i18n.language);
   const columns = [
@@ -47,6 +61,9 @@ export function WeeklyPayPage() {
     col<WeeklyPayRow>("status", t("payroll.weekly.status"), (r) =>
       t(`payroll.weekly.statuses.${r.status}`),
     ),
+    drawn<WeeklyPayRow>("actions", t("payroll.weekly.actions"), (r) => (
+      <WeeklyRowActions row={r} onDone={done} />
+    )),
   ];
   return (
     <section
@@ -59,11 +76,21 @@ export function WeeklyPayPage() {
           <input
             type="date"
             value={weekStart}
-            onChange={(e) => setWeekStart(e.target.value)}
+            onChange={(e) => {
+              setWeekStart(e.target.value);
+              setTicked([]);
+            }}
           />
         </label>
         {canConfigure && (
-          <WeekActions weekStart={weekStart} onDone={() => void reload()} />
+          <WeekActions
+            weekStart={weekStart}
+            employeeIds={employeeIds}
+            onDone={done}
+          />
+        )}
+        {canConfigure && (
+          <WeeklyFiles weekStart={weekStart} rows={data ?? []} onDone={done} />
         )}
         <AdvancedDataTable<WeeklyPayRow>
           data={data ?? []}
@@ -71,6 +98,17 @@ export function WeeklyPayPage() {
           rowKey={(r) => r.id}
           isLoading={loading}
           emptyMessage={t("payroll.weekly.empty")}
+          selection={
+            canConfigure
+              ? {
+                  selected: ticked,
+                  onChange: setTicked,
+                  isSelectable: (r) => r.status === "prepared",
+                  selectAllLabel: t("payroll.weekly.selectAll"),
+                  selectRowLabel: t("payroll.weekly.selectRow"),
+                }
+              : undefined
+          }
         />
       </div>
     </section>

@@ -39,7 +39,7 @@ type Tally = Awaited<ReturnType<AttendancePeriodsService['between']>>;
 type Line = typeof prWeeklyPay.$inferInsert;
 type Skip = { employeeId: string; month: string; reason: string };
 
-const out = (r: typeof prWeeklyPay.$inferSelect) => ({
+export const weeklyOut = (r: typeof prWeeklyPay.$inferSelect) => ({
   ...r,
   earnedMinor: r.earnedMinor.toString(),
   amountMinor: r.amountMinor.toString(),
@@ -47,7 +47,7 @@ const out = (r: typeof prWeeklyPay.$inferSelect) => ({
 
 /**
  * Wages handed over week by week to daily and hourly workers. It is money on account: the month's run stays the
- * only statutory record and takes it back as a recovery (ADR 0133).
+ * only statutory record and takes it back as a recovery (ADR 0135).
  */
 @Injectable()
 export class WeeklyPayService {
@@ -77,7 +77,7 @@ export class WeeklyPayService {
       rows.map((r) => r.employeeId),
     );
     return rows.map((r) => ({
-      ...out(r),
+      ...weeklyOut(r),
       employeeName: names.get(r.employeeId) ?? '',
     }));
   }
@@ -112,6 +112,7 @@ export class WeeklyPayService {
             .where(
               and(
                 eq(prWeeklyPay.employeeId, line.employeeId),
+                ne(prWeeklyPay.status, 'reversed'),
                 lte(prWeeklyPay.fromDate, line.toDate),
                 gte(prWeeklyPay.toDate, line.fromDate),
               ),
@@ -271,6 +272,9 @@ export class WeeklyPayService {
             and(
               eq(prWeeklyPay.weekStart, dto.weekStart),
               eq(prWeeklyPay.status, 'prepared'),
+              dto.employeeIds
+                ? inArray(prWeeklyPay.employeeId, dto.employeeIds)
+                : undefined,
             ),
           )
           .for('update');

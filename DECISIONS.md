@@ -74,3 +74,21 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | Mobile: only the first module was reachable | - | Added a Home menu to the shell | New screens would otherwise be unreachable |
 | Mobile: text and scope | Follow existing screens; HR queues stay on web | English literals, employee features only | The app has no translation library |
 | Mobile: when to delete the payslip PDF | Deleting right after sharing can break "Open PDF" on Android | Before the next download and at logout | The chosen app may read the file later |
+
+## Weekly pay: what "complete" means
+
+- Question: 8.2 was ticked on `main`; what was still missing for daily and hourly workers?
+- Advice: keep ADR 0135's design (no weekly statutory runs, no weekly pay for monthly salaries) and close the operational gaps.
+- Chosen: reversal of a wrong payment, one bank file per paid week row, a wage slip, and paying chosen people.
+- Why: without these a mistake could not be undone and one disputed worker blocked everyone.
+
+## Weekly pay: when a payment can no longer be reversed
+
+- Question: refuse once the month is approved, or once the recovery has been taken?
+- Advice: refuse in both cases.
+- Chosen: refuse only once an approved run has taken the recovery. A recovery the month could not bear is still waiting, so reversing it is safe and nothing approved changes.
+
+## Weekly pay: duplicate ADR number
+
+- Question: 0133 was used by both weekly wages and task rules.
+- Chosen: weekly wages is now 0135; the released migration's comment is left as it was.

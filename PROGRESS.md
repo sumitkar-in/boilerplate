@@ -306,7 +306,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 
 ## Needs my approval
 - Device integrations (5.3, 5.4, 5.11) are blocked: they need the device models and vendor access from you. No biometric templates will be stored.
-- Accepting ADR 0133 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
+- Accepting ADR 0135 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
 - Pushing the commits made on `feat/hrms-org` after the merge to `main` (commission, weekly pay).
 - Dropping the `ui_check` scratch database in the `bp-e2e-pg` container, used for the browser checks.
 
@@ -373,3 +373,13 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 9.1 and 9.2: search across projects and query language.
 - [x] Tasks 13.3: JSON import and export.
 - [x] Tasks 13.6 (dates): overdue and repeats follow the tenant time zone; languages other than English still missing.
+
+## Weekly pay completion (8.2)
+
+- [x] Reverse a wrongly paid week and work it out again
+- [x] Bank file for paid weeks, built in the worker
+- [x] Weekly wage slip
+- [x] Pay chosen people only
+- [x] Weekly pay ADR renumbered to 0135
+
+Note: a paid week is included in the bank file whichever ledger it was paid from; do not make a file for wages handed over in cash.

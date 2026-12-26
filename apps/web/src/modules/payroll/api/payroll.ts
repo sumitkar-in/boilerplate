@@ -163,8 +163,8 @@ export const payslipPdf = (runId: string, employeeId: string) =>
 
 type Job = { state: string; error: string | null };
 /** The file is built by the worker: queue it, poll until it is ready, then fetch it. */
-async function fileFrom(path: string): Promise<Blob> {
-  const { jobId } = await post<{ jobId: string }>(path);
+async function fileFrom(path: string, body?: object): Promise<Blob> {
+  const { jobId } = await post<{ jobId: string }>(path, body);
   return fileOf(jobId);
 }
 
@@ -185,6 +185,11 @@ export const paymentFile = (runId: string) =>
   fileFrom(`/payroll/runs/${runId}/payment-file`);
 export const paymentFileAgain = (runId: string, batchId: string) =>
   fileFrom(`/payroll/runs/${runId}/payment-batches/${batchId}/file`);
+
+export const weeklyFile = (weekStart: string) =>
+  fileFrom("/payroll/weekly/payment-file", { weekStart });
+export const weeklyFileAgain = (batchId: string) =>
+  fileFrom(`/payroll/weekly/batches/${batchId}/file`);
 
 export const listComponents = () =>
   apiFetch<PayComponent[]>("/payroll/components");

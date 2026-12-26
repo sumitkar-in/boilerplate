@@ -64,5 +64,10 @@ export const prWeeklyPay = pgTable('pr_weekly_pay', {
   paidBy: uuid('paid_by'),
   paidAt: time('paid_at'),
   voucherId: uuid('voucher_id'),
+  paymentBatchId: uuid('payment_batch_id'),
+  reversedBy: uuid('reversed_by'),
+  reversedAt: timestamp('reversed_at', { withTimezone: true }),
+  reversalVoucherId: uuid('reversal_voucher_id'),
+  reversalReason: varchar('reversal_reason', { length: 500 }),
   createdAt: time('created_at').notNull().defaultNow(),
 });

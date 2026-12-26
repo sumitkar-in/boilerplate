@@ -261,7 +261,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Chosen:** the same import endpoint and queue as CSV, telling them apart by the leading bracket; JSON items are turned into CSV rows so both are checked by one rule.
 
-## Payroll: weekly wages and commission (ADR 0133, 0134)
+## Payroll: weekly wages and commission (ADR 0135, 0134)
 
 - Weekly wages are money on account, recovered by the month's run; runs stay monthly.
 - Commission is calculated from Retail through its exported service, never from its tables.

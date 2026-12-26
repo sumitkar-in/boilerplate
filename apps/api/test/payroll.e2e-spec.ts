@@ -1,6 +1,7 @@
 import { EcrService } from '../src/modules/payroll/ecr.service';
 import { PdfService } from '../src/core/pdf';
 import { StorageService } from '../src/core/storage/storage.service';
+import { WeeklyDocumentsService } from '../src/modules/payroll/weekly-documents.service';
 import { PayrollCsvProcessor } from '../src/modules/payroll/jobs/payroll-csv.processor';
 import { PaymentsService } from '../src/modules/payroll/payments.service';
 import { RunsService } from '../src/modules/payroll/runs.service';
@@ -1077,6 +1078,7 @@ describe('Payroll (e2e)', () => {
       app.get(EcrService, { strict: false }),
       app.get(PayslipNoticeService, { strict: false }),
       app.get(TdsReturnService, { strict: false }),
+      app.get(WeeklyDocumentsService, { strict: false }),
     );
     for (const name of ['salary-register', 'payslips']) {
       const made = await worker.process({

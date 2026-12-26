@@ -14,6 +14,7 @@ import { MAIN_COMPANY, payslipParts } from '../domain/companies';
 import { registerRows } from '../domain/register';
 import { EcrService } from '../ecr.service';
 import { PaymentsService } from '../payments.service';
+import { WeeklyDocumentsService } from '../weekly-documents.service';
 import { RunsService } from '../runs.service';
 import { payslipBookPdf } from '../prints/payroll.print';
 import {
@@ -50,6 +51,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     private readonly returns: EcrService,
     private readonly notices: PayslipNoticeService,
     private readonly taxReturns: TdsReturnService,
+    private readonly weeklyPay: WeeklyDocumentsService,
   ) {
     super();
   }
@@ -60,6 +62,7 @@ export class PayrollCsvProcessor extends WorkerHost {
     if (job.name === 'payslips') return this.payslips(job);
     if (job.name === 'ecr') return this.ecr(job);
     if (job.name === 'tds-return') return this.tdsReturn(job);
+    if (job.name === 'weekly-payment-file') return this.weeklyFile(job);
     if (job.name !== 'payment-file')
       throw new Error(`Unknown job "${job.name}" on ${PAYROLL_CSV_QUEUE}`);
     // Never log the rows: they hold bank account numbers.
@@ -86,6 +89,28 @@ export class PayrollCsvProcessor extends WorkerHost {
       job,
       `salary-${file.month}-${job.data.runId.slice(0, 8)}.csv`,
       rows,
+      file.rows.length,
+    );
+  }
+
+  private async weeklyFile(job: Job<PaymentFileJobData>) {
+    const tenant = job.data.tenant as unknown as TenantContext;
+    const file = await this.weeklyPay.rows(tenant, job.data.batch);
+    return this.upload(
+      job,
+      `wages-${file.weekStart}-${job.data.batch.slice(0, 8)}.csv`,
+      [
+        // No employee code for a week's wages: the account identifies the payee.
+        HEADER.slice(1),
+        ...file.rows.map((r) => [
+          r.name,
+          r.account,
+          r.bankCode,
+          minorToDecimal(r.amountMinor, r.currency),
+          r.currency,
+          `Wages ${file.weekStart}`,
+        ]),
+      ],
       file.rows.length,
     );
   }
