@@ -55,6 +55,8 @@ import { ReceiptMatchRegistry } from './register-match.registry';
 import { PartyBalancesController } from './party-balances.controller';
 import { PartyBalancesService } from './party-balances.service';
 import { BillSettlementService } from './bill-settlement.service';
+import { DraftDocumentsService } from './draft-documents.service';
+import { WriteOffsService } from './write-offs.service';
 import { NotesController } from './notes.controller';
 import { NotesService } from './notes.service';
 import { RegistersController } from './registers.controller';
@@ -175,6 +177,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ReceiptMatchRegistry,
     RegistersService,
     NotesService,
+    DraftDocumentsService,
+    WriteOffsService,
     BillSettlementService,
     PartyBalancesService,
     GstReturnsService,

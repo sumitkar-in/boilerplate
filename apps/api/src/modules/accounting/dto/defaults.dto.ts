@@ -35,6 +35,11 @@ export class DefaultsDto {
   @IsOptional()
   @IsUUID()
   branchId?: string | null;
+  @ApiPropertyOptional({ nullable: true })
+  @ValidateIf((_, v) => v !== null)
+  @IsOptional()
+  @IsUUID()
+  badDebtLedgerId?: string | null;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() blockNegativeCash?: boolean;
 }
 

@@ -137,6 +137,7 @@ export const en = {
         purchaseLedgerId: "Purchase account",
         cashLedgerId: "Cash account",
         bankLedgerId: "Bank account",
+        badDebtLedgerId: "Bad debt account",
         branchId: "Branch",
         blockNegativeCash: "Refuse to take cash or bank below zero",
         yes: "Yes",
@@ -662,6 +663,11 @@ export const en = {
         failed: "Could not save",
       },
       bills: {
+        writeOff: {
+          action: "Write off",
+          title: "Write off {{number}}",
+          help: "Sent for approval. When approved it is charged to the bad debt account; output tax is not changed.",
+        },
         settle: {
           action: { receivable: "Receive", payable: "Pay" },
           receivable: "Record receipt for {{number}}",
@@ -797,6 +803,10 @@ export const en = {
       },
       drafts: {
         duplicate: "Duplicate",
+        document: {
+          note: "Note against an invoice or bill",
+          write_off: "Write-off of a customer's bill",
+        },
         title: "Voucher drafts",
         detail: "Voucher draft",
         empty: "No drafts",
@@ -840,7 +850,7 @@ export const en = {
       },
       draftApproval: {
         title: "Voucher approval",
-        help: "Ticked voucher types are saved as drafts and posted only after a second person approves. Removing a tick needs a second person too.",
+        help: "Ticked types are posted only after a second person approves. Removing a tick needs a second person too.",
         pending: "A change is waiting for approval.",
         rejected: "Change not approved",
       },
@@ -1191,6 +1201,7 @@ export const en = {
           purchase: "Purchase",
           credit_note: "Credit note",
           debit_note: "Debit note",
+          write_off: "Write-off",
         },
         seriesCode: "Series code",
         selectType: "Select a voucher type",

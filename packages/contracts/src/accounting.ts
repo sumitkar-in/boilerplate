@@ -194,6 +194,23 @@ export const VOUCHER_DRAFT_KINDS = [
 ] as const;
 export type VoucherDraftKind = (typeof VOUCHER_DRAFT_KINDS)[number];
 
+/** Drafts that hold a whole document rather than ledger lines. A write-off always needs a second person. */
+export const DOCUMENT_DRAFT_KINDS = [
+  "credit_note",
+  "debit_note",
+  "write_off",
+] as const;
+export type DocumentDraftKind = (typeof DOCUMENT_DRAFT_KINDS)[number];
+export type DraftKind = VoucherDraftKind | DocumentDraftKind;
+
+/** The kinds an administrator can put under approval. */
+export const APPROVAL_KINDS = [
+  ...VOUCHER_DRAFT_KINDS,
+  "credit_note",
+  "debit_note",
+] as const;
+export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
+
 export const VOUCHER_DRAFT_STATUSES = [
   "draft",
   "submitted",
@@ -286,5 +303,5 @@ export const NOTE_REASONS = [
 ] as const;
 export type NoteReason = (typeof NOTE_REASONS)[number];
 
-export const PARTY_SIDES = ['receivable', 'payable'] as const;
+export const PARTY_SIDES = ["receivable", "payable"] as const;
 export type PartySide = (typeof PARTY_SIDES)[number];

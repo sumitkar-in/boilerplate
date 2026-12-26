@@ -40,6 +40,10 @@ export function defaultsFields(
       "bankLedgerId",
       cash,
     ),
+    select(
+      "badDebtLedgerId",
+      ledgers.filter((l) => l.nature === "expense"),
+    ),
     select("branchId", branches),
     {
       key: "blockNegativeCash",

@@ -26,6 +26,7 @@ export type Defaults = {
   purchaseLedgerId: string | null;
   cashLedgerId: string | null;
   bankLedgerId: string | null;
+  badDebtLedgerId: string | null;
   branchId: string | null;
   blockNegativeCash: boolean;
   print: { title: string | null; footer: string | null; terms: string | null };

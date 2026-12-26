@@ -4,7 +4,10 @@ import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   DRAFT_APPROVAL_SUBJECT,
+  APPROVAL_KINDS,
   VOUCHER_DRAFT_KINDS,
+  type ApprovalKind,
+  type DraftKind,
   type VoucherDraftKind,
 } from '@boilerplate/contracts';
 import { ApprovalsService } from '../../core/approvals';
@@ -49,7 +52,7 @@ export class DraftApprovalService {
     };
   }
 
-  async put(tenant: TenantContext, kinds: VoucherDraftKind[]) {
+  async put(tenant: TenantContext, kinds: ApprovalKind[]) {
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [settings] = await tx.select().from(acSettings).for('update');
@@ -62,7 +65,7 @@ export class DraftApprovalService {
             DRAFT_APPROVAL_SUBJECT,
             pending.subjectId,
           );
-        const now = VOUCHER_DRAFT_KINDS.filter(
+        const now = APPROVAL_KINDS.filter(
           (k) => current.includes(k) || kinds.includes(k),
         );
         let next: typeof pending = null;
@@ -95,7 +98,7 @@ export class DraftApprovalService {
     });
   }
 
-  async kinds(db: NodePgDatabase): Promise<VoucherDraftKind[]> {
+  async kinds(db: NodePgDatabase): Promise<ApprovalKind[]> {
     return (await this.read(db)).draftApprovalKinds;
   }
 
@@ -103,6 +106,26 @@ export class DraftApprovalService {
    * The direct posting route must not be a way round approval. While it is on for any kind, the kinds that
    * cannot be drafted are refused there too, so journal lines cannot be posted under a sales or note type.
    */
+  /** Whether a draft of this kind must be approved. A write-off always must. */
+  async needs(db: NodePgDatabase, kind: DraftKind) {
+    if (kind === 'write_off') return true;
+    return (await this.kinds(db)).includes(kind);
+  }
+
+  async requires(tenant: TenantContext, kind: ApprovalKind) {
+    return this.tenantDb.withTenantDb(tenant, async (db) =>
+      (await this.kinds(db)).includes(kind),
+    );
+  }
+
+  /** Refuses to post a note outright while its kind is under approval. */
+  async assertDocumentPost(tenant: TenantContext, kind: ApprovalKind) {
+    if (await this.requires(tenant, kind))
+      throw new ConflictException(
+        `A ${kind.replace('_', ' ')} needs approval: submit it for approval`,
+      );
+  }
+
   async assertDirectPost(tenant: TenantContext, voucherTypeId: string) {
     await this.tenantDb.withTenantDb(tenant, async (db) => {
       const required = await this.kinds(db);

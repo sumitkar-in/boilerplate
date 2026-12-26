@@ -1,0 +1,116 @@
+import { Injectable } from '@nestjs/common';
+import type { DocumentDraftKind } from '@boilerplate/contracts';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import { BranchAccessService } from '../../core/org';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import type {
+  DraftDocument,
+  VoucherDraftPayload,
+} from './entities/voucher-draft';
+import { NotesService } from './notes.service';
+import type { PostResult } from './posting.service';
+import { WriteOffsService } from './write-offs.service';
+
+/** Who a draft posts as: the event relay has no more of the caller than this. */
+export type DraftTenant = Pick<
+  TenantContext,
+  'tenantId' | 'schemaName' | 'userId'
+>;
+
+export type DocumentRequest = {
+  kind: DocumentDraftKind;
+  date: string;
+  narration?: string;
+  document: DraftDocument;
+};
+
+type Postable = {
+  id: string;
+  voucherDate: string;
+  payload: Pick<VoucherDraftPayload, 'narration' | 'document'>;
+};
+
+const SOURCE = 'accounting.voucher-draft';
+
+class Checked extends Error {
+  constructor(readonly result: PostResult) {
+    super('checked');
+  }
+}
+
+/** Posts the note or write-off a draft holds, by the same services that post one outright. */
+@Injectable()
+export class DraftDocumentsService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly access: BranchAccessService,
+    private readonly notes: NotesService,
+    private readonly writeOffs: WriteOffsService,
+  ) {}
+
+  async postWithin(
+    tenant: DraftTenant,
+    tx: NodePgDatabase,
+    draft: Postable,
+  ): Promise<PostResult> {
+    const { document, narration } = draft.payload;
+    const source = { type: SOURCE, id: draft.id };
+    const idempotencyKey = `voucher-draft:${draft.id}`;
+    // Posting and allocating read the tenant and the user, and nothing else of the context.
+    const as = tenant as TenantContext;
+    if (document!.type === 'note')
+      return (
+        await this.notes.postWithin(
+          as,
+          tx,
+          {
+            ...document!,
+            date: draft.voucherDate,
+            narration,
+            idempotencyKey,
+          },
+          source,
+        )
+      ).result;
+    return this.writeOffs.postWithin(as, tx, {
+      ...document!,
+      date: draft.voucherDate,
+      narration,
+      idempotencyKey,
+      source,
+    });
+  }
+
+  /** Posts it and rolls it all back, so a draft that could never post is refused when it is raised. */
+  async check(tenant: TenantContext, request: DocumentRequest) {
+    let result: PostResult;
+    try {
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        db.transaction(async (tx) => {
+          throw new Checked(
+            await this.postWithin(tenant, tx, {
+              id: crypto.randomUUID(),
+              voucherDate: request.date,
+              payload: {
+                narration: request.narration,
+                document: request.document,
+              },
+            }),
+          );
+        }),
+      );
+      throw new Error('A check must roll back');
+    } catch (e) {
+      if (!(e instanceof Checked)) throw e;
+      result = e.result;
+    }
+    const { voucher } = result;
+    await this.access.assertCanPost(tenant, voucher.branchId ?? undefined);
+    return {
+      totalMinor: voucher.totalMinor,
+      currency: voucher.currency,
+      branchId: voucher.branchId,
+    };
+  }
+}

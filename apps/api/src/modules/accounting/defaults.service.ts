@@ -31,6 +31,11 @@ const LEDGERS = {
     natures: ['asset', 'liability'],
     cash: true,
   },
+  badDebtLedgerId: {
+    column: 'badDebtLedgerId',
+    natures: ['expense'],
+    cash: false,
+  },
 } as const;
 
 export type DocumentDefaults = {
@@ -59,6 +64,7 @@ export class DefaultsService {
       cashLedgerId: row?.defaultCashLedgerId ?? null,
       bankLedgerId: row?.defaultBankLedgerId ?? null,
       branchId: row?.defaultBranchId ?? null,
+      badDebtLedgerId: row?.badDebtLedgerId ?? null,
       blockNegativeCash: row?.blockNegativeCash ?? false,
       print: {
         title: row?.printTitle ?? null,

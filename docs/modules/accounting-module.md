@@ -330,3 +330,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Receipt or payment from a bill (row 4b)
 
 - `POST bills/:id/settle` (`date`, `amountMinor`, `moneyLedgerId`, `reference`): posts the receipt or payment and allocates it in one transaction under a lock on the bill. Needs `bills:update` and `vouchers:create`. Refused while that voucher kind needs approval, and for foreign-currency bills.
+
+## Note approval and write-off (rows 3b, 4c)
+
+- A voucher draft may hold a document (`payload.document`: a note or a write-off) instead of ledger lines. It is trial-posted and rolled back when raised, so a draft that could never post is refused at once, and checked again when it posts.
+- Credit and debit notes go through approval once ticked in Settings; the direct note and sales/purchase return routes then answer 409. `POST notes/drafts` raises one.
+- `POST bills/:id/write-off` always needs a second person. It debits the bad debt ledger (Settings defaults, or named in the request), credits the party control ledger and allocates to the bill. Output tax is not changed.
+- Migration `accounting/0048_document_drafts.sql`.

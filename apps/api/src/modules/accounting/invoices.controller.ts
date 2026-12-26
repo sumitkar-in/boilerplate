@@ -45,10 +45,11 @@ export class InvoicesController {
     description:
       "Posts a sales return (credit note): debits income and output tax ledgers, credits the customer's receivable as an unallocated settlement, and optionally returns stock items to a warehouse.",
   })
-  salesReturn(
+  async salesReturn(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: SalesReturnDto,
   ) {
+    await this.approval.assertDocumentPost(tenant, 'credit_note');
     return this.invoices.salesReturn(tenant, dto);
   }
 
@@ -71,10 +72,11 @@ export class InvoicesController {
     description:
       "Posts a purchase return (debit note): debits the vendor's payable as an unallocated settlement, credits expense/asset and input tax ledgers, and optionally issues returned stock items out of a warehouse.",
   })
-  purchaseReturn(
+  async purchaseReturn(
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: PurchaseReturnDto,
   ) {
+    await this.approval.assertDocumentPost(tenant, 'debit_note');
     return this.invoices.purchaseReturn(tenant, dto);
   }
 

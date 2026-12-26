@@ -42,7 +42,10 @@ export class DraftApprovalHandler implements OnModuleInit {
     });
   }
 
-  private async apply(event: EventEnvelope, { tx }: EventHandlerContext) {
+  private async apply(
+    event: EventEnvelope,
+    { tx, tenant }: EventHandlerContext,
+  ) {
     const { requestId, subject, subjectId, outcome } = event.payload as Outcome;
     const approved = outcome === 'approved';
     if (subject === DRAFT_APPROVAL_SUBJECT)
@@ -65,7 +68,15 @@ export class DraftApprovalHandler implements OnModuleInit {
     try {
       // A savepoint: a refusal by the books leaves no voucher and no number behind.
       await tx.transaction(async (sp) => {
-        const { voucher } = await this.drafts.postDraft(sp, draft);
+        const { voucher } = await this.drafts.postDraft(
+          {
+            tenantId: tenant.id,
+            schemaName: tenant.schemaName,
+            userId: draft.createdBy,
+          },
+          sp,
+          draft,
+        );
         await this.drafts.markPosted(sp, draft.id, voucher.id);
       });
     } catch (e) {

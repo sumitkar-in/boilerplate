@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { VOUCHER_DRAFT_KINDS, type VoucherDraftKind } from "@boilerplate/contracts";
+import { APPROVAL_KINDS, type ApprovalKind } from "@boilerplate/contracts";
 import { Button, Card, useAsyncData, useToast } from "@boilerplate/ui-common";
 import {
   decideRequest,
@@ -29,7 +29,7 @@ export function DraftApprovalCard({ canConfigure }: { canConfigure: boolean }) {
   if (!data) return null;
   // While a change waits, the boxes show what was asked for.
   const chosen = data.pending?.kinds ?? data.kinds;
-  const toggle = (kind: VoucherDraftKind, on: boolean) =>
+  const toggle = (kind: ApprovalKind, on: boolean) =>
     run(() =>
       setDraftApproval(
         on ? [...chosen, kind] : chosen.filter((k) => k !== kind),
@@ -41,7 +41,7 @@ export function DraftApprovalCard({ canConfigure }: { canConfigure: boolean }) {
       <div className="flex flex-col gap-3 text-sm">
         <p>{t("accounting.draftApproval.help")}</p>
         <div className="flex flex-wrap gap-4">
-          {VOUCHER_DRAFT_KINDS.map((kind) => (
+          {APPROVAL_KINDS.map((kind) => (
             <label key={kind} className="flex flex-row! items-center gap-2">
               <input
                 type="checkbox"

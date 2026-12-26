@@ -13,6 +13,7 @@ export type ReturnableItem = {
 export type Returnable = {
   voucherId: string;
   number: string | null;
+  needsApproval: boolean;
   date: string;
   currency: string;
   items: ReturnableItem[];
@@ -21,11 +22,17 @@ export type Returnable = {
 export const returnable = (voucherId: string) =>
   apiFetch<Returnable>(`/accounting/notes/returnable/${voucherId}`);
 
-export const createNote = (body: {
+type NoteBody = {
   originalVoucherId: string;
   date: string;
   reason: NoteReason;
   idempotencyKey: string;
   items: Array<{ itemNo: number; amountMinor: string }>;
-}) =>
+};
+
+export const createNote = (body: NoteBody) =>
   apiFetch<{ number: string }>("/accounting/notes", { method: "POST", body });
+
+/** Sends a note for approval; it is posted when a second person agrees. */
+export const raiseNote = (body: NoteBody) =>
+  apiFetch<{ id: string }>("/accounting/notes/drafts", { method: "POST", body });

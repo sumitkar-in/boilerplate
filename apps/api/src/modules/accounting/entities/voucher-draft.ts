@@ -1,5 +1,6 @@
 import type {
-  VoucherDraftKind,
+  DraftKind,
+  NoteReason,
   VoucherDraftStatus,
 } from '@boilerplate/contracts';
 import {
@@ -14,6 +15,21 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+/** A whole document waiting to be posted; its voucher is worked out when it is. */
+export type DraftDocument =
+  | {
+      type: 'note';
+      originalVoucherId: string;
+      reason: NoteReason;
+      items: Array<{ itemNo: number; amountMinor: string; quantity?: string }>;
+    }
+  | {
+      type: 'write_off';
+      billId: string;
+      amountMinor: string;
+      expenseLedgerId: string;
+    };
+
 /** What the draft will post: the posting request without its idempotency key. Amounts are minor-unit strings. */
 export interface VoucherDraftPayload {
   voucherTypeId: string;
@@ -23,6 +39,8 @@ export interface VoucherDraftPayload {
   narration?: string;
   reference?: string;
   branchId?: string;
+  /** Set for a document draft, which has no lines of its own. */
+  document?: DraftDocument;
   lines: Array<{
     ledgerId: string;
     side: 'debit' | 'credit';
@@ -36,7 +54,7 @@ export interface VoucherDraftPayload {
 /** Editable until posted (ADR 0128); see migrations/0036_voucher_drafts.sql for the guards. */
 export const acVoucherDraft = pgTable('ac_voucher_drafts', {
   id: uuid('id').primaryKey().defaultRandom(),
-  kind: varchar('kind', { length: 16 }).$type<VoucherDraftKind>().notNull(),
+  kind: varchar('kind', { length: 16 }).$type<DraftKind>().notNull(),
   status: varchar('status', { length: 16 })
     .$type<VoucherDraftStatus>()
     .notNull()

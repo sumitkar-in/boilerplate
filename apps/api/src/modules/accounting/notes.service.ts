@@ -109,6 +109,10 @@ export class NotesService {
     );
     return {
       voucherId,
+      noteKind:
+        source.document.kind === 'sales'
+          ? ('credit_note' as const)
+          : ('debit_note' as const),
       number: source.document.documentNo,
       date: source.voucher.voucherDate,
       currency: source.voucher.currency,
@@ -139,9 +143,31 @@ export class NotesService {
         await lockOriginal(tx, dto.originalVoucherId);
         const prior = await this.replay(tx, dto);
         if (prior) return { ...prior, replayed: true };
-        return { ...(await this.post(tenant, tx, dto)), replayed: false };
+        const { result: _, ...made } = await this.post(tenant, tx, dto);
+        return { ...made, replayed: false };
       }),
     );
+  }
+
+  /** Posts inside the caller's transaction, for a note that was approved first. */
+  async postWithin(
+    tenant: TenantContext,
+    tx: NodePgDatabase,
+    dto: CreateNoteDto,
+    source?: { type: string; id: string },
+  ) {
+    await lockOriginal(tx, dto.originalVoucherId);
+    return this.post(tenant, tx, dto, source);
+  }
+
+  /** What kind of note a document takes, and the branch it belongs to. */
+  async kindOf(tenant: TenantContext, voucherId: string) {
+    const found = await this.tenantDb.withTenantDb(tenant, (db) =>
+      noteSource(db, voucherId),
+    );
+    return found.document.kind === 'sales'
+      ? ('credit_note' as const)
+      : ('debit_note' as const);
   }
 
   private async replay(tx: NodePgDatabase, dto: CreateNoteDto) {
@@ -166,6 +192,7 @@ export class NotesService {
     tenant: TenantContext,
     tx: NodePgDatabase,
     dto: CreateNoteDto,
+    from?: { type: string; id: string },
   ) {
     const source = await noteSource(tx, dto.originalVoucherId);
     const { voucher, document } = source;
@@ -256,6 +283,7 @@ export class NotesService {
         items: picked.map((p) => p.document),
       },
       actorId: tenant.userId,
+      source: from,
     });
     const settledMinor = await this.settle(tenant, tx, dto, {
       noteId: result.voucher.id,
@@ -263,6 +291,7 @@ export class NotesService {
       partyLedgerId: party.ledgerId,
     });
     return {
+      result,
       id: result.voucher.id,
       number: result.voucher.number,
       totalMinor: result.voucher.totalMinor.toString(),

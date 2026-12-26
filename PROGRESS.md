@@ -13,10 +13,11 @@ recommendations and proposed layouts are used.
 - [x] 1. SET-1, VM-1, APR-1 (page): migration `accounting/0045`, settings and approvals screens checked in a browser. New draft kinds move to the items that add their documents.
 - [x] 2. COA-3, TB-1, FS-1, FS-2, FS-3: migration `accounting/0046`; checked in a browser.
 - [x] 3. REG-1, PUR-1, CN-1 (link, cap, settlement): migration `accounting/0047`; checked in a browser
-- [ ] 3b. CN-1 approval: notes through voucher drafts with a document payload (shared with EXP-1 and INC-1, do it with row 7)
+- [x] 3b. CN-1 approval: notes through voucher drafts with a document payload (shared with EXP-1 and INC-1, do it with row 7)
 - [x] 4a. AR-1, AP-1 views and AG-1: built and checked in a browser
 - [x] 4b. Receipt or payment from the row
-- [ ] 4c. Draft document payload, then AR-2 and note approval (3b)
+- [x] 4c. Draft document payload, note approval (3b) and AR-2 write-off
+- [ ] 4e. AR-2 bad debt provision and overdue reminders
 - [ ] 4d. AP-1 payment batch (ADR, maker and checker, generic bank CSV)
 - [ ] 5. BNK-1, BK-1, REC-1
 - [ ] 6. D-1, D-2

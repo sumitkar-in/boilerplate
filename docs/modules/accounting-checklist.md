@@ -31,9 +31,9 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 - [x] **REG-1** Sales and purchase register pages (pages 8, 9)
 - [x] **PUR-1** Supplier invoice and goods-receipt match (page 9)
-- [~] **CN-1** Credit and debit note register, link to the original invoice, approval (pages 10, 11) — register, link, reason and cap built; approval pending
+- [x] **CN-1** Credit and debit note register, link to the original invoice, approval (pages 10, 11) — register, link, reason and cap built; approval built
 - [x] **AR-1** Customer summary, receipt from the row, statements (page 12)
-- [ ] **AR-2** Write-off, bad debt provision, reminders (page 12)
+- [~] **AR-2** Write-off, bad debt provision, reminders (page 12) — write-off with approval built; provision and reminders pending
 - [~] **AP-1** Supplier summary, payment batch with bank file (page 13) — summary and statements built; payment batch pending
 - [~] **AG-1** Invoice-wise ageing, drill-down, date comparison (page 14; export is done) — invoice view, drill-down and date comparison built; reminders come with AR-2
 
