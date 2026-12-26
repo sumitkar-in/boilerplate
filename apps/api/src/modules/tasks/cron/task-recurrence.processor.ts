@@ -1,3 +1,4 @@
+import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { TASKS_FEATURE_KEY } from '@boilerplate/contracts';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { HttpException, Inject, Logger } from '@nestjs/common';
@@ -29,19 +30,20 @@ export class TaskRecurrenceProcessor extends WorkerHost {
     private readonly featureFlags: FeatureFlagsService,
     private readonly tenantDb: TenantDbService,
     private readonly tasks: TasksService,
+    private readonly clock: TenantClock,
     @Inject(CORE_DB) private readonly coreDb: CoreDb,
   ) {
     super();
   }
 
   async process(): Promise<{ created: number }> {
-    const today = new Date().toISOString().slice(0, 10);
     let created = 0;
     const failed: string[] = [];
     for (const tenant of await this.tenantSweep.getActiveTenants()) {
       if (!(await this.featureFlags.isEnabled(tenant.id, TASKS_FEATURE_KEY)))
         continue;
       try {
+        const today = await this.clock.today({ tenantId: tenant.id });
         created += await this.sweep(tenant, today);
       } catch (err) {
         this.logger.error(

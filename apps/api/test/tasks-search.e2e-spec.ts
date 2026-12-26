@@ -13,6 +13,7 @@ describe('Task search and query language (e2e)', () => {
   let tenant: TestTenant;
   let owner = '';
   let member = '';
+  let opened = '';
 
   const server = () => request(app.getHttpServer());
   const http = (method: 'get' | 'post' | 'patch', url: string, as = owner) =>
@@ -54,6 +55,7 @@ describe('Task search and query language (e2e)', () => {
           .expect(201)
       ).body.id as string;
     const open = await project('OPN', 'open');
+    opened = open;
     const secret = await project('SEC', 'private');
     const add = (projectId: string, title: string, body: object = {}) =>
       http('post', '/tasks')
@@ -92,6 +94,30 @@ describe('Task search and query language (e2e)', () => {
     expect(await find('100%')).toEqual(['100% coverage']);
     expect(await find('%')).toEqual(['100% coverage']);
     expect(await find('_')).toEqual([]);
+  });
+
+  it('takes today from the tenant time zone', async () => {
+    // Fourteen hours ahead of UTC and twelve behind: their calendar dates always differ.
+    const dayIn = (timeZone: string) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+    const behind = dayIn('Etc/GMT+12');
+    await http('post', '/tasks')
+      .send({
+        projectId: opened,
+        title: 'Due on the western date',
+        dueDate: behind,
+      })
+      .expect(201);
+    const lateIn = async (timezone: string) => {
+      await http('patch', '/tenants/settings')
+        .send({ settings: { general: { timezone } } })
+        .expect((r) => {
+          if (r.status !== 200) throw new Error(JSON.stringify(r.body));
+        });
+      return (await find('is:overdue')).includes('Due on the western date');
+    };
+    expect(await lateIn('Etc/GMT+12')).toBe(false);
+    expect(await lateIn('Pacific/Kiritimati')).toBe(true);
   });
 
   it('refuses what it does not understand', async () => {

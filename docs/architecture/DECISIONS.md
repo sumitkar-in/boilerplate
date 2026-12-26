@@ -265,3 +265,6 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - Weekly wages are money on account, recovered by the month's run; runs stay monthly.
 - Commission is calculated from Retail through its exported service, never from its tables.
+## Tasks: which day is "today"
+
+- **Chosen:** the tenant's calendar date (`TenantClock`), written as UTC midnight like a stored task date. Used for overdue filters, reports, overdue rules and repeats. The flow chart's daily buckets stay UTC.

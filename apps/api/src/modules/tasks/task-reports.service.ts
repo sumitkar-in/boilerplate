@@ -1,3 +1,5 @@
+import { taskToday } from './task-today';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import {
   TASK_REPORT_DAYS,
   type TaskProjectReport,
@@ -21,13 +23,17 @@ const DAY = 86_400_000;
 /** One project's figures, counting only the tasks the reader may open. */
 @Injectable()
 export class TaskReportsService {
-  constructor(private readonly tenantDb: TenantDbService) {}
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly clock: TenantClock,
+  ) {}
 
-  project(
+  async project(
     tenant: TenantContext,
     projectId: string,
     days: number = TASK_REPORT_DAYS.default,
   ): Promise<TaskProjectReport> {
+    const today = await taskToday(this.clock, tenant);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireProject(db, tenant, projectId);
       const rows = await db
@@ -43,7 +49,7 @@ export class TaskReportsService {
       const tracked = await this.withHistory(db, rows);
       const now = new Date();
       const overdue = (row: Row) =>
-        !row.completedAt && !!row.dueDate && row.dueDate < now;
+        !row.completedAt && !!row.dueDate && row.dueDate < today;
       return {
         flow: flow(tracked, days, now),
         ...durations(tracked, new Date(now.getTime() - days * DAY)),

@@ -1,3 +1,4 @@
+import { TenantClock } from '../src/core/tenants/tenant-clock';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -121,6 +122,7 @@ describe('Task templates and repeating tasks (e2e)', () => {
       { isEnabled: () => Promise.resolve(true) } as never,
       app.get(TenantDbService),
       app.get(TasksService),
+      app.get(TenantClock),
       app.get(CORE_DB),
     );
     expect(await processor.process()).toEqual({ created: 1 });

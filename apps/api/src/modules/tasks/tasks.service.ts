@@ -1,3 +1,5 @@
+import { taskToday } from './task-today';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import { queryConditions } from './task-query.conditions';
 import {
   TASK_EVENTS,
@@ -114,6 +116,7 @@ const hasAny = (
 export class TasksService {
   constructor(
     private readonly tenantDb: TenantDbService,
+    private readonly clock: TenantClock,
     private readonly events: EventsService,
     private readonly people: TaskPeopleService,
     private readonly approvals: TaskApprovalsService,
@@ -128,7 +131,7 @@ export class TasksService {
 
   async conditions(
     db: NodePgDatabase,
-    tenant: Caller,
+    tenant: Caller & { tenantId: string },
     query: Partial<QueryTasksDto>,
   ): Promise<SQL[]> {
     const extra: SQL[] = [];
@@ -159,13 +162,16 @@ export class TasksService {
       extra.push(me ? hasAny(task.assigneeIds, [me]) : sql`false`);
     }
     if (query.overdue)
-      extra.push(lt(task.dueDate, startOfToday()), isNull(task.completedAt));
+      extra.push(
+        lt(task.dueDate, await taskToday(this.clock, tenant)),
+        isNull(task.completedAt),
+      );
     if (query.q)
       extra.push(
         ...queryConditions(
           query.q,
           await this.people.employeeIdFor(db, tenant.userId),
-          startOfToday(),
+          await taskToday(this.clock, tenant),
         ),
       );
     return extra;
@@ -883,11 +889,4 @@ export class TasksService {
     if (misfit)
       throw new ConflictException(`A ${type} cannot hold a ${misfit.type}`);
   }
-}
-
-function startOfToday(): Date {
-  const now = new Date();
-  return new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
 }

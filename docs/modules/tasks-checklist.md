@@ -134,7 +134,7 @@ Totals: 51 in code, 11 partial, 17 missing, of 79.
 - [x] **13.3** Import and export (CSV, JSON) - Both from the task list; JSON import is checked row by row like CSV.
 - [ ] **13.4** App marketplace and plugins
 - [~] **13.5** Mobile and desktop apps with offline support - Mobile lists, opens and creates tasks; web is installable. Missing offline task data and a desktop app.
-- [~] **13.6** Localisation, time zones and dark mode - Has dark mode, translatable strings (English only) and a tenant time zone. Task date handling by time zone not checked.
+- [~] **13.6** Localisation, time zones and dark mode - Has dark mode, translatable strings and task dates judged in the tenant's time zone. Only English is shipped.
 
 ## 14. AI features
 
