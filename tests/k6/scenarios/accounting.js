@@ -145,3 +145,27 @@ export function accountingDraftFlow(token, tenantId, index) {
   check(job, { 'export queued': (j) => j && j.jobId });
   if (job && job.jobId) makeRequest('GET', `/accounting/csv/jobs/${job.jobId}`, null, h);
 }
+
+// The reads behind the dashboard and report pages. Needs the posting flow's set-up.
+export function accountingReportFlow(token, tenantId) {
+  const h = headers(token, tenantId);
+  const range = 'from=2026-04-01&to=2027-03-31';
+  const reads = [
+    `/accounting/reports/dashboard?${range}`,
+    `/accounting/reports/ratios?${range}`,
+    `/accounting/reports/day-book?${range}&groupBy=month`,
+    `/accounting/reports/day-book?${range}&kind=journal`,
+    `/accounting/reports/profit-loss?${range}`,
+    `/accounting/expense-entries/report?${range}`,
+    '/accounting/petty-cash',
+    '/accounting/budgets',
+    '/accounting/recurring',
+    '/accounting/report-schedules',
+    '/accounting/approvals',
+    '/approvals/delegations',
+  ];
+  for (const url of reads) {
+    const res = makeRequest('GET', url, null, h);
+    check(res, { 'accounting read ok': (r) => r && r.status === 200 });
+  }
+}

@@ -15,7 +15,7 @@ import { createCustomField, listCustomFields, updateCustomField, createEmployee,
 import { createHrProfile, listHrProfiles, updateHrProfile, deleteHrProfile } from './scenarios/hr-profile.js';
 import { createLoanProduct, listLoanProducts, updateLoanProduct, deleteLoanProduct } from './scenarios/loan-product.js';
 import { crmFlow } from './scenarios/crm.js';
-import { accountingChartFlow, accountingNumberingFlow, accountingPostingFlow, accountingTaxFlow, accountingDraftFlow } from './scenarios/accounting.js';
+import { accountingChartFlow, accountingNumberingFlow, accountingPostingFlow, accountingTaxFlow, accountingDraftFlow, accountingReportFlow } from './scenarios/accounting.js';
 import { inventoryFlow } from './scenarios/inventory.js';
 import { createVisitor, listVisitors, updateVisitor, checkOutVisitor, deleteVisitor } from './scenarios/visitor.js';
 
@@ -180,6 +180,7 @@ export default function (data) {
     accountingPostingFlow(tenantToken, tenantId, 1);
     accountingTaxFlow(tenantToken, tenantId);
     accountingDraftFlow(tenantToken, tenantId, 1);
+    accountingReportFlow(tenantToken, tenantId);
     inventoryFlow(tenantToken, tenantId, 1);
     // Visitors
     const visitorRes = createVisitor(tenantToken, tenantId, 1);

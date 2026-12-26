@@ -93,7 +93,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] `pnpm lint`, `pnpm build`, API unit and end-to-end tests
 - [x] Screens walked through in a browser with two users
 - [x] k6 draft flow run once
-- [ ] Grafana panel seen with Prometheus running
+- [x] k6 report flow (dashboard, ratios, registers and the new list reads) run locally: 480 of 480 checks passed
+- [~] Grafana panel seen with Prometheus running — the accounting dashboard's Prometheus queries return data from a local Prometheus under load (2026-12-26); the Grafana container would not start on this machine, so the panels were not looked at and the log panel was not checked
 - [x] Member and viewer roles in a browser — every accounting page opened as owner, member and viewer on 2026-12-26 (reading only; writes are covered by API tests)
 
 ## Known limits

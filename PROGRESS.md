@@ -61,8 +61,8 @@ recommendations and proposed layouts are used.
 - [x] 13c. RPT-1 registers and ratios
 - [x] 13b. Saved views of report filters
 - [ ] 13d. RPT-2: grouping and column choice on report screens (not built)
-- [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)
-- [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
+- [x] 14a. k6 report flow added and run; accounting Grafana dashboard already existed, its queries checked against Prometheus
+- [x] 14. Member and viewer roles opened every page; Grafana UI could not be started here (see checklist)
 - [x] 15. Multi-currency and consolidation assessed: what ADR 0125 and 0129 allow is built; the rest is recorded as excluded
 
 ### Blocked
