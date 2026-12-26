@@ -7,6 +7,7 @@ import {
   ConflictException,
   HttpException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, lte } from 'drizzle-orm';
@@ -32,6 +33,8 @@ type Schedule = typeof taskExportSchedule.$inferSelect;
 /** Each person's own regular exports. A file holds what its owner could see when it was made. */
 @Injectable()
 export class TaskExportSchedulesService {
+  private readonly logger = new Logger(TaskExportSchedulesService.name);
+
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly files: TaskExportFiles,
@@ -165,8 +168,21 @@ export class TaskExportSchedulesService {
     let made = 0;
     for (const schedule of due)
       if (await this.claim(tenant, schedule, today)) {
-        await this.make(tenant, schedule);
-        made += 1;
+        try {
+          await this.make(tenant, schedule);
+          made += 1;
+        } catch (err) {
+          // The date has moved on, so the failure is recorded for the owner and the others still run.
+          this.logger.error(
+            `Scheduled export ${schedule.id} failed: ${err instanceof Error ? err.message : 'unknown error'}`,
+          );
+          await this.tenantDb.withTenantDb(tenant, (db) =>
+            db.insert(taskExportRun).values({
+              scheduleId: schedule.id,
+              error: 'The file could not be made',
+            }),
+          );
+        }
       }
     return made;
   }
