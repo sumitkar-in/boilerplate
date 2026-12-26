@@ -1,5 +1,6 @@
 import {
   bigint,
+  char,
   date,
   integer,
   jsonb,
@@ -37,6 +38,7 @@ export const acBudgetLine = pgTable('ac_budget_lines', {
   periodStart: date('period_start', { mode: 'string' }).notNull(),
   periodEnd: date('period_end', { mode: 'string' }).notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  currency: char('currency', { length: 3 }).notNull(),
 });
 
 /** Shares of a split, in basis points adding to 10000. */

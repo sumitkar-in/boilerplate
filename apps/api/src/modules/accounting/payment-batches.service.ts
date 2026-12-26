@@ -127,9 +127,13 @@ export class PaymentBatchesService {
             createdBy: tenant.userId,
           })
           .returning();
-        await tx
-          .insert(acPaymentBatchLine)
-          .values(wanted.map((l) => ({ ...l, batchId: batch.id })));
+        await tx.insert(acPaymentBatchLine).values(
+          wanted.map((l) => ({
+            ...l,
+            batchId: batch.id,
+            currency: batch.currency,
+          })),
+        );
         return batch;
       }),
     );

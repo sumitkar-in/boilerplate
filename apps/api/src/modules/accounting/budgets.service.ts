@@ -15,6 +15,7 @@ import { variance } from './domain/budget';
 import type { BudgetDto, BudgetLineDto } from './dto/budget.dto';
 import { acBudget, acBudgetLine, type BudgetStatus } from './entities/budget';
 import { acLedger } from './entities/ledger';
+import { acSettings } from './entities/voucher';
 import { ReportsService } from './reports.service';
 
 type Budget = typeof acBudget.$inferSelect;
@@ -236,9 +237,15 @@ export class BudgetsService {
       .where(inArray(acLedger.id, wanted));
     if (found.length !== wanted.length)
       throw new BadRequestException('Unknown ledger');
+    const [settings] = await tx
+      .select({ currency: acSettings.baseCurrency })
+      .from(acSettings);
+    if (!settings?.currency)
+      throw new ConflictException('Set the base currency first');
     await tx.insert(acBudgetLine).values(
       lines.map((l) => ({
         ...l,
+        currency: settings.currency!,
         budgetId,
         amountMinor: BigInt(l.amountMinor),
       })),

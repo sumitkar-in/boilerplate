@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS ac_budget_lines (
   branch_id uuid,
   period_start date NOT NULL,
   period_end date NOT NULL CHECK (period_end >= period_start),
-  amount_minor bigint NOT NULL CHECK (amount_minor >= 0)
+  amount_minor bigint NOT NULL CHECK (amount_minor >= 0),
+  currency char(3) NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ac_budget_lines_budget ON ac_budget_lines (budget_id);
 CREATE TABLE IF NOT EXISTS ac_cost_templates (

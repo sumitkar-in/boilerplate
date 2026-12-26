@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS ac_payment_batch_lines (
   batch_id uuid NOT NULL REFERENCES ac_payment_batches(id),
   bill_id uuid NOT NULL REFERENCES ac_bills(id),
   amount_minor bigint NOT NULL CHECK (amount_minor > 0),
+  currency char(3) NOT NULL,
   status varchar(8) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed')),
   voucher_id uuid REFERENCES ac_vouchers(id),
   UNIQUE (batch_id, bill_id)

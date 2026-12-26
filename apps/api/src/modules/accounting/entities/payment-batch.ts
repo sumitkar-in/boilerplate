@@ -38,6 +38,7 @@ export const acPaymentBatchLine = pgTable('ac_payment_batch_lines', {
   batchId: uuid('batch_id').notNull(),
   billId: uuid('bill_id').notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  currency: char('currency', { length: 3 }).notNull(),
   status: varchar('status', { length: 8 })
     .$type<'pending' | 'paid' | 'failed'>()
     .notNull()
