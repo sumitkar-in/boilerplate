@@ -189,4 +189,50 @@ describe('Employee self-service: helpdesk (e2e)', () => {
   it('lets an employee without a journey read company policies', async () => {
     await call(ravi, 'get', '/onboarding/me/policies').expect(200);
   });
+
+  it('sets a due time by priority and reports requests without grievances', async () => {
+    await call(admin, 'put', '/helpdesk/sla', {
+      targets: [
+        { priority: 'normal', hours: 48 },
+        { priority: 'urgent', hours: 4 },
+      ],
+    }).expect(200);
+    await call(admin, 'put', '/helpdesk/sla', {
+      targets: [{ priority: 'urgent', hours: 0 }],
+    }).expect(400);
+    const raised = (
+      await call(ravi, 'post', '/helpdesk/me/tickets', {
+        kind: 'request',
+        category: 'it',
+        subject: 'Laptop',
+        body: 'It will not start',
+      }).expect(201)
+    ).body as { id: string; createdAt: string; dueAt: string };
+    const hours = (due: string) =>
+      Math.round((Date.parse(due) - Date.parse(raised.createdAt)) / 3_600_000);
+    expect(hours(raised.dueAt)).toBe(48);
+    const urgent = (
+      await call(admin, 'patch', `/helpdesk/tickets/${raised.id}`, {
+        priority: 'urgent',
+      }).expect(200)
+    ).body;
+    expect(hours(urgent.dueAt)).toBe(4);
+    expect(urgent.overdue).toBe(false);
+    await call(admin, 'patch', `/helpdesk/tickets/${raised.id}`, {
+      status: 'resolved',
+    }).expect(200);
+    const report = (await call(admin, 'get', '/helpdesk/report').expect(200))
+      .body;
+    const all = (
+      await call(admin, 'get', '/helpdesk/tickets?limit=100').expect(200)
+    ).body.total as number;
+    expect(
+      report.byStatus.reduce(
+        (sum: number, r: { count: number }) => sum + r.count,
+        0,
+      ),
+    ).toBe(all);
+    expect(report.averageResolveHours).not.toBeNull();
+    await call(ravi, 'get', '/helpdesk/report').expect(403);
+  });
 });

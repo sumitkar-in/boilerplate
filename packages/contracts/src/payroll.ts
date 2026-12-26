@@ -83,6 +83,15 @@ export const PAYROLL_ADJUSTMENT_KINDS = [
 ] as const;
 export const PAYROLL_TDS_REGIMES = ["new", "old"] as const;
 
+/** The skill categories minimum wages are notified for. */
+export const PAYROLL_WAGE_CATEGORIES = [
+  "unskilled",
+  "semiskilled",
+  "skilled",
+  "highlyskilled",
+] as const;
+export type PayrollWageCategory = (typeof PAYROLL_WAGE_CATEGORIES)[number];
+
 /** Outbox event names other modules may listen to. */
 export const PAYROLL_EVENTS = {
   approved: "payroll.run.approved",

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button, Select } from "@boilerplate/ui-common";
-import { HELPDESK_STATUSES } from "@boilerplate/contracts";
+import { HELPDESK_PRIORITIES, HELPDESK_STATUSES } from "@boilerplate/contracts";
 import type { TicketDetail } from "../api";
 
 export function StaffActions({
@@ -20,6 +20,15 @@ export function StaffActions({
         options={HELPDESK_STATUSES.map((value) => ({
           value,
           label: t(`helpdesk.statuses.${value}`),
+        }))}
+      />
+      <Select
+        label={t("helpdesk.priority")}
+        value={ticket.priority}
+        onChange={(e) => void update({ priority: e.target.value })}
+        options={HELPDESK_PRIORITIES.map((value) => ({
+          value,
+          label: t(`helpdesk.priorities.${value}`),
         }))}
       />
       <Button onClick={() => void update({ mine: !ticket.takenByMe })}>

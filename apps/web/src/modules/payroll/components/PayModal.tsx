@@ -1,6 +1,9 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PAYROLL_TDS_REGIMES } from "@boilerplate/contracts";
+import {
+  PAYROLL_TDS_REGIMES,
+  PAYROLL_WAGE_CATEGORIES,
+} from "@boilerplate/contracts";
 import {
   SchemaFormModal,
   useAsyncData,
@@ -75,6 +78,7 @@ export function PayModal({
         payFrequency:
           v.payBasis === "monthly" ? undefined : v.payFrequency || undefined,
         pensionExempt: v.pensionExempt === true,
+        wageCategory: v.wageCategory || null,
         values,
       });
       showToast(t("payroll.saved"), "success");
@@ -107,6 +111,7 @@ export function PayModal({
         payBasis: last?.payBasis ?? "monthly",
         payFrequency: last?.payFrequency ?? "monthly",
         pensionExempt: String(last?.pensionExempt ?? false),
+        wageCategory: last?.wageCategory ?? "",
       }}
       fields={[
         {
@@ -157,6 +162,18 @@ export function PayModal({
           key: "ptState",
           label: t("payroll.settings.ptState"),
           placeholder: t("payroll.pay.useDefault"),
+        },
+        {
+          key: "wageCategory",
+          label: t("payroll.pay.wageCategory"),
+          type: "select",
+          options: [
+            { value: "", label: t("payroll.minimumWage.notChecked") },
+            ...PAYROLL_WAGE_CATEGORIES.map((c) => ({
+              value: c,
+              label: t(`payroll.minimumWage.categories.${c}`),
+            })),
+          ],
         },
         {
           key: "pensionExempt",

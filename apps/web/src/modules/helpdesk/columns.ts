@@ -23,6 +23,18 @@ export const ticketColumns = (t: TFunction, staff: boolean) => [
   column("status", t("helpdesk.status"), (r) =>
     t(`helpdesk.statuses.${r.status}`),
   ),
+  ...(staff
+    ? [
+        column("priority", t("helpdesk.priority"), (r) =>
+          t(`helpdesk.priorities.${r.priority}`),
+        ),
+      ]
+    : []),
+  column("due", t("helpdesk.due"), (r) =>
+    r.dueAt
+      ? `${new Date(r.dueAt).toLocaleString()}${r.overdue ? ` (${t("helpdesk.overdue")})` : ""}`
+      : "",
+  ),
   column("at", t("helpdesk.raised"), (r) =>
     new Date(r.createdAt).toLocaleDateString(),
   ),

@@ -21,6 +21,7 @@ import { TenantModuleController } from '../../core/common/decorators/tenant-modu
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { UploadedDocument } from '../people';
+import { ClaimPolicyService } from './claim-policy.service';
 import { ClaimsService } from './claims.service';
 import { CommissionService } from './commission.service';
 import { BonusService } from './bonus.service';
@@ -28,6 +29,7 @@ import {
   BonusDto,
   CategoryDto,
   ClaimDto,
+  ClaimReportDto,
   CommissionDto,
   CommissionQueryDto,
   PayClaimDto,
@@ -43,6 +45,7 @@ export class ClaimsController {
     private readonly claims: ClaimsService,
     private readonly bonus: BonusService,
     private readonly commission: CommissionService,
+    private readonly policy: ClaimPolicyService,
   ) {}
 
   @Get('commission')
@@ -112,6 +115,12 @@ export class ClaimsController {
     return this.claims.list(t, q);
   }
 
+  @Get('claim-report')
+  @Permissions('payroll:adjustments:read')
+  claimReport(@CurrentTenant() t: TenantContext, @Query() q: ClaimReportDto) {
+    return this.policy.report(t, q);
+  }
+
   @Get('claims/:id/receipt')
   @SharedAccess('The claimant, whoever decides it, and payroll administrators')
   async receipt(
@@ -143,13 +152,13 @@ export class ClaimsController {
   @Get('claim-categories')
   @Permissions('payroll:adjustments:read')
   categories(@CurrentTenant() t: TenantContext) {
-    return this.claims.categories(t);
+    return this.policy.categories(t);
   }
 
   @Post('claim-categories')
   @Permissions('payroll:adjustments:create')
   addCategory(@CurrentTenant() t: TenantContext, @Body() dto: CategoryDto) {
-    return this.claims.saveCategory(t, dto);
+    return this.policy.saveCategory(t, dto);
   }
 
   @Patch('claim-categories/:id')
@@ -159,6 +168,6 @@ export class ClaimsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CategoryDto,
   ) {
-    return this.claims.saveCategory(t, dto, id);
+    return this.policy.saveCategory(t, dto, id);
   }
 }

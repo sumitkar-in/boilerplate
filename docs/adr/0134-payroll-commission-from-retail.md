@@ -1,9 +1,9 @@
 # ADR 0134 — PY: Commission reads sales from Retail
 
-- Status: proposed
+- Status: accepted
 - Alignment with boilerplate: Adopted
 - Date: 2026-12-26
-- Deciders: Sumit (to accept)
+- Deciders: Sumit (accepted)
 
 ## Context
 

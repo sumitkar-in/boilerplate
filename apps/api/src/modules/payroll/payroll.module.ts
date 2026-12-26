@@ -5,6 +5,7 @@ import { RetailModule } from '../retail';
 import { PayrollCompaniesService } from './companies.service';
 import { BonusService } from './bonus.service';
 import { ClaimsController } from './claims.controller';
+import { ClaimPolicyService } from './claim-policy.service';
 import { ClaimsService } from './claims.service';
 import { AttendanceReopenGuard } from './attendance-reopen.guard';
 import { PerquisitesService } from './perquisites.service';
@@ -85,6 +86,7 @@ import { StructuresService } from './structures.service';
     StructuresService,
     AdjustmentsService,
     ClaimsService,
+    ClaimPolicyService,
     BonusService,
     CommissionService,
     WeeklyPayService,

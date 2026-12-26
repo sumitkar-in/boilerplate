@@ -150,3 +150,27 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 
 - Question: 0133 was used by both weekly wages and task rules.
 - Chosen: weekly wages is now 0136 (0135 went to attendance terminals); the released migration's comment is left as it was.
+
+## ADRs 0134 and 0136 accepted
+
+- Question: both were `proposed` and listed for the user.
+- Chosen: marked accepted on the user's message "complete all pending" (2026-12-26), sent in reply to that list.
+
+## Minimum wage (9.28, 9.29)
+
+- Question: where do minimum wages live, and what is compared?
+- Advice (build order review): dated rule data; ship no statutory value without a cited source.
+- Chosen: `min_wage.<STATE>` rows in the existing rule store, entered by the tenant; a `wageCategory` on each pay assignment; the agreed amount of components tagged `basic` is compared with the rate of the same pay basis. A warning on the payslip, not a block.
+- Why: no figure is assumed, no conversion between monthly and daily rates, and people without a category are untouched.
+
+## Helpdesk response targets (20.3, 20.7, 20.16)
+
+- Question: how is a target measured, and who sees what?
+- Chosen: clock hours from raising, one target per priority, none by default; HR sets priority, the employee does not. The report leaves grievances out so their numbers are not visible without the grievance permission.
+- Why: no working calendar exists to count business hours against, and grievances are deliberately narrow.
+
+## Claim limits and report (12.11, 12.12, 12.18)
+
+- Question: what is an expense policy here?
+- Chosen: optional most-per-claim and most-per-month on each category, in a stated currency; a claim counts until rejected or withdrawn; the month is the tenant's month when the claim is sent. No limit is set by default.
+- Why: categories already carry the policy that exists; grade or role policies need a rule model nobody has asked for.

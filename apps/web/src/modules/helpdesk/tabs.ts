@@ -4,7 +4,7 @@ import type { HelpdeskAccess } from "./api";
 export const helpdeskTabs = (access: HelpdeskAccess | null | undefined) => [
   "mine",
   "announcements",
-  ...(access?.requests ? ["queue"] : []),
+  ...(access?.requests ? ["queue", "report"] : []),
   ...(access?.grievances ? ["grievances"] : []),
   ...(access?.announcements ? ["publish"] : []),
 ];
