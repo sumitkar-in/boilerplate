@@ -198,6 +198,10 @@ export interface LwfRule {
   /** Calendar months (1 to 12) in which it is collected. */
   months: number[];
 }
+/** A tenant's own rate on sales before tax; there is no statutory one, so none is preset. */
+export interface CommissionRule {
+  rateBp: number;
+}
 export interface BonusRule {
   eligibilityCeilingMinor: string;
   calcCeilingMinor: string;

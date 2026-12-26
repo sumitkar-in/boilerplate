@@ -134,8 +134,8 @@ Each line lists the checklist items still open in that area; an item is ticked i
 
 ### H5
 
-- [ ] H5 §6 Shifts and rosters: 6.19
-- [ ] H5 §8 Payroll: 8.2-4, 8.16-22, 8.27-28, 8.30, 8.37, 8.39
+- [x] H5 §6 Shifts and rosters: 6.19
+- [x] H5 §8 Payroll: all rows ticked in the checklist
 - [ ] H5 §9 Statutory: 9.4-8, 9.10, 9.12, 9.16-24, 9.26-33
 - [ ] H5 §12 Expenses: 12.17
 - [ ] H5 §19 Exit and settlement: 19.15, 19.17
@@ -292,8 +292,23 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - [x] 2.2, 23.2: `pr_payslips.entity_id` (payroll 0021) is stamped at preparation from the branch as of the month end (later transfers are undone, plain edits are not). Further companies keep TAN in `pr_company_tax`, PAN on the company. Run journals are not split by company.
 - [x] Review fixes: a bonus top-up is no longer dropped; correction runs leave advance instalments alone; claim amounts are typed as money.
 
+## Weekly pay (8.2)
+- [x] Weekly frequency on daily and hourly assignments
+- [x] Prepare and pay a finished week; recovery split by month
+- [x] Stale draft runs cannot be approved; paid months refuse weekly pay; settlements take the recovery
+- Choices: 80% of the wage earned by default; components that are not cut by time worked wait for the month.
+
+## Commission (8.18)
+- [x] Salesperson on the retail bill (kept when a bill is issued again)
+- [x] Dated `commission` rule `{ rateBp }`; no preset, so nothing is earned until a rate is set
+- [x] Commission page: preview, set rate, add to a month's pay
+- Choices: a returned document reduces the next calculation; if returns outweigh new sales nothing is deducted from pay, the documents stay uncounted until sales cover them. A sale queued offline keeps its salesperson, since the queued request carries it. A held bill does not keep its salesperson; it is chosen again when the bill is resumed.
+
 ## Needs my approval
-- Nothing that was skipped needs a destructive action. Device integrations (5.3, 5.4, 5.11) need the device models and vendor access from you; no biometric templates will be stored.
+- Device integrations (5.3, 5.4, 5.11) are blocked: they need the device models and vendor access from you. No biometric templates will be stored.
+- Accepting ADR 0133 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
+- Pushing the commits made on `feat/hrms-org` after the merge to `main` (commission, weekly pay).
+- Dropping the `ui_check` scratch database in the `bp-e2e-pg` container, used for the browser checks.
 
 ## Employee Self-Service (checklist section 10)
 

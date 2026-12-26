@@ -4,7 +4,9 @@ import { decimalsForCurrency, formatMinorUnits } from "@boilerplate/ui-common";
 export const money = (minor: string, currency: string, locale: string) =>
   `${currency} ${formatMinorUnits(minor, locale, decimalsForCurrency(currency))}`;
 
-export const thisMonth = () => new Date().toISOString().slice(0, 7);
+/** The viewer's own calendar day: the UTC one is still yesterday for part of the morning east of London. */
+export const localDate = (at = new Date()) => at.toLocaleDateString("en-CA");
+export const thisMonth = () => localDate().slice(0, 7);
 
 /** A browser download of a blob already in memory. */
 export function saveBlob(blob: Blob, fileName: string) {

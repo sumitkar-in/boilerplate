@@ -50,6 +50,7 @@ export function SettingsForm({
         loanRecoveryLedgerId: String(v.loanRecoveryLedgerId ?? "") || undefined,
         advanceLedgerId: String(v.advanceLedgerId ?? "") || undefined,
         advanceMaxInstalments: Number(v.advanceMaxInstalments) || undefined,
+        weeklyPayPercent: Number(v.weeklyPayPercent) || undefined,
       });
       showToast(t("payroll.saved"), "success");
       onDone();
@@ -82,6 +83,7 @@ export function SettingsForm({
         loanRecoveryLedgerId: settings.loanRecoveryLedgerId,
         advanceLedgerId: settings.advanceLedgerId,
         advanceMaxInstalments: String(settings.advanceMaxInstalments),
+        weeklyPayPercent: String(settings.weeklyPayPercent),
       }}
       fields={[
         {
@@ -146,6 +148,11 @@ export function SettingsForm({
         {
           key: "advanceMaxInstalments",
           label: t("payroll.settings.advanceMaxInstalments"),
+        },
+        {
+          key: "weeklyPayPercent",
+          label: t("payroll.settings.weeklyPayPercent"),
+          type: "number",
         },
         {
           key: "netPayableLedgerId",

@@ -48,6 +48,16 @@ function assertShiftAllowance(value: unknown) {
     );
 }
 
+const MAX_RATE_BP = 10_000;
+
+function assertCommission(value: unknown) {
+  const rate = (value as { rateBp?: unknown } | null)?.rateBp;
+  if (!Number.isInteger(rate) || (rate as number) < 0)
+    throw new BadRequestException('A commission rule is { rateBp }');
+  if ((rate as number) > MAX_RATE_BP)
+    throw new BadRequestException('A commission cannot exceed the sale');
+}
+
 @Injectable()
 export class PayrollRulesService {
   constructor(
@@ -115,6 +125,7 @@ export class PayrollRulesService {
   /** A newer row with a later effective date replaces a rule from that date; the old row stays for earlier months. */
   add(tenant: TenantContext, dto: RuleDto) {
     if (dto.key === 'shift_allowance') assertShiftAllowance(dto.value);
+    if (dto.key === 'commission') assertCommission(dto.value);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const s = await this.settings.read(db);
       const [row] = await db
@@ -198,6 +209,7 @@ export class PayrollRulesService {
         overtime: val('overtime'),
         encashment: val('leave_encashment'),
         shiftAllowance: val('shift_allowance'),
+        commission: val('commission'),
       },
       snapshot: used.map((r) => ({
         key: r.key,

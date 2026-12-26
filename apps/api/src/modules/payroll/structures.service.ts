@@ -213,6 +213,13 @@ export class StructuresService {
           throw new BadRequestException('An employee is paid in one currency');
         const basis = dto.payBasis ?? 'monthly';
         const changed = !!prev && prev.payBasis !== basis;
+        const frequency =
+          dto.payFrequency ??
+          (basis === 'monthly' ? 'monthly' : prev?.payFrequency);
+        if (frequency === 'weekly' && basis === 'monthly')
+          throw new BadRequestException(
+            'Weekly pay is for daily and hourly wages',
+          );
         // A change of basis would reprice the whole month it falls in.
         if (changed && !dto.effectiveFrom.endsWith('-01'))
           throw new BadRequestException(
@@ -246,6 +253,7 @@ export class StructuresService {
             currency: cur,
             tdsRegime: dto.tdsRegime,
             payBasis: dto.payBasis,
+            payFrequency: frequency,
             ptState: dto.ptState?.toUpperCase(),
             // Membership does not change with a pay revision unless it is said to.
             pensionExempt: dto.pensionExempt ?? prev?.pensionExempt,

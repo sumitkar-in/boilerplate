@@ -114,7 +114,11 @@ export interface Baseline {
   tds: bigint;
   oneOffTaxable: bigint;
 }
-const toDef = (c: typeof prComponent.$inferSelect): ComponentDef => ({
+/** A recovery of money already handed over, which may wait for a later month's pay. */
+const isDeferrable = (a: { source: string | null; kind: string }) =>
+  a.kind === 'recovery' && (a.source === 'claim' || a.source === 'weekly');
+
+export const toDef = (c: typeof prComponent.$inferSelect): ComponentDef => ({
   code: c.code,
   name: c.name,
   kind: c.kind as ComponentKind,
@@ -258,11 +262,7 @@ export class SlipService {
     let mine = pending.filter(
       (a) =>
         a.employeeId === r.employeeId &&
-        !(
-          kind === 'supplementary' &&
-          a.source === 'claim' &&
-          a.kind === 'recovery'
-        ),
+        !(kind === 'supplementary' && isDeferrable(a)),
     );
     const toAdjustment = (a: (typeof mine)[number]): Adjustment => ({
       code: ADJUSTMENT_LINE[a.kind].code,
@@ -349,8 +349,13 @@ export class SlipService {
     while (kind === 'regular' && slip.netMinor < 0n) {
       // The largest first, so smaller ones still get through.
       const [biggest] = mine
-        .filter((a) => a.source === 'claim' && a.kind === 'recovery')
-        .sort((a, b) => Number(b.amountMinor - a.amountMinor));
+        .filter(isDeferrable)
+        // Wages already in their hand are the last thing to wait.
+        .sort(
+          (a, b) =>
+            Number(a.source === 'weekly') - Number(b.source === 'weekly') ||
+            Number(b.amountMinor - a.amountMinor),
+        );
       if (!biggest) break;
       mine = mine.filter((a) => a !== biggest);
       slip = calc([]);
