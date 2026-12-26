@@ -301,3 +301,57 @@ export function taskPreviewKind(contentType: string): TaskPreviewKind | null {
 }
 
 export const TASK_QUERY_LIMITS = { length: 300, terms: 20 } as const;
+
+export const TASK_PORTFOLIO_LIMITS = {
+  name: 120,
+  description: 500,
+  projects: 100,
+} as const;
+
+export interface TaskPortfolioProject {
+  id: string;
+  code: string;
+  name: string;
+  health: TaskProjectHealth | null;
+  total: number;
+  done: number;
+  overdue: number;
+}
+
+/** Only the projects the reader may see are listed or counted. */
+export interface TaskPortfolio {
+  id: string;
+  name: string;
+  description: string;
+  projects: TaskPortfolioProject[];
+}
+
+export const TASK_BASELINE_LIMITS = { name: 80, perProject: 20 } as const;
+
+export interface TaskBaseline {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface TaskSlip {
+  taskId: string;
+  taskKey: string;
+  title: string;
+  baselineDue: string | null;
+  due: string | null;
+  /** Days later than the baseline; negative is earlier. Null when either has no date. */
+  slipDays: number | null;
+}
+
+export interface TaskPlan {
+  /** Tasks whose delay would move the end of the project, in the order they run. */
+  critical: { taskId: string; taskKey: string; title: string }[];
+  /** Days along the critical path. */
+  length: number;
+  /** Some tasks block each other in a circle and are left out of the path. */
+  cycle: boolean;
+  /** Empty unless a baseline was asked for. */
+  slips: TaskSlip[];
+  addedSince: number;
+}

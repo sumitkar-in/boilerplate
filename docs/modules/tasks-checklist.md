@@ -4,15 +4,15 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 51 in code, 11 partial, 17 missing, of 79.
+Totals: 54 in code, 9 partial, 16 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
 | Task and work item management | 10 | 1 | 0 |
-| Projects and organisation | 5 | 1 | 0 |
+| Projects and organisation | 6 | 0 | 0 |
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
-| Agile and planning | 4 | 1 | 2 |
+| Agile and planning | 6 | 0 | 1 |
 | Collaboration | 4 | 0 | 2 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
@@ -39,7 +39,7 @@ Totals: 51 in code, 11 partial, 17 missing, of 79.
 
 ## 2. Projects and organisation
 
-- [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing portfolios. User groups exist (owners and admins manage them) and a project can give a group a role.
+- [x] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; user groups are teams; portfolios roll up the health and progress of projects.
 - [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
 - [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
@@ -64,13 +64,13 @@ Totals: 51 in code, 11 partial, 17 missing, of 79.
 
 ## 5. Agile and planning
 
-- [~] **5.1** Product backlog and prioritisation - Has a backlog (tasks outside a sprint) and priority. Missing a ranked backlog.
+- [x] **5.1** Product backlog and prioritisation - Tasks outside a sprint form a backlog ranked by moving them up and down, beside priority.
 - [x] **5.2** Sprint planning, start and completion - One active sprint per project; closing carries unfinished work over.
 - [x] **5.3** Story points and estimation - Story points and estimated minutes.
 - [x] **5.4** Epics and roadmaps - A roadmap of goals and epics across projects, dated from their children when undated.
 - [x] **5.5** Release and version tracking - Releases per project with a date, progress and released mark; tasks are set and filtered by release.
 - [ ] **5.6** Capacity and workload planning
-- [ ] **5.7** Baselines and critical path
+- [x] **5.7** Baselines and critical path - On the Gantt view: the critical path from blocking links, and saved baselines to compare due dates against.
 
 ## 6. Collaboration
 

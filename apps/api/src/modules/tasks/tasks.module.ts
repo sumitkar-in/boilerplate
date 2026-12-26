@@ -1,3 +1,6 @@
+import { TaskPlanService } from './task-plan.service';
+import { TaskPortfoliosService } from './task-portfolios.service';
+import { TaskBacklogService } from './task-backlog.service';
 import { TaskProjectUpdatesService } from './task-project-updates.service';
 import { TaskReportsService } from './task-reports.service';
 import { TaskTimeController } from './task-time.controller';
@@ -74,6 +77,9 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskPlanService,
+    TaskPortfoliosService,
+    TaskBacklogService,
     TaskProjectUpdatesService,
     TaskReportsService,
     TaskTimersService,

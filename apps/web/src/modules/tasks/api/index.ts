@@ -1,3 +1,5 @@
+import type { TaskBaseline, TaskPlan } from "@boilerplate/contracts";
+import type { TaskPortfolio } from "@boilerplate/contracts";
 import type {
   TaskProjectHealth,
   TaskProjectUpdates,
@@ -386,3 +388,30 @@ export const searchTasks = (q: string, limit: number, offset: number) =>
   apiFetch<{ rows: Task[]; total: number }>(
     `/tasks${buildQueryString({ q, limit, offset })}`,
   );
+export const rankTask = (
+  id: string,
+  input: { afterId?: string; beforeId?: string },
+) => put<unknown>(`/tasks/${id}/rank`, input);
+export type PortfolioInput = {
+  name: string;
+  description: string;
+  projectIds: string[];
+};
+export const listPortfolios = () =>
+  apiFetch<TaskPortfolio[]>("/tasks/portfolios");
+export const savePortfolio = (id: string | null, input: PortfolioInput) =>
+  id
+    ? put<unknown>(`/tasks/portfolios/${id}`, input)
+    : post<unknown>("/tasks/portfolios", input);
+export const deletePortfolio = (id: string) =>
+  remove(`/tasks/portfolios/${id}`);
+export const getPlan = (projectId: string, baselineId?: string) =>
+  apiFetch<TaskPlan>(
+    `/tasks/projects/${projectId}/plan${buildQueryString({ baselineId })}`,
+  );
+export const listBaselines = (projectId: string) =>
+  apiFetch<TaskBaseline[]>(`/tasks/projects/${projectId}/baselines`);
+export const saveBaseline = (projectId: string, name: string) =>
+  post<{ id: string }>(`/tasks/projects/${projectId}/baselines`, { name });
+export const deleteBaseline = (projectId: string, id: string) =>
+  remove(`/tasks/projects/${projectId}/baselines/${id}`);

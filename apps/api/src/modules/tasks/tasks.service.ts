@@ -92,6 +92,7 @@ const listConfig: ListQueryConfig = {
     priority: task.priority,
     storyPoints: task.storyPoints,
     position: task.position,
+    backlogRank: task.backlogRank,
     dueDate: task.dueDate,
     primaryAssigneeId: task.primaryAssigneeId,
     sectionId: task.sectionId,

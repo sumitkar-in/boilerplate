@@ -1,3 +1,4 @@
+import { TaskBacklogService } from './task-backlog.service';
 import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
 import {
   Body,
@@ -41,6 +42,7 @@ import {
   BulkUpdateTasksDto,
   ImportTasksDto,
   MoveTaskDto,
+  RankTaskDto,
   UpdateTaskDto,
 } from './dto/task-actions.dto';
 import {
@@ -65,6 +67,7 @@ function attach(res: Response, fileName: string, type: string, body: Buffer) {
 export class TasksController {
   constructor(
     private readonly tasks: TasksService,
+    private readonly backlog: TaskBacklogService,
     private readonly details: TaskDetailService,
     private readonly collab: TaskCollabService,
     private readonly csv: TaskCsvService,
@@ -178,6 +181,16 @@ export class TasksController {
     @Body() dto: UpdateTaskDto,
   ) {
     return this.tasks.update(tenant, id, dto);
+  }
+
+  @Put(':id/rank')
+  @Permissions('modules:update')
+  rank(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Body() dto: RankTaskDto,
+  ) {
+    return this.backlog.rank(tenant, id, dto);
   }
 
   @Put(':id/position')

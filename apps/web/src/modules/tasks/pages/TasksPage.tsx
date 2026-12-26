@@ -71,6 +71,9 @@ function Workbench() {
               {project && (
                 <ProjectHealth key={project.id} projectId={project.id} />
               )}
+              <Link to="/tasks/portfolios" className="text-sm">
+                {t("tasks.portfolio.title")}
+              </Link>
               <Link to="/tasks/search" className="flex items-center gap-1 text-sm">
                 <Search size={14} aria-hidden="true" />
                 {t("tasks.find.title")}
