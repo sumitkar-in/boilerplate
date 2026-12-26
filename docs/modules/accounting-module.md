@@ -456,3 +456,8 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - A challan pays chosen deductions with a journal; a deduction is on one live challan only. Interest and late fee are entered.
 - Quarterly figures export with masked PANs. Certificates issued to payees are recorded by hand.
 - Not built: deduction at payment (advances), and a return file with full PANs.
+
+## Recurring and petty cash follow-ups
+
+- Only its creator changes a schedule; a new frequency counts from the next date. A creator who is no longer active or may no longer post has the entry paused; a new failure is mailed to the creator once.
+- A petty cash box shows its count history; its float can be changed and the box closed or reopened.

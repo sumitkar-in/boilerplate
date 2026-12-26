@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { History, Pause, Play } from "lucide-react";
+import { History, Pause, Pencil, Play } from "lucide-react";
 import {
   AdvancedDataTable,
   Button,
@@ -17,6 +17,7 @@ import {
 } from "../api/recurring";
 import { usePagedList } from "../components/receivables/usePagedList";
 import { RunsDialog } from "../components/recurring/RunsDialog";
+import { ScheduleDialog } from "../components/recurring/ScheduleDialog";
 
 const NO_FILTERS = {};
 
@@ -26,6 +27,7 @@ export function RecurringPage() {
   const { canWrite } = useAccess();
   const { showToast } = useToast();
   const [runs, setRuns] = useState<string>();
+  const [editing, setEditing] = useState<Recurring>();
   const { table, data, loading, error, reload } = usePagedList(
     listRecurring,
     NO_FILTERS,
@@ -93,6 +95,16 @@ export function RecurringPage() {
           >
             <History size={14} aria-hidden="true" />
           </Button>
+          {canWrite && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={t("accounting.recurring.edit")}
+              onClick={() => setEditing(r)}
+            >
+              <Pencil size={14} aria-hidden="true" />
+            </Button>
+          )}
           {canWrite && r.nextDate && (
             <Button
               size="sm"
@@ -136,6 +148,14 @@ export function RecurringPage() {
           }}
         />
       </div>
+      {editing && (
+        <ScheduleDialog
+          key={editing.id}
+          row={editing}
+          onClose={() => setEditing(undefined)}
+          onDone={() => void reload()}
+        />
+      )}
       {runs && (
         <RunsDialog key={runs} id={runs} onClose={() => setRuns(undefined)} />
       )}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Calculator, PlusCircle } from "lucide-react";
+import { Calculator, History, PlusCircle } from "lucide-react";
 import {
   AdvancedDataTable,
   Button,
@@ -14,6 +14,7 @@ import {
 import { getPeriods } from "../api";
 import { listBoxes, type PettyCashBox } from "../api/pettyCash";
 import { BoxDialog, type BoxAction } from "../components/petty/BoxDialog";
+import { BoxHistory } from "../components/petty/BoxHistory";
 import { usePagedList } from "../components/receivables/usePagedList";
 
 const NO_FILTERS = {};
@@ -21,7 +22,8 @@ const NO_FILTERS = {};
 /** Petty cash boxes. Spending from one is an expense paid from its account. */
 export function PettyCashPage() {
   const { t } = useTranslation();
-  const { canWrite } = useAccess();
+  const { canWrite, canConfigure } = useAccess();
+  const [history, setHistory] = useState<PettyCashBox>();
   const [open, setOpen] = useState<{ action: BoxAction; box?: PettyCashBox }>();
   const periods = useAsyncData(getPeriods, t("accounting.loadFailed"));
   const currency = periods.data?.baseCurrency ?? "";
@@ -62,27 +64,38 @@ export function PettyCashPage() {
       title: "",
       ...plain,
       getValue: () => "",
-      render: (r) =>
-        canWrite && r.isActive ? (
-          <div className="flex justify-end gap-1">
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={t("accounting.petty.replenish")}
-              onClick={() => setOpen({ action: "replenish", box: r })}
-            >
-              <PlusCircle size={14} aria-hidden="true" />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={t("accounting.petty.count")}
-              onClick={() => setOpen({ action: "count", box: r })}
-            >
-              <Calculator size={14} aria-hidden="true" />
-            </Button>
-          </div>
-        ) : null,
+      render: (r) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("accounting.petty.history")}
+            onClick={() => setHistory(r)}
+          >
+            <History size={14} aria-hidden="true" />
+          </Button>
+          {canWrite && r.isActive && (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t("accounting.petty.replenish")}
+                onClick={() => setOpen({ action: "replenish", box: r })}
+              >
+                <PlusCircle size={14} aria-hidden="true" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t("accounting.petty.count")}
+                onClick={() => setOpen({ action: "count", box: r })}
+              >
+                <Calculator size={14} aria-hidden="true" />
+              </Button>
+            </>
+          )}
+        </div>
+      ),
     },
   ];
   return (
@@ -119,6 +132,15 @@ export function PettyCashPage() {
           }}
         />
       </div>
+      {history && (
+        <BoxHistory
+          key={history.id}
+          box={history}
+          canEdit={canConfigure}
+          onClose={() => setHistory(undefined)}
+          onDone={() => void reload()}
+        />
+      )}
       {open && (
         <BoxDialog
           {...open}

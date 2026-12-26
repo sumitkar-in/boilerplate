@@ -47,3 +47,7 @@ export const countBox = (
 ) => apiFetch(`${BASE}/${id}/count`, { method: "POST", body });
 export const boxCounts = (id: string) =>
   apiFetch<CashCount[]>(`${BASE}/${id}/counts`);
+export const updateBox = (
+  id: string,
+  body: { floatMinor?: string; isActive?: boolean },
+) => apiFetch(`${BASE}/${id}`, { method: "PATCH", body });

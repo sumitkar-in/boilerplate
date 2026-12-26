@@ -1,4 +1,5 @@
 import {
+  Patch,
   Body,
   Get,
   HttpCode,
@@ -13,7 +14,7 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { RecurringDto } from './dto/recurring.dto';
+import { RecurringDto, UpdateRecurringDto } from './dto/recurring.dto';
 import { RecurringService } from './recurring.service';
 
 @TenantModuleController('accounting', 'accounting/recurring')
@@ -36,6 +37,17 @@ export class RecurringController {
   @ApiCreatedResponse({ description: 'Repeats a draft on a schedule.' })
   create(@CurrentTenant() tenant: TenantContext, @Body() dto: RecurringDto) {
     return this.recurring.create(tenant, dto);
+  }
+
+  @Patch(':id')
+  @Permissions('accounting:voucher-drafts:create')
+  @ApiOkResponse({ description: 'Changes the schedule from the next date on.' })
+  update(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateRecurringDto,
+  ) {
+    return this.recurring.update(tenant, id, dto);
   }
 
   @Get(':id/runs')

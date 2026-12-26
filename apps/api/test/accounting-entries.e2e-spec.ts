@@ -187,6 +187,15 @@ describe('Accounting expense and income entries (e2e)', () => {
       '2026-05-30',
       '2026-04-30',
     ]);
+    const changed = await as(
+      api().patch(`/api/v1/accounting/recurring/${template.id}`),
+    )
+      .send({ name: 'Rent monthly', endDate: null })
+      .expect(200);
+    expect(changed.body).toMatchObject({
+      name: 'Rent monthly',
+      endDate: null,
+    });
     const theirs = await login(other);
     const list = await as(
       api().get('/api/v1/accounting/recurring'),

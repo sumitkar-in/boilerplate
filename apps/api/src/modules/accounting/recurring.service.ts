@@ -1,3 +1,6 @@
+import { permits } from '../../core/approvals';
+import { MemberAccessService } from '../../core/tenants/member-access.service';
+import { NotificationsService } from '../notifications';
 import { BranchAccessService } from '../../core/org';
 import {
   BadRequestException,
@@ -13,7 +16,7 @@ import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { occurrence, shiftDate } from './domain/recurrence';
-import type { RecurringDto } from './dto/recurring.dto';
+import type { RecurringDto, UpdateRecurringDto } from './dto/recurring.dto';
 import { acRecurringRun, acRecurringTemplate } from './entities/recurring';
 import { acVoucherDraft } from './entities/voucher-draft';
 import { VoucherDraftsService } from './voucher-drafts.service';
@@ -28,6 +31,8 @@ export class RecurringService {
     private readonly drafts: VoucherDraftsService,
     private readonly config: ConfigService,
     private readonly access: BranchAccessService,
+    private readonly members: MemberAccessService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async findAll(tenant: TenantContext, query: ListQueryDto) {
@@ -91,6 +96,43 @@ export class RecurringService {
     });
   }
 
+  /** Changes what happens from the next date on; what was already made stays. */
+  update(tenant: TenantContext, id: string, dto: UpdateRecurringDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const [found] = await tx
+          .select()
+          .from(acRecurringTemplate)
+          .where(eq(acRecurringTemplate.id, id))
+          .for('update');
+        const t = assertFound(found, 'Recurring entry');
+        // It posts in its creator's name, so only they change what it posts.
+        if (t.createdBy !== tenant.userId)
+          throw new ConflictException('Only its creator changes this entry');
+        const endDate = dto.endDate === undefined ? t.endDate : dto.endDate;
+        if (endDate && t.nextDate && endDate < t.nextDate)
+          throw new BadRequestException('The end date is before the next date');
+        // A new frequency counts from the next date.
+        const restart =
+          dto.frequency && dto.frequency !== t.frequency && t.nextDate
+            ? { startDate: t.nextDate, occurrences: 0 }
+            : {};
+        const [row] = await tx
+          .update(acRecurringTemplate)
+          .set({
+            name: dto.name ?? t.name,
+            frequency: dto.frequency ?? t.frequency,
+            autoPost: dto.autoPost ?? t.autoPost,
+            endDate,
+            ...restart,
+          })
+          .where(eq(acRecurringTemplate.id, id))
+          .returning();
+        return row;
+      }),
+    );
+  }
+
   async setPaused(tenant: TenantContext, id: string, paused: boolean) {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
@@ -134,11 +176,18 @@ export class RecurringService {
   }
 
   private async run(tenant: TenantContext, t: Template, today: string) {
+    const member = await this.members.resolve(tenant.tenantId, t.createdBy);
     const as = {
       ...tenant,
       userId: t.createdBy,
-      permissions: new Set<string>(),
+      permissions: member?.permissions ?? new Set<string>(),
     };
+    if (!member || !mayStill(as, t.autoPost)) {
+      const error = 'Its creator may no longer post: the entry is paused';
+      await this.record(tenant, t.id, t.nextDate!, { error });
+      await this.advance(tenant, t.id, { paused: true, lastError: error });
+      return 0;
+    }
     let { nextDate, occurrences } = t;
     let made = 0;
     while (nextDate && nextDate <= today && made < this.catchUp()) {
@@ -154,6 +203,14 @@ export class RecurringService {
         const error = e instanceof Error ? e.message : String(e);
         await this.record(tenant, t.id, nextDate!, { error });
         await this.advance(tenant, t.id, { lastError: error });
+        // Once per failure, not on every retry of it.
+        if (t.lastError !== error)
+          await this.notifications.sendEmail(
+            tenant,
+            member.email,
+            `Recurring entry failed: ${t.name}`,
+            `The entry due on ${nextDate} could not be made: ${error}`,
+          );
         break;
       }
     }
@@ -193,7 +250,9 @@ export class RecurringService {
   private advance(
     tenant: TenantContext,
     id: string,
-    set: Partial<Pick<Template, 'nextDate' | 'occurrences' | 'lastError'>>,
+    set: Partial<
+      Pick<Template, 'nextDate' | 'occurrences' | 'lastError' | 'paused'>
+    >,
   ) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db
@@ -207,6 +266,11 @@ export class RecurringService {
     return this.config.getOrThrow<number>('ACCOUNTING_RECURRING_CATCH_UP');
   }
 }
+
+/** Whether the creator still holds what making, and posting, the entry needs. */
+const mayStill = (as: TenantContext, autoPost: boolean) =>
+  permits(as, 'accounting:voucher-drafts:create') &&
+  (!autoPost || permits(as, 'accounting:vouchers:create'));
 
 /**
  * The template's contents as of one date: due dates keep their distance from the entry date, bill numbers get

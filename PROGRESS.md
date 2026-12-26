@@ -33,8 +33,9 @@ recommendations and proposed layouts are used.
 - [x] 7c. PC-1 (custodian choice, float edit and count history screens pending)
 - [x] 8. CC-1, BUD-1, BUD-2 (partial: templates not yet applied in voucher entry; no alert notifications)
 - [ ] 7d. Expense and income: search on the lists, expense reports
-- [ ] 7e. Recurring: edit a schedule, mail on failure, stop when the creator loses the right to post
-- [ ] 7f. Petty cash: choose the custodian, edit the float and see count history on screen
+- [x] 7e. Recurring: edit a schedule, mail on failure, pause when the creator may no longer post
+- [x] 7f. Petty cash: float edit, close and reopen, count history
+- [ ] 7g. Petty cash: choose the custodian on screen
 - [x] 8a. CC-1 split at entry, default centre per ledger (browser check pending)
 - [x] 8b. Budgets: edit draft, centre and branch on screen, CSV export
 - [ ] 8c. Budgets: overspend notifications

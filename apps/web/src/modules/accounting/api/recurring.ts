@@ -41,3 +41,12 @@ export const pauseRecurring = (id: string, paused: boolean) =>
   });
 export const recurringRuns = (id: string) =>
   apiFetch<RecurringRun[]>(`${BASE}/${id}/runs`);
+export const updateRecurring = (
+  id: string,
+  body: {
+    name: string;
+    frequency: string;
+    endDate: string | null;
+    autoPost: boolean;
+  },
+) => apiFetch(`/accounting/recurring/${id}`, { method: "PATCH", body });
