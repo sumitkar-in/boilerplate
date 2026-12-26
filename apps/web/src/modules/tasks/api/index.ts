@@ -1,3 +1,4 @@
+import type { TaskSla } from "@boilerplate/contracts";
 import type { TaskRequest, TaskRequestStatus } from "@boilerplate/contracts";
 import type {
   TaskExportFormat,
@@ -482,3 +483,10 @@ export const acceptRequest = (id: string) =>
   post<unknown>(`/tasks/requests/${id}/accept`, {});
 export const declineRequest = (id: string, note: string) =>
   post<unknown>(`/tasks/requests/${id}/decline`, { note });
+export const getSla = (projectId: string) =>
+  apiFetch<TaskSla>(`/tasks/projects/${projectId}/sla`);
+export const saveSla = (projectId: string, sla: TaskSla) =>
+  apiFetch<TaskSla>(`/tasks/projects/${projectId}/sla`, {
+    method: "PUT",
+    body: sla,
+  });

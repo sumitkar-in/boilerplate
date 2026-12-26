@@ -492,6 +492,10 @@ export interface TaskRequest {
   /** The task made from it, once accepted and while the reader may open it. */
   taskKey: string | null;
   createdAt: string;
+  decisionDueAt: string | null;
+  finishDueAt: string | null;
+  /** Targets that were missed. */
+  breaches: TaskSlaBreach[];
 }
 
 export const TASK_FORM_LIMITS = {
@@ -524,3 +528,14 @@ export interface TaskForm extends TaskFormView {
   /** Whether a link lets people without an account fill it in. */
   hasPublicLink: boolean;
 }
+
+export const TASK_SLA_MAX_HOURS = 8_760;
+
+/** Elapsed hours a project allows to decide a request and to finish its task; null for no target. */
+export interface TaskSla {
+  decisionHours: number | null;
+  finishHours: number | null;
+}
+
+export const TASK_SLA_BREACHES = ['decision', 'finish'] as const;
+export type TaskSlaBreach = (typeof TASK_SLA_BREACHES)[number];

@@ -81,6 +81,29 @@ export function RequestTable({ projectId }: { projectId: string }) {
       ),
     },
     {
+      key: "due",
+      title: t("tasks.sla.due"),
+      ...plain,
+      getValue: (r) => r.decisionDueAt ?? r.finishDueAt ?? "",
+      render: (r) => (
+        <div className="text-sm">
+          {(["decision", "finish"] as const).map((kind) => {
+            const due = kind === "decision" ? r.decisionDueAt : r.finishDueAt;
+            return (
+              due && (
+                <p key={kind}>
+                  {t(`tasks.sla.${kind}`)}: {new Date(due).toLocaleString()}
+                  {r.breaches.includes(kind) && (
+                    <strong> · {t("tasks.sla.missed")}</strong>
+                  )}
+                </p>
+              )
+            );
+          })}
+        </div>
+      ),
+    },
+    {
       key: "decide",
       title: "",
       ...plain,

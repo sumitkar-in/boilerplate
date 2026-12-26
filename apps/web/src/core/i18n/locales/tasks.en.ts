@@ -390,6 +390,17 @@ export const tasksEn = {
     failed: "It could not be sent.",
     unavailable: "This form is not available.",
   },
+  sla: {
+    help: "Targets in elapsed hours, counted from when a request arrives. Leave a box empty for no target.",
+    decisionHours: "Hours to answer",
+    finishHours: "Hours to finish",
+    save: "Save targets",
+    saved: "Targets saved.",
+    due: "Targets",
+    decision: "Answer by",
+    finish: "Finish by",
+    missed: "Missed",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

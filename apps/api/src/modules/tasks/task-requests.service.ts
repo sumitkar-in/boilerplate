@@ -1,3 +1,4 @@
+import { TaskIntakeService } from './task-intake.service';
 import type { TaskRequest } from '@boilerplate/contracts';
 import {
   ConflictException,
@@ -45,6 +46,7 @@ export class TaskRequestsService {
     private readonly people: TaskPeopleService,
     private readonly inbox: InboxService,
     private readonly features: FeatureFlagsService,
+    private readonly intake: TaskIntakeService,
   ) {}
 
   list(tenant: TenantContext, query: QueryRequestsDto) {
@@ -70,17 +72,13 @@ export class TaskRequestsService {
       if (project.archivedAt)
         throw new ConflictException('Project is archived');
       const email = await this.people.userEmail(tenant.userId);
-      const [row] = await db
-        .insert(taskRequest)
-        .values({
-          projectId: dto.projectId,
-          title: dto.title,
-          details: dto.details ?? '',
-          requesterUserId: tenant.userId,
-          requesterName: email ?? tenant.userId,
-        })
-        .returning({ id: taskRequest.id });
-      return row;
+      return this.intake.add(db, tenant, {
+        projectId: dto.projectId,
+        title: dto.title,
+        details: dto.details ?? '',
+        requesterUserId: tenant.userId,
+        requesterName: email ?? tenant.userId,
+      });
     });
   }
 
@@ -178,6 +176,10 @@ export class TaskRequestsService {
           .where(and(inArray(task.id, ids), visibleTasks(tenant)))
       : [];
     const keys = new Map(seen.map((t) => [t.id, t.key]));
+    const missed = await this.intake.breaches(
+      db,
+      rows.map((r) => r.id),
+    );
     return rows.map((r) => ({
       id: r.id,
       projectId: r.projectId,
@@ -188,6 +190,9 @@ export class TaskRequestsService {
       note: r.note,
       taskKey: keys.get(r.taskId ?? '') ?? null,
       createdAt: r.createdAt.toISOString(),
+      decisionDueAt: r.decisionDueAt?.toISOString() ?? null,
+      finishDueAt: r.finishDueAt?.toISOString() ?? null,
+      breaches: missed.filter((m) => m.requestId === r.id).map((m) => m.kind),
     }));
   }
 }
