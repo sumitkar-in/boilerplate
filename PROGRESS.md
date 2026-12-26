@@ -31,7 +31,7 @@ recommendations and proposed layouts are used.
 - [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
 - [x] 7b. RCR-1 (schedule editing and failure mails pending)
 - [x] 7c. PC-1 (custodian choice, float edit and count history screens pending)
-- [ ] 8. CC-1, BUD-1, BUD-2
+- [x] 8. CC-1, BUD-1, BUD-2 (partial: templates not yet applied in voucher entry; no alert notifications)
 - [ ] 9. FA-1, DEP-1, LA-1
 - [ ] 10. GST-1, GST-2, GST-3 (needs an adviser's sign-off)
 - [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)

@@ -405,3 +405,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - A top-up is a contra that may not take the box above its float; only one may be waiting at a time.
 - A count records book and counted cash; a difference is posted to the cash difference account in Settings.
 - Both follow the usual approval rule for their voucher kind.
+
+## Budgets and split templates (BUD-1, BUD-2, CC-1)
+
+- Migration `0057`. `accounting/budgets` with `:id/submit`, `/approve`, `/reject`, `/revise`, `/variance`; the approver is never the author, and a new version replaces the approved one.
+- Actual is the ledger report's own period movement for the line's account, cost centre and branch.
+- A line is over once spending passes the budget's alert percentage. Alerts warn and never block.
+- `accounting/cost-templates` holds percentage splits; `:id/split` divides an amount exactly.

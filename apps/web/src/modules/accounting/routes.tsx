@@ -17,6 +17,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { EntriesPage } from "./pages/EntriesPage";
 import { RecurringPage } from "./pages/RecurringPage";
 import { PettyCashPage } from "./pages/PettyCashPage";
+import { BudgetsPage } from "./pages/BudgetsPage";
 import { BillsPage } from "./pages/BillsPage";
 import { ForeignPage } from "./pages/ForeignPage";
 import { PartiesPage } from "./pages/PartiesPage";
@@ -62,6 +63,7 @@ const routes: RouteObject[] = [
       { path: "documents", element: <DocumentsPage /> },
       { path: "recurring", element: <RecurringPage /> },
       { path: "petty-cash", element: <PettyCashPage /> },
+      { path: "budgets", element: <BudgetsPage /> },
       { path: "expenses", element: <EntriesPage key="expense" kind="expense" /> },
       { path: "income", element: <EntriesPage key="income" kind="income" /> },
       { path: "vouchers", element: <VoucherEntryPage /> },

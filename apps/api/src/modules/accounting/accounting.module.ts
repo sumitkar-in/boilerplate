@@ -62,6 +62,12 @@ import { RecurringController } from './recurring.controller';
 import { RecurringService } from './recurring.service';
 import { PettyCashController } from './petty-cash.controller';
 import { PettyCashService } from './petty-cash.service';
+import {
+  BudgetsController,
+  CostTemplatesController,
+} from './budgets.controller';
+import { BudgetsService } from './budgets.service';
+import { CostTemplatesService } from './cost-templates.service';
 import { WriteOffsService } from './write-offs.service';
 import { PaymentBatchesController } from './payment-batches.controller';
 import { PaymentBatchesService } from './payment-batches.service';
@@ -149,6 +155,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     EntriesController,
     RecurringController,
     PettyCashController,
+    BudgetsController,
+    CostTemplatesController,
     BankAccountsController,
     ReconciliationsController,
     CostCentresController,
@@ -203,6 +211,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     DraftDocumentsService,
     EntriesService,
     PettyCashService,
+    BudgetsService,
+    CostTemplatesService,
     RecurringService,
     WriteOffsService,
     BillSettlementService,

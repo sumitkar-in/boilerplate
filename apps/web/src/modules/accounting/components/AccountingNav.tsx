@@ -29,7 +29,7 @@ const GROUPS = [
     tabs: ["bank-accounts", "cash-book", "bank-book", "reconciliation", "petty-cash"],
   },
   { id: "taxation", tabs: ["tax", "gst-returns", "withholding"] },
-  { id: "management", tabs: ["cost-centres"] },
+  { id: "management", tabs: ["cost-centres", "budgets"] },
   {
     id: "reports",
     tabs: ["profit-loss", "balance-sheet", "cash-flow", "by-branch"],

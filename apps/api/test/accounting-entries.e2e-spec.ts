@@ -242,6 +242,57 @@ describe('Accounting expense and income entries (e2e)', () => {
     expect(list.body.total).toBe(0);
   });
 
+  it('measures a budget against the ledger and splits exactly', async () => {
+    const made = (
+      await post('/accounting/budgets', {
+        name: 'Rent',
+        fiscalYearStart: '2026-04-01',
+        alertPercent: 50,
+        lines: [
+          {
+            ledgerId: ids.rent,
+            periodStart: '2026-04-01',
+            periodEnd: '2027-03-31',
+            amountMinor: '1000',
+          },
+        ],
+      }).expect(201)
+    ).body;
+    const url = `/accounting/budgets/${made.id}`;
+    await post(`${url}/submit`).expect(200);
+    await post(`${url}/approve`).expect(403);
+    const report = (await get(`${url}/variance`).expect(200)).body.rows[0];
+    expect(report.actualMinor).toBe(await balance(ids.rent));
+    expect(report.overspent).toBe(true);
+
+    const centre = async (code: string) =>
+      (await post('/accounting/cost-centres', { code, name: code }).expect(201))
+        .body.id as string;
+    const shares = [
+      { costCentreId: await centre('A'), bp: 3333 },
+      { costCentreId: await centre('B'), bp: 6667 },
+    ];
+    const template = (
+      await post('/accounting/cost-templates', {
+        name: 'Thirds',
+        shares,
+      }).expect(201)
+    ).body;
+    const parts = (
+      await post(`/accounting/cost-templates/${template.id}/split`, {
+        amountMinor: '100',
+      }).expect(200)
+    ).body;
+    expect(parts.map((p: { minor: string }) => p.minor)).toEqual(['33', '67']);
+    const theirs = await login(other);
+    const list = await as(
+      api().get('/api/v1/accounting/budgets'),
+      other,
+      theirs,
+    ).expect(200);
+    expect(list.body.total).toBe(0);
+  });
+
   it('waits for approval where asked, and the direct route refuses', async () => {
     await put('/accounting/settings/draft-approval', {
       kinds: ['expense'],

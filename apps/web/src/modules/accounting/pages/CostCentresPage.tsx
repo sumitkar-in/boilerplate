@@ -17,6 +17,7 @@ import { costCentreColumns } from "../components/costCentres/costCentreColumns";
 import { useCostCentres } from "../components/costCentres/useCostCentres";
 import { usePagedList } from "../components/receivables/usePagedList";
 import { useCanConfigure } from "../hooks";
+import { CostTemplatesCard } from "../components/costCentres/CostTemplatesCard";
 
 const NO_FILTERS = {} as const;
 
@@ -111,6 +112,7 @@ export function CostCentresPage() {
           />
         )}
       </section>
+      <CostTemplatesCard canEdit={canConfigure} />
     </div>
   );
 }
