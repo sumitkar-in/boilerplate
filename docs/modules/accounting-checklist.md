@@ -70,7 +70,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **CC-1** Cost allocation rules (page 29) — templates, apply at entry, default centre per ledger and centre ledger filter built; browser check pending
 - [x] **BUD-1** Budgets (page 30) — budgets, versions, approval, draft editing, cost centre and branch on screen
 - [x] **BUD-2** Actual against budget (page 30) — variance, utilisation, overspend flag, CSV export and alert mail
-- [~] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close and count history built; choosing another custodian pending
+- [x] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close, custodian and count history
 - [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; loans are not shown here; browser check pending
 - [~] **RPT-2** Saved report views and scheduled email (page 35) — reports mailed daily, weekly or monthly (trial balance, P&L, cash flow, day book, balance sheet, ageing); saved views on report filters, grouping and column choice not built
 - [x] **FY-1** Financial year screen (page 38) — year list, month and quarter lock buttons, pre-close refusals, unreconciled-line and opening balance warnings, link to the audit view

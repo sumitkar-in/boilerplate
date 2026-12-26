@@ -101,6 +101,22 @@ export class AccountingSettingsService {
     return this.get(tenant);
   }
 
+  async putBankMatching(tenant: TenantContext, days: number) {
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(acSettings)
+        .set({ bankMatchDays: days })
+        .where(eq(acSettings.id, true)),
+    );
+    await this.audit.log({
+      tenantId: tenant.tenantId,
+      userId: tenant.userId,
+      action: 'accounting.settings.bank_matching',
+      metadata: { days },
+    });
+    return { days };
+  }
+
   async putBackdating(tenant: TenantContext, days: number | null) {
     await this.tenantDb.withTenantDb(tenant, (db) =>
       db

@@ -44,6 +44,11 @@ export class UpdatePettyCashDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ description: 'A member of this organisation.' })
+  @IsOptional()
+  @IsUUID()
+  custodianUserId?: string;
 }
 
 class DatedDto {

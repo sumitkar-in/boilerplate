@@ -866,6 +866,7 @@ export const en = {
         close: "Close box",
         reopen: "Reopen box",
         noCounts: "Nothing counted yet",
+        custodian: "Custodian",
         counted: "counted",
         book: "in books",
         done: "Saved",
@@ -1216,6 +1217,7 @@ export const en = {
         transfer: "Deposit, withdraw or transfer",
       },
       suggestions: {
+        window: "Match within (days)",
         title: "Suggested matches",
         sure: "Only candidate",
         choose: "Choose one",

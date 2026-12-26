@@ -319,6 +319,9 @@ describe('Accounting receivables and payables (e2e)', () => {
       idempotencyKey: key(),
     }).expect(409);
 
+    await put('/accounting/settings/bank-matching', { days: 40 }).expect(400);
+    await put('/accounting/settings/bank-matching', { days: 7 }).expect(200);
+
     // Approval of receipts closes this route too.
     await put('/accounting/settings/draft-approval', {
       kinds: ['receipt'],

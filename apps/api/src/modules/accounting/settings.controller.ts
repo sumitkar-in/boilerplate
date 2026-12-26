@@ -1,3 +1,4 @@
+import { BankMatchingDto } from './dto/bank-matching.dto';
 import { ReceivableCareDto } from './dto/receivable-care.dto';
 import { ProvisionService } from './provision.service';
 import { DefaultsService } from './defaults.service';
@@ -125,6 +126,16 @@ export class SettingsController {
     @Body() dto: AgeingEdgesDto,
   ) {
     return this.settings.putAgeingEdges(tenant, dto.edges ?? null);
+  }
+
+  @Put('bank-matching')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({ description: 'The window used to suggest matches.' })
+  putBankMatching(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: BankMatchingDto,
+  ) {
+    return this.settings.putBankMatching(tenant, dto.days);
   }
 
   @Put('backdating')

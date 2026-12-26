@@ -1,30 +1,31 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AsyncBoundary, Input, useAsyncData } from "@boilerplate/ui-common";
+import { getFiscalYears } from "../api";
 import { getDashboard } from "../api/dashboard";
 import { BranchSelect } from "../components/branches/BranchSelect";
 import { FigureCards } from "../components/dashboard/FigureCards";
 import { MonthlyChart } from "../components/dashboard/MonthlyChart";
 
-const APRIL = 3;
-/** The current April to March year so far. */
-const yearStart = (today: Date) =>
-  new Date(
-    Date.UTC(
-      today.getUTCFullYear() - (today.getUTCMonth() < APRIL ? 1 : 0),
-      APRIL,
-      1,
-    ),
-  );
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+/** The current fiscal year, from the books; the calendar year where it may not be read. */
+const yearStart = () =>
+  getFiscalYears()
+    .then((years) => years[0]!.start)
+    .catch(() => `${new Date().getUTCFullYear()}-01-01`);
 
 export function DashboardPage() {
   const { t } = useTranslation();
-  const [from, setFrom] = useState(() => iso(yearStart(new Date())));
+  const [chosen, setFrom] = useState("");
+  const year = useAsyncData(yearStart, t("accounting.loadFailed"));
+  const from = chosen || year.data || "";
   const [to, setTo] = useState(() => iso(new Date()));
   const [branchId, setBranchId] = useState("");
   const load = useCallback(
-    () => getDashboard({ from, to, branchId: branchId || undefined }),
+    () =>
+      from
+        ? getDashboard({ from, to, branchId: branchId || undefined })
+        : Promise.resolve(null),
     [from, to, branchId],
   );
   const { data, loading, error, reload } = useAsyncData(

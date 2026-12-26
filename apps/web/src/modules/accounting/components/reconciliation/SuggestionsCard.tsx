@@ -8,7 +8,11 @@ import {
   useAsyncData,
   useToast,
 } from "@boilerplate/ui-common";
-import { listSuggestions, matchLine } from "../../api/reconciliation";
+import {
+  listSuggestions,
+  matchLine,
+  setMatchWindow,
+} from "../../api/reconciliation";
 
 type Props = {
   bankAccountId: string;
@@ -30,8 +34,20 @@ export function SuggestionsCard({
     () => listSuggestions(bankAccountId),
     [bankAccountId],
   );
-  const { data } = useAsyncData(load, t("accounting.loadFailed"));
-  if (!data?.rows.length) return null;
+  const { data, reload } = useAsyncData(load, t("accounting.loadFailed"));
+  if (!data) return null;
+
+  async function widen(days: number) {
+    try {
+      await setMatchWindow(days);
+      await reload();
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("accounting.documents.failed"),
+        "error",
+      );
+    }
+  }
 
   async function accept(
     lineId: string,
@@ -54,6 +70,22 @@ export function SuggestionsCard({
 
   return (
     <Card title={t("accounting.suggestions.title")}>
+      {canEdit && (
+        <label className="flex items-center gap-2 text-sm">
+          {t("accounting.suggestions.window")}
+          <input
+            type="number"
+            className="ui-input w-20"
+            min={0}
+            max={31}
+            defaultValue={data.windowDays}
+            onBlur={(e) => {
+              const days = Number(e.target.value);
+              if (days !== data.windowDays) void widen(days);
+            }}
+          />
+        </label>
+      )}
       <ul className="flex flex-col gap-3 text-sm">
         {data.rows.map((row) => (
           <li key={row.lineId} className="flex flex-col gap-1">

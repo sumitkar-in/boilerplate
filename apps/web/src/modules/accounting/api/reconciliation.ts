@@ -106,15 +106,39 @@ export type Suggestion = {
   description: string;
   amountMinor: string;
   sure: boolean;
-  entries: Array<{ voucherId: string; lineNo: number; number: string; date: string }>;
+  entries: Array<{
+    voucherId: string;
+    lineNo: number;
+    number: string;
+    date: string;
+  }>;
 };
+export const setMatchWindow = (days: number) =>
+  apiFetch("/accounting/settings/bank-matching", {
+    method: "PUT",
+    body: { days },
+  });
 export const listSuggestions = (bankAccountId: string) =>
-  apiFetch<{ rows: Suggestion[] }>(`${base}/suggestions${buildQueryString({ bankAccountId })}`);
+  apiFetch<{ rows: Suggestion[]; windowDays: number }>(
+    `${base}/suggestions${buildQueryString({ bankAccountId })}`,
+  );
 export const bookLine = (
   id: string,
   body: { ledgerId: string; narration?: string; idempotencyKey: string },
-) => apiFetch<{ number: string }>(`${base}/lines/${id}/voucher`, { method: "POST", body });
+) =>
+  apiFetch<{ number: string }>(`${base}/lines/${id}/voucher`, {
+    method: "POST",
+    body,
+  });
 
-export type DuplicateLine = { lineDate: string; amountMinor: string; reference: string; description: string; count: number };
+export type DuplicateLine = {
+  lineDate: string;
+  amountMinor: string;
+  reference: string;
+  description: string;
+  count: number;
+};
 export const listDuplicates = (bankAccountId: string) =>
-  apiFetch<{ rows: DuplicateLine[] }>(`${base}/duplicates${buildQueryString({ bankAccountId })}`);
+  apiFetch<{ rows: DuplicateLine[] }>(
+    `${base}/duplicates${buildQueryString({ bankAccountId })}`,
+  );

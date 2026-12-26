@@ -9,6 +9,7 @@ export type PettyCashBox = {
   floatMinor: string;
   balanceMinor: string;
   isActive: boolean;
+  custodianUserId: string | null;
 };
 export type CashCount = {
   id: string;
@@ -49,5 +50,5 @@ export const boxCounts = (id: string) =>
   apiFetch<CashCount[]>(`${BASE}/${id}/counts`);
 export const updateBox = (
   id: string,
-  body: { floatMinor?: string; isActive?: boolean },
+  body: { floatMinor?: string; isActive?: boolean; custodianUserId?: string },
 ) => apiFetch(`${BASE}/${id}`, { method: "PATCH", body });

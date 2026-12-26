@@ -26,7 +26,7 @@ recommendations and proposed layouts are used.
 - [x] 5d. BNK-1 contra shortcuts and bank branch name
 - [x] 6. D-1, D-2
 - [ ] 6b. Dashboard: GST figures, more series, quick create, export, widget choice, date and branch filters carried to drill-downs, equality test for a branch-limited user
-- [ ] 6c. Bank match window setting screen; financial year start on the dashboard from settings, not fixed to April
+- [x] 6c. Bank match window setting; dashboard starts from the fiscal year
 - [ ] 6d. Browser checks of every screen added since write-off (none done after it)
 - [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
 - [x] 7b. RCR-1 (schedule editing and failure mails pending)
@@ -35,7 +35,7 @@ recommendations and proposed layouts are used.
 - [x] 7d. Expense and income: search and date range on the lists (expense by account is the profit and loss; no separate report)
 - [x] 7e. Recurring: edit a schedule, mail on failure, pause when the creator may no longer post
 - [x] 7f. Petty cash: float edit, close and reopen, count history
-- [ ] 7g. Petty cash: choose the custodian on screen
+- [x] 7g. Petty cash: custodian chooser (administrators; validated as a member)
 - [x] 8a. CC-1 split at entry, default centre per ledger (browser check pending)
 - [x] 8b. Budgets: edit draft, centre and branch on screen, CSV export
 - [x] 8c. Budgets: overspend mail from the daily job (accounting migration 0064)

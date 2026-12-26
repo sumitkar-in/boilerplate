@@ -1,3 +1,4 @@
+import { MemberAccessService } from '../../core/tenants/member-access.service';
 import {
   BadRequestException,
   ConflictException,
@@ -32,6 +33,7 @@ type Movement = { debit: string; credit: string; minor: bigint };
 @Injectable()
 export class PettyCashService {
   constructor(
+    private readonly members: MemberAccessService,
     private readonly tenantDb: TenantDbService,
     private readonly posting: PostingService,
     private readonly drafts: VoucherDraftsService,
@@ -58,7 +60,13 @@ export class PettyCashService {
     return { ...page, rows };
   }
 
-  create(tenant: TenantContext, dto: PettyCashDto) {
+  private async assertMember(tenant: TenantContext, userId?: string) {
+    if (userId && !(await this.members.resolve(tenant.tenantId, userId)))
+      throw new BadRequestException('The custodian must be an active member');
+  }
+
+  async create(tenant: TenantContext, dto: PettyCashDto) {
+    await this.assertMember(tenant, dto.custodianUserId);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [ledger] = await db
         .select()
@@ -84,11 +92,13 @@ export class PettyCashService {
   }
 
   async update(tenant: TenantContext, id: string, dto: UpdatePettyCashDto) {
+    await this.assertMember(tenant, dto.custodianUserId);
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .update(acPettyCash)
         .set({
           isActive: dto.isActive,
+          custodianUserId: dto.custodianUserId,
           floatMinor:
             dto.floatMinor === undefined ? undefined : positive(dto.floatMinor),
         })

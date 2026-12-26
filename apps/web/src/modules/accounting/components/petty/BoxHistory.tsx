@@ -6,8 +6,10 @@ import {
   Modal,
   MoneyDisplay,
   MoneyInput,
+  Select,
   useAsyncData,
 } from "@boilerplate/ui-common";
+import { apiListMembers } from "../../../../core/api-client";
 import { getPeriods } from "../../api";
 import { boxCounts, updateBox, type PettyCashBox } from "../../api/pettyCash";
 import { useRun } from "../tds/useRun";
@@ -28,8 +30,14 @@ export function BoxHistory({ box, canEdit, onClose, onDone }: Props) {
     async () => ({
       counts: await boxCounts(box.id),
       currency: (await getPeriods()).baseCurrency,
+      // Only administrators may list members; others simply get no chooser.
+      members: canEdit
+        ? await apiListMembers({ limit: 200 })
+            .then((r) => r.rows)
+            .catch(() => [])
+        : [],
     }),
-    [box.id],
+    [box.id, canEdit],
   );
   const { data, loading, error, reload } = useAsyncData(
     load,
@@ -81,6 +89,19 @@ export function BoxHistory({ box, canEdit, onClose, onDone }: Props) {
                   {t(`accounting.petty.${box.isActive ? "close" : "reopen"}`)}
                 </Button>
               </div>
+            )}
+            {data.members.length > 0 && (
+              <Select
+                label={t("accounting.petty.custodian")}
+                value={box.custodianUserId ?? ""}
+                options={data.members.map((m) => ({
+                  value: m.userId,
+                  label: m.email,
+                }))}
+                onChange={(e) =>
+                  void change({ custodianUserId: e.target.value })
+                }
+              />
             )}
             {data.counts.length === 0 && (
               <p>{t("accounting.petty.noCounts")}</p>
