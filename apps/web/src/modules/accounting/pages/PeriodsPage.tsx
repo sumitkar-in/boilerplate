@@ -5,6 +5,7 @@ import { BaseCurrencyCard } from "../components/BaseCurrencyCard";
 import { LockApprovalCard } from "../components/LockApprovalCard";
 import { PeriodLockCard } from "../components/PeriodLockCard";
 import { PeriodRangesCard } from "../components/PeriodRangesCard";
+import { FiscalYearList } from "../components/yearclose/FiscalYearList";
 import { YearCloseCard } from "../components/yearclose/YearCloseCard";
 import { useCanConfigure, useLoad } from "../hooks";
 
@@ -46,6 +47,14 @@ export function PeriodsPage() {
         canConfigure={canConfigure}
         onChanged={() => void periods.reload()}
       />
+
+      <Card title={t("accounting.years.title")}>
+        <FiscalYearList
+          canConfigure={canConfigure}
+          lockedThrough={state.lockedThrough}
+          onChanged={() => void periods.reload()}
+        />
+      </Card>
 
       <YearCloseCard
         currency={state.baseCurrency}

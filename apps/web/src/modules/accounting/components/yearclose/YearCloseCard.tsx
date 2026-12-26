@@ -119,6 +119,22 @@ export function YearCloseCard({ currency, canConfigure }: Props) {
                 {t("accounting.yearClose.blocked", preview.blockers)}
               </p>
             )}
+            {preview.warnings.unreconciledLines > 0 && (
+              <p className="w-full text-sm">
+                {t("accounting.years.unreconciled", {
+                  count: preview.warnings.unreconciledLines,
+                })}
+              </p>
+            )}
+            {preview.warnings.openingDifferenceMinor !== "0" && (
+              <p className="w-full text-sm">
+                {t("accounting.years.openingDifference")}{" "}
+                <MoneyDisplay
+                  minorUnits={preview.warnings.openingDifferenceMinor}
+                  currency={currency ?? undefined}
+                />
+              </p>
+            )}
             {canConfigure && (
               <Button
                 disabled={busy || open}

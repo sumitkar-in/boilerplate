@@ -51,7 +51,7 @@ recommendations and proposed layouts are used.
 - [x] 11a. PAN, lower-rate certificates, challans, quarterly data, TXR-1 links
 - [x] 11b. TDS on a supplier advance, not deducted again on the later bill (accounting migration 0065)
 - [x] 12a. FY-1 pre-close checks
-- [ ] 12b. FY-1: year list, month and quarter lock buttons, unreconciled and opening balance checks, audit view
+- [x] 12b. FY-1: year list, lock buttons, checks, audit link
 - [x] 12c. AUD-1 view, INT-1 set-up gaps, INT-2 retry
 - [ ] 12d. AUD-1 before/after and IP (core change), INT-1 per-module mapping, unposted-document report
 - [x] 13a. RPT-1 directory (ratios and typed register views not built)

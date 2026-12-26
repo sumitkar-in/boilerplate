@@ -486,3 +486,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Asset events (FA-1, in assets)
 
 - An asset in service shows its depreciation and events. A move changes place or holder within its branch. Maintenance is recorded, not posted. An impairment is posted on a day already depreciated to; there is no reversal of an impairment yet.
+
+## Fiscal years (FY-1)
+
+- The periods page lists each year with month and quarter lock buttons (a lock still follows lock approval). The close preview also warns about unreconciled statement lines and a non-nil opening balance ledger; these do not block.

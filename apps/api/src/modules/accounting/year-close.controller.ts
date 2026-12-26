@@ -34,6 +34,12 @@ export class YearCloseController {
     return this.closes.list(tenant);
   }
 
+  @Get('years')
+  @Permissions('accounting:periods:read')
+  years(@CurrentTenant() tenant: TenantContext) {
+    return this.closes.years(tenant);
+  }
+
   @Get('preview')
   @Permissions('accounting:periods:read')
   @ApiOkResponse({

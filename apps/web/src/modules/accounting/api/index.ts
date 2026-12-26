@@ -283,7 +283,9 @@ export type TrialBalance = {
   balanced: boolean;
   mayNotBalance: boolean;
   groups: Array<
-    Omit<TrialRow, "ledgerId" | "code" | "name" | "groupName"> & { name: string }
+    Omit<TrialRow, "ledgerId" | "code" | "name" | "groupName"> & {
+      name: string;
+    }
   >;
 };
 
@@ -300,19 +302,28 @@ export const getDayBook = (p: Range & { limit?: number; offset?: number }) =>
 export const getLedgerReport = (
   p: Range &
     LedgerFilters & {
-    ledgerId: string;
-    costCentreId?: string;
-    limit?: number;
-    offset?: number;
-  },
+      ledgerId: string;
+      costCentreId?: string;
+      limit?: number;
+      offset?: number;
+    },
 ) => apiFetch<LedgerReport>(`/accounting/reports/ledger${qs(p)}`);
-export type TrialOptions = { costCentreId?: string; includeZero?: string; compare?: string };
+export type TrialOptions = {
+  costCentreId?: string;
+  includeZero?: string;
+  compare?: string;
+};
 export const getTrialBalance = (p: Range & TrialOptions) =>
   apiFetch<TrialBalance>(`/accounting/reports/trial-balance${qs(p)}`);
 export const listBookLedgers = (kind: "cash" | "bank") =>
-  apiFetch<{ rows: Array<{ id: string; code: string; name: string; balanceMinor: string | null }> }>(
-    `/accounting/reports/books?kind=${kind}`,
-  );
+  apiFetch<{
+    rows: Array<{
+      id: string;
+      code: string;
+      name: string;
+      balanceMinor: string | null;
+    }>;
+  }>(`/accounting/reports/books?kind=${kind}`);
 
 export const listLedgerOptions = () =>
   apiFetch<{ rows: Array<{ id: string; code: string; name: string }> }>(
@@ -336,7 +347,11 @@ export type YearClosePreview = {
   profitMinor: string;
   branches: number;
   blockers: { drafts: number; paymentBatches: number; recurring: number };
+  warnings: { unreconciledLines: number; openingDifferenceMinor: string };
 };
+export type FiscalYear = { start: string; end: string; status: string };
+export const getFiscalYears = () =>
+  apiFetch<FiscalYear[]>("/accounting/year-close/years");
 export const getYearCloses = () =>
   apiFetch<YearCloseState>("/accounting/year-close");
 export const previewYearClose = (yearEnd: string) =>
@@ -370,5 +385,12 @@ export type DailyRow = {
   paidMinor: string;
   closingMinor: string;
 };
-export const getDailyBook = (p: { ledgerId: string; from: string; to: string; branchId?: string }) =>
-  apiFetch<{ rows: DailyRow[] }>(`/accounting/reports/books/daily${buildQueryString(p)}`);
+export const getDailyBook = (p: {
+  ledgerId: string;
+  from: string;
+  to: string;
+  branchId?: string;
+}) =>
+  apiFetch<{ rows: DailyRow[] }>(
+    `/accounting/reports/books/daily${buildQueryString(p)}`,
+  );

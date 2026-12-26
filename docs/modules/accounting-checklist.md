@@ -73,7 +73,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close and count history built; choosing another custodian pending
 - [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; loans are not shown here; browser check pending
 - [ ] **RPT-2** Saved report views and scheduled email (page 35)
-- [~] **FY-1** Financial year screen (page 38) — close refused while work is unfinished; year list, monthly and quarterly lock buttons, unreconciled-line check, opening balance check and audit view pending
+- [x] **FY-1** Financial year screen (page 38) — year list, month and quarter lock buttons, pre-close refusals, unreconciled-line and opening balance warnings, link to the audit view
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before
 - [~] **AUD-1** Accounting audit view (page 37) — filtered view built; before and after values, IP and refused deletes need core changes
 - [~] **INT-1** Integration status page (page 40) — set-up gaps shown; per-module mapping not shown

@@ -1361,6 +1361,16 @@ export const en = {
           previousCreditMinor: "Last year Cr",
         },
       },
+      years: {
+        title: "Fiscal years",
+        quarter: "Lock Q{{q}}",
+        reason: "Locked through {{date}}",
+        audit: "Audit log",
+        status: { open: "Open", pending: "Close waiting", closed: "Closed" },
+        unreconciled: "{{count}} bank statement lines are not reconciled",
+        openingDifference:
+          "Opening balances do not yet tie; left on the opening ledger:",
+      },
       yearClose: {
         title: "Year-end close",
         hint: "Closing moves the year's income and expenses to retained earnings, then locks the year. A second person approves; reopening needs a reason.",

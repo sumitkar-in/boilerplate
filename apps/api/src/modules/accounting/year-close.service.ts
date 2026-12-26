@@ -1,3 +1,5 @@
+import { fiscalYears } from './domain/fiscal-years';
+import { yearWarnings } from './year-checks';
 import { blockerMessage, yearBlockers } from './year-blockers';
 import {
   BadRequestException,
@@ -76,6 +78,28 @@ export class YearCloseService {
     });
   }
 
+  /** Every fiscal year with anything in it, newest first, and where its close stands. */
+  async years(tenant: TenantContext) {
+    const { startMonth, closes } = await this.list(tenant);
+    const first = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .select({ date: sql<string | null>`min(${acVoucher.voucherDate})` })
+        .from(acVoucher);
+      return row.date;
+    });
+    return fiscalYears(first ?? todayUtc(), todayUtc(), startMonth).map(
+      (y) => ({
+        ...y,
+        status:
+          closes.find(
+            (c) =>
+              c.yearEnd === y.end &&
+              (LIVE as readonly string[]).includes(c.status),
+          )?.status ?? 'open',
+      }),
+    );
+  }
+
   async setStartMonth(tenant: TenantContext, startMonth: number) {
     await this.tenantDb.withTenantDb(tenant, async (db) => {
       const [live] = await db
@@ -115,6 +139,7 @@ export class YearCloseService {
       return {
         yearEnd,
         blockers: await yearBlockers(db, { start, end: yearEnd }),
+        warnings: await yearWarnings(db, { start, end: yearEnd }),
         profitMinor: profit.toString(),
         branches: groups.length,
       };

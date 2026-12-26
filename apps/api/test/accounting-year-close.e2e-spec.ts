@@ -133,6 +133,12 @@ describe('Year-end close (e2e)', () => {
       await get('/accounting/year-close/preview?yearEnd=2026-03-31').expect(200)
     ).body;
     expect(p.profitMinor).toBe('70000');
+    expect(p.warnings).toEqual({
+      unreconciledLines: 0,
+      openingDifferenceMinor: '0',
+    });
+    const years = (await get('/accounting/year-close/years').expect(200)).body;
+    expect(years.at(-1)).toMatchObject({ status: 'open' });
   });
 
   it('needs a second person to approve', async () => {
