@@ -324,4 +324,45 @@ describe('Payroll claims (e2e)', () => {
     // The third part of the small advance, and the whole of the big one that never fitted.
     expect(owed).toBe(9_200_000n);
   });
+
+  it('holds claims to the category limits and reports them', async () => {
+    const meals = (
+      await post('/payroll/claim-categories', {
+        name: 'Meals',
+        expenseLedgerId: expense,
+        maxClaimMinor: '1000',
+        monthlyLimitMinor: '1500',
+        limitCurrency: 'INR',
+      }).expect(201)
+    ).body.id as string;
+    await post('/payroll/claim-categories', {
+      name: 'No currency',
+      expenseLedgerId: expense,
+      maxClaimMinor: '1',
+    }).expect(400);
+    const meal = (amountMinor: string) =>
+      claim({
+        kind: 'reimbursement',
+        amountMinor,
+        reason: 'Lunch',
+        categoryId: meals,
+      });
+    await meal('1001').expect(400);
+    const first = (await meal('1000').expect(201)).body.id as string;
+    await meal('501').expect(400);
+    await meal('500').expect(201);
+    // A withdrawn claim frees its share of the month.
+    await as(own, 'post', `/payroll/me/claims/${first}/withdraw`).expect(200);
+    await meal('1000').expect(201);
+    const report = (
+      await get(
+        `/payroll/claim-report?from=${month(-1)}&to=${month(1)}`,
+      ).expect(200)
+    ).body as Array<{ category: string; status: string; totalMinor: string }>;
+    expect(report.filter((r) => r.category === 'Meals')).toMatchObject([
+      { status: 'pending', claims: 2, totalMinor: '1500' },
+      { status: 'withdrawn', claims: 1, totalMinor: '1000' },
+    ]);
+    await get('/payroll/claim-report?from=2026&to=2027').expect(400);
+  });
 });

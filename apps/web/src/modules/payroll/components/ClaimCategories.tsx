@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Button, useAsyncData, useToast } from "@boilerplate/ui-common";
-import { addCategory, categories } from "../api/claims";
+import { addCategory, categories, type Category } from "../api/claims";
+import { CategoryLimitModal } from "./CategoryLimitModal";
 import { allLedgers } from "../api/payroll";
 
 /** What can be claimed, and the expense each one is booked to. */
@@ -14,6 +15,7 @@ export function ClaimCategories() {
   const { data, reload } = useAsyncData(load, failed);
   const [name, setName] = useState("");
   const [ledger, setLedger] = useState("");
+  const [limiting, setLimiting] = useState<Category | null>(null);
 
   async function add() {
     try {
@@ -29,7 +31,25 @@ export function ClaimCategories() {
   return (
     <div>
       <h3>{t("payroll.claims.categories")}</h3>
-      <p>{data?.[0].map((c) => c.name).join(", ")}</p>
+      <div className="flex flex-wrap gap-2">
+        {data?.[0].map((c) => (
+          <Button
+            key={c.id}
+            size="sm"
+            variant="ghost"
+            onClick={() => setLimiting(c)}
+          >
+            {c.name} · {t("payroll.claims.limits")}
+          </Button>
+        ))}
+      </div>
+      {limiting && (
+        <CategoryLimitModal
+          category={limiting}
+          onClose={() => setLimiting(null)}
+          onDone={reload}
+        />
+      )}
       <div className="flex flex-wrap gap-2">
         <input
           aria-label={t("payroll.claims.category")}

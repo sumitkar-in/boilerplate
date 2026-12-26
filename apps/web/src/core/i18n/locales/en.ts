@@ -91,7 +91,8 @@ export const en = {
         bySection: "Show by section",
         grouped: "Group subtotals",
         includeZero: "Ledgers with nothing in them",
-        mayNotBalance: "Amounts without a cost centre are left out, so debits and credits may differ.",
+        mayNotBalance:
+          "Amounts without a cost centre are left out, so debits and credits may differ.",
       },
       approvals: {
         title: "Waiting for approval",
@@ -1653,6 +1654,13 @@ export const en = {
         category: "Category",
         categories: "Claim categories",
         addCategory: "Add category",
+        limits: "Limits",
+        maxClaim: "Most for one claim",
+        monthlyLimit: "Most in a month, per person",
+        report: "Claims report",
+        from: "From",
+        to: "To",
+        count: "Claims",
         expenseLedger: "Expense ledger",
         amount: "Amount",
         instalments: "Months to repay",

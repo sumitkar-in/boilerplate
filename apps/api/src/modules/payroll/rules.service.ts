@@ -6,7 +6,6 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { Rules } from './domain/engine';
-import type { MinimumWage } from './domain/minimum-wage';
 import type { RuleDto } from './dto/payroll.dto';
 import { prRulePack } from './entities/payroll';
 import {

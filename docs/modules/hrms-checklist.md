@@ -371,14 +371,14 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **12.8** Expense category management (expenses, H6) - Payroll > Claims: categories with their expense ledger, which can be switched off.
 - [x] **12.9** Receipt and invoice upload (expenses, H6) - a receipt is required on every reimbursement claim.
 - [ ] **12.10** OCR-based receipt extraction (expenses, H6) - Missing.
-- [ ] **12.11** Expense policy configuration (expenses, H6) - Missing.
-- [ ] **12.12** Expense limits (expenses, H6) - Missing.
+- [x] **12.11** Expense policy configuration (expenses, H6) - per category: a receipt is always required, with an optional most-per-claim and most-per-month. No per-grade or per-role policies.
+- [x] **12.12** Expense limits (expenses, H6) - optional limits per claim and per person per month on each category (Payroll > Claims).
 - [ ] **12.13** Mileage calculation (expenses, H6) - Missing.
 - [x] **12.14** Approval workflows (expenses, H6) - claims go through the approvals engine.
 - [x] **12.15** Claim rejection and resubmission (expenses, H6) - a rejected claim stays rejected with its history; the employee raises a new one.
 - [x] **12.16** Reimbursement tracking (expenses, H6) - the employee sees each claim's status; payroll sees all claims.
 - [x] **12.17** Reimbursement through payroll (payroll, H5) - an approved reimbursement is paid, untaxed, with the next run.
-- [ ] **12.18** Reimbursement reports (expenses, H6) - Missing.
+- [x] **12.18** Reimbursement reports (expenses, H6) - Payroll > Claims: claims by category, status and currency over a span of months. On screen only, no export.
 
 ## 13. Loan & Salary Advance Management
 

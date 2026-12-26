@@ -152,3 +152,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: how is a target measured, and who sees what?
 - Chosen: clock hours from raising, one target per priority, none by default; HR sets priority, the employee does not. The report leaves grievances out so their numbers are not visible without the grievance permission.
 - Why: no working calendar exists to count business hours against, and grievances are deliberately narrow.
+
+## Claim limits and report (12.11, 12.12, 12.18)
+
+- Question: what is an expense policy here?
+- Chosen: optional most-per-claim and most-per-month on each category, in a stated currency; a claim counts until rejected or withdrawn; the month is the tenant's month when the claim is sent. No limit is set by default.
+- Why: categories already carry the policy that exists; grade or role policies need a rule model nobody has asked for.

@@ -5,7 +5,7 @@ import {
   Injectable,
   OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { APPROVAL_DECIDED_EVENT } from '@boilerplate/contracts';
 import { ApprovalsService, permits } from '../../core/approvals';
 import { boundedKey } from '../../core/common/idempotency-key';
@@ -28,8 +28,9 @@ import {
   type UploadedDocument,
 } from '../people';
 import { AdjustmentsService } from './adjustments.service';
+import { ClaimPolicyService } from './claim-policy.service';
 import { addMonths } from './domain/months';
-import type { CategoryDto, ClaimDto, PayClaimDto } from './dto/claim.dto';
+import type { ClaimDto, PayClaimDto } from './dto/claim.dto';
 import { prClaim, prClaimCategory } from './entities/claim';
 import { PayrollSettingsService } from './payroll-settings.service';
 import { StructuresService } from './structures.service';
@@ -61,6 +62,7 @@ export class ClaimsService implements OnModuleInit {
     private readonly posting: PostingService,
     private readonly accounting: AccountingSettingsService,
     private readonly clock: TenantClock,
+    private readonly policy: ClaimPolicyService,
   ) {}
 
   onModuleInit() {
@@ -70,29 +72,6 @@ export class ClaimsService implements OnModuleInit {
       featureKey: 'payroll',
       handle: (event, ctx) => this.apply(event, ctx),
     });
-  }
-
-  categories(tenant: TenantContext, activeOnly = false) {
-    return this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select()
-        .from(prClaimCategory)
-        .where(activeOnly ? eq(prClaimCategory.isActive, true) : undefined)
-        .orderBy(asc(prClaimCategory.name)),
-    );
-  }
-
-  async saveCategory(tenant: TenantContext, dto: CategoryDto, id?: string) {
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      id
-        ? db
-            .update(prClaimCategory)
-            .set(dto)
-            .where(eq(prClaimCategory.id, id))
-            .returning()
-        : db.insert(prClaimCategory).values(dto).returning(),
-    );
-    return assertFound(row, 'Category');
   }
 
   /** What the person may ask for, and their own claims. */
@@ -107,7 +86,7 @@ export class ClaimsService implements OnModuleInit {
         .limit(50),
     );
     const settings = await this.settings.get(tenant);
-    const categories = await this.categories(tenant, true);
+    const categories = await this.policy.categories(tenant, true);
     return {
       categories: categories.map((c) => ({ id: c.id, name: c.name })),
       maxInstalments: settings.advanceMaxInstalments,
@@ -128,7 +107,7 @@ export class ClaimsService implements OnModuleInit {
       throw new ConflictException('Your pay has not been set up yet');
     const reimbursement = dto.kind === 'reimbursement';
     if (reimbursement) {
-      const active = await this.categories(tenant, true);
+      const active = await this.policy.categories(tenant, true);
       if (!active.some((c) => c.id === dto.categoryId))
         throw new BadRequestException('Choose a category');
       if (!file) throw new BadRequestException('Attach the receipt');
@@ -151,6 +130,15 @@ export class ClaimsService implements OnModuleInit {
     const person = await this.employees.findOne(tenant, me.id);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
+        const claimMonth = today.slice(0, 7);
+        if (reimbursement)
+          await this.policy.assertWithinLimits(tx, {
+            employeeId: me.id,
+            categoryId: dto.categoryId!,
+            amountMinor: BigInt(dto.amountMinor),
+            currency: assignment.assignment.currency,
+            claimMonth,
+          });
         const [row] = await tx
           .insert(prClaim)
           .values({
@@ -162,6 +150,7 @@ export class ClaimsService implements OnModuleInit {
             reason: dto.reason,
             instalments: reimbursement ? 1 : (dto.instalments ?? 1),
             documentId: document?.id,
+            claimMonth,
           })
           .returning();
         await this.approvals.submit(tx, tenant, {
