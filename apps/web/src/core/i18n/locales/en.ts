@@ -1162,6 +1162,7 @@ export const en = {
         },
       },
       entries: {
+        summary: "Posted, by account",
         filters: {
           search: "Search narration, bill or party",
           from: "From",
@@ -1397,6 +1398,9 @@ export const en = {
         none: "No branch",
       },
       reports: {
+        groupBy: "Group by",
+        noGroup: "No grouping",
+        groups: { type: "Voucher type", date: "Day", month: "Month" },
         branch: "Branch",
         dayBook: "Day book",
         tally: "Export for Tally",

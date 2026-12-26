@@ -1,3 +1,4 @@
+import { DayBookView } from "../components/reports/DayBookView";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -27,6 +28,8 @@ export function DayBookPage() {
   const [params] = useSearchParams();
   // A journal, payment or receipt register is the day book narrowed to that kind.
   const kind = params.get("kind") ?? undefined;
+  const [groupBy, setGroupBy] = useState("");
+  const [hidden, setHidden] = useState<string[]>([]);
   const [book, setBook] = useState<DayBook | null>(null);
   const [error, setError] = useState("");
   const { page, pageSize, setPage } = table;
@@ -38,6 +41,7 @@ export function DayBookPage() {
         await getDayBook({
           ...range,
           kind,
+          groupBy: groupBy || undefined,
           limit: pageSize,
           offset: page * pageSize,
         }),
@@ -45,7 +49,7 @@ export function DayBookPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
     }
-  }, [range, kind, page, pageSize, t]);
+  }, [range, kind, groupBy, page, pageSize, t]);
   useEffect(() => {
     const timer = setTimeout(() => void load(), 0);
     return () => clearTimeout(timer);
@@ -138,6 +142,14 @@ export function DayBookPage() {
           />
           {!kind && <TallyButton from={range.from} to={range.to} />}
         </div>
+        <DayBookView
+          groupBy={groupBy}
+          onGroupBy={setGroupBy}
+          hidden={hidden}
+          onHidden={setHidden}
+          groups={book?.groups}
+          currency={book?.currency ?? undefined}
+        />
         {error && <ErrorState title={error} onRetry={() => void load()} />}
         {book && (
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2.5 text-sm">
@@ -152,7 +164,7 @@ export function DayBookPage() {
         )}
         <AdvancedDataTable<DayBookRow>
           data={book?.rows ?? []}
-          columns={columns}
+          columns={columns.filter((c) => !hidden.includes(c.key))}
           rowKey={(r) => r.id}
           isLoading={book === null && !error}
           emptyMessage={t("accounting.reports.empty")}

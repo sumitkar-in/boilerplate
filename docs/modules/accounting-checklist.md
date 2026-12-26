@@ -51,14 +51,14 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **WHT-1** PAN, payee types, deduction at payment, certificates (pages 24, 25) — PAN, payee type, lower-rate certificates, deduction at invoice and on a supplier advance built; a hand-typed payment voucher does not deduct
 - [~] **WHT-2** Challans, interest and late fee (pages 24, 25) — challans built with interest and late fee entered by hand; adviser sign-off pending
 - [~] **WHT-3** Return data and certificate tracking (pages 24, 25) — quarterly data with masked PANs and certificate tracking built; no file with full PANs
-- [~] **TXR-1** Tax report hub (page 26) — tax reports listed in the report directory
+- [x] **TXR-1** Tax report hub (page 26) — tax reports listed in the report directory
 
 ## Phase 5: statements and operations (P1)
 
 - [x] **FS-1** Profit and loss (page 32): CSV, Excel, view by section from revenue to net profit, month, quarter and year columns, previous year
 - [x] **FS-2** Balance sheet (page 33): CSV, Excel, view by schedule line, previous year, company columns on the by-branch page
 - [x] **FS-3** Cash flow (page 34): CSV, Excel, PDF, indirect and direct methods, month, quarter and year columns, previous year
-- [~] **EXP-1** Expense list, approval, attachments (page 20) — list, drafts, edit, approval, attachments, split lines, payment status, search and date range built; a separate expense report is not built
+- [x] **EXP-1** Expense list, approval, attachments (page 20) — list, drafts, edit, approval, attachments, split lines, payment status, search, date range and totals by account
 - [x] **INC-1** Income entry and register (page 21) — entry, tax, approval, register, search and date range
 - [x] **RCR-1** Recurring transactions (page 22) — schedules, sweep, auto-post with approval, pause, history, editing, failure mail and stop when the creator loses the right
 - [~] **FA-1** Fixed asset additions, in `assets` (page 27) — transfer within a branch, maintenance, impairment, register CSV and PDF built; revaluation and moves between branches not built (need an ADR and adviser)
@@ -71,8 +71,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **BUD-1** Budgets (page 30) — budgets, versions, approval, draft editing, cost centre and branch on screen
 - [x] **BUD-2** Actual against budget (page 30) — variance, utilisation, overspend flag, CSV export and alert mail
 - [x] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close, custodian and count history
-- [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; loans are not shown here; browser check pending
-- [~] **RPT-2** Saved report views and scheduled email (page 35) — reports mailed daily, weekly or monthly; saved views of dates and branch on the reports that share the range filter; grouping and column choice not built
+- [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; employee loans stay in the Loans module, which has its own pages; browser check pending
+- [x] **RPT-2** Saved report views and scheduled email (page 35) — reports mailed daily, weekly or monthly; saved views of dates and branch; day book grouping by type, day or month with column choice
 - [x] **FY-1** Financial year screen (page 38) — year list, month and quarter lock buttons, pre-close refusals, unreconciled-line and opening balance warnings, link to the audit view
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before
 - [~] **AUD-1** Accounting audit view (page 37) — owner and admin view of accounting rows, including refused writes with outcome error; before and after values need a core change with a privacy review; IP is stored by core but not shown here

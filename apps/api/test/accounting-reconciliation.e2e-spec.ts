@@ -330,6 +330,19 @@ describe('Accounting bank reconciliation (e2e)', () => {
     expect(all.total).toBeGreaterThan(0);
     expect(parts).toBe(all.total);
     await get(`/accounting/reports/day-book?kind=x`).expect(400);
+    for (const by of ['type', 'date', 'month']) {
+      const grouped = (
+        await get(`/accounting/reports/day-book?${range}&groupBy=${by}`).expect(
+          200,
+        )
+      ).body;
+      expect(
+        grouped.groups.reduce(
+          (n: number, g: { count: number }) => n + g.count,
+          0,
+        ),
+      ).toBe(all.total);
+    }
     const { ratios } = (
       await get(`/accounting/reports/ratios?${range}`).expect(200)
     ).body;

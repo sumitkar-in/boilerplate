@@ -10,7 +10,8 @@ import type { EntryQueryDto } from './dto/entry-query.dto';
 import type { ExpenseDto, IncomeDto } from './dto/invoice.dto';
 import { acBill } from './entities/bill';
 import { acParty } from './entities/party';
-import { acVoucher } from './entities/voucher';
+import { acLedger } from './entities/ledger';
+import { acVoucher, acVoucherLine } from './entities/voucher';
 import { acVoucherDraft, type EntryInput } from './entities/voucher-draft';
 import { InvoicesService } from './invoices.service';
 import { VoucherDraftsService } from './voucher-drafts.service';
@@ -73,6 +74,50 @@ export class EntriesService {
       throw new BadRequestException(
         'Give either the cash or bank account, or a party on credit',
       );
+  }
+
+  /** What posted entries of one kind came to, account by account, over the dates asked for. */
+  async report(tenant: TenantContext, kind: EntryKind, query: EntryQueryDto) {
+    const limited = scopeCondition(
+      acVoucherDraft.branchId,
+      await this.access.scope(tenant),
+    );
+    // An expense is the debit to an expense account; income is the credit to an income one.
+    const amount =
+      kind === 'expense'
+        ? sql`${acVoucherLine.debitMinor} - ${acVoucherLine.creditMinor}`
+        : sql`${acVoucherLine.creditMinor} - ${acVoucherLine.debitMinor}`;
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          ledgerId: acLedger.id,
+          name: acLedger.name,
+          count: sql<number>`count(DISTINCT ${acVoucherDraft.id})::int`,
+          totalMinor: sql<string>`sum(${amount})::text`,
+        })
+        .from(acVoucherDraft)
+        .innerJoin(
+          acVoucherLine,
+          eq(acVoucherLine.voucherId, acVoucherDraft.voucherId),
+        )
+        .innerJoin(acLedger, eq(acLedger.id, acVoucherLine.ledgerId))
+        .where(
+          and(
+            eq(acVoucherDraft.kind, kind),
+            eq(acVoucherDraft.status, 'posted'),
+            eq(acLedger.nature, kind),
+            limited,
+            query.from
+              ? gte(acVoucherDraft.voucherDate, query.from)
+              : undefined,
+            query.to ? lte(acVoucherDraft.voucherDate, query.to) : undefined,
+            sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acVoucherDraft.voucherId})`,
+          ),
+        )
+        .groupBy(acLedger.id, acLedger.name)
+        .orderBy(acLedger.name),
+    );
+    return { rows };
   }
 
   async list(tenant: TenantContext, kind: EntryKind, query: EntryQueryDto) {

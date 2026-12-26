@@ -270,6 +270,25 @@ describe('Accounting expense and income entries (e2e)', () => {
     expect(list.body.total).toBe(0);
   });
 
+  it('adds posted expenses up by account', async () => {
+    const { rows } = (
+      await get('/accounting/expense-entries/report').expect(200)
+    ).body;
+    const posted = (
+      await get('/accounting/expense-entries?status=posted&limit=100').expect(
+        200,
+      )
+    ).body.total;
+    expect(rows.length > 0).toBe(posted > 0);
+    for (const r of rows) expect(BigInt(r.totalMinor)).toBeGreaterThan(0n);
+    await get('/accounting/expense-entries/report?from=2030-01-01').expect(
+      200,
+      {
+        rows: [],
+      },
+    );
+  });
+
   it('keeps a petty cash box within its float and books a shortfall', async () => {
     const till = await ledger('PETTY', 'asset', 'Cash');
     const short = await ledger('SHORT', 'expense', 'Operating Expenses');

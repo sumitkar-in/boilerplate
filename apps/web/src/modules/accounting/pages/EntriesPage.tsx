@@ -1,3 +1,4 @@
+import { EntrySummary } from "../components/entries/EntrySummary";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -71,6 +72,7 @@ export function EntriesPage({ kind }: { kind: EntryKind }) {
             />
           ))}
         </div>
+        <EntrySummary kind={kind} from={from} to={to} />
         {canWrite && (
           <div className="flex justify-end px-4 py-2">
             <Button variant="primary" onClick={() => setForm({ entry: null })}>

@@ -81,6 +81,8 @@ export class ByBranchQueryDto extends DateRangeDto {
   by?: 'branch' | 'company';
 }
 
+export const DAY_BOOK_GROUPS = ['type', 'date', 'month'] as const;
+
 export class DayBookQueryDto extends PageDto {
   @BranchFilter()
   branchId?: string;
@@ -94,6 +96,11 @@ export class DayBookQueryDto extends PageDto {
   @IsOptional()
   @IsIn(VOUCHER_KINDS)
   kind?: VoucherKind;
+
+  @ApiPropertyOptional({ enum: DAY_BOOK_GROUPS })
+  @IsOptional()
+  @IsIn(DAY_BOOK_GROUPS)
+  groupBy?: (typeof DAY_BOOK_GROUPS)[number];
 }
 
 export const BOOKS = ['cash', 'bank'] as const;

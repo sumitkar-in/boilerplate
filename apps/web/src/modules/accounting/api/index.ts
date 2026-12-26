@@ -219,7 +219,13 @@ export type DayBookRow = {
   reversalOfId: string | null;
   branchId: string | null;
 };
+export type DayBookGroup = {
+  key: string;
+  count: number;
+  totalMinor: string;
+};
 export type DayBook = {
+  groups?: DayBookGroup[];
   currency: string | null;
   rows: DayBookRow[];
   total: number;
@@ -298,7 +304,12 @@ const qs = (p: Record<string, string | number | undefined>) => {
 };
 export type Range = { from?: string; to?: string; branchId?: string };
 export const getDayBook = (
-  p: Range & { kind?: string; limit?: number; offset?: number },
+  p: Range & {
+    kind?: string;
+    groupBy?: string;
+    limit?: number;
+    offset?: number;
+  },
 ) => apiFetch<DayBook>(`/accounting/reports/day-book${qs(p)}`);
 export const getLedgerReport = (
   p: Range &
@@ -395,3 +406,15 @@ export const getDailyBook = (p: {
   apiFetch<{ rows: DailyRow[] }>(
     `/accounting/reports/books/daily${buildQueryString(p)}`,
   );
+export const getEntryReport = (
+  kind: "expense" | "income",
+  p: { from?: string; to?: string },
+) =>
+  apiFetch<{
+    rows: Array<{
+      ledgerId: string;
+      name: string;
+      count: number;
+      totalMinor: string;
+    }>;
+  }>(`/accounting/${kind}-entries/report${qs(p)}`);

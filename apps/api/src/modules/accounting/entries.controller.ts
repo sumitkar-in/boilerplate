@@ -21,6 +21,16 @@ import { EntriesService } from './entries.service';
 export class EntriesController {
   constructor(private readonly entries: EntriesService) {}
 
+  @Get('expense-entries/report')
+  @Permissions('accounting:voucher-drafts:read')
+  @ApiOkResponse({ description: 'Posted expense totals by account.' })
+  reportExpense(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: EntryQueryDto,
+  ) {
+    return this.entries.report(tenant, 'expense', query);
+  }
+
   @Get('expense-entries')
   @Permissions('accounting:voucher-drafts:read')
   @ApiOkResponse({ description: 'Lists expense entries.' })
@@ -52,6 +62,16 @@ export class EntriesController {
     @Body() dto: ExpenseDto,
   ) {
     return this.entries.revise(tenant, 'expense', id, dto);
+  }
+
+  @Get('income-entries/report')
+  @Permissions('accounting:voucher-drafts:read')
+  @ApiOkResponse({ description: 'Posted income totals by account.' })
+  reportIncome(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: EntryQueryDto,
+  ) {
+    return this.entries.report(tenant, 'income', query);
   }
 
   @Get('income-entries')

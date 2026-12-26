@@ -1,3 +1,4 @@
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BranchAccessService } from '../../core/org';
 import { branchCondition } from './branch-scope';
 import { BadRequestException, Injectable } from '@nestjs/common';
@@ -76,6 +77,30 @@ export class ReportsService {
   }
 
   /** Vouchers in date order, with the type and the range total. */
+  /** Count and total of the whole range by voucher type, day or month. */
+  private dayBookGroups(
+    db: NodePgDatabase,
+    by: 'type' | 'date' | 'month',
+    cond?: SQL,
+  ) {
+    const key = {
+      type: sql<string>`${acVoucherType.name}`,
+      date: sql<string>`${acVoucher.voucherDate}::text`,
+      month: sql<string>`to_char(${acVoucher.voucherDate}, 'YYYY-MM')`,
+    }[by];
+    return db
+      .select({
+        key,
+        count: sql<number>`count(*)::int`,
+        totalMinor: sql<string>`sum(${acVoucher.totalMinor})::text`,
+      })
+      .from(acVoucher)
+      .innerJoin(acVoucherType, eq(acVoucherType.id, acVoucher.voucherTypeId))
+      .where(cond)
+      .groupBy(sql`1`)
+      .orderBy(sql`1`);
+  }
+
   async dayBook(tenant: TenantContext, q: DayBookQueryDto) {
     const scope = await this.access.scope(tenant);
     range(q);
@@ -129,7 +154,11 @@ export class ReportsService {
         })
         .from(acVoucher)
         .where(cond);
+      const groups = q.groupBy
+        ? await this.dayBookGroups(db, q.groupBy, cond)
+        : undefined;
       return {
+        groups,
         currency,
         from: q.from ?? null,
         to: q.to ?? null,
