@@ -1,3 +1,7 @@
+import { TaskIntakeService } from './task-intake.service';
+import { TaskFormsService } from './task-forms.service';
+import { PublicTaskFormsController } from './public-task-forms.controller';
+import { TaskRequestsService } from './task-requests.service';
 import { TaskExportFiles } from './task-export-files';
 import { TaskExportSchedulesService } from './task-export-schedules.service';
 import { TaskKeyResultsService } from './task-key-results.service';
@@ -60,7 +64,12 @@ import { TasksService } from './tasks.service';
     BullModule.registerQueue({ name: TASK_CSV_QUEUE }),
   ],
   // Settings routes come first so `/tasks/:id` does not capture `/tasks/projects`.
-  controllers: [TaskSettingsController, TaskTimeController, TasksController],
+  controllers: [
+    PublicTaskFormsController,
+    TaskSettingsController,
+    TaskTimeController,
+    TasksController,
+  ],
   providers: [
     TasksService,
     TaskDetailService,
@@ -87,6 +96,9 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskIntakeService,
+    TaskFormsService,
+    TaskRequestsService,
     TaskExportFiles,
     TaskExportSchedulesService,
     TaskKeyResultsService,
@@ -103,6 +115,7 @@ import { TasksService } from './tasks.service';
     TaskTimesheetHandler,
   ],
   exports: [
+    TaskIntakeService,
     TaskRuleEngine,
     TasksService,
     TaskExportFiles,

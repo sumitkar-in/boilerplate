@@ -1,3 +1,5 @@
+import { TaskIntakeService } from '../task-intake.service';
+import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { TASK_EVENTS, TASKS_FEATURE_KEY } from '@boilerplate/contracts';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
@@ -30,6 +32,7 @@ export class TaskReminderProcessor extends WorkerHost {
     private readonly events: EventsService,
     private readonly config: ConfigService,
     private readonly rules: TaskRuleEngine,
+    private readonly intake: TaskIntakeService,
   ) {
     super();
   }
@@ -47,6 +50,11 @@ export class TaskReminderProcessor extends WorkerHost {
           db.transaction(async (tx) => {
             if (job?.name === TASK_RULE_JOB) {
               await this.rules.sweep(tx, tenant);
+              await this.intake.sweep(tx, {
+                tenantId: tenant.id,
+                schemaName: tenant.schemaName,
+                userId: '',
+              } as TenantContext);
               return 0;
             }
             if (job?.name === TASK_PERSONAL_REMINDER_JOB)

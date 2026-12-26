@@ -1,3 +1,5 @@
+import type { TaskSla } from "@boilerplate/contracts";
+import type { TaskRequest, TaskRequestStatus } from "@boilerplate/contracts";
 import type {
   TaskExportFormat,
   TaskExportSchedule,
@@ -463,3 +465,28 @@ export const removeExportSchedule = (id: string) =>
   remove(`/tasks/export-schedules/${id}`);
 export const downloadExportRun = (runId: string) =>
   apiDownload(`/tasks/export-runs/${runId}/download`);
+export const listRequests = (query: {
+  projectId?: string;
+  status?: TaskRequestStatus;
+  limit: number;
+  offset: number;
+}) =>
+  apiFetch<{ rows: TaskRequest[]; total: number }>(
+    `/tasks/requests${buildQueryString(query)}`,
+  );
+export const createRequest = (input: {
+  projectId: string;
+  title: string;
+  details?: string;
+}) => post<unknown>("/tasks/requests", input);
+export const acceptRequest = (id: string) =>
+  post<unknown>(`/tasks/requests/${id}/accept`, {});
+export const declineRequest = (id: string, note: string) =>
+  post<unknown>(`/tasks/requests/${id}/decline`, { note });
+export const getSla = (projectId: string) =>
+  apiFetch<TaskSla>(`/tasks/projects/${projectId}/sla`);
+export const saveSla = (projectId: string, sla: TaskSla) =>
+  apiFetch<TaskSla>(`/tasks/projects/${projectId}/sla`, {
+    method: "PUT",
+    body: sla,
+  });

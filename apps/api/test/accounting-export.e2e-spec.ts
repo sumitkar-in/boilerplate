@@ -122,6 +122,8 @@ describe('Accounting report exports (e2e)', () => {
     ['cash-flow', {}],
     ['ageing', {}],
     ['bills', {}],
+    ['register-sales', {}],
+    ['register-purchase', {}],
   ];
 
   it.each(resources)(

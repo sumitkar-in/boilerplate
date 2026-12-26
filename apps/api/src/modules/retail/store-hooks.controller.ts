@@ -1,5 +1,12 @@
-import { Controller, HttpCode, Param, Post, Req } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import {
+  Controller,
+  HttpCode,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { Public } from '../../core/common/decorators/public.decorator';
 import { storeHookLimits } from '../../core/config/store.config';
@@ -7,6 +14,7 @@ import { StoresService } from './stores.service';
 
 /** Where online shops deliver their orders. Public by necessity; each delivery is signed (ADR 0130). */
 @Controller('retail/store-hooks')
+@UseGuards(ThrottlerGuard)
 export class StoreHooksController {
   constructor(private readonly stores: StoresService) {}
 

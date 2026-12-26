@@ -10,6 +10,7 @@ import {
   type TestTenant,
 } from './utils/test-db';
 import { createTestApp } from './utils/test-app';
+import { TaskExportFiles } from '../src/modules/tasks/task-export-files';
 
 describe('Scheduled task exports (e2e)', () => {
   let app: INestApplication<App>;
@@ -109,5 +110,22 @@ describe('Scheduled task exports (e2e)', () => {
     );
     await http('delete', `/export-schedules/${schedule.id}`).expect(200);
     expect(await mine()).toEqual([]);
+  });
+
+  it('records a failed run and still makes the others', async () => {
+    for (const format of ['csv', 'json'])
+      await http('post', '/export-schedules')
+        .send({ format, frequency: 'daily' })
+        .expect(201);
+    const build = jest
+      .spyOn(app.get(TaskExportFiles), 'build')
+      .mockRejectedValueOnce(new Error('disk full'));
+    await sweep();
+    build.mockRestore();
+    const runs = (await mine()).flatMap((s) => s.runs);
+    expect(runs.map((r) => r.error).sort()).toEqual([
+      'The file could not be made',
+      null,
+    ]);
   });
 });

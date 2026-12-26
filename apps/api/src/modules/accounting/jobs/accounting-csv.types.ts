@@ -9,6 +9,8 @@ export const ACCOUNTING_REPORT_RESOURCES = [
   'profit-loss',
   'profit-loss-sections',
   'balance-sheet',
+  'balance-sheet-schedule',
+  'cash-flow-statement',
   'cash-flow',
   'ageing',
   'bills',
@@ -18,6 +20,8 @@ export const ACCOUNTING_REPORT_RESOURCES = [
   'bank-accounts',
   'voucher-drafts',
   'voucher-list',
+  'register-sales',
+  'register-purchase',
 ] as const;
 export type AccountingReportResource =
   (typeof ACCOUNTING_REPORT_RESOURCES)[number];
@@ -148,6 +152,8 @@ export const ACCOUNTING_CSV_PERMISSION: Record<
   'profit-loss': 'reports',
   'profit-loss-sections': 'reports',
   'balance-sheet': 'reports',
+  'balance-sheet-schedule': 'reports',
+  'cash-flow-statement': 'reports',
   'cash-flow': 'reports',
   ageing: 'reports',
   bills: 'bills',
@@ -156,6 +162,8 @@ export const ACCOUNTING_CSV_PERMISSION: Record<
   'bank-accounts': 'bank-accounts',
   'voucher-drafts': 'voucher-drafts',
   'voucher-list': 'vouchers',
+  'register-sales': 'reports',
+  'register-purchase': 'reports',
   tally: 'vouchers',
 };
 

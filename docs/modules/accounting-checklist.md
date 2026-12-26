@@ -29,8 +29,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Phase 2: sales, purchase, receivables, payables (P0)
 
-- [ ] **REG-1** Sales and purchase register pages (pages 8, 9)
-- [ ] **PUR-1** Supplier invoice and goods-receipt match (page 9)
+- [~] **REG-1** Sales and purchase register pages (pages 8, 9) — built; note creation from a row comes with CN-1
+- [x] **PUR-1** Supplier invoice and goods-receipt match (page 9)
 - [ ] **CN-1** Credit and debit note register, link to the original invoice, approval (pages 10, 11)
 - [ ] **AR-1** Customer summary, receipt from the row, statements (page 12)
 - [ ] **AR-2** Write-off, bad debt provision, reminders (page 12)
@@ -56,8 +56,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 ## Phase 5: statements and operations (P1)
 
 - [x] **FS-1** Profit and loss (page 32): CSV, Excel, view by section from revenue to net profit, month, quarter and year columns, previous year
-- [~] **FS-2** Balance sheet (page 33). Done: CSV, Excel. Pending: schedule presentation, previous year, company view
-- [~] **FS-3** Cash flow (page 34). Done: CSV, Excel, PDF. Pending: direct method, period columns, comparison
+- [x] **FS-2** Balance sheet (page 33): CSV, Excel, view by schedule line, previous year, company columns on the by-branch page
+- [x] **FS-3** Cash flow (page 34): CSV, Excel, PDF, indirect and direct methods, month, quarter and year columns, previous year
 - [ ] **EXP-1** Expense list, approval, attachments (page 20)
 - [ ] **INC-1** Income entry and register (page 21)
 - [ ] **RCR-1** Recurring transactions (page 22)

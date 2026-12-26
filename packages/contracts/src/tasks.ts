@@ -475,3 +475,67 @@ export interface TaskExportSchedule {
   nextOn: string;
   runs: TaskExportRun[];
 }
+
+export const TASK_REQUEST_STATUSES = ['new', 'accepted', 'declined'] as const;
+export type TaskRequestStatus = (typeof TASK_REQUEST_STATUSES)[number];
+export const TASK_REQUEST_LIMITS = { title: 255, details: 4_000, note: 500 } as const;
+
+export interface TaskRequest {
+  id: string;
+  projectId: string;
+  title: string;
+  details: string;
+  requesterName: string;
+  status: TaskRequestStatus;
+  /** Why it was declined. */
+  note: string | null;
+  /** The task made from it, once accepted and while the reader may open it. */
+  taskKey: string | null;
+  createdAt: string;
+  decisionDueAt: string | null;
+  finishDueAt: string | null;
+  /** Targets that were missed. */
+  breaches: TaskSlaBreach[];
+}
+
+export const TASK_FORM_LIMITS = {
+  name: 120,
+  intro: 2_000,
+  questions: 10,
+  label: 200,
+  answer: 1_000,
+  perProject: 20,
+  requesterName: 100,
+  email: 140,
+} as const;
+
+export interface TaskFormQuestion {
+  label: string;
+  required: boolean;
+}
+
+/** What someone filling a form is shown. */
+export interface TaskFormView {
+  name: string;
+  intro: string;
+  questions: TaskFormQuestion[];
+}
+
+export interface TaskForm extends TaskFormView {
+  id: string;
+  projectId: string;
+  enabled: boolean;
+  /** Whether a link lets people without an account fill it in. */
+  hasPublicLink: boolean;
+}
+
+export const TASK_SLA_MAX_HOURS = 8_760;
+
+/** Elapsed hours a project allows to decide a request and to finish its task; null for no target. */
+export interface TaskSla {
+  decisionHours: number | null;
+  finishHours: number | null;
+}
+
+export const TASK_SLA_BREACHES = ['decision', 'finish'] as const;
+export type TaskSlaBreach = (typeof TASK_SLA_BREACHES)[number];

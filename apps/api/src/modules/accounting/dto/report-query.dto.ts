@@ -240,3 +240,27 @@ export class TrialBalanceOptionsDto extends TrialBalanceQueryDto {
   @IsIn(['previous-year'])
   compare?: 'previous-year';
 }
+
+export class BalanceSheetScheduleQueryDto extends BalanceSheetQueryDto {
+  @ApiPropertyOptional({ enum: ['previous-year'], description: 'Needs asOf.' })
+  @IsOptional()
+  @IsIn(['previous-year'])
+  compare?: 'previous-year';
+}
+
+export class CashFlowStatementQueryDto extends TrialBalanceQueryDto {
+  @ApiPropertyOptional({ enum: ['indirect', 'direct'], default: 'indirect' })
+  @IsOptional()
+  @IsIn(['indirect', 'direct'])
+  method?: 'indirect' | 'direct';
+
+  @ApiPropertyOptional({ enum: COLUMN_INTERVALS })
+  @IsOptional()
+  @IsIn([...COLUMN_INTERVALS])
+  interval?: ColumnInterval;
+
+  @ApiPropertyOptional({ enum: ['previous-year'] })
+  @IsOptional()
+  @IsIn(['previous-year'])
+  compare?: 'previous-year';
+}

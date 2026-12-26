@@ -338,3 +338,25 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** find the existing dashboard and add task widgets to it.
 - **Chosen:** as advised; a person picks panels and project, remembered on the device and saved by name through saved views.
 - **Why:** the company already chooses its widgets there, and saved views already stores personal choices.
+
+## Tasks: request queue
+
+- **Question:** reuse Helpdesk tickets, or a queue of its own?
+- **Advice:** reuse Helpdesk queue code if it is exported; keep requests in their own table and create a task only on acceptance, through the task service.
+- **Chosen:** own table; Helpdesk tickets are tied to employees and export nothing.
+- **Why:** a request is not yet work, so it takes no task number and shows on no board until accepted.
+
+## Tasks: public request forms
+
+- **Question:** how should an unauthenticated form be limited?
+- **Advice:** follow an existing public route: hashed token, per-route rate limit, size caps, no attachments, the same 404 for unknown, disabled and feature-off forms.
+- **Chosen:** as advised; also a cap on undecided public requests per form, the link shown once, and no email to the sender.
+- **Why:** the route can only read one form and add to one queue; mailing an unverified address would let a stranger send mail through the workspace.
+- **Note:** a form in a private project is offered to every member by name; that is how work reaches a team whose board they cannot see. Rate limits need the throttler guard on the controller; the decorator alone did nothing, so the store webhook got the guard too.
+
+## Tasks: request targets
+
+- **Question:** where targets live, and working or elapsed hours?
+- **Advice:** fix the due times on the request when it arrives, one to decide and one to finish; check them in the existing rule sweep; one row per breach as the notice id; tell managers when a request arrives.
+- **Chosen:** as advised, with elapsed hours.
+- **Why:** there is no working calendar for projects, and elapsed hours are predictable.

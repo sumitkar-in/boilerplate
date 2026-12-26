@@ -1,3 +1,14 @@
+import { TaskIntakeService } from './task-intake.service';
+import { SaveSlaDto } from './dto/sla.dto';
+import { TaskFormsService } from './task-forms.service';
+import { SaveFormDto, SubmitFormDto } from './dto/form.dto';
+import { TaskRequestsService } from './task-requests.service';
+import {
+  AcceptRequestDto,
+  CreateRequestDto,
+  DeclineRequestDto,
+  QueryRequestsDto,
+} from './dto/request.dto';
 import type { Response } from 'express';
 import { TenantClock } from '../../core/tenants/tenant-clock';
 import { TaskExportSchedulesService } from './task-export-schedules.service';
@@ -81,6 +92,9 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly intake: TaskIntakeService,
+    private readonly forms: TaskFormsService,
+    private readonly requests: TaskRequestsService,
     private readonly exportSchedules: TaskExportSchedulesService,
     private readonly clock: TenantClock,
     private readonly hinter: TaskHintsService,
@@ -100,6 +114,144 @@ export class TaskSettingsController {
     private readonly sprints: TaskSprintsService,
     private readonly fields: TaskFieldsService,
   ) {}
+
+  @Get('projects/:id/sla')
+  @Permissions('modules:read')
+  sla(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.intake.policy(tenant, id);
+  }
+
+  @Put('projects/:id/sla')
+  @Permissions('modules:update')
+  setSla(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveSlaDto,
+  ) {
+    return this.intake.setPolicy(tenant, id, dto);
+  }
+
+  @Get('projects/:id/forms')
+  @Permissions('modules:read')
+  projectForms(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.forms.ofProject(tenant, id);
+  }
+
+  @Post('projects/:id/forms')
+  @Permissions('modules:update')
+  createForm(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveFormDto,
+  ) {
+    return this.forms.create(tenant, id, dto);
+  }
+
+  @Get('forms')
+  @Permissions('modules:read')
+  openForms(@CurrentTenant() tenant: TenantContext) {
+    return this.forms.open(tenant);
+  }
+
+  @Get('forms/:id')
+  @Permissions('modules:read')
+  viewForm(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.forms.memberView(tenant, id);
+  }
+
+  @Post('forms/:id/submit')
+  @Permissions('modules:read')
+  submitForm(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SubmitFormDto,
+  ) {
+    return this.forms.submit(tenant, id, dto);
+  }
+
+  @Put('forms/:id')
+  @Permissions('modules:update')
+  updateForm(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveFormDto,
+  ) {
+    return this.forms.update(tenant, id, dto);
+  }
+
+  @Delete('forms/:id')
+  @Permissions('modules:update')
+  removeForm(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.forms.remove(tenant, id);
+  }
+
+  @Post('forms/:id/link')
+  @Permissions('modules:update')
+  publishForm(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.forms.publish(tenant, id);
+  }
+
+  @Delete('forms/:id/link')
+  @Permissions('modules:update')
+  unpublishForm(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.forms.unpublish(tenant, id);
+  }
+
+  @Get('requests')
+  @Permissions('modules:read')
+  listRequests(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: QueryRequestsDto,
+  ) {
+    return this.requests.list(tenant, query);
+  }
+
+  @Post('requests')
+  @Permissions('modules:read')
+  createRequest(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: CreateRequestDto,
+  ) {
+    return this.requests.create(tenant, dto);
+  }
+
+  @Post('requests/:id/accept')
+  @Permissions('modules:update')
+  acceptRequest(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AcceptRequestDto,
+  ) {
+    return this.requests.accept(tenant, id, dto);
+  }
+
+  @Post('requests/:id/decline')
+  @Permissions('modules:update')
+  declineRequest(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DeclineRequestDto,
+  ) {
+    return this.requests.decline(tenant, id, dto.note);
+  }
 
   @Get('export-schedules')
   @Permissions('modules:read')

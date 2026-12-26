@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 63 in code, 7 partial, 9 missing, of 79.
+Totals: 66 in code, 7 partial, 6 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Totals: 63 in code, 7 partial, 9 missing, of 79.
 | Time tracking | 4 | 0 | 0 |
 | Search and filters | 4 | 0 | 0 |
 | Reporting | 6 | 0 | 0 |
-| Intake and service requests | 0 | 0 | 4 |
+| Intake and service requests | 3 | 0 | 1 |
 | Users, security and administration | 2 | 3 | 1 |
 | Integrations and platform | 2 | 3 | 1 |
 | AI features | 3 | 0 | 2 |
@@ -113,10 +113,10 @@ Totals: 63 in code, 7 partial, 9 missing, of 79.
 
 ## 11. Intake and service requests
 
-- [ ] **11.1** Public and internal request forms - A public form is a new unauthenticated route and needs explicit sign-off.
+- [x] **11.1** Public and internal request forms - Project forms with their own questions, filled by members or through a secret public link; submissions join the request queue. The public route was signed off.
 - [ ] **11.2** Email-to-task
-- [ ] **11.3** Request queues and triage
-- [ ] **11.4** SLA tracking
+- [x] **11.3** Request queues and triage - Each project has a request queue; anyone who sees the project asks, those who edit it accept into a task or decline with a reason.
+- [x] **11.4** SLA tracking - Per project targets to answer and to finish a request; missed ones are marked and project managers told. Elapsed hours, not working hours.
 
 ## 12. Users, security and administration
 

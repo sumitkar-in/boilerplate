@@ -1,3 +1,4 @@
+import { StatementLayoutsService } from './statement-layouts.service';
 import { StatementColumnsService } from './statement-columns.service';
 import { ApprovalCentreController } from './approval-centre.controller';
 import { ApprovalCentreService } from './approval-centre.service';
@@ -50,6 +51,9 @@ import { VouchersService } from './vouchers.service';
 import { PartiesController } from './parties.controller';
 import { TaxController } from './tax.controller';
 import { TaxDocumentsService } from './tax-documents.service';
+import { ReceiptMatchRegistry } from './register-match.registry';
+import { RegistersController } from './registers.controller';
+import { RegistersService } from './registers.service';
 import { TaxService } from './tax.service';
 import { WithholdingController } from './withholding.controller';
 import { WithholdingService } from './withholding.service';
@@ -113,6 +117,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   ],
   controllers: [
     ApprovalCentreController,
+    RegistersController,
     FxController,
     AccountingAttachmentsController,
     AccountingActivityController,
@@ -143,6 +148,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     UqcController,
   ],
   providers: [
+    StatementLayoutsService,
     StatementColumnsService,
     ApprovalCentreService,
     DefaultsService,
@@ -159,6 +165,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     CrmLeadConvertedHandler,
     TaxService,
     TaxDocumentsService,
+    ReceiptMatchRegistry,
+    RegistersService,
     GstReturnsService,
     WithholdingService,
     EinvoiceService,
@@ -228,6 +236,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     GstReturnsService,
     EinvoiceService,
     TaxDocumentsService,
+    ReceiptMatchRegistry,
+    RegistersService,
   ],
 })
 export class AccountingModule {}

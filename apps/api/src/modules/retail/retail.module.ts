@@ -44,6 +44,7 @@ import { PricesService } from './prices.service';
 import { CustomersController } from './customers.controller';
 import { CustomersService } from './customers.service';
 import { Module } from '@nestjs/common';
+import { ReceiptMatchProvider } from './receipt-match.provider';
 import { NumberingModule } from '../../core/numbering';
 import { AccountingModule } from '../accounting';
 import { InventoryModule } from '../inventory';
@@ -114,6 +115,7 @@ import { RetailSettingsService } from './settings.service';
   ],
   providers: [
     SalesFactsService,
+    ReceiptMatchProvider,
     RetailSettingsService,
     BillFieldsService,
     PriceCsvService,

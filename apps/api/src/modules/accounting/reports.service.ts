@@ -459,7 +459,8 @@ export class ReportsService {
   }
 
   /** Every group and each ledger's net movement (debit minus credit) over the date bounds, for the statements. */
-  private async statementData(
+  /** Groups in chart order and each ledger's movement between the bounds. */
+  async statementData(
     tenant: TenantContext,
     bounds: {
       from?: string;

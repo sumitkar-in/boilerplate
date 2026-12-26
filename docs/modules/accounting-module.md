@@ -296,3 +296,17 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - An income or expense group has an optional `statementSection`; a child inherits its parent's, and a group placed nowhere falls back to revenue or operating expenses, so every amount is in exactly one section. Defaults are in `rules/presets/statement-sections-default.ts`; migration `0046` applies them to existing tenants.
 - `GET reports/profit-loss/sections` (`from`, `to`, `interval=month|quarter|year`, `compare=previous-year`, `branchId`, `costCentreId`). Quarters and years follow the fiscal year start. At most 24 periods (`statement-limits.ts`). Export resource `profit-loss-sections`.
 - `GET reports/trial-balance` also takes `costCentreId`, `includeZero` and `compare=previous-year`, and returns a subtotal a group. A cost centre view can be unbalanced and says so (`mayNotBalance`).
+
+## Balance sheet by schedule line and cash flow methods (FS-2, FS-3)
+
+- `GET reports/balance-sheet/schedule` (`asOf`, `compare=previous-year`, `branchId`): a group's ledgers go to its schedule line, else its parent's, else the group's own name. The company view is the by-branch report with `by=company`.
+- `GET reports/cash-flow/statement` (`method=indirect|direct`, `from`, `to`, `interval`, `compare`, `branchId`). The direct method takes the other lines of every voucher that touched a cash-class ledger. Both methods give the same opening, change and closing cash; per section they differ by the non-cash movements, shown as a memo line.
+- Year-end closing journals are left out of both cash flow methods.
+- Export resources `balance-sheet-schedule` and `cash-flow-statement`.
+
+## Sales and purchase registers (REG-1, PUR-1)
+
+- `GET registers/sales` and `GET registers/purchase` (`from`, `to`, `partyId`, `branchId`, `search`, paged): one row per posted voucher with value, tax by head, total, paid and outstanding, and totals over the whole filter. Export resources `register-sales`, `register-purchase`; the PDF holds fewer columns than CSV and Excel.
+- A reversal is its own row on its own date, negated, and so is a return, so a period adds up to the sales, purchase and tax ledgers. Vouchers with tax but no tax document are listed too.
+- Purchases show input credit eligibility and, with Retail on, the goods receipts (ADR 0137). Attachments hold the supplier's invoice.
+- Not there yet: there is no discount column (discounts are not recorded on posted documents), and note creation from a row comes with CN-1. Unposted invoice detection is INT-2.

@@ -1,3 +1,4 @@
+import { ThrottlerModule } from '@nestjs/throttler';
 import {
   JOB_CHANGES_QUEUE,
   JobChangesCron,
@@ -144,6 +145,8 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     EventsModule,
     ApprovalsModule,
     TenantsModule,
+    // The worker serves no requests, but it builds modules whose controllers carry the throttler guard.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 1 }]),
     EventsRelayModule,
     NumberingModule,
     PdfModule,

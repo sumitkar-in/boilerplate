@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { TaskExportFormat } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
@@ -56,7 +57,8 @@ export class TaskExportFiles {
     const fileName = `tasks-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${json ? 'json' : 'csv'}`;
     const { key } = await this.storage.uploadFile({
       tenantId: tenant.tenantId,
-      path: `${folder}/${fileName}`,
+      // A folder per file: names repeat within a second, and one person must never get another's.
+      path: `${folder}/${randomUUID()}/${fileName}`,
       content: Buffer.from(
         json ? tasksToJson(rows) : `\uFEFF${toCsv([TASK_CSV_HEADER, ...rows])}`,
         'utf8',

@@ -1,3 +1,4 @@
+import { PublicFormPage } from "../../modules/tasks/pages/PublicFormPage";
 import { Navigate, useParams, useRoutes, type RouteObject, useLocation } from "react-router-dom";
 import { useTenant } from "@boilerplate/ui-common";
 import { AppShell } from "../layout/AppShell";
@@ -70,6 +71,7 @@ export function AppRoutes() {
         },
         { path: "/login/2fa", element: <TwoFactorVerifyPage /> },
         { path: "/accept-invite", element: <AcceptInvitePage /> },
+        { path: "/forms/:tenant", element: <PublicFormPage /> },
         {
           element: <ProtectedRoute />,
           children: [

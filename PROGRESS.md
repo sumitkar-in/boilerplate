@@ -11,8 +11,8 @@ recommendations and proposed layouts are used.
 
 - [ ] 1b. APR-1 remainder: delegation in core approvals (needs an ADR) and a department condition on accounting drafts
 - [x] 1. SET-1, VM-1, APR-1 (page): migration `accounting/0045`, settings and approvals screens checked in a browser. New draft kinds move to the items that add their documents.
-- [ ] 2. COA-3, TB-1, FS-1, FS-2, FS-3
-- [ ] 3. REG-1, PUR-1, CN-1
+- [x] 2. COA-3, TB-1, FS-1, FS-2, FS-3: migration `accounting/0046`; checked in a browser.
+- [ ] 3. REG-1, PUR-1, CN-1. Registers and receipt match built and checked in a browser; CN-1 (note link and cap, then approval) next
 - [ ] 4. AR-1, AR-2, AG-1, AP-1
 - [ ] 5. BNK-1, BK-1, REC-1
 - [ ] 6. D-1, D-2
@@ -23,6 +23,7 @@ recommendations and proposed layouts are used.
 - [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)
 - [ ] 12. FY-1, AUD-1, INT-1, INT-2
 - [ ] 13. RPT-1, RPT-2
+- [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 and 2 (not written yet)
 - [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
 - [ ] 15. Multi-currency and consolidation (deferred by the plan; assess after row 13)
 
@@ -352,7 +353,6 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 ## Needs my approval
 - Blocked rows that need accounts or credentials from you: WhatsApp (16.16, 25.7), SMS (16.18, 25.8), bank payout and payment gateway (25.12, 25.14), single sign-on (24.13), certified e-signature (4.12, 18.17, 25.15).
 - A public route for the career portal (3.3).
-- Merging `feat/hrms-pending` (minimum wages, helpdesk priority and targets, claim limits and report, checklist corrections) into `main` and pushing it.
 
 ## Employee Self-Service (checklist section 10)
 
@@ -414,7 +414,10 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 10.5: goals with key results.
 - [x] Tasks 10.6: scheduled exports.
 - [x] Tasks 10.1: dashboard widgets for your own work.
-- [ ] Intake and platform (11.1, 11.3, 11.4, 12.3, 12.5, 13.2, 13.5)
+- [x] Tasks 11.3: request queue and triage.
+- [x] Tasks 11.1: request forms, internal and public.
+- [x] Tasks 11.4: request targets and missed-target notices.
+- [ ] Intake and platform (12.3, 12.5, 13.2, 13.5)
 - [ ] AI with a model (14.1, 14.2)
 
 ### Blocked
