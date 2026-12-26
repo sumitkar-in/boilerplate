@@ -350,6 +350,8 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - Choices: a returned document reduces the next calculation; if returns outweigh new sales nothing is deducted from pay, the documents stay uncounted until sales cover them. A sale queued offline keeps its salesperson, since the queued request carries it. A held bill does not keep its salesperson; it is chosen again when the bill is resumed.
 
 ## Needs my approval
+- Blocked rows that need accounts or credentials from you: WhatsApp (16.16, 25.7), SMS (16.18, 25.8), bank payout and payment gateway (25.12, 25.14), single sign-on (24.13), certified e-signature (4.12, 18.17, 25.15).
+- A public route for the career portal (3.3).
 - Merging `feat/hrms-pending` (minimum wages, helpdesk priority and targets, claim limits and report, checklist corrections) into `main` and pushing it.
 
 ## Employee Self-Service (checklist section 10)
@@ -442,3 +444,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] 20.3 ticket priority, 20.7 response targets, 20.16 report (20.8 partial)
 - [x] Reconciled rows already built by payroll claims and settlements: 12.1-12.9, 12.14-12.17, 19.12-19.14, 19.18, 22.15, 22.17
 - [x] 12.11, 12.12 claim limits and 12.18 claims report
+- [x] Reconciled 13.2, 13.13, 21.10, 22.21; fixed a refused claim leaving its receipt behind

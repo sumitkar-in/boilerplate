@@ -83,7 +83,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [ ] **3.1** Job requisition management (recruitment, H7) - Missing.
 - [ ] **3.2** Job posting management (recruitment, H7) - Missing.
-- [ ] **3.3** Career portal (recruitment, H7) - Missing.
+- [ ] **3.3** Career portal (recruitment, H7) - Blocked: needs your approval for a public, unauthenticated route.
 - [ ] **3.4** Candidate database (recruitment, H7) - Missing.
 - [ ] **3.5** Resume upload and parsing (recruitment, H7) - Missing.
 - [ ] **3.6** Applicant tracking pipeline (recruitment, H7) - Missing.
@@ -115,7 +115,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **4.9** Offer letter generation (recruitment, H7) - Partial: offer letters for someone who already has an employee record; missing candidate offers (no recruitment module). `api/onboarding/letters.service.ts`. Same as 3.13.
 - [x] **4.10** Appointment letter generation (onboarding, H7) - `api/onboarding/letters.service.ts`.
 - [x] **4.11** Policy acknowledgement (onboarding, H7) - Versioned policies with a record of who accepted. `api/onboarding/policies.service.ts`.
-- [ ] **4.12** Digital signature integration (onboarding, H7) - Partial: records the typed name, time and IP address; no certified electronic signature provider. `api/onboarding/letters.service.ts`.
+- [ ] **4.12** Digital signature integration (onboarding, H7) - Partial: records the typed name, time and IP address; no certified electronic signature provider. Blocked: needs a provider account. `api/onboarding/letters.service.ts`.
 - [x] **4.13** Welcome email and notifications (onboarding, H7) - Welcome and task emails when the notifications module is on (delivery needs mail set up); the invitation link is not emailed, HR passes it on. `api/onboarding/events/`.
 - [x] **4.14** Employee handbook (onboarding, H7) - Handbook as versioned text that employees accept. `api/onboarding/policies.service.ts`.
 - [x] **4.15** Onboarding checklist (onboarding, H7) - `api/onboarding/templates.service.ts`.
@@ -383,7 +383,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 13. Loan & Salary Advance Management
 
 - [x] **13.1** Employee loan creation (loans, built) - `api/loans/loans.controller.ts`.
-- [ ] **13.2** Salary advance requests (loans, H6) - Partial: has loan accounts; missing employee request screen. `api/loans/lifecycle.service.ts`.
+- [x] **13.2** Salary advance requests (loans, H6) - Payroll > My claims: an employee asks for a salary advance with instalments; it is approved, paid and recovered from pay.
 - [ ] **13.3** Loan eligibility rules (loans, H6) - Missing.
 - [ ] **13.4** Loan approval workflows (loans, H6) - Missing.
 - [x] **13.5** Interest configuration (loans, built) - `api/loans/products.service.ts`.
@@ -394,7 +394,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **13.10** Early repayment (loans, built) - `api/loans/loans.controller.ts`. prepay.
 - [ ] **13.11** Loan closure (loans, H6) - Partial: has repay and prepay to zero; missing closure verified as a status and letter. `api/loans/lifecycle.service.ts`.
 - [ ] **13.12** Loan statement (loans, H6) - Partial: has schedule and events; missing printable statement. `api/loans/loans.controller.ts`.
-- [ ] **13.13** Advance salary adjustment (loans, H6) - Partial: has manual recovery; missing advance ledger. `api/payroll/adjustments.service.ts`.
+- [x] **13.13** Advance salary adjustment (loans, H6) - a paid advance is booked to the advances ledger and recovered by instalments in the runs; what pay cannot bear waits.
 - [ ] **13.14** Loan reports (loans, H6) - Missing.
 
 ## 14. Performance Management
@@ -455,9 +455,9 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **16.13** Employee engagement programmes (engagement, H8) - Missing.
 - [ ] **16.14** Internal communication (engagement, H8) - Missing.
 - [x] **16.15** Email notifications (integrations, built) - `api/notifications/notifications.service.ts`. Same as 25.9.
-- [ ] **16.16** WhatsApp notifications (integrations, H9) - Missing. Same as 25.7.
+- [ ] **16.16** WhatsApp notifications (integrations, H9) - Blocked: needs a WhatsApp Business account (25.7).
 - [ ] **16.17** Push notifications (engagement, H8) - Missing.
-- [ ] **16.18** SMS notifications (integrations, H9) - Missing. Same as 25.8.
+- [ ] **16.18** SMS notifications (integrations, H9) - Blocked: needs an SMS gateway account (25.8).
 
 ## 17. Asset & IT Management
 
@@ -496,7 +496,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **18.14** Salary certificates (people, H8) - Missing.
 - [ ] **18.15** Employment verification letters (people, H8) - Missing.
 - [ ] **18.16** Automated document generation (people, H8) - Missing.
-- [ ] **18.17** Digital signatures (onboarding, H7) - Missing. Same as 4.12.
+- [ ] **18.17** Digital signatures (onboarding, H7) - Blocked: needs a certified e-signature provider (4.12).
 - [ ] **18.18** Document expiry reminders (people, H1) - Missing. Same as 1.19.
 - [ ] **18.19** Document access permissions (people, H8) - Missing.
 
@@ -555,7 +555,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **21.7** Leave approval automation (core/workflow, H8) - leave follows approval chains
 - [ ] **21.8** Attendance approval automation (core/workflow, H8) - Missing.
 - [ ] **21.9** Payroll approval automation (core/workflow, H8) - Partial: has two-person approval; missing multi-level rules. `api/payroll/runs.service.ts`.
-- [ ] **21.10** Expense approval automation (core/workflow, H8) - Missing.
+- [x] **21.10** Expense approval automation (core/workflow, H8) - expense claims go through the approvals engine, with chains set up there.
 - [ ] **21.11** Employee onboarding automation (core/workflow, H8) - Partial: a checklist creates dated tasks and emails; onboarding is started by hand, not on hire. `api/onboarding/journeys.service.ts`.
 - [ ] **21.12** Employee exit automation (core/workflow, H8) - Missing.
 - [ ] **21.13** Automated reminders (core/workflow, H8) - Partial: approval reminders only
@@ -586,7 +586,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **22.18** Professional Tax reports (reports, H8) - Missing.
 - [ ] **22.19** Employee cost analysis (reports, H8) - Missing.
 - [ ] **22.20** Department-wise salary expenses (reports, H8) - Missing.
-- [ ] **22.21** Reimbursement reports (reports, H8) - Missing.
+- [x] **22.21** Reimbursement reports (reports, H8) - Payroll > Claims report (12.18). On screen only, no export.
 - [ ] **22.22** Employee performance reports (reports, H8) - Missing.
 - [ ] **22.23** Recruitment funnel reports (reports, H8) - Missing.
 - [ ] **22.24** Training reports (reports, H8) - Missing.
@@ -628,7 +628,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **24.10** Salary information restrictions (core, H8) - Partial: has payroll permissions; missing salary masking by role. `api/payroll/payroll.controller.ts`.
 - [ ] **24.11** Sensitive document access control (core, H8) - Missing.
 - [x] **24.12** Multi-factor authentication (core, built) - `core/auth/auth.controller.ts`. TOTP two-factor.
-- [ ] **24.13** Single sign-on (core, H8) - Missing.
+- [ ] **24.13** Single sign-on (core, H8) - Blocked: needs the identity provider to support and a test application there.
 - [ ] **24.14** Login history (core, H8) - Missing.
 - [ ] **24.15** Device management (core, H8) - Missing.
 - [ ] **24.16** IP restrictions (core, H8) - Missing.
@@ -646,15 +646,15 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **25.4** RFID devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware
 - [x] **25.5** Face recognition devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware; the terminal does the face matching
 - [ ] **25.6** GPS attendance integration (attendance, H3) - Partial: consented location on web punches; no third-party GPS integration
-- [ ] **25.7** WhatsApp Business API (integrations, H9) - Missing.
-- [ ] **25.8** SMS gateway (integrations, H9) - Missing.
+- [ ] **25.7** WhatsApp Business API (integrations, H9) - Blocked: needs a WhatsApp Business account and its credentials.
+- [ ] **25.8** SMS gateway (integrations, H9) - Blocked: needs an SMS gateway account and its credentials.
 - [x] **25.9** Email integration (integrations, built) - `api/notifications/notifications.service.ts`.
 - [ ] **25.10** Accounting software integration (integrations, H9) - Partial: has payroll journal posted to Accounting; missing external accounting export. `api/payroll/runs.service.ts`.
 - [ ] **25.11** Tally integration (integrations, H9) - Missing.
-- [ ] **25.12** Banking and payout APIs (integrations, H9) - Missing.
+- [ ] **25.12** Banking and payout APIs (integrations, H9) - Blocked: needs a banking or payout provider account.
 - [ ] **25.13** Salary disbursement integration (integrations, H9) - Partial: has generic bank CSV; missing bank-specific formats and payout API. `api/payroll/payroll.controller.ts`.
-- [ ] **25.14** Payment gateway integration (integrations, H9) - Missing.
-- [ ] **25.15** E-signature integration (onboarding, H7) - Missing. Same as 4.12.
+- [ ] **25.14** Payment gateway integration (integrations, H9) - Blocked: needs a payment gateway account.
+- [ ] **25.15** E-signature integration (onboarding, H7) - Blocked: needs a certified e-signature provider (4.12).
 - [ ] **25.16** REST API (integrations, H9) - Partial: has REST API with Swagger decorators; missing public API keys. `apps/api/src/main.ts`.
 - [ ] **25.17** Webhooks (integrations, H9) - Partial: has outbound webhook job; missing subscriptions, signing, retries per event. `api/notifications/notifications.service.ts`.
 - [ ] **25.18** Third-party application integration (integrations, H9) - Missing.

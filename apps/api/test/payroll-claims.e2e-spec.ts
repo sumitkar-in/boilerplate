@@ -347,7 +347,12 @@ describe('Payroll claims (e2e)', () => {
         reason: 'Lunch',
         categoryId: meals,
       });
+    const receipts = async () =>
+      (await get(`/people/profiles/${person}/documents`).expect(200)).body
+        .length as number;
+    const held = await receipts();
     await meal('1001').expect(400);
+    expect(await receipts()).toBe(held);
     const first = (await meal('1000').expect(201)).body.id as string;
     await meal('501').expect(400);
     await meal('500').expect(201);

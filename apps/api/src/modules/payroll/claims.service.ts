@@ -119,6 +119,19 @@ export class ClaimsService implements OnModuleInit {
           `An advance is repaid in at most ${settings.advanceMaxInstalments} months`,
         );
     }
+    const claimMonth = today.slice(0, 7);
+    const limited = reimbursement && {
+      employeeId: me.id,
+      categoryId: dto.categoryId!,
+      amountMinor: BigInt(dto.amountMinor),
+      currency: assignment.assignment.currency,
+      claimMonth,
+    };
+    // Checked before the receipt is stored, so a refused claim leaves nothing on the person's record.
+    if (limited)
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        db.transaction((tx) => this.policy.assertWithinLimits(tx, limited)),
+      );
     const document = file
       ? await this.documents.upload(
           tenant,
@@ -130,15 +143,8 @@ export class ClaimsService implements OnModuleInit {
     const person = await this.employees.findOne(tenant, me.id);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
-        const claimMonth = today.slice(0, 7);
-        if (reimbursement)
-          await this.policy.assertWithinLimits(tx, {
-            employeeId: me.id,
-            categoryId: dto.categoryId!,
-            amountMinor: BigInt(dto.amountMinor),
-            currency: assignment.assignment.currency,
-            claimMonth,
-          });
+        // And again under the lock: another claim may have come in meanwhile.
+        if (limited) await this.policy.assertWithinLimits(tx, limited);
         const [row] = await tx
           .insert(prClaim)
           .values({
