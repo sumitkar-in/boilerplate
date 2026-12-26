@@ -662,6 +662,15 @@ export const en = {
         failed: "Could not save",
       },
       bills: {
+        settle: {
+          action: { receivable: "Receive", payable: "Pay" },
+          receivable: "Record receipt for {{number}}",
+          payable: "Record payment for {{number}}",
+          through: "Cash or bank",
+          choose: "Choose an account",
+          incomplete: "Choose an account and enter an amount",
+          done: "Posted {{number}}",
+        },
         view: "View",
         printFailed: "Could not open the PDF",
         allocations: "Applied receipts and payments",
