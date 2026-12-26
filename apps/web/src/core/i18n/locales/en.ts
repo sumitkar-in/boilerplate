@@ -857,6 +857,10 @@ export const en = {
         },
       },
       budgets: {
+        all: "All",
+        branch: "Branch",
+        edit: "Edit draft",
+        export: "Export CSV",
         title: "Budgets",
         create: "New budget",
         yearStart: "Year starts",

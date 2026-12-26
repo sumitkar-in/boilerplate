@@ -214,6 +214,8 @@ export class BudgetsService {
         ledgerName: ledger.name,
         periodStart: line.periodStart,
         periodEnd: line.periodEnd,
+        costCentreId: line.costCentreId,
+        branchId: line.branchId,
         budgetMinor: line.amountMinor.toString(),
         actualMinor: actual.toString(),
         ...result,

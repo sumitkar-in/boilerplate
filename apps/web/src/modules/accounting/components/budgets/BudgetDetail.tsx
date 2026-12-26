@@ -1,5 +1,6 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { minorToDecimal } from "@boilerplate/contracts";
 import {
   AsyncBoundary,
   Button,
@@ -11,6 +12,9 @@ import {
 } from "@boilerplate/ui-common";
 import { getPeriods } from "../../api";
 import { budgetAction, budgetVariance, getBudget } from "../../api/budgets";
+import { BudgetForm } from "./BudgetForm";
+import { downloadCsv } from "./downloadCsv";
+import { lineName, useBudgetOptions } from "./useBudgetOptions";
 
 type Props = { id: string; onClose: () => void; onChanged: () => void };
 
@@ -19,6 +23,8 @@ export function BudgetDetail({ id, onClose, onChanged }: Props) {
   const { t } = useTranslation();
   const { canWrite } = useAccess();
   const { showToast } = useToast();
+  const [editing, setEditing] = useState(false);
+  const { data: options } = useBudgetOptions();
   const load = useCallback(
     async () => ({
       budget: await getBudget(id),
@@ -56,6 +62,33 @@ export function BudgetDetail({ id, onClose, onChanged }: Props) {
           ? (["revise"] as const)
           : [];
 
+  const rowName = (r: NonNullable<typeof data>["rows"][number]) =>
+    (options && lineName(options, r)) || r.ledgerName;
+  const exportRows = () =>
+    downloadCsv(`${budget!.name}-v${budget!.version}.csv`, [
+      ["account", "period", "budget", "actual", "variance"].map((key) =>
+        t(`accounting.budgets.cols.${key}`),
+      ),
+      ...data!.rows.map((r) => [
+        rowName(r),
+        `${r.periodStart} - ${r.periodEnd}`,
+        minorToDecimal(r.budgetMinor, data!.currency!),
+        minorToDecimal(r.actualMinor, data!.currency!),
+        minorToDecimal(r.varianceMinor, data!.currency!),
+      ]),
+    ]);
+  if (editing && budget)
+    return (
+      <BudgetForm
+        budget={budget}
+        onClose={() => setEditing(false)}
+        onSaved={() => {
+          onChanged();
+          void reload();
+        }}
+      />
+    );
+
   return (
     <Modal
       isOpen
@@ -85,8 +118,10 @@ export function BudgetDetail({ id, onClose, onChanged }: Props) {
                 </thead>
                 <tbody>
                   {data.rows.map((r) => (
-                    <tr key={`${r.ledgerId}:${r.periodStart}`}>
-                      <td>{r.ledgerName}</td>
+                    <tr
+                      key={`${r.ledgerId}:${r.costCentreId}:${r.branchId}:${r.periodStart}`}
+                    >
+                      <td>{rowName(r)}</td>
                       <td>
                         {r.periodStart} – {r.periodEnd}
                       </td>
@@ -110,6 +145,20 @@ export function BudgetDetail({ id, onClose, onChanged }: Props) {
                   ))}
                 </tbody>
               </table>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" onClick={exportRows}>
+                {t("accounting.budgets.export")}
+              </Button>
+              {canWrite && budget?.status === "draft" && budget.isMine && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditing(true)}
+                >
+                  {t("accounting.budgets.edit")}
+                </Button>
+              )}
             </div>
             {canWrite && (
               <div className="flex gap-2">

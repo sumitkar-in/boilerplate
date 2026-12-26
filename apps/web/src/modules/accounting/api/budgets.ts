@@ -33,6 +33,8 @@ export type VarianceRow = {
   actualMinor: string;
   varianceMinor: string;
   utilisationBp: number | null;
+  costCentreId: string | null;
+  branchId: string | null;
   overspent: boolean;
 };
 

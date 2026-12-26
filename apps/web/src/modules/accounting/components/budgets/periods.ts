@@ -12,6 +12,7 @@ export function spread(
   yearStart: string,
   annualMinor: string,
   how: Spread,
+  dims: { costCentreId?: string; branchId?: string } = {},
 ): BudgetLine[] {
   const [y, m, d] = yearStart.split("-").map(Number);
   const step = STEP[how];
@@ -19,6 +20,7 @@ export function spread(
   const total = BigInt(annualMinor);
   return Array.from({ length: Number(count) }, (_, i) => ({
     ledgerId,
+    ...dims,
     periodStart: iso(y, m - 1 + step * i, d),
     periodEnd: iso(y, m - 1 + step * (i + 1), d - 1),
     amountMinor: (

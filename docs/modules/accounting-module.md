@@ -426,3 +426,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - A ledger may name a default cost centre; a new voucher line of that ledger starts with it.
 - A saved split can be applied to a line; the server allocates the amount exactly.
 - A shared cost is moved with a journal: credit the ledger in the source centre, debit it split over the others. A centre's ledger is the ledger report filtered by cost centre.
+
+## Budgets on screen (BUD-1, BUD-2)
+
+- The author can change a draft; a line may name a cost centre and a branch; budget against actual exports to CSV.

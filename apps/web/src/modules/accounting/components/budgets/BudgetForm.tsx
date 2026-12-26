@@ -1,61 +1,51 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Trash2 } from "lucide-react";
 import {
   AsyncBoundary,
   Button,
   Modal,
-  MoneyInput,
-  useAsyncData,
+  MoneyDisplay,
   useToast,
 } from "@boilerplate/ui-common";
-import { getPeriods } from "../../api";
-import { listLedgers } from "../../api/documents";
-import { saveBudget, type BudgetLine } from "../../api/budgets";
-import { spread, type Spread } from "./periods";
+import { saveBudget, type Budget, type BudgetLine } from "../../api/budgets";
+import { BudgetLineAdder } from "./BudgetLineAdder";
+import { lineKey, lineName, useBudgetOptions } from "./useBudgetOptions";
 
-const SPREADS: Spread[] = ["annual", "quarterly", "monthly"];
-type Props = { onClose: () => void; onSaved: () => void };
+type Props = {
+  /** A draft being changed; absent for a new budget. */
+  budget?: Budget & { lines: BudgetLine[] };
+  onClose: () => void;
+  onSaved: () => void;
+};
 
-/** A new budget: a yearly amount per account, cut into the chosen periods. */
-export function BudgetForm({ onClose, onSaved }: Props) {
+export function BudgetForm({ budget, onClose, onSaved }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const [name, setName] = useState("");
-  const [yearStart, setYearStart] = useState("");
-  const [ledgerId, setLedger] = useState("");
-  const [amount, setAmount] = useState("");
-  const [how, setHow] = useState<Spread>("monthly");
-  const [lines, setLines] = useState<BudgetLine[]>([]);
-  const load = useCallback(
-    async () => ({
-      currency: (await getPeriods()).baseCurrency,
-      ledgers: (await listLedgers()).rows.filter(
-        (l) => !l.isSystem && l.nature !== "equity" && l.nature !== "liability",
-      ),
-    }),
-    [],
-  );
-  const { data, loading, error, reload } = useAsyncData(
-    load,
-    t("accounting.loadFailed"),
-  );
-  const name_ = (id: string) => data?.ledgers.find((l) => l.id === id)?.name;
-  const added = [...new Set(lines.map((l) => l.ledgerId))];
+  const [name, setName] = useState(budget?.name ?? "");
+  const [yearStart, setYearStart] = useState(budget?.fiscalYearStart ?? "");
+  const [lines, setLines] = useState<BudgetLine[]>(budget?.lines ?? []);
+  const { data, loading, error, reload } = useBudgetOptions();
+  const groups = [...new Map(lines.map((l) => [lineKey(l), l])).values()];
+  const totalOf = (key: string) =>
+    lines
+      .filter((l) => lineKey(l) === key)
+      .reduce((sum, l) => sum + BigInt(l.amountMinor), 0n)
+      .toString();
 
-  function add() {
-    setLines([
-      ...lines.filter((l) => l.ledgerId !== ledgerId),
-      ...spread(ledgerId, yearStart, amount, how),
-    ]);
-    setLedger("");
-    setAmount("");
-  }
   async function save() {
     try {
-      await saveBudget(null, {
+      await saveBudget(budget?.id ?? null, {
         name: name.trim(),
         fiscalYearStart: yearStart,
-        lines,
+        lines: lines.map((l) => ({
+          ledgerId: l.ledgerId,
+          costCentreId: l.costCentreId ?? undefined,
+          branchId: l.branchId ?? undefined,
+          periodStart: l.periodStart,
+          periodEnd: l.periodEnd,
+          amountMinor: l.amountMinor,
+        })),
       });
       showToast(t("accounting.petty.done"), "success");
       onSaved();
@@ -69,7 +59,11 @@ export function BudgetForm({ onClose, onSaved }: Props) {
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={t("accounting.budgets.create")}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t(`accounting.budgets.${budget ? "edit" : "create"}`)}
+    >
       <AsyncBoundary
         loading={loading}
         error={error}
@@ -97,56 +91,35 @@ export function BudgetForm({ onClose, onSaved }: Props) {
                 onChange={(e) => setYearStart(e.target.value)}
               />
             </label>
-            <fieldset className="flex flex-wrap items-end gap-2">
-              <label>
-                {t("accounting.documents.ledger")}
-                <select
-                  className="ui-input"
-                  value={ledgerId}
-                  onChange={(e) => setLedger(e.target.value)}
-                >
-                  <option value="">
-                    {t("accounting.documents.selectLedger")}
-                  </option>
-                  {data.ledgers.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.code} {l.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <MoneyInput
-                label={t("accounting.budgets.yearAmount")}
-                currency={data.currency}
-                value={amount}
-                onChange={setAmount}
-              />
-              <label>
-                {t("accounting.budgets.spread")}
-                <select
-                  className="ui-input"
-                  value={how}
-                  onChange={(e) => setHow(e.target.value as Spread)}
-                >
-                  {SPREADS.map((s) => (
-                    <option key={s} value={s}>
-                      {t(`accounting.budgets.spreads.${s}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!ledgerId || !amount || !yearStart}
-                onClick={add}
-              >
-                {t("accounting.documents.addItem")}
-              </Button>
-            </fieldset>
+            <BudgetLineAdder
+              options={data}
+              yearStart={yearStart}
+              onAdd={(added) =>
+                setLines([
+                  ...lines.filter((l) => lineKey(l) !== lineKey(added[0])),
+                  ...added,
+                ])
+              }
+            />
             <ul>
-              {added.map((id) => (
-                <li key={id}>{name_(id)}</li>
+              {groups.map((g) => (
+                <li key={lineKey(g)} className="flex items-center gap-2">
+                  <span>{lineName(data, g)}</span>
+                  <MoneyDisplay
+                    minorUnits={totalOf(lineKey(g))}
+                    currency={data.currency!}
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t("accounting.documents.removeItem")}
+                    onClick={() =>
+                      setLines(lines.filter((l) => lineKey(l) !== lineKey(g)))
+                    }
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </Button>
+                </li>
               ))}
             </ul>
             <div>
