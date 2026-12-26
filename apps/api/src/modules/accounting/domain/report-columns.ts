@@ -22,6 +22,8 @@ export function reportColumns(
   fiscalStart: number,
   max: number,
 ): ReportColumn[] {
+  // A reversed range would otherwise cut into no columns at all and read as an empty, balanced statement.
+  assertRange(q.from, q.to);
   const bounded = q.from && q.to ? { from: q.from, to: q.to } : null;
   if ((q.interval || q.compare) && !bounded)
     throw new ReportColumnsError(
