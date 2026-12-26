@@ -22,6 +22,8 @@ describe('task query language', () => {
   it('says what is wrong instead of guessing', () => {
     for (const bad of [
       'priority:huge',
+      'label:,',
+      'assignee:,',
       'owner:me',
       'assignee:bob',
       'due:2026-01-01',

@@ -83,6 +83,7 @@ describe('Task import and export (e2e)', () => {
       .expect(201);
     const result = await run(queued.body.jobId);
     expect(result).toMatchObject({ created: 1, skipped: 1 });
+    expect(result.errors[0]).toMatchObject({ line: 2 });
     expect(result.errors[0].message).toContain('Title');
 
     const exported = await http(

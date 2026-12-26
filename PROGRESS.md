@@ -368,3 +368,7 @@ Row marks and notes live in the checklist; this is the order of work and what st
 ### Needs my approval
 - Removing the two Docker containers started for testing (`claude_clean_pg`, `claude_clean_redis`).
 - Already approved: the five public routes (11.1, 11.2, 12.2, 12.3, 13.2).
+- [x] Tasks 2.5: project status updates and health.
+- [x] Tasks 6.2 and 9.4: attachment previews and keyboard shortcuts.
+- [x] Tasks 9.1 and 9.2: search across projects and query language.
+- [x] Tasks 13.3: JSON import and export.

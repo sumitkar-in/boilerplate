@@ -257,6 +257,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Chosen:** a small fixed grammar parsed into Drizzle conditions, ANDed with what the reader may see; unknown fields are an error rather than ignored. It is a `q` parameter of the task list, so exports and saved views can use it.
 
+## Tasks: JSON import and export
+
+- **Chosen:** the same import endpoint and queue as CSV, telling them apart by the leading bracket; JSON items are turned into CSV rows so both are checked by one rule.
+
 ## Payroll: weekly wages and commission (ADR 0133, 0134)
 
 - Weekly wages are money on account, recovered by the month's run; runs stay monthly.

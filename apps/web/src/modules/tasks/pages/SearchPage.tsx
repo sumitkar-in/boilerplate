@@ -1,7 +1,7 @@
 import { TASK_QUERY_LIMITS } from "@boilerplate/contracts";
 import { Button, Input } from "@boilerplate/ui-common";
 import { ArrowLeft, Search } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { searchTasks, type Task } from "../api";
@@ -18,12 +18,19 @@ export function SearchPage() {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get("q") ?? "");
   const [found, setFound] = useState<Found | null>(null);
-  const load = (q: string, before: Task[]) =>
-    void run(async () => {
-      const page = await searchTasks(q, PAGE, before.length);
-      setParams({ q });
-      setFound({ q, rows: [...before, ...page.rows], total: page.total });
-    });
+  const load = useCallback(
+    (q: string, before: Task[]) =>
+      void run(async () => {
+        const page = await searchTasks(q, PAGE, before.length);
+        setFound({ q, rows: [...before, ...page.rows], total: page.total });
+      }),
+    [run],
+  );
+  // The address holds the query, so a reload or coming back shows its results again.
+  const asked = params.get("q");
+  useEffect(() => {
+    if (asked !== null) load(asked, []);
+  }, [asked, load]);
 
   return (
     <section className="flex flex-col gap-4">
@@ -35,7 +42,9 @@ export function SearchPage() {
         className="flex items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          load(text.trim(), []);
+          const q = text.trim();
+          if (q === asked) load(q, []);
+          else setParams({ q });
         }}
       >
         <Input
