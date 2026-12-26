@@ -1746,6 +1746,12 @@ export const en = {
         amount: "Commission",
       },
       bonus: {
+        register: "Bonus payment register",
+        dueOn: "To be paid by {{date}}",
+        inMonth: "In the pay of",
+        approvedOn: "Run approved on",
+        notApproved: "Not yet approved",
+        noPayments: "Nothing has been put into pay for this year",
         title: "Bonus",
         empty: "No approved payslips in this year",
         year: "Year starting in",

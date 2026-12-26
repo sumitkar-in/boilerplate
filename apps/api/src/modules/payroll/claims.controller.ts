@@ -72,6 +72,15 @@ export class ClaimsController {
     return this.bonus.preview(t, year);
   }
 
+  @Get('bonus/register')
+  @Permissions('payroll:adjustments:read')
+  bonusRegister(
+    @CurrentTenant() t: TenantContext,
+    @Query('year', ParseIntPipe) year: number,
+  ) {
+    return this.bonus.register(t, year);
+  }
+
   @Post('bonus')
   @Permissions('payroll:adjustments:approve')
   payBonus(@CurrentTenant() t: TenantContext, @Body() dto: BonusDto) {

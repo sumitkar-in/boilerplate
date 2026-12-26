@@ -291,6 +291,13 @@ describe('Payroll claims (e2e)', () => {
     expect((await pay()).body.created).toBe(0);
     const [after] = (await get(`/payroll/bonus?year=${year}`).expect(200)).body;
     expect(after.payableMinor).toBe('0');
+    const register = (
+      await get(`/payroll/bonus/register?year=${year}`).expect(200)
+    ).body;
+    expect(register.dueOn).toBe(`${year + 1}-11-30`);
+    expect(register.rows).toMatchObject([
+      { employeeName: 'Claimant', approvedOn: null },
+    ]);
     // More becomes due after it was added: the top-up is paid too.
     await post('/payroll/rules', {
       key: 'bonus',

@@ -172,6 +172,11 @@ export interface GratuityExitRule {
   roundUpAfterMonths: number;
 }
 
+/** How long after the accounting year closes a bonus must be paid. */
+export interface BonusPaymentRule {
+  monthsAfterYearEnd: number;
+}
+
 /** Ways employment ends for which gratuity needs no minimum service. */
 export interface GratuityWaiverRule {
   reasons: string[];
@@ -376,6 +381,11 @@ export const RULE_PRESETS: Array<{
       rateBp: 833,
     } satisfies BonusRule,
     source: 'planning default: statutory bonus',
+  },
+  {
+    key: 'bonus_payment',
+    value: { monthsAfterYearEnd: 8 } satisfies BonusPaymentRule,
+    source: 'Payment of Bonus Act 1965 s.19: eight months from the year end',
   },
   {
     key: 'gratuity',

@@ -455,3 +455,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 - [x] Reconciled 13.2, 13.13, 21.10, 22.21; fixed a refused claim leaving its receipt behind
 - [x] 9.26 / 19.15 gratuity waiver on death or disablement (fixed-term still open)
 - [x] 9.10 ESIC contribution sheet (layout unverified against the portal)
+- [x] 9.27 bonus payment register and due date

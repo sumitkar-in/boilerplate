@@ -75,6 +75,18 @@ export type BonusRow = {
 };
 export const bonusPreview = (year: number) =>
   apiFetch<BonusRow[]>(`/payroll/bonus?year=${year}`);
+export type BonusPaid = {
+  id: string;
+  employeeName: string;
+  currency: string;
+  amountMinor: string;
+  month: string;
+  approvedOn: string | null;
+};
+export const bonusRegister = (year: number) =>
+  apiFetch<{ dueOn: string | null; rows: BonusPaid[] }>(
+    `/payroll/bonus/register?year=${year}`,
+  );
 export const payBonus = (body: object) =>
   apiFetch<{ created: number }>("/payroll/bonus", { method: "POST", body });
 

@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { and, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency } from '../../core/money';
@@ -7,6 +7,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { EmployeesService } from '../employees';
 import { AdjustmentsService } from './adjustments.service';
 import { addMonths } from './domain/months';
+import { bonusDueOn } from './domain/bonus-due';
 import { bonusAccrual } from './domain/statutory';
 import type { BonusDto } from './dto/claim.dto';
 import {
@@ -57,6 +58,69 @@ export class BonusService {
       paidMinor: r.paid.toString(),
       payableMinor: r.payable.toString(),
     }));
+  }
+
+  /** What was put into pay for a year, when its run was approved, and the date it all has to be paid by. */
+  async register(tenant: TenantContext, year: number) {
+    const { dueOn, rows } = await this.tenantDb.withTenantDb(
+      tenant,
+      async (db) => {
+        const s = await this.settings.read(db);
+        const first = `${year}-${String(s.fyStartMonth).padStart(2, '0')}`;
+        const yearEnd = bonusDueOn(first, 0);
+        const { rules } = await this.rules.inForce(
+          db,
+          s.rulePack,
+          yearEnd,
+          s.ptState,
+        );
+        const rows = await db
+          .select({ added: prAdjustment, approvedAt: prRun.approvedAt })
+          .from(prAdjustment)
+          .leftJoin(prRun, eq(prRun.id, prAdjustment.appliedRunId))
+          .where(this.ofYear(year, first))
+          .orderBy(asc(prAdjustment.month));
+        return {
+          dueOn: rules.bonusPayment
+            ? bonusDueOn(first, rules.bonusPayment.monthsAfterYearEnd)
+            : null,
+          rows,
+        };
+      },
+    );
+    const names = await this.employees.namesOf(
+      tenant,
+      rows.map((r) => r.added.employeeId),
+    );
+    return {
+      dueOn,
+      rows: rows.map(({ added, approvedAt }) => ({
+        id: added.id,
+        employeeName: names.get(added.employeeId) ?? '',
+        currency: added.currency,
+        amountMinor: added.amountMinor.toString(),
+        month: added.month,
+        approvedOn: approvedAt?.toISOString().slice(0, 10) ?? null,
+      })),
+    };
+  }
+
+  /** Bonus added by this service for the year, and bonus entered by hand in its months. */
+  private ofYear(year: number, first: string) {
+    return and(
+      eq(prAdjustment.kind, 'bonus'),
+      or(
+        and(
+          eq(prAdjustment.source, SOURCE),
+          sql`${prAdjustment.sourceId} like ${`${year}:%`}`,
+        ),
+        and(
+          isNull(prAdjustment.source),
+          gte(prAdjustment.month, first),
+          lte(prAdjustment.month, addMonths(first, MONTHS - 1)),
+        ),
+      ),
+    );
   }
 
   async create(tenant: TenantContext, dto: BonusDto) {
@@ -148,22 +212,7 @@ export class BonusService {
     const already = await db
       .select()
       .from(prAdjustment)
-      .where(
-        and(
-          eq(prAdjustment.kind, 'bonus'),
-          or(
-            and(
-              eq(prAdjustment.source, SOURCE),
-              sql`${prAdjustment.sourceId} like ${`${year}:%`}`,
-            ),
-            and(
-              isNull(prAdjustment.source),
-              gte(prAdjustment.month, first),
-              lte(prAdjustment.month, last),
-            ),
-          ),
-        ),
-      );
+      .where(this.ofYear(year, first));
     const rules = new Map<string, BonusRule | undefined>();
     const out: Array<{
       employeeId: string;
