@@ -310,3 +310,19 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - A reversal is its own row on its own date, negated, and so is a return, so a period adds up to the sales, purchase and tax ledgers. Vouchers with tax but no tax document are listed too.
 - Purchases show input credit eligibility and, with Retail on, the goods receipts (ADR 0137). Attachments hold the supplier's invoice.
 - Not there yet: there is no discount column (discounts are not recorded on posted documents), and note creation from a row comes with CN-1. Unposted invoice detection is INT-2.
+
+## Credit and debit notes (CN-1)
+
+- `GET notes/returnable/:voucherId` and `POST notes`: a note takes back chosen items of one sales invoice or purchase bill, at that document's tax, party, branch and place of supply. Amounts are the value without tax. Migration `0047` adds the reason and the original item number.
+- Tax is worked out on the running total of each item, so partial notes add up to the invoice's tax exactly. Reverse charge is reversed on both sides.
+- The notes against a document can never come to more than it: the posting service checks this under a lock, so Retail's returns are counted too. A document with live notes cannot be reversed.
+- What is still owed on the original is settled by the note as it posts; the rest stays unapplied for a later bill or a refund. To reverse such a note, reverse its allocation first.
+- Retail bills are returned in Retail. Pages: Credit notes, Debit notes, and "new note" on a register row.
+- Not there yet: approval of notes before posting. The older return entry (without a linked invoice) is unchanged.
+
+## Receivables, payables and invoice-wise ageing (AR-1 and AP-1 views, AG-1)
+
+- `GET receivables` and `GET payables` (`asOf`, `branchId`, `partyId`, `search`, paged): per party the open bills, overdue, receipts or payments not yet set against a bill, other entries on the party's ledger, and the balance. Open bills minus unapplied plus other equals the ledger balance. Across one branch, an allocation between branches shows in "other".
+- `GET receivables/bills` and `payables/bills` (also `compareTo`): open bills with days overdue and age bucket; their total matches the ageing report for the same date. The ageing page drills down to them.
+- A party's statement is its ledger export. Export resources `receivables`, `payables`, `receivable-bills`, `payable-bills`.
+- Still to come: receipt or payment from the row, write-off and provision, reminders, payment batches.

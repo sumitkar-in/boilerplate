@@ -1,10 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { ReceiptMatch, RegisterSide } from '@boilerplate/contracts';
-import { sql, type SQL } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
-import { BranchAccessService, type BranchScope } from '../../core/org';
+import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { assertRange, ReportRangeError } from './domain/reports';
+import { voucherBranchFilter } from './branch-sql';
 import type { RegisterQueryDto } from './dto/register-query.dto';
 import { ReceiptMatchRegistry } from './register-match.registry';
 import { registerRows } from './registers.query';
@@ -40,6 +41,8 @@ export type RegisterRow = Record<Amount, string | null> & {
   itc: string | null;
   status: 'posted' | 'reversed' | 'reversal';
   dueDate: string | null;
+  originalNumber: string | null;
+  reason: string | null;
 };
 
 /** The sales and purchase registers: a page of documents, with totals over everything the filter matches. */
@@ -65,7 +68,8 @@ export class RegistersService {
       to: q.to,
       partyId: q.partyId,
       search: q.search,
-      branch: branchFilter(await this.access.scope(tenant), q.branchId),
+      notesOnly: q.notesOnly === 'true',
+      branch: voucherBranchFilter(await this.access.scope(tenant), q.branchId),
       // A new set of return rules adds component codes; it does not move an old code to another head.
       heads: GST_RETURN_RULES.resolve<GstReturnData>(
         'accounting.gst.returns',
@@ -112,23 +116,4 @@ export class RegistersService {
       totals: totals as Record<Amount, string>,
     };
   }
-}
-
-function branchFilter(
-  scope: BranchScope,
-  branchId: string | undefined,
-): SQL | undefined {
-  const where: SQL[] = [];
-  if (branchId) where.push(sql`v.branch_id = ${branchId}::uuid`);
-  // The same rule as `scopeCondition`: a restricted user sees only their own branches' vouchers.
-  if (scope)
-    where.push(
-      scope.length
-        ? sql`v.branch_id IN (${sql.join(
-            scope.map((id) => sql`${id}::uuid`),
-            sql`, `,
-          )})`
-        : sql`false`,
-    );
-  return where.length ? sql.join(where, sql` AND `) : undefined;
 }

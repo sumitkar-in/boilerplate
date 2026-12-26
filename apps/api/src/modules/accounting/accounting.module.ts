@@ -52,6 +52,10 @@ import { PartiesController } from './parties.controller';
 import { TaxController } from './tax.controller';
 import { TaxDocumentsService } from './tax-documents.service';
 import { ReceiptMatchRegistry } from './register-match.registry';
+import { PartyBalancesController } from './party-balances.controller';
+import { PartyBalancesService } from './party-balances.service';
+import { NotesController } from './notes.controller';
+import { NotesService } from './notes.service';
 import { RegistersController } from './registers.controller';
 import { RegistersService } from './registers.service';
 import { TaxService } from './tax.service';
@@ -118,6 +122,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   controllers: [
     ApprovalCentreController,
     RegistersController,
+    NotesController,
+    PartyBalancesController,
     FxController,
     AccountingAttachmentsController,
     AccountingActivityController,
@@ -167,6 +173,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     TaxDocumentsService,
     ReceiptMatchRegistry,
     RegistersService,
+    NotesService,
+    PartyBalancesService,
     GstReturnsService,
     WithholdingService,
     EinvoiceService,

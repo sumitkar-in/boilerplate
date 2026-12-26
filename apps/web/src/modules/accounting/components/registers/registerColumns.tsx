@@ -9,6 +9,7 @@ import {
 import { PdfButton } from "../../../../core/components/PdfButton";
 import type { RegisterAmount, RegisterRow } from "../../api/registers";
 import { AttachmentsButton } from "../AttachmentsButton";
+import { NoteButton } from "./NoteButton";
 
 const TONE: Record<RegisterRow["status"], StatusTone> = {
   posted: "success",
@@ -20,6 +21,7 @@ const plain = { sortable: false, filterable: false } as const;
 export function registerColumns(
   t: TFunction,
   side: RegisterSide,
+  options: { notesOnly?: boolean; onChanged: () => void; canPost: boolean },
 ): AdvancedTableColumn<RegisterRow>[] {
   const text = (
     key: string,
@@ -66,6 +68,18 @@ export function registerColumns(
       (r) => r.partyName ?? "",
     ),
     text("gstin", "accounting.registers.gstin", (r) => r.buyerGstin ?? ""),
+    ...(options.notesOnly
+      ? [
+          text(
+            "originalNumber",
+            `accounting.registers.note.against.${side}`,
+            (r) => r.originalNumber ?? "",
+          ),
+          text("reason", "accounting.registers.note.reason", (r) =>
+            r.reason ? t(`accounting.registers.note.reasons.${r.reason}`) : "",
+          ),
+        ]
+      : []),
     text("kind", "accounting.reports.type", (r) =>
       t(`accounting.voucherTypes.kinds.${r.kind}`, r.kind),
     ),
@@ -91,7 +105,15 @@ export function registerColumns(
       ...plain,
       isAction: true,
       render: (r) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex w-max justify-end gap-1">
+          {options.canPost && r.status === "posted" && r.kind === side && (
+            <NoteButton
+              voucherId={r.id}
+              number={r.documentNo}
+              side={side}
+              onDone={options.onChanged}
+            />
+          )}
           <AttachmentsButton voucherId={r.sourceId} />
           <PdfButton
             path={`/accounting/vouchers/${r.id}/pdf`}

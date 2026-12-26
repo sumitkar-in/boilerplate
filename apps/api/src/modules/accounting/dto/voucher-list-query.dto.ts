@@ -3,7 +3,8 @@ import {
   VOUCHER_LIST_STATUSES,
   type VoucherListStatus,
 } from '@boilerplate/contracts';
-import { IsIn, IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsIn, IsISO8601, IsOptional, Matches } from 'class-validator';
+import { BranchFilter } from './branch-filter';
 import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,8 +33,6 @@ export class VoucherListQueryDto extends ListQueryDto {
   @Matches(DATE)
   to?: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsUUID()
+  @BranchFilter()
   branchId?: string;
 }

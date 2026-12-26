@@ -5,6 +5,8 @@ import { AccountingLayout } from "./components/AccountingNav";
 import { AccountGroupsPage } from "./pages/AccountGroupsPage";
 import { VoucherListPage } from "./pages/VoucherListPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { PartyBalancesPage } from "./pages/PartyBalancesPage";
+import { OpenBillsPage } from "./pages/OpenBillsPage";
 import { ChartPage } from "./pages/ChartPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { VoucherEntryPage } from "./pages/VoucherEntryPage";
@@ -44,6 +46,12 @@ const routes: RouteObject[] = [
       { path: "voucher-list", element: <VoucherListPage /> },
       { path: "sales-register", element: <RegisterPage key="sales" side="sales" /> },
       { path: "purchase-register", element: <RegisterPage key="purchase" side="purchase" /> },
+      { path: "credit-notes", element: <RegisterPage key="credit" side="sales" notesOnly /> },
+      { path: "debit-notes", element: <RegisterPage key="debit" side="purchase" notesOnly /> },
+      { path: "receivables", element: <PartyBalancesPage key="receivable" side="receivable" /> },
+      { path: "payables", element: <PartyBalancesPage key="payable" side="payable" /> },
+      { path: "receivable-invoices", element: <OpenBillsPage key="receivable" side="receivable" /> },
+      { path: "payable-invoices", element: <OpenBillsPage key="payable" side="payable" /> },
       { path: "account-groups", element: <AccountGroupsPage /> },
       { path: "documents", element: <DocumentsPage /> },
       { path: "vouchers", element: <VoucherEntryPage /> },

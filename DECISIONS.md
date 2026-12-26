@@ -2,6 +2,12 @@
 
 Each entry: the question, the advice (from the advisor review), what was chosen, and why. Architecture ADRs stay in `docs/adr/`.
 
+## 2026-12-26 — Where the cap on notes lives
+- Question: cap notes in the new notes service only, or for every note?
+- Advice: inside the posting transaction under a lock on the original, counting Retail's notes too.
+- Chosen: the check runs when the posting service writes a tax document that names an original, so both paths are covered. Per-item remainders only count notes that name the item; the total cap covers the rest.
+- Why: one place cannot be bypassed.
+
 ## 2026-12-26 — What a register is built from
 - Question: extend the GST return's register, or read the vouchers again?
 - Advice: read the vouchers; the return filters by registration, drops documents reversed in the period and splits by rate, so it cannot tie to the ledgers.
