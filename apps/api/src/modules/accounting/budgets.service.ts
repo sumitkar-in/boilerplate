@@ -178,19 +178,29 @@ export class BudgetsService {
         return { budget, lines, ledgers };
       },
     );
+    // One grouped read per distinct period and dimension, not one per line.
+    const reads = new Map<string, Promise<Map<string, bigint>>>();
+    const movement = (line: (typeof lines)[number]) => {
+      const bounds = {
+        from: line.periodStart,
+        to: line.periodEnd,
+        branchId: line.branchId ?? undefined,
+        costCentreId: line.costCentreId ?? undefined,
+      };
+      const key = JSON.stringify(bounds);
+      let read = reads.get(key);
+      if (!read) {
+        read = this.reports
+          .statementData(tenant, { ...bounds, excludeClosing: true })
+          .then((d) => new Map(d.ledgers.map((l) => [l.id, l.net])));
+        reads.set(key, read);
+      }
+      return read;
+    };
     const rows: Array<Record<string, unknown>> = [];
     for (const line of lines) {
       const ledger = ledgers.find((l) => l.id === line.ledgerId)!;
-      const report = await this.reports.ledger(tenant, {
-        ledgerId: line.ledgerId,
-        from: line.periodStart,
-        to: line.periodEnd,
-        costCentreId: line.costCentreId ?? undefined,
-        branchId: line.branchId ?? undefined,
-        limit: 1,
-      });
-      const net =
-        BigInt(report.periodDebitMinor) - BigInt(report.periodCreditMinor);
+      const net = (await movement(line)).get(ledger.id) ?? 0n;
       const actual = ledger.nature === 'income' ? -net : net;
       const result = variance(
         line.amountMinor,

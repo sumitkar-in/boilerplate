@@ -406,6 +406,36 @@ export class VoucherDraftsService {
     else await this.post(tenant, draft.id);
   }
 
+  /**
+   * A plain voucher drafted and sent on its way inside the caller's transaction. Audit a returned posting
+   * after the commit.
+   */
+  async moveWithin(
+    tenant: TenantContext,
+    tx: NodePgDatabase,
+    kind: DraftKind,
+    payload: VoucherDraftPayload,
+  ): Promise<{ id: string; posted?: PostResult }> {
+    const [row] = await tx
+      .insert(acVoucherDraft)
+      .values({
+        ...(await this.totals(tenant, payload)),
+        kind,
+        voucherDate: payload.voucherDate,
+        payload,
+        createdBy: tenant.userId,
+      })
+      .returning();
+    if (await this.required.needs(tx, kind)) {
+      await this.submitWithin(tenant, tx, row);
+      return { id: row.id };
+    }
+    await assertNotBackdated(tx, row.voucherDate);
+    const posted = await this.postDraft(tenant, tx, row);
+    await this.markPosted(tx, row.id, posted.voucher.id);
+    return { id: row.id, posted };
+  }
+
   /** A new draft with a template's contents, once per key. */
   async fromTemplate(
     tenant: TenantContext,

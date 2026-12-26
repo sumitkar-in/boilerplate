@@ -28,3 +28,8 @@ export function occurrence(
 }
 
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** `date` moved by as many days as separate `from` and `to`. */
+export function shiftDate(date: string, from: string, to: string): string {
+  return iso(Date.parse(date) + Date.parse(to) - Date.parse(from));
+}

@@ -1,3 +1,4 @@
+import { BranchAccessService } from '../../core/org';
 import {
   BadRequestException,
   ConflictException,
@@ -6,12 +7,12 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RECURRING_KINDS, type RecurringKind } from '@boilerplate/contracts';
-import { and, desc, eq, isNotNull, lte } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { occurrence } from './domain/recurrence';
+import { occurrence, shiftDate } from './domain/recurrence';
 import type { RecurringDto } from './dto/recurring.dto';
 import { acRecurringRun, acRecurringTemplate } from './entities/recurring';
 import { acVoucherDraft } from './entities/voucher-draft';
@@ -26,19 +27,33 @@ export class RecurringService {
     private readonly tenantDb: TenantDbService,
     private readonly drafts: VoucherDraftsService,
     private readonly config: ConfigService,
+    private readonly access: BranchAccessService,
   ) {}
 
-  findAll(tenant: TenantContext, query: ListQueryDto) {
+  async findAll(tenant: TenantContext, query: ListQueryDto) {
+    const scope = await this.access.scope(tenant);
+    const limited =
+      scope === null
+        ? undefined
+        : inArray(sql`${acRecurringTemplate.payload} ->> 'branchId'`, [
+            ...scope,
+          ]);
     return this.tenantDb.withTenantDb(tenant, (db) =>
-      listAndCount(db, acRecurringTemplate, query, {
-        fields: {
-          name: acRecurringTemplate.name,
-          nextDate: acRecurringTemplate.nextDate,
-          createdAt: acRecurringTemplate.createdAt,
+      listAndCount(
+        db,
+        acRecurringTemplate,
+        query,
+        {
+          fields: {
+            name: acRecurringTemplate.name,
+            nextDate: acRecurringTemplate.nextDate,
+            createdAt: acRecurringTemplate.createdAt,
+          },
+          searchFields: ['name'],
+          defaultSort: { field: 'createdAt', direction: 'desc' },
         },
-        searchFields: ['name'],
-        defaultSort: { field: 'createdAt', direction: 'desc' },
-      }),
+        limited ? [limited] : [],
+      ),
     );
   }
 
@@ -193,13 +208,40 @@ export class RecurringService {
   }
 }
 
-/** A vendor's bill number must differ each time. */
+/**
+ * The template's contents as of one date: due dates keep their distance from the entry date, bill numbers get
+ * the date so they stay unique, and a cheque is never reused.
+ */
 function dated(payload: Template['payload'], date: string) {
-  const { document } = payload;
-  if (document?.type !== 'expense' || !document.input.billNo) return payload;
-  const billNo = `${document.input.billNo}-${date}`;
+  const move = (due?: string) =>
+    due && shiftDate(due, payload.voucherDate, date);
+  const { instrumentNo, instrumentDate, document, ...rest } = payload;
+  void instrumentNo;
+  void instrumentDate;
+  const lines = rest.lines.map((line) =>
+    line.bill
+      ? {
+          ...line,
+          bill: {
+            billNo: `${line.bill.billNo}-${date}`,
+            dueDate: move(line.bill.dueDate),
+          },
+        }
+      : line,
+  );
+  if (document?.type !== 'expense' && document?.type !== 'income')
+    return { ...rest, lines, document };
+  const { input } = document;
   return {
-    ...payload,
-    document: { ...document, input: { ...document.input, billNo } },
+    ...rest,
+    lines,
+    document: {
+      ...document,
+      input: {
+        ...input,
+        billNo: input.billNo && `${input.billNo}-${date}`,
+        dueDate: move(input.dueDate),
+      },
+    },
   };
 }

@@ -32,12 +32,17 @@ recommendations and proposed layouts are used.
 - [x] 7b. RCR-1 (schedule editing and failure mails pending)
 - [x] 7c. PC-1 (custodian choice, float edit and count history screens pending)
 - [x] 8. CC-1, BUD-1, BUD-2 (partial: templates not yet applied in voucher entry; no alert notifications)
+- [ ] 7d. Expense and income: search on the lists, expense reports
+- [ ] 7e. Recurring: edit a schedule, mail on failure, stop when the creator loses the right to post
+- [ ] 7f. Petty cash: choose the custodian, edit the float and see count history on screen
+- [ ] 8a. CC-1: apply a split template in voucher entry, shared cost journal, cost centre ledger, default centre per account
+- [ ] 8b. Budgets: edit a draft on screen, cost centre and branch on screen, overspend notifications, export
 - [ ] 9. FA-1, DEP-1, LA-1
 - [ ] 10. GST-1, GST-2, GST-3 (needs an adviser's sign-off)
 - [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)
 - [ ] 12. FY-1, AUD-1, INT-1, INT-2
 - [ ] 13. RPT-1, RPT-2
-- [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 4 (not written yet)
+- [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)
 - [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
 - [ ] 15. Multi-currency and consolidation (deferred by the plan; assess after row 13)
 

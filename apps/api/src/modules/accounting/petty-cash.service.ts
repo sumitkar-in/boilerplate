@@ -3,8 +3,8 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import type { VoucherKind } from '@boilerplate/contracts';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -20,7 +20,9 @@ import { acPettyCash, acPettyCashCount } from './entities/petty-cash';
 import { acSettings } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
 import { acVoucherDraft } from './entities/voucher-draft';
-import { ReportsService } from './reports.service';
+import { cashLedgers } from './cash-ledgers';
+import { acVoucher, acVoucherLine } from './entities/voucher';
+import { PostingService, type PostResult } from './posting.service';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
 type Box = typeof acPettyCash.$inferSelect;
@@ -31,7 +33,7 @@ type Movement = { debit: string; credit: string; minor: bigint };
 export class PettyCashService {
   constructor(
     private readonly tenantDb: TenantDbService,
-    private readonly reports: ReportsService,
+    private readonly posting: PostingService,
     private readonly drafts: VoucherDraftsService,
   ) {}
 
@@ -46,7 +48,11 @@ export class PettyCashService {
     const rows = await Promise.all(
       page.rows.map(async (box) => ({
         ...toApi(box),
-        balanceMinor: (await this.balance(tenant, box.ledgerId)).toString(),
+        balanceMinor: (
+          await this.tenantDb.withTenantDb(tenant, (db) =>
+            this.balance(db, box.ledgerId),
+          )
+        ).toString(),
       })),
     );
     return { ...page, rows };
@@ -58,7 +64,11 @@ export class PettyCashService {
         .select()
         .from(acLedger)
         .where(eq(acLedger.id, dto.ledgerId));
-      if (!ledger?.isActive || ledger.nature !== 'asset')
+      if (
+        !ledger?.isActive ||
+        ledger.nature !== 'asset' ||
+        !(await cashLedgers(db)).some((c) => c.id === ledger.id)
+      )
         throw new BadRequestException('Choose an active cash ledger');
       const [row] = await db
         .insert(acPettyCash)
@@ -90,56 +100,55 @@ export class PettyCashService {
 
   /** A contra from cash or bank into the box, never above its float. */
   replenish(tenant: TenantContext, id: string, dto: ReplenishDto) {
-    return this.locked(tenant, id, async (box) => {
-      const key = `petty-replenish:${id}:${dto.idempotencyKey}`;
-      const room = box.floatMinor - (await this.balance(tenant, box.ledgerId));
+    const key = `petty-replenish:${id}:${dto.idempotencyKey}`;
+    return this.locked(tenant, id, async (tx, box) => {
+      const repeat = await this.byKey(tx, key);
+      if (repeat) return { value: repeat.id };
+      await this.assertNonePending(tx, box, 'contra');
+      const room = box.floatMinor - (await this.balance(tx, box.ledgerId));
       const amount = dto.amountMinor ? BigInt(dto.amountMinor) : room;
-      await this.assertNonePending(tenant, box, key);
-      const repeat = await this.byKey(tenant, key);
-      if (!repeat && (amount <= 0n || amount > room))
+      if (amount <= 0n || amount > room)
         throw new ConflictException(
           'The amount must be above zero and within the float',
         );
-      return this.move(tenant, 'contra', dto.date, key, {
+      const moved = await this.move(tenant, tx, 'contra', dto.date, key, {
         debit: box.ledgerId,
         credit: dto.fromLedgerId,
         minor: amount,
       });
+      return { value: moved.id, posted: moved.posted };
     });
   }
 
   /** Records what was counted; any difference from the books is posted to the mapped ledger. */
   count(tenant: TenantContext, id: string, dto: CashCountDto) {
-    return this.locked(tenant, id, async (box) => {
-      const [prior] = await this.tenantDb.withTenantDb(tenant, (db) =>
-        db
-          .select()
-          .from(acPettyCashCount)
-          .where(eq(acPettyCashCount.clientKey, dto.idempotencyKey)),
-      );
-      if (prior) return countToApi(prior);
-      const book = await this.balance(tenant, box.ledgerId, dto.date);
+    return this.locked(tenant, id, async (tx, box) => {
+      const [prior] = await tx
+        .select()
+        .from(acPettyCashCount)
+        .where(eq(acPettyCashCount.clientKey, dto.idempotencyKey));
+      if (prior) return { value: countToApi(prior) };
+      await this.assertNonePending(tx, box, 'journal');
+      const book = await this.balance(tx, box.ledgerId, dto.date);
       const counted = BigInt(dto.countedMinor);
-      const draftId =
+      const moved =
         counted === book
-          ? null
-          : await this.postDifference(tenant, box, dto, counted - book);
-      const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-        db
-          .insert(acPettyCashCount)
-          .values({
-            pettyCashId: id,
-            countDate: dto.date,
-            bookMinor: book,
-            countedMinor: counted,
-            note: dto.note,
-            draftId,
-            countedBy: tenant.userId,
-            clientKey: dto.idempotencyKey,
-          })
-          .returning(),
-      );
-      return countToApi(row);
+          ? undefined
+          : await this.postDifference(tenant, tx, box, dto, counted - book);
+      const [row] = await tx
+        .insert(acPettyCashCount)
+        .values({
+          pettyCashId: id,
+          countDate: dto.date,
+          bookMinor: book,
+          countedMinor: counted,
+          note: dto.note,
+          draftId: moved?.id,
+          countedBy: tenant.userId,
+          clientKey: dto.idempotencyKey,
+        })
+        .returning();
+      return { value: countToApi(row), posted: moved?.posted };
     });
   }
 
@@ -157,13 +166,14 @@ export class PettyCashService {
 
   private async postDifference(
     tenant: TenantContext,
+    tx: NodePgDatabase,
     box: Box,
     dto: CashCountDto,
     difference: bigint,
   ) {
-    const [settings] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.select({ ledger: acSettings.cashDifferenceLedgerId }).from(acSettings),
-    );
+    const [settings] = await tx
+      .select({ ledger: acSettings.cashDifferenceLedgerId })
+      .from(acSettings);
     if (!settings?.ledger)
       throw new ConflictException(
         'Set the cash difference account in Accounting settings first',
@@ -171,6 +181,7 @@ export class PettyCashService {
     const over = difference > 0n;
     return this.move(
       tenant,
+      tx,
       'journal',
       dto.date,
       `petty-count:${box.id}:${dto.idempotencyKey}`,
@@ -184,59 +195,53 @@ export class PettyCashService {
 
   private async move(
     tenant: TenantContext,
-    kind: VoucherKind & ('contra' | 'journal'),
+    tx: NodePgDatabase,
+    kind: 'contra' | 'journal',
     date: string,
     key: string,
     m: Movement,
   ) {
-    const { typeId, currency } = await this.tenantDb.withTenantDb(
-      tenant,
-      async (db) => {
-        const [type] = await db
-          .select({ id: acVoucherType.id })
-          .from(acVoucherType)
-          .where(
-            and(eq(acVoucherType.kind, kind), eq(acVoucherType.isActive, true)),
-          )
-          .orderBy(asc(acVoucherType.code))
-          .limit(1);
-        const [settings] = await db
-          .select({ currency: acSettings.baseCurrency })
-          .from(acSettings);
-        if (!type || !settings?.currency)
-          throw new ConflictException(
-            'Set the base currency and the default voucher types first',
-          );
-        return { typeId: type.id, currency: settings.currency };
-      },
-    );
+    const [type] = await tx
+      .select({ id: acVoucherType.id })
+      .from(acVoucherType)
+      .where(
+        and(eq(acVoucherType.kind, kind), eq(acVoucherType.isActive, true)),
+      )
+      .orderBy(asc(acVoucherType.code))
+      .limit(1);
+    const [settings] = await tx
+      .select({ currency: acSettings.baseCurrency })
+      .from(acSettings);
+    if (!type || !settings?.currency)
+      throw new ConflictException(
+        'Set the base currency and the default voucher types first',
+      );
     const minor = m.minor.toString();
-    const draft = await this.drafts.fromTemplate(
-      tenant,
-      kind,
-      {
-        voucherTypeId: typeId,
-        voucherDate: date,
-        currency,
-        lines: [
-          { ledgerId: m.debit, side: 'debit', minor },
-          { ledgerId: m.credit, side: 'credit', minor },
-        ],
-      },
-      date,
-      key,
-    );
-    await this.drafts.finish(tenant, draft);
-    return draft.id;
+    return this.drafts.moveWithin(tenant, tx, kind, {
+      voucherTypeId: type.id,
+      voucherDate: date,
+      currency: settings.currency,
+      clientKey: key,
+      lines: [
+        { ledgerId: m.debit, side: 'debit', minor },
+        { ledgerId: m.credit, side: 'credit', minor },
+      ],
+    });
   }
 
-  /** One movement of a box at a time, so two top-ups cannot both fit the same room. */
+  /**
+   * One movement of a box at a time, so two top-ups cannot both fit the same room. Everything happens on the
+   * locking transaction; the audit entry is written after it commits.
+   */
   private async locked<T>(
     tenant: TenantContext,
     id: string,
-    run: (box: Box) => Promise<T>,
+    run: (
+      tx: NodePgDatabase,
+      box: Box,
+    ) => Promise<{ value: T; posted?: PostResult }>,
   ): Promise<T> {
-    return this.tenantDb.withTenantDb(tenant, (db) =>
+    const done = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [box] = await tx
           .select()
@@ -245,55 +250,60 @@ export class PettyCashService {
           .for('no key update');
         assertFound(box, 'Petty cash box');
         if (!box.isActive) throw new ConflictException('This box is closed');
-        return run(box);
+        return run(tx, box);
       }),
     );
+    if (done.posted) await this.posting.auditPosted(tenant, done.posted);
+    return done.value;
   }
 
+  /** A movement still waiting would make the book balance read short of what it will be. */
   private async assertNonePending(
-    tenant: TenantContext,
+    tx: NodePgDatabase,
     box: Box,
-    key: string,
+    kind: 'contra' | 'journal',
   ) {
-    const into = JSON.stringify([{ ledgerId: box.ledgerId, side: 'debit' }]);
-    const [pending] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select({ id: acVoucherDraft.id })
-        .from(acVoucherDraft)
-        .where(
-          and(
-            eq(acVoucherDraft.kind, 'contra'),
-            inArray(acVoucherDraft.status, ['draft', 'submitted', 'failed']),
-            sql`${acVoucherDraft.payload} -> 'lines' @> ${into}::jsonb`,
-            sql`${acVoucherDraft.payload} ->> 'clientKey' IS DISTINCT FROM ${key}`,
-          ),
-        )
-        .limit(1),
-    );
+    const touches = JSON.stringify([{ ledgerId: box.ledgerId }]);
+    const [pending] = await tx
+      .select({ id: acVoucherDraft.id })
+      .from(acVoucherDraft)
+      .where(
+        and(
+          eq(acVoucherDraft.kind, kind),
+          inArray(acVoucherDraft.status, ['draft', 'submitted', 'failed']),
+          sql`${acVoucherDraft.payload} -> 'lines' @> ${touches}::jsonb`,
+          sql`${acVoucherDraft.payload} ->> 'clientKey' LIKE 'petty-%'`,
+        ),
+      )
+      .limit(1);
     if (pending)
       throw new ConflictException(
-        'A top-up of this box is still waiting: post or cancel it first',
+        'An earlier movement of this box is still waiting: post or cancel it first',
       );
   }
 
-  private async byKey(tenant: TenantContext, key: string) {
-    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db
-        .select({ id: acVoucherDraft.id })
-        .from(acVoucherDraft)
-        .where(sql`${acVoucherDraft.payload} ->> 'clientKey' = ${key}`),
-    );
+  private async byKey(tx: NodePgDatabase, key: string) {
+    const [row] = await tx
+      .select({ id: acVoucherDraft.id })
+      .from(acVoucherDraft)
+      .where(sql`${acVoucherDraft.payload} ->> 'clientKey' = ${key}`);
     return row;
   }
 
-  private async balance(tenant: TenantContext, ledgerId: string, to?: string) {
-    const { closing } = await this.reports.ledger(tenant, {
-      ledgerId,
-      to,
-      limit: 1,
-    });
-    const minor = BigInt(closing.minor);
-    return closing.side === 'Cr' ? -minor : minor;
+  private async balance(db: NodePgDatabase, ledgerId: string, to?: string) {
+    const [row] = await db
+      .select({
+        net: sql<string>`coalesce(sum(${acVoucherLine.debitMinor} - ${acVoucherLine.creditMinor}), 0)::text`,
+      })
+      .from(acVoucherLine)
+      .innerJoin(acVoucher, eq(acVoucher.id, acVoucherLine.voucherId))
+      .where(
+        and(
+          eq(acVoucherLine.ledgerId, ledgerId),
+          to ? lte(acVoucher.voucherDate, to) : undefined,
+        ),
+      );
+    return BigInt(row.net);
   }
 }
 

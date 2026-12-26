@@ -1,3 +1,5 @@
+import { BranchAccessService } from '../../core/org';
+import { scopeCondition } from './branch-scope';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -23,6 +25,7 @@ export class EntriesService {
     private readonly invoices: InvoicesService,
     private readonly drafts: VoucherDraftsService,
     private readonly allocations: AllocationsService,
+    private readonly access: BranchAccessService,
   ) {}
 
   async create(
@@ -72,7 +75,11 @@ export class EntriesService {
       );
   }
 
-  list(tenant: TenantContext, kind: EntryKind, query: EntryQueryDto) {
+  async list(tenant: TenantContext, kind: EntryKind, query: EntryQueryDto) {
+    const limited = scopeCondition(
+      acVoucherDraft.branchId,
+      await this.access.scope(tenant),
+    );
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const page = await listAndCount(
         db,
@@ -89,6 +96,7 @@ export class EntriesService {
           and(
             eq(acVoucherDraft.kind, kind),
             query.status ? eq(acVoucherDraft.status, query.status) : undefined,
+            limited,
           )!,
         ],
       );

@@ -225,3 +225,8 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Advice: template plus occurrence table, drafts from the worker, never bypass approval.
 - Chose: copy a draft into the template. All four kinds come with no second entry form, and the contents were already validated.
 - Not done: editing a schedule (pause it and make another), mail alerts on failure.
+
+## Permissions and tables of recurring entries, petty cash and budgets
+
+- The plan names permission resources `recurring`, `petty-cash` and `budgets`. Existing ones were reused (voucher-drafts, ledgers, reports) to avoid widening every role; a later change can split them.
+- Tables were written by hand following the repo's patterns, not by `generate:model`, because the generator's list and CRUD shape does not fit drafts, versions or counts.

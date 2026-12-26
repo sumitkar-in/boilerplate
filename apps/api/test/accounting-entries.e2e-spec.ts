@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { createTestApp } from './utils/test-app';
+import { drainEvents } from './utils/drain-events';
 import {
   provisionTestTenant,
   teardownTestTenant,
@@ -303,6 +304,102 @@ describe('Accounting expense and income entries (e2e)', () => {
     ).body;
     expect(draft.status).toBe('submitted');
     await post(`/accounting/voucher-drafts/${draft.id}/post`).expect(409);
+  });
+
+  it('posts an approved taxed entry once, through the event relay', async () => {
+    const email = `checker-${tenant.slug}@e2e.test`;
+    const password = 'E2ePassw0rd!Aa1';
+    await post('/auth/users', { email, role: 'admin', password }).expect(201);
+    const checker = await login({
+      ...tenant,
+      ownerEmail: email,
+      ownerPassword: password,
+    });
+    await post('/accounting/tax/presets/install').expect(201);
+    await put('/accounting/tax/settings', { jurisdictionCode: 'KA' }).expect(
+      200,
+    );
+    const code = (
+      await get('/accounting/tax-codes?limit=50').expect(200)
+    ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
+    await put('/accounting/settings/draft-approval', {
+      kinds: ['expense', 'income'],
+    }).expect(200);
+    const taxed = (ledgerId: string) => [
+      { ledgerId, amountMinor: '10000', taxCodeId: code },
+    ];
+    const drafts = [
+      (
+        await post(
+          '/accounting/expense-entries',
+          expense({
+            items: taxed(ids.rent),
+            counterpartyJurisdiction: 'KA',
+          }),
+        ).expect(201)
+      ).body,
+      (
+        await post('/accounting/income-entries', {
+          date: '2026-06-02',
+          currency: 'INR',
+          idempotencyKey: key(),
+          receivedIntoLedgerId: ids.cash,
+          counterpartyJurisdiction: 'KA',
+          items: taxed(ids.other),
+        }).expect(201)
+      ).body,
+    ];
+    for (const draft of drafts) {
+      expect(draft.status).toBe('submitted');
+      const waiting = (
+        await get(`/accounting/voucher-drafts/${draft.id}`).expect(200)
+      ).body;
+      await as(
+        api().post(
+          `/api/v1/approvals/requests/${waiting.approvalRequestId}/approve`,
+        ),
+        tenant,
+        checker,
+      )
+        .send({ note: 'checked' })
+        .expect(200);
+    }
+    await drainEvents(app, tenant);
+    await drainEvents(app, tenant);
+    for (const draft of drafts) {
+      const after = (
+        await get(`/accounting/voucher-drafts/${draft.id}`).expect(200)
+      ).body;
+      expect([after.status, after.failureReason]).toEqual(['posted', null]);
+    }
+  });
+
+  it('sends a repeated entry for approval where approval is on', async () => {
+    const draft = (
+      await post('/accounting/expense-entries', expense()).expect(201)
+    ).body;
+    const template = (
+      await post('/accounting/recurring', {
+        draftId: draft.id,
+        name: 'Approved rent',
+        frequency: 'yearly',
+        startDate: '2026-05-01',
+        autoPost: true,
+      }).expect(201)
+    ).body;
+    const context = {
+      tenantId: tenant.tenantId,
+      schemaName: tenant.schemaName,
+      userId: tenant.tenantId,
+    } as TenantContext;
+    expect(
+      await app.get(RecurringService).sweep(context, '2026-05-02'),
+    ).toBeGreaterThan(0);
+    const [run] = (
+      await get(`/accounting/recurring/${template.id}/runs`).expect(200)
+    ).body;
+    const made = await get(`/accounting/voucher-drafts/${run.draftId}`);
+    expect(made.body.status).toBe('submitted');
   });
 
   it('keeps one company’s entries out of another’s', async () => {
