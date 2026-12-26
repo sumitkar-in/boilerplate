@@ -1,3 +1,5 @@
+import { ReportSchedulesController } from './report-schedules.controller';
+import { ReportSchedulesService } from './report-schedules.service';
 import { PostingSources } from './posting-sources';
 import { AdvancePaymentService } from './advance-payment.service';
 import { AdvanceRefundService } from './advance-refund.service';
@@ -198,6 +200,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     GstSettlementController,
     WithholdingReturnsController,
     IntegrationController,
+    ReportSchedulesController,
     HsnCodesController,
     UqcController,
   ],
@@ -226,6 +229,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     BankSuggestionsService,
     OverdueRemindersService,
     BudgetAlertsService,
+    ReportSchedulesService,
     ProvisionService,
     PaymentBatchesService,
     DraftDocumentsService,
@@ -296,6 +300,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     RecurringService,
     OverdueRemindersService,
     BudgetAlertsService,
+    ReportSchedulesService,
     DraftImportService,
     ReportExportService,
     TallyExportService,

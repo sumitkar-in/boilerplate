@@ -72,7 +72,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **BUD-2** Actual against budget (page 30) — variance, utilisation, overspend flag, CSV export and alert mail
 - [~] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close and count history built; choosing another custodian pending
 - [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; loans are not shown here; browser check pending
-- [ ] **RPT-2** Saved report views and scheduled email (page 35)
+- [~] **RPT-2** Saved report views and scheduled email (page 35) — reports mailed daily, weekly or monthly (trial balance, P&L, cash flow, day book, balance sheet, ageing); saved views on report filters, grouping and column choice not built
 - [x] **FY-1** Financial year screen (page 38) — year list, month and quarter lock buttons, pre-close refusals, unreconciled-line and opening balance warnings, link to the audit view
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before
 - [~] **AUD-1** Accounting audit view (page 37) — owner and admin view of accounting rows, including refused writes with outcome error; before and after values need a core change with a privacy review; IP is stored by core but not shown here

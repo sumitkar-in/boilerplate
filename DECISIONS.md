@@ -290,3 +290,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 
 - Question: which asset events can be built without new accounting policy?
 - Chose: transfers within a branch and maintenance are records only. Impairment posts Dr a chosen loss ledger, Cr accumulated depreciation, needs depreciation booked to that day, restarts straight line over the remaining life and blocks reversing that run. Revaluation (needs a revaluation reserve and its release) and moves between branches (need inter-branch posting) are not built.
+
+## Scheduled accounting reports
+
+- Question: reuse which builder?
+- Advice: do not add a third report builder; reuse what exists.
+- Chose: no builder. A schedule names one of the standard reports; the existing export tables and the shared period arithmetic (moved to core from Retail) make the file, with the person's rights on the day.

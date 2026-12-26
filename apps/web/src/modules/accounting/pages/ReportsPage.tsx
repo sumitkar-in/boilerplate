@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Card } from "@boilerplate/ui-common";
 import { REPORT_CATALOG } from "../components/reports/catalog";
+import { ReportSchedules } from "../components/reports/ReportSchedules";
 
 /** A searchable directory of the module's reports. */
 export function ReportsPage() {
@@ -21,6 +22,7 @@ export function ReportsPage() {
       aria-label={t("accounting.reportList.title")}
     >
       <div className="flex flex-col gap-4 p-4">
+        <ReportSchedules />
         <input
           className="ui-input"
           type="search"

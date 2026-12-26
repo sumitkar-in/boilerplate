@@ -490,3 +490,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Fiscal years (FY-1)
 
 - The periods page lists each year with month and quarter lock buttons (a lock still follows lock approval). The close preview also warns about unreconciled statement lines and a non-nil opening balance ledger; these do not block.
+
+## Reports by email (RPT-2)
+
+- From the reports page a person asks for a report after each day, week or month. The daily job builds it with their current rights and mails it once per period. Needs the notifications feature.

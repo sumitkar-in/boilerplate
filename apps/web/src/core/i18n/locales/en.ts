@@ -1080,6 +1080,23 @@ export const en = {
         },
         empty: "No open advances",
       },
+      schedules: {
+        title: "Reports by email",
+        resource: "Report",
+        frequency: "How often",
+        format: "As",
+        add: "Send it to me",
+        remove: "Stop",
+        every: { daily: "Daily", weekly: "Weekly", monthly: "Monthly" },
+        reports: {
+          "trial-balance": "Trial balance",
+          "profit-loss": "Profit and loss",
+          "cash-flow-statement": "Cash flow statement",
+          "day-book": "Day book",
+          "balance-sheet": "Balance sheet",
+          ageing: "Ageing",
+        },
+      },
       reportList: {
         title: "Reports",
         search: "Search reports",

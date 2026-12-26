@@ -1,3 +1,4 @@
+import { ReportSchedulesService } from '../src/modules/accounting/report-schedules.service';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
 import { NotificationsService } from '../src/modules/notifications';
@@ -357,6 +358,22 @@ describe('Accounting expense and income entries (e2e)', () => {
       } as unknown as TenantContext);
     expect(await alerts()).toBe(1);
     expect(await alerts()).toBe(0);
+    await put('/accounting/report-schedules', {
+      resource: 'trial-balance',
+      frequency: 'monthly',
+      format: 'csv',
+    }).expect(200);
+    const mail = () =>
+      app.get(ReportSchedulesService).run(
+        {
+          tenantId: tenant.tenantId,
+          schemaName: tenant.schemaName,
+          enabledFeatures: new Set(['accounting', 'notifications']),
+        } as unknown as TenantContext,
+        '2026-07-02',
+      );
+    expect(await mail()).toBe(1);
+    expect(await mail()).toBe(0);
 
     const centre = async (code: string) =>
       (await post('/accounting/cost-centres', { code, name: code }).expect(201))
