@@ -17,6 +17,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TenantsService } from '../../core/tenants/tenants.service';
 import { LeaveCalendarService } from '../leave';
 import { RosterService } from '../people';
+import { withoutRepeats } from './domain/device-log';
 import { computeDay, workDateOf, type ShiftWindow } from './domain/day';
 import { zonedInstant } from './domain/zoned';
 import { hrAttendanceDay, hrPunch } from './entities/attendance';
@@ -133,15 +134,21 @@ export class AttendanceDaysService {
           )
           .orderBy(asc(hrPunch.punchedAt));
         const byDate = new Map<string, number[]>();
-        for (const p of punches) {
-          const at = p.punchedAt.getTime();
+        const fromDevice = punches.map((p) => ({
+          at: p.punchedAt.getTime(),
+          fromDevice: p.source === 'device',
+        }));
+        for (const at of withoutRepeats(
+          fromDevice,
+          settings.duplicatePunchSeconds,
+        )) {
           const date =
             workDateOf(
               at,
               shifts,
               settings.windowBeforeMinutes,
               settings.windowAfterMinutes,
-            ) ?? dateInZone(p.punchedAt, zone);
+            ) ?? dateInZone(new Date(at), zone);
           byDate.set(date, [...(byDate.get(date) ?? []), at]);
         }
         const stints = employment.get(employeeId);
@@ -309,14 +316,24 @@ export class AttendanceDaysService {
 
   /** The dates an instant could belong to: its own and the one before. */
   async recalculateAround(tenant: TenantRef, employeeId: string, at: Date) {
+    await this.recalculateSpan(tenant, employeeId, at, at);
+  }
+
+  /** Every work date that punches between two instants can belong to. */
+  async recalculateSpan(
+    tenant: TenantRef,
+    employeeId: string,
+    first: Date,
+    last: Date,
+  ) {
     const zone = (await this.tenants.getSettings(tenant.tenantId))?.settings
       .general.timezone;
-    const date = dateInZone(at, zone);
+
     await this.recalculate(
       tenant,
       [employeeId],
-      shiftDate(date, -1),
-      shiftDate(date, 1),
+      shiftDate(dateInZone(first, zone), -1),
+      shiftDate(dateInZone(last, zone), 1),
     );
   }
 

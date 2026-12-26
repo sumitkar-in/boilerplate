@@ -1,3 +1,5 @@
+import { countedPunches } from './domain/device-log';
+import { AttendanceSettingsService } from './settings.service';
 import { UsersService } from '../../core/users/users.service';
 import { Injectable } from '@nestjs/common';
 import { and, between, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
@@ -18,6 +20,7 @@ const DAY_MS = 86_400_000;
 @Injectable()
 export class AttendanceReportsService {
   constructor(
+    private readonly settings: AttendanceSettingsService,
     private readonly tenantDb: TenantDbService,
     private readonly employees: EmployeesService,
     private readonly leave: LeaveCalendarService,
@@ -36,7 +39,11 @@ export class AttendanceReportsService {
     const since = new Date(zonedInstant(date, 0, zone));
     const punches = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
-        .select({ employeeId: hrPunch.employeeId })
+        .select({
+          employeeId: hrPunch.employeeId,
+          punchedAt: hrPunch.punchedAt,
+          source: hrPunch.source,
+        })
         .from(hrPunch)
         .where(
           and(
@@ -45,9 +52,16 @@ export class AttendanceReportsService {
           ),
         ),
     );
-    const count = new Map<string, number>();
+    const { duplicatePunchSeconds } = await this.settings.get(tenant);
+    const byPerson = new Map<string, typeof punches>();
     for (const p of punches)
-      count.set(p.employeeId, (count.get(p.employeeId) ?? 0) + 1);
+      byPerson.set(p.employeeId, [...(byPerson.get(p.employeeId) ?? []), p]);
+    const count = new Map(
+      [...byPerson].map(([id, own]) => [
+        id,
+        countedPunches(own, duplicatePunchSeconds).length,
+      ]),
+    );
     const names = await this.employees.namesOf(tenant, ids);
     const state = (id: string) => {
       const n = count.get(id);

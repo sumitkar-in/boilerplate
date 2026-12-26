@@ -42,3 +42,17 @@ export const ATTENDANCE_REQUEST_KINDS = [
   "overtime",
 ] as const;
 export type AttendanceRequestKind = (typeof ATTENDANCE_REQUEST_KINDS)[number];
+
+/** What a terminal at a door reads. The terminal does the matching; no template ever reaches us (ADR 0118). */
+export const ATTENDANCE_DEVICE_KINDS = ["fingerprint", "face", "card"] as const;
+export type AttendanceDeviceKind = (typeof ATTENDANCE_DEVICE_KINDS)[number];
+
+export const ATTENDANCE_DEVICE_LIMITS = {
+  /** An exported log uploaded in the browser. */
+  fileBytes: 5_000_000,
+  /** One push from a collector, under the default request size. */
+  pushBytes: 90_000,
+} as const;
+
+/** All a device collector's API key needs: it can send terminal logs and nothing else. */
+export const ATTENDANCE_COLLECTOR_PERMISSIONS = ["attendance:devices:create"] as const;
