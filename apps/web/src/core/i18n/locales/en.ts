@@ -1662,6 +1662,19 @@ export const en = {
         settings: "Settings and rules",
       },
       loadFailed: "Could not load payroll",
+      minimumWage: {
+        add: "Add minimum wages",
+        notChecked: "Not checked",
+        monthlyMinor: "a month",
+        dailyMinor: "a day",
+        hourlyMinor: "an hour",
+        categories: {
+          unskilled: "Unskilled",
+          semiskilled: "Semi-skilled",
+          skilled: "Skilled",
+          highlyskilled: "Highly skilled",
+        },
+      },
       returns: {
         company: "Company",
         mainCompany: "Main company",
@@ -1786,6 +1799,9 @@ export const en = {
         RULES_OUTDATED:
           "Statutory rules are older than the law: install payroll rules",
         LOAN_SHORTFALL: "Loan balance not fully recovered",
+        BELOW_MINIMUM_WAGE: "Below the minimum wage",
+        MINIMUM_WAGE_NOT_SET: "No minimum wage entered for their state",
+        MINIMUM_WAGE_NOT_CHECKED: "Minimum wage not checked",
         GRATUITY_NOT_SET_UP: "Gratuity is due but not in their structure",
       },
       runs: {
@@ -1857,6 +1873,7 @@ export const en = {
         currency: "Currency",
         useDefault: "Use the default",
         frequency: "Paid",
+        wageCategory: "Wage category",
         frequencies: { monthly: "By the month", weekly: "By the week" },
         basis: "Pay basis",
         bases: {

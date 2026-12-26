@@ -1,3 +1,4 @@
+import type { PayrollWageCategory } from '@boilerplate/contracts';
 import {
   bigint,
   boolean,
@@ -99,6 +100,9 @@ export const prAssignment = pgTable('pr_assignments', {
     .default(0n),
   currency: char('currency', { length: 3 }).notNull(),
   tdsRegime: varchar('tds_regime', { length: 3 }),
+  wageCategory: varchar('wage_category', {
+    length: 16,
+  }).$type<PayrollWageCategory>(),
   payBasis: varchar('pay_basis', { length: 7 })
     .notNull()
     .default('monthly')

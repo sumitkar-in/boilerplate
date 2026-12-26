@@ -137,6 +137,7 @@ export type Assignment = {
   payBasis: string;
   payFrequency: string;
   pensionExempt?: boolean;
+  wageCategory?: string | null;
 };
 
 const post = <T>(path: string, body: object = {}) =>

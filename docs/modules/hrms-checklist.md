@@ -303,8 +303,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [x] **9.25** Labour welfare fund (payroll, built) - `api/payroll/domain/statutory.ts`. unverified preset.
 - [ ] **9.26** Gratuity calculation (payroll, H5) - Partial: has monthly accrual and payment on exit after the minimum service; missing the waiver on death or disablement and fixed-term eligibility. `api/payroll/gratuity-exit.ts`.
 - [ ] **9.27** Bonus compliance (payroll, H5) - Partial: has bonus accrual; missing payment register, due date. `api/payroll/domain/statutory.ts`.
-- [ ] **9.28** Minimum wage compliance (payroll, H5) - Missing.
-- [ ] **9.29** State-wise minimum wage configuration (payroll, H5) - Missing.
+- [x] **9.28** Minimum wage compliance (payroll, H5) - payroll warns on each payslip whose basic wage or rate is below the entered minimum for the person's state and wage category. It does not block approval, and a basic wage set by formula is reported as not checked.
+- [x] **9.29** State-wise minimum wage configuration (payroll, H5) - dated rates per state and skill category (`min_wage.<STATE>` rules), entered from Payroll settings. No rates are shipped.
 - [ ] **9.30** Applicable labour law compliance (payroll, H5) - Missing.
 - [ ] **9.31** Statutory registers (payroll, H5) - Missing.
 - [ ] **9.32** Compliance due-date reminders (payroll, H5) - Missing.

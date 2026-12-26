@@ -432,3 +432,7 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Weekly pay ADR renumbered to 0136
 
 A bank file is made per ledger the wages left from, so cash payments stay out of it. Weeks paid before this change have no ledger recorded and are not offered a file.
+
+## Pending rows ("complete all pending")
+
+- [x] 9.28, 9.29 minimum wage configuration and payslip warning
