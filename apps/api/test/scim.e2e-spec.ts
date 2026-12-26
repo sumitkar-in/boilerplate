@@ -1,6 +1,12 @@
+import { TASK_EVENTS } from '@boilerplate/contracts';
 import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import type { TenantContext } from '../src/core/tenants/tenant-context';
+import { NotificationsService } from '../src/modules/notifications/notifications.service';
+import { TaskNotificationsHandler } from '../src/modules/tasks/events/task-notifications.handler';
 import {
   provisionTestTenant,
   teardownTestTenant,
@@ -49,7 +55,9 @@ describe('SCIM provisioning (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    a = await provisionTestTenant({ features: ['tasks'] });
+    a = await provisionTestTenant({
+      features: ['tasks', 'employees', 'notifications'],
+    });
     b = await provisionTestTenant({ features: ['tasks'] });
     ownerA = await token(a);
     ownerB = await token(b);
@@ -242,6 +250,63 @@ describe('SCIM provisioning (e2e)', () => {
       displayName: 'Night shift',
       members: group.members,
     }).expect(200);
+  });
+
+  it('sends no task mail to someone switched off, employee record or not', async () => {
+    const email = `leaver-${a.slug}@e2e.test`;
+    const id = await addMember(ownerA, email);
+    const employeeId = (
+      await http('post', '/employees', ownerA)
+        .send({ name: 'Leaver', phone: '9999999999', email })
+        .expect(201)
+    ).body.id as string;
+    const projectId = (
+      await http('post', '/tasks/projects', ownerA)
+        .send({ name: 'Open', code: 'OPN' })
+        .expect(201)
+    ).body.id as string;
+    const taskId = (
+      await http('post', '/tasks', ownerA)
+        .send({ projectId, title: 'Theirs', assigneeIds: [employeeId] })
+        .expect(201)
+    ).body.id as string;
+    const context = {
+      id: a.tenantId,
+      tenantId: a.tenantId,
+      tenantSlug: a.slug,
+      schemaName: a.schemaName,
+      userId: '',
+    } as unknown as TenantContext;
+    const sent = jest
+      .spyOn(app.get(NotificationsService), 'sendEmail')
+      .mockResolvedValue(undefined);
+    const mailed = async () => {
+      sent.mockClear();
+      await app.get(TenantDbService).withTenantDb(context, (tx) =>
+        app.get(TaskNotificationsHandler).handle(
+          {
+            id: randomUUID(),
+            type: TASK_EVENTS.created,
+            actorId: null,
+            payload: { taskId },
+          } as never,
+          { tenant: context, tx },
+        ),
+      );
+      return sent.mock.calls.map((c) => c[1]);
+    };
+    expect(await mailed()).toContain(email);
+    await login(a, email, 'MemberPass123!').expect(201);
+    await send('patch', `/Users/${id}`, active(false)).expect(200);
+    expect(await mailed()).not.toContain(email);
+
+    // The same for someone removed by hand.
+    await send('patch', `/Users/${id}`, active(true)).expect(200);
+    expect(await mailed()).toContain(email);
+    await http('delete', `/tenants/members/${id}`, ownerA).expect(200);
+    await scim('delete', `/Users/${id}`).expect(204);
+    expect(await mailed()).not.toContain(email);
+    sent.mockRestore();
   });
 
   it('stops at once when disconnected', async () => {
