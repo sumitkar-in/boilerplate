@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 61 in code, 8 partial, 10 missing, of 79.
+Totals: 62 in code, 7 partial, 10 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Totals: 61 in code, 8 partial, 10 missing, of 79.
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
 | Search and filters | 4 | 0 | 0 |
-| Reporting | 4 | 1 | 1 |
+| Reporting | 5 | 0 | 1 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
 | Integrations and platform | 2 | 3 | 1 |
@@ -109,7 +109,7 @@ Totals: 61 in code, 8 partial, 10 missing, of 79.
 - [x] **10.3** Cumulative flow, cycle time and lead time - Per project, over 7 to 180 days (UTC days).
 - [x] **10.4** Workload, progress and overdue reports - Per project, open and overdue work and estimates by person.
 - [x] **10.5** Goals and OKR tracking - A goal has key results with start, target and current values; its progress shows on the roadmap.
-- [~] **10.6** Scheduled reports and exports - CSV export on demand. Missing scheduling.
+- [x] **10.6** Scheduled reports and exports - Daily, weekly or monthly task exports, made with your current access; an in-app and email link, never an attachment.
 
 ## 11. Intake and service requests
 

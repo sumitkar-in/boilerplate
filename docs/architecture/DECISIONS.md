@@ -324,3 +324,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** not asked; the printed times settled it.
 - **Chosen:** approval, lock and cancellation times that are compared with a run's prepared time are now written by the database.
 - **Why:** preparation used the database clock and these used the app server's, so a few milliseconds of difference refused a valid approval.
+
+## Tasks: scheduled exports
+
+- **Question:** how should a scheduled export be kept and delivered?
+- **Advice:** keep a run record with the storage key and owner (queue jobs expire after a day), build it with the owner's current access, check access again on download, send a link.
+- **Chosen:** as advised; the hourly recurrence worker does it; the last ten files of each schedule are kept and older ones removed.
+- **Why:** reuses the existing worker schedule, and files cannot pile up without limit.

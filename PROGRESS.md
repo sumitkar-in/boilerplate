@@ -410,7 +410,8 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 14.4: tasks at risk (rule based).
 - [ ] Proofing on files (6.4)
 - [x] Tasks 10.5: goals with key results.
-- [ ] Reports (10.1, 10.6)
+- [x] Tasks 10.6: scheduled exports.
+- [ ] Reports (10.1)
 - [ ] Intake and platform (11.1, 11.3, 11.4, 12.3, 12.5, 13.2, 13.5)
 - [ ] AI with a model (14.1, 14.2)
 

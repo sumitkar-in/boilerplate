@@ -1,3 +1,5 @@
+import { TaskExportFiles } from './task-export-files';
+import { TaskExportSchedulesService } from './task-export-schedules.service';
 import { TaskKeyResultsService } from './task-key-results.service';
 import { TaskHintsService } from './task-hints.service';
 import { TaskDocumentsService } from './task-documents.service';
@@ -85,6 +87,8 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskExportFiles,
+    TaskExportSchedulesService,
     TaskKeyResultsService,
     TaskHintsService,
     TaskDocumentsService,
@@ -98,6 +102,11 @@ import { TasksService } from './tasks.service';
     TaskTimesheetsService,
     TaskTimesheetHandler,
   ],
-  exports: [TaskRuleEngine, TasksService],
+  exports: [
+    TaskRuleEngine,
+    TasksService,
+    TaskExportFiles,
+    TaskExportSchedulesService,
+  ],
 })
 export class TasksModule {}

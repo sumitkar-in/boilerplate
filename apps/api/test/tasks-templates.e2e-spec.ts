@@ -1,3 +1,4 @@
+import { TaskExportSchedulesService } from '../src/modules/tasks/task-export-schedules.service';
 import { TenantClock } from '../src/core/tenants/tenant-clock';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -122,6 +123,7 @@ describe('Task templates and repeating tasks (e2e)', () => {
       { isEnabled: () => Promise.resolve(true) } as never,
       app.get(TenantDbService),
       app.get(TasksService),
+      app.get(TaskExportSchedulesService),
       app.get(TenantClock),
       app.get(CORE_DB),
     );

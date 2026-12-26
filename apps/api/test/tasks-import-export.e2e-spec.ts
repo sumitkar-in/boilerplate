@@ -1,3 +1,4 @@
+import { TaskExportFiles } from '../src/modules/tasks/task-export-files';
 import { getQueueToken } from '@nestjs/bullmq';
 import { INestApplication } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
@@ -35,7 +36,7 @@ describe('Task import and export (e2e)', () => {
       app.get(TenantDbService),
       app.get(TasksService),
       app.get(TaskPeopleService),
-      app.get(StorageService),
+      app.get(TaskExportFiles),
     );
     return (await processor.process(job)) as {
       key: string;
