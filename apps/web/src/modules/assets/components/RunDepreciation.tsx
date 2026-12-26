@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, useToast } from "@boilerplate/ui-common";
-import { runDepreciation } from "../api/assets";
+import { previewDepreciation, runDepreciation } from "../api/assets";
 import { money, today } from "./money";
 
 /** Depreciates every asset in service through a day and posts it to the books. Runs only go forward. */
@@ -18,6 +18,22 @@ export function RunDepreciation({
   const [busy, setBusy] = useState(false);
   const attempt = useRef<{ date: string; key: string } | null>(null);
 
+  const [shown, setShown] =
+    useState<Awaited<ReturnType<typeof previewDepreciation>>>();
+
+  async function preview() {
+    try {
+      setShown(
+        await previewDepreciation(date, `preview-${crypto.randomUUID()}`),
+      );
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("assets.loadFailed"),
+        "error",
+      );
+    }
+  }
+
   async function run() {
     setBusy(true);
     try {
@@ -33,6 +49,7 @@ export function RunDepreciation({
             }),
         "success",
       );
+      setShown(undefined);
       onDone();
     } catch (e) {
       showToast(
@@ -51,12 +68,32 @@ export function RunDepreciation({
           label={t("assets.depreciation.periodEnd")}
           value={date}
           placeholder="YYYY-MM-DD"
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setShown(undefined);
+          }}
         />
       </div>
+      <Button variant="outline" disabled={busy} onClick={() => void preview()}>
+        {t("assets.depreciation.preview")}
+      </Button>
       <Button variant="primary" disabled={busy} onClick={() => void run()}>
         {t("assets.depreciation.run")}
       </Button>
+      {shown && (
+        <ul className="w-full text-sm">
+          <li>
+            {t("assets.depreciation.wouldBook")}{" "}
+            {money(shown.totalMinor, currency ?? "", i18n.language)}
+          </li>
+          {shown.lines.map((l) => (
+            <li key={l.assetNo}>
+              {l.assetNo} {l.name}:{" "}
+              {money(l.amountMinor, currency ?? "", i18n.language)}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

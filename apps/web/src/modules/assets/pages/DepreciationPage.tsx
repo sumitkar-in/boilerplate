@@ -7,12 +7,14 @@ import {
   Card,
   useAccess,
   useAsyncData,
+  useToast,
   type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
 import {
   getBaseCurrency,
   getSummary,
   listRuns,
+  reverseRun,
   runLines,
   type CategorySummary,
 } from "../api/assets";
@@ -23,6 +25,7 @@ import { RunDepreciation } from "../components/RunDepreciation";
 export function DepreciationPage() {
   const { t, i18n } = useTranslation();
   const { canConfigure } = useAccess();
+  const { showToast } = useToast();
   const failed = t("assets.loadFailed");
   const [tick, setTick] = useState(0);
   const summary = useAsyncData(
@@ -41,6 +44,17 @@ export function DepreciationPage() {
   const { data: base } = useAsyncData(getBaseCurrency, failed);
   const cur = base ?? "";
   const m = (v: string) => money(v, cur, i18n.language);
+  async function reverse(id: string) {
+    if (!window.confirm(t("assets.depreciation.confirmReverse"))) return;
+    try {
+      await reverseRun(id);
+      setTick((n) => n + 1);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : failed, "error");
+    }
+  }
+  // Only the latest run that still stands can be reversed.
+  const latest = runs.data?.r.find((r) => !r.reversedAt)?.id;
   const categoryColumns: AdvancedTableColumn<CategorySummary>[] = [
     {
       key: "name",
@@ -109,6 +123,20 @@ export function DepreciationPage() {
                     >
                       {r.periodEnd}: {m(r.totalMinor)}
                     </Button>
+                    {r.reversedAt && (
+                      <span className="text-sm">
+                        {t("assets.depreciation.reversed")}
+                      </span>
+                    )}
+                    {canConfigure && r.id === latest && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void reverse(r.id)}
+                      >
+                        {t("assets.depreciation.reverse")}
+                      </Button>
+                    )}
                     <PdfButton
                       path={`/assets/depreciation/runs/${r.id}/pdf`}
                       variant="ghost"

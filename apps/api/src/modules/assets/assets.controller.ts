@@ -2,6 +2,7 @@ import {
   Body,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -133,6 +134,26 @@ export class AssetsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.depreciation.lines(tenant, id);
+  }
+
+  @Post('depreciation/preview')
+  @HttpCode(200)
+  @Permissions('assets:depreciation:run')
+  preview(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: RunDepreciationDto,
+  ) {
+    return this.depreciation.preview(tenant, dto);
+  }
+
+  @Post('depreciation/runs/:id/reverse')
+  @HttpCode(200)
+  @Permissions('assets:depreciation:run')
+  reverse(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.depreciation.reverse(tenant, id);
   }
 
   @Post('depreciation/run')

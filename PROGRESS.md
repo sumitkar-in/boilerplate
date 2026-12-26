@@ -37,7 +37,10 @@ recommendations and proposed layouts are used.
 - [ ] 7f. Petty cash: choose the custodian, edit the float and see count history on screen
 - [ ] 8a. CC-1: apply a split template in voucher entry, shared cost journal, cost centre ledger, default centre per account
 - [ ] 8b. Budgets: edit a draft on screen, cost centre and branch on screen, overspend notifications, export
-- [ ] 9. FA-1, DEP-1, LA-1
+- [x] 9a. DEP-1 preview and reversal
+- [ ] 9b. DEP-1: approval of a run, per-asset schedule, accumulated depreciation report
+- [ ] 9c. FA-1: transfer, maintenance, impairment, revaluation, register export
+- [ ] 9d. LA-1: advances view over party ledgers with adjust, refund and ageing
 - [ ] 10. GST-1, GST-2, GST-3 (needs an adviser's sign-off)
 - [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)
 - [ ] 12. FY-1, AUD-1, INT-1, INT-2
@@ -491,3 +494,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 
 Needs my approval: ADR 0139 (supplier payment batches, proposed).
 - [x] exit management 19.1-19.4, 19.6-19.8, 19.21, 19.22 (buyout, notice deduction and asset recovery still open)
+Needs my approval: ADR 0140 (depreciation run reversal, proposed).

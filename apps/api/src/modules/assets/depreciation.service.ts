@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ACCOUNTING_FEATURE_KEY } from '@boilerplate/contracts';
-import { and, desc, eq, lte, sql } from 'drizzle-orm';
+import { max, and, desc, eq, lte, sql } from 'drizzle-orm';
 import { currency } from '../../core/money';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
@@ -13,7 +13,12 @@ import { AccountingSettingsService, PostingService } from '../accounting';
 import { AssetsSettingsService } from './assets-settings.service';
 import { depreciationFor } from './domain/depreciation';
 import type { RunDepreciationDto } from './dto/assets-actions.dto';
-import { assetsAsset, assetsDepreciation, assetsRun } from './entities/asset';
+import {
+  assetsAsset,
+  assetsDepreciation,
+  assetsRun,
+  assetsRunReversal,
+} from './entities/asset';
 import { assetsCategory } from './entities/category';
 
 /** A run's amounts per branch, currency and ledger pair, so each branch gets one balanced journal. */
@@ -22,6 +27,24 @@ type Group = {
   currency: string;
   lines: Map<string, { expense: string; accumulated: string; minor: bigint }>;
 };
+
+const notReversed = sql`NOT EXISTS (SELECT 1 FROM assets_run_reversals rr WHERE rr.run_id = ${assetsRun.id})`;
+
+class Previewed extends Error {
+  constructor(
+    readonly result: {
+      totalMinor: string;
+      lines: Array<{
+        assetNo: string;
+        name: string;
+        amountMinor: string;
+        bookValueAfterMinor: string;
+      }>;
+    },
+  ) {
+    super('preview');
+  }
+}
 
 @Injectable()
 export class DepreciationService {
@@ -39,6 +62,25 @@ export class DepreciationService {
    * Everything happens in one transaction, so a refusal (locked period, unmapped ledger) leaves nothing behind.
    */
   async run(tenant: TenantContext, dto: RunDepreciationDto) {
+    return this.execute(tenant, dto, false);
+  }
+
+  /** The run itself, rolled back: what it would book, asset by asset. */
+  async preview(tenant: TenantContext, dto: RunDepreciationDto) {
+    try {
+      await this.execute(tenant, dto, true);
+    } catch (e) {
+      if (e instanceof Previewed) return e.result;
+      throw e;
+    }
+    return { totalMinor: '0', lines: [] };
+  }
+
+  private async execute(
+    tenant: TenantContext,
+    dto: RunDepreciationDto,
+    preview: boolean,
+  ) {
     if (!tenant.enabledFeatures.has(ACCOUNTING_FEATURE_KEY))
       throw new ConflictException(
         'Depreciation posts to Accounting: turn it on first',
@@ -51,6 +93,7 @@ export class DepreciationService {
         const [last] = await tx
           .select({ periodEnd: assetsRun.periodEnd })
           .from(assetsRun)
+          .where(notReversed)
           .orderBy(desc(assetsRun.periodEnd))
           .limit(1);
         if (last && dto.periodEnd <= last.periodEnd)
@@ -169,6 +212,19 @@ export class DepreciationService {
             voucherId: vouchers.get(_g)!,
           })),
         );
+        if (preview)
+          throw new Previewed({
+            totalMinor: total.toString(),
+            lines: lineRows.map((r) => {
+              const { asset } = rows.find((x) => x.asset.id === r.assetId)!;
+              return {
+                assetNo: asset.assetNo,
+                name: asset.name,
+                amountMinor: r.amountMinor.toString(),
+                bookValueAfterMinor: r.bookValueAfterMinor.toString(),
+              };
+            }),
+          });
         for (const u of updates) {
           await tx
             .update(assetsAsset)
@@ -190,9 +246,82 @@ export class DepreciationService {
 
   async runs(tenant: TenantContext) {
     const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.select().from(assetsRun).orderBy(desc(assetsRun.periodEnd)),
+      db
+        .select({
+          run: assetsRun,
+          reversedAt: assetsRunReversal.createdAt,
+        })
+        .from(assetsRun)
+        .leftJoin(assetsRunReversal, eq(assetsRunReversal.runId, assetsRun.id))
+        .orderBy(desc(assetsRun.periodEnd), desc(assetsRun.createdAt)),
     );
-    return rows.map((r) => ({ ...r, totalMinor: r.totalMinor.toString() }));
+    return rows.map(({ run, reversedAt }) => ({
+      ...run,
+      totalMinor: run.totalMinor.toString(),
+      reversedAt,
+    }));
+  }
+
+  /** Undoes the latest run: its journals are reversed and its assets go back to where they were (ADR 0140). */
+  async reverse(tenant: TenantContext, runId: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':assets-run'))`,
+        );
+        const [last] = await tx
+          .select()
+          .from(assetsRun)
+          .where(notReversed)
+          .orderBy(desc(assetsRun.periodEnd))
+          .limit(1);
+        if (last?.id !== runId)
+          throw new ConflictException('Only the latest run can be reversed');
+        const booked = await tx
+          .select({ line: assetsDepreciation, asset: assetsAsset })
+          .from(assetsDepreciation)
+          .innerJoin(
+            assetsAsset,
+            eq(assetsAsset.id, assetsDepreciation.assetId),
+          )
+          .where(eq(assetsDepreciation.runId, runId));
+        const gone = booked.find((b) => b.asset.status !== 'active');
+        if (gone)
+          throw new ConflictException(
+            `${gone.asset.assetNo} was disposed of since: the run stays`,
+          );
+        for (const { asset } of booked)
+          await this.access.assertCanPost(tenant, asset.branchId);
+        for (const voucherId of new Set(booked.map((b) => b.line.voucherId)))
+          await this.posting.reverseWithin(tx, voucherId, {
+            voucherDate: last.periodEnd,
+            narration: `Reversal of depreciation through ${last.periodEnd}`,
+            idempotencyKey: `assets-run-reversal:${runId}:${voucherId}`,
+            actorId: tenant.userId,
+          });
+        await tx
+          .insert(assetsRunReversal)
+          .values({ runId, createdBy: tenant.userId });
+        for (const { line } of booked) {
+          const [before] = await tx
+            .select({ through: max(assetsDepreciation.toDate) })
+            .from(assetsDepreciation)
+            .innerJoin(assetsRun, eq(assetsRun.id, assetsDepreciation.runId))
+            .where(
+              and(eq(assetsDepreciation.assetId, line.assetId), notReversed),
+            );
+          await tx
+            .update(assetsAsset)
+            .set({
+              depreciatedMinor: sql`${assetsAsset.depreciatedMinor} - ${line.amountMinor}`,
+              depreciatedThrough: before.through,
+              updatedAt: new Date(),
+            })
+            .where(eq(assetsAsset.id, line.assetId));
+        }
+        return { reversed: runId };
+      }),
+    );
   }
 
   /** The depreciation lines of one run, for the schedule. */

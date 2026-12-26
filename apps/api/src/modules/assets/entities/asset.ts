@@ -124,3 +124,11 @@ export const assetsDisposal = pgTable('assets_disposals', {
     .notNull()
     .defaultNow(),
 });
+
+export const assetsRunReversal = pgTable('assets_run_reversals', {
+  runId: uuid('run_id').primaryKey(),
+  createdBy: uuid('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

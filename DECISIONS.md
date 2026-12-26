@@ -230,3 +230,10 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 
 - The plan names permission resources `recurring`, `petty-cash` and `budgets`. Existing ones were reused (voucher-drafts, ledgers, reports) to avoid widening every role; a later change can split them.
 - Tables were written by hand following the repo's patterns, not by `generate:model`, because the generator's list and CRUD shape does not fit drafts, versions or counts.
+
+## Depreciation preview and reversal
+
+- Question: how to correct a wrong run when runs and lines are append-only?
+- Advice: only the latest run, not after a disposal, all journals and the reversal record in one transaction; preview shares the run's code.
+- Chose: that; ADR 0140 (proposed).
+- Not done: approval of a run, per-asset schedule and book value reports.

@@ -199,6 +199,19 @@ describe('Fixed assets (e2e)', () => {
     const reg = (await get('/assets?search=A-1').expect(200)).body.rows[0];
     expect(reg.depreciatedMinor).toBe(jan.toString());
     expect(reg.bookValueMinor).toBe((1_200_000n - jan).toString());
+    // Preview books nothing and shows what the run then does.
+    const next = { periodEnd: '2026-02-28', idempotencyKey: randomUUID() };
+    const shown = (await post('/assets/depreciation/preview', next).expect(200))
+      .body;
+    expect((await balance(expense)) - before).toBe(jan);
+    const feb = (await post('/assets/depreciation/run', next).expect(201)).body;
+    expect(feb.totalMinor).toBe(shown.totalMinor);
+    await post(`/assets/depreciation/runs/${runs[0].id}/reverse`).expect(409);
+    await post(`/assets/depreciation/runs/${feb.run.id}/reverse`).expect(200);
+    await post(`/assets/depreciation/runs/${feb.run.id}/reverse`).expect(409);
+    expect((await balance(expense)) - before).toBe(jan);
+    const back = (await get('/assets?search=A-1').expect(200)).body.rows[0];
+    expect(back.depreciatedMinor).toBe(jan.toString());
     // The rest of the year takes it to exactly nil.
     await post('/assets/depreciation/run', {
       periodEnd: '2026-12-31',

@@ -96,6 +96,7 @@ export type AssetAttachment = {
 };
 
 export type DepreciationRun = {
+  reversedAt: string | null;
   id: string;
   periodEnd: string;
   totalMinor: string;
@@ -178,6 +179,19 @@ export const runDepreciation = (periodEnd: string, idempotencyKey: string) =>
     method: "POST",
     body: { periodEnd, idempotencyKey },
   });
+export const previewDepreciation = (
+  periodEnd: string,
+  idempotencyKey: string,
+) =>
+  apiFetch<{
+    totalMinor: string;
+    lines: Array<{ assetNo: string; name: string; amountMinor: string }>;
+  }>("/assets/depreciation/preview", {
+    method: "POST",
+    body: { periodEnd, idempotencyKey },
+  });
+export const reverseRun = (id: string) =>
+  apiFetch(`/assets/depreciation/runs/${id}/reverse`, { method: "POST" });
 export const getSummary = () =>
   apiFetch<CategorySummary[]>("/assets/reports/summary");
 export const getSettings = () => apiFetch<AssetsSettings>("/assets/settings");
