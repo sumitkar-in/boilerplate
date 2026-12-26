@@ -353,3 +353,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Chosen:** as advised; also a cap on undecided public requests per form, the link shown once, and no email to the sender.
 - **Why:** the route can only read one form and add to one queue; mailing an unverified address would let a stranger send mail through the workspace.
 - **Note:** a form in a private project is offered to every member by name; that is how work reaches a team whose board they cannot see. Rate limits need the throttler guard on the controller; the decorator alone did nothing, so the store webhook got the guard too.
+
+## Tasks: request targets
+
+- **Question:** where targets live, and working or elapsed hours?
+- **Advice:** fix the due times on the request when it arrives, one to decide and one to finish; check them in the existing rule sweep; one row per breach as the notice id; tell managers when a request arrives.
+- **Chosen:** as advised, with elapsed hours.
+- **Why:** there is no working calendar for projects, and elapsed hours are predictable.
