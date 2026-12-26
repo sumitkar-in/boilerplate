@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { tenantMemberships } from '../database/schema/core-schema';
 import type { TenantContext } from '../tenants/tenant-context';
-import type { ApproverRule } from './domain/chain';
+import type { ApproverRule, Context } from './domain/chain';
 
 export type ApprovalTenant = Pick<
   TenantContext,
@@ -18,6 +18,12 @@ export type ApproverResolver = (
   rule: ApproverRule,
 ) => Promise<string[]>;
 
+export type DepartmentResolver = (
+  db: NodePgDatabase,
+  tenant: ApprovalTenant,
+  userId: string,
+) => Promise<string | null>;
+
 /**
  * Turns an approver rule into logins. Core resolves users and roles; modules that know the organisation
  * register the rest in `onModuleInit`, so core imports no module.
@@ -28,6 +34,27 @@ export class ApproversService {
     ApproverRule['type'],
     ApproverResolver
   >();
+
+  private departmentOf?: DepartmentResolver;
+
+  /** Lets chains pick by the requester's department; registered by the module that knows it. */
+  registerDepartment(resolver: DepartmentResolver) {
+    this.departmentOf = resolver;
+  }
+
+  /** The submitter's context, with the department filled in unless the module gave one. */
+  async context(
+    db: NodePgDatabase,
+    tenant: ApprovalTenant,
+    userId: string,
+    given: Context,
+  ): Promise<Context> {
+    if (given.departmentId !== undefined || !this.departmentOf) return given;
+    return {
+      ...given,
+      departmentId: await this.departmentOf(db, tenant, userId),
+    };
+  }
 
   register(type: ApproverRule['type'], resolver: ApproverResolver) {
     this.resolvers.set(type, resolver);

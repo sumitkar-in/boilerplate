@@ -33,6 +33,15 @@ export class UserLinksService {
     return row?.employeeId;
   }
 
+  /** The employee a login is, read on the caller's connection. */
+  async employeeIdOn(db: NodePgDatabase, userId: string) {
+    const [row] = await db
+      .select()
+      .from(hrUserLink)
+      .where(eq(hrUserLink.userId, userId));
+    return row?.employeeId;
+  }
+
   /** Logins of those employees, in the order given; employees without one are left out. */
   async userIdsFor(db: NodePgDatabase, employeeIds: string[]) {
     if (!employeeIds.length) return [];

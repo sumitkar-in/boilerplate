@@ -6,6 +6,7 @@ import {
   type PendingItem,
 } from "../api/approvals";
 import { decideRequest } from "../api/drafts";
+import { DelegationCard } from "../components/approvals/DelegationCard";
 import { PendingCard } from "../components/approvals/PendingCard";
 
 export function ApprovalCentrePage() {
@@ -43,6 +44,7 @@ export function ApprovalCentrePage() {
         className="flex flex-col gap-3"
         aria-label={t("accounting.approvals.title")}
       >
+        <DelegationCard />
         {data?.length === 0 && (
           <p className="text-sm">{t("accounting.approvals.none")}</p>
         )}

@@ -17,6 +17,8 @@ import { SharedAccess } from '../common/decorators/shared-access.decorator';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
 import type { TenantContext } from '../tenants/tenant-context';
 import { ApprovalsService } from './approvals.service';
+import { DelegationsService } from './delegations.service';
+import { DelegationDto } from './dto/delegation.dto';
 import { ChainsService } from './chains.service';
 import {
   ApprovalDecisionDto,
@@ -27,6 +29,8 @@ import {
 const OWN_REQUESTS =
   'Acts only on requests the caller is an approver of or part of; checked per request';
 
+const OWN_DELEGATIONS = 'Acts only on delegations the caller gave or was given';
+
 @ApiTags('approvals')
 @ApiBearerAuth()
 @ApiSecurity('tenant')
@@ -36,7 +40,29 @@ export class ApprovalsController {
   constructor(
     private readonly approvals: ApprovalsService,
     private readonly chains: ChainsService,
+    private readonly delegations: DelegationsService,
   ) {}
+
+  @Get('delegations')
+  @SharedAccess(OWN_DELEGATIONS)
+  listDelegations(@CurrentTenant() t: TenantContext) {
+    return this.delegations.list(t);
+  }
+
+  @Post('delegations')
+  @SharedAccess(OWN_DELEGATIONS)
+  delegate(@CurrentTenant() t: TenantContext, @Body() dto: DelegationDto) {
+    return this.delegations.create(t, dto);
+  }
+
+  @Delete('delegations/:id')
+  @SharedAccess(OWN_DELEGATIONS)
+  revokeDelegation(
+    @CurrentTenant() t: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.delegations.revoke(t, id);
+  }
 
   @Get('inbox')
   @SharedAccess(OWN_REQUESTS)

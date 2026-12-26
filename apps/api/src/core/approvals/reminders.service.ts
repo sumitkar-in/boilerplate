@@ -10,6 +10,7 @@ import {
 } from './approvals.schema';
 import { ApprovalsService } from './approvals.service';
 import type { ApprovalTenant } from './approvers.service';
+import { delegatesOf } from './delegators';
 import { dueAction } from './domain/due';
 
 /** Reminds approvers who sit on a request and brings in more when a step's time is up. */
@@ -84,7 +85,14 @@ export class ApprovalRemindersService {
         });
         await this.events.publish(tx, {
           type: APPROVAL_REMINDER_EVENT,
-          payload: { requestId: id, userIds: users },
+          payload: {
+            requestId: id,
+            userIds: [
+              ...new Set([...users, ...(await delegatesOf(tx, users))]),
+            ].filter(
+              (u) => u !== request.requestedBy && u !== request.subjectUserId,
+            ),
+          },
         });
         return true;
       }),

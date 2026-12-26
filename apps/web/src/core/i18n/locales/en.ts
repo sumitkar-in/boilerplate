@@ -116,6 +116,16 @@ export const en = {
         mayNotBalance:
           "Amounts without a cost centre are left out, so debits and credits may differ.",
       },
+      delegation: {
+        title: "Stand-in approver",
+        email: "Colleague's email",
+        from: "From",
+        to: "Until",
+        add: "Hand over",
+        end: "End now",
+        given: "{{who}} decides for you, {{from}} to {{to}}",
+        received: "You decide for {{who}}, {{from}} to {{to}}",
+      },
       approvals: {
         title: "Waiting for approval",
         none: "Nothing is waiting",

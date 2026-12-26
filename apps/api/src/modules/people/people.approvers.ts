@@ -34,6 +34,12 @@ export class PeopleApprovers implements OnModuleInit {
         return this.logins(db, tenant, line.slice(level - 1, level));
       },
     );
+    this.approvers.registerDepartment(async (db, tenant, userId) => {
+      if (!tenant.enabledFeatures.has('people')) return null;
+      const employeeId = await this.links.employeeIdOn(db, userId);
+      if (!employeeId) return null;
+      return this.employees.departmentOf(db, employeeId);
+    });
     this.employees.onReportingChange((tenant) =>
       this.approvals.reassignOpen(tenant),
     );

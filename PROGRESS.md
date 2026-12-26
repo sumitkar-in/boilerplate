@@ -9,7 +9,7 @@ One PR per row (split if large), in this order. Acceptance for each item is the 
 The plan asks for confirmation per phase; the later "do not stop to ask" instruction overrides it, so its
 recommendations and proposed layouts are used.
 
-- [ ] 1b. APR-1 remainder: delegation in core approvals (needs an ADR) and a department condition on accounting drafts
+- [x] 1b. APR-1: stand-in approvers and department condition (ADR 0142, tenant migration 0015)
 - [x] 1. SET-1, VM-1, APR-1 (page): migration `accounting/0045`, settings and approvals screens checked in a browser. New draft kinds move to the items that add their documents.
 - [x] 2. COA-3, TB-1, FS-1, FS-2, FS-3: migration `accounting/0046`; checked in a browser.
 - [x] 3. REG-1, PUR-1, CN-1 (link, cap, settlement): migration `accounting/0047`; checked in a browser

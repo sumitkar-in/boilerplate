@@ -296,3 +296,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: reuse which builder?
 - Advice: do not add a third report builder; reuse what exists.
 - Chose: no builder. A schedule names one of the standard reports; the existing export tables and the shared period arithmetic (moved to core from Retail) make the file, with the person's rights on the day.
+
+## Stand-in approvers
+
+- Question: how to delegate without widening who can approve?
+- Advice: resolve delegations when reading and deciding, never as stored assignees; not transitive; no overrides; drop requester and subject before matching.
+- Chose: that, with the colleague named by email so no member directory is opened to every approver.

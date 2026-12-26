@@ -1,4 +1,6 @@
 import { Global, Module } from '@nestjs/common';
+import { AuditLogService } from '../common/audit-log.service';
+import { DelegationsService } from './delegations.service';
 import { ApprovalsController } from './approvals.controller';
 import { ApprovalsService } from './approvals.service';
 import { ApproversService } from './approvers.service';
@@ -14,6 +16,8 @@ import { ApprovalRemindersService } from './reminders.service';
     ApproversService,
     ChainsService,
     ApprovalRemindersService,
+    DelegationsService,
+    AuditLogService,
   ],
   exports: [ApprovalsService, ApproversService, ApprovalRemindersService],
 })

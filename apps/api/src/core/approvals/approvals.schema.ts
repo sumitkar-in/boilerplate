@@ -14,6 +14,16 @@ import type { Condition, Step } from './domain/chain';
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time('created_at').notNull().defaultNow();
 
+export const approvalDelegation = pgTable('approval_delegations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  fromUser: uuid('from_user').notNull(),
+  toUser: uuid('to_user').notNull(),
+  startsAt: time('starts_at').notNull(),
+  endsAt: time('ends_at').notNull(),
+  revokedAt: time('revoked_at'),
+  createdAt: createdAt(),
+});
+
 export const approvalChain = pgTable('approval_chains', {
   id: uuid('id').primaryKey().defaultRandom(),
   subject: varchar('subject', { length: 64 }).notNull(),
@@ -66,6 +76,7 @@ export const approvalAction = pgTable('approval_actions', {
     .notNull()
     .$type<'approve' | 'reject' | 'cancel' | 'remind' | 'escalate'>(),
   actorId: uuid('actor_id'),
+  onBehalfOf: uuid('on_behalf_of'),
   note: varchar('note', { length: 500 }),
   createdAt: createdAt(),
 });

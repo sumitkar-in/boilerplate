@@ -372,6 +372,15 @@ export class EmployeesService {
     return result.rows.map((r) => r.id as string);
   }
 
+  /** An employee's department, read through the caller's connection. */
+  async departmentOf(db: NodePgDatabase, employeeId: string) {
+    const [row] = await db
+      .select({ id: employee.departmentId })
+      .from(employee)
+      .where(eq(employee.id, employeeId));
+    return row?.id ?? null;
+  }
+
   /** Everyone above this employee, nearest first. Safe on cycles. Reads through the caller's connection. */
   async managerChain(db: NodePgDatabase, employeeId: string) {
     const result = await db.execute(sql`

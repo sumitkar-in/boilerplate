@@ -19,6 +19,7 @@ import {
 } from './approvals.schema';
 import { ApproversService, type ApprovalTenant } from './approvers.service';
 import type { InboxQueryDto } from './dto/approval.dto';
+import { assigneeIsMe, delegatorsOf } from './delegators';
 import { pickChain, stepsFor, type Context, type Step } from './domain/chain';
 import { permits } from './permits';
 
@@ -69,7 +70,12 @@ export class ApprovalsService {
           eq(approvalChain.isActive, true),
         ),
       );
-    const context = input.context ?? {};
+    const context = await this.approvers.context(
+      tx,
+      tenant,
+      input.subjectUserId ?? tenant.userId,
+      input.context ?? {},
+    );
     const chain = pickChain(chains, context);
     const [request] = await tx
       .insert(approvalRequest)
@@ -163,7 +169,7 @@ export class ApprovalsService {
           and(
             eq(approvalRequest.subject, subject),
             inArray(approvalRequest.subjectId, ids),
-            eq(approvalAssignee.userId, tenant.userId),
+            assigneeIsMe(tenant.userId),
           ),
         ),
     );
@@ -185,7 +191,7 @@ export class ApprovalsService {
           .where(eq(approvalRequest.id, id))
           .for('update');
         assertFound(request, 'Approval request');
-        await this.assertMayDecide(tx, tenant, request);
+        const onBehalfOf = await this.assertMayDecide(tx, tenant, request);
         if (request.status !== 'pending')
           throw new ConflictException('Already decided');
         await tx.insert(approvalAction).values({
@@ -193,6 +199,7 @@ export class ApprovalsService {
           step: request.currentStep,
           action: decision,
           actorId: tenant.userId,
+          onBehalfOf,
           note,
         });
         const next = request.currentStep + 1;
@@ -226,9 +233,9 @@ export class ApprovalsService {
   /** Requests waiting for the caller; holders of the override see every open one but their own. */
   inbox(tenant: TenantContext, query: InboxQueryDto) {
     const me = tenant.userId;
-    const mine = sql`exists (select 1 from ${approvalAssignee} a
-      where a.request_id = ${approvalRequest.id}
-        and a.step = ${approvalRequest.currentStep} and a.user_id = ${me})`;
+    const mine = sql`exists (select 1 from ${approvalAssignee}
+      where ${approvalAssignee.requestId} = ${approvalRequest.id}
+        and ${approvalAssignee.step} = ${approvalRequest.currentStep} and ${assigneeIsMe(me)})`;
     const overridable = this.overridableSql(tenant);
     const extra: SQL[] = [
       eq(approvalRequest.status, 'pending'),
@@ -260,10 +267,13 @@ export class ApprovalsService {
         .from(approvalAssignee)
         .where(eq(approvalAssignee.requestId, id));
       const me = tenant.userId;
+      const delegators = await delegatorsOf(db, me);
       const involved =
         request.requestedBy === me ||
         request.subjectUserId === me ||
-        assignees.some((a) => a.userId === me) ||
+        assignees.some((a) => a.userId === me || delegators.has(a.userId)) ||
+        // Somebody who decided as a stand-in can still open it after the delegation has ended.
+        actions.some((a) => a.actorId === me) ||
         this.overrides(tenant, request);
       if (!involved)
         throw new ForbiddenException('You are not part of this request');
@@ -316,6 +326,7 @@ export class ApprovalsService {
         action: approvalAction.action,
         note: approvalAction.note,
         actorId: approvalAction.actorId,
+        onBehalfOf: approvalAction.onBehalfOf,
         createdAt: approvalAction.createdAt,
       })
       .from(approvalAction)
@@ -376,36 +387,49 @@ export class ApprovalsService {
     return users;
   }
 
-  /** Checked against the organisation as it is now, not as it was when the step started. */
+  /**
+   * Checked against the organisation as it is now, not as it was when the step started. Returns whom the caller
+   * is standing in for, or null when the right is their own. An override is never delegated.
+   */
   private async assertMayDecide(
     tx: NodePgDatabase,
     tenant: TenantContext,
     request: Request,
-  ) {
+  ): Promise<string | null> {
     const me = tenant.userId;
     if (me === request.requestedBy || me === request.subjectUserId)
       throw new ForbiddenException('You cannot decide your own request');
-    if (this.overrides(tenant, request)) return;
+    if (this.overrides(tenant, request)) return null;
     const current = await this.approvers.resolve(
       tx,
       tenant,
       request.steps[request.currentStep].approver,
       request.subjectEmployeeId,
     );
-    if (current.includes(me)) return;
-    const [escalated] = await tx
-      .select()
-      .from(approvalAssignee)
-      .where(
-        and(
-          eq(approvalAssignee.requestId, request.id),
-          eq(approvalAssignee.step, request.currentStep),
-          eq(approvalAssignee.userId, me),
-          eq(approvalAssignee.escalated, true),
-        ),
-      );
-    if (!escalated)
+    if (current.includes(me)) return null;
+    const escalated = (
+      await tx
+        .select({ userId: approvalAssignee.userId })
+        .from(approvalAssignee)
+        .where(
+          and(
+            eq(approvalAssignee.requestId, request.id),
+            eq(approvalAssignee.step, request.currentStep),
+            eq(approvalAssignee.escalated, true),
+          ),
+        )
+    ).map((r) => r.userId);
+    if (escalated.includes(me)) return null;
+    // Nobody may approve their own request through a stand-in.
+    const delegators = await delegatorsOf(tx, me);
+    delegators.delete(request.requestedBy);
+    if (request.subjectUserId) delegators.delete(request.subjectUserId);
+    const standingFor = [...current, ...escalated].find((u) =>
+      delegators.has(u),
+    );
+    if (!standingFor)
       throw new ForbiddenException('This request is not yours to decide');
+    return standingFor;
   }
 
   private overrides(tenant: TenantContext, request: Request) {

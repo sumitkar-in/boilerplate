@@ -25,7 +25,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **TB-1** Trial balance (page 7): CSV, Excel, group subtotals, previous year, cost centre filter, zero balance toggle
 - [~] **D-1** Dashboard figures, API (page 1) — headline figures, comparison and monthly series built; GST, gross profit, group, branch and collection series pending
 - [~] **D-2** Dashboard screen (page 1) — cards, links and monthly chart built; quick create, export and per-user widgets pending
-- [~] **APR-1** Approval centre (page 36). Done: waiting vouchers, setting changes and lock requests in one view, history and comments for vouchers, amount and branch chain conditions. Pending: department condition, delegation in core approvals
+- [x] **APR-1** Approval centre (page 36) — waiting vouchers, setting changes and lock requests in one view, history and comments for vouchers, amount, branch and department chain conditions, stand-in approvers (ADR 0142). Chains are set up through the API
 
 ## Phase 2: sales, purchase, receivables, payables (P0)
 
