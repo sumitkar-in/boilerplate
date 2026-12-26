@@ -14,6 +14,9 @@ export const HELPDESK_CATEGORIES = [
 ] as const;
 export type HelpdeskCategory = (typeof HELPDESK_CATEGORIES)[number];
 
+export const HELPDESK_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+export type HelpdeskPriority = (typeof HELPDESK_PRIORITIES)[number];
+
 export const HELPDESK_STATUSES = [
   "open",
   "in_progress",

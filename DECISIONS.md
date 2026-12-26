@@ -146,3 +146,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Advice (build order review): dated rule data; ship no statutory value without a cited source.
 - Chosen: `min_wage.<STATE>` rows in the existing rule store, entered by the tenant; a `wageCategory` on each pay assignment; the agreed amount of components tagged `basic` is compared with the rate of the same pay basis. A warning on the payslip, not a block.
 - Why: no figure is assumed, no conversion between monthly and daily rates, and people without a category are untouched.
+
+## Helpdesk response targets (20.3, 20.7, 20.16)
+
+- Question: how is a target measured, and who sees what?
+- Chosen: clock hours from raising, one target per priority, none by default; HR sets priority, the employee does not. The report leaves grievances out so their numbers are not visible without the grievance permission.
+- Why: no working calendar exists to count business hours against, and grievances are deliberately narrow.

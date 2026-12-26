@@ -529,12 +529,12 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 - [x] **20.1** Employee HR ticket creation (helpdesk, H8) - Helpdesk > My requests.
 - [x] **20.2** Ticket categories (helpdesk, H8) - a fixed list (payroll, leave, attendance, documents, IT, workplace, other); not editable per tenant.
-- [ ] **20.3** Ticket priority (helpdesk, H8) - Missing.
+- [x] **20.3** Ticket priority (helpdesk, H8) - HR sets low, normal, high or urgent on a ticket.
 - [ ] **20.4** Ticket assignment (helpdesk, H8) - Partial: HR can take or release a ticket; assigning it to someone else is missing.
 - [ ] **20.5** HR team assignment (helpdesk, H8) - Missing.
 - [x] **20.6** Ticket status tracking (helpdesk, H8) - open, in progress, resolved, closed.
-- [ ] **20.7** SLA configuration (helpdesk, H8) - Missing.
-- [ ] **20.8** Ticket escalation (helpdesk, H8) - Missing.
+- [x] **20.7** SLA configuration (helpdesk, H8) - clock hours per priority set in Helpdesk > Report; each ticket shows when an answer is due and whether it is overdue. No business-hours calendar.
+- [ ] **20.8** Ticket escalation (helpdesk, H8) - Partial: overdue tickets are marked and counted; nothing is escalated or notified automatically.
 - [x] **20.9** Internal comments (helpdesk, H8) - internal replies are never sent to the employee.
 - [ ] **20.10** Employee attachments (helpdesk, H8) - Missing.
 - [x] **20.11** Grievance registration (helpdesk, H8) - raised in Helpdesk as its own kind.
@@ -542,7 +542,7 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 - [ ] **20.13** Anonymous feedback (where appropriate) (helpdesk, H8) - Missing.
 - [x] **20.14** Complaint resolution workflow (helpdesk, H8) - status moves and replies on the grievance routes.
 - [x] **20.15** Employee query history (helpdesk, H8) - an employee sees all their own tickets and replies.
-- [ ] **20.16** Helpdesk analytics (helpdesk, H8) - Missing.
+- [x] **20.16** Helpdesk analytics (helpdesk, H8) - Helpdesk > Report: counts by status, priority and category, overdue now and average hours to resolve, for requests and feedback (grievances are left out).
 
 ## 21. Workflow & Automation
 

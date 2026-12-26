@@ -5,6 +5,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import type { HelpdeskKind } from '@boilerplate/contracts';
@@ -17,10 +18,35 @@ import {
   TicketQueryDto,
   TicketUpdateDto,
 } from './dto/tickets.dto';
+import { SlaDto } from './dto/sla.dto';
+import { SlaService } from './sla.service';
 import { TicketsService } from './tickets.service';
 
 const REQUESTS: HelpdeskKind[] = ['request', 'feedback'];
 const GRIEVANCES: HelpdeskKind[] = ['grievance'];
+
+@TenantModuleController('helpdesk', 'helpdesk')
+export class SlaController {
+  constructor(private readonly sla: SlaService) {}
+
+  @Get('sla')
+  @Permissions('helpdesk:requests:read')
+  targets(@CurrentTenant() t: TenantContext) {
+    return this.sla.targets(t);
+  }
+
+  @Put('sla')
+  @Permissions('helpdesk:requests:update')
+  save(@CurrentTenant() t: TenantContext, @Body() dto: SlaDto) {
+    return this.sla.save(t, dto);
+  }
+
+  @Get('report')
+  @Permissions('helpdesk:requests:read')
+  report(@CurrentTenant() t: TenantContext) {
+    return this.sla.report(t);
+  }
+}
 
 @TenantModuleController('helpdesk', 'helpdesk/tickets')
 export class RequestQueueController {
