@@ -345,3 +345,11 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** reuse Helpdesk queue code if it is exported; keep requests in their own table and create a task only on acceptance, through the task service.
 - **Chosen:** own table; Helpdesk tickets are tied to employees and export nothing.
 - **Why:** a request is not yet work, so it takes no task number and shows on no board until accepted.
+
+## Tasks: public request forms
+
+- **Question:** how should an unauthenticated form be limited?
+- **Advice:** follow an existing public route: hashed token, per-route rate limit, size caps, no attachments, the same 404 for unknown, disabled and feature-off forms.
+- **Chosen:** as advised; also a cap on undecided public requests per form, the link shown once, and no email to the sender.
+- **Why:** the route can only read one form and add to one queue; mailing an unverified address would let a stranger send mail through the workspace.
+- **Note:** a form in a private project is offered to every member by name; that is how work reaches a team whose board they cannot see. Rate limits need the throttler guard on the controller; the decorator alone did nothing, so the store webhook got the guard too.

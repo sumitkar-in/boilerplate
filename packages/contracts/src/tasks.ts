@@ -493,3 +493,34 @@ export interface TaskRequest {
   taskKey: string | null;
   createdAt: string;
 }
+
+export const TASK_FORM_LIMITS = {
+  name: 120,
+  intro: 2_000,
+  questions: 10,
+  label: 200,
+  answer: 1_000,
+  perProject: 20,
+  requesterName: 100,
+  email: 140,
+} as const;
+
+export interface TaskFormQuestion {
+  label: string;
+  required: boolean;
+}
+
+/** What someone filling a form is shown. */
+export interface TaskFormView {
+  name: string;
+  intro: string;
+  questions: TaskFormQuestion[];
+}
+
+export interface TaskForm extends TaskFormView {
+  id: string;
+  projectId: string;
+  enabled: boolean;
+  /** Whether a link lets people without an account fill it in. */
+  hasPublicLink: boolean;
+}
