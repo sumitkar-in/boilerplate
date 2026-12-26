@@ -61,8 +61,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **EXP-1** Expense list, approval, attachments (page 20) — list, drafts, edit, approval, attachments, split lines, payment status, search and date range built; a separate expense report is not built
 - [~] **INC-1** Income entry and register (page 21) — entry, tax, approval and register built; search pending
 - [x] **RCR-1** Recurring transactions (page 22) — schedules, sweep, auto-post with approval, pause, history, editing, failure mail and stop when the creator loses the right
-- [ ] **FA-1** Fixed asset additions, in `assets` (page 27)
-- [~] **DEP-1** Depreciation preview and approval, in `assets` (page 28) — preview, reversal of the latest run, second-person approval and per-asset schedule (API) built; cost, depreciation and book value by category already shown; schedule screen pending
+- [~] **FA-1** Fixed asset additions, in `assets` (page 27) — transfer within a branch, maintenance, impairment, register CSV and PDF built; revaluation and moves between branches not built (need an ADR and adviser)
+- [x] **DEP-1** Depreciation preview and approval, in `assets` (page 28) — preview, reversal of the latest run, second-person approval, per-asset schedule; cost, depreciation and book value by category
 - [~] **RPT-1** Report directory and missing registers (page 35) — directory built; financial ratios and separate journal, payment and receipt register views not built
 
 ## Phase 6: management and administration (P2)

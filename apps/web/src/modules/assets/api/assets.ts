@@ -171,6 +171,25 @@ export const saveCategory = (id: string | null, body: object) =>
       })
     : apiFetch<AssetCategory>("/assets/categories", { method: "POST", body });
 
+export type AssetEvent = {
+  id: string;
+  kind: "transfer" | "maintenance" | "impairment";
+  eventDate: string;
+  note: string | null;
+  amountMinor: string | null;
+};
+export const assetHistory = (id: string) =>
+  Promise.all([
+    apiFetch<AssetEvent[]>(`/assets/${id}/events`),
+    apiFetch<
+      { toDate: string; amountMinor: string; bookValueAfterMinor: string }[]
+    >(`/assets/${id}/depreciation`),
+  ]);
+export const addAssetEvent = (
+  id: string,
+  kind: AssetEvent["kind"],
+  body: object,
+) => apiFetch(`/assets/${id}/${kind}`, { method: "POST", body });
 export const listRuns = () =>
   apiFetch<DepreciationRun[]>("/assets/depreciation/runs");
 export const runLines = (id: string) =>

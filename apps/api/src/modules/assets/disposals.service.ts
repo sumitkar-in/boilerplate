@@ -97,6 +97,8 @@ export class DisposalsService {
             rateBp: asset.rateBp,
             depreciatedMinor: asset.depreciatedMinor,
             depreciatedThrough: asset.depreciatedThrough,
+            rebasedFrom: asset.rebasedFrom,
+            rebasedMinor: asset.rebasedMinor,
             currency: currency(asset.currency),
           },
           dto.disposedOn,

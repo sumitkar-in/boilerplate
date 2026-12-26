@@ -58,6 +58,11 @@ export const assetsAsset = pgTable('assets_assets', {
     .notNull()
     .default(0n),
   depreciatedThrough: date('depreciated_through', { mode: 'string' }),
+  /** Straight line starts again from here, with this much already written off, after an impairment. */
+  rebasedFrom: date('rebased_from', { mode: 'string' }),
+  rebasedMinor: bigint('rebased_minor', { mode: 'bigint' })
+    .notNull()
+    .default(0n),
   status: varchar('status', { length: 10 }).notNull().default('draft'),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true })
@@ -144,6 +149,22 @@ export const assetsDisposal = pgTable('assets_disposals', {
 export const assetsRunReversal = pgTable('assets_run_reversals', {
   runId: uuid('run_id').primaryKey(),
   createdBy: uuid('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** Dated facts about an asset after it entered service. */
+export const assetsEvent = pgTable('assets_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  assetId: uuid('asset_id').notNull(),
+  kind: varchar('kind', { length: 16 }).notNull(),
+  eventDate: date('event_date', { mode: 'string' }).notNull(),
+  note: varchar('note', { length: 250 }),
+  amountMinor: bigint('amount_minor', { mode: 'bigint' }),
+  currency: char('currency', { length: 3 }).notNull(),
+  voucherId: uuid('voucher_id'),
+  createdBy: uuid('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

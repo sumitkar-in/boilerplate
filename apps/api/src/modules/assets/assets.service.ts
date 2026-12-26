@@ -58,6 +58,7 @@ export const toApi = (r: Row) => ({
   costMinor: r.costMinor.toString(),
   salvageMinor: r.salvageMinor.toString(),
   depreciatedMinor: r.depreciatedMinor.toString(),
+  rebasedMinor: r.rebasedMinor.toString(),
   bookValueMinor: (r.costMinor - r.depreciatedMinor).toString(),
 });
 

@@ -58,6 +58,9 @@ export interface DepreciableAsset {
   /** The last day already depreciated, or null for none yet. */
   depreciatedThrough: string | null;
   currency: CurrencyCode;
+  /** Straight line after an impairment: what is left is spread from this day over the remaining life. */
+  rebasedFrom?: string | null;
+  rebasedMinor?: bigint;
 }
 
 export function validateAsset(a: {
@@ -105,12 +108,15 @@ export function depreciationFor(
   if (room <= 0n) return 0n;
 
   if (a.method === 'slm') {
+    const base = a.rebasedFrom ?? a.startDate;
+    const done = a.rebasedFrom ? (a.rebasedMinor ?? 0n) : 0n;
     const totalDays = BigInt(
-      daysBetween(a.startDate, addMonths(a.startDate, a.lifeMonths!)),
+      daysBetween(base, addMonths(a.startDate, a.lifeMonths!)),
     );
-    const elapsed = BigInt(daysBetween(a.startDate, periodEnd) + 1);
+    if (totalDays <= 0n) return room;
+    const elapsed = BigInt(daysBetween(base, periodEnd) + 1);
     const counted = elapsed > totalDays ? totalDays : elapsed;
-    const target = (depreciable * counted) / totalDays;
+    const target = done + ((depreciable - done) * counted) / totalDays;
     const amount = target - a.depreciatedMinor;
     return amount > 0n ? amount : 0n;
   }

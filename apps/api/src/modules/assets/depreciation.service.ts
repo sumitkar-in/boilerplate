@@ -10,7 +10,17 @@ import {
 } from '@boilerplate/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import { ApprovalsService } from '../../core/approvals';
-import { max, and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
+import {
+  max,
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  sql,
+} from 'drizzle-orm';
 import { currency } from '../../core/money';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
@@ -22,6 +32,7 @@ import type { RunDepreciationDto } from './dto/assets-actions.dto';
 import {
   assetsAsset,
   assetsDepreciation,
+  assetsEvent,
   assetsRun,
   assetsRunRequest,
   assetsRunReversal,
@@ -250,6 +261,8 @@ export class DepreciationService {
               rateBp: asset.rateBp,
               depreciatedMinor: asset.depreciatedMinor,
               depreciatedThrough: asset.depreciatedThrough,
+              rebasedFrom: asset.rebasedFrom,
+              rebasedMinor: asset.rebasedMinor,
               currency: currency(asset.currency),
             },
             dto.periodEnd,
@@ -415,6 +428,24 @@ export class DepreciationService {
         if (gone)
           throw new ConflictException(
             `${gone.asset.assetNo} was disposed of since: the run stays`,
+          );
+        const [impaired] = await tx
+          .select({ assetId: assetsEvent.assetId })
+          .from(assetsEvent)
+          .where(
+            and(
+              eq(assetsEvent.kind, 'impairment'),
+              gte(assetsEvent.eventDate, last.periodEnd),
+              inArray(
+                assetsEvent.assetId,
+                booked.map((b) => b.asset.id),
+              ),
+            ),
+          )
+          .limit(1);
+        if (impaired)
+          throw new ConflictException(
+            'An asset in this run was impaired since: the run stays',
           );
         for (const { asset } of booked)
           await this.access.assertCanPost(tenant, asset.branchId);

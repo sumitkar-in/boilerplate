@@ -41,8 +41,9 @@ recommendations and proposed layouts are used.
 - [x] 8c. Budgets: overspend mail from the daily job (accounting migration 0064)
 - [x] 9a. DEP-1 preview and reversal
 - [x] 9b. DEP-1: approval of a run (assets migration 0005), per-asset schedule API
-- [ ] 9e. DEP-1: show the schedule on the register screen
-- [ ] 9c. FA-1: transfer, maintenance, impairment, revaluation, register export
+- [x] 9e. DEP-1: schedule shown in the asset history dialog
+- [x] 9c. FA-1: transfer, maintenance, impairment, register CSV (assets migration 0006)
+- [ ] 9f. FA-1 revaluation and inter-branch transfer — needs an ADR and an adviser
 - [x] 9d. LA-1: advances view over party ledgers with ageing (adjust and refund use existing screens)
 - [x] 10a. GST-2 CSV/XLSX import and matching (portal JSON blocked: no official schema)
 - [x] 10b. GST-2 input credit reversal and reclaim (ADR 0141 proposed; not yet in GSTR-3B)

@@ -285,3 +285,8 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: how does an approved run get posted, given that assets run nothing in the worker?
 - Advice: make the run an approval subject and keep preview equal to the posted run.
 - Chose: the request stores a fingerprint of the preview; after approval in the approval centre a permitted user posts it, and it is refused if the books would now differ. The requester cannot decide it. Turning the setting off needs only the settings permission.
+
+## Asset impairment, revaluation and transfers
+
+- Question: which asset events can be built without new accounting policy?
+- Chose: transfers within a branch and maintenance are records only. Impairment posts Dr a chosen loss ledger, Cr accumulated depreciation, needs depreciation booked to that day, restarts straight line over the remaining life and blocks reversing that run. Revaluation (needs a revaluation reserve and its release) and moves between branches (need inter-branch posting) are not built.

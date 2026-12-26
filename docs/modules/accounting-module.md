@@ -482,3 +482,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Depreciation approval (DEP-1, in assets)
 
 - With the setting on, a run is sent for approval instead of posted. Once approved it is posted from the depreciation page, only if it still books exactly what was approved.
+
+## Asset events (FA-1, in assets)
+
+- An asset in service shows its depreciation and events. A move changes place or holder within its branch. Maintenance is recorded, not posted. An impairment is posted on a day already depreciated to; there is no reversal of an impairment yet.

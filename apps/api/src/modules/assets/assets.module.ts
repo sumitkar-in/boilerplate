@@ -1,3 +1,4 @@
+import { AssetEventsService } from './asset-events.service';
 import { PeopleModule } from '../people';
 import { MyAssetsController } from './my-assets.controller';
 import { MyAssetsService } from './my-assets.service';
@@ -45,6 +46,7 @@ import { ZonesService } from './zones.service';
     AssetsReportsService,
     DepreciationService,
     DisposalsService,
+    AssetEventsService,
     MyAssetsService,
     // cron providers are registered below this line, one per generated job — see scripts/generators/generate-cron-job.js
   ],

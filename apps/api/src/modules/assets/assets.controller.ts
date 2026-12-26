@@ -1,3 +1,10 @@
+import { AssetEventsService } from './asset-events.service';
+import {
+  ImpairmentDto,
+  MaintenanceDto,
+  TransferAssetDto,
+} from './dto/asset-events.dto';
+import { registerCsv } from './prints/register.csv';
 import {
   Body,
   Delete,
@@ -49,6 +56,7 @@ export class AssetsController {
     private readonly assets: AssetsService,
     private readonly depreciation: DepreciationService,
     private readonly disposals: DisposalsService,
+    private readonly events: AssetEventsService,
     private readonly reports: AssetsReportsService,
     private readonly settings: AssetsSettingsService,
     private readonly attachments: AttachmentsService,
@@ -160,6 +168,63 @@ export class AssetsController {
   @Permissions('assets:depreciation:run')
   run(@CurrentTenant() tenant: TenantContext, @Body() dto: RunDepreciationDto) {
     return this.depreciation.run(tenant, dto);
+  }
+
+  @Get('export')
+  @Permissions('assets:assets:read')
+  async registerCsv(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: ListQueryDto,
+    @Res() res: Response,
+  ) {
+    const page = await this.assets.findAll(tenant, {
+      ...query,
+      limit: this.pdf.maxRows,
+      offset: 0,
+    });
+    res
+      .type('text/csv')
+      .attachment('asset-register.csv')
+      .send(registerCsv(page.rows));
+  }
+
+  @Get(':id/events')
+  @Permissions('assets:assets:read')
+  assetEvents(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.events.list(tenant, id);
+  }
+
+  @Post(':id/transfer')
+  @Permissions('assets:assets:update')
+  transfer(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TransferAssetDto,
+  ) {
+    return this.events.transfer(tenant, id, dto);
+  }
+
+  @Post(':id/maintenance')
+  @Permissions('assets:assets:update')
+  maintenance(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MaintenanceDto,
+  ) {
+    return this.events.maintenance(tenant, id, dto);
+  }
+
+  @Post(':id/impairment')
+  @Permissions('assets:depreciation:run')
+  impair(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ImpairmentDto,
+  ) {
+    return this.events.impair(tenant, id, dto);
   }
 
   @Get('depreciation/requests')

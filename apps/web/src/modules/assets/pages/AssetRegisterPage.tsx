@@ -1,3 +1,5 @@
+import { apiDownload } from "../../../core/api-client";
+import { AssetHistoryModal } from "../components/AssetHistoryModal";
 import { PdfButton } from "../../../core/components/PdfButton";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +22,8 @@ type Dialog =
   | { kind: "new"; reload: Reload }
   | { kind: "capitalise"; asset: Asset; reload: Reload }
   | { kind: "dispose"; asset: Asset; reload: Reload }
-  | { kind: "delete"; asset: Asset; reload: Reload };
+  | { kind: "delete"; asset: Asset; reload: Reload }
+  | { kind: "history"; asset: Asset; reload: Reload };
 
 export function AssetRegisterPage() {
   const { t, i18n } = useTranslation();
@@ -31,6 +34,22 @@ export function AssetRegisterPage() {
     () => assetColumns(t, i18n.language),
     [t, i18n.language],
   );
+
+  async function downloadRegister() {
+    try {
+      const url = URL.createObjectURL(await apiDownload("/assets/export"));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "asset-register.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      showToast(
+        e instanceof Error ? e.message : t("assets.loadFailed"),
+        "error",
+      );
+    }
+  }
 
   async function remove(d: Extract<Dialog, { kind: "delete" }>) {
     try {
@@ -56,6 +75,13 @@ export function AssetRegisterPage() {
         toolbar={(reload) => (
           <>
             <PdfButton path="/assets/pdf" />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void downloadRegister()}
+            >
+              {t("assets.history.csv")}
+            </Button>
             {canConfigure && (
               <Button
                 variant="primary"
@@ -68,40 +94,55 @@ export function AssetRegisterPage() {
             )}
           </>
         )}
-        actions={(asset, reload) =>
-          canConfigure && asset.status !== "disposed" ? (
-            <>
-              {asset.status === "draft" ? (
-                <>
+        actions={(asset, reload) => (
+          <>
+            {asset.status !== "draft" && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setDialog({ kind: "history", asset, reload })}
+              >
+                {t("assets.history.open")}
+              </Button>
+            )}
+            {canConfigure && asset.status !== "disposed" ? (
+              <>
+                {asset.status === "draft" ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setDialog({ kind: "capitalise", asset, reload })
+                      }
+                    >
+                      {t("assets.register.capitaliseAction")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setDialog({ kind: "delete", asset, reload })
+                      }
+                    >
+                      {t("assets.delete")}
+                    </Button>
+                  </>
+                ) : (
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() =>
-                      setDialog({ kind: "capitalise", asset, reload })
+                      setDialog({ kind: "dispose", asset, reload })
                     }
                   >
-                    {t("assets.register.capitaliseAction")}
+                    {t("assets.register.disposeAction")}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setDialog({ kind: "delete", asset, reload })}
-                  >
-                    {t("assets.delete")}
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setDialog({ kind: "dispose", asset, reload })}
-                >
-                  {t("assets.register.disposeAction")}
-                </Button>
-              )}
-            </>
-          ) : null
-        }
+                )}
+              </>
+            ) : null}
+          </>
+        )}
       />
       {dialog?.kind === "new" && (
         <AssetFormModal
@@ -119,6 +160,14 @@ export function AssetRegisterPage() {
       {dialog?.kind === "dispose" && (
         <DisposeModal
           asset={dialog.asset}
+          onClose={() => setDialog(null)}
+          onDone={() => void dialog.reload()}
+        />
+      )}
+      {dialog?.kind === "history" && (
+        <AssetHistoryModal
+          asset={dialog.asset}
+          canChange={canConfigure}
           onClose={() => setDialog(null)}
           onDone={() => void dialog.reload()}
         />

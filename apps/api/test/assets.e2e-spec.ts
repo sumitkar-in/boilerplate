@@ -306,6 +306,50 @@ describe('Fixed assets (e2e)', () => {
       .expect(200);
   });
 
+  it('records maintenance, a move and an impairment that depreciation then allows for', async () => {
+    const a = (await newAsset('A-5', '1000000').expect(201)).body;
+    await post(`/assets/${a.id}/capitalise`, {
+      startDate: '2027-04-01',
+    }).expect(201);
+    const loss = {
+      date: '2027-04-30',
+      amountMinor: '100000',
+      lossLedgerId: expense,
+      idempotencyKey: randomUUID(),
+    };
+    // Depreciation has to be booked up to the day first.
+    await post(`/assets/${a.id}/impairment`, loss).expect(409);
+    const run = (
+      await post('/assets/depreciation/run', {
+        periodEnd: '2027-04-30',
+        idempotencyKey: randomUUID(),
+      }).expect(201)
+    ).body;
+    const before = await balance(expense);
+    await post(`/assets/${a.id}/impairment`, loss).expect(201);
+    expect((await balance(expense)) - before).toBe(100_000n);
+    await post(`/assets/depreciation/runs/${run.run.id}/reverse`).expect(409);
+    await post(`/assets/${a.id}/maintenance`, {
+      date: '2027-05-02',
+      note: 'Serviced',
+    }).expect(201);
+    await post(`/assets/${a.id}/transfer`, { date: '2027-05-03' }).expect(400);
+    const events = (await get(`/assets/${a.id}/events`).expect(200)).body;
+    expect(events.map((e: { kind: string }) => e.kind)).toEqual([
+      'maintenance',
+      'impairment',
+    ]);
+    const csv = await get('/assets/export').expect(200);
+    expect(csv.text).toContain('A-5');
+    // The rest of the life takes it to nil, not below.
+    await post('/assets/depreciation/run', {
+      periodEnd: '2029-12-31',
+      idempotencyKey: randomUUID(),
+    }).expect(201);
+    const done = (await get('/assets?search=A-5').expect(200)).body.rows[0];
+    expect(done.bookValueMinor).toBe('0');
+  });
+
   it('keeps members read-only', async () => {
     const email = `member-${tenant.slug}@e2e.test`;
     await post('/auth/users', {
