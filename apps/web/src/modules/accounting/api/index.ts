@@ -297,8 +297,9 @@ const qs = (p: Record<string, string | number | undefined>) => {
   return s ? `?${s}` : "";
 };
 export type Range = { from?: string; to?: string; branchId?: string };
-export const getDayBook = (p: Range & { limit?: number; offset?: number }) =>
-  apiFetch<DayBook>(`/accounting/reports/day-book${qs(p)}`);
+export const getDayBook = (
+  p: Range & { kind?: string; limit?: number; offset?: number },
+) => apiFetch<DayBook>(`/accounting/reports/day-book${qs(p)}`);
 export const getLedgerReport = (
   p: Range &
     LedgerFilters & {

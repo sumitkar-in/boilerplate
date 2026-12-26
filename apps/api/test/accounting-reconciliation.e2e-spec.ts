@@ -308,6 +308,39 @@ describe('Accounting bank reconciliation (e2e)', () => {
     );
   });
 
+  it('narrows the day book to one kind and states the ratios', async () => {
+    const range = 'from=2026-06-01&to=2026-09-30';
+    const all = (await get(`/accounting/reports/day-book?${range}`).expect(200))
+      .body;
+    let parts = 0;
+    for (const kind of [
+      'journal',
+      'payment',
+      'receipt',
+      'contra',
+      'sales',
+      'purchase',
+    ]) {
+      parts += (
+        await get(`/accounting/reports/day-book?${range}&kind=${kind}`).expect(
+          200,
+        )
+      ).body.total;
+    }
+    expect(all.total).toBeGreaterThan(0);
+    expect(parts).toBe(all.total);
+    await get(`/accounting/reports/day-book?kind=x`).expect(400);
+    const { ratios } = (
+      await get(`/accounting/reports/ratios?${range}`).expect(200)
+    ).body;
+    expect(Object.keys(ratios).sort()).toEqual([
+      'current',
+      'debtToEquity',
+      'netMarginPercent',
+      'quick',
+    ]);
+  });
+
   it('shows on the dashboard what the books show', async () => {
     const range = 'from=2026-06-01&to=2026-09-30';
     const board = (

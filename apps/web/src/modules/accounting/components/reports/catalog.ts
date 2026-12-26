@@ -14,7 +14,7 @@ export const REPORT_CATALOG: Array<{
       { id: "balanceSheet", path: "balance-sheet" },
       { id: "cashFlow", path: "cash-flow" },
       { id: "branchProfit", path: "by-branch" },
-      { id: "ratios" },
+      { id: "ratios", path: "ratios" },
     ],
   },
   {
@@ -25,6 +25,9 @@ export const REPORT_CATALOG: Array<{
       { id: "cashBook", path: "cash-book" },
       { id: "bankBook", path: "bank-book" },
       { id: "vouchers", path: "voucher-list" },
+      { id: "journalRegister", path: "day-book?kind=journal" },
+      { id: "paymentRegister", path: "day-book?kind=payment" },
+      { id: "receiptRegister", path: "day-book?kind=receipt" },
       { id: "reconciliation", path: "reconciliation" },
     ],
   },

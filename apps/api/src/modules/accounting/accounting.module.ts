@@ -1,3 +1,4 @@
+import { RatiosService } from './ratios.service';
 import { ReportSchedulesController } from './report-schedules.controller';
 import { ReportSchedulesService } from './report-schedules.service';
 import { PostingSources } from './posting-sources';
@@ -226,6 +227,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     RegistersService,
     NotesService,
     DashboardService,
+    RatiosService,
     BankSuggestionsService,
     OverdueRemindersService,
     BudgetAlertsService,

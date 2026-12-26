@@ -58,6 +58,7 @@ recommendations and proposed layouts are used.
 - [ ] 12e. AUD-1 before and after values — core change, needs a privacy review
 - [x] 13a. RPT-1 directory (ratios and typed register views not built)
 - [x] 13. RPT-2: scheduled report mail (accounting migration 0066)
+- [x] 13c. RPT-1 registers and ratios
 - [ ] 13b. RPT-2: saved views, grouping and column choice on report screens
 - [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 to 8 (not written yet)
 - [ ] 14. Checks: member and viewer roles in a browser; Grafana panel

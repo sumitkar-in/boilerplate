@@ -84,6 +84,11 @@ export class ReportsService {
     if (q.to) where.push(lte(acVoucher.voucherDate, q.to));
     if (q.voucherTypeId)
       where.push(eq(acVoucher.voucherTypeId, q.voucherTypeId));
+    if (q.kind)
+      where.push(
+        sql`${acVoucher.voucherTypeId} in (select ${acVoucherType.id} from ${acVoucherType}
+          where ${acVoucherType.kind} = ${q.kind})`,
+      );
     const inBranch = branchCondition(acVoucher.branchId, q.branchId, scope);
     if (inBranch) where.push(inBranch);
     const cond = where.length ? and(...where) : undefined;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import { PdfButton } from "../../../core/components/PdfButton";
 import {
   AdvancedDataTable,
@@ -21,6 +22,9 @@ export function DayBookPage() {
   const table = useServerTable();
   const { byId: branchById } = useBranches(false);
   const [range, setRange] = useState<Range>({});
+  const [params] = useSearchParams();
+  // A journal, payment or receipt register is the day book narrowed to that kind.
+  const kind = params.get("kind") ?? undefined;
   const [book, setBook] = useState<DayBook | null>(null);
   const [error, setError] = useState("");
   const { page, pageSize, setPage } = table;
@@ -31,6 +35,7 @@ export function DayBookPage() {
       setBook(
         await getDayBook({
           ...range,
+          kind,
           limit: pageSize,
           offset: page * pageSize,
         }),
@@ -38,7 +43,7 @@ export function DayBookPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
     }
-  }, [range, page, pageSize, t]);
+  }, [range, kind, page, pageSize, t]);
   useEffect(() => {
     const timer = setTimeout(() => void load(), 0);
     return () => clearTimeout(timer);
@@ -95,7 +100,10 @@ export function DayBookPage() {
       render: (r) => (
         <div className="flex justify-end gap-1">
           <AttachmentsButton voucherId={r.id} />
-          <PdfButton path={`/accounting/vouchers/${r.id}/pdf`} variant="ghost" />
+          <PdfButton
+            path={`/accounting/vouchers/${r.id}/pdf`}
+            variant="ghost"
+          />
         </div>
       ),
     },
@@ -103,9 +111,18 @@ export function DayBookPage() {
   return (
     <section
       className="boilerplate-view-container"
-      aria-label={t("accounting.reports.dayBook")}
+      aria-label={t(
+        kind
+          ? `accounting.reportList.names.${kind}Register`
+          : "accounting.reports.dayBook",
+      )}
     >
       <div className="ui-page-body">
+        {kind && (
+          <h2 className="px-4 pt-2 font-semibold">
+            {t(`accounting.reportList.names.${kind}Register`)}
+          </h2>
+        )}
         <RangeBar
           onApply={(r) => {
             setPage(0);
@@ -113,8 +130,11 @@ export function DayBookPage() {
           }}
         />
         <div className="flex flex-wrap justify-end gap-2 px-4 py-2">
-          <ExportButtons resource="day-book" query={range} />
-          <TallyButton from={range.from} to={range.to} />
+          <ExportButtons
+            resource="day-book"
+            query={{ ...range, ...(kind && { kind }) }}
+          />
+          {!kind && <TallyButton from={range.from} to={range.to} />}
         </div>
         {error && <ErrorState title={error} onRetry={() => void load()} />}
         {book && (

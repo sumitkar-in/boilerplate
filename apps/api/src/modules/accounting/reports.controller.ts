@@ -1,3 +1,4 @@
+import { RatiosService } from './ratios.service';
 import { DashboardService } from './dashboard.service';
 import { DashboardQueryDto } from './dto/dashboard.dto';
 import { DailyBookQueryDto } from './dto/daily-book.dto';
@@ -56,6 +57,7 @@ function priced<T extends { currency: string | null }>(
 @TenantModuleController('accounting', 'accounting/reports')
 export class ReportsController {
   constructor(
+    private readonly ratios: RatiosService,
     private readonly books: BooksService,
     private readonly dashboards: DashboardService,
     private readonly reports: ReportsService,
@@ -75,6 +77,16 @@ export class ReportsController {
   })
   dayBook(@CurrentTenant() tenant: TenantContext, @Query() q: DayBookQueryDto) {
     return this.reports.dayBook(tenant, q);
+  }
+
+  @Get('ratios')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({ description: 'Liquidity, margin and gearing ratios.' })
+  financialRatios(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: ProfitLossQueryDto,
+  ) {
+    return this.ratios.ratios(tenant, q);
   }
 
   @Get('dashboard')

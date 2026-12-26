@@ -1108,6 +1108,12 @@ export const en = {
           ageing: "Ageing",
         },
       },
+      ratios: {
+        current: "Current ratio",
+        quick: "Quick ratio",
+        netMarginPercent: "Net margin %",
+        debtToEquity: "Debt to equity",
+      },
       reportList: {
         title: "Reports",
         search: "Search reports",
@@ -1120,6 +1126,9 @@ export const en = {
           management: "Management",
         },
         names: {
+          journalRegister: "Journal register",
+          paymentRegister: "Payment register",
+          receiptRegister: "Receipt register",
           trialBalance: "Trial balance",
           profitLoss: "Profit and loss",
           balanceSheet: "Balance sheet",

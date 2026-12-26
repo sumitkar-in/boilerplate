@@ -31,6 +31,7 @@ import { ForeignPage } from "./pages/ForeignPage";
 import { PartiesPage } from "./pages/PartiesPage";
 import { SettlementsPage } from "./pages/SettlementsPage";
 import { DayBookPage } from "./pages/DayBookPage";
+import { RatiosPage } from "./pages/RatiosPage";
 import { LedgerReportPage } from "./pages/LedgerReportPage";
 import { BankAccountsPage } from "./pages/BankAccountsPage";
 import { ReconciliationPage } from "./pages/ReconciliationPage";
@@ -59,21 +60,48 @@ const routes: RouteObject[] = [
       { path: "dashboard", element: <DashboardPage /> },
       { path: "chart", element: <ChartPage /> },
       { path: "voucher-list", element: <VoucherListPage /> },
-      { path: "sales-register", element: <RegisterPage key="sales" side="sales" /> },
-      { path: "purchase-register", element: <RegisterPage key="purchase" side="purchase" /> },
-      { path: "credit-notes", element: <RegisterPage key="credit" side="sales" notesOnly /> },
-      { path: "debit-notes", element: <RegisterPage key="debit" side="purchase" notesOnly /> },
-      { path: "receivables", element: <PartyBalancesPage key="receivable" side="receivable" /> },
-      { path: "payables", element: <PartyBalancesPage key="payable" side="payable" /> },
-      { path: "receivable-invoices", element: <OpenBillsPage key="receivable" side="receivable" /> },
-      { path: "payable-invoices", element: <OpenBillsPage key="payable" side="payable" /> },
+      {
+        path: "sales-register",
+        element: <RegisterPage key="sales" side="sales" />,
+      },
+      {
+        path: "purchase-register",
+        element: <RegisterPage key="purchase" side="purchase" />,
+      },
+      {
+        path: "credit-notes",
+        element: <RegisterPage key="credit" side="sales" notesOnly />,
+      },
+      {
+        path: "debit-notes",
+        element: <RegisterPage key="debit" side="purchase" notesOnly />,
+      },
+      {
+        path: "receivables",
+        element: <PartyBalancesPage key="receivable" side="receivable" />,
+      },
+      {
+        path: "payables",
+        element: <PartyBalancesPage key="payable" side="payable" />,
+      },
+      {
+        path: "receivable-invoices",
+        element: <OpenBillsPage key="receivable" side="receivable" />,
+      },
+      {
+        path: "payable-invoices",
+        element: <OpenBillsPage key="payable" side="payable" />,
+      },
       { path: "account-groups", element: <AccountGroupsPage /> },
       { path: "documents", element: <DocumentsPage /> },
       { path: "recurring", element: <RecurringPage /> },
       { path: "petty-cash", element: <PettyCashPage /> },
       { path: "budgets", element: <BudgetsPage /> },
       { path: "reports", element: <ReportsPage /> },
-      { path: "expenses", element: <EntriesPage key="expense" kind="expense" /> },
+      {
+        path: "expenses",
+        element: <EntriesPage key="expense" kind="expense" />,
+      },
       { path: "income", element: <EntriesPage key="income" kind="income" /> },
       { path: "vouchers", element: <VoucherEntryPage /> },
       { path: "drafts", element: <VoucherDraftsPage /> },
@@ -99,6 +127,7 @@ const routes: RouteObject[] = [
       { path: "periods", element: <PeriodsPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "day-book", element: <DayBookPage /> },
+      { path: "ratios", element: <RatiosPage /> },
       { path: "ledger", element: <LedgerReportPage key="ledger" /> },
       {
         path: "cash-book",

@@ -1,3 +1,4 @@
+import { VOUCHER_KINDS, type VoucherKind } from '@boilerplate/contracts';
 import {
   COLUMN_INTERVALS,
   type ColumnInterval,
@@ -88,6 +89,11 @@ export class DayBookQueryDto extends PageDto {
   @IsOptional()
   @IsUUID()
   voucherTypeId?: string;
+
+  @ApiPropertyOptional({ enum: VOUCHER_KINDS })
+  @IsOptional()
+  @IsIn(VOUCHER_KINDS)
+  kind?: VoucherKind;
 }
 
 export const BOOKS = ['cash', 'bank'] as const;
