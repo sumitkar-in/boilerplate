@@ -1,9 +1,15 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, or, sql, type SQL } from 'drizzle-orm';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { toLegacyTenantRole, type TenantRole } from '@boilerplate/contracts';
 import { CacheService } from '../cache/cache.service';
 import { CORE_DB, type CoreDb } from '../database/database.providers';
-import { tenantMemberships, users } from '../database/schema/core-schema';
+import {
+  invites,
+  refreshTokens,
+  scimUsers,
+  tenantMemberships,
+  users,
+} from '../database/schema/core-schema';
 import type { QueryMembersDto } from './dto/query-members.dto';
 
 export type MembershipRecord = typeof tenantMemberships.$inferSelect;
@@ -176,15 +182,64 @@ export class MembershipsService {
     await this.invalidateTenant(tenantId);
   }
 
+  /**
+   * Ends a person's membership of this company: their invites to it and sessions in it end with it.
+   * The last owner stays, or nobody could manage the company.
+   */
   async removeMember(tenantId: string, userId: string): Promise<void> {
-    await this.db
-      .delete(tenantMemberships)
-      .where(
-        and(
-          eq(tenantMemberships.tenantId, tenantId),
-          eq(tenantMemberships.userId, userId),
-        ),
-      );
+    const mine = and(
+      eq(tenantMemberships.tenantId, tenantId),
+      eq(tenantMemberships.userId, userId),
+    );
+    await this.db.transaction(async (tx) => {
+      // Locked, so two removals at once cannot each see the other as the remaining owner.
+      const owners = await tx
+        .select({ userId: tenantMemberships.userId })
+        .from(tenantMemberships)
+        .where(
+          and(
+            eq(tenantMemberships.tenantId, tenantId),
+            eq(tenantMemberships.role, 'owner'),
+            eq(tenantMemberships.status, 'active'),
+          ),
+        )
+        .for('update');
+      if (owners.length === 1 && owners[0].userId === userId)
+        throw new ConflictException('A company needs at least one owner');
+      await tx.delete(tenantMemberships).where(mine);
+      // A role remembered for the directory must not survive a removal made here.
+      await tx
+        .update(scimUsers)
+        .set({ savedRole: null, savedRoleKey: null, savedStatus: null })
+        .where(
+          and(eq(scimUsers.tenantId, tenantId), eq(scimUsers.userId, userId)),
+        );
+      const [account] = await tx
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, userId));
+      if (account)
+        await tx
+          .update(invites)
+          .set({ status: 'revoked' })
+          .where(
+            and(
+              eq(invites.tenantId, tenantId),
+              eq(invites.email, account.email.toLowerCase()),
+              eq(invites.status, 'pending'),
+            ),
+          );
+      await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(refreshTokens.tenantId, tenantId),
+            eq(refreshTokens.userId, userId),
+            isNull(refreshTokens.revokedAt),
+          ),
+        );
+    });
     await this.invalidateTenant(tenantId);
   }
 

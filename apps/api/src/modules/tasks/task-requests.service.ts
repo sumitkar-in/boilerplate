@@ -151,7 +151,7 @@ export class TaskRequestsService {
     if (!userId || userId === tenant.userId) return;
     if (!(await this.features.isEnabled(tenant.tenantId, 'notifications')))
       return;
-    const email = await this.people.userEmail(userId);
+    const email = await this.people.memberEmail(tenant.tenantId, userId);
     if (!email) return;
     const title = `Your request was ${status}: ${row.title}`;
     await this.inbox.notify(db, tenant, {

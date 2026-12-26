@@ -1,6 +1,7 @@
-import { raw } from 'express';
+import { json, raw } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import type { INestApplication } from '@nestjs/common';
+import { scimLimits } from '../../config/scim.config';
 import { storeHookLimits } from '../../config/store.config';
 
 /**
@@ -16,5 +17,16 @@ export function useRawBodies(app: INestApplication) {
   app.use(
     '/api/v1/retail/store-hooks',
     (req: Request, res: Response, next: NextFunction) => parser(req, res, next),
+  );
+}
+
+/** Identity providers send `application/scim+json`, which the global JSON parser does not read. */
+export function useScimBodies(app: INestApplication) {
+  const parser = json({
+    type: ['application/scim+json', 'application/json'],
+    limit: scimLimits().bodyBytes,
+  });
+  app.use('/api/v1/scim', (req: Request, res: Response, next: NextFunction) =>
+    parser(req, res, next),
   );
 }

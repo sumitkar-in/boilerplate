@@ -253,7 +253,7 @@ export class TaskExportSchedulesService {
   private async tell(db: NodePgDatabase, owner: TenantContext, runId: string) {
     if (!(await this.features.isEnabled(owner.tenantId, 'notifications')))
       return;
-    const email = await this.people.userEmail(owner.userId);
+    const email = await this.people.memberEmail(owner.tenantId, owner.userId);
     if (!email) return;
     const title = 'Your scheduled task export is ready';
     await this.inbox.notify(db, owner, {

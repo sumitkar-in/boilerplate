@@ -422,7 +422,8 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 11.3: request queue and triage.
 - [x] Tasks 11.1: request forms, internal and public.
 - [x] Tasks 11.4: request targets and missed-target notices.
-- [ ] Intake and platform (12.3, 12.5, 13.2, 13.5)
+- [x] Tasks 12.3: SCIM 2.0 users and groups; last-owner protection on member removal.
+- [ ] Intake and platform (12.5, 13.2, 13.5)
 - [ ] AI with a model (14.1, 14.2)
 
 ### Blocked

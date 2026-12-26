@@ -587,7 +587,12 @@ export function apiListGlobalAuditLogs(params?: {
   return apiFetch(`/admin/audit-logs${buildQueryString(params)}`);
 }
 
-export type UserGroup = { id: string; name: string; userIds: string[] };
+export type UserGroup = {
+  id: string;
+  name: string;
+  userIds: string[];
+  directoryManaged: boolean;
+};
 export type GroupPerson = {
   userId: string;
   name: string | null;

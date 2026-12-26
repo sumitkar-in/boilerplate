@@ -1,7 +1,10 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
-import { useRawBodies } from '../../src/core/common/http/raw-body';
+import {
+  useRawBodies,
+  useScimBodies,
+} from '../../src/core/common/http/raw-body';
 
 export async function createTestApp(): Promise<INestApplication> {
   const moduleFixture = await Test.createTestingModule({
@@ -9,6 +12,7 @@ export async function createTestApp(): Promise<INestApplication> {
   }).compile();
   const app = moduleFixture.createNestApplication();
   useRawBodies(app);
+  useScimBodies(app);
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(
     new ValidationPipe({

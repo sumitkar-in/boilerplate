@@ -198,6 +198,9 @@ export class EnvSchema {
   @IsInt()
   @Min(1)
   TASKS_FORM_PENDING_LIMIT?: number;
+  SCIM_RATE_LIMIT?: number;
+  SCIM_PAGE_SIZE?: number;
+  SCIM_BODY_BYTES?: number;
 
   /** Event relay: attempts before an event is dead-lettered. */
   @Transform(({ value }) => Number(value))

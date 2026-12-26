@@ -10,6 +10,7 @@ import { NestLensModule } from 'nestlens';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './core/auth/auth.module';
+import { ScimModule } from './core/scim/scim.module';
 import { PostgresExceptionFilter } from './core/common/filters/postgres-exception.filter';
 import { AuditLogInterceptor } from './core/common/interceptors/audit-log.interceptor';
 import { AuditLogService } from './core/common/audit-log.service';
@@ -107,6 +108,7 @@ const nestLensEnabled =
           captureResponse: false,
           captureUser: false,
           captureSession: false,
+          ignorePaths: ['/api/v1/scim'],
         },
         exception: true,
         log: true,
@@ -144,6 +146,7 @@ const nestLensEnabled =
     UsersModule,
     TenantsModule,
     AuthModule,
+    ScimModule,
     // feature modules are registered below this line, one per generated module — see scripts/generators/generate-module.js
     HelpdeskModule,
     OnboardingModule,

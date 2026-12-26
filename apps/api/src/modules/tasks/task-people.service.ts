@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql, ne } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CORE_DB, type CoreDb } from '../../core/database/database.providers';
 import {
@@ -31,6 +31,28 @@ export class TaskPeopleService {
       .select({ email: users.email })
       .from(users)
       .where(inArray(users.id, [userId]));
+    return row?.email.toLowerCase() ?? null;
+  }
+
+  /** Where to tell someone something: nowhere once they no longer belong to this company. */
+  async memberEmail(tenantId: string, userId: string): Promise<string | null> {
+    const [row] = await this.coreDb
+      .select({ email: users.email })
+      .from(users)
+      .leftJoin(
+        tenantMemberships,
+        and(
+          eq(tenantMemberships.userId, users.id),
+          eq(tenantMemberships.tenantId, tenantId),
+          eq(tenantMemberships.status, 'active'),
+        ),
+      )
+      .where(
+        and(
+          eq(users.id, userId),
+          or(isNotNull(tenantMemberships.id), eq(users.isSuperAdmin, true)),
+        ),
+      );
     return row?.email.toLowerCase() ?? null;
   }
 

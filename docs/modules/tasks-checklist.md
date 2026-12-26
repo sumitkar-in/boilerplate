@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 66 in code, 7 partial, 6 missing, of 79.
+Totals: 67 in code, 6 partial, 6 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Totals: 66 in code, 7 partial, 6 missing, of 79.
 | Search and filters | 4 | 0 | 0 |
 | Reporting | 6 | 0 | 0 |
 | Intake and service requests | 3 | 0 | 1 |
-| Users, security and administration | 2 | 3 | 1 |
+| Users, security and administration | 3 | 2 | 1 |
 | Integrations and platform | 2 | 3 | 1 |
 | AI features | 3 | 0 | 2 |
 
@@ -122,7 +122,7 @@ Totals: 66 in code, 7 partial, 6 missing, of 79.
 
 - [x] **12.1** Roles and permissions at workspace, project and task level - Tenant roles; private projects with viewer, member and manager; single tasks restricted to named people.
 - [~] **12.2** Single sign-on and two-factor authentication - Has two-factor. Missing single sign-on.
-- [~] **12.3** User provisioning and groups - Has invites, user creation and roles. User groups exist. Missing SCIM provisioning from an identity provider.
+- [x] **12.3** User provisioning and groups - Invites, user creation, roles, user groups, and SCIM 2.0 (users and groups) from an identity provider. Provisioned people sign in by invite until single sign-on exists. Not yet tried against a live identity provider.
 - [x] **12.4** Audit logs - Platform audit trail and task history.
 - [~] **12.5** Data backup, retention and encryption - Has backup and restore scripts. No task retention rules or field encryption seen.
 - [ ] **12.6** Billing and subscription management - The payment adapter takes customer payments; it does not bill tenants.
