@@ -5,7 +5,7 @@ import {
   type TaskProjectReport,
 } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sum } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -13,7 +13,9 @@ import { employee } from '../employees/entities/employee';
 import { durations, flow, type FlowTask } from './domain/reports';
 import { task } from './entities/task';
 import { taskSprint } from './entities/task-sprint';
-import { taskStatusHistory } from './entities/task-status';
+import { taskStatus, taskStatusHistory } from './entities/task-status';
+import { taskLink, taskTimeLog } from './entities/task-collab';
+import { risks } from './domain/risk';
 import { requireProject } from './task-lookups';
 import { visibleTasks } from './task-visibility';
 
@@ -60,8 +62,63 @@ export class TaskReportsService {
         },
         workload: await this.workload(db, rows, overdue),
         velocity: await this.velocity(db, projectId, rows),
+        atRisk: await this.atRisk(db, projectId, rows, today),
       };
     });
+  }
+
+  private async atRisk(
+    db: NodePgDatabase,
+    projectId: string,
+    rows: Row[],
+    today: Date,
+  ) {
+    const open = rows.filter((r) => !r.completedAt);
+    if (!open.length) return [];
+    const ids = open.map((r) => r.id);
+    const statuses = await db
+      .select({ key: taskStatus.key, category: taskStatus.category })
+      .from(taskStatus)
+      .where(eq(taskStatus.projectId, projectId));
+    const waiting = new Set(
+      statuses.filter((s) => s.category === 'todo').map((s) => s.key),
+    );
+    const logged = await db
+      .select({
+        taskId: taskTimeLog.taskId,
+        minutes: sum(taskTimeLog.minutes).mapWith(Number),
+      })
+      .from(taskTimeLog)
+      .where(inArray(taskTimeLog.taskId, ids))
+      .groupBy(taskTimeLog.taskId);
+    const minutes = new Map(logged.map((l) => [l.taskId, l.minutes]));
+    // A blocker may sit in another project; its due date alone is read.
+    const blockers = await db
+      .select({ to: taskLink.targetTaskId, due: task.dueDate })
+      .from(taskLink)
+      .innerJoin(task, eq(task.id, taskLink.sourceTaskId))
+      .where(
+        and(
+          eq(taskLink.type, 'blocks'),
+          inArray(taskLink.targetTaskId, ids),
+          isNull(task.completedAt),
+          isNull(task.archivedAt),
+        ),
+      );
+    return risks(
+      open.map((r) => ({
+        id: r.id,
+        taskKey: r.taskKey,
+        title: r.title,
+        dueDate: r.dueDate,
+        started: !waiting.has(r.status),
+        assigned: r.assigneeIds.length > 0,
+        estimateMinutes: r.estimateMinutes,
+        loggedMinutes: minutes.get(r.id) ?? 0,
+        blockers: blockers.filter((b) => b.to === r.id).map((b) => b.due),
+      })),
+      today,
+    );
   }
 
   private async withHistory(

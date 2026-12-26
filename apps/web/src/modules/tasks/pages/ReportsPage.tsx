@@ -1,3 +1,4 @@
+import { RiskTable } from "../components/reports/RiskTable";
 import {
   TASK_REPORT_DAYS,
   type TaskDurationStats,
@@ -113,6 +114,10 @@ export function ReportsPage() {
             </div>
             <Duration label={t("tasks.reports.cycle")} stats={report.cycle} />
             <Duration label={t("tasks.reports.lead")} stats={report.lead} />
+          </div>
+          <div className="card">
+            <h2>{t("tasks.risk.title")}</h2>
+            <RiskTable rows={report.atRisk} />
           </div>
           <div className="card">
             <h2>{t("tasks.reports.flow")}</h2>

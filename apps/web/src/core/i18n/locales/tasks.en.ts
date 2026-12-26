@@ -300,6 +300,18 @@ export const tasksEn = {
     suggested: "From {{count}} related tasks:",
     suggested_one: "From {{count}} related task:",
   },
+  risk: {
+    title: "At risk",
+    none: "Nothing looks at risk.",
+    due: "Due",
+    why: "Why",
+    overdue: "Overdue",
+    blocked: "Blocked",
+    blocker_late: "Blocker is due later",
+    not_started: "Due soon, not started",
+    over_estimate: "Over estimate",
+    unassigned: "No assignee",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

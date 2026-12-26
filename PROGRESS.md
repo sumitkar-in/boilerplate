@@ -380,3 +380,4 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 1.4: formatted task descriptions.
 - [x] Tasks 6.5: documents linked to tasks.
 - [x] Tasks 14.3 and 14.5: suggestions and duplicate warning (rule based).
+- [x] Tasks 14.4: tasks at risk (rule based).

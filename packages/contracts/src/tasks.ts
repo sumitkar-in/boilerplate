@@ -243,6 +243,8 @@ export interface TaskProjectReport {
     estimateMinutes: number;
   }[];
   velocity: { sprint: string; points: number; tasks: number }[];
+  /** Open tasks likely to be late, most reasons first. */
+  atRisk: TaskAtRisk[];
 }
 
 export const TASK_PROJECT_HEALTH = [
@@ -411,4 +413,24 @@ export interface TaskHints {
     /** How many related tasks it rests on. */
     basedOn: number;
   };
+}
+
+/** How close a due date counts as soon, and how many tasks at risk a report lists. */
+export const TASK_RISK = { soonDays: 3, shown: 20 } as const;
+
+export const TASK_RISK_REASONS = [
+  'overdue',
+  'blocked',
+  'blocker_late',
+  'not_started',
+  'over_estimate',
+  'unassigned',
+] as const;
+export type TaskRiskReason = (typeof TASK_RISK_REASONS)[number];
+
+export interface TaskAtRisk {
+  taskKey: string;
+  title: string;
+  dueDate: string | null;
+  reasons: TaskRiskReason[];
 }

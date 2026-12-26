@@ -74,6 +74,12 @@ describe('Task project reports (e2e)', () => {
     expect(body.progress).toEqual({ total: 2, done: 1, overdue: 1 });
     expect(body.lead.count).toBe(1);
     expect(body.cycle.count).toBe(1);
+    expect(body.atRisk).toEqual([
+      expect.objectContaining({
+        title: 'Late one',
+        reasons: ['overdue', 'unassigned'],
+      }),
+    ]);
     expect(body.workload).toEqual([
       {
         employeeId: null,

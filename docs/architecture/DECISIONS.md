@@ -299,3 +299,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Question:** wait for a language model key, or work from the data?
 - **Chosen:** trigram likeness of titles within the project, over tasks the reader may see; a suggestion needs two related tasks to agree. No text leaves the server. Labelled as rule based.
+
+## Tasks: risk flags
+
+- **Chosen:** fixed, explainable signs computed with the project report instead of a predicted date; each row says why it is listed.
