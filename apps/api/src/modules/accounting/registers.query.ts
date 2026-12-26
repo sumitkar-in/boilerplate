@@ -8,6 +8,8 @@ export type RegisterFilter = {
   to?: string;
   partyId?: string;
   search?: string;
+  /** Only credit notes, or only debit notes. */
+  notesOnly?: boolean;
   /** Branch conditions on the voucher alias `v`. */
   branch?: SQL;
   heads: Record<string, TaxHead>;
@@ -61,6 +63,10 @@ export function registerRows(f: RegisterFilter): SQL {
       d.voucher_id IS NULL AND vt.kind NOT IN (${list([...side.kinds, ...other.kinds])})
       AND EXISTS (SELECT 1 FROM ac_tax_lines x WHERE x.voucher_id = src.id AND x.direction = ${side.direction})))`,
   ];
+  if (f.notesOnly)
+    where.push(
+      sql`vt.kind = ${f.side === 'sales' ? 'credit_note' : 'debit_note'}`,
+    );
   if (f.from) where.push(sql`v.voucher_date >= ${f.from}::date`);
   if (f.to) where.push(sql`v.voucher_date <= ${f.to}::date`);
   if (f.partyId) where.push(sql`p.id = ${f.partyId}::uuid`);
@@ -89,11 +95,13 @@ export function registerRows(f: RegisterFilter): SQL {
       CASE WHEN v.reversal_of_id IS NOT NULL THEN 'reversal'
         WHEN EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = v.id) THEN 'reversed'
         ELSE 'posted' END AS "status",
-      bill.due AS "dueDate", bill.paid AS "paid", bill.outstanding AS "outstanding"
+      bill.due AS "dueDate", bill.paid AS "paid", bill.outstanding AS "outstanding",
+      orig.number AS "originalNumber", d.reason AS "reason"
     FROM ac_vouchers v
     JOIN ac_vouchers src ON src.id = COALESCE(v.reversal_of_id, v.id)
     JOIN ac_voucher_types vt ON vt.id = src.voucher_type_id
     LEFT JOIN ac_tax_documents d ON d.voucher_id = src.id
+    LEFT JOIN ac_vouchers orig ON orig.id = d.original_voucher_id
     LEFT JOIN LATERAL (
       SELECT sum(taxable_minor) AS taxable FROM ac_tax_document_items i WHERE i.voucher_id = src.id
     ) it ON true

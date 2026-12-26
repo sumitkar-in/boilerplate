@@ -36,9 +36,12 @@ export interface TaxDocumentDraft {
   supplyCategory: string;
   reverseCharge: boolean;
   originalVoucherId?: string;
+  reason?: string;
   items: Array<
     TaxDocumentItemDraft & {
       itemNo: number;
+      /** The item of the corrected document that this one takes back. */
+      originalItemNo?: number;
       rateBp: number;
       taxMinor: bigint;
     }

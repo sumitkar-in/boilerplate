@@ -14,6 +14,8 @@ export interface ItemInput {
   narration?: string;
   /** The whole item goes to this cost centre (the posted amount, after any tax is taken out). */
   costCentreId?: string;
+  /** Or a split between several, adding up to the amount. */
+  costCentres?: Array<{ costCentreId: string; minor: bigint }>;
 }
 
 export type DocumentKind =
@@ -80,9 +82,11 @@ const lineOf = (it: ItemInput, side: 'debit' | 'credit'): DraftLine => ({
   side,
   minor: it.minor,
   ...(it.narration ? { narration: it.narration } : {}),
-  ...(it.costCentreId
-    ? { costCentres: [{ costCentreId: it.costCentreId, minor: it.minor }] }
-    : {}),
+  ...(it.costCentres
+    ? { costCentres: it.costCentres }
+    : it.costCentreId
+      ? { costCentres: [{ costCentreId: it.costCentreId, minor: it.minor }] }
+      : {}),
 });
 
 /**

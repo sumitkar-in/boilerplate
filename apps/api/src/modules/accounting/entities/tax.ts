@@ -126,6 +126,7 @@ export const acTaxDocument = pgTable('ac_tax_documents', {
   supplyCategory: varchar('supply_category', { length: 16 }).notNull(),
   reverseCharge: boolean('reverse_charge').notNull().default(false),
   originalVoucherId: uuid('original_voucher_id'),
+  reason: varchar('reason', { length: 24 }),
   currency: char('currency', { length: 3 }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
@@ -137,6 +138,7 @@ export const acTaxDocumentItem = pgTable(
   {
     voucherId: uuid('voucher_id').notNull(),
     itemNo: integer('item_no').notNull(),
+    originalItemNo: integer('original_item_no'),
     taxCodeId: uuid('tax_code_id'),
     rateClass: varchar('rate_class', { length: 16 }),
     rateBp: integer('rate_bp').notNull().default(0),

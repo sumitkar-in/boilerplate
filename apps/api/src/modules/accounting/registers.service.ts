@@ -5,6 +5,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService, type BranchScope } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { assertRange, ReportRangeError } from './domain/reports';
+import { BRANCH_NONE } from './dto/branch-filter';
 import type { RegisterQueryDto } from './dto/register-query.dto';
 import { ReceiptMatchRegistry } from './register-match.registry';
 import { registerRows } from './registers.query';
@@ -40,6 +41,8 @@ export type RegisterRow = Record<Amount, string | null> & {
   itc: string | null;
   status: 'posted' | 'reversed' | 'reversal';
   dueDate: string | null;
+  originalNumber: string | null;
+  reason: string | null;
 };
 
 /** The sales and purchase registers: a page of documents, with totals over everything the filter matches. */
@@ -65,6 +68,7 @@ export class RegistersService {
       to: q.to,
       partyId: q.partyId,
       search: q.search,
+      notesOnly: q.notesOnly === 'true',
       branch: branchFilter(await this.access.scope(tenant), q.branchId),
       // A new set of return rules adds component codes; it does not move an old code to another head.
       heads: GST_RETURN_RULES.resolve<GstReturnData>(
@@ -119,7 +123,8 @@ function branchFilter(
   branchId: string | undefined,
 ): SQL | undefined {
   const where: SQL[] = [];
-  if (branchId) where.push(sql`v.branch_id = ${branchId}::uuid`);
+  if (branchId === BRANCH_NONE) where.push(sql`v.branch_id IS NULL`);
+  else if (branchId) where.push(sql`v.branch_id = ${branchId}::uuid`);
   // The same rule as `scopeCondition`: a restricted user sees only their own branches' vouchers.
   if (scope)
     where.push(

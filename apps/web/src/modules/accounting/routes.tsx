@@ -44,6 +44,8 @@ const routes: RouteObject[] = [
       { path: "voucher-list", element: <VoucherListPage /> },
       { path: "sales-register", element: <RegisterPage key="sales" side="sales" /> },
       { path: "purchase-register", element: <RegisterPage key="purchase" side="purchase" /> },
+      { path: "credit-notes", element: <RegisterPage key="credit" side="sales" notesOnly /> },
+      { path: "debit-notes", element: <RegisterPage key="debit" side="purchase" notesOnly /> },
       { path: "account-groups", element: <AccountGroupsPage /> },
       { path: "documents", element: <DocumentsPage /> },
       { path: "vouchers", element: <VoucherEntryPage /> },
