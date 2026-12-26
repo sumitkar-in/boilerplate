@@ -18,7 +18,8 @@ export interface VoucherTypesPresetData {
  */
 export const VOUCHER_TYPES_PRESET: RuleFile<VoucherTypesPresetData> = {
   code: 'accounting.voucher-types.default',
-  version: 1,
+  // Version 2 adds the adjustment (AJ) and opening (OB) voucher types.
+  version: 2,
   effectiveFrom: '2000-01-01',
   verified: false,
   source: 'common practice; a planning default, not advice',

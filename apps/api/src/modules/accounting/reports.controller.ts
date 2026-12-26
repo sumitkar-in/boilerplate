@@ -1,3 +1,4 @@
+import { StatementColumnsService } from './statement-columns.service';
 import { ConflictException, Get, Headers, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { PdfService, sendPdf, safeFileName } from '../../core/pdf';
@@ -13,9 +14,11 @@ import {
   ByBranchQueryDto,
   ByCostCentreQueryDto,
   ProfitLossQueryDto,
+  SectionedProfitLossQueryDto,
   DayBookQueryDto,
   LedgerReportQueryDto,
   TrialBalanceQueryDto,
+  TrialBalanceOptionsDto,
 } from './dto/report-query.dto';
 import { BooksService } from './books.service';
 import { AgeingService } from './ageing.service';
@@ -49,6 +52,7 @@ export class ReportsController {
   constructor(
     private readonly books: BooksService,
     private readonly reports: ReportsService,
+    private readonly columns: StatementColumnsService,
     private readonly ageing: AgeingService,
     private readonly byBranch: BranchReportsService,
     private readonly byCostCentre: CostCentreReportsService,
@@ -150,6 +154,19 @@ export class ReportsController {
     return this.reports.profitLoss(tenant, q);
   }
 
+  @Get('profit-loss/sections')
+  @Permissions('accounting:reports:read')
+  @ApiOkResponse({
+    description:
+      'Revenue to net profit by section, optionally a column a month, quarter or year.',
+  })
+  profitLossSections(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: SectionedProfitLossQueryDto,
+  ) {
+    return this.columns.profitLoss(tenant, q);
+  }
+
   @Get('balance-sheet')
   @Permissions('accounting:reports:read')
   @ApiOkResponse({
@@ -184,7 +201,7 @@ export class ReportsController {
   })
   trialBalance(
     @CurrentTenant() tenant: TenantContext,
-    @Query() q: TrialBalanceQueryDto,
+    @Query() q: TrialBalanceOptionsDto,
   ) {
     return this.reports.trialBalance(tenant, q);
   }
@@ -254,7 +271,7 @@ export class ReportsController {
   @Permissions('accounting:reports:read')
   async trialBalancePdf(
     @CurrentTenant() tenant: TenantContext,
-    @Query() q: TrialBalanceQueryDto,
+    @Query() q: TrialBalanceOptionsDto,
     @Headers('accept-language') lang: string | undefined,
     @Res() res: Response,
   ) {

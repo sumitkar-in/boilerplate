@@ -39,6 +39,7 @@ export type TreeGroup = {
   parentId: string | null;
   sortOrder?: number;
   schedule?: string | null;
+  statementSection?: string | null;
 };
 export type TreeLedger = {
   id: string;

@@ -1,3 +1,7 @@
+import {
+  COLUMN_INTERVALS,
+  type ColumnInterval,
+} from '../domain/period-columns';
 import { BranchFilter } from './branch-filter';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -193,4 +197,46 @@ export class ProfitLossQueryDto extends DateRangeDto {
 export class ByCostCentreQueryDto extends DateRangeDto {
   @BranchFilter()
   branchId?: string;
+}
+
+export class SectionedProfitLossQueryDto extends ProfitLossQueryDto {
+  @ApiPropertyOptional({
+    enum: COLUMN_INTERVALS,
+    description: 'One column a period; needs from and to.',
+  })
+  @IsOptional()
+  @IsIn([...COLUMN_INTERVALS])
+  interval?: ColumnInterval;
+
+  @ApiPropertyOptional({ enum: ['previous-year'] })
+  @IsOptional()
+  @IsIn(['previous-year'])
+  compare?: 'previous-year';
+}
+
+/** What the trial balance can additionally be asked for. */
+export class TrialBalanceOptionsDto extends TrialBalanceQueryDto {
+  @ApiPropertyOptional({
+    description:
+      'Only the amounts allocated to this cost centre or one beneath it; such a view need not balance.',
+  })
+  @IsOptional()
+  @IsUUID()
+  costCentreId?: string;
+
+  @ApiPropertyOptional({
+    enum: ['true', 'false'],
+    description: 'List ledgers with nothing in them too.',
+  })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  includeZero?: 'true' | 'false';
+
+  @ApiPropertyOptional({
+    enum: ['previous-year'],
+    description: 'Needs from and to.',
+  })
+  @IsOptional()
+  @IsIn(['previous-year'])
+  compare?: 'previous-year';
 }

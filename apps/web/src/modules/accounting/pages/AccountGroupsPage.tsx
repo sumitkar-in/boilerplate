@@ -87,6 +87,13 @@ export function AccountGroupsPage() {
       getValue: (r) => r.schedule ?? "",
     },
     {
+      key: "section",
+      title: t("accounting.groups.section"),
+      ...plain,
+      getValue: (r) =>
+        r.statementSection ? t(`accounting.sections.${r.statementSection}`) : "",
+    },
+    {
       key: "actions",
       title: "",
       ...plain,

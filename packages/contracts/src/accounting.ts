@@ -191,3 +191,14 @@ export type ActivityEntry = {
 /** `reversed` is a posted voucher that has a reversal; the rest are a draft's states. */
 export const VOUCHER_LIST_STATUSES = ['posted', 'reversed', 'draft', 'submitted', 'rejected', 'failed', 'cancelled'] as const;
 export type VoucherListStatus = (typeof VOUCHER_LIST_STATUSES)[number];
+
+/** The part of the profit and loss statement an income or expense group is shown in. */
+export const STATEMENT_SECTIONS = [
+  "revenue",
+  "cost_of_sales",
+  "operating_expense",
+  "other_income",
+  "finance_cost",
+  "tax",
+] as const;
+export type StatementSection = (typeof STATEMENT_SECTIONS)[number];

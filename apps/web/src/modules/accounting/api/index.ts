@@ -1,3 +1,4 @@
+import type { StatementSection } from "@boilerplate/contracts";
 import type {
   LockRequestKind,
   LockRequestStatus,
@@ -28,6 +29,7 @@ export type ChartNode = {
   parentId: string | null;
   sortOrder?: number;
   schedule?: string | null;
+  statementSection?: StatementSection | null;
   children: ChartNode[];
   ledgers: ChartLedger[];
 };
@@ -270,12 +272,18 @@ export type TrialRow = {
   creditMinor: string;
   closingDebitMinor: string;
   closingCreditMinor: string;
+  previousDebitMinor?: string;
+  previousCreditMinor?: string;
 };
 export type TrialBalance = {
   currency: string | null;
   rows: TrialRow[];
   totals: Omit<TrialRow, "ledgerId" | "code" | "name" | "groupName">;
   balanced: boolean;
+  mayNotBalance: boolean;
+  groups: Array<
+    Omit<TrialRow, "ledgerId" | "code" | "name" | "groupName"> & { name: string }
+  >;
 };
 
 const qs = (p: Record<string, string | number | undefined>) => {
@@ -297,7 +305,8 @@ export const getLedgerReport = (
     offset?: number;
   },
 ) => apiFetch<LedgerReport>(`/accounting/reports/ledger${qs(p)}`);
-export const getTrialBalance = (p: Range) =>
+export type TrialOptions = { costCentreId?: string; includeZero?: string; compare?: string };
+export const getTrialBalance = (p: Range & TrialOptions) =>
   apiFetch<TrialBalance>(`/accounting/reports/trial-balance${qs(p)}`);
 export const listBookLedgers = (kind: "cash" | "bank") =>
   apiFetch<{ rows: Array<{ id: string; code: string; name: string }> }>(

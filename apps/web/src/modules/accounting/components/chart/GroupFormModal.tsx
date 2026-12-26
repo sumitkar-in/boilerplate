@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { STATEMENT_SECTIONS } from "@boilerplate/contracts";
 import { useTranslation } from "react-i18next";
 import { SchemaFormModal, type SchemaFieldSpec } from "@boilerplate/ui-common";
 import type { Nature } from "../../api";
@@ -62,6 +63,16 @@ export function GroupFormModal({
       })),
     },
     { key: "schedule", label: t("accounting.groups.schedule"), maxLength: 120 },
+    {
+      key: "statementSection",
+      label: t("accounting.groups.section"),
+      type: "select",
+      // A new group's nature is still open, so every section is offered and the server checks the pair.
+      options: [
+        { value: NONE, label: t("accounting.groups.inherit") },
+        ...STATEMENT_SECTIONS.map((s) => ({ value: s, label: t(`accounting.sections.${s}`) })),
+      ],
+    },
   ];
 
   async function submit(values: Record<string, unknown>) {
@@ -71,6 +82,7 @@ export function GroupFormModal({
       name: String(values.name ?? "").trim(),
       parentId: parent?.id ?? null,
       schedule: String(values.schedule ?? "").trim(),
+      statementSection: String(values.statementSection || "") || null,
       ...(editing
         ? {}
         : { nature: parent?.nature ?? (values.nature as Nature) }),
@@ -91,6 +103,7 @@ export function GroupFormModal({
         parentId: group?.parentId ?? parentId ?? NONE,
         nature: group?.nature ?? "asset",
         schedule: group?.schedule ?? "",
+        statementSection: group?.statementSection ?? NONE,
       }}
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}
