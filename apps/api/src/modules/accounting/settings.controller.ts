@@ -1,3 +1,5 @@
+import { ReceivableCareDto } from './dto/receivable-care.dto';
+import { ProvisionService } from './provision.service';
 import { DefaultsService } from './defaults.service';
 import { DefaultsDto, PrintSettingsDto } from './dto/defaults.dto';
 import { Body, Get, Put } from '@nestjs/common';
@@ -25,6 +27,7 @@ export class SettingsController {
     private readonly defaults: DefaultsService,
     private readonly settings: AccountingSettingsService,
     private readonly approval: DraftApprovalService,
+    private readonly provision: ProvisionService,
   ) {}
 
   @Get('draft-approval')
@@ -92,6 +95,23 @@ export class SettingsController {
   })
   maps(@CurrentTenant() tenant: TenantContext) {
     return this.settings.getMaps(tenant);
+  }
+
+  @Get('receivable-care')
+  @Permissions('accounting:periods:read')
+  @ApiOkResponse({ description: 'Provision rates and reminder stages.' })
+  getReceivableCare(@CurrentTenant() tenant: TenantContext) {
+    return this.provision.getSettings(tenant);
+  }
+
+  @Put('receivable-care')
+  @Permissions('accounting:periods:update')
+  @ApiOkResponse({ description: 'Sets provision rates and reminder stages.' })
+  putReceivableCare(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: ReceivableCareDto,
+  ) {
+    return this.provision.putSettings(tenant, dto);
   }
 
   @Put('ageing-edges')

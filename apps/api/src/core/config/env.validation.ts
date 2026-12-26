@@ -47,6 +47,10 @@ export class EnvSchema {
   @IsOptional()
   ACCOUNTING_VERIFY_CRON = '0 2 * * *';
 
+  @IsOptional()
+  @IsString()
+  ACCOUNTING_REMINDER_CRON = '0 3 * * *';
+
   /** When the worker looks for approvals due a reminder or an escalation. */
   @IsOptional()
   @IsString()

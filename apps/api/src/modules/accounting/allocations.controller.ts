@@ -1,3 +1,5 @@
+import { ProvisionDto } from './dto/receivable-care.dto';
+import { ProvisionService } from './provision.service';
 import { WriteOffDto } from './dto/write-off.dto';
 import { VoucherDraftsService } from './voucher-drafts.service';
 import { WriteOffsService } from './write-offs.service';
@@ -28,6 +30,7 @@ export class AllocationsController {
     private readonly settlement: BillSettlementService,
     private readonly drafts: VoucherDraftsService,
     private readonly writeOffs: WriteOffsService,
+    private readonly provision: ProvisionService,
   ) {}
 
   @Get('settlements')
@@ -68,6 +71,28 @@ export class AllocationsController {
     @Body() dto: SettleBillDto,
   ) {
     return this.settlement.settle(tenant, id, dto);
+  }
+
+  @Get('receivables-provision')
+  @Permissions('accounting:bills:read')
+  @ApiOkResponse({
+    description: 'The bad debt provision called for as of a date.',
+  })
+  provisionPreview(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: ProvisionDto,
+  ) {
+    return this.provision.preview(tenant, query.asOf);
+  }
+
+  @Post('receivables-provision')
+  @Permissions('accounting:voucher-drafts:create')
+  @ApiCreatedResponse({ description: 'Drafts the journal for the difference.' })
+  bookProvision(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: ProvisionDto,
+  ) {
+    return this.provision.book(tenant, dto.asOf);
   }
 
   @Post('bills/:id/write-off')

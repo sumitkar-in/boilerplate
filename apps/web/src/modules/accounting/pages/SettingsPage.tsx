@@ -8,6 +8,7 @@ import { listLedgers } from "../api/documents";
 import { getSettings, getSettingsMaps } from "../api/settings";
 import { flattenGroups } from "../components/chart/groupOptions";
 import { BranchAccessCard } from "../components/settings/BranchAccessCard";
+import { ReceivableCareCard } from "../components/settings/ReceivableCareCard";
 import { AgeingEdgesCard } from "../components/settings/AgeingEdgesCard";
 import { BackdatingCard } from "../components/settings/BackdatingCard";
 import { DraftApprovalCard } from "../components/settings/DraftApprovalCard";
@@ -83,6 +84,7 @@ export function SettingsPage() {
           />
           <DraftApprovalCard canConfigure={canConfigure} />
           <BackdatingCard canConfigure={canConfigure} />
+          <ReceivableCareCard ledgers={data.ledgers} canConfigure={canConfigure} />
           <AgeingEdgesCard
             key={JSON.stringify(data.settings.ageingEdges)}
             settings={data.settings}

@@ -343,3 +343,10 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `GET/POST payment-batches`, `GET payment-batches/:id`, `POST :id/approve|cancel|file|confirm`; page under Receivables and payables.
 - Approve needs `vouchers:approve` and a different person from the one who raised it. `confirm` takes `paidOn` and `failedLineIds`.
 - Migration `accounting/0049_payment_batches.sql`.
+
+## Bad debt provision and overdue reminders (AR-2)
+
+- `GET/PUT settings/receivable-care`: a rate per ageing bucket (basis points), the provision expense and provision ledgers, and the days overdue at which to remind. All empty by default.
+- `GET receivables-provision?asOf=` shows called for, already provided and the difference; `POST` drafts a journal for the difference only, so journal approval applies. Needs access to every branch.
+- The worker job `accounting-overdue-reminders` (`ACCOUNTING_REMINDER_CRON`) mails customers once per bill per stage, when Notifications is on. What is owed is read just before sending.
+- Migration `accounting/0050_receivable_care.sql`.

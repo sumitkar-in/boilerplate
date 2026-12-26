@@ -17,7 +17,7 @@ recommendations and proposed layouts are used.
 - [x] 4a. AR-1, AP-1 views and AG-1: built and checked in a browser
 - [x] 4b. Receipt or payment from the row
 - [x] 4c. Draft document payload, note approval (3b) and AR-2 write-off
-- [ ] 4e. AR-2 bad debt provision and overdue reminders
+- [x] 4e. AR-2 bad debt provision and overdue reminders (reminders tested as logic only, no mail sent)
 - [x] 4d. AP-1 payment batch (ADR 0139, maker and checker, generic bank CSV)
 - [ ] 5. BNK-1, BK-1, REC-1
 - [ ] 6. D-1, D-2
