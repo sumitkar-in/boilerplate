@@ -1203,6 +1203,22 @@ export class RunsService {
       throw new ConflictException(
         'Weekly wages were paid after this run was prepared: prepare it again',
       );
+    const [reversed] = await tx
+      .select({ id: prAdjustment.id })
+      .from(prAdjustment)
+      .where(
+        and(
+          eq(prAdjustment.source, 'weekly'),
+          lte(prAdjustment.month, run.month),
+          gt(prAdjustment.cancelledAt, run.preparedAt),
+          inArray(prAdjustment.employeeId, employeeIds),
+        ),
+      )
+      .limit(1);
+    if (reversed)
+      throw new ConflictException(
+        'A weekly payment was reversed after this run was prepared: prepare it again',
+      );
   }
 
   private async postRun(tenant: TenantContext, id: string, dto: RunActionDto) {

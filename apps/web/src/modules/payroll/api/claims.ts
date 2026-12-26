@@ -95,6 +95,9 @@ export const setCommissionRate = (body: object) =>
 
 export type WeeklyPayRow = {
   id: string;
+  employeeId: string;
+  paymentBatchId: string | null;
+  paidLedgerId: string | null;
   employeeName: string;
   fromDate: string;
   toDate: string;
@@ -102,7 +105,7 @@ export type WeeklyPayRow = {
   earnedMinor: string;
   amountMinor: string;
   currency: string;
-  status: "prepared" | "paid";
+  status: "prepared" | "paid" | "reversed";
 };
 type Skipped = { employeeId: string; reason: string };
 export const weeklyPay = (weekStart: string) =>
@@ -112,7 +115,19 @@ export const prepareWeek = (weekStart: string) =>
     method: "POST",
     body: { weekStart },
   });
-export const payWeek = (body: { weekStart: string; ledgerId: string }) =>
+export const reverseWeekly = (id: string, reason: string) =>
+  apiFetch(`/payroll/weekly/${id}/reverse`, {
+    method: "POST",
+    body: { reason },
+  });
+export const wageSlip = (id: string) =>
+  apiDownload(`/payroll/weekly/${id}/pdf`);
+
+export const payWeek = (body: {
+  weekStart: string;
+  ledgerId: string;
+  rowIds?: string[];
+}) =>
   apiFetch<{ paid: number; skipped: Skipped[] }>("/payroll/weekly/pay", {
     method: "POST",
     body,

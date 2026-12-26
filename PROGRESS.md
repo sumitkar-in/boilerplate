@@ -349,9 +349,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - Choices: a returned document reduces the next calculation; if returns outweigh new sales nothing is deducted from pay, the documents stay uncounted until sales cover them. A sale queued offline keeps its salesperson, since the queued request carries it. A held bill does not keep its salesperson; it is chosen again when the bill is resumed.
 
 ## Needs my approval
-- Device integrations (5.3, 5.4, 5.11) are blocked: they need the device models and vendor access from you. No biometric templates will be stored.
-- Accepting ADR 0133 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
-- Pushing the commits made on `feat/hrms-org` after the merge to `main` (commission, weekly pay).
+- Accepting ADR 0136 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
 - Dropping the `ui_check` scratch database in the `bp-e2e-pg` container, used for the browser checks.
 
 ## Employee Self-Service (checklist section 10)
@@ -397,21 +395,6 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Workflow: approvals (4.3)
 - [x] Workflow: automation rules and escalation (4.5, 4.6)
 - [x] Timers, billable time and timesheets (8.1, 8.3, 8.4)
-- [ ] Search and planning (9.1, 9.2, 9.4, 5.1, 5.6, 5.7, 2.5)
-- [ ] Collaboration and time (1.4, 6.1, 6.2, 6.4, 6.5, 8.1, 8.4)
-- [ ] Reports (10.1 to 10.6)
-- [ ] Intake and platform (11.1 to 11.4, 12.5, 13.1 to 13.6)
-- [ ] AI (14.1 to 14.5)
-
-### Blocked
-- 12.2 single sign-on: needs an identity provider account.
-- 12.6 tenant billing: paid service, needs a payment provider account.
-- 7.1 mobile push, 13.2 chat/calendar/code repository apps, 11.2 inbound email: need accounts and keys.
-- Section 14 with a live model: needs an LLM key.
-
-### Needs my approval
-- Removing the two Docker containers started for testing (`claude_clean_pg`, `claude_clean_redis`).
-- Already approved: the five public routes (11.1, 11.2, 12.2, 12.3, 13.2).
 - [x] Tasks 2.5: project status updates and health.
 - [x] Tasks 6.2 and 9.4: attachment previews and keyboard shortcuts.
 - [x] Tasks 9.1 and 9.2: search across projects and query language.
@@ -424,3 +407,28 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 1.4: formatted task descriptions.
 - [x] Tasks 6.5: documents linked to tasks.
 - [x] Tasks 14.3 and 14.5: suggestions and duplicate warning (rule based).
+- [x] Tasks 14.4: tasks at risk (rule based).
+- [ ] Proofing on files (6.4)
+- [ ] Reports (10.1, 10.5, 10.6)
+- [ ] Intake and platform (11.1, 11.3, 11.4, 12.3, 12.5, 13.2, 13.5)
+- [ ] AI with a model (14.1, 14.2)
+
+### Blocked
+- 12.2 single sign-on: needs an identity provider account.
+- 12.6 tenant billing: paid service, needs a payment provider account.
+- 7.1 mobile push, 13.2 chat/calendar/code repository apps, 11.2 inbound email: need accounts and keys.
+- Section 14 with a live model: needs an LLM key.
+
+### Needs my approval
+- Removing the two Docker containers started for testing (`claude_clean_pg`, `claude_clean_redis`).
+- Already approved: the five public routes (11.1, 11.2, 12.2, 12.3, 13.2).
+
+## Weekly pay completion (8.2)
+
+- [x] Reverse a wrongly paid week and work it out again
+- [x] Bank file for paid weeks, built in the worker
+- [x] Weekly wage slip
+- [x] Pay chosen people only
+- [x] Weekly pay ADR renumbered to 0136
+
+A bank file is made per ledger the wages left from, so cash payments stay out of it. Weeks paid before this change have no ledger recorded and are not offered a file.

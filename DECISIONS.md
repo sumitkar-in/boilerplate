@@ -100,3 +100,21 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | Treat device numbers as employee codes? | Only as an explicit setting | Not offered; every number is enrolled with the date of agreement | ADR 0118 requires agreement |
 | Face terminals under HR-06 | Check the decision covers them | Built: no templates, off by default | HR-06 option 3 accepts device results |
 | CORS refused PUT | - | Added PUT | Confirmed by preflight and in the browser |
+
+## Weekly pay: what "complete" means
+
+- Question: 8.2 was ticked on `main`; what was still missing for daily and hourly workers?
+- Advice: keep ADR 0135's design (no weekly statutory runs, no weekly pay for monthly salaries) and close the operational gaps.
+- Chosen: reversal of a wrong payment, a bank file per paying ledger (each row in one file only), a wage slip, and paying chosen rows.
+- Why: without these a mistake could not be undone and one disputed worker blocked everyone.
+
+## Weekly pay: when a payment can no longer be reversed
+
+- Question: refuse once the month is approved, or once the recovery has been taken?
+- Advice: refuse in both cases.
+- Chosen: refuse only once an approved run has taken the recovery. A recovery the month could not bear is still waiting, so reversing it is safe and nothing approved changes.
+
+## Weekly pay: duplicate ADR number
+
+- Question: 0133 was used by both weekly wages and task rules.
+- Chosen: weekly wages is now 0136 (0135 went to attendance terminals); the released migration's comment is left as it was.
