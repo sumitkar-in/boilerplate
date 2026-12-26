@@ -48,6 +48,9 @@ import { EmployeesModule } from './modules/employees/employees.module';
 import { OverdueRemindersCron } from './modules/accounting/cron/overdue-reminders.cron';
 import { OverdueRemindersCronProcessor } from './modules/accounting/cron/overdue-reminders-cron.processor';
 import { OVERDUE_REMINDERS_QUEUE } from './modules/accounting/cron/overdue-reminders.types';
+import { RecurringEntriesCron } from './modules/accounting/cron/recurring-entries.cron';
+import { RecurringEntriesCronProcessor } from './modules/accounting/cron/recurring-entries-cron.processor';
+import { RECURRING_ENTRIES_QUEUE } from './modules/accounting/cron/recurring-entries.types';
 import { LedgerVerifyCron } from './modules/accounting/cron/ledger-verify.cron';
 import { LedgerVerifyCronProcessor } from './modules/accounting/cron/ledger-verify-cron.processor';
 import { LEDGER_VERIFY_QUEUE } from './modules/accounting/cron/ledger-verify.types';
@@ -200,6 +203,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     BullModule.registerQueue({ name: LEDGER_VERIFY_QUEUE }),
     BullModule.registerQueue({ name: OVERDUE_REMINDERS_QUEUE }),
+    BullModule.registerQueue({ name: RECURRING_ENTRIES_QUEUE }),
     BullModule.registerQueue({ name: LEAVE_ACCRUAL_QUEUE }),
     BullModule.registerQueue({ name: ATTENDANCE_DAYS_QUEUE }),
     BullModule.registerQueue({ name: COMPLIANCE_REMINDER_QUEUE }),
@@ -221,6 +225,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     TenantSweepService,
     LedgerVerifyCron,
     OverdueRemindersCron,
+    RecurringEntriesCron,
     LeaveAccrualCron,
     AttendanceDaysCron,
     AttendanceDaysProcessor,
@@ -233,6 +238,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     JobChangesCronProcessor,
     LedgerVerifyCronProcessor,
     OverdueRemindersCronProcessor,
+    RecurringEntriesCronProcessor,
     InventoryCsvProcessor,
     PeopleCsvProcessor,
     LeaveCsvProcessor,

@@ -8,6 +8,8 @@ import {
   useAsyncData,
 } from "@boilerplate/ui-common";
 import { listLedgers } from "../../api/documents";
+import { RECURRING_KINDS } from "@boilerplate/contracts";
+import { RepeatDraft } from "../recurring/RepeatDraft";
 import { getDraft } from "../../api/drafts";
 import { ActivityPanel } from "../ActivityPanel";
 import { AttachmentsPanel } from "../AttachmentsPanel";
@@ -68,6 +70,10 @@ export function DraftDetail({ id, onClose, onChanged }: Props) {
               subjectType="voucher-draft"
               subjectId={draft.id}
             />
+            {draft.isMine &&
+              (RECURRING_KINDS as readonly string[]).includes(draft.kind) && (
+                <RepeatDraft draftId={draft.id} />
+              )}
             <DraftActions
               draft={draft}
               needsApproval={draft.needsApproval ?? false}

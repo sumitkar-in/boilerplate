@@ -212,3 +212,10 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Advice: store the request as a draft document and work out tax at posting through the existing invoice service.
 - Chose: that. No new table; approval, attachments, history and cancel come with drafts.
 - Why: one posting path, and an unposted entry cannot touch a balance.
+
+## Recurring entries copy a draft
+
+- Question: a separate form and schema per entry kind, or repeat an existing draft?
+- Advice: template plus occurrence table, drafts from the worker, never bypass approval.
+- Chose: copy a draft into the template. All four kinds come with no second entry form, and the contents were already validated.
+- Not done: editing a schedule (pause it and make another), mail alerts on failure.

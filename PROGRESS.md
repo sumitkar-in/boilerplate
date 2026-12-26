@@ -29,7 +29,8 @@ recommendations and proposed layouts are used.
 - [ ] 6c. Bank match window setting screen; financial year start on the dashboard from settings, not fixed to April
 - [ ] 6d. Browser checks of every screen added since write-off (none done after it)
 - [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
-- [ ] 7. RCR-1, PC-1
+- [x] 7b. RCR-1 (schedule editing and failure mails pending)
+- [ ] 7. PC-1
 - [ ] 8. CC-1, BUD-1, BUD-2
 - [ ] 9. FA-1, DEP-1, LA-1
 - [ ] 10. GST-1, GST-2, GST-3 (needs an adviser's sign-off)

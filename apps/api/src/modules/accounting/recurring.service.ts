@@ -1,0 +1,212 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { RECURRING_KINDS, type RecurringKind } from '@boilerplate/contracts';
+import { and, desc, eq, isNotNull, lte } from 'drizzle-orm';
+import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
+import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { TenantDbService } from '../../core/database/tenant-db.service';
+import type { TenantContext } from '../../core/tenants/tenant-context';
+import { occurrence } from './domain/recurrence';
+import type { RecurringDto } from './dto/recurring.dto';
+import { acRecurringRun, acRecurringTemplate } from './entities/recurring';
+import { acVoucherDraft } from './entities/voucher-draft';
+import { VoucherDraftsService } from './voucher-drafts.service';
+import { DraftApprovalService } from './draft-approval.service';
+
+type Template = typeof acRecurringTemplate.$inferSelect;
+
+/** Repeats a draft on a schedule. Nothing here posts but through the draft it makes. */
+@Injectable()
+export class RecurringService {
+  constructor(
+    private readonly tenantDb: TenantDbService,
+    private readonly drafts: VoucherDraftsService,
+    private readonly approval: DraftApprovalService,
+    private readonly config: ConfigService,
+  ) {}
+
+  findAll(tenant: TenantContext, query: ListQueryDto) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      listAndCount(db, acRecurringTemplate, query, {
+        fields: {
+          name: acRecurringTemplate.name,
+          nextDate: acRecurringTemplate.nextDate,
+          createdAt: acRecurringTemplate.createdAt,
+        },
+        searchFields: ['name'],
+        defaultSort: { field: 'createdAt', direction: 'desc' },
+      }),
+    );
+  }
+
+  async create(tenant: TenantContext, dto: RecurringDto) {
+    if (dto.endDate && dto.endDate < dto.startDate)
+      throw new BadRequestException('The end date is before the start date');
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .select()
+        .from(acVoucherDraft)
+        .where(eq(acVoucherDraft.id, dto.draftId));
+      const draft = assertFound(row, 'Voucher draft');
+      // It will post in its creator's name.
+      if (draft.createdBy !== tenant.userId)
+        throw new ConflictException('Only your own draft can be repeated');
+      if (!(RECURRING_KINDS as readonly string[]).includes(draft.kind))
+        throw new BadRequestException(`A ${draft.kind} cannot repeat`);
+      const { clientKey, ...payload } = draft.payload;
+      void clientKey;
+      const [made] = await db
+        .insert(acRecurringTemplate)
+        .values({
+          name: dto.name,
+          kind: draft.kind as RecurringKind,
+          payload,
+          frequency: dto.frequency,
+          startDate: dto.startDate,
+          endDate: dto.endDate,
+          nextDate: dto.startDate,
+          autoPost: dto.autoPost ?? false,
+          createdBy: tenant.userId,
+        })
+        .returning();
+      return made;
+    });
+  }
+
+  async setPaused(tenant: TenantContext, id: string, paused: boolean) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(acRecurringTemplate)
+        .set({ paused })
+        .where(eq(acRecurringTemplate.id, id))
+        .returning(),
+    );
+    if (!row) throw new NotFoundException('Recurring entry not found');
+    return row;
+  }
+
+  runs(tenant: TenantContext, id: string) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(acRecurringRun)
+        .where(eq(acRecurringRun.templateId, id))
+        .orderBy(desc(acRecurringRun.dueDate))
+        .limit(this.catchUp()),
+    );
+  }
+
+  /** Makes every entry due by `today`; a failed date is retried next time and holds back those after it. */
+  async sweep(tenant: TenantContext, today: string): Promise<number> {
+    const due = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select()
+        .from(acRecurringTemplate)
+        .where(
+          and(
+            eq(acRecurringTemplate.paused, false),
+            isNotNull(acRecurringTemplate.nextDate),
+            lte(acRecurringTemplate.nextDate, today),
+          ),
+        ),
+    );
+    let made = 0;
+    for (const template of due) made += await this.run(tenant, template, today);
+    return made;
+  }
+
+  private async run(tenant: TenantContext, t: Template, today: string) {
+    const as = {
+      ...tenant,
+      userId: t.createdBy,
+      permissions: new Set<string>(),
+    };
+    let { nextDate, occurrences } = t;
+    let made = 0;
+    while (nextDate && nextDate <= today && made < this.catchUp()) {
+      try {
+        const draftId = await this.make(as, t, nextDate);
+        occurrences += 1;
+        const following = occurrence(t.startDate, t.frequency, occurrences);
+        await this.record(tenant, t.id, nextDate, { draftId, error: null });
+        nextDate = t.endDate && following > t.endDate ? null : following;
+        made += 1;
+        await this.advance(tenant, t.id, { nextDate, occurrences });
+      } catch (e) {
+        const error = e instanceof Error ? e.message : String(e);
+        await this.record(tenant, t.id, nextDate!, { error });
+        await this.advance(tenant, t.id, { lastError: error });
+        break;
+      }
+    }
+    return made;
+  }
+
+  private async make(as: TenantContext, t: Template, date: string) {
+    const key = `recurring:${t.id}:${date}`;
+    const draft = await this.drafts.fromTemplate(
+      as,
+      t.kind,
+      dated(t.payload, date),
+      date,
+      key,
+    );
+    if (!t.autoPost || draft.status !== 'draft') return draft.id;
+    const needs = await this.tenantDb.withTenantDb(as, (db) =>
+      this.approval.needs(db, t.kind, t.payload.document),
+    );
+    if (needs) await this.drafts.submit(as, draft.id);
+    else await this.drafts.post(as, draft.id);
+    return draft.id;
+  }
+
+  private record(
+    tenant: TenantContext,
+    templateId: string,
+    dueDate: string,
+    outcome: { draftId?: string; error: string | null },
+  ) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .insert(acRecurringRun)
+        .values({ templateId, dueDate, ...outcome })
+        .onConflictDoUpdate({
+          target: [acRecurringRun.templateId, acRecurringRun.dueDate],
+          set: outcome,
+        }),
+    );
+  }
+
+  private advance(
+    tenant: TenantContext,
+    id: string,
+    set: Partial<Pick<Template, 'nextDate' | 'occurrences' | 'lastError'>>,
+  ) {
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(acRecurringTemplate)
+        .set({ lastError: null, ...set })
+        .where(eq(acRecurringTemplate.id, id)),
+    );
+  }
+
+  private catchUp() {
+    return this.config.getOrThrow<number>('ACCOUNTING_RECURRING_CATCH_UP');
+  }
+}
+
+/** A vendor's bill number must differ each time. */
+function dated(payload: Template['payload'], date: string) {
+  const { document } = payload;
+  if (document?.type !== 'expense' || !document.input.billNo) return payload;
+  const billNo = `${document.input.billNo}-${date}`;
+  return {
+    ...payload,
+    document: { ...document, input: { ...document.input, billNo } },
+  };
+}
