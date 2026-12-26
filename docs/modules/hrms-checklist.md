@@ -440,10 +440,10 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 16. Employee Communication & Engagement
 
-- [ ] **16.1** Company announcements (engagement, H8) - Missing.
+- [x] **16.1** Company announcements (engagement, H8) - Helpdesk > Announcements, company-wide with publish and expiry dates.
 - [ ] **16.2** Department-wise announcements (engagement, H8) - Missing.
-- [ ] **16.3** Branch-wise announcements (engagement, H8) - Missing.
-- [ ] **16.4** Internal notice board (engagement, H8) - Missing.
+- [x] **16.3** Branch-wise announcements (engagement, H8) - announcements can be limited to one branch.
+- [x] **16.4** Internal notice board (engagement, H8) - employees read current announcements in Helpdesk > Announcements.
 - [x] **16.5** Employee directory (people, built) - `web/employees/pages/EmployeePage.tsx`. HR-facing list; no self-service directory. Same as 1.20.
 - [ ] **16.6** Birthday reminders (engagement, H8) - Missing.
 - [ ] **16.7** Work anniversary reminders (engagement, H8) - Missing.
@@ -527,21 +527,21 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 
 ## 20. HR Helpdesk & Grievance Management
 
-- [ ] **20.1** Employee HR ticket creation (helpdesk, H8) - Missing.
-- [ ] **20.2** Ticket categories (helpdesk, H8) - Missing.
+- [x] **20.1** Employee HR ticket creation (helpdesk, H8) - Helpdesk > My requests.
+- [x] **20.2** Ticket categories (helpdesk, H8) - a fixed list (payroll, leave, attendance, documents, IT, workplace, other); not editable per tenant.
 - [ ] **20.3** Ticket priority (helpdesk, H8) - Missing.
-- [ ] **20.4** Ticket assignment (helpdesk, H8) - Missing.
+- [ ] **20.4** Ticket assignment (helpdesk, H8) - Partial: HR can take or release a ticket; assigning it to someone else is missing.
 - [ ] **20.5** HR team assignment (helpdesk, H8) - Missing.
-- [ ] **20.6** Ticket status tracking (helpdesk, H8) - Missing.
+- [x] **20.6** Ticket status tracking (helpdesk, H8) - open, in progress, resolved, closed.
 - [ ] **20.7** SLA configuration (helpdesk, H8) - Missing.
 - [ ] **20.8** Ticket escalation (helpdesk, H8) - Missing.
-- [ ] **20.9** Internal comments (helpdesk, H8) - Missing.
+- [x] **20.9** Internal comments (helpdesk, H8) - internal replies are never sent to the employee.
 - [ ] **20.10** Employee attachments (helpdesk, H8) - Missing.
-- [ ] **20.11** Grievance registration (helpdesk, H8) - Missing.
-- [ ] **20.12** Confidential complaints (helpdesk, H8) - Missing.
+- [x] **20.11** Grievance registration (helpdesk, H8) - raised in Helpdesk as its own kind.
+- [x] **20.12** Confidential complaints (helpdesk, H8) - grievances are readable only with the grievance permission, which no default role except owner holds.
 - [ ] **20.13** Anonymous feedback (where appropriate) (helpdesk, H8) - Missing.
-- [ ] **20.14** Complaint resolution workflow (helpdesk, H8) - Missing.
-- [ ] **20.15** Employee query history (helpdesk, H8) - Missing.
+- [x] **20.14** Complaint resolution workflow (helpdesk, H8) - status moves and replies on the grievance routes.
+- [x] **20.15** Employee query history (helpdesk, H8) - an employee sees all their own tickets and replies.
 - [ ] **20.16** Helpdesk analytics (helpdesk, H8) - Missing.
 
 ## 21. Workflow & Automation
@@ -641,8 +641,8 @@ Paths: `api/` = `apps/api/src/modules/`, `core/` = `apps/api/src/core/`, `web/` 
 ## 25. Integrations & Hardware Support
 
 - [x] **25.1** Biometric attendance devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware
-- [ ] **25.2** ZKTeco integration (integrations, H9) - Missing.
-- [ ] **25.3** eSSL integration (integrations, H9) - Missing.
+- [ ] **25.2** ZKTeco integration (integrations, H9) - Partial: attendance terminals read the ZKTeco push format and log files (`docs/modules/ATTENDANCE-DEVICES.md`); never run on real hardware.
+- [ ] **25.3** eSSL integration (integrations, H9) - Partial: as 25.2, for eSSL; never run on real hardware.
 - [x] **25.4** RFID devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware
 - [x] **25.5** Face recognition devices (attendance, H3) - terminal register, enrolment with recorded agreement, log file upload and a local collector for ZKTeco/eSSL push (`docs/modules/ATTENDANCE-DEVICES.md`); not tested on real hardware; the terminal does the face matching
 - [ ] **25.6** GPS attendance integration (attendance, H3) - Partial: consented location on web punches; no third-party GPS integration

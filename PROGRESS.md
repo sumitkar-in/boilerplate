@@ -438,3 +438,4 @@ A bank file is made per ledger the wages left from, so cash payments stay out of
 ## Pending rows ("complete all pending")
 
 - [x] 9.28, 9.29 minimum wage configuration and payslip warning
+- [x] Reconciled rows already built by the helpdesk work: 16.1, 16.3, 16.4, 20.1, 20.2, 20.6, 20.9, 20.11, 20.12, 20.14, 20.15
