@@ -235,6 +235,46 @@ describe('Accounting receivables and payables (e2e)', () => {
     expect(compared.rows[0]).toMatchObject({ overdueDays: 260 });
   });
 
+  it('takes a receipt from a bill, once, and never for more than is owed', async () => {
+    const raise = async (amountMinor: string) =>
+      (
+        await post(
+          '/accounting/invoices/sales',
+          sale({ items: [{ ledgerId: income, amountMinor }] }),
+        ).expect(201)
+      ).body.bills[0].id as string;
+    const bill = await raise('1000');
+    const settle = (amountMinor: string, over: object = {}, id = bill) =>
+      post(`/accounting/bills/${id}/settle`, {
+        date: '2026-06-20',
+        amountMinor,
+        moneyLedgerId: cash,
+        idempotencyKey: key(),
+        ...over,
+      });
+    const sent = { idempotencyKey: key() };
+    const made = (await settle('600', sent).expect(201)).body;
+    expect((await settle('600', sent).expect(201)).body).toMatchObject({
+      voucherId: made.voucherId,
+      replayed: true,
+    });
+    await settle('500', sent).expect(409);
+    await settle('401').expect(409);
+    await settle('100', { moneyLedgerId: income }).expect(400);
+    await settle('100', { date: '2026-01-01' }).expect(400);
+    const both = await Promise.all([settle('400'), settle('400')]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(
+      (await get(`/accounting/bills/${bill}`).expect(200)).body,
+    ).toMatchObject({ outstandingMinor: '0' });
+
+    // Approval of receipts closes this route too.
+    await put('/accounting/settings/draft-approval', {
+      kinds: ['receipt'],
+    }).expect(200);
+    await settle('50', {}, await raise('50')).expect(409);
+  });
+
   it('keeps suppliers on their own side and refuses the anonymous', async () => {
     await post('/accounting/invoices/purchase', {
       partyId: vendor.id,

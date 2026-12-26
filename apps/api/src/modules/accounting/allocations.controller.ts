@@ -5,6 +5,8 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AllocationsService } from './allocations.service';
+import { BillSettlementService } from './bill-settlement.service';
+import { SettleBillDto } from './dto/bill-settle.dto';
 import {
   AllocateDto,
   AutoAllocateDto,
@@ -18,7 +20,10 @@ import { SettlementsQueryDto } from './dto/bills-query.dto';
  */
 @TenantModuleController('accounting', 'accounting')
 export class AllocationsController {
-  constructor(private readonly allocations: AllocationsService) {}
+  constructor(
+    private readonly allocations: AllocationsService,
+    private readonly settlement: BillSettlementService,
+  ) {}
 
   @Get('settlements')
   @Permissions('accounting:bills:read')
@@ -44,6 +49,20 @@ export class AllocationsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.allocations.forBill(tenant, id);
+  }
+
+  @Post('bills/:id/settle')
+  @Permissions('accounting:bills:update', 'accounting:vouchers:create')
+  @ApiCreatedResponse({
+    description:
+      'Posts a receipt or payment for this bill and allocates it, together.',
+  })
+  settle(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SettleBillDto,
+  ) {
+    return this.settlement.settle(tenant, id, dto);
   }
 
   @Post('bills/:id/allocate')

@@ -23,6 +23,7 @@ export function BillsPage() {
   const { canConfigure } = useAccess();
   const [filters, setFilters] = useState<BillFilters>({ status: "open" });
   const [allocating, setAllocating] = useState<Bill | null>(null);
+  const [settling, setSettling] = useState<Bill | null>(null);
   const [viewing, setViewing] = useState<Bill | null>(null);
   const list = usePagedList(listBills, filters, t("accounting.loadFailed"));
   const { table, data, loading, reload } = list;
@@ -98,6 +99,7 @@ export function BillsPage() {
         <BillActions
           bill={r}
           canAllocate={canConfigure}
+          onSettle={setSettling}
           onView={setViewing}
           onAllocate={setAllocating}
         />
@@ -138,6 +140,8 @@ export function BillsPage() {
         />
       </div>
       <BillDialogs
+        settling={settling}
+        onCloseSettle={() => setSettling(null)}
         viewing={viewing}
         allocating={allocating}
         canUndo={canConfigure}

@@ -1,8 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { CORE_DB, type CoreDb } from '../../core/database/database.providers';
 import {
+  refreshTokens,
+  scimUsers,
   tenantMemberships,
   users,
 } from '../../core/database/schema/core-schema';
@@ -54,6 +66,58 @@ export class TaskPeopleService {
         ),
       );
     return row?.email.toLowerCase() ?? null;
+  }
+
+  /**
+   * Addresses of people who had a way into this company and have no membership now. An employee record can
+   * outlast that, and they are not to be told about its tasks.
+   */
+  async departed(tenantId: string, emails: string[]): Promise<Set<string>> {
+    if (!emails.length) return new Set();
+    const rows = await this.coreDb
+      .select({ email: users.email })
+      .from(users)
+      .leftJoin(
+        tenantMemberships,
+        and(
+          eq(tenantMemberships.userId, users.id),
+          eq(tenantMemberships.tenantId, tenantId),
+        ),
+      )
+      .where(
+        and(
+          inArray(sql`lower(${users.email})`, emails),
+          isNull(tenantMemberships.id),
+          eq(users.isSuperAdmin, false),
+          or(
+            exists(
+              this.coreDb
+                .select({ one: sql`1` })
+                .from(scimUsers)
+                .where(
+                  and(
+                    eq(scimUsers.tenantId, tenantId),
+                    eq(scimUsers.userId, users.id),
+                  ),
+                ),
+            ),
+            // Signed in here before being removed by hand.
+            exists(
+              this.coreDb
+                .select({ one: sql`1` })
+                .from(refreshTokens)
+                .where(
+                  and(
+                    eq(refreshTokens.tenantId, tenantId),
+                    eq(refreshTokens.userId, users.id),
+                    isNull(refreshTokens.impersonatedBy),
+                  ),
+                ),
+            ),
+          ),
+        ),
+      );
+    return new Set(rows.map((r) => r.email.toLowerCase()));
   }
 
   /**
