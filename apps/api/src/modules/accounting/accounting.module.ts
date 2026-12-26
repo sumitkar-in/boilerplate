@@ -1,3 +1,4 @@
+import { StatementColumnsService } from './statement-columns.service';
 import { ApprovalCentreController } from './approval-centre.controller';
 import { ApprovalCentreService } from './approval-centre.service';
 import { DefaultsService } from './defaults.service';
@@ -142,6 +143,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     UqcController,
   ],
   providers: [
+    StatementColumnsService,
     ApprovalCentreService,
     DefaultsService,
     ExpenseSuggestService,

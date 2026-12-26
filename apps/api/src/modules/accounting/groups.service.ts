@@ -1,3 +1,5 @@
+import type { StatementSection } from '@boilerplate/contracts';
+import { STATEMENT_SECTIONS_PRESET } from './rules/presets/statement-sections-default';
 import {
   BadRequestException,
   Injectable,
@@ -17,6 +19,20 @@ import {
 } from './domain/group-tree';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
+
+function sectionFor(
+  nature: AccountNature,
+  section: StatementSection | null | undefined,
+) {
+  if (
+    section &&
+    !STATEMENT_SECTIONS_PRESET.data.allowed[nature].includes(section)
+  )
+    throw new BadRequestException(
+      `A ${nature} group cannot be shown under ${section.replace(/_/g, ' ')}`,
+    );
+  return section || null;
+}
 
 /** Turns a pure chart-rule failure into a 400. */
 export function chartRule<T>(fn: () => T): T {
@@ -94,6 +110,7 @@ export class GroupsService extends TenantCrudService<typeof acGroup> {
             nature: dto.nature,
             parentId: dto.parentId ?? null,
             schedule: dto.schedule || null,
+            statementSection: sectionFor(dto.nature, dto.statementSection),
           })
           .returning();
         return row;
@@ -167,6 +184,15 @@ export class GroupsService extends TenantCrudService<typeof acGroup> {
               dto.schedule === undefined
                 ? current.schedule
                 : dto.schedule || null,
+            // A changed nature cannot keep a section of the old one.
+            statementSection: sectionFor(
+              nature,
+              dto.statementSection === undefined
+                ? nature === current.nature
+                  ? current.statementSection
+                  : null
+                : dto.statementSection,
+            ),
             updatedAt: new Date(),
           })
           .where(eq(acGroup.id, id))
