@@ -1,3 +1,4 @@
+import { MarkdownText } from '../components/MarkdownText';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRoute, type RouteProp } from '@react-navigation/native';
@@ -67,7 +68,7 @@ export function TaskDetailScreen() {
           .filter(Boolean)
           .join(' · ')}
       </Text>
-      <Text style={styles.body}>{task.description}</Text>
+      <MarkdownText source={task.description} style={styles.body} />
       {!canEdit && <Text style={styles.body}>{task.statusName}</Text>}
       {canEdit && <TaskTimer taskId={task.id} run={run} />}
       {task.pendingApproval && (
