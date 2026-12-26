@@ -6,6 +6,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import type { Rules } from './domain/engine';
+import { ptSlabError } from './domain/pt-slabs';
 import type { RuleDto } from './dto/payroll.dto';
 import { prRulePack } from './entities/payroll';
 import {
@@ -174,6 +175,10 @@ export class PayrollRulesService {
     if (dto.key === 'shift_allowance') assertShiftAllowance(dto.value);
     if (dto.key === 'commission') assertCommission(dto.value);
     if (dto.key.startsWith(MIN_WAGE)) assertMinimumWage(dto.key, dto.value);
+    if (dto.key.startsWith('pt.')) {
+      const wrong = ptSlabError(dto.value);
+      if (wrong) throw new BadRequestException(wrong);
+    }
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const s = await this.settings.read(db);
       const [row] = await db

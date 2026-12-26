@@ -1818,6 +1818,12 @@ export const en = {
         settings: "Settings and rules",
       },
       loadFailed: "Could not load payroll",
+      ptSlabs: {
+        add: "Add professional tax slabs",
+        lines:
+          "One slab a line: up to, tax. Leave the first figure blank on the last line",
+        example: "10000, 0",
+      },
       minimumWage: {
         add: "Add minimum wages",
         notChecked: "Not checked",
