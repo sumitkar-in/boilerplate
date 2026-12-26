@@ -1,3 +1,4 @@
+import { SectionedProfitLoss } from "../components/statements/SectionedProfitLoss";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -28,6 +29,7 @@ export function ProfitLossPage() {
   const [applied, setApplied] = useState("");
   const { options } = useCostCentres();
   const split = applied === SPLIT;
+  const [bySection, setBySection] = useState(false);
 
   const load = useCallback(
     async () =>
@@ -78,6 +80,13 @@ export function ProfitLossPage() {
         </RangeBar>
       </div>
       {!split && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={bySection} onChange={(e) => setBySection(e.target.checked)} />
+          {t("accounting.columns.bySection")}
+        </label>
+      )}
+      {bySection && !split && <SectionedProfitLoss range={range} costCentreId={applied} />}
+      {!split && !bySection && (
         <div className="flex justify-end gap-2">
           <ExportButtons
             resource="profit-loss"
@@ -98,7 +107,7 @@ export function ProfitLossPage() {
           <ByCostCentreTable report={data.split} />
         </Card>
       )}
-      {tree && (
+      {tree && !bySection && (
         <Card>
           <table className="ui-table">
             <tbody>

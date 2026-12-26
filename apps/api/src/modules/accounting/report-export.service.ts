@@ -1,3 +1,4 @@
+import { StatementColumnsService } from './statement-columns.service';
 import type { ListResponse } from '@boilerplate/contracts';
 import { Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -21,7 +22,9 @@ import {
   DayBookQueryDto,
   LedgerReportQueryDto,
   ProfitLossQueryDto,
+  SectionedProfitLossQueryDto,
   TrialBalanceQueryDto,
+  TrialBalanceOptionsDto,
 } from './dto/report-query.dto';
 import {
   ACCOUNTING_CSV_LIMITS,
@@ -37,6 +40,23 @@ type Node = {
 };
 type Row = Record<string, ExportCell>;
 const INDENT = '    ';
+type TrialColumn =
+  | 'openingDebit'
+  | 'openingCredit'
+  | 'debit'
+  | 'credit'
+  | 'closingDebit'
+  | 'closingCredit'
+  | 'previousDebit'
+  | 'previousCredit';
+const SECTION_TITLES = {
+  revenue: 'Revenue',
+  cost_of_sales: 'Cost of sales',
+  operating_expense: 'Operating expenses',
+  other_income: 'Other income',
+  finance_cost: 'Finance costs',
+  tax: 'Tax',
+} as const;
 
 const col = (key: string, header: string) => ({ key, header });
 const amount = (key: string, header: string) => ({ key, header, money: true });
@@ -102,6 +122,7 @@ async function all<T>(
 export class ReportExportService {
   constructor(
     private readonly reports: ReportsService,
+    private readonly columns: StatementColumnsService,
     private readonly ageing: AgeingService,
     private readonly bills: BillsService,
     private readonly cashFlow: CashFlowService,
@@ -134,7 +155,12 @@ export class ReportExportService {
       case 'trial-balance':
         return this.trialBalance(
           tenant,
-          await valid(TrialBalanceQueryDto, query),
+          await valid(TrialBalanceOptionsDto, query),
+        );
+      case 'profit-loss-sections':
+        return this.sectioned(
+          tenant,
+          await valid(SectionedProfitLossQueryDto, query),
         );
       case 'profit-loss':
         return this.profitLoss(tenant, await valid(ProfitLossQueryDto, query));
@@ -288,21 +314,74 @@ export class ReportExportService {
     };
   }
 
+  private async sectioned(
+    tenant: TenantContext,
+    q: SectionedProfitLossQueryDto,
+  ): Promise<ExportTable> {
+    const r = await this.columns.profitLoss(tenant, q);
+    const m = money(r.currency);
+    const values = (list: string[]) =>
+      Object.fromEntries(list.map((v, i) => [`c${i}`, m(v)]));
+    const total = (name: string, list: string[]) => ({ name, ...values(list) });
+    const [revenue, cost, operating, other, finance, tax] = r.sections.map(
+      (s) => [
+        { name: SECTION_TITLES[s.key as keyof typeof SECTION_TITLES] },
+        ...s.lines.map((l) => ({
+          name: `${INDENT}${l.code} ${l.name}`,
+          ...values(l.amountsMinor),
+        })),
+        total(
+          `Total ${SECTION_TITLES[s.key as keyof typeof SECTION_TITLES].toLowerCase()}`,
+          s.totalsMinor,
+        ),
+      ],
+    );
+    return {
+      title: 'Profit and loss',
+      columns: [
+        col('name', 'Account'),
+        ...r.columns.map((c, i) =>
+          amount(
+            `c${i}`,
+            c.from || c.to ? `${c.from ?? ''} to ${c.to ?? ''}` : 'Amount',
+          ),
+        ),
+      ],
+      rows: [
+        ...revenue,
+        ...cost,
+        total('Gross profit', r.grossProfitMinor),
+        ...operating,
+        total('Operating profit', r.operatingProfitMinor),
+        ...other,
+        ...finance,
+        total('Profit before tax', r.profitBeforeTaxMinor),
+        ...tax,
+        total('Net profit', r.netProfitMinor),
+      ],
+    };
+  }
+
   private async trialBalance(
     tenant: TenantContext,
-    q: TrialBalanceQueryDto,
+    q: TrialBalanceOptionsDto,
   ): Promise<ExportTable> {
     const report = await this.reports.trialBalance(tenant, q);
     const m = money(report.currency);
-    const keys = [
+    const keys: Array<[TrialColumn, string]> = [
       ['openingDebit', 'Opening debit'],
       ['openingCredit', 'Opening credit'],
       ['debit', 'Debit'],
       ['credit', 'Credit'],
       ['closingDebit', 'Closing debit'],
       ['closingCredit', 'Closing credit'],
-    ] as const;
-    const amounts = (r: Record<`${(typeof keys)[number][0]}Minor`, string>) =>
+    ];
+    if (q.compare)
+      keys.push(
+        ['previousDebit', 'Previous year debit'],
+        ['previousCredit', 'Previous year credit'],
+      );
+    const amounts = (r: Partial<Record<`${TrialColumn}Minor`, string>>) =>
       Object.fromEntries(keys.map(([k]) => [k, m(r[`${k}Minor`])]));
     return {
       title: 'Trial balance',
