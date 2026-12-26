@@ -59,6 +59,9 @@ import { DraftDocumentsService } from './draft-documents.service';
 import { WriteOffsService } from './write-offs.service';
 import { PaymentBatchesController } from './payment-batches.controller';
 import { PaymentBatchesService } from './payment-batches.service';
+import { NotificationsModule } from '../notifications';
+import { OverdueRemindersService } from './overdue-reminders.service';
+import { ProvisionService } from './provision.service';
 import { NotesController } from './notes.controller';
 import { NotesService } from './notes.service';
 import { RegistersController } from './registers.controller';
@@ -112,6 +115,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // The CSV consumer (jobs/accounting-csv.processor.ts) is registered by WorkerModule; the API only enqueues.
   imports: [
     UsersModule,
+    NotificationsModule,
     AiModule,
     GspModule,
     TenantsModule,
@@ -180,6 +184,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ReceiptMatchRegistry,
     RegistersService,
     NotesService,
+    OverdueRemindersService,
+    ProvisionService,
     PaymentBatchesService,
     DraftDocumentsService,
     WriteOffsService,
@@ -232,6 +238,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // Other modules access this module's data through AccountingService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
+    OverdueRemindersService,
     DraftImportService,
     ReportExportService,
     TallyExportService,

@@ -828,6 +828,20 @@ export const en = {
         },
         lineStatuses: { pending: "Pending", paid: "Paid", failed: "Not paid" },
       },
+      care: {
+        title: "Bad debts and reminders",
+        help: "Give a rate for each ageing bucket to provide for doubtful debts. Customers with an email address are reminded at the days listed; leave the days empty to send nothing.",
+        rate: "{{bucket}} days (%)",
+        expenseLedger: "Provision expense account",
+        provisionLedger: "Provision account",
+        reminderDays: "Remind after days overdue (for example 7, 30)",
+        preview: "Work out provision",
+        book: "Draft the journal",
+        booked: "Added to voucher drafts",
+        requiredMinor: "Called for",
+        bookedMinor: "Already provided",
+        adjustmentMinor: "Difference",
+      },
       drafts: {
         duplicate: "Duplicate",
         document: {
