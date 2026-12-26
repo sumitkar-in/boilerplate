@@ -1193,6 +1193,14 @@ export const en = {
         lineStatuses: { pending: "Pending", paid: "Paid", failed: "Not paid" },
       },
       dashboard: {
+        new: {
+          expenses: "New expense",
+          income: "New income",
+          vouchers: "New voucher",
+        },
+        export: "Export months (CSV)",
+        gst: "GST to pay, {{period}}",
+        widgets: { figures: "Figures", gst: "GST", chart: "Chart" },
         title: "Accounting dashboard",
         from: "From",
         to: "To",

@@ -24,6 +24,7 @@ export function MonthlyChart({ data }: { data: Dashboard }) {
     month: m.month,
     income: Number(m.incomeMinor),
     expense: Number(m.expenseMinor),
+    profit: Number(m.profitMinor),
   }));
   // Chart values only position the bars; the labels are formatted from the same minor units.
   const show = (v: unknown) => formatMoney(String(v), currency, i18n.language);
@@ -45,6 +46,11 @@ export function MonthlyChart({ data }: { data: Dashboard }) {
             dataKey="expense"
             name={t("accounting.dashboard.expense")}
             fill="var(--color-danger, #b91c1c)"
+          />
+          <Bar
+            dataKey="profit"
+            name={t("accounting.dashboard.profit")}
+            fill="var(--color-primary, #1d4ed8)"
           />
         </BarChart>
       </ResponsiveContainer>

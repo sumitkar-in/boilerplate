@@ -4,8 +4,11 @@ import { AsyncBoundary, Input, useAsyncData } from "@boilerplate/ui-common";
 import { getFiscalYears } from "../api";
 import { getDashboard } from "../api/dashboard";
 import { BranchSelect } from "../components/branches/BranchSelect";
+import { DashboardTools } from "../components/dashboard/DashboardTools";
 import { FigureCards } from "../components/dashboard/FigureCards";
+import { GstCard } from "../components/dashboard/GstCard";
 import { MonthlyChart } from "../components/dashboard/MonthlyChart";
+import type { DashboardView } from "../components/dashboard/widgets";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** The current fiscal year, from the books; the calendar year where it may not be read. */
@@ -21,6 +24,7 @@ export function DashboardPage() {
   const from = chosen || year.data || "";
   const [to, setTo] = useState(() => iso(new Date()));
   const [branchId, setBranchId] = useState("");
+  const [view, setView] = useState<DashboardView>({ hidden: [] });
   const load = useCallback(
     () =>
       from
@@ -61,8 +65,12 @@ export function DashboardPage() {
       >
         {data && (
           <>
-            <FigureCards data={data} />
-            <MonthlyChart data={data} />
+            <DashboardTools data={data} view={view} onView={setView} />
+            {!view.hidden.includes("figures") && <FigureCards data={data} />}
+            {!view.hidden.includes("gst") && (
+              <GstCard period={to.slice(0, 7)} />
+            )}
+            {!view.hidden.includes("chart") && <MonthlyChart data={data} />}
           </>
         )}
       </AsyncBoundary>

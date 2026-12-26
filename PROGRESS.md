@@ -25,7 +25,8 @@ recommendations and proposed layouts are used.
 - [x] 5c. BK-1 daily closing and cheque details; BNK-1 cash balances
 - [x] 5d. BNK-1 contra shortcuts and bank branch name
 - [x] 6. D-1, D-2
-- [ ] 6b. Dashboard: GST figures, more series, quick create, export, widget choice, date and branch filters carried to drill-downs, equality test for a branch-limited user
+- [x] 6b. Dashboard: GST to pay, profit series, quick create, month export, widget choice
+- [ ] 6e. Dashboard: date and branch carried into drill-downs, equality test for a branch-limited user
 - [x] 6c. Bank match window setting; dashboard starts from the fiscal year
 - [ ] 6d. Browser checks of every screen added since write-off (none done after it)
 - [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
