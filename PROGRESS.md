@@ -11,7 +11,7 @@ recommendations and proposed layouts are used.
 
 - [ ] 1b. APR-1 remainder: delegation in core approvals (needs an ADR) and a department condition on accounting drafts
 - [x] 1. SET-1, VM-1, APR-1 (page): migration `accounting/0045`, settings and approvals screens checked in a browser. New draft kinds move to the items that add their documents.
-- [ ] 2. COA-3, TB-1, FS-1, FS-2, FS-3
+- [x] 2. COA-3, TB-1, FS-1, FS-2, FS-3: migration `accounting/0046`; checked in a browser.
 - [ ] 3. REG-1, PUR-1, CN-1
 - [ ] 4. AR-1, AR-2, AG-1, AP-1
 - [ ] 5. BNK-1, BK-1, REC-1

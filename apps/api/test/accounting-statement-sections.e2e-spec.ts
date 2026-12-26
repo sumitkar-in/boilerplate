@@ -243,4 +243,81 @@ describe('Accounting statements by section and trial balance options (e2e)', () 
       query: { from: '2026-04-01', to: '2026-05-31', interval: 'month' },
     }).expect(201);
   });
+
+  it('lays the balance sheet out by schedule line, balanced in both years', async () => {
+    await api()
+      .patch(`/api/v1/accounting/groups/${groups['Current Assets']}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ schedule: 'Cash and equivalents' })
+      .expect(200);
+    const r = (
+      await get(
+        '/accounting/reports/balance-sheet/schedule?asOf=2026-05-31&compare=previous-year',
+      ).expect(200)
+    ).body;
+    expect(r.balanced).toBe(true);
+    expect(r.columns.map((c: { to: string }) => c.to)).toEqual([
+      '2026-05-31',
+      '2025-05-31',
+    ]);
+    const line = r.rows.find(
+      (x: { name?: string }) => x.name === 'Cash and equivalents',
+    );
+    const total = r.rows.find(
+      (x: { kind: string; key: string }) =>
+        x.kind === 'total' && x.key === 'assets',
+    );
+    expect(line.amountsMinor).toEqual(total.amountsMinor);
+    const both = r.rows.find(
+      (x: { key?: string }) => x.key === 'liabilitiesAndEquity',
+    );
+    expect(both.amountsMinor).toEqual(total.amountsMinor);
+    await get(
+      '/accounting/reports/balance-sheet/schedule?compare=previous-year',
+    ).expect(400);
+  });
+
+  it('explains the same cash by both methods, column by column', async () => {
+    // A sale on credit and a machine bought on credit move no money.
+    await voucher('2026-05-25', ids.BUY, ids.SALES, '70');
+    const run = async (method: string) =>
+      (
+        await get(
+          `/accounting/reports/cash-flow/statement?${RANGE}&method=${method}&interval=month&compare=previous-year`,
+        ).expect(200)
+      ).body;
+    const indirect = await run('indirect');
+    const direct = await run('direct');
+    const amounts = (
+      r: { rows: { key?: string; kind: string; amountsMinor?: string[] }[] },
+      key: string,
+    ) =>
+      r.rows
+        .filter((x) => x.key === key && x.kind !== 'heading')
+        .map((x) => x.amountsMinor);
+    for (const key of ['openingCash', 'netChange', 'closingCash'])
+      expect(amounts(direct, key)).toEqual(amounts(indirect, key));
+    expect([indirect.balanced, direct.balanced]).toEqual([true, true]);
+    const change = amounts(direct, 'netChange')[0]!;
+    const sections = ['operating', 'investing', 'financing'].map(
+      (key) => amounts(direct, key)[0]!,
+    );
+    expect(change).toEqual(
+      change.map((_, i) =>
+        sections.reduce((s, x) => s + BigInt(x[i]), 0n).toString(),
+      ),
+    );
+    // What one method shows and the other does not sums to nothing across the sections.
+    const memo = amounts(direct, 'nonCash');
+    expect(
+      change.map((_, i) => memo.reduce((s, x) => s + BigInt(x![i]), 0n)),
+    ).toEqual(change.map(() => 0n));
+    await post('/accounting/csv/export', {
+      resource: 'cash-flow-statement',
+      query: { method: 'direct' },
+    }).expect(201);
+    await post('/accounting/csv/export', {
+      resource: 'balance-sheet-schedule',
+    }).expect(201);
+  });
 });

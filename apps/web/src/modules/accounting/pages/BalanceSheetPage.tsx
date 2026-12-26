@@ -1,3 +1,4 @@
+import { ScheduleSection } from "../components/statements/balanceSheet/ScheduleSection";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -109,6 +110,7 @@ export function BalanceSheetPage() {
           })}`}
         />
       </div>
+      <ScheduleSection filters={filters}>
       {error && <ErrorState title={error} onRetry={() => void reload()} />}
       {data && !data.balanced && (
         <div>
@@ -129,6 +131,7 @@ export function BalanceSheetPage() {
       {data && view !== "comparative" && (
         <LayoutTables view={view} data={data} linkTo={linkTo} />
       )}
+      </ScheduleSection>
     </section>
   );
 }

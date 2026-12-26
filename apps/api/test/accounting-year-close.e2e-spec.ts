@@ -177,6 +177,17 @@ describe('Year-end close (e2e)', () => {
     expect(locked.status).toBe(409);
   });
 
+  it('leaves the closing journal out of the cash flow', async () => {
+    const flow = (
+      await get(
+        '/accounting/reports/cash-flow?from=2025-04-01&to=2026-03-31',
+      ).expect(200)
+    ).body;
+    // With the closing journal counted, profit would read as nil and reappear under financing.
+    expect(flow.profitMinor).toBe('70000');
+    expect(flow.balanced).toBe(true);
+  });
+
   it('refuses to close the same year again', async () => {
     await post('/accounting/year-close', { yearEnd: '2026-03-31' }).expect(409);
   });
