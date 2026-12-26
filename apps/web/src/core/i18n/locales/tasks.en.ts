@@ -371,6 +371,7 @@ export const tasksEn = {
   },
   forms: {
     title: "Request forms",
+    help: "Every member can fill in an open form, even when the project is private.",
     fill: "Fill in a form:",
     name: "Form name",
     intro: "Introduction",

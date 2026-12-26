@@ -352,3 +352,4 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** follow an existing public route: hashed token, per-route rate limit, size caps, no attachments, the same 404 for unknown, disabled and feature-off forms.
 - **Chosen:** as advised; also a cap on undecided public requests per form, the link shown once, and no email to the sender.
 - **Why:** the route can only read one form and add to one queue; mailing an unverified address would let a stranger send mail through the workspace.
+- **Note:** a form in a private project is offered to every member by name; that is how work reaches a team whose board they cannot see. Rate limits need the throttler guard on the controller; the decorator alone did nothing, so the store webhook got the guard too.

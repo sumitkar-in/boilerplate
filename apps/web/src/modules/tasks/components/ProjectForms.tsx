@@ -22,6 +22,7 @@ export function ProjectForms({ projectId }: { projectId: string }) {
   return (
     <section className="card flex flex-col gap-3">
       <h2>{t("tasks.forms.title")}</h2>
+      <p className="text-sm">{t("tasks.forms.help")}</p>
       <ul className="flex flex-col gap-2">
         {forms.map((form) => (
           <FormRow key={form.id} form={form} onChanged={() => void load()} />

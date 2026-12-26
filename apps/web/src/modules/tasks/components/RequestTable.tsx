@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { listRequests } from "../api";
 import { useAction } from "../hooks/useAction";
+import { Markdown } from "./detail/Markdown";
 import { RequestDecision } from "./RequestDecision";
 
 const PAGE_SIZE = 25;
@@ -47,7 +48,11 @@ export function RequestTable({ projectId }: { projectId: string }) {
       render: (r) => (
         <div>
           <strong>{r.title}</strong>
-          {r.details && <p className="text-sm">{r.details}</p>}
+          {r.details && (
+            <div className="text-sm">
+              <Markdown source={r.details} />
+            </div>
+          )}
         </div>
       ),
     },

@@ -7,6 +7,7 @@ import {
   type TestTenant,
 } from './utils/test-db';
 import { createTestApp } from './utils/test-app';
+import { taskFormLimits } from '../src/core/config/task-form.config';
 
 describe('Task request forms (e2e)', () => {
   let app: INestApplication<App>;
@@ -132,5 +133,29 @@ describe('Task request forms (e2e)', () => {
     await see().expect(200);
     await http('delete', `/forms/${id}/link`).expect(200);
     await see().expect(404);
+
+    // A form holds only so many undecided requests from strangers.
+    const second = (
+      (await http('post', `/forms/${id}/link`).expect(201)).body as {
+        path: string;
+      }
+    ).path.split('#')[1];
+    process.env.TASKS_FORM_PENDING_LIMIT = '1';
+    await server()
+      .post(open)
+      .send({ ...send, token: second })
+      .expect(429);
+    delete process.env.TASKS_FORM_PENDING_LIMIT;
+
+    // And one address may only call so often, whatever link it tries.
+    for (const [at, payload] of [
+      [`${base}/view`, { token: second }],
+      [open, { ...send, token: second }],
+    ] as const) {
+      let last = 0;
+      for (let i = 0; i <= taskFormLimits().perMinute && last !== 429; i += 1)
+        last = (await server().post(at).send(payload)).status;
+      expect(last).toBe(429);
+    }
   });
 });
