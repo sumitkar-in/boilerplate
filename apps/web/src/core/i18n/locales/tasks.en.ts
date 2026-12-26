@@ -312,6 +312,15 @@ export const tasksEn = {
     over_estimate: "Over estimate",
     unassigned: "No assignee",
   },
+  okr: {
+    results: "Key results",
+    title: "Key result",
+    start: "Start",
+    target: "Target",
+    current: "Current value",
+    add: "Add key result",
+    percent: "{{percent}}%",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

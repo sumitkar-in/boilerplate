@@ -436,3 +436,20 @@ export interface TaskAtRisk {
   dueDate: string | null;
   reasons: TaskRiskReason[];
 }
+
+export const TASK_KEY_RESULT_LIMITS = {
+  title: 200,
+  perGoal: 10,
+  value: 1_000_000_000_000,
+} as const;
+
+export interface TaskKeyResult {
+  id: string;
+  title: string;
+  /** Where it began, where it should get to and where it is. A target below the start counts down. */
+  start: number;
+  target: number;
+  current: number;
+  /** 0 to 100. */
+  percent: number;
+}

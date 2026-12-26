@@ -1,3 +1,4 @@
+import type { TaskKeyResult } from "@boilerplate/contracts";
 import type { TaskHints } from "@boilerplate/contracts";
 import type { TaskDocumentLink } from "@boilerplate/contracts";
 import type { TaskWorkload } from "@boilerplate/contracts";
@@ -434,3 +435,15 @@ export const getHints = (projectId: string, title: string) =>
   apiFetch<TaskHints>(
     `/tasks/hints${buildQueryString({ projectId, title })}`,
   );
+export type KeyResultInput = Omit<TaskKeyResult, "id" | "percent">;
+export const listKeyResults = (taskId: string) =>
+  apiFetch<TaskKeyResult[]>(`/tasks/${taskId}/key-results`);
+export const addKeyResult = (taskId: string, input: KeyResultInput) =>
+  post<unknown>(`/tasks/${taskId}/key-results`, input);
+export const updateKeyResult = (
+  taskId: string,
+  id: string,
+  input: KeyResultInput,
+) => put<unknown>(`/tasks/${taskId}/key-results/${id}`, input);
+export const removeKeyResult = (taskId: string, id: string) =>
+  remove(`/tasks/${taskId}/key-results/${id}`);

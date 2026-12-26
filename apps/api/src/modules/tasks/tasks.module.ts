@@ -1,3 +1,4 @@
+import { TaskKeyResultsService } from './task-key-results.service';
 import { TaskHintsService } from './task-hints.service';
 import { TaskDocumentsService } from './task-documents.service';
 import { DocumentsModule } from '../documents';
@@ -84,6 +85,7 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskKeyResultsService,
     TaskHintsService,
     TaskDocumentsService,
     TaskWorkloadService,

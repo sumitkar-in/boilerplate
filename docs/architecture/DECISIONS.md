@@ -310,3 +310,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** fix a hidden-blocker leak in the risk report, the silent cap in the critical path, leave outside the shown weeks and punctuation in bare links; then goals, scheduled exports, dashboard widgets, request triage and forms, service levels, provisioning, repository webhooks, retention. Leave rows needing outside accounts open.
 - **Chosen:** as advised.
 - **Why:** each point matched the code when checked.
+
+## Tasks: goals and key results
+
+- **Question:** a separate goals module, or the existing goal task type?
+- **Advice:** add key results to goal tasks, not a second goals entity.
+- **Chosen:** as advised; progress is the average of the key results.
+- **Why:** goals already have owners, dates, access rules and a roadmap.
