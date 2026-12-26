@@ -331,3 +331,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** keep a run record with the storage key and owner (queue jobs expire after a day), build it with the owner's current access, check access again on download, send a link.
 - **Chosen:** as advised; the hourly recurrence worker does it; the last ten files of each schedule are kept and older ones removed.
 - **Why:** reuses the existing worker schedule, and files cannot pile up without limit.
+
+## Tasks: dashboard widgets
+
+- **Question:** a new dashboard builder, or widgets on the existing dashboard?
+- **Advice:** find the existing dashboard and add task widgets to it.
+- **Chosen:** as advised; a person picks panels and project, remembered on the device and saved by name through saved views.
+- **Why:** the company already chooses its widgets there, and saved views already stores personal choices.

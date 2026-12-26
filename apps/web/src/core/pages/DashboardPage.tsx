@@ -16,6 +16,7 @@ import {
   type TenantSettings,
 } from "../api-client";
 import { BpqlChartsPanel } from "../../modules/bpql/components/BpqlChartsPanel";
+import { DashboardTasks } from "../../modules/tasks/components/DashboardTasks";
 import { RetailOverview } from "../../modules/retail/components/RetailOverview";
 import { listBpqlTables, type BpqlTable } from "../../modules/bpql/api";
 function titleCase(key: string): string {
@@ -49,7 +50,13 @@ export function DashboardPage() {
   const widgets = useMemo(
     () =>
       new Set<DashboardWidgetKey>(
-        dashboard?.widgets ?? ["tenant", "role", "modules", "quickLinks"],
+        dashboard?.widgets ?? [
+          "tenant",
+          "role",
+          "modules",
+          "quickLinks",
+          "tasks",
+        ],
       ),
     [dashboard?.widgets],
   );
@@ -159,6 +166,10 @@ export function DashboardPage() {
             </div>
           )}
         </section>
+      )}
+
+      {enabledFeatureKeys.has("tasks") && widgets.has("tasks") && (
+        <DashboardTasks />
       )}
 
       {enabledFeatureKeys.has("retail") && (

@@ -337,6 +337,16 @@ export const tasksEn = {
     download: "Download",
     none: "No scheduled exports.",
   },
+  widgets: {
+    title: "My work",
+    project: "Project",
+    allProjects: "All projects",
+    open: "Open",
+    overdue: "Overdue",
+    week: "Due in 7 days",
+    empty: "Nothing here.",
+    none: "Choose at least one panel.",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

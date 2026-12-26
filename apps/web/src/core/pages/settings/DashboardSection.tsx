@@ -9,7 +9,13 @@ const DEFAULTS = {
   title: "Workspace overview",
   subtitle: "Track your tenant, modules, and shortcuts from one place.",
   defaultRange: "30d",
-  widgets: ["tenant", "role", "modules", "quickLinks"] as DashboardWidgetKey[],
+  widgets: [
+    "tenant",
+    "role",
+    "modules",
+    "quickLinks",
+    "tasks",
+  ] as DashboardWidgetKey[],
   quickLinkLimit: 6,
 };
 
@@ -26,6 +32,7 @@ export function DashboardSection() {
     { key: "modules", label: t("tenantSettings.dashboardWidgetModules") },
     { key: "quickLinks", label: t("tenantSettings.dashboardWidgetQuickLinks") },
     { key: "activity", label: t("tenantSettings.dashboardWidgetActivity") },
+    { key: "tasks", label: t("tasks.widgets.title") },
   ];
 
   function toggleWidget(key: DashboardWidgetKey, checked: boolean) {
