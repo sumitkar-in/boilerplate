@@ -22,8 +22,8 @@ export type FormAnswers = {
 const post = <T>(path: string, body?: unknown) =>
   apiFetch<T>(path, { method: "POST", body });
 const remove = (path: string) => apiFetch<unknown>(path, { method: "DELETE" });
-const open = (tenant: string, token: string) =>
-  `/public/task-forms/${encodeURIComponent(tenant)}/${encodeURIComponent(token)}`;
+const open = (tenant: string, action: "view" | "submit") =>
+  `/public/task-forms/${encodeURIComponent(tenant)}/${action}`;
 
 export const listOpenForms = () =>
   apiFetch<{ id: string; name: string }[]>("/tasks/forms");
@@ -43,14 +43,18 @@ export const publishForm = (id: string) =>
 export const unpublishForm = (id: string) => remove(`/tasks/forms/${id}/link`);
 
 export const getPublicForm = (tenant: string, token: string) =>
-  apiFetch<TaskFormView>(open(tenant, token), { skipAuth: true });
+  apiFetch<TaskFormView>(open(tenant, "view"), {
+    method: "POST",
+    skipAuth: true,
+    body: { token },
+  });
 export const submitPublicForm = (
   tenant: string,
   token: string,
   input: FormAnswers,
 ) =>
-  apiFetch<unknown>(open(tenant, token), {
+  apiFetch<unknown>(open(tenant, "submit"), {
     method: "POST",
     skipAuth: true,
-    body: input,
+    body: { ...input, token },
   });

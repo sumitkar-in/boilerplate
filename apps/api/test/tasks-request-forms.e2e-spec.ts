@@ -80,11 +80,16 @@ describe('Task request forms (e2e)', () => {
 
     const { path } = (await http('post', `/forms/${id}/link`).expect(201))
       .body as { path: string };
-    const [, , slug, token] = path.split('/');
-    const open = `/api/v1/public/task-forms/${slug}/${token}`;
-    const shown = (await server().get(open).expect(200)).body as object;
+    const [, , rest] = path.split('/');
+    const [slug, token] = rest.split('#');
+    const base = `/api/v1/public/task-forms/${slug}`;
+    const open = `${base}/submit`;
+    const see = (at = base, secret = token) =>
+      server().post(`${at}/view`).send({ token: secret });
+    const shown = (await see().expect(200)).body as object;
     expect(Object.keys(shown).sort()).toEqual(['intro', 'name', 'questions']);
     const send = {
+      token,
       title: 'Leaking tap',
       answers: ['3'],
       name: 'Visitor',
@@ -114,22 +119,18 @@ describe('Task request forms (e2e)', () => {
     );
 
     // Another tenant, a wrong link, a disabled form and a withdrawn link all look the same.
-    await server()
-      .get(`/api/v1/public/task-forms/${other.slug}/${token}`)
-      .expect(404);
-    await server()
-      .get(`/api/v1/public/task-forms/${slug}/${'x'.repeat(43)}`)
-      .expect(404);
+    await see(`/api/v1/public/task-forms/${other.slug}`).expect(404);
+    await see(base, 'x'.repeat(43)).expect(404);
     await http('put', `/forms/${id}`)
       .send({ ...body, enabled: false })
       .expect(200);
-    await server().get(open).expect(404);
+    await see().expect(404);
     await server().post(open).send(send).expect(404);
     await http('put', `/forms/${id}`)
       .send({ ...body, enabled: true })
       .expect(200);
-    await server().get(open).expect(200);
+    await see().expect(200);
     await http('delete', `/forms/${id}/link`).expect(200);
-    await server().get(open).expect(404);
+    await see().expect(404);
   });
 });

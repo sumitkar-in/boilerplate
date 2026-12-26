@@ -70,8 +70,21 @@ export class SubmitFormDto {
   answers?: string[];
 }
 
+/** The secret from a public link. It travels in the body so that no access log records it. */
+export class PublicFormTokenDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  token!: string;
+}
+
 /** Without an account there is no name to take, so it is asked. */
 export class SubmitPublicFormDto extends SubmitFormDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  token!: string;
+
   @Trim()
   @IsString()
   @IsNotEmpty()

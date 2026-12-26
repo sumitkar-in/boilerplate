@@ -1,7 +1,7 @@
 import type { TaskFormView } from "@boilerplate/contracts";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { getPublicForm, submitPublicForm } from "../api/forms";
 import { FormFill } from "../components/FormFill";
 import "../../../core/pages/auth.css";
@@ -9,7 +9,8 @@ import "../../../core/pages/auth.css";
 /** A request form reached by its secret link, with no sign-in. */
 export function PublicFormPage() {
   const { t } = useTranslation();
-  const { tenant = "", token = "" } = useParams();
+  const { tenant = "" } = useParams();
+  const token = useLocation().hash.slice(1);
   const [form, setForm] = useState<TaskFormView | null>(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => {

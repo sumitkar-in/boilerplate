@@ -71,7 +71,7 @@ export function AppRoutes() {
         },
         { path: "/login/2fa", element: <TwoFactorVerifyPage /> },
         { path: "/accept-invite", element: <AcceptInvitePage /> },
-        { path: "/forms/:tenant/:token", element: <PublicFormPage /> },
+        { path: "/forms/:tenant", element: <PublicFormPage /> },
         {
           element: <ProtectedRoute />,
           children: [

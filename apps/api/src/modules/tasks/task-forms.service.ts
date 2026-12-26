@@ -144,7 +144,8 @@ export class TaskFormsService {
         .update(taskRequestForm)
         .set({ tokenHash: hash(token) })
         .where(eq(taskRequestForm.id, id));
-      return { path: `/forms/${tenant.tenantSlug}/${token}` };
+      // After the #, the secret is not sent with the page request or as a referrer.
+      return { path: `/forms/${tenant.tenantSlug}#${token}` };
     });
   }
 
@@ -182,7 +183,7 @@ export class TaskFormsService {
     );
   }
 
-  async publicSubmit(slug: string, token: string, dto: SubmitPublicFormDto) {
+  async publicSubmit(slug: string, { token, ...dto }: SubmitPublicFormDto) {
     const tenant = await this.publicTenant(slug);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
