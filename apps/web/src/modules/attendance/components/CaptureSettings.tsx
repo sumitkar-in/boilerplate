@@ -27,6 +27,8 @@ export function CaptureSettings() {
         locationCapture: String(rules.locationCapture),
         geofenceRequired: String(rules.geofenceRequired),
         locationRetentionDays: String(rules.locationRetentionDays),
+        deviceCapture: String(rules.deviceCapture),
+        duplicatePunchSeconds: String(rules.duplicatePunchSeconds),
       });
       setForm("rules");
     } catch (e) {
@@ -55,9 +57,17 @@ export function CaptureSettings() {
             text("locationCapture", "checkbox"),
             text("geofenceRequired", "checkbox"),
             text("locationRetentionDays", "number"),
+            text("deviceCapture", "checkbox"),
+            text("duplicatePunchSeconds", "number"),
           ]}
           onSubmit={(v) =>
             updateSettings({
+              deviceCapture: Boolean(v.deviceCapture),
+              duplicatePunchSeconds:
+                v.duplicatePunchSeconds === "" ||
+                v.duplicatePunchSeconds === undefined
+                  ? undefined
+                  : Number(v.duplicatePunchSeconds),
               allowedIps: String(v.allowedIps ?? "")
                 .split(",")
                 .map((x) => x.trim())

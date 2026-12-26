@@ -19,6 +19,8 @@ type NewPunch = {
 
 const DAY_MS = 86_400_000;
 
+const INSERT_BATCH = 500;
+
 @Injectable()
 export class PunchesService {
   constructor(
@@ -52,15 +54,52 @@ export class PunchesService {
         externalId: `${deviceId}:${p.externalId}`,
         createdBy: tenant.userId,
       }));
-    const rows = await this.inOpenMonths(tenant, known);
-    const locked = known.length - rows.length;
-    if (!rows.length) return { added: 0, unknown, locked };
-    const added = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.insert(hrPunch).values(rows).onConflictDoNothing().returning(),
+    const { added, open } = await this.addOpen(tenant, known);
+    return { added, unknown, locked: known.length - open.length };
+  }
+
+  /** Reads already matched to people, from a terminal's log. */
+  fromDevice<
+    T extends { employeeId: string; punchedAt: Date; externalId: string },
+  >(tenant: TenantContext, reads: T[]) {
+    return this.addOpen(
+      tenant,
+      reads.map((r) => ({
+        ...r,
+        source: 'device' as const,
+        createdBy: tenant.userId,
+      })),
     );
-    for (const p of added)
+  }
+
+  /** Adds those outside locked months, then works the touched days out once each. */
+  private async addOpen<
+    T extends typeof hrPunch.$inferInsert & { punchedAt: Date },
+  >(tenant: TenantContext, rows: T[]) {
+    const open = await this.inOpenMonths(tenant, rows);
+    let added = 0;
+    const touched = new Map<string, { employeeId: string; punchedAt: Date }>();
+    for (let i = 0; i < open.length; i += INSERT_BATCH) {
+      const batch = open.slice(i, i + INSERT_BATCH).map((r) => ({
+        employeeId: r.employeeId,
+        punchedAt: r.punchedAt,
+        source: r.source,
+        externalId: r.externalId,
+        createdBy: r.createdBy,
+      }));
+      const inserted = await this.tenantDb.withTenantDb(tenant, (db) =>
+        db.insert(hrPunch).values(batch).onConflictDoNothing().returning(),
+      );
+      added += inserted.length;
+      for (const p of inserted)
+        touched.set(
+          `${p.employeeId} ${p.punchedAt.toISOString().slice(0, 10)}`,
+          p,
+        );
+    }
+    for (const p of touched.values())
       await this.days.recalculateAround(tenant, p.employeeId, p.punchedAt);
-    return { added: added.length, unknown, locked };
+    return { added, open };
   }
 
   private async inOpenMonths<T extends { employeeId: string; punchedAt: Date }>(

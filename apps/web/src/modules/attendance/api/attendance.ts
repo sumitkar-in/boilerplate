@@ -203,6 +203,8 @@ export type CaptureRules = {
   allowedIps: string[];
   locationCapture: boolean;
   geofenceRequired: boolean;
+  deviceCapture: boolean;
+  duplicatePunchSeconds: number;
   locationRetentionDays: number;
   shortageAlertEmails: string[];
   shortageAlertDays: number;

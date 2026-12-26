@@ -373,3 +373,22 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 9.1 and 9.2: search across projects and query language.
 - [x] Tasks 13.3: JSON import and export.
 - [x] Tasks 13.6 (dates): overdue and repeats follow the tenant time zone; languages other than English still missing.
+
+## Attendance management (checklist section 5)
+
+### Checklist
+- [x] Terminal register, enrolments, unmatched reads, log upload (5.3, 5.4, 5.11)
+- [x] Local collector for terminal pushes (25.1, 25.4, 25.5)
+- [x] Devices screen
+- [x] Fixed: the API's CORS list had no PUT, so a browser on another origin could not save through PUT routes
+- [ ] Next: the accounting checklist (`docs/modules/accounting-checklist.md`)
+
+### Blocked
+- No terminal hardware: the push and file formats are tested against a simulation only.
+
+### Needs my approval
+- Accept ADR 0118 (HR-06) and have it reviewed legally before biometrics are enabled.
+- A public endpoint that terminals call directly, if running the collector on site is not wanted.
+
+### Not in this section, still open
+- Mobile attendance: 26.5 and 26.6 (location needs `expo-location`), 26.7, 26.9 (correction requests), 26.17 (offline).

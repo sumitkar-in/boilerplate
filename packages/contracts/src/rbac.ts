@@ -8,7 +8,7 @@ import {
 import { LOANS_ROLE_PERMISSIONS } from './loans';
 import { LEAVE_ROLE_PERMISSIONS } from './leave';
 import { ONBOARDING_ROLE_PERMISSIONS } from './onboarding';
-import { ATTENDANCE_ROLE_PERMISSIONS } from './attendance';
+import { ATTENDANCE_COLLECTOR_PERMISSIONS, ATTENDANCE_ROLE_PERMISSIONS } from './attendance';
 import { PEOPLE_ROLE_PERMISSIONS } from './people';
 import { PAYROLL_ROLE_PERMISSIONS } from './payroll';
 import { CRM_ROLE_PERMISSIONS } from './crm';
@@ -157,6 +157,7 @@ export const PERMISSION_CATALOG: readonly string[] = Array.from(
     ...Object.values(DEFAULT_ROLE_PERMISSIONS).flat(),
     // Grantable to custom roles, though no default role carries them.
     ...HELPDESK_GRIEVANCE_PERMISSIONS,
+    ...ATTENDANCE_COLLECTOR_PERMISSIONS,
   ]),
 ).sort();
 
