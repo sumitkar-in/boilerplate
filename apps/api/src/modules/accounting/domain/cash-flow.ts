@@ -130,3 +130,35 @@ export function buildCashFlow(
     balanced: openingCash + netChange === closingCash,
   };
 }
+
+/** Money in and out through one group's ledgers, from vouchers that touched cash. */
+export interface CashMovement {
+  groupId: string;
+  receipts: bigint;
+  payments: bigint;
+}
+
+/**
+ * The direct method: a voucher balances, so what its other lines received and paid is exactly what cash changed.
+ * Income and expense count as operating; a balance sheet group counts under its own class.
+ */
+export function buildDirectCashFlow(
+  groups: readonly FlowGroup[],
+  movements: readonly CashMovement[],
+) {
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  const lines = movements.map((m) => {
+    const group = byId.get(m.groupId)!;
+    const cls =
+      group.nature === 'income' || group.nature === 'expense'
+        ? 'operating'
+        : classOf(group.id, byId);
+    return {
+      ...m,
+      name: group.name,
+      section: cls === 'cash' ? 'operating' : cls,
+    };
+  });
+  const net = lines.reduce((s, l) => s + l.receipts - l.payments, 0n);
+  return { lines, net };
+}

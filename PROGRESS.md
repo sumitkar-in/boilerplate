@@ -11,7 +11,7 @@ recommendations and proposed layouts are used.
 
 - [ ] 1b. APR-1 remainder: delegation in core approvals (needs an ADR) and a department condition on accounting drafts
 - [x] 1. SET-1, VM-1, APR-1 (page): migration `accounting/0045`, settings and approvals screens checked in a browser. New draft kinds move to the items that add their documents.
-- [ ] 2. COA-3, TB-1, FS-1, FS-2, FS-3
+- [x] 2. COA-3, TB-1, FS-1, FS-2, FS-3: migration `accounting/0046`; checked in a browser.
 - [ ] 3. REG-1, PUR-1, CN-1
 - [ ] 4. AR-1, AR-2, AG-1, AP-1
 - [ ] 5. BNK-1, BK-1, REC-1
@@ -23,6 +23,7 @@ recommendations and proposed layouts are used.
 - [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)
 - [ ] 12. FY-1, AUD-1, INT-1, INT-2
 - [ ] 13. RPT-1, RPT-2
+- [ ] 14a. k6 scenarios and Grafana panels for the pages added in rows 1 and 2 (not written yet)
 - [ ] 14. Checks: member and viewer roles in a browser; Grafana panel
 - [ ] 15. Multi-currency and consolidation (deferred by the plan; assess after row 13)
 

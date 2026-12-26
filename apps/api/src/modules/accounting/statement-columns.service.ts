@@ -7,12 +7,12 @@ import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { branchCondition } from './branch-scope';
 import { byGroupOrder } from './domain/group-tree';
+import { TooManyColumnsError } from './domain/period-columns';
 import {
-  periodColumns,
-  TooManyColumnsError,
-  yearEarlier,
-  type Period,
-} from './domain/period-columns';
+  reportColumns,
+  ReportColumnsError,
+  type ReportColumn as Column,
+} from './domain/report-columns';
 import { assertRange, ReportRangeError } from './domain/reports';
 import {
   buildSectionedProfitLoss,
@@ -26,7 +26,6 @@ import { lineSource } from './line-source';
 import { STATEMENT_SECTIONS_PRESET } from './rules/presets/statement-sections-default';
 import { ACCOUNTING_STATEMENT_LIMITS } from './statement-limits';
 
-type Column = Partial<Period> & { previous: boolean };
 const strings = (v: bigint[]) => v.map(String);
 
 /** The profit and loss by section, with a column a period and the year before alongside. */
@@ -79,40 +78,22 @@ export class StatementColumnsService {
     q: SectionedProfitLossQueryDto,
     fiscalStart: number,
   ): Column[] {
-    let periods: Partial<Period>[] = [{ from: q.from, to: q.to }];
     try {
       assertRange(q.from, q.to);
-      if (q.interval) {
-        if (!q.from || !q.to)
-          throw new BadRequestException(
-            'Columns need both a from and a to date',
-          );
-        periods = periodColumns(
-          { from: q.from, to: q.to },
-          q.interval,
-          fiscalStart,
-          ACCOUNTING_STATEMENT_LIMITS.maxColumns,
-        );
-      }
+      return reportColumns(
+        q,
+        fiscalStart,
+        ACCOUNTING_STATEMENT_LIMITS.maxColumns,
+      );
     } catch (e) {
-      if (e instanceof ReportRangeError || e instanceof TooManyColumnsError)
+      if (
+        e instanceof ReportRangeError ||
+        e instanceof ReportColumnsError ||
+        e instanceof TooManyColumnsError
+      )
         throw new BadRequestException(e.message);
       throw e;
     }
-    const current = periods.map((p) => ({ ...p, previous: false }));
-    if (!q.compare) return current;
-    if (!q.from || !q.to)
-      throw new BadRequestException(
-        'A comparison needs both a from and a to date',
-      );
-    return [
-      ...current,
-      ...periods.map((p) => ({
-        from: yearEarlier(p.from!),
-        to: yearEarlier(p.to!),
-        previous: true,
-      })),
-    ];
   }
 
   /** One query over the whole range, by ledger and month; a column is the months inside it. */
