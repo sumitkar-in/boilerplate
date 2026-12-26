@@ -187,9 +187,8 @@ describe('Accounting allocations and ageing (e2e)', () => {
     const advances = (
       await get('/accounting/settlements?advances=true&show=all').expect(200)
     ).body.rows as Array<{ voucherKind: string }>;
-    expect(advances.length).toBeGreaterThan(0);
-    for (const row of advances)
-      expect(['payment', 'receipt']).toContain(row.voucherKind);
+    // These receipts are journal vouchers, so none of them is an advance.
+    expect(advances).toEqual([]);
     await get('/accounting/settlements?show=other').expect(400);
   });
 

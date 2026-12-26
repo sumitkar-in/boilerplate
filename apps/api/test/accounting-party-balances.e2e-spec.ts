@@ -267,6 +267,15 @@ describe('Accounting receivables and payables (e2e)', () => {
     expect(
       (await get(`/accounting/bills/${bill}`).expect(200)).body,
     ).toMatchObject({ outstandingMinor: '0' });
+    const money = (
+      await get('/accounting/settlements?advances=true&show=all').expect(200)
+    ).body.rows as Array<{ voucherId: string; voucherKind: string }>;
+    expect(money).toContainEqual(
+      expect.objectContaining({
+        voucherId: made.voucherId,
+        voucherKind: 'receipt',
+      }),
+    );
 
     // Approval of receipts closes this route too.
     await put('/accounting/settings/draft-approval', {
