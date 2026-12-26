@@ -240,6 +240,67 @@ describe('Accounting credit and debit notes (e2e)', () => {
     expect(both.map((r) => r.status).sort()).toEqual([201, 400]);
   });
 
+  it('cannot be reversed from under a live note, even with nothing allocated', async () => {
+    const own = (await post('/accounting/invoices/sales', sale()).expect(201))
+      .body.id;
+    const made = (await note(own, '100').expect(201)).body;
+    const [allocation] = (
+      await raw(
+        sql`SELECT id FROM ac_bill_allocations WHERE settlement_voucher_id = ${made.id}::uuid`,
+      )
+    ).rows as { id: string }[];
+    await post(`/accounting/allocations/${allocation.id}/reverse`, {
+      idempotencyKey: key(),
+    }).expect(201);
+    const refused = await reverse(own).expect(409);
+    expect(refused.body.message).toContain('notes against this document');
+  });
+
+  it('takes back from the same cost centres, and refuses a bill that received stock', async () => {
+    const centre = async (code: string) =>
+      (await post('/accounting/cost-centres', { code, name: code }).expect(201))
+        .body.id as string;
+    const own = (
+      await post(
+        '/accounting/invoices/sales',
+        sale({
+          items: [
+            {
+              ledgerId: income,
+              amountMinor: '1000',
+              costCentreId: await centre('north'),
+            },
+          ],
+        }),
+      ).expect(201)
+    ).body.id;
+    const made = (await note(own, '400').expect(201)).body;
+    const shares = await raw(
+      sql`SELECT amount_minor::text AS n FROM ac_voucher_line_cost_centres WHERE voucher_id = ${made.id}::uuid`,
+    );
+    expect(shares.rows).toEqual([{ n: '400' }]);
+
+    const clearing = (
+      await raw(
+        sql`SELECT ledger_id AS id FROM ac_system_ledgers WHERE role = 'stock_received_not_billed'`,
+      )
+    ).rows[0] as { id: string };
+    const bill = (
+      await post('/accounting/invoices/purchase', {
+        partyId: vendor.id,
+        billNo: 'STK-1',
+        date: '2026-06-02',
+        currency: 'INR',
+        idempotencyKey: key(),
+        items: [{ ledgerId: clearing.id, amountMinor: '500' }],
+      })
+    ).body;
+    // Accounting's own invoice entry may refuse the clearing ledger outright; a note must either way.
+    if (bill.id) await note(bill.id, '100').expect(409);
+    await get('/accounting/registers/sales?branchId=none').expect(200);
+    await get('/accounting/vouchers/list?branchId=none').expect(200);
+  });
+
   it('reverses both sides of reverse charge and refuses the wrong documents', async () => {
     const bill = (
       await post('/accounting/invoices/purchase', {

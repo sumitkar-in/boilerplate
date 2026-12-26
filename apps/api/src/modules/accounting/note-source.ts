@@ -21,6 +21,20 @@ export const liveNotes = (voucherId: string) =>
     sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acTaxDocument.voucherId})`,
   );
 
+/** A document with notes against it cannot be reversed from under them. */
+export async function assertNoLiveNotes(tx: NodePgDatabase, voucherId: string) {
+  await lockOriginal(tx, voucherId);
+  const [note] = await tx
+    .select({ id: acTaxDocument.voucherId })
+    .from(acTaxDocument)
+    .where(liveNotes(voucherId))
+    .limit(1);
+  if (note)
+    throw new ConflictException(
+      'Reverse the credit or debit notes against this document first',
+    );
+}
+
 /** Refuses notes that come to more than the document they correct, whoever posts them. */
 export async function assertNotesWithin(
   tx: NodePgDatabase,
@@ -28,10 +42,16 @@ export async function assertNotesWithin(
 ) {
   await lockOriginal(tx, originalVoucherId);
   const gross = sql<string>`COALESCE(sum(${acTaxDocumentItem.taxableMinor} + ${acTaxDocumentItem.taxMinor}), 0)::text`;
-  const [original] = await tx
-    .select({ gross })
+  const [recorded] = await tx
+    .select({ gross, items: sql<number>`count(*)::int` })
     .from(acTaxDocumentItem)
     .where(eq(acTaxDocumentItem.voucherId, originalVoucherId));
+  // A voucher posted before tax details were recorded has no items: it is capped by its own total.
+  const [voucher] = await tx
+    .select({ total: acVoucher.totalMinor })
+    .from(acVoucher)
+    .where(eq(acVoucher.id, originalVoucherId));
+  const cap = recorded.items ? BigInt(recorded.gross) : voucher.total;
   const [notes] = await tx
     .select({ gross })
     .from(acTaxDocumentItem)
@@ -40,7 +60,7 @@ export async function assertNotesWithin(
       eq(acTaxDocument.voucherId, acTaxDocumentItem.voucherId),
     )
     .where(liveNotes(originalVoucherId));
-  if (BigInt(notes.gross) > BigInt(original.gross))
+  if (BigInt(notes.gross) > cap)
     throw new ConflictException(
       'The notes against this document would come to more than the document',
     );

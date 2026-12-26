@@ -20,6 +20,8 @@ import {
 import { noteTax, NoteRuleError } from './domain/note';
 import type { DraftLine, TaxLineDraft } from './domain/voucher';
 import type { CreateNoteDto } from './dto/note.dto';
+import { acLineCostCentre } from './entities/cost-centre';
+import { acSystemLedger } from './entities/settings-maps';
 import { acTaxDocument } from './entities/tax';
 import { acVoucher } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
@@ -36,6 +38,24 @@ function byLedger(lines: readonly TaxLineDraft[]): ItemInput[] {
   return [...sums]
     .filter(([, minor]) => minor > 0n)
     .map(([ledgerId, minor]) => ({ ledgerId, minor }));
+}
+
+/** The note's amount shared between cost centres as the original line was. */
+function splitLike(
+  original: ReadonlyArray<{ costCentreId: string; amountMinor: bigint }>,
+  amount: bigint,
+  code: string,
+) {
+  if (!original.length) return undefined;
+  return allocate(
+    money(amount, currency(code)),
+    original.map((s) => s.amountMinor),
+  )
+    .map((share, i) => ({
+      costCentreId: original[i].costCentreId,
+      minor: share.minor,
+    }))
+    .filter((s) => s.minor > 0n);
 }
 
 /**
@@ -166,7 +186,20 @@ export class NotesService {
     const party = original.find((l) => l.lineNo === bill?.lineNo);
     if (!party)
       throw new ConflictException('This document has no bill to correct');
-    const picked = this.pick(source, dto, itemLines);
+    const [clearing] = await tx
+      .select({ ledgerId: acSystemLedger.ledgerId })
+      .from(acSystemLedger)
+      .where(eq(acSystemLedger.role, 'stock_received_not_billed'));
+    if (itemLines.some((l) => l.ledgerId === clearing?.ledgerId))
+      throw new ConflictException(
+        'This bill received stock: return it where the stock was received',
+      );
+    // 4: a note takes back from the same cost centres the document charged.
+    const shares = await tx
+      .select()
+      .from(acLineCostCentre)
+      .where(eq(acLineCostCentre.voucherId, voucher.id));
+    const picked = this.pick(source, dto, itemLines, shares);
     const taxLines = picked.flatMap((p) => p.tax);
     const side = sale ? 'output' : 'input';
     const tax = byLedger(taxLines.filter((l) => l.direction === side));
@@ -240,7 +273,12 @@ export class NotesService {
   private pick(
     source: Source,
     dto: CreateNoteDto,
-    itemLines: ReadonlyArray<{ ledgerId: string }>,
+    itemLines: ReadonlyArray<{ lineNo: number; ledgerId: string }>,
+    shares: ReadonlyArray<{
+      lineNo: number;
+      costCentreId: string;
+      amountMinor: bigint;
+    }>,
   ) {
     return dto.items.map((wanted, index) => {
       const at = source.items.findIndex((i) => i.itemNo === wanted.itemNo);
@@ -265,7 +303,15 @@ export class NotesService {
       }
       const side = source.document.kind === 'sales' ? 'output' : 'input';
       return {
-        item: { ledgerId: itemLines[at].ledgerId, minor: amount },
+        item: {
+          ledgerId: itemLines[at].ledgerId,
+          minor: amount,
+          costCentres: splitLike(
+            shares.filter((s) => s.lineNo === itemLines[at].lineNo),
+            amount,
+            source.voucher.currency,
+          ),
+        },
         tax,
         document: {
           itemNo: index + 1,

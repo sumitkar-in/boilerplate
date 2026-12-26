@@ -5,6 +5,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService, type BranchScope } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { assertRange, ReportRangeError } from './domain/reports';
+import { BRANCH_NONE } from './dto/branch-filter';
 import type { RegisterQueryDto } from './dto/register-query.dto';
 import { ReceiptMatchRegistry } from './register-match.registry';
 import { registerRows } from './registers.query';
@@ -122,7 +123,8 @@ function branchFilter(
   branchId: string | undefined,
 ): SQL | undefined {
   const where: SQL[] = [];
-  if (branchId) where.push(sql`v.branch_id = ${branchId}::uuid`);
+  if (branchId === BRANCH_NONE) where.push(sql`v.branch_id IS NULL`);
+  else if (branchId) where.push(sql`v.branch_id = ${branchId}::uuid`);
   // The same rule as `scopeCondition`: a restricted user sees only their own branches' vouchers.
   if (scope)
     where.push(
