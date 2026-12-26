@@ -1,5 +1,5 @@
 import { Button, Textarea } from "@boilerplate/ui-common";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TaskComment } from "../../api";
 import { formatDateTime } from "../format";
@@ -9,11 +9,14 @@ export function CommentItem({
   own,
   onSave,
   onDelete,
+  children,
 }: {
   comment: TaskComment;
   own: boolean;
   onSave: (body: string) => Promise<boolean>;
   onDelete: () => void;
+  /** Reply and reaction controls. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
@@ -58,6 +61,7 @@ export function CommentItem({
           </Button>
         </>
       )}
+      {draft === null && children}
     </article>
   );
 }

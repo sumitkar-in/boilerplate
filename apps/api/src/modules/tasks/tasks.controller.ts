@@ -211,6 +211,28 @@ export class TasksController {
     return this.collab.updateComment(tenant, id, commentId, dto);
   }
 
+  @Put(':id/comments/:commentId/reactions/:kind')
+  @Permissions('modules:update')
+  addReaction(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Param('kind') kind: string,
+  ) {
+    return this.collab.react(tenant, id, commentId, kind, true);
+  }
+
+  @Delete(':id/comments/:commentId/reactions/:kind')
+  @Permissions('modules:update')
+  removeReaction(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Param('kind') kind: string,
+  ) {
+    return this.collab.react(tenant, id, commentId, kind, false);
+  }
+
   @Delete(':id/comments/:commentId')
   @GuestAccess()
   @Permissions('modules:update')

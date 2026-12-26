@@ -19,7 +19,13 @@ export type TaskDetail = Task & {
   statusName: string;
   pendingApproval?: { requestId: string; toStatus: string; canDecide: boolean };
   checklist: Array<{ id: string; title: string; done: boolean }>;
-  comments: Array<{ id: string; authorName: string | null; body: string }>;
+  comments: Array<{
+    id: string;
+    authorName: string | null;
+    body: string;
+    parentId: string | null;
+    reactions: { kind: string; count: number; mine: boolean }[];
+  }>;
 };
 
 export type TaskProject = { id: string; name: string; archivedAt: string | null };
@@ -42,8 +48,10 @@ export const createTask = (input: {
 }) => apiFetch<Task>('/tasks', { method: 'POST', body: input });
 export const updateStatus = (id: string, status: TaskStatus) =>
   apiFetch<Task>(`/tasks/${id}`, { method: 'PATCH', body: { status } });
-export const addComment = (id: string, body: string) =>
-  apiFetch(`/tasks/${id}/comments`, { method: 'POST', body: { body } });
+export const addComment = (id: string, body: string, parentId?: string) =>
+  apiFetch(`/tasks/${id}/comments`, { method: 'POST', body: { body, parentId } });
+export const setReaction = (id: string, commentId: string, kind: string, on: boolean) =>
+  apiFetch(`/tasks/${id}/comments/${commentId}/reactions/${kind}`, { method: on ? 'PUT' : 'DELETE' });
 
 export type TaskStatusRow = { key: string; name: string };
 export const listStatuses = (projectId: string) =>

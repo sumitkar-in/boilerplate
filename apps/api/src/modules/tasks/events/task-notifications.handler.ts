@@ -90,6 +90,14 @@ export class TaskNotificationsHandler implements OnModuleInit {
     const mentioned = new Set(
       await this.people.employeeEmails(ctx.tx, comment?.mentionIds ?? []),
     );
+    // Whoever started the thread hears of replies to it.
+    const [parent] = comment?.parentId
+      ? await ctx.tx
+          .select({ by: taskComment.authorUserId })
+          .from(taskComment)
+          .where(eq(taskComment.id, comment.parentId))
+      : [];
+    const starter = parent?.by ? await this.people.userEmail(parent.by) : null;
     // A personal reminder goes to the person who asked for it and nobody else.
     const own = payload.userId
       ? await this.people.userEmail(payload.userId)
@@ -109,6 +117,7 @@ export class TaskNotificationsHandler implements OnModuleInit {
               ...row.watcherIds,
             ])),
             ...mentioned,
+            ...(starter ? [starter] : []),
           ];
     const actor = event.actorId
       ? await this.people.userEmail(event.actorId)

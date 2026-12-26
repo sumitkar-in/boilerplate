@@ -1,3 +1,4 @@
+import { TASK_REACTIONS } from '@boilerplate/contracts';
 import { ApprovalsService } from '../../core/approvals';
 import { taskApproval } from './entities/task-approval';
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -7,7 +8,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { taskActivity } from './entities/task-activity';
 import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
-import { taskComment } from './entities/task-comment';
+import { taskComment, taskCommentReaction } from './entities/task-comment';
 import { taskCustomField } from './entities/task-custom-field';
 import { task } from './entities/task';
 import { taskStatus } from './entities/task-status';
@@ -48,6 +49,28 @@ export class TaskDetailService {
         .from(taskComment)
         .where(eq(taskComment.taskId, found.id))
         .orderBy(asc(taskComment.createdAt));
+      const reacted = comments.length
+        ? await db
+            .select()
+            .from(taskCommentReaction)
+            .where(
+              inArray(
+                taskCommentReaction.commentId,
+                comments.map((c) => c.id),
+              ),
+            )
+        : [];
+      const reactionsOn = (commentId: string) =>
+        TASK_REACTIONS.map((kind) => {
+          const rows = reacted.filter(
+            (r) => r.commentId === commentId && r.kind === kind,
+          );
+          return {
+            kind,
+            count: rows.length,
+            mine: rows.some((r) => r.userId === tenant.userId),
+          };
+        }).filter((r) => r.count);
       const activity = await db
         .select()
         .from(taskActivity)
@@ -121,6 +144,7 @@ export class TaskDetailService {
         comments: comments.map((c) => ({
           ...c,
           authorName: nameOf(c.authorUserId),
+          reactions: reactionsOn(c.id),
         })),
         // Who did what and how long it took stays inside the company.
         activity: (guest ? [] : activity).map((a) => ({

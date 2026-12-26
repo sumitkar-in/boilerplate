@@ -1,6 +1,12 @@
+import { assertFound } from '../../core/common/crud/crud.helpers';
 import { assertDayOpen } from './time-lock';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { TASK_EVENTS, TASK_LIMITS } from '@boilerplate/contracts';
+import {
+  TASK_EVENTS,
+  TASK_REACTIONS,
+  type TaskReaction,
+  TASK_LIMITS,
+} from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -23,7 +29,7 @@ import type {
 } from './dto/collab.dto';
 import { taskActivity } from './entities/task-activity';
 import { taskAttachment, taskLink, taskTimeLog } from './entities/task-collab';
-import { taskComment } from './entities/task-comment';
+import { taskComment, taskCommentReaction } from './entities/task-comment';
 import { isGuest } from './domain/access';
 import { requireTask } from './task-lookups';
 
@@ -62,12 +68,17 @@ export class TaskCollabService {
         // Mentioning would let an outsider pick who gets mail.
         if (isGuest(tenant) && dto.mentionIds?.length)
           throw new BadRequestException('Guests cannot mention people');
+        const parent = dto.parentId
+          ? await this.comment(tx, taskId, dto.parentId)
+          : null;
         const [comment] = await tx
           .insert(taskComment)
           .values({
             taskId,
             authorUserId: tenant.userId,
             body: dto.body,
+            // A reply to a reply joins the same thread.
+            parentId: parent ? (parent.parentId ?? parent.id) : null,
             mentionIds: unique(dto.mentionIds ?? []),
           })
           .returning();
@@ -119,6 +130,50 @@ export class TaskCollabService {
       await db.delete(taskComment).where(eq(taskComment.id, commentId));
       return { ok: true as const };
     });
+  }
+
+  react(
+    tenant: TenantContext,
+    taskId: string,
+    commentId: string,
+    kind: string,
+    on: boolean,
+  ) {
+    if (!(TASK_REACTIONS as readonly string[]).includes(kind))
+      throw new BadRequestException('There is no such reaction');
+    const reaction = {
+      commentId,
+      userId: tenant.userId,
+      kind: kind as TaskReaction,
+    };
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await requireTask(db, tenant, taskId, 'comment');
+      await this.comment(db, taskId, commentId);
+      if (on)
+        await db
+          .insert(taskCommentReaction)
+          .values(reaction)
+          .onConflictDoNothing();
+      else
+        await db
+          .delete(taskCommentReaction)
+          .where(
+            and(
+              eq(taskCommentReaction.commentId, commentId),
+              eq(taskCommentReaction.userId, tenant.userId),
+              eq(taskCommentReaction.kind, reaction.kind),
+            ),
+          );
+      return { ok: true as const };
+    });
+  }
+
+  private async comment(db: NodePgDatabase, taskId: string, id: string) {
+    const [row] = await db
+      .select()
+      .from(taskComment)
+      .where(and(eq(taskComment.id, id), eq(taskComment.taskId, taskId)));
+    return assertFound(row, 'Comment');
   }
 
   addLink(tenant: TenantContext, sourceId: string, dto: TaskLinkDto) {

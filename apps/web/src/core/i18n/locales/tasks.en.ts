@@ -183,6 +183,13 @@ export const tasksEn = {
       rejected: "Sent back",
     },
   },
+  reactions: {
+    like: "Like",
+    love: "Love",
+    celebrate: "Celebrate",
+    seen: "Seen",
+    done: "Done",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",
@@ -302,6 +309,7 @@ export const tasksEn = {
     duplicates: { out: "Duplicates", in: "Duplicated by" },
   },
   detail: {
+    reply: "Reply",
     notFound: "Task {{key}} was not found",
     failed: "Could not load {{key}}",
     back: "Back to tasks",

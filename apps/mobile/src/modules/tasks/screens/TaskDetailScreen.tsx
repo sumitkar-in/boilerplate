@@ -10,6 +10,7 @@ import {
   nativeSpacing,
 } from '@boilerplate/ui-common/native';
 import { TaskTimer } from '../components/TaskTimer';
+import { TaskComments } from '../components/TaskComments';
 import {
   addComment,
   getTask,
@@ -24,6 +25,7 @@ export function TaskDetailScreen() {
   const { taskKey } = useRoute<RouteProp<TasksStackParamList, 'TaskDetail'>>().params;
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [comment, setComment] = useState('');
+  const [replyTo, setReplyTo] = useState<string | undefined>();
   const [statuses, setStatuses] = useState<TaskStatusRow[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,21 +110,18 @@ export function TaskDetailScreen() {
           }}
         />
       ))}
-      {task.comments.map((item) => (
-        <Text key={item.id} style={styles.body}>
-          {item.authorName ?? 'System'}: {item.body}
-        </Text>
-      ))}
+      <TaskComments task={task} run={run} onReply={setReplyTo} />
       {task.access !== 'view' && (
         <>
-          <NativeTextField label="Comment" value={comment} onChangeText={setComment} multiline />
+          <NativeTextField label={replyTo ? 'Reply' : 'Comment'} value={comment} onChangeText={setComment} multiline />
           <NativeButton
             label="Add comment"
             onPress={() => {
               if (!comment.trim()) return;
               void run(async () => {
-                await addComment(task.id, comment);
+                await addComment(task.id, comment, replyTo);
                 setComment('');
+                setReplyTo(undefined);
               });
             }}
           />

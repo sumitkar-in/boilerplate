@@ -36,6 +36,11 @@ export class TaskCommentDto {
   @ArrayMaxSize(TASK_LIMITS.peoplePerTask)
   @IsUUID(undefined, { each: true })
   mentionIds?: string[];
+
+  /** The comment being replied to; only read when a comment is added. */
+  @IsOptional()
+  @IsUUID()
+  parentId?: string;
 }
 
 export class TaskLinkDto {

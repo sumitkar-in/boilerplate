@@ -115,8 +115,21 @@ export const saveField = (
     : post<TaskCustomField>("/tasks/custom-fields", { ...input, projectId });
 export const deleteField = (id: string) => remove(`/tasks/custom-fields/${id}`);
 
-export const addComment = (id: string, body: string, mentionIds: string[]) =>
-  post(`/tasks/${id}/comments`, { body, mentionIds });
+export const addComment = (
+  id: string,
+  body: string,
+  mentionIds: string[],
+  parentId?: string,
+) => post(`/tasks/${id}/comments`, { body, mentionIds, parentId });
+export const setReaction = (
+  id: string,
+  commentId: string,
+  kind: string,
+  on: boolean,
+) =>
+  apiFetch<unknown>(`/tasks/${id}/comments/${commentId}/reactions/${kind}`, {
+    method: on ? "PUT" : "DELETE",
+  });
 export const updateComment = (id: string, commentId: string, body: string) =>
   patch(`/tasks/${id}/comments/${commentId}`, { body });
 export const deleteComment = (id: string, commentId: string) =>

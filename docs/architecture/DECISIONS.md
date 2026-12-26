@@ -236,3 +236,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: webhooks
 
 - **Chosen:** task created, updated and commented are offered to subscribers, with ids only. Titles stay behind the API, which checks access.
+
+## Tasks: replies and reactions
+
+- **Chosen:** one level of replies (a reply to a reply joins the thread); removing a comment leaves its replies standing, so nobody deletes another person's words. Reactions are a fixed set of named icons; guests cannot react.

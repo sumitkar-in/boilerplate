@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 41 in code, 19 partial, 19 missing, of 79.
+Totals: 42 in code, 18 partial, 19 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Totals: 41 in code, 19 partial, 19 missing, of 79.
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
 | Agile and planning | 4 | 1 | 2 |
-| Collaboration | 2 | 2 | 2 |
+| Collaboration | 3 | 1 | 2 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
 | Search and filters | 1 | 3 | 0 |
@@ -74,7 +74,7 @@ Totals: 41 in code, 19 partial, 19 missing, of 79.
 
 ## 6. Collaboration
 
-- [~] **6.1** Comments, threaded replies, mentions and reactions - Has comments (edit, delete) and mentions. Missing replies and reactions.
+- [x] **6.1** Comments, threaded replies, mentions and reactions - One level of replies and a fixed set of reactions, on web and mobile.
 - [~] **6.2** File attachments and previews - Upload and download up to 5 MB. Missing previews.
 - [x] **6.3** Activity history
 - [ ] **6.4** Proofing and annotation on files

@@ -1,3 +1,4 @@
+import type { TaskReaction } from "@boilerplate/contracts";
 import type {
   TaskCustomFieldType,
   TaskLinkType,
@@ -96,6 +97,8 @@ export type TaskComment = {
   body: string;
   mentionIds: string[];
   createdAt: string;
+  parentId: string | null;
+  reactions: { kind: TaskReaction; count: number; mine: boolean }[];
 };
 
 export type TaskActivity = {

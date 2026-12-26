@@ -206,3 +206,12 @@ export interface TaskTimesheetWeek {
   /** What the sheet holds, or what it would hold if sent now. */
   entries: TaskTimesheetEntry[];
 }
+
+export const TASK_REACTIONS = [
+  'like',
+  'love',
+  'celebrate',
+  'seen',
+  'done',
+] as const;
+export type TaskReaction = (typeof TASK_REACTIONS)[number];
