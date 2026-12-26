@@ -237,3 +237,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Advice: only the latest run, not after a disposal, all journals and the reversal record in one transaction; preview shares the run's code.
 - Chose: that; ADR 0140 (proposed).
 - Not done: approval of a run, per-asset schedule and book value reports.
+
+## GSTR-2B import format
+
+- Question: build a parser for the portal's JSON?
+- Advice: no official schema, so do not guess from vendor samples; import our own documented columns.
+- Chose: CSV/XLSX with fixed column names. The official FAQ (tutorial.gst.gov.in FAQ_gstr2b) names Excel and JSON downloads but publishes no schema; the manual page could not be fetched.

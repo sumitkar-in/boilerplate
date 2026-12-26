@@ -89,6 +89,21 @@ export class GstReturnsService {
     };
   }
 
+  /** Standing purchases from registered suppliers dated in the range. */
+  async purchases(
+    tenant: TenantContext,
+    gstin: string,
+    range: { from: string; to: string },
+  ) {
+    const { documents } = await this.load(tenant, gstin, {
+      ...range,
+      report: 'purchase-register',
+    });
+    return documents.filter(
+      (d) => !isOutward(d) && !d.cancelled && d.buyerGstin,
+    );
+  }
+
   private limit(date: string): bigint {
     return BigInt(
       GST_RETURN_RULES.resolve<GstReturnData>('accounting.gst.returns', date)

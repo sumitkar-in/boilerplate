@@ -42,6 +42,7 @@ recommendations and proposed layouts are used.
 - [ ] 9b. DEP-1: approval of a run, per-asset schedule, accumulated depreciation report
 - [ ] 9c. FA-1: transfer, maintenance, impairment, revaluation, register export
 - [ ] 9d. LA-1: advances view over party ledgers with adjust, refund and ageing
+- [x] 10a. GST-2 CSV/XLSX import and matching (portal JSON blocked: no official schema)
 - [ ] 10. GST-1, GST-2, GST-3 (needs an adviser's sign-off)
 - [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)
 - [x] 12a. FY-1 pre-close checks

@@ -211,7 +211,16 @@ export type BankStatementJobData = {
   /** Base64 workbook, turned into CSV by the worker. */
   xlsx?: string;
 };
+export type Gstr2bJobData = {
+  tenant: AccountingCsvTenant;
+  resource: 'gstr-2b';
+  period: string;
+  gstin: string;
+  csv?: string;
+  xlsx?: string;
+};
 export type AccountingCsvJobData =
+  | Gstr2bJobData
   | AccountingCsvExportJobData
   | AccountingCsvImportJobData
   | BankStatementJobData;

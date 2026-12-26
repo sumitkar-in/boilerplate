@@ -20,6 +20,7 @@ import {
   type AccountingExportFormat,
   type AccountingExportResource,
   type BankStatementJobData,
+  type Gstr2bJobData,
 } from './jobs/accounting-csv.types';
 import { toJobTenant } from './jobs/job-tenant';
 
@@ -99,6 +100,19 @@ export class AccountingCsvService {
     return { jobId: String(job.id) };
   }
 
+  /** The controller has checked the permission and resolved the registration. */
+  async enqueueGstr2b(
+    t: TenantContext,
+    data: Omit<Gstr2bJobData, 'tenant' | 'resource'>,
+  ) {
+    const job = await this.queue.add(
+      'gstr-2b',
+      { ...data, tenant: toJobTenant(t), resource: 'gstr-2b' },
+      { removeOnComplete: retention, removeOnFail: retention },
+    );
+    return { jobId: String(job.id) };
+  }
+
   /**
    * Only the person who queued a job sees it: job ids are sequential, and an export holds what that person's
    * branches allow.
@@ -118,7 +132,7 @@ export class AccountingCsvService {
     const job = await this.ownedJob(t, jobId);
     return {
       jobId: String(job.id),
-      type: job.name as 'export' | 'import' | 'bank-statement',
+      type: job.name as 'export' | 'import' | 'bank-statement' | 'gstr-2b',
       resource: job.data.resource,
       state: await job.getState(),
       progress: typeof job.progress === 'number' ? job.progress : 0,

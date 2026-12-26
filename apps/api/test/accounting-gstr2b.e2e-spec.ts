@@ -1,0 +1,148 @@
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { gstinCheckDigit } from '../src/core/common/gstin';
+import { Gstr2bService } from '../src/modules/accounting/gstr2b.service';
+import { createTestApp } from './utils/test-app';
+import {
+  provisionTestTenant,
+  teardownTestTenant,
+  type TestTenant,
+} from './utils/test-db';
+
+const gstin = (first14: string) => first14 + gstinCheckDigit(first14);
+const OURS = gstin('29ABCDE1234F1Z');
+const THEIRS = gstin('29PQRSX5678K1Z');
+
+describe('GSTR-2B import and matching (e2e)', () => {
+  let app: INestApplication<App>;
+  let tenant: TestTenant;
+  let token: string;
+  const api = () => request(app.getHttpServer());
+  const auth = (r: request.Test) => r.set('Authorization', `Bearer ${token}`);
+  const get = (url: string) => auth(api().get(`/api/v1${url}`));
+  const post = (url: string, body: object = {}) =>
+    auth(api().post(`/api/v1${url}`)).send(body);
+  const put = (url: string, body: object) =>
+    auth(api().put(`/api/v1${url}`)).send(body);
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    tenant = await provisionTestTenant({ features: ['accounting'] });
+    token = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email: tenant.ownerEmail, password: tenant.ownerPassword })
+        .expect(201)
+    ).body.accessToken as string;
+    await post('/accounting/chart/seed-default').expect(201);
+    await post('/accounting/voucher-types/seed-default').expect(201);
+    await put('/accounting/settings/base-currency', { currency: 'INR' }).expect(
+      200,
+    );
+    await post('/accounting/tax/presets/install').expect(201);
+    await put('/org/company', {
+      gstRegistered: true,
+      gstNumber: OURS,
+      gstRegistrationDate: '2021-07-01',
+      gstStateCode: '29',
+    }).expect(200);
+    await put('/accounting/tax/settings', { jurisdictionCode: 'ST-A' }).expect(
+      200,
+    );
+    const vendor = (
+      await post('/accounting/parties', {
+        code: 'V1',
+        name: 'Supplier',
+        kind: 'vendor',
+        taxId: THEIRS,
+      }).expect(201)
+    ).body.id;
+    await put(`/accounting/parties/${vendor}/tax-profile`, {
+      jurisdictionCode: 'ST-A',
+    }).expect(200);
+    const group = (
+      await get('/accounting/groups?search=Operating%20Expenses').expect(200)
+    ).body.rows[0].id;
+    const expense = (
+      await post('/accounting/ledgers', {
+        name: 'Rent',
+        code: 'RENT-2B',
+        nature: 'expense',
+        groupId: group,
+      }).expect(201)
+    ).body.id;
+    const taxCodeId = (
+      await get('/accounting/tax-codes?limit=50').expect(200)
+    ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
+    for (const billNo of ['INV/001', 'INV/002'])
+      await post('/accounting/invoices/purchase', {
+        partyId: vendor,
+        billNo,
+        date: '2026-06-02',
+        currency: 'INR',
+        idempotencyKey: randomUUID(),
+        items: [{ ledgerId: expense, amountMinor: '100000', taxCodeId }],
+      }).expect(201);
+  });
+  afterAll(async () => {
+    await teardownTestTenant(tenant);
+    await app.close();
+  });
+
+  const reconcile = async (more = '') =>
+    (await get(`/accounting/gstr-2b?period=2026-06${more}`).expect(200)).body;
+
+  it('matches the imported month and replaces it on a second import', async () => {
+    const before = await reconcile();
+    expect(before.counts.only_books).toBe(2);
+    const { tax } = before.rows[0].books;
+    const half = (Number(tax) / 2).toFixed(2);
+    const csv = [
+      'supplierGstin,documentType,documentNo,documentDate,taxable,igst,cgst,sgst,cess',
+      `${THEIRS},invoice,inv-001,2026-06-02,"1,000.00",0,${half},${half},0`,
+      `${THEIRS},invoice,OTHER-9,2026-06-03,500,0,45,45,0`,
+    ].join('\n');
+    const tenantContext = {
+      tenantId: tenant.tenantId,
+      tenantSlug: tenant.slug,
+      schemaName: tenant.schemaName,
+      userId: JSON.parse(
+        Buffer.from(token.split('.')[1], 'base64url').toString(),
+      ).sub as string,
+      allBranches: true,
+    } as never;
+    const service = app.get(Gstr2bService, { strict: false });
+    for (let i = 0; i < 2; i += 1)
+      await service.import(tenantContext, {
+        period: '2026-06',
+        gstin: OURS,
+        csv,
+      });
+    const after = await reconcile();
+    expect(after.imported).toBe(2);
+    expect(after.counts).toEqual({
+      matched: 1,
+      mismatched: 0,
+      only_books: 1,
+      only_2b: 1,
+    });
+    expect((await reconcile('&status=only_2b')).rows[0].documentNo).toBe(
+      'OTHER-9',
+    );
+  });
+
+  it('queues an import and refuses a request without one file', async () => {
+    await post('/accounting/gstr-2b/import', { period: '2026-06' }).expect(400);
+    await post('/accounting/gstr-2b/import', {
+      period: '2026-13',
+      csv: 'x',
+    }).expect(400);
+    await post('/accounting/gstr-2b/import', {
+      period: '2026-05',
+      csv: 'supplierGstin',
+    }).expect(201);
+  });
+});

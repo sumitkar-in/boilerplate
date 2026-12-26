@@ -1,3 +1,5 @@
+import { Gstr2bController } from './gstr2b.controller';
+import { Gstr2bService } from './gstr2b.service';
 import { StatementLayoutsService } from './statement-layouts.service';
 import { StatementColumnsService } from './statement-columns.service';
 import { ApprovalCentreController } from './approval-centre.controller';
@@ -179,6 +181,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     ReportsController,
     VouchersController,
     YearCloseController,
+    Gstr2bController,
     HsnCodesController,
     UqcController,
   ],
@@ -218,6 +221,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     BillSettlementService,
     PartyBalancesService,
     GstReturnsService,
+    Gstr2bService,
     WithholdingService,
     EinvoiceService,
     TaxCodesService,
@@ -286,6 +290,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     InvoicesService,
     TaxService,
     GstReturnsService,
+    Gstr2bService,
     EinvoiceService,
     TaxDocumentsService,
     ReceiptMatchRegistry,

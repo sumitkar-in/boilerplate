@@ -55,6 +55,7 @@ import { LedgerVerifyCron } from './modules/accounting/cron/ledger-verify.cron';
 import { LedgerVerifyCronProcessor } from './modules/accounting/cron/ledger-verify-cron.processor';
 import { LEDGER_VERIFY_QUEUE } from './modules/accounting/cron/ledger-verify.types';
 import { TenantSweepService } from './core/scheduling/tenant-sweep.service';
+import { Gstr2bService } from './modules/accounting/gstr2b.service';
 import { AccountingCsvProcessor } from './modules/accounting/jobs/accounting-csv.processor';
 import { ACCOUNTING_CSV_QUEUE } from './modules/accounting/jobs/accounting-csv.types';
 import { CrmModule } from './modules/crm/crm.module';
@@ -217,6 +218,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     DeviceImportProcessor,
     CrmCsvProcessor,
     AccountingCsvProcessor,
+    Gstr2bService,
     AuditExportProcessor,
     AuditLogService,
     NotesSweepProcessor,

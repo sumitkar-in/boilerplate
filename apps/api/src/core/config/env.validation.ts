@@ -63,6 +63,19 @@ export class EnvSchema {
   @Min(1)
   ACCOUNTING_RECURRING_CATCH_UP = 24;
 
+  /** How far a GSTR-2B amount (minor units) or date may differ and still match the books. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  ACCOUNTING_GSTR2B_TOLERANCE_MINOR = 100;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  ACCOUNTING_GSTR2B_DATE_TOLERANCE_DAYS = 0;
+
   /** When the worker looks for approvals due a reminder or an escalation. */
   @IsOptional()
   @IsString()

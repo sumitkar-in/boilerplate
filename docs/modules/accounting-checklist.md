@@ -46,7 +46,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 ## Phase 4: tax (P1, needs an adviser's sign-off)
 
 - [ ] **GST-1** GST dashboard and sub-pages (page 23)
-- [ ] **GST-2** GSTR-2B match, ITC reversal (page 23)
+- [~] **GST-2** GSTR-2B match, ITC reversal (page 23) — CSV/XLSX import and matching built; portal JSON blocked (no official schema), ITC reversal and reclaim pending, adviser sign-off pending
 - [ ] **GST-3** GST payment and set-off, return status (page 23)
 - [ ] **WHT-1** PAN, payee types, deduction at payment, certificates (pages 24, 25)
 - [ ] **WHT-2** Challans, interest and late fee (pages 24, 25)

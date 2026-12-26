@@ -1,3 +1,4 @@
+import { Gstr2bService } from '../gstr2b.service';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
@@ -25,6 +26,7 @@ import {
   type AccountingCsvImportJobData,
   type AccountingCsvImportResult,
   type BankStatementJobData,
+  type Gstr2bJobData,
 } from './accounting-csv.types';
 import { fromJobTenant } from './job-tenant';
 import { PdfService } from '../../../core/pdf';
@@ -64,6 +66,7 @@ export class AccountingCsvProcessor extends WorkerHost {
     private readonly pdf: PdfService,
     private readonly tally: TallyExportService,
     private readonly drafts: DraftImportService,
+    private readonly gstr2b: Gstr2bService,
   ) {
     super();
   }
@@ -86,6 +89,7 @@ export class AccountingCsvProcessor extends WorkerHost {
     | AccountingCsvImportResult
     | { statementId: string; lines: number }
     | { voucherId: string }
+    | { period: string; lines: number }
   > {
     this.logger.log(`Processing ${job.name} job ${job.id}`);
     // E-invoice submissions share this queue: both are slow work for one tenant.
@@ -102,6 +106,10 @@ export class AccountingCsvProcessor extends WorkerHost {
       const { xlsx, ...statement } = data;
       if (xlsx) statement.csv = await statementCsv(xlsx);
       return this.statements.import(data.tenant, statement);
+    }
+    if (job.name === 'gstr-2b') {
+      const data = (job as Job<Gstr2bJobData>).data;
+      return this.gstr2b.import(fromJobTenant(data.tenant), data);
     }
     throw new Error(`Unknown job "${job.name}" on ${ACCOUNTING_CSV_QUEUE}`);
   }
