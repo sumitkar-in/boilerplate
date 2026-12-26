@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 42 in code, 18 partial, 19 missing, of 79.
+Totals: 45 in code, 16 partial, 18 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Totals: 42 in code, 18 partial, 19 missing, of 79.
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
 | Search and filters | 1 | 3 | 0 |
-| Reporting | 0 | 3 | 3 |
+| Reporting | 3 | 1 | 2 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
 | Integrations and platform | 1 | 4 | 1 |
@@ -105,9 +105,9 @@ Totals: 42 in code, 18 partial, 19 missing, of 79.
 ## 10. Reporting
 
 - [ ] **10.1** Custom dashboards and widgets - No task widgets.
-- [~] **10.2** Burndown, burnup and velocity charts - Has sprint burndown. Missing burnup and velocity.
-- [ ] **10.3** Cumulative flow, cycle time and lead time - Completion time is stored, so these can be derived.
-- [~] **10.4** Workload, progress and overdue reports - Has the overdue filter only.
+- [x] **10.2** Burndown, burnup and velocity charts - Sprint burndown; burnup within cumulative flow; points finished per sprint.
+- [x] **10.3** Cumulative flow, cycle time and lead time - Per project, over 7 to 180 days (UTC days).
+- [x] **10.4** Workload, progress and overdue reports - Per project, open and overdue work and estimates by person.
 - [ ] **10.5** Goals and OKR tracking
 - [~] **10.6** Scheduled reports and exports - CSV export on demand. Missing scheduling.
 

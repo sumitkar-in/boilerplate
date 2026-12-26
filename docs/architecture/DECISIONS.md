@@ -240,3 +240,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: replies and reactions
 
 - **Chosen:** one level of replies (a reply to a reply joins the thread); removing a comment leaves its replies standing, so nobody deletes another person's words. Reactions are a fixed set of named icons; guests cannot react.
+
+## Tasks: project reports
+
+- **Chosen:** figures are derived from status history on request, count only tasks the reader may open, and leave out archived ones. Days are UTC. Tasks older than the history are treated as not started until completed.

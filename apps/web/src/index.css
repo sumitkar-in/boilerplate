@@ -3,6 +3,10 @@
 @source "../../../packages/ui-common/src";
 
 :root {
+  /* Chart series, in fixed order (validated for colour vision). */
+  --report-1: #257de0;
+  --report-2: #f47230;
+  --report-3: #00b894;
   --text: #27272a;
   --text-h: #09090b;
   --text-muted: #71717a;
@@ -63,6 +67,9 @@
 }
 
 :root[data-theme="dark"] {
+  --report-1: #338ced;
+  --report-2: #e76624;
+  --report-3: #00a888;
   --text: #d4d4d8;
   --text-h: #fafafa;
   --text-muted: #a1a1aa;

@@ -1,3 +1,4 @@
+import type { TaskProjectReport } from "@boilerplate/contracts";
 import type {
   TaskTimesheet,
   TaskTimesheetWeek,
@@ -367,3 +368,7 @@ export const submitTimesheet = (week: string) =>
   post<unknown>("/tasks/timesheets", { week });
 export const listTimesheetsToApprove = () =>
   apiFetch<TaskTimesheet[]>("/tasks/timesheets/to-approve");
+export const getProjectReport = (projectId: string, days: number) =>
+  apiFetch<TaskProjectReport>(
+    `/tasks/projects/${projectId}/reports?days=${days}`,
+  );

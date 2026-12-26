@@ -1,3 +1,4 @@
+import { TaskReportsService } from './task-reports.service';
 import { TaskTimeController } from './task-time.controller';
 import { TaskTimersService } from './task-timers.service';
 import { TaskTimesheetsService } from './task-timesheets.service';
@@ -72,6 +73,7 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskReportsService,
     TaskTimersService,
     TaskTimesheetsService,
     TaskTimesheetHandler,

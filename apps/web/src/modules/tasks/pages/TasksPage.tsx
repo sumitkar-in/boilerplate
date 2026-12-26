@@ -7,7 +7,7 @@ import {
   PageHeader,
   ProjectSidebarList,
   Tabs, useTenant } from "@boilerplate/ui-common";
-import { Plus, Settings2, Clock } from "lucide-react";
+import { Plus, Settings2, Clock, ChartColumn } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setProjectStarred } from "../api";
@@ -56,6 +56,10 @@ function Workbench() {
           subtitle={project?.code}
           actions={
             <div className="flex gap-2">
+              <Link to="/tasks/reports" className="flex items-center gap-1 text-sm">
+                <ChartColumn size={14} aria-hidden="true" />
+                {t("tasks.reports.title")}
+              </Link>
               <Link to="/tasks/timesheets" className="flex items-center gap-1 text-sm">
                 <Clock size={14} aria-hidden="true" />
                 {t("tasks.timesheets.title")}

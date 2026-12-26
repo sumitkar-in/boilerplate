@@ -215,3 +215,32 @@ export const TASK_REACTIONS = [
   'done',
 ] as const;
 export type TaskReaction = (typeof TASK_REACTIONS)[number];
+
+/** How many days back a project report may look. */
+export const TASK_REPORT_DAYS = { min: 7, default: 30, max: 180 } as const;
+
+export interface TaskFlowDay {
+  date: string;
+  todo: number;
+  inProgress: number;
+  done: number;
+}
+export interface TaskDurationStats {
+  count: number;
+  averageDays: number | null;
+  medianDays: number | null;
+}
+export interface TaskProjectReport {
+  flow: TaskFlowDay[];
+  cycle: TaskDurationStats;
+  lead: TaskDurationStats;
+  progress: { total: number; done: number; overdue: number };
+  workload: {
+    employeeId: string | null;
+    name: string | null;
+    open: number;
+    overdue: number;
+    estimateMinutes: number;
+  }[];
+  velocity: { sprint: string; points: number; tasks: number }[];
+}

@@ -1,3 +1,5 @@
+import { TaskReportsService } from './task-reports.service';
+import { TaskReportQueryDto } from './dto/report.dto';
 import { GuestAccess } from '../../core/common/decorators/guest-access.decorator';
 import {
   Body,
@@ -61,6 +63,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly reports: TaskReportsService,
     private readonly rules: TaskRulesService,
     private readonly members: TaskMembersService,
     private readonly shares: TaskSharesService,
@@ -118,6 +121,16 @@ export class TaskSettingsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.rules.runs(tenant, id);
+  }
+
+  @Get('projects/:id/reports')
+  @Permissions('modules:read')
+  report(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: TaskReportQueryDto,
+  ) {
+    return this.reports.project(tenant, id, query.days);
   }
 
   @Get('projects')
