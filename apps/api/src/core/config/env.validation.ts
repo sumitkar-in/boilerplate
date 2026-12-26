@@ -51,6 +51,18 @@ export class EnvSchema {
   @IsString()
   ACCOUNTING_REMINDER_CRON = '0 3 * * *';
 
+  /** When the worker makes the recurring accounting entries that are due. */
+  @IsOptional()
+  @IsString()
+  ACCOUNTING_RECURRING_CRON = '15 * * * *';
+
+  /** The most missed dates one recurring entry catches up in one sweep. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  ACCOUNTING_RECURRING_CATCH_UP = 24;
+
   /** When the worker looks for approvals due a reminder or an escalation. */
   @IsOptional()
   @IsString()

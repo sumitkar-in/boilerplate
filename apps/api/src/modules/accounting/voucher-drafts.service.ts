@@ -1,3 +1,5 @@
+import type { DraftKind } from '@boilerplate/contracts';
+import type { DocumentDraftKind } from '@boilerplate/contracts';
 import { assertNotBackdated } from './backdating-check';
 import {
   BadRequestException,
@@ -387,6 +389,62 @@ export class VoucherDraftsService {
         .returning();
       return draftToApi(row);
     });
+  }
+
+  /** A new draft with a template's contents, once per key. */
+  async fromTemplate(
+    tenant: TenantContext,
+    kind: DraftKind,
+    template: VoucherDraftPayload,
+    date: string,
+    key: string,
+  ) {
+    const prior = await this.raised(tenant, key);
+    if (prior) return prior;
+    const payload = { ...template, voucherDate: date, clientKey: key };
+    const { document, narration } = payload;
+    const columns = document
+      ? await this.documents.check(tenant, {
+          kind: kind as DocumentDraftKind,
+          idempotencyKey: key,
+          date,
+          narration,
+          document,
+        })
+      : await this.totals(tenant, payload);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':ac-draft-key:' || ${key}))`,
+        );
+        const again = await this.findByKey(tx, key);
+        if (again) return draftToApi(again);
+        const [row] = await tx
+          .insert(acVoucherDraft)
+          .values({
+            ...columns,
+            kind,
+            voucherDate: date,
+            payload,
+            createdBy: tenant.userId,
+          })
+          .returning();
+        return draftToApi(row);
+      }),
+    );
+  }
+
+  /** What a plain voucher draft would hold as its amount, currency and branch, after the branch check. */
+  private async totals(tenant: TenantContext, payload: VoucherDraftPayload) {
+    await this.access.assertCanPost(tenant, payload.branchId);
+    const totalMinor = payload.lines
+      .filter((l) => l.side === 'debit')
+      .reduce((sum, l) => sum + BigInt(l.minor), 0n);
+    return {
+      totalMinor,
+      currency: payload.currency,
+      branchId: payload.branchId,
+    };
   }
 
   private async raised(tenant: TenantContext, key: string) {

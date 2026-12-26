@@ -1,3 +1,5 @@
+import type { TenantContext } from '../src/core/tenants/tenant-context';
+import { RecurringService } from '../src/modules/accounting/recurring.service';
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -147,6 +149,50 @@ describe('Accounting expense and income entries (e2e)', () => {
       ...expense(),
       partyId: ids.vendor,
     }).expect(400);
+  });
+
+  it('repeats a draft once per date, posting where allowed', async () => {
+    const draft = (
+      await post(
+        '/accounting/expense-entries',
+        expense({ items: [{ ledgerId: ids.rent, amountMinor: '10' }] }),
+      ).expect(201)
+    ).body;
+    const template = (
+      await post('/accounting/recurring', {
+        draftId: draft.id,
+        name: 'Rent',
+        frequency: 'monthly',
+        startDate: '2026-04-30',
+        endDate: '2026-06-30',
+        autoPost: true,
+      }).expect(201)
+    ).body;
+    const before = BigInt(await balance(ids.rent));
+    const context = {
+      tenantId: tenant.tenantId,
+      schemaName: tenant.schemaName,
+      userId: tenant.tenantId,
+    } as TenantContext;
+    const sweep = () => app.get(RecurringService).sweep(context, '2026-12-01');
+    expect(await sweep()).toBe(3);
+    expect(await sweep()).toBe(0);
+    expect(BigInt(await balance(ids.rent))).toBe(before + 30n);
+    const runs = (
+      await get(`/accounting/recurring/${template.id}/runs`).expect(200)
+    ).body;
+    expect(runs.map((r: { dueDate: string }) => r.dueDate)).toEqual([
+      '2026-06-30',
+      '2026-05-30',
+      '2026-04-30',
+    ]);
+    const theirs = await login(other);
+    const list = await as(
+      api().get('/api/v1/accounting/recurring'),
+      other,
+      theirs,
+    ).expect(200);
+    expect(list.body.total).toBe(0);
   });
 
   it('waits for approval where asked, and the direct route refuses', async () => {

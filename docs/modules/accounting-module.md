@@ -388,3 +388,12 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - Approval is set per kind in Settings. Money paid or received at once also obeys the payment or receipt switch.
 - Income on credit is a sales invoice; income received at once posts a receipt voucher with output tax.
 - The lists show entries made here. Expenses posted outright from Documents appear in the day book only.
+
+## Recurring entries (RCR-1)
+
+- A schedule is a copy of one's own journal, payment, expense or income draft (migration `0055`); route `recurring`, endpoints `accounting/recurring` with `:id/pause`, `:id/resume`, `:id/runs`.
+- The worker (`ACCOUNTING_RECURRING_CRON`, hourly by default) makes one draft per due date, keyed by schedule and date, and catches up missed dates up to `ACCOUNTING_RECURRING_CATCH_UP`.
+- Days are counted from the first date, so the 31st clamps in short months and returns.
+- Post automatically sends the draft for approval where approval is on. A failed date is recorded and retried; later dates wait.
+- It posts in its creator's name and keeps doing so until paused, so creating it needs the right to post.
+- A vendor bill number gets the date appended.

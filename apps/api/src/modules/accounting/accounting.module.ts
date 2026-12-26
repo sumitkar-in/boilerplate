@@ -58,6 +58,8 @@ import { BillSettlementService } from './bill-settlement.service';
 import { DraftDocumentsService } from './draft-documents.service';
 import { EntriesController } from './entries.controller';
 import { EntriesService } from './entries.service';
+import { RecurringController } from './recurring.controller';
+import { RecurringService } from './recurring.service';
 import { WriteOffsService } from './write-offs.service';
 import { PaymentBatchesController } from './payment-batches.controller';
 import { PaymentBatchesService } from './payment-batches.service';
@@ -143,6 +145,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     AccountingActivityController,
     VoucherDraftsController,
     EntriesController,
+    RecurringController,
     BankAccountsController,
     ReconciliationsController,
     CostCentresController,
@@ -196,6 +199,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     PaymentBatchesService,
     DraftDocumentsService,
     EntriesService,
+    RecurringService,
     WriteOffsService,
     BillSettlementService,
     PartyBalancesService,
@@ -246,6 +250,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   // Other modules access this module's data through AccountingService —
   // never by importing entities/ directly. See: skills/nestjs-module/SKILL.md
   exports: [
+    RecurringService,
     OverdueRemindersService,
     DraftImportService,
     ReportExportService,

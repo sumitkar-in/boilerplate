@@ -309,3 +309,20 @@ export type NoteReason = (typeof NOTE_REASONS)[number];
 
 export const PARTY_SIDES = ["receivable", "payable"] as const;
 export type PartySide = (typeof PARTY_SIDES)[number];
+
+/** Recurring entries (RCR-1). */
+export const RECURRING_FREQUENCIES = [
+  "daily",
+  "weekly",
+  "monthly",
+  "quarterly",
+  "yearly",
+] as const;
+export type RecurringFrequency = (typeof RECURRING_FREQUENCIES)[number];
+export const RECURRING_KINDS = [
+  "journal",
+  "payment",
+  "expense",
+  "income",
+] as const;
+export type RecurringKind = (typeof RECURRING_KINDS)[number];
