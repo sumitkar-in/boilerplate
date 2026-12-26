@@ -2237,6 +2237,7 @@ export const en = {
         tasks_approval_decided: "Tasks: your approval request is decided",
         tasks_rule: "A task rule fired",
         tasks_export: "Tasks: a scheduled export is ready",
+        tasks_request: "Tasks: your request is accepted or declined",
       },
     },
     userGroups: {
