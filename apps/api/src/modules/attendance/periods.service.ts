@@ -13,6 +13,7 @@ import {
   lte,
   gte,
   notInArray,
+  sql,
 } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { groupBy } from '../../core/common/group-by';
@@ -394,7 +395,7 @@ export class AttendancePeriodsService {
     const values = {
       upTo: person.upTo,
       lockedBy: tenant.userId,
-      lockedAt: new Date(),
+      lockedAt: sql`clock_timestamp()`,
     };
     return tx
       .insert(hrAttendancePersonLock)

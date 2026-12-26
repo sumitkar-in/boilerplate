@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, isNull, ne } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { boundedKey } from '../../core/common/idempotency-key';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -75,7 +75,7 @@ export class WeeklyDocumentsService {
         if (recovery)
           await tx
             .update(prAdjustment)
-            .set({ cancelledAt: new Date() })
+            .set({ cancelledAt: sql`clock_timestamp()` })
             .where(eq(prAdjustment.id, recovery.id));
         const [updated] = await tx
           .update(prWeeklyPay)

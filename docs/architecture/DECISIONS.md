@@ -317,3 +317,10 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 - **Advice:** add key results to goal tasks, not a second goals entity.
 - **Chosen:** as advised; progress is the average of the key results.
 - **Why:** goals already have owners, dates, access rules and a roadmap.
+
+## Payroll: one clock for "changed since prepared"
+
+- **Question:** a payroll test failed twice with a conflict after merging main; is it the test or the code?
+- **Advice:** not asked; the printed times settled it.
+- **Chosen:** approval, lock and cancellation times that are compared with a run's prepared time are now written by the database.
+- **Why:** preparation used the database clock and these used the app server's, so a few milliseconds of difference refused a valid approval.

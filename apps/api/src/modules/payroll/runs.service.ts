@@ -1304,7 +1304,8 @@ export class RunsService {
           .set({
             status: 'approved',
             approvedBy: tenant.userId,
-            approvedAt: new Date(),
+            // Compared with prepared_at, so both come from the database clock.
+            approvedAt: sql`clock_timestamp()`,
             voucherId: result.voucher.id,
           })
           .where(eq(prRun.id, id));
@@ -1415,7 +1416,7 @@ export class RunsService {
           );
         await tx
           .update(prRun)
-          .set({ status: 'locked', lockedAt: new Date() })
+          .set({ status: 'locked', lockedAt: sql`clock_timestamp()` })
           .where(eq(prRun.id, id));
         await this.events.publish(tx, {
           type: PAYROLL_EVENTS.locked,
