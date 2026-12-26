@@ -1,3 +1,4 @@
+import { blockerMessage, yearBlockers } from './year-blockers';
 import {
   BadRequestException,
   ConflictException,
@@ -106,8 +107,14 @@ export class YearCloseService {
       const groups = await this.balances(db, yearEnd);
       let profit = 0n;
       for (const g of groups) for (const r of g.rows) profit -= r.net;
+      // The year that ends on that day, whether or not it can be closed yet.
+      const [y, m, d] = yearEnd.split('-').map(Number);
+      const start = new Date(Date.UTC(y - 1, m - 1, d + 1))
+        .toISOString()
+        .slice(0, 10);
       return {
         yearEnd,
+        blockers: await yearBlockers(db, { start, end: yearEnd }),
         profitMinor: profit.toString(),
         branches: groups.length,
       };
@@ -145,6 +152,7 @@ export class YearCloseService {
             lastClosedEnd: last?.e ?? null,
           }),
         );
+        await this.assertNothingOpen(tx, year);
         const [created] = await tx
           .insert(acYearClose)
           .values({
@@ -163,6 +171,14 @@ export class YearCloseService {
       metadata: { closeId: row.id, yearEnd },
     });
     return row;
+  }
+
+  private async assertNothingOpen(
+    tx: NodePgDatabase,
+    year: { start: string; end: string },
+  ) {
+    const message = blockerMessage(await yearBlockers(tx, year));
+    if (message) throw new ConflictException(message);
   }
 
   async cancel(tenant: TenantContext, id: string) {
@@ -205,6 +221,10 @@ export class YearCloseService {
           throw new ForbiddenException(
             'Someone else must approve your own close request',
           );
+        await this.assertNothingOpen(tx, {
+          start: c.yearStart,
+          end: c.yearEnd,
+        });
         const [{ c: currency } = { c: null }] = await tx
           .select({ c: acSettings.baseCurrency })
           .from(acSettings);

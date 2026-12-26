@@ -147,6 +147,28 @@ describe('Year-end close (e2e)', () => {
     await post(`/accounting/year-close/${id}/approve`, {}, checker).expect(409);
   });
 
+  it('waits for drafts dated in the year', async () => {
+    const types = (await get('/accounting/voucher-types?limit=50')).body.rows;
+    const draft = (
+      await post('/accounting/voucher-drafts', {
+        voucherTypeId: types.find((t: { kind: string }) => t.kind === 'journal')
+          .id,
+        voucherDate: '2026-03-01',
+        currency: 'INR',
+        lines: [
+          { ledgerId: rent, side: 'debit', minor: '1' },
+          { ledgerId: cash, side: 'credit', minor: '1' },
+        ],
+      }).expect(201)
+    ).body;
+    const preview = await get(
+      '/accounting/year-close/preview?yearEnd=2026-03-31',
+    ).expect(200);
+    expect(preview.body.blockers.drafts).toBe(1);
+    await post('/accounting/year-close', { yearEnd: '2026-03-31' }).expect(409);
+    await post(`/accounting/voucher-drafts/${draft.id}/cancel`).expect(200);
+  });
+
   let closeId: string;
   it('posts the closing journal, locks the year and keeps the balance sheet balanced', async () => {
     const r = await post('/accounting/year-close', { yearEnd: '2026-03-31' });

@@ -114,6 +114,11 @@ export function YearCloseCard({ currency, canConfigure }: Props) {
             <span className="text-xs text-[var(--text-muted)]">
               {t("accounting.yearClose.branches", { count: preview.branches })}
             </span>
+            {Object.values(preview.blockers).some(Boolean) && (
+              <p role="alert" className="w-full text-sm">
+                {t("accounting.yearClose.blocked", preview.blockers)}
+              </p>
+            )}
             {canConfigure && (
               <Button
                 disabled={busy || open}

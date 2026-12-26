@@ -412,3 +412,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - Actual is the ledger report's own period movement for the line's account, cost centre and branch.
 - A line is over once spending passes the budget's alert percentage. Alerts warn and never block.
 - `accounting/cost-templates` holds percentage splits; `:id/split` divides an amount exactly.
+
+## Pre-close checks (FY-1)
+
+- A year close is refused, at request and at approval, while drafts dated in the year, open payment batches or recurring entries still due exist. The preview shows the counts.

@@ -334,6 +334,7 @@ export type YearClosePreview = {
   yearEnd: string;
   profitMinor: string;
   branches: number;
+  blockers: { drafts: number; paymentBatches: number; recurring: number };
 };
 export const getYearCloses = () =>
   apiFetch<YearCloseState>("/accounting/year-close");

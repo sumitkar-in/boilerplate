@@ -1139,6 +1139,8 @@ export const en = {
         yearEnd: "Year ends on",
         preview: "Preview result",
         result: "Result carried to retained earnings:",
+        blocked:
+          "Finish these first: {{drafts}} unposted drafts, {{paymentBatches}} open payment batches, {{recurring}} recurring entries due.",
         branches: "{{count}} branch(es)",
         request: "Request close",
         approve: "Approve close",
