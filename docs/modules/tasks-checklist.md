@@ -4,12 +4,12 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 52 in code, 10 partial, 17 missing, of 79.
+Totals: 53 in code, 9 partial, 17 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
 | Task and work item management | 10 | 1 | 0 |
-| Projects and organisation | 5 | 1 | 0 |
+| Projects and organisation | 6 | 0 | 0 |
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
 | Agile and planning | 5 | 0 | 2 |
@@ -39,7 +39,7 @@ Totals: 52 in code, 10 partial, 17 missing, of 79.
 
 ## 2. Projects and organisation
 
-- [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing portfolios. User groups exist (owners and admins manage them) and a project can give a group a role.
+- [x] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; user groups are teams; portfolios roll up the health and progress of projects.
 - [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
 - [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.

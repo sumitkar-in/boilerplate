@@ -1,3 +1,4 @@
+import type { TaskPortfolio } from "@boilerplate/contracts";
 import type {
   TaskProjectHealth,
   TaskProjectUpdates,
@@ -390,3 +391,16 @@ export const rankTask = (
   id: string,
   input: { afterId?: string; beforeId?: string },
 ) => put<unknown>(`/tasks/${id}/rank`, input);
+export type PortfolioInput = {
+  name: string;
+  description: string;
+  projectIds: string[];
+};
+export const listPortfolios = () =>
+  apiFetch<TaskPortfolio[]>("/tasks/portfolios");
+export const savePortfolio = (id: string | null, input: PortfolioInput) =>
+  id
+    ? put<unknown>(`/tasks/portfolios/${id}`, input)
+    : post<unknown>("/tasks/portfolios", input);
+export const deletePortfolio = (id: string) =>
+  remove(`/tasks/portfolios/${id}`);

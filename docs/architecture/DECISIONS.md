@@ -273,3 +273,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Question:** reuse a card's board position, or a separate rank? Positions are per status column, so they cannot order a backlog.
 - **Chosen:** `tasks.backlog_rank`, fed by a sequence so new tasks join the bottom; a move takes the midpoint and respaces the project when precision runs out.
+
+## Tasks: portfolios
+
+- **Chosen:** owners and admins manage them; everyone who has the module reads them, but only projects and tasks the reader may see are listed or counted.

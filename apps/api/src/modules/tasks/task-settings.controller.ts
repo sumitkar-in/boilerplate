@@ -1,3 +1,7 @@
+import { TaskPortfoliosService } from './task-portfolios.service';
+import { SavePortfolioDto } from './dto/portfolio.dto';
+import { Roles } from '../../core/common/decorators/roles.decorator';
+import { RolesGuard } from '../../core/common/guards/roles.guard';
 import { TaskProjectUpdatesService } from './task-project-updates.service';
 import { CreateProjectUpdateDto } from './dto/project-update.dto';
 import { TaskReportsService } from './task-reports.service';
@@ -13,6 +17,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
@@ -65,6 +70,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly portfolios: TaskPortfoliosService,
     private readonly updates: TaskProjectUpdatesService,
     private readonly reports: TaskReportsService,
     private readonly rules: TaskRulesService,
@@ -134,6 +140,46 @@ export class TaskSettingsController {
     @Query() query: TaskReportQueryDto,
   ) {
     return this.reports.project(tenant, id, query.days);
+  }
+
+  @Get('portfolios')
+  @Permissions('modules:read')
+  listPortfolios(@CurrentTenant() tenant: TenantContext) {
+    return this.portfolios.list(tenant);
+  }
+
+  @Post('portfolios')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:create')
+  createPortfolio(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: SavePortfolioDto,
+  ) {
+    return this.portfolios.create(tenant, dto);
+  }
+
+  @Put('portfolios/:id')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:update')
+  updatePortfolio(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SavePortfolioDto,
+  ) {
+    return this.portfolios.update(tenant, id, dto);
+  }
+
+  @Delete('portfolios/:id')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:delete')
+  removePortfolio(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.portfolios.remove(tenant, id);
   }
 
   @Get('projects/:id/updates')
