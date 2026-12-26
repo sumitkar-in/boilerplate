@@ -285,3 +285,8 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: workload
 
 - **Chosen:** computed on request from open estimates, spread from today over each person's working days and split between assignees. Leave is asked through its exported calendar service; without Leave the weekly days off come from configuration. Owners and admins only, since it reflects people's leave.
+
+## Tasks: formatted descriptions
+
+- **Question:** store HTML from the Documents editor, or Markdown?
+- **Chosen:** Markdown in the existing column, so CSV, JSON, search and mobile keep working; a small parser in contracts, drawn as elements, so no HTML is ever injected and only http, https and mailto links are live.

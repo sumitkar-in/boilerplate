@@ -1,3 +1,4 @@
+import { Markdown } from "./Markdown";
 import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
 import { Paperclip } from "lucide-react";
@@ -49,7 +50,7 @@ export function SharedTask({
           </p>
         )}
         {task.description && (
-          <p className="whitespace-pre-wrap">{task.description}</p>
+          <Markdown source={task.description} />
         )}
         {task.attachments.map((file) => (
           <button

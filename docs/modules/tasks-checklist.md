@@ -4,11 +4,11 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 55 in code, 9 partial, 15 missing, of 79.
+Totals: 56 in code, 8 partial, 15 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
-| Task and work item management | 10 | 1 | 0 |
+| Task and work item management | 11 | 0 | 0 |
 | Projects and organisation | 6 | 0 | 0 |
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
@@ -28,7 +28,7 @@ Totals: 55 in code, 9 partial, 15 missing, of 79.
 - [x] **1.1** Create, edit, clone, move, archive and delete tasks - All on the task page. Archived tasks leave lists and limits until restored. Clone and archive are web only.
 - [x] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - A parent is never below its child. Checklists on web; mobile ticks them.
 - [x] **1.3** Task types such as task, bug, story, epic and request - All five, plus subtask.
-- [~] **1.4** Title, rich-text description, priority, status, labels and tags - Has all of these, but the description is plain text.
+- [x] **1.4** Title, rich-text description, priority, status, labels and tags - The description is Markdown (headings, lists, links, bold, italic, code, quotes), formatted on web and mobile; raw HTML stays text.
 - [x] **1.5** Single or multiple assignees, reporters, watchers and followers - Primary and more assignees, a reporter (the creator by default) and watchers, all employees. Watching is following.
 - [x] **1.6** Start dates, due dates and reminders - A task cannot start after it is due. One email before the due date, and personal reminders at a chosen time (web).
 - [x] **1.7** Recurring tasks and task templates - A task can be saved as a template or repeated daily, weekly or monthly (web).

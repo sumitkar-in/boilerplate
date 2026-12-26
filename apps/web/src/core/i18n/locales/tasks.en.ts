@@ -278,6 +278,17 @@ export const tasksEn = {
     later: "Later weeks",
     none: "No employees to show.",
   },
+  description: {
+    edit: "Edit description",
+    none: "No description.",
+    save: "Save",
+    cancel: "Cancel",
+    bold: "Bold",
+    italic: "Italic",
+    list: "Bulleted list",
+    link: "Link",
+    code: "Code",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",
