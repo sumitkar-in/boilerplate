@@ -44,3 +44,13 @@ export function renderLetter(
       (values as Record<string, string>)[name.trim()] ?? whole,
   );
 }
+
+/** Fields the template asks for and that have nothing to fill them. */
+export function emptyFields(
+  body: string,
+  values: Record<string, string>,
+): string[] {
+  return [...new Set([...body.matchAll(FIELD)].map((m) => m[1].trim()))].filter(
+    (name) => !values[name],
+  );
+}

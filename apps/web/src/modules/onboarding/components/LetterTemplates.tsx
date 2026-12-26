@@ -46,7 +46,17 @@ export function LetterTemplates({ open }: { open: (form: FormSpec) => void }) {
       const people = await employees();
       open({
         title: row.name,
-        fields: [picker("employeeId", t("onboarding.employee"), people)],
+        fields: [
+          picker("employeeId", t("onboarding.employee"), people),
+          ...(/\{\{\s*details/.test(row.body)
+            ? [
+                field("details", t("onboarding.letters.details"), {
+                  type: "textarea",
+                  required: true,
+                }),
+              ]
+            : []),
+        ],
         submit: (v) => issueLetter({ ...v, templateId: row.id }),
       });
     });
