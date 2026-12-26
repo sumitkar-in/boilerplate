@@ -294,3 +294,8 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: documents on tasks
 
 - **Chosen:** reuse the Documents module as the wiki; a task stores page ids only and asks Documents for titles, showing them to readers who have that module. Notes are not linked.
+
+## Tasks: duplicates and suggestions without a model
+
+- **Question:** wait for a language model key, or work from the data?
+- **Chosen:** trigram likeness of titles within the project, over tasks the reader may see; a suggestion needs two related tasks to agree. No text leaves the server. Labelled as rule based.

@@ -1,3 +1,4 @@
+import type { TaskHints } from "@boilerplate/contracts";
 import type { TaskDocumentLink } from "@boilerplate/contracts";
 import type { TaskWorkload } from "@boilerplate/contracts";
 import type { TaskBaseline, TaskPlan } from "@boilerplate/contracts";
@@ -428,4 +429,8 @@ export const unlinkDocument = (taskId: string, documentId: string) =>
 export const searchPages = (search: string) =>
   apiFetch<{ rows: { id: string; title: string }[] }>(
     `/documents/pages${buildQueryString({ search, limit: 10 })}`,
+  );
+export const getHints = (projectId: string, title: string) =>
+  apiFetch<TaskHints>(
+    `/tasks/hints${buildQueryString({ projectId, title })}`,
   );

@@ -1,3 +1,5 @@
+import { TaskHintsService } from './task-hints.service';
+import { TaskHintsQueryDto } from './dto/hints.dto';
 import { TaskWorkloadService } from './task-workload.service';
 import { WorkloadQueryDto } from './dto/workload.dto';
 import { TaskPlanService } from './task-plan.service';
@@ -74,6 +76,7 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly hinter: TaskHintsService,
     private readonly workloads: TaskWorkloadService,
     private readonly plans: TaskPlanService,
     private readonly portfolios: TaskPortfoliosService,
@@ -157,6 +160,15 @@ export class TaskSettingsController {
     @Query() query: WorkloadQueryDto,
   ) {
     return this.workloads.read(tenant, query);
+  }
+
+  @Get('hints')
+  @Permissions('modules:read')
+  hints(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: TaskHintsQueryDto,
+  ) {
+    return this.hinter.hints(tenant, query);
   }
 
   @Get('portfolios')

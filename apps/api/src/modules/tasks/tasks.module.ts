@@ -1,3 +1,4 @@
+import { TaskHintsService } from './task-hints.service';
 import { TaskDocumentsService } from './task-documents.service';
 import { DocumentsModule } from '../documents';
 import { TaskWorkloadService } from './task-workload.service';
@@ -83,6 +84,7 @@ import { TasksService } from './tasks.service';
     TaskRulesService,
     TaskRuleEngine,
     TaskRuleHandler,
+    TaskHintsService,
     TaskDocumentsService,
     TaskWorkloadService,
     TaskPlanService,

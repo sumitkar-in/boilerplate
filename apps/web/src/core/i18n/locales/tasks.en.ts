@@ -295,6 +295,11 @@ export const tasksEn = {
     link: "Link {{title}}",
     none: "No pages match.",
   },
+  hints: {
+    similar: "This may already exist:",
+    suggested: "From {{count}} related tasks:",
+    suggested_one: "From {{count}} related task:",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 57 in code, 8 partial, 14 missing, of 79.
+Totals: 59 in code, 8 partial, 12 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Totals: 57 in code, 8 partial, 14 missing, of 79.
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
 | Integrations and platform | 2 | 3 | 1 |
-| AI features | 0 | 0 | 5 |
+| AI features | 2 | 0 | 3 |
 
 ## 1. Task and work item management
 
@@ -140,6 +140,6 @@ Totals: 57 in code, 8 partial, 14 missing, of 79.
 
 - [ ] **14.1** Task creation from natural language
 - [ ] **14.2** Summaries of tasks, threads and projects
-- [ ] **14.3** Suggested priority, assignee and due date
+- [x] **14.3** Suggested priority, assignee and due date - Offered while creating a task, from how similarly titled tasks of the project went. Rule based, not a language model.
 - [ ] **14.4** Risk and delay prediction
-- [ ] **14.5** Duplicate detection - People can link duplicates by hand.
+- [x] **14.5** Duplicate detection - Likely duplicates of the title show while creating a task (shared trigrams); people can also link duplicates.

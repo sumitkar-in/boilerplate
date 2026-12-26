@@ -19,6 +19,7 @@ import {
 import { useAction } from "../hooks/useAction";
 import { CustomFieldInput } from "./CustomFieldInput";
 import { TaskFields } from "./TaskFields";
+import { TaskHintsPanel } from "./TaskHintsPanel";
 
 /** Mounted only while open, so it always starts from a clean draft. */
 export function TaskDialog(props: {
@@ -73,6 +74,12 @@ export function TaskDialog(props: {
         label={t("tasks.fields.title")}
         maxLength={TASK_LIMITS.titleLength}
         onChange={(event) => change({ title: event.target.value })}
+      />
+      <TaskHintsPanel
+        projectId={props.projectId}
+        title={draft.title ?? ""}
+        people={people}
+        onUse={change}
       />
       <Textarea
         label={t("tasks.fields.description")}

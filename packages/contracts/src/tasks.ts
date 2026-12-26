@@ -387,3 +387,28 @@ export interface TaskDocumentLink {
   slug: string;
   spaceKey: string;
 }
+
+/**
+ * How alike two titles must be, from 0 to 1, to warn of a duplicate or to learn from; how many of
+ * the project's newest tasks are compared, and how many matches must agree before suggesting.
+ */
+export const TASK_SIMILARITY = {
+  duplicate: 0.7,
+  related: 0.3,
+  shown: 5,
+  compared: 1000,
+  agreeing: 2,
+} as const;
+
+export interface TaskHints {
+  /** Tasks that look like the same thing, most alike first. */
+  similar: { id: string; taskKey: string; title: string; status: string }[];
+  /** Taken from how related tasks went; a part is absent where they do not say. */
+  suggestion: {
+    priority?: TaskPriority;
+    assigneeId?: string;
+    dueDate?: string;
+    /** How many related tasks it rests on. */
+    basedOn: number;
+  };
+}
