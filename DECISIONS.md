@@ -2,6 +2,12 @@
 
 Each entry: the question, the advice (from the advisor review), what was chosen, and why. Architecture ADRs stay in `docs/adr/`.
 
+## 2026-12-26 — What a register is built from
+- Question: extend the GST return's register, or read the vouchers again?
+- Advice: read the vouchers; the return filters by registration, drops documents reversed in the period and splits by rate, so it cannot tie to the ledgers.
+- Chosen: a paged query with one row per voucher; reversals and returns are negative rows on their own dates. The GST returns are unchanged.
+- Why: an accounting register has to add up to the ledgers.
+
 ## 2026-12-26 — What "direct equals indirect" can mean
 - Question: the plan asks the two cash flow methods to agree; section by section they cannot.
 - Advice: they agree on opening, change and closing cash; per section a credit purchase or depreciation moves only the indirect figure.

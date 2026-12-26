@@ -29,8 +29,8 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Phase 2: sales, purchase, receivables, payables (P0)
 
-- [ ] **REG-1** Sales and purchase register pages (pages 8, 9)
-- [ ] **PUR-1** Supplier invoice and goods-receipt match (page 9)
+- [~] **REG-1** Sales and purchase register pages (pages 8, 9) — built; note creation from a row comes with CN-1
+- [x] **PUR-1** Supplier invoice and goods-receipt match (page 9)
 - [ ] **CN-1** Credit and debit note register, link to the original invoice, approval (pages 10, 11)
 - [ ] **AR-1** Customer summary, receipt from the row, statements (page 12)
 - [ ] **AR-2** Write-off, bad debt provision, reminders (page 12)
