@@ -28,6 +28,7 @@ export function ExitSettingsButton() {
           title={t("people.exits.settings")}
           cancelLabel={t("people.cancel")}
           saveLabel={t("people.save")}
+          isSubmitting={false}
           initial={{
             noticeDays: String(held.noticeDays),
             areas: held.exitClearanceAreas.join("\n"),
