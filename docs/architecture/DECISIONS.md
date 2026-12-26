@@ -252,3 +252,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 ## Tasks: previews and shortcuts
 
 - **Chosen:** previews only for raster images, PDF and plain text; SVG and HTML are never rendered. The web app has no test runner, so the rules (what may preview, which key does what) live in contracts and are tested with the API unit tests; the screens were checked in a browser.
+
+## Tasks: query language
+
+- **Chosen:** a small fixed grammar parsed into Drizzle conditions, ANDed with what the reader may see; unknown fields are an error rather than ignored. It is a `q` parameter of the task list, so exports and saved views can use it.

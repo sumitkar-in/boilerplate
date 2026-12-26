@@ -1,3 +1,4 @@
+import { queryConditions } from './task-query.conditions';
 import {
   TASK_EVENTS,
   TASK_LIMITS,
@@ -159,6 +160,14 @@ export class TasksService {
     }
     if (query.overdue)
       extra.push(lt(task.dueDate, startOfToday()), isNull(task.completedAt));
+    if (query.q)
+      extra.push(
+        ...queryConditions(
+          query.q,
+          await this.people.employeeIdFor(db, tenant.userId),
+          startOfToday(),
+        ),
+      );
     return extra;
   }
 

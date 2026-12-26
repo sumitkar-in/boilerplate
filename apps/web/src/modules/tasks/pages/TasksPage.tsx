@@ -10,7 +10,7 @@ import {
   PageHeader,
   ProjectSidebarList,
   Tabs, useTenant } from "@boilerplate/ui-common";
-import { Plus, Settings2, Clock, ChartColumn } from "lucide-react";
+import { Plus, Settings2, Clock, ChartColumn, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setProjectStarred } from "../api";
@@ -71,6 +71,10 @@ function Workbench() {
               {project && (
                 <ProjectHealth key={project.id} projectId={project.id} />
               )}
+              <Link to="/tasks/search" className="flex items-center gap-1 text-sm">
+                <Search size={14} aria-hidden="true" />
+                {t("tasks.find.title")}
+              </Link>
               <Link to="/tasks/reports" className="flex items-center gap-1 text-sm">
                 <ChartColumn size={14} aria-hidden="true" />
                 {t("tasks.reports.title")}

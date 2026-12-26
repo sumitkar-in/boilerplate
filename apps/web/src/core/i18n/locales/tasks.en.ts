@@ -230,6 +230,13 @@ export const tasksEn = {
     list: "List view",
     help: "Show this list",
   },
+  find: {
+    title: "Find tasks",
+    query: "Words or a query",
+    help: "Fields: status, priority, type, label, project, assignee:me, is:open|done|overdue|unassigned, due<date, due>date. A leading minus excludes. Quote values with spaces.",
+    count: "{{count}} tasks",
+    more: "Load more",
+  },
   restrict: {
     title: "Who can see this task",
     only: "Only named people",

@@ -4,7 +4,7 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 48 in code, 14 partial, 17 missing, of 79.
+Totals: 50 in code, 12 partial, 17 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Totals: 48 in code, 14 partial, 17 missing, of 79.
 | Collaboration | 4 | 0 | 2 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
-| Search and filters | 2 | 2 | 0 |
+| Search and filters | 4 | 0 | 0 |
 | Reporting | 3 | 1 | 2 |
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
@@ -97,8 +97,8 @@ Totals: 48 in code, 14 partial, 17 missing, of 79.
 
 ## 9. Search and filters
 
-- [~] **9.1** Global search - Task search within a project; the top bar searches pages only.
-- [~] **9.2** Advanced filters and query language - Has status, type, priority, assignee, mine and overdue filters. Missing a query language.
+- [x] **9.1** Global search - Across every project the reader can open, from the Find tasks page. The top bar still searches pages only.
+- [x] **9.2** Advanced filters and query language - Filters, and a query language over status, priority, type, label, project, assignee, state, due date and words.
 - [x] **9.3** Saved filters - Saved as part of a view, private or shared.
 - [x] **9.4** Keyboard shortcuts and quick actions - n, /, b, l and ? on the task list, beside Cmd+K and arrow keys on cards.
 

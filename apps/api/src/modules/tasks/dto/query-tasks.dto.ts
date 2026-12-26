@@ -1,6 +1,7 @@
 import {
   TASK_LIMITS,
   TASK_PRIORITIES,
+  TASK_QUERY_LIMITS,
   TASK_STATUS_LIMITS,
   TASK_TYPES,
   type TaskPriority,
@@ -107,6 +108,14 @@ export class QueryTasksDto extends ListQueryDto {
   @IsString()
   @MaxLength(TASK_LIMITS.labelLength)
   label?: string;
+
+  @ApiPropertyOptional({
+    description: 'Query language, e.g. status:done -label:ui due<2026-02-01',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(TASK_QUERY_LIMITS.length)
+  q?: string;
 
   @ApiPropertyOptional({ description: 'Tasks assigned to the current user' })
   @IsOptional()

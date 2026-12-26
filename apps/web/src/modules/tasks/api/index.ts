@@ -382,3 +382,7 @@ export const addProjectUpdate = (
   projectId: string,
   input: { health: TaskProjectHealth; body: string },
 ) => post<unknown>(`/tasks/projects/${projectId}/updates`, input);
+export const searchTasks = (q: string, limit: number, offset: number) =>
+  apiFetch<{ rows: Task[]; total: number }>(
+    `/tasks?${buildQueryString({ q, limit, offset })}`,
+  );

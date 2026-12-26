@@ -299,3 +299,5 @@ export function taskPreviewKind(contentType: string): TaskPreviewKind | null {
   if (contentType === 'application/pdf') return 'pdf';
   return /^text\/(plain|csv|markdown)$/.test(contentType) ? 'text' : null;
 }
+
+export const TASK_QUERY_LIMITS = { length: 300, terms: 20 } as const;
