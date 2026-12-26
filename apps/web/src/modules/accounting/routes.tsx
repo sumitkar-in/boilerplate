@@ -21,6 +21,7 @@ import { BudgetsPage } from "./pages/BudgetsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { Gstr2bPage } from "./pages/Gstr2bPage";
 import { ItcPage } from "./pages/ItcPage";
+import { AdvancesPage } from "./pages/AdvancesPage";
 import { IntegrationPage } from "./pages/IntegrationPage";
 import { AuditPage } from "./pages/AuditPage";
 import { TdsReturnsPage } from "./pages/TdsReturnsPage";
@@ -82,6 +83,7 @@ const routes: RouteObject[] = [
       { path: "payment-batches", element: <PaymentBatchesPage /> },
       { path: "foreign", element: <ForeignPage /> },
       { path: "settlements", element: <SettlementsPage /> },
+      { path: "advances", element: <AdvancesPage /> },
       { path: "ageing", element: <AgeingPage /> },
       { path: "voucher-types", element: <VoucherTypesPage /> },
       { path: "tax", element: <TaxPage /> },

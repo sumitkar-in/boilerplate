@@ -83,6 +83,7 @@ export const listSettlements = (
     direction?: Direction;
     branchId?: string;
     show?: SettlementShow;
+    advances?: "true";
   } & Paging,
 ) =>
   apiFetch<ListResult<Settlement>>(
@@ -163,10 +164,29 @@ export const getAgeing = (p: {
 
 export const settleBill = (
   billId: string,
-  body: { date: string; amountMinor: string; moneyLedgerId: string; reference?: string; idempotencyKey: string },
-) => apiFetch<{ number: string }>(`/accounting/bills/${billId}/settle`, { method: "POST", body });
+  body: {
+    date: string;
+    amountMinor: string;
+    moneyLedgerId: string;
+    reference?: string;
+    idempotencyKey: string;
+  },
+) =>
+  apiFetch<{ number: string }>(`/accounting/bills/${billId}/settle`, {
+    method: "POST",
+    body,
+  });
 
 export const writeOffBill = (
   billId: string,
-  body: { date: string; amountMinor: string; narration?: string; idempotencyKey: string },
-) => apiFetch<{ id: string }>(`/accounting/bills/${billId}/write-off`, { method: "POST", body });
+  body: {
+    date: string;
+    amountMinor: string;
+    narration?: string;
+    idempotencyKey: string;
+  },
+) =>
+  apiFetch<{ id: string }>(`/accounting/bills/${billId}/write-off`, {
+    method: "POST",
+    body,
+  });

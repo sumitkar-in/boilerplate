@@ -22,7 +22,7 @@ const GROUPS = [
   { id: "salesPurchases", tabs: ["documents", "expenses", "income", "recurring", "sales-register", "purchase-register", "credit-notes", "debit-notes", "einvoices"] },
   {
     id: "receivables",
-    tabs: ["receivables", "payables", "receivable-invoices", "payable-invoices", "payment-batches", "parties", "bills", "settlements", "ageing", "foreign"],
+    tabs: ["receivables", "payables", "receivable-invoices", "payable-invoices", "payment-batches", "parties", "bills", "settlements", "advances", "ageing", "foreign"],
   },
   {
     id: "banking",

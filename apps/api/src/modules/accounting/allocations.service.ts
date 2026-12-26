@@ -499,6 +499,10 @@ export class AllocationsService {
         sql`NOT ${reversal}`,
       ];
       if (q.partyId) where.push(eq(acParty.id, q.partyId));
+      if (q.advances === 'true')
+        where.push(
+          sql`EXISTS (SELECT 1 FROM ac_voucher_types t WHERE t.id = ${acVoucher.voucherTypeId} AND t.kind IN ('payment', 'receipt'))`,
+        );
       const inBranch = branchCondition(acVoucher.branchId, q.branchId, scope);
       if (inBranch) where.push(inBranch);
       if (q.direction === 'receivable')

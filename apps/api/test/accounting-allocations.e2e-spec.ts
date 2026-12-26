@@ -184,6 +184,12 @@ describe('Accounting allocations and ageing (e2e)', () => {
       { voucherId: r1.id, appliedMinor: '700' },
     ]);
     expect((await list('unapplied')).map((r) => r.voucherId)).toEqual([r1.id]);
+    const advances = (
+      await get('/accounting/settlements?advances=true&show=all').expect(200)
+    ).body.rows as Array<{ voucherKind: string }>;
+    expect(advances.length).toBeGreaterThan(0);
+    for (const row of advances)
+      expect(['payment', 'receipt']).toContain(row.voucherKind);
     await get('/accounting/settlements?show=other').expect(400);
   });
 

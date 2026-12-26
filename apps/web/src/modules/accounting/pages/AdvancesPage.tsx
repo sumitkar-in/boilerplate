@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import {
+  AdvancedDataTable,
+  ErrorState,
+  MoneyDisplay,
+  Select,
+  type AdvancedTableColumn,
+} from "@boilerplate/ui-common";
+import { listSettlements } from "../api/receivables";
+import { usePagedList } from "../components/receivables/usePagedList";
+
+type Row = Awaited<ReturnType<typeof listSettlements>>["rows"][number];
+const DAY_MS = 86_400_000;
+const AMOUNTS = ["amountMinor", "appliedMinor", "unappliedMinor"] as const;
+/** Module level so the filter object keeps its identity between renders. */
+const SIDES = {
+  payable: { direction: "payable", advances: "true" },
+  receivable: { direction: "receivable", advances: "true" },
+} as const;
+const age = (date: string) =>
+  Math.max(0, Math.floor((Date.now() - Date.parse(date)) / DAY_MS));
+
+/** Money paid or received from a party that is not yet set against a bill. */
+export function AdvancesPage() {
+  const { t } = useTranslation();
+  const [side, setSide] = useState<keyof typeof SIDES>("payable");
+  const { table, data, loading, error, reload } = usePagedList(
+    listSettlements,
+    SIDES[side],
+    t("accounting.loadFailed"),
+  );
+  const plain = { sortable: false, filterable: false } as const;
+  const columns: AdvancedTableColumn<Row>[] = [
+    {
+      key: "party",
+      title: t("accounting.advances.party"),
+      ...plain,
+      getValue: (r) => r.partyName,
+    },
+    {
+      key: "voucher",
+      title: t("accounting.itc.voucher"),
+      ...plain,
+      getValue: (r) => `${r.number} · ${r.voucherDate}`,
+    },
+    {
+      key: "age",
+      title: t("accounting.advances.age"),
+      ...plain,
+      getValue: (r) => String(age(r.voucherDate)),
+    },
+    ...AMOUNTS.map((key) => ({
+      key,
+      title: t(`accounting.advances.${key}`),
+      ...plain,
+      getValue: (r: Row) => r[key],
+      render: (r: Row) => (
+        <MoneyDisplay minorUnits={r[key]} currency={r.currency} />
+      ),
+    })),
+  ];
+
+  return (
+    <section
+      className="boilerplate-view-container"
+      aria-label={t("accounting.advances.title")}
+    >
+      <div className="ui-page-body">
+        {error && <ErrorState title={error} onRetry={() => void reload()} />}
+        <div className="flex flex-wrap items-end gap-3 px-4 py-2 text-sm">
+          <Select
+            label={t("accounting.advances.side")}
+            value={side}
+            options={[
+              { value: "payable", label: t("accounting.advances.paid") },
+              {
+                value: "receivable",
+                label: t("accounting.advances.received"),
+              },
+            ]}
+            onChange={(e) => {
+              setSide(e.target.value as keyof typeof SIDES);
+              table.setPage(0);
+            }}
+          />
+          <Link to="../settlements">{t("accounting.advances.adjust")}</Link>
+          <Link to="../vouchers">{t("accounting.advances.refund")}</Link>
+        </div>
+        <AdvancedDataTable<Row>
+          data={data?.rows ?? []}
+          columns={columns}
+          rowKey={(r) => `${r.voucherId}:${r.lineNo}`}
+          isLoading={loading}
+          emptyMessage={t("accounting.advances.empty")}
+          enableToolbar={false}
+          pagination={{
+            page: table.page,
+            pageSize: table.pageSize,
+            total: data?.total ?? 0,
+            onPageChange: table.setPage,
+            onPageSizeChange: table.setPageSize,
+          }}
+        />
+      </div>
+    </section>
+  );
+}

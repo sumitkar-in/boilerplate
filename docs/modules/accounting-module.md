@@ -466,3 +466,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 
 - `audit` is accounting's rows of the tenant trail, for owners and admins. It has no before and after values and no IP address; those need a core change.
 - `integration` lists the missing base currency, voucher kinds and system ledgers, and accounting's failed events. A given-up event is queued again under the same id, so handlers that ran are skipped. Per-source-module ledger mapping and an unposted-document report are not built.
+
+## Advances (LA-1)
+
+- `advances` lists unapplied payments and receipts by party with their age. Adjusting uses settlements; a refund is an ordinary voucher under the normal approval rule. Loans stay in the Loans module.

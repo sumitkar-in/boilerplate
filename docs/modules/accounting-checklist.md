@@ -71,7 +71,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **BUD-1** Budgets (page 30) — budgets, versions and approval built; editing a draft on screen, cost centre and branch on screen pending
 - [~] **BUD-2** Actual against budget (page 30) — variance, utilisation and overspend flag built; alert notifications and export pending
 - [~] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting built; choosing another custodian, editing the float on screen and a count history screen pending
-- [ ] **LA-1** Loans and advances view (page 31)
+- [~] **LA-1** Loans and advances view (page 31) — party advances view built; loans are not shown here; browser check pending
 - [ ] **RPT-2** Saved report views and scheduled email (page 35)
 - [~] **FY-1** Financial year screen (page 38) — close refused while work is unfinished; year list, monthly and quarterly lock buttons, unreconciled-line check, opening balance check and audit view pending
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before

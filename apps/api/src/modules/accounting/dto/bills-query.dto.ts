@@ -74,6 +74,13 @@ export class SettlementsQueryDto {
   @IsIn(['unapplied', 'applied', 'all'])
   show?: 'unapplied' | 'applied' | 'all';
 
+  @ApiPropertyOptional({
+    description: 'true keeps only money paid or received, not credit notes.',
+  })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  advances?: 'true' | 'false';
+
   @ApiPropertyOptional({ default: 50, maximum: 500 })
   @IsOptional()
   @Type(() => Number)

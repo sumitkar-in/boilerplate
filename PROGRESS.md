@@ -42,7 +42,7 @@ recommendations and proposed layouts are used.
 - [x] 9a. DEP-1 preview and reversal
 - [ ] 9b. DEP-1: approval of a run, per-asset schedule, accumulated depreciation report
 - [ ] 9c. FA-1: transfer, maintenance, impairment, revaluation, register export
-- [ ] 9d. LA-1: advances view over party ledgers with adjust, refund and ageing
+- [x] 9d. LA-1: advances view over party ledgers with ageing (adjust and refund use existing screens)
 - [x] 10a. GST-2 CSV/XLSX import and matching (portal JSON blocked: no official schema)
 - [x] 10b. GST-2 input credit reversal and reclaim (ADR 0141 proposed; not yet in GSTR-3B)
 - [x] 10c. GST-1 overview and GST-3 set-off, payment, filing status (rules unverified)
