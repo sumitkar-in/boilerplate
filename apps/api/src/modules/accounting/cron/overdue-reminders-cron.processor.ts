@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
 import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
+import { BudgetAlertsService } from '../budget-alerts.service';
 import { todayUtc } from '../clock';
 import { OverdueRemindersService } from '../overdue-reminders.service';
 import { OVERDUE_REMINDERS_QUEUE } from './overdue-reminders.types';
@@ -16,6 +17,7 @@ export class OverdueRemindersCronProcessor extends WorkerHost {
     private readonly tenantSweep: TenantSweepService,
     private readonly featureFlags: FeatureFlagsService,
     private readonly reminders: OverdueRemindersService,
+    private readonly budgetAlerts: BudgetAlertsService,
   ) {
     super();
   }
@@ -39,6 +41,7 @@ export class OverdueRemindersCronProcessor extends WorkerHost {
       } as unknown as TenantContext;
       try {
         queued += await this.reminders.run(context, todayUtc());
+        await this.budgetAlerts.run(context);
       } catch (e) {
         this.logger.error(
           `Could not remind for tenant ${tenant.id}: ${e instanceof Error ? e.message : 'unknown error'}`,

@@ -1,3 +1,4 @@
+import { BudgetAlertsService } from '../src/modules/accounting/budget-alerts.service';
 import type { TenantContext } from '../src/core/tenants/tenant-context';
 import { RecurringService } from '../src/modules/accounting/recurring.service';
 import { INestApplication } from '@nestjs/common';
@@ -67,8 +68,12 @@ describe('Accounting expense and income entries (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    tenant = await provisionTestTenant({ features: ['accounting'] });
-    other = await provisionTestTenant({ features: ['accounting'] });
+    tenant = await provisionTestTenant({
+      features: ['accounting', 'notifications'],
+    });
+    other = await provisionTestTenant({
+      features: ['accounting', 'notifications'],
+    });
     token = await login(tenant);
     await post('/accounting/chart/seed-default').expect(201);
     await post('/accounting/voucher-types/seed-default').expect(201);
@@ -279,6 +284,25 @@ describe('Accounting expense and income entries (e2e)', () => {
     const report = (await get(`${url}/variance`).expect(200)).body.rows[0];
     expect(report.actualMinor).toBe(await balance(ids.rent));
     expect(report.overspent).toBe(true);
+    const second = { ...tenant, ownerEmail: `budget-${tenant.slug}@e2e.test` };
+    await post('/auth/users', {
+      email: second.ownerEmail,
+      role: 'admin',
+      password: second.ownerPassword,
+    }).expect(201);
+    await as(
+      api().post(`/api/v1${url}/approve`),
+      second,
+      await login(second),
+    ).expect(200);
+    const alerts = () =>
+      app.get(BudgetAlertsService).run({
+        tenantId: tenant.tenantId,
+        schemaName: tenant.schemaName,
+        enabledFeatures: new Set(['accounting', 'notifications']),
+      } as unknown as TenantContext);
+    expect(await alerts()).toBe(1);
+    expect(await alerts()).toBe(0);
 
     const centre = async (code: string) =>
       (await post('/accounting/cost-centres', { code, name: code }).expect(201))

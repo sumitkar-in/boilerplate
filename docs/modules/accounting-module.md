@@ -470,3 +470,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Advances (LA-1)
 
 - `advances` lists unapplied payments and receipts by party with their age. Adjusting uses settlements; a refund is an ordinary voucher under the normal approval rule. Loans stay in the Loans module.
+
+## Budget alerts (BUD-2)
+
+- The daily reminder job mails the writer and the approver of an approved budget the first time a line passes its alert share. A revised budget can alert again. Posting is never blocked. Needs the notifications feature.

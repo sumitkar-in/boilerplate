@@ -151,7 +151,7 @@ export class BudgetsService {
         .returning();
       const lines = await this.lines(tx, id);
       await tx.insert(acBudgetLine).values(
-        lines.map(({ id: _old, ...line }) => ({
+        lines.map(({ id: _old, alertedAt: _sent, ...line }) => ({
           ...line,
           budgetId: row.id,
         })),
@@ -210,6 +210,7 @@ export class BudgetsService {
         ledger.nature !== 'income',
       );
       rows.push({
+        lineId: line.id,
         ledgerId: ledger.id,
         ledgerName: ledger.name,
         periodStart: line.periodStart,

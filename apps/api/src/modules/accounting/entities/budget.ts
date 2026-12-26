@@ -39,6 +39,8 @@ export const acBudgetLine = pgTable('ac_budget_lines', {
   periodEnd: date('period_end', { mode: 'string' }).notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
   currency: char('currency', { length: 3 }).notNull(),
+  /** When the overspend of this line was mailed; once is enough. */
+  alertedAt: timestamp('alerted_at', { withTimezone: true }),
 });
 
 /** Shares of a split, in basis points adding to 10000. */

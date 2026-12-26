@@ -1,3 +1,4 @@
+import { BudgetAlertsService } from './budget-alerts.service';
 import { IntegrationController } from './integration.controller';
 import { IntegrationService } from './integration.service';
 import { WithholdingReturnsController } from './withholding-returns.controller';
@@ -221,6 +222,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     DashboardService,
     BankSuggestionsService,
     OverdueRemindersService,
+    BudgetAlertsService,
     ProvisionService,
     PaymentBatchesService,
     DraftDocumentsService,
@@ -286,6 +288,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
   exports: [
     RecurringService,
     OverdueRemindersService,
+    BudgetAlertsService,
     DraftImportService,
     ReportExportService,
     TallyExportService,

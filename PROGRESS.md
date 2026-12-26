@@ -38,7 +38,7 @@ recommendations and proposed layouts are used.
 - [ ] 7g. Petty cash: choose the custodian on screen
 - [x] 8a. CC-1 split at entry, default centre per ledger (browser check pending)
 - [x] 8b. Budgets: edit draft, centre and branch on screen, CSV export
-- [ ] 8c. Budgets: overspend notifications
+- [x] 8c. Budgets: overspend mail from the daily job (accounting migration 0064)
 - [x] 9a. DEP-1 preview and reversal
 - [ ] 9b. DEP-1: approval of a run, per-asset schedule, accumulated depreciation report
 - [ ] 9c. FA-1: transfer, maintenance, impairment, revaluation, register export
