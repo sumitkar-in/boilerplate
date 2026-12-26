@@ -40,7 +40,8 @@ recommendations and proposed layouts are used.
 - [x] 8b. Budgets: edit draft, centre and branch on screen, CSV export
 - [x] 8c. Budgets: overspend mail from the daily job (accounting migration 0064)
 - [x] 9a. DEP-1 preview and reversal
-- [ ] 9b. DEP-1: approval of a run, per-asset schedule, accumulated depreciation report
+- [x] 9b. DEP-1: approval of a run (assets migration 0005), per-asset schedule API
+- [ ] 9e. DEP-1: show the schedule on the register screen
 - [ ] 9c. FA-1: transfer, maintenance, impairment, revaluation, register export
 - [x] 9d. LA-1: advances view over party ledgers with ageing (adjust and refund use existing screens)
 - [x] 10a. GST-2 CSV/XLSX import and matching (portal JSON blocked: no official schema)

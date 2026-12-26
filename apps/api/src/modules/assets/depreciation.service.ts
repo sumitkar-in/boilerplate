@@ -3,8 +3,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ACCOUNTING_FEATURE_KEY } from '@boilerplate/contracts';
-import { max, and, desc, eq, lte, sql } from 'drizzle-orm';
+import {
+  ACCOUNTING_FEATURE_KEY,
+  assetsPermission,
+  DEPRECIATION_RUN_SUBJECT,
+} from '@boilerplate/contracts';
+import { createHash, randomUUID } from 'node:crypto';
+import { ApprovalsService } from '../../core/approvals';
+import { max, and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import { currency } from '../../core/money';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
@@ -17,6 +23,7 @@ import {
   assetsAsset,
   assetsDepreciation,
   assetsRun,
+  assetsRunRequest,
   assetsRunReversal,
 } from './entities/asset';
 import { assetsCategory } from './entities/category';
@@ -29,6 +36,11 @@ type Group = {
 };
 
 const notReversed = sql`NOT EXISTS (SELECT 1 FROM assets_run_reversals rr WHERE rr.run_id = ${assetsRun.id})`;
+
+const REQUESTS_SHOWN = 20;
+
+const fingerprint = (shown: unknown) =>
+  createHash('sha256').update(JSON.stringify(shown)).digest('hex');
 
 class Previewed extends Error {
   constructor(
@@ -54,6 +66,7 @@ export class DepreciationService {
     private readonly accounting: AccountingSettingsService,
     private readonly access: BranchAccessService,
     private readonly settings: AssetsSettingsService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   /**
@@ -62,7 +75,113 @@ export class DepreciationService {
    * Everything happens in one transaction, so a refusal (locked period, unmapped ledger) leaves nothing behind.
    */
   async run(tenant: TenantContext, dto: RunDepreciationDto) {
+    const { depreciationApproval } = await this.settings.get(tenant);
+    if (depreciationApproval)
+      throw new ConflictException(
+        'Depreciation needs approval here: send the run for approval',
+      );
     return this.execute(tenant, dto, false);
+  }
+
+  /** Sends what the run would book to a second person. */
+  async request(tenant: TenantContext, dto: RunDepreciationDto) {
+    const shown = await this.preview(tenant, dto);
+    if (!shown.lines.length)
+      throw new ConflictException('There is nothing to depreciate');
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db.transaction(async (tx) => {
+        const id = randomUUID();
+        const approval = await this.approvals.submit(tx, tenant, {
+          subject: DEPRECIATION_RUN_SUBJECT,
+          subjectId: id,
+          title: `Depreciation through ${dto.periodEnd}`,
+          overridePermission: assetsPermission('depreciation', 'run'),
+        });
+        await tx.insert(assetsRunRequest).values({
+          id,
+          periodEnd: dto.periodEnd,
+          fingerprint: fingerprint(shown),
+          approvalRequestId: approval.id,
+          createdBy: tenant.userId,
+        });
+        return { id, approvalRequestId: approval.id };
+      }),
+    );
+  }
+
+  /** Requests not yet posted, with where their approval stands. */
+  async requests(tenant: TenantContext) {
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const rows = await db
+        .select()
+        .from(assetsRunRequest)
+        .where(isNull(assetsRunRequest.runId))
+        .orderBy(desc(assetsRunRequest.createdAt))
+        .limit(REQUESTS_SHOWN);
+      const out: Array<{ id: string; periodEnd: string; status?: string }> = [];
+      for (const r of rows) {
+        const { status } = await this.approvals.summary(
+          db,
+          r.approvalRequestId,
+        );
+        out.push({ id: r.id, periodEnd: r.periodEnd, status });
+      }
+      return out;
+    });
+  }
+
+  /** Posts an approved request, once, and only if it still books what was approved. */
+  async post(tenant: TenantContext, id: string) {
+    const request = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [row] = await db
+        .select()
+        .from(assetsRunRequest)
+        .where(eq(assetsRunRequest.id, id));
+      if (!row) throw new NotFoundException('Request not found');
+      const { status } = await this.approvals.summary(
+        db,
+        row.approvalRequestId,
+      );
+      if (status !== 'approved')
+        throw new ConflictException('This run has not been approved');
+      return row;
+    });
+    if (request.runId)
+      throw new ConflictException('This run was already posted');
+    const dto = {
+      periodEnd: request.periodEnd,
+      idempotencyKey: `request-${id}`,
+    };
+    if (fingerprint(await this.preview(tenant, dto)) !== request.fingerprint)
+      throw new ConflictException(
+        'The assets changed since approval: send the run again',
+      );
+    const done = await this.execute(tenant, dto, false);
+    await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .update(assetsRunRequest)
+        .set({ runId: done.run!.id })
+        .where(eq(assetsRunRequest.id, id)),
+    );
+    return done;
+  }
+
+  /** What has been booked against one asset, oldest first. */
+  async schedule(tenant: TenantContext, assetId: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ line: assetsDepreciation })
+        .from(assetsDepreciation)
+        .innerJoin(assetsRun, eq(assetsRun.id, assetsDepreciation.runId))
+        .where(and(eq(assetsDepreciation.assetId, assetId), notReversed))
+        .orderBy(assetsDepreciation.toDate),
+    );
+    return rows.map(({ line }) => ({
+      fromDate: line.fromDate,
+      toDate: line.toDate,
+      amountMinor: line.amountMinor.toString(),
+      bookValueAfterMinor: line.bookValueAfterMinor.toString(),
+    }));
   }
 
   /** The run itself, rolled back: what it would book, asset by asset. */
@@ -220,15 +339,17 @@ export class DepreciationService {
         if (preview)
           throw new Previewed({
             totalMinor: total.toString(),
-            lines: lineRows.map((r) => {
-              const { asset } = rows.find((x) => x.asset.id === r.assetId)!;
-              return {
-                assetNo: asset.assetNo,
-                name: asset.name,
-                amountMinor: r.amountMinor.toString(),
-                bookValueAfterMinor: r.bookValueAfterMinor.toString(),
-              };
-            }),
+            lines: [...lineRows]
+              .sort((a, b) => a.assetId.localeCompare(b.assetId))
+              .map((r) => {
+                const { asset } = rows.find((x) => x.asset.id === r.assetId)!;
+                return {
+                  assetNo: asset.assetNo,
+                  name: asset.name,
+                  amountMinor: r.amountMinor.toString(),
+                  bookValueAfterMinor: r.bookValueAfterMinor.toString(),
+                };
+              }),
           });
         for (const u of updates) {
           await tx

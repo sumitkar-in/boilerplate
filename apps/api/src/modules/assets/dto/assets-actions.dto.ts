@@ -72,6 +72,13 @@ export class DisposeDto {
 
 export class UpdateAssetsSettingsDto {
   @ApiPropertyOptional({
+    description: 'A depreciation run then needs a second person.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  depreciationApproval?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Where the gain or loss on a disposal goes.',
   })
   @IsOptional()

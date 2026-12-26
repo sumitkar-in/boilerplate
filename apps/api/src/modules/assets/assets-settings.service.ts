@@ -18,6 +18,7 @@ export class AssetsSettingsService {
     return {
       gainLossLedgerId: row.gainLossLedgerId,
       roundingMode: row.roundingMode as RoundingMode,
+      depreciationApproval: row.depreciationApproval,
       autoGenerateId: row.autoGenerateId,
       idPrefix: row.idPrefix,
       idPadding: row.idPadding,

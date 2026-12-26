@@ -1,15 +1,21 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, useToast } from "@boilerplate/ui-common";
-import { previewDepreciation, runDepreciation } from "../api/assets";
+import {
+  previewDepreciation,
+  requestRun,
+  runDepreciation,
+} from "../api/assets";
 import { money, today } from "./money";
 
 /** Depreciates every asset in service through a day and posts it to the books. Runs only go forward. */
 export function RunDepreciation({
   currency,
+  needsApproval,
   onDone,
 }: {
   currency: string | null;
+  needsApproval?: boolean;
   onDone: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -39,6 +45,14 @@ export function RunDepreciation({
     try {
       if (attempt.current?.date !== date)
         attempt.current = { date, key: `assets-run-${crypto.randomUUID()}` };
+      if (needsApproval) {
+        await requestRun(date, attempt.current.key);
+        showToast(t("assets.depreciation.sent"), "success");
+        attempt.current = null;
+        setShown(undefined);
+        onDone();
+        return;
+      }
       const r = await runDepreciation(date, attempt.current.key);
       showToast(
         r.assets === 0
@@ -79,7 +93,9 @@ export function RunDepreciation({
         {t("assets.depreciation.preview")}
       </Button>
       <Button variant="primary" disabled={busy} onClick={() => void run()}>
-        {t("assets.depreciation.run")}
+        {needsApproval
+          ? t("assets.depreciation.send")
+          : t("assets.depreciation.run")}
       </Button>
       {shown && (
         <ul className="w-full text-sm">

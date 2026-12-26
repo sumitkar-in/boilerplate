@@ -267,6 +267,45 @@ describe('Fixed assets (e2e)', () => {
     expect(summary[0].code).toBe('MACH');
   });
 
+  it('asks a second person where depreciation needs approval', async () => {
+    const a = (await newAsset('A-4', '1000000').expect(201)).body;
+    await post(`/assets/${a.id}/capitalise`, {
+      startDate: '2027-03-01',
+    }).expect(201);
+    await auth(api().put('/api/v1/assets/settings'))
+      .send({ depreciationApproval: true })
+      .expect(200);
+    const run = { periodEnd: '2027-03-31', idempotencyKey: randomUUID() };
+    await post('/assets/depreciation/run', run).expect(409);
+    const sent = (await post('/assets/depreciation/requests', run).expect(201))
+      .body as { id: string; approvalRequestId: string };
+    await post(`/assets/depreciation/requests/${sent.id}/post`).expect(409);
+    // Not their own request.
+    const approve = () =>
+      api()
+        .post(`/api/v1/approvals/requests/${sent.approvalRequestId}/approve`)
+        .send({ note: 'checked' });
+    expect((await auth(approve())).status).toBeGreaterThanOrEqual(400);
+    const email = `checker-${tenant.slug}@e2e.test`;
+    const password = 'E2ePassw0rd!Aa1';
+    await post('/auth/users', { email, role: 'admin', password }).expect(201);
+    const checker = (
+      await api()
+        .post('/api/v1/auth/login')
+        .set('x-tenant-id', tenant.slug)
+        .send({ email, password })
+        .expect(201)
+    ).body.accessToken as string;
+    await approve().set('Authorization', `Bearer ${checker}`).expect(200);
+    await post(`/assets/depreciation/requests/${sent.id}/post`).expect(201);
+    await post(`/assets/depreciation/requests/${sent.id}/post`).expect(409);
+    const lines = (await get(`/assets/${a.id}/depreciation`).expect(200)).body;
+    expect(lines).toHaveLength(1);
+    await auth(api().put('/api/v1/assets/settings'))
+      .send({ depreciationApproval: false })
+      .expect(200);
+  });
+
   it('keeps members read-only', async () => {
     const email = `member-${tenant.slug}@e2e.test`;
     await post('/auth/users', {

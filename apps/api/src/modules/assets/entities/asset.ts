@@ -69,6 +69,9 @@ export const assetsAsset = pgTable('assets_assets', {
 });
 
 export const assetsSettings = pgTable('assets_settings', {
+  depreciationApproval: boolean('depreciation_approval')
+    .notNull()
+    .default(false),
   id: boolean('id').primaryKey().default(true),
   gainLossLedgerId: uuid('gain_loss_ledger_id'),
   roundingMode: varchar('rounding_mode', { length: 12 })
@@ -78,6 +81,19 @@ export const assetsSettings = pgTable('assets_settings', {
   idPrefix: varchar('id_prefix', { length: 16 }).notNull().default('ASCH'),
   idPadding: integer('id_padding').notNull().default(6),
   updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** A run waiting for a second person; posted only while it still books what was approved. */
+export const assetsRunRequest = pgTable('assets_run_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  periodEnd: date('period_end', { mode: 'string' }).notNull(),
+  fingerprint: char('fingerprint', { length: 64 }).notNull(),
+  approvalRequestId: uuid('approval_request_id').notNull(),
+  runId: uuid('run_id'),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
 });

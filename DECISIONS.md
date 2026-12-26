@@ -279,3 +279,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: which payment paths deduct, and how is a later bill kept from deducting again?
 - Advice: deduct on the part not set against a bill.
 - Chose: a dedicated supplier advance that deducts when a section is chosen, as a bill does. Settling a bill and payment batches pay billed amounts, so nothing is left to deduct. The entry is marked as an advance and a later bill under the same section and year leaves that amount out. Hand-typed payment vouchers do not deduct. An advance with recorded tax is reversed, not refunded. An adviser should confirm the treatment.
+
+## Depreciation approval
+
+- Question: how does an approved run get posted, given that assets run nothing in the worker?
+- Advice: make the run an approval subject and keep preview equal to the posted run.
+- Chose: the request stores a fingerprint of the preview; after approval in the approval centre a permitted user posts it, and it is refused if the books would now differ. The requester cannot decide it. Turning the setting off needs only the settings permission.

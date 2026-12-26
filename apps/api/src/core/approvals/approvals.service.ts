@@ -326,7 +326,10 @@ export class ApprovalsService {
   /** What an event handler needs to know about a request, read in its own transaction. */
   async summary(tx: NodePgDatabase, id: string) {
     const [request] = await tx
-      .select({ title: approvalRequest.title })
+      .select({
+        title: approvalRequest.title,
+        status: approvalRequest.status,
+      })
       .from(approvalRequest)
       .where(eq(approvalRequest.id, id));
     const [last] = await tx
@@ -340,7 +343,11 @@ export class ApprovalsService {
       )
       .orderBy(desc(approvalAction.step))
       .limit(1);
-    return { title: request?.title, note: last?.note ?? null };
+    return {
+      title: request?.title,
+      status: request?.status,
+      note: last?.note ?? null,
+    };
   }
 
   /** Adds the logins a rule resolves to as approvers of the request's current step. */

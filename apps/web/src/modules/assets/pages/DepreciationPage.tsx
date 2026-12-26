@@ -12,6 +12,7 @@ import {
 } from "@boilerplate/ui-common";
 import {
   getBaseCurrency,
+  getSettings,
   getSummary,
   listRuns,
   reverseRun,
@@ -19,6 +20,7 @@ import {
   type CategorySummary,
 } from "../api/assets";
 import { money } from "../components/money";
+import { RunApproval } from "../components/RunApproval";
 import { RunDepreciation } from "../components/RunDepreciation";
 
 /** Run depreciation, see the register by category and read what each run booked. */
@@ -34,6 +36,10 @@ export function DepreciationPage() {
   );
   const runs = useAsyncData(
     useCallback(() => listRuns().then((r) => ({ r, tick })), [tick]),
+    failed,
+  );
+  const settings = useAsyncData(
+    useCallback(() => getSettings().then((r) => ({ r, tick })), [tick]),
     failed,
   );
   const [open, setOpen] = useState<string | null>(null);
@@ -89,7 +95,13 @@ export function DepreciationPage() {
           <Card>
             <RunDepreciation
               currency={cur}
+              needsApproval={settings.data?.r.depreciationApproval}
               onDone={() => setTick((n) => n + 1)}
+            />
+            <RunApproval
+              version={tick}
+              onPosted={() => setTick((n) => n + 1)}
+              onSetting={() => setTick((n) => n + 1)}
             />
           </Card>
         )}

@@ -2,6 +2,7 @@ import { PeopleModule } from '../people';
 import { MyAssetsController } from './my-assets.controller';
 import { MyAssetsService } from './my-assets.service';
 import { Module } from '@nestjs/common';
+import { ApprovalsModule } from '../../core/approvals';
 import { OrgModule } from '../../core/org';
 import { AccountingModule } from '../accounting';
 import { EmployeesModule } from '../employees';
@@ -20,7 +21,13 @@ import { ZonesController } from './zones.controller';
 import { ZonesService } from './zones.service';
 
 @Module({
-  imports: [AccountingModule, OrgModule, EmployeesModule, PeopleModule],
+  imports: [
+    AccountingModule,
+    ApprovalsModule,
+    OrgModule,
+    EmployeesModule,
+    PeopleModule,
+  ],
   controllers: [
     CategoriesController,
     SubCategoriesController,

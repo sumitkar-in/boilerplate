@@ -119,6 +119,7 @@ export type CategorySummary = {
   bookValueMinor: string;
 };
 export type AssetsSettings = {
+  depreciationApproval: boolean;
   gainLossLedgerId: string | null;
   roundingMode: string;
   autoGenerateId: boolean;
@@ -194,6 +195,16 @@ export const reverseRun = (id: string) =>
   apiFetch(`/assets/depreciation/runs/${id}/reverse`, { method: "POST" });
 export const getSummary = () =>
   apiFetch<CategorySummary[]>("/assets/reports/summary");
+export type RunRequest = { id: string; periodEnd: string; status?: string };
+export const listRunRequests = () =>
+  apiFetch<RunRequest[]>("/assets/depreciation/requests");
+export const requestRun = (periodEnd: string, idempotencyKey: string) =>
+  apiFetch("/assets/depreciation/requests", {
+    method: "POST",
+    body: { periodEnd, idempotencyKey },
+  });
+export const postRunRequest = (id: string) =>
+  apiFetch(`/assets/depreciation/requests/${id}/post`, { method: "POST" });
 export const getSettings = () => apiFetch<AssetsSettings>("/assets/settings");
 export const saveSettings = (body: Partial<AssetsSettings>) =>
   apiFetch<AssetsSettings>("/assets/settings", { method: "PUT", body });

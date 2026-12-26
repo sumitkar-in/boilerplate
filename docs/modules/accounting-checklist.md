@@ -62,7 +62,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **INC-1** Income entry and register (page 21) — entry, tax, approval and register built; search pending
 - [x] **RCR-1** Recurring transactions (page 22) — schedules, sweep, auto-post with approval, pause, history, editing, failure mail and stop when the creator loses the right
 - [ ] **FA-1** Fixed asset additions, in `assets` (page 27)
-- [~] **DEP-1** Depreciation preview and approval, in `assets` (page 28) — preview and reversal of the latest run built (ADR 0140 proposed); approval, schedule and reports pending
+- [~] **DEP-1** Depreciation preview and approval, in `assets` (page 28) — preview, reversal of the latest run, second-person approval and per-asset schedule (API) built; cost, depreciation and book value by category already shown; schedule screen pending
 - [~] **RPT-1** Report directory and missing registers (page 35) — directory built; financial ratios and separate journal, payment and receipt register views not built
 
 ## Phase 6: management and administration (P2)

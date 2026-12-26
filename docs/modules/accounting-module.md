@@ -478,3 +478,7 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## TDS on advances
 
 - `advances/payment` pays a supplier ahead of a bill: debit the payable with the gross, credit cash or bank with the net and the section's ledger with the tax. A later bill under that section in the same year does not count the advance again. An advance carried into the next year is not set off.
+
+## Depreciation approval (DEP-1, in assets)
+
+- With the setting on, a run is sent for approval instead of posted. Once approved it is posted from the depreciation page, only if it still books exactly what was approved.

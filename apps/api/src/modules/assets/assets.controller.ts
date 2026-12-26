@@ -162,6 +162,39 @@ export class AssetsController {
     return this.depreciation.run(tenant, dto);
   }
 
+  @Get('depreciation/requests')
+  @Permissions('assets:depreciation:read')
+  runRequests(@CurrentTenant() tenant: TenantContext) {
+    return this.depreciation.requests(tenant);
+  }
+
+  @Post('depreciation/requests')
+  @Permissions('assets:depreciation:run')
+  requestRun(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: RunDepreciationDto,
+  ) {
+    return this.depreciation.request(tenant, dto);
+  }
+
+  @Post('depreciation/requests/:id/post')
+  @Permissions('assets:depreciation:run')
+  postRun(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.depreciation.post(tenant, id);
+  }
+
+  @Get(':id/depreciation')
+  @Permissions('assets:depreciation:read')
+  schedule(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.depreciation.schedule(tenant, id);
+  }
+
   @Get()
   @Permissions('assets:assets:read')
   findAll(

@@ -1,5 +1,7 @@
 export const ASSETS_FEATURE_KEY = "assets";
 
+export const DEPRECIATION_RUN_SUBJECT = "assets.depreciation-run";
+
 export const ASSETS_RESOURCES = [
   "categories",
   "assets",
