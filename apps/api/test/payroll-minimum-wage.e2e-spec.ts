@@ -108,7 +108,13 @@ describe('Payroll minimum wage (e2e)', () => {
   };
 
   it('refuses a rule that is not a set of rates by category', async () => {
-    for (const value of [{}, { rates: { expert: { monthlyMinor: '1' } } }])
+    for (const value of [
+      {},
+      { rates: {} },
+      { rates: { expert: { monthlyMinor: '1' } } },
+      { rates: { unskilled: null } },
+      { rates: { unskilled: { monthly: '1' } } },
+    ])
       await post('/payroll/rules', {
         key: 'min_wage.WB',
         value,
@@ -139,5 +145,19 @@ describe('Payroll minimum wage (e2e)', () => {
     expect(codes(met)).toEqual([]);
     expect(codes(unset)).toEqual(['MINIMUM_WAGE_NOT_SET']);
     expect(codes(none)).toEqual([]);
+  });
+
+  it('keeps a category across a revision until it is taken off', async () => {
+    const id = await hire(5, '900000', 'unskilled');
+    const revise = (effectiveFrom: string, wageCategory?: null) =>
+      post(`/payroll/employees/${id}/assignments`, {
+        structureId,
+        effectiveFrom,
+        currency: 'INR',
+        wageCategory,
+        values: [{ componentId: basic, amountMinor: '900000' }],
+      }).expect(201);
+    expect((await revise('2026-10-01')).body.wageCategory).toBe('unskilled');
+    expect((await revise('2026-11-01', null)).body.wageCategory).toBeNull();
   });
 });

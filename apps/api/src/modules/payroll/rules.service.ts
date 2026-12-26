@@ -56,21 +56,31 @@ function assertShiftAllowance(value: unknown) {
     );
 }
 
-function assertMinimumWage(value: unknown) {
-  const rates = (value as Partial<MinimumWage> | null)?.rates;
+const RATE_BASES = ['monthlyMinor', 'dailyMinor', 'hourlyMinor'];
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** A mistyped category or basis would later read as "not entered", so it is refused here. */
+function assertMinimumWage(key: string, value: unknown) {
+  const rates = (value as { rates?: unknown } | null)?.rates;
   const valid =
-    !!rates &&
-    typeof rates === 'object' &&
+    key.length > MIN_WAGE.length &&
+    isObject(rates) &&
+    Object.keys(rates).length > 0 &&
     Object.entries(rates).every(
       ([category, rate]) =>
         (PAYROLL_WAGE_CATEGORIES as readonly string[]).includes(category) &&
-        Object.values(rate).every(
-          (v) => typeof v === 'string' && /^\d+$/.test(v),
+        isObject(rate) &&
+        Object.entries(rate).every(
+          ([basis, v]) =>
+            RATE_BASES.includes(basis) &&
+            typeof v === 'string' &&
+            /^\d+$/.test(v),
         ),
     );
   if (!valid)
     throw new BadRequestException(
-      'A minimum wage rule is { rates: { <category>: { monthlyMinor?, dailyMinor?, hourlyMinor? } } }',
+      'A minimum wage rule is keyed min_wage.<STATE> with { rates: { <category>: { monthlyMinor?, dailyMinor?, hourlyMinor? } } }',
     );
 }
 
@@ -164,7 +174,7 @@ export class PayrollRulesService {
   add(tenant: TenantContext, dto: RuleDto) {
     if (dto.key === 'shift_allowance') assertShiftAllowance(dto.value);
     if (dto.key === 'commission') assertCommission(dto.value);
-    if (dto.key.startsWith(MIN_WAGE)) assertMinimumWage(dto.value);
+    if (dto.key.startsWith(MIN_WAGE)) assertMinimumWage(dto.key, dto.value);
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const s = await this.settings.read(db);
       const [row] = await db

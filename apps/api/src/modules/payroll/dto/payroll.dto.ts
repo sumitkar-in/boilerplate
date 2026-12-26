@@ -162,7 +162,7 @@ export class AssignDto {
   })
   @IsOptional()
   @IsIn(PAYROLL_WAGE_CATEGORIES)
-  wageCategory?: PayrollWageCategory;
+  wageCategory?: PayrollWageCategory | null;
 }
 
 export class SettleEncashmentDto {

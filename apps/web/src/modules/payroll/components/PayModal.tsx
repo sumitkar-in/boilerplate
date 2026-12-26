@@ -78,7 +78,7 @@ export function PayModal({
         payFrequency:
           v.payBasis === "monthly" ? undefined : v.payFrequency || undefined,
         pensionExempt: v.pensionExempt === true,
-        wageCategory: v.wageCategory || undefined,
+        wageCategory: v.wageCategory || null,
         values,
       });
       showToast(t("payroll.saved"), "success");

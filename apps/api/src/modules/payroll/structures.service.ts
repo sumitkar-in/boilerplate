@@ -254,8 +254,11 @@ export class StructuresService {
             tdsRegime: dto.tdsRegime,
             payBasis: dto.payBasis,
             payFrequency: frequency,
-            // Like pension membership, it stays until it is said to change.
-            wageCategory: dto.wageCategory ?? prev?.wageCategory,
+            // It stays until it is said to change; null takes it off.
+            wageCategory:
+              dto.wageCategory === undefined
+                ? prev?.wageCategory
+                : dto.wageCategory,
             ptState: dto.ptState?.toUpperCase(),
             // Membership does not change with a pay revision unless it is said to.
             pensionExempt: dto.pensionExempt ?? prev?.pensionExempt,
