@@ -2,7 +2,9 @@ import {
   bigint,
   boolean,
   char,
+  date,
   integer,
+  numeric,
   pgTable,
   timestamp,
   uuid,
@@ -33,5 +35,34 @@ export const prClaim = pgTable('pr_claims', {
   voucherId: uuid('voucher_id'),
   paidBy: uuid('paid_by'),
   paidAt: time('paid_at'),
+  createdAt: time('created_at').notNull().defaultNow(),
+});
+
+export const prCommissionItem = pgTable('pr_commission_items', {
+  ref: varchar('ref', { length: 80 }).primaryKey(),
+  employeeId: uuid('employee_id').notNull(),
+  batchId: uuid('batch_id').notNull(),
+  baseMinor: bigint('base_minor', { mode: 'bigint' }).notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  currency: char('currency', { length: 3 }).notNull(),
+  createdAt: time('created_at').notNull().defaultNow(),
+});
+
+export const prWeeklyPay = pgTable('pr_weekly_pay', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  employeeId: uuid('employee_id').notNull(),
+  weekStart: date('week_start', { mode: 'string' }).notNull(),
+  month: char('month', { length: 7 }).notNull(),
+  fromDate: date('from_date', { mode: 'string' }).notNull(),
+  toDate: date('to_date', { mode: 'string' }).notNull(),
+  days: numeric('days', { precision: 6, scale: 2 }).notNull(),
+  earnedMinor: bigint('earned_minor', { mode: 'bigint' }).notNull(),
+  amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  currency: char('currency', { length: 3 }).notNull(),
+  status: varchar('status', { length: 8 }).notNull().default('prepared'),
+  preparedBy: uuid('prepared_by'),
+  paidBy: uuid('paid_by'),
+  paidAt: time('paid_at'),
+  voucherId: uuid('voucher_id'),
   createdAt: time('created_at').notNull().defaultNow(),
 });

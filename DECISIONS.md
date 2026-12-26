@@ -31,6 +31,23 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Advice: the source id must allow a second payment when more becomes due.
 - Chosen: the amount already paid is part of the id.
 
+## 2026-12-26 — What commission is calculated from
+- Question: Sales documents or retail bills, and at what value?
+- Advice: record the salesperson on the posted retail bill (Sales documents are quotations, orders and challans only); base it on posted taxable value excluding tax, less returns; dated, validated rate; count each document once.
+- Chosen: that. One rate per date for everyone; `pr_commission_items` holds what has been paid on.
+- Why: counts money actually billed, and a second calculation cannot pay twice.
+
+## 2026-12-26 — Weekly payroll
+- Question: weekly runs, or weekly payments against a monthly run?
+- Advice: pay on account and recover; daily and hourly pay only; prepare then pay so the separate-approver rule holds; refuse to approve a draft older than a weekly payment (ADR 0133, proposed).
+- Chosen: that, at 80% of the wage earned by default.
+- Why: statutory work stays monthly, and nobody is paid twice.
+
+## 2026-12-26 — Which rate a returned sale takes
+- Question: the rate on the return date or on the sale date?
+- Advice: the sale date; the first version used the return date, which could claw back more than was paid.
+- Chosen: the sale date, with a test across a rate change.
+
 ---
 
 # Decisions (Employee Self-Service)

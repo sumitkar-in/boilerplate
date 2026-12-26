@@ -11,6 +11,7 @@ import {
 import { listSeries } from "../../api/billing";
 import { itemRefs } from "../../api/refs";
 import { getBill } from "../../api/retail";
+import { SalespersonSelect } from "./SalespersonSelect";
 import { HeldBills } from "./HeldBills";
 import { restoreCart } from "./restore";
 import type { useCounter } from "./useCounter";
@@ -100,6 +101,10 @@ export function BillOptions({ counter, currency }: Props) {
           onChange={(e) => set({ seriesId: e.target.value })}
         />
       )}
+      <SalespersonSelect
+        value={extras.salespersonId}
+        onChange={(salespersonId) => set({ salespersonId })}
+      />
       <HeldBills counter={counter} />
     </div>
   );

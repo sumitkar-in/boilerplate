@@ -146,6 +146,14 @@ export class AssignDto {
   @IsOptional()
   @IsIn(['monthly', 'daily', 'hourly'])
   payBasis?: 'monthly' | 'daily' | 'hourly';
+  @ApiPropertyOptional({
+    enum: ['monthly', 'weekly'],
+    description:
+      'Weekly pays wages on account each week; daily and hourly pay only.',
+  })
+  @IsOptional()
+  @IsIn(['monthly', 'weekly'])
+  payFrequency?: 'monthly' | 'weekly';
 }
 
 export class SettleEncashmentDto {
@@ -277,6 +285,14 @@ export class UpdatePayrollSettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsUUID() netPayableLedgerId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() loanRecoveryLedgerId?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() advanceLedgerId?: string;
+  @ApiPropertyOptional({
+    description: 'Share of the wage earned that weekly pay hands over.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  weeklyPayPercent?: number;
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()

@@ -139,6 +139,7 @@ export const retailBill = pgTable('retail_bills', {
   couponCode: varchar('coupon_code', { length: 32 }),
   seriesId: uuid('series_id'),
   replacesBillId: uuid('replaces_bill_id'),
+  salespersonId: uuid('salesperson_id'),
   invoiceSnapshot: jsonb('invoice_snapshot'),
   idempotencyKey: varchar('idempotency_key', { length: 100 }).notNull(),
   requestHash: char('request_hash', { length: 64 }).notNull(),

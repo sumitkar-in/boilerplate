@@ -1,3 +1,4 @@
+import { SalesFactsService } from './sales-facts.service';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { ReportSchedulesService } from './report-schedules.service';
 import { CustomerMessagesService } from './customer-messages.service';
@@ -112,6 +113,7 @@ import { RetailSettingsService } from './settings.service';
     StoreHooksController,
   ],
   providers: [
+    SalesFactsService,
     RetailSettingsService,
     BillFieldsService,
     PriceCsvService,
@@ -151,6 +153,7 @@ import { RetailSettingsService } from './settings.service';
     PurchaseReturnsService,
   ],
   exports: [
+    SalesFactsService,
     CrmSyncService,
     ReportSchedulesService,
     CustomerMessagesService,

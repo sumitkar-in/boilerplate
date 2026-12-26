@@ -113,3 +113,7 @@ Presets are shipped rule packs under `rules/presets/payroll-*`, immutable, custo
 | `enrolment` | open-enrolment window, life events (marriage, child birth) to change tier mid-year |
 
 Formula (annual-amortised): `instalments = allocate(employee_share_annual, months_remaining weights)`; Σ instalments = employee share exactly.
+
+## Weekly wages and commission
+
+See ADR 0133 (weekly pay on account) and ADR 0134 (commission from Retail sales).

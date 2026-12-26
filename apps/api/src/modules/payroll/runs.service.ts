@@ -21,6 +21,7 @@ import {
   sql,
   gt,
   desc,
+  lte,
 } from 'drizzle-orm';
 import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
@@ -36,6 +37,7 @@ import { RosterService } from '../people';
 import { AdjustmentsService } from './adjustments.service';
 import { breakdown } from './domain/breakdown';
 import { type ComponentKind } from './domain/engine';
+import { WEEKLY_PAY_LOCK } from './weekly-pay.service';
 import { WAGE_TAG, type EngineInput } from './domain/engine';
 import { journalLines } from './domain/journal';
 import type { PrepareRunDto, RunActionDto } from './dto/payroll.dto';
@@ -469,6 +471,7 @@ export class RunsService {
     const skipped: Array<{ employeeId: string; reason: string }> = [];
     const runId = await this.tenantDb.withTenantDb(tenant, (conn) =>
       conn.transaction(async (db) => {
+        await db.execute(WEEKLY_PAY_LOCK);
         const s = await this.settings.read(db);
         const [regular] = await db
           .select()
@@ -1176,6 +1179,32 @@ export class RunsService {
     return { ...posted, recoveries };
   }
 
+  /** Wages paid by the week after this draft was worked out are not in it, and would be paid again. */
+  private async assertNoLaterWeeklyPay(
+    tx: NodePgDatabase,
+    run: typeof prRun.$inferSelect,
+    employeeIds: string[],
+  ) {
+    if (run.kind === 'supplementary') return;
+    const [later] = await tx
+      .select({ id: prAdjustment.id })
+      .from(prAdjustment)
+      .where(
+        and(
+          eq(prAdjustment.source, 'weekly'),
+          isNull(prAdjustment.appliedRunId),
+          lte(prAdjustment.month, run.month),
+          gt(prAdjustment.createdAt, run.preparedAt),
+          inArray(prAdjustment.employeeId, employeeIds),
+        ),
+      )
+      .limit(1);
+    if (later)
+      throw new ConflictException(
+        'Weekly wages were paid after this run was prepared: prepare it again',
+      );
+  }
+
   private async postRun(tenant: TenantContext, id: string, dto: RunActionDto) {
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
@@ -1205,6 +1234,11 @@ export class RunsService {
         if (!slips.length)
           throw new ConflictException('The run has no payslips');
         await this.assertSettlementsStand(tx, run);
+        await this.assertNoLaterWeeklyPay(
+          tx,
+          run,
+          slips.map((x) => x.employeeId),
+        );
         await this.assertNotPaidSince(
           tx,
           run,

@@ -29,6 +29,7 @@ export const prSettings = pgTable('pr_settings', {
   netPayableLedgerId: uuid('net_payable_ledger_id'),
   loanRecoveryLedgerId: uuid('loan_recovery_ledger_id'),
   advanceLedgerId: uuid('advance_ledger_id'),
+  weeklyPayPercent: integer('weekly_pay_percent').notNull().default(80),
   advanceMaxInstalments: integer('advance_max_instalments')
     .notNull()
     .default(12),
@@ -103,6 +104,10 @@ export const prAssignment = pgTable('pr_assignments', {
     .default('monthly')
     .$type<'monthly' | 'daily' | 'hourly'>(),
   ptState: varchar('pt_state', { length: 8 }),
+  payFrequency: varchar('pay_frequency', { length: 7 })
+    .notNull()
+    .default('monthly')
+    .$type<'monthly' | 'weekly'>(),
   pensionExempt: boolean('pension_exempt').notNull().default(false),
   createdBy: uuid('created_by'),
   createdAt: stamp(),

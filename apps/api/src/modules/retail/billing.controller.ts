@@ -1,3 +1,4 @@
+import { SalesFactsService } from './sales-facts.service';
 import { BranchListQueryDto } from './dto/list.dto';
 import {
   Body,
@@ -31,9 +32,16 @@ import {
 @TenantModuleController('retail', 'retail')
 export class BillingController {
   constructor(
+    private readonly sales: SalesFactsService,
     private readonly billing: BillingService,
     private readonly advances: AdvancesService,
   ) {}
+
+  @Get('salespeople')
+  @Permissions('retail:bills:create')
+  salespeople(@CurrentTenant() t: TenantContext) {
+    return this.sales.salespeople(t);
+  }
 
   @Get('series')
   @Permissions('retail:bills:read')

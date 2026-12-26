@@ -23,6 +23,7 @@ export type BillExtras = {
   draftId: string;
   replacesBillId: string;
   shipToId: string;
+  salespersonId: string;
   redeemPoints: string;
   customFields: Record<string, string>;
 };
@@ -33,6 +34,7 @@ const NO_EXTRAS: BillExtras = {
   draftId: "",
   replacesBillId: "",
   shipToId: "",
+  salespersonId: "",
   redeemPoints: "",
   customFields: {},
 };
@@ -198,6 +200,9 @@ export function useCounter(
         ...priced(extras),
         ...(extras.shipToId ? { shipToId: extras.shipToId } : {}),
         ...(extras.seriesId ? { seriesId: extras.seriesId } : {}),
+        ...(extras.salespersonId
+          ? { salespersonId: extras.salespersonId }
+          : {}),
         ...(Object.values(extras.customFields).some(Boolean)
           ? { customFields: extras.customFields }
           : {}),
