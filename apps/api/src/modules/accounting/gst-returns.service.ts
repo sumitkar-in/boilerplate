@@ -1,5 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import {
   BranchAccessService,
   CompanyProfileService,
@@ -93,7 +103,11 @@ export class GstReturnsService {
     };
   }
 
-  /** Reversals and reclaims whose journal is posted and dated in the range (ADR 0141). */
+  /**
+   * Reversals and reclaims whose journal is posted and dated in the range (ADR 0141). One whose journal was
+   * reversed by the range's end drops out; one from an earlier period, reversed inside this range, counts the
+   * other way, as a cancelled document does, so a filed period never changes.
+   */
   private async itcEntries(
     tenant: TenantContext,
     gstin: string,
@@ -104,18 +118,25 @@ export class GstReturnsService {
       'accounting.gst.returns',
       range.to,
     ).data;
+    const reversed = (when: SQL) =>
+      sql`EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = v.id AND ${when})`;
     const found = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.execute(sql`
-        SELECT a.kind, lower(t.component) AS component, a.amount_minor::text AS minor,
-               v.branch_id AS "branchId"
+        SELECT a.kind, lower(t.component) AS component, v.branch_id AS "branchId",
+               (CASE WHEN v.voucher_date < ${range.from}::date THEN -a.amount_minor
+                     ELSE a.amount_minor END)::text AS minor
         FROM ac_itc_adjustments a
         JOIN ac_tax_lines t ON t.id = a.tax_line_id
         JOIN ac_voucher_drafts d ON d.id = a.draft_id AND d.status = 'posted'
         JOIN ac_vouchers v ON v.id = d.voucher_id
         JOIN ac_tax_documents doc ON doc.voucher_id = t.voucher_id
         WHERE doc.seller_gstin = ${gstin}
-          AND v.voucher_date BETWEEN ${range.from}::date AND ${range.to}::date
-          AND NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = v.id)`),
+          AND (
+            (v.voucher_date BETWEEN ${range.from}::date AND ${range.to}::date
+              AND NOT ${reversed(sql`r.voucher_date <= ${range.to}::date`)})
+            OR (v.voucher_date < ${range.from}::date
+              AND ${reversed(sql`r.voucher_date BETWEEN ${range.from}::date AND ${range.to}::date`)})
+          )`),
     );
     return (
       found.rows as Array<{

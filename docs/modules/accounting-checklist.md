@@ -45,7 +45,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Phase 4: tax (P1, needs an adviser's sign-off)
 
-- [~] **GST-1** GST dashboard and sub-pages (page 23) — overview page with head-wise figures, set-off and filing status built; browser check and adviser sign-off pending
+- [~] **GST-1** GST dashboard and sub-pages (page 23) — overview page with head-wise figures, set-off and filing status built and seen with a GSTIN set (no vouchers); adviser sign-off pending
 - [~] **GST-2** GSTR-2B match, ITC reversal (page 23) — CSV/XLSX import and matching built; ITC reversal and reclaim built (ADR 0141 proposed) and shown in GSTR-3B boxes 4(B)(2) and 4(D)(1); portal JSON blocked (no official schema); box mapping and adviser sign-off pending
 - [~] **GST-3** GST payment and set-off, return status (page 23) — set-off, payment journal, recorded filings built; set-off order unverified, interest and late fee entered by hand
 - [~] **WHT-1** PAN, payee types, deduction at payment, certificates (pages 24, 25) — PAN, payee type, lower-rate certificates, deduction at invoice and on a supplier advance built; a hand-typed payment voucher does not deduct
@@ -71,7 +71,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [x] **BUD-1** Budgets (page 30) — budgets, versions, approval, draft editing, cost centre and branch on screen
 - [x] **BUD-2** Actual against budget (page 30) — variance, utilisation, overspend flag, CSV export and alert mail
 - [x] **PC-1** Petty cash (page 19) — boxes, float limit, top-up, count and difference posting, float edit, close, custodian and count history
-- [~] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; employee loans stay in the Loans module, which has its own pages
+- [x] **LA-1** Loans and advances view (page 31) — party advances view with ageing and refund that closes the advance; employee loans stay in the Loans module, which has its own pages
 - [x] **RPT-2** Saved report views and scheduled email (page 35) — reports mailed daily, weekly or monthly; saved views of dates and branch; day book grouping by type, day or month with column choice
 - [x] **FY-1** Financial year screen (page 38) — year list, month and quarter lock buttons, pre-close refusals, unreconciled-line and opening balance warnings, link to the audit view
 - [x] **SET-1** Default accounts and rules (page 39): sales, purchase, cash and bank accounts, default branch, refuse negative cash or bank; approval switches and reversal permission as before

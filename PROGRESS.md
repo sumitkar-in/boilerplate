@@ -28,7 +28,8 @@ recommendations and proposed layouts are used.
 - [x] 6b. Dashboard: GST to pay, profit series, quick create, month export, widget choice
 - [x] 6e. Dashboard filters carried into drill-downs; branch-limited equality test
 - [x] 6c. Bank match window setting; dashboard starts from the fiscal year
-- [x] 6d. Browser pass over every accounting page as owner, member and viewer; fixed missing menu labels, the dashboard branch filter and a link label
+- [x] 6d. Browser pass over every accounting page as owner, member and viewer (member and viewer reading only; many pages with little or no data); fixed missing menu labels, the dashboard branch filter and a link label. As owner also: GST overview and GSTR-2B with a GSTIN, asset history, a depreciation run waiting for approval, and the advance, refund, recurring, budget and payment batch dialogs (opened, not all submitted)
+  - Seen, not changed: the books' fiscal year starts in January by default (`ac_settings`, ADR 0099; changeable on the Periods page) while default voucher series start in April; a tenant without `bpql` gets two error toasts on module pages
 - [x] 7a. EXP-1, INC-1 (search and expense reports pending; pages not browser-checked)
 - [x] 7b. RCR-1 (schedule editing and failure mails pending)
 - [x] 7c. PC-1 (custodian choice, float edit and count history screens pending)
@@ -67,6 +68,14 @@ recommendations and proposed layouts are used.
 
 ### Blocked
 - Bank feeds and direct tax filing need outside providers.
+
+### Needs my approval
+- ADR 0141 (input tax credit) is still proposed; ADR 0142 (stand-in approvers) was accepted by this work and is open to your review.
+- Adviser sign-off: GST set-off order, interest and late fees, GSTR-3B box mapping for credit reversals, TDS rates and TDS on advances.
+- Needs a provider or credentials: bank feeds, direct tax filing, the portal's GSTR-2B JSON.
+- Needs a new ADR if wanted: inter-company eliminations, revaluation and moves between branches of fixed assets, before and after values in the audit view.
+- Deleting local test data: tenants `accui` and `esscheck*`; the `boilerplate-ess` worktree and merged branches.
+
 
 ## Attendance management (checklist section 5)
 

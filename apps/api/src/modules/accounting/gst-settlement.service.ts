@@ -292,7 +292,8 @@ export class GstSettlementService {
       JOIN ac_tax_documents doc ON doc.voucher_id = t.voucher_id
       WHERE doc.seller_gstin = ${gstin}
         AND v.voucher_date <= ${lastDay(period)}::date
-        AND NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = v.id)
+        AND NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = v.id
+          AND r.voucher_date <= ${lastDay(period)}::date)
       GROUP BY 1`);
     for (const row of adjusted.rows as Array<{
       component: string;

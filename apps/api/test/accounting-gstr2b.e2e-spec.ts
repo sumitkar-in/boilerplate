@@ -180,6 +180,29 @@ describe('GSTR-2B import and matching (e2e)', () => {
     const tax = (name: string) => Number(box(name).totalTax);
     expect(tax('4(B)(2)')).toBeGreaterThan(0);
     expect(tax('4(D)(1)')).toBe(tax('4(B)(2)'));
+
+    // Reversing the June reclaim's journal in July leaves June as filed and takes it off in July.
+    const reclaimed = (
+      await get('/accounting/vouchers?limit=100').expect(200)
+    ).body.rows.find((v: { narration?: string }) =>
+      v.narration?.startsWith('ITC reclaim'),
+    );
+    await post(`/accounting/vouchers/${reclaimed.id}/reverse`, {
+      idempotencyKey: randomUUID(),
+      voucherDate: '2026-07-05',
+    }).expect(201);
+    const figures = async (from: string, to: string) =>
+      (
+        await get(
+          `/accounting/tax/returns?report=gstr3b&from=${from}&to=${to}&limit=100`,
+        ).expect(200)
+      ).body.rows.find((r: { box: string }) => r.box === '4(D)(1)').totalTax;
+    expect(Number(await figures('2026-06-01', '2026-06-30'))).toBe(
+      tax('4(D)(1)'),
+    );
+    expect(Number(await figures('2026-07-01', '2026-07-31'))).toBe(
+      -tax('4(D)(1)'),
+    );
   });
 
   it('sets off a month once and records the filing', async () => {

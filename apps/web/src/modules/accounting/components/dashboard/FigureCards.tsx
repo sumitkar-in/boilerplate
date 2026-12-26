@@ -18,6 +18,12 @@ export function FigureCards({
   // The page a figure opens starts on the same dates and branch.
   const range = buildQueryString({ from: data.from, to: data.to, branchId });
   const asOf = buildQueryString({ asOf: data.to, branchId });
+  const receipts = buildQueryString({
+    from: data.from,
+    to: data.to,
+    branchId,
+    kind: "receipt",
+  });
   const cards = [
     {
       key: "income",
@@ -64,7 +70,7 @@ export function FigureCards({
       {cards.map((card) => (
         <Card key={card.key} title={t(`accounting.dashboard.${card.key}`)}>
           <Link
-            to={`../${card.to}${["receivables", "payables"].includes(card.key) ? asOf : range}`}
+            to={`../${card.to}${card.key === "collections" ? receipts : ["receivables", "payables"].includes(card.key) ? asOf : range}`}
             className="text-lg font-semibold"
           >
             {money(card.value)}

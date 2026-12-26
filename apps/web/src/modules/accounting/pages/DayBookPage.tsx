@@ -1,19 +1,17 @@
+import { dayBookColumns } from "../components/reports/dayBookColumns";
 import { DayBookView } from "../components/reports/DayBookView";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { PdfButton } from "../../../core/components/PdfButton";
 import {
   AdvancedDataTable,
   ErrorState,
   MoneyDisplay,
   useServerTable,
-  type AdvancedTableColumn,
 } from "@boilerplate/ui-common";
 import { getDayBook, type DayBook, type DayBookRow, type Range } from "../api";
 import { useBranches } from "../components/branches/useBranches";
 import { ExportButtons } from "../components/ExportButtons";
-import { AttachmentsButton } from "../components/AttachmentsButton";
 import { RangeBar } from "../components/RangeBar";
 import { TallyButton } from "../components/TallyButton";
 import { useUrlRange } from "../components/useUrlRange";
@@ -55,65 +53,7 @@ export function DayBookPage() {
     return () => clearTimeout(timer);
   }, [load]);
 
-  const plain = { sortable: false, filterable: false } as const;
-  const columns: AdvancedTableColumn<DayBookRow>[] = [
-    {
-      key: "voucherDate",
-      title: t("accounting.reports.date"),
-      ...plain,
-      getValue: (r) => r.voucherDate,
-    },
-    {
-      key: "number",
-      title: t("accounting.reports.number"),
-      ...plain,
-      getValue: (r) => r.number,
-    },
-    {
-      key: "type",
-      title: t("accounting.reports.type"),
-      ...plain,
-      getValue: (r) => r.voucherTypeName,
-    },
-    {
-      key: "branch",
-      title: t("accounting.reports.branch"),
-      ...plain,
-      getValue: (r) =>
-        r.branchId ? (branchById.get(r.branchId)?.code ?? "?") : "",
-    },
-    {
-      key: "narration",
-      title: t("accounting.reports.narration"),
-      ...plain,
-      getValue: (r) => r.narration,
-    },
-    {
-      key: "total",
-      title: t("accounting.reports.amount"),
-      ...plain,
-      align: "right",
-      getValue: (r) => r.totalMinor,
-      render: (r) => (
-        <MoneyDisplay minorUnits={r.totalMinor} currency={r.currency} />
-      ),
-    },
-    {
-      key: "pdf",
-      title: "",
-      ...plain,
-      getValue: () => "",
-      render: (r) => (
-        <div className="flex justify-end gap-1">
-          <AttachmentsButton voucherId={r.id} />
-          <PdfButton
-            path={`/accounting/vouchers/${r.id}/pdf`}
-            variant="ghost"
-          />
-        </div>
-      ),
-    },
-  ];
+  const columns = dayBookColumns(t, branchById);
   return (
     <section
       className="boilerplate-view-container"

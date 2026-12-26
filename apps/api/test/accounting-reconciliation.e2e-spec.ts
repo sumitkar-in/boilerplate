@@ -371,7 +371,23 @@ describe('Accounting bank reconciliation (e2e)', () => {
       await get(`/accounting/reports/profit-loss/sections?${range}`).expect(200)
     ).body;
     expect(board.grossProfitMinor).toBe(sections.grossProfitMinor[0]);
-    expect(BigInt(board.collectionsMinor)).toBeGreaterThanOrEqual(0n);
+    // Only money taken in on a receipt voucher is a collection.
+    await post('/accounting/vouchers', {
+      voucherTypeId: types.find((t) => t.code === 'RV')!.id,
+      voucherDate: '2026-07-15',
+      currency: 'INR',
+      idempotencyKey: randomUUID(),
+      lines: [
+        { ledgerId: account.ledgerId, side: 'debit', minor: '1234' },
+        { ledgerId: income, side: 'credit', minor: '1234' },
+      ],
+    }).expect(201);
+    const after = (
+      await get(`/accounting/reports/dashboard?${range}`).expect(200)
+    ).body;
+    expect(
+      BigInt(after.collectionsMinor) - BigInt(board.collectionsMinor),
+    ).toBe(1234n);
     expect(board.profitMinor).toBe(pl.profitMinor);
     expect(board.months.map((m: any) => m.month)).toEqual([
       '2026-06',
@@ -384,6 +400,6 @@ describe('Accounting bank reconciliation (e2e)', () => {
         `/accounting/reports/ledger?ledgerId=${account.ledgerId}&${range}`,
       ).expect(200)
     ).body;
-    expect(board.bankMinor).toBe(book.closing.minor);
+    expect(after.bankMinor).toBe(book.closing.minor);
   });
 });
