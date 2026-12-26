@@ -350,7 +350,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - Choices: a returned document reduces the next calculation; if returns outweigh new sales nothing is deducted from pay, the documents stay uncounted until sales cover them. A sale queued offline keeps its salesperson, since the queued request carries it. A held bill does not keep its salesperson; it is chosen again when the bill is resumed.
 
 ## Needs my approval
-- Dropping the `ui_check` scratch database in the `bp-e2e-pg` container, used for the browser checks.
+- Merging `feat/hrms-pending` (minimum wages, helpdesk priority, response targets and report) into `main` and pushing it.
 
 ## Employee Self-Service (checklist section 10)
 
