@@ -118,3 +118,8 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 
 - Question: 0133 was used by both weekly wages and task rules.
 - Chosen: weekly wages is now 0136 (0135 went to attendance terminals); the released migration's comment is left as it was.
+
+## ADRs 0134 and 0136 accepted
+
+- Question: both were `proposed` and listed for the user.
+- Chosen: marked accepted on the user's message "complete all pending" (2026-12-26), sent in reply to that list.
