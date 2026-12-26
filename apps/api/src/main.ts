@@ -1,7 +1,7 @@
 import './core/config/load-env';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { TASK_LIMITS } from '@boilerplate/contracts';
+import { TASK_LIMITS, ATTENDANCE_DEVICE_LIMITS } from '@boilerplate/contracts';
 import { json } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -59,6 +59,13 @@ async function bootstrap() {
     (req: Request, res: Response, next: NextFunction) =>
       taskImport(req, res, next),
   );
+  // So do attendance terminal logs uploaded as files.
+  const deviceImport = json({ limit: ATTENDANCE_DEVICE_LIMITS.fileBytes * 2 });
+  app.use(
+    '/api/v1/attendance/device-imports',
+    (req: Request, res: Response, next: NextFunction) =>
+      deviceImport(req, res, next),
+  );
   useRawBodies(app);
   app.setGlobalPrefix('api/v1', {
     exclude: [
@@ -75,7 +82,7 @@ async function bootstrap() {
   app.enableCors({
     origin: config.corsOrigin,
     allowedHeaders: ['Content-Type', 'Authorization', 'x-tenant-id'],
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
   app.useGlobalPipes(
     new ValidationPipe({

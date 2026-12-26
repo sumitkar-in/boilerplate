@@ -74,6 +74,12 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 | Mobile: only the first module was reachable | - | Added a Home menu to the shell | New screens would otherwise be unreachable |
 | Mobile: text and scope | Follow existing screens; HR queues stay on web | English literals, employee features only | The app has no translation library |
 | Mobile: when to delete the payslip PDF | Deleting right after sharing can break "Open PDF" on Android | Before the next download and at logout | The chosen app may read the file later |
+| Terminals cannot authenticate: public endpoint or something on site? | No public route without sign-off | A collector on the company network with an API key | CLAUDE.md |
+| Who parses the log? | Collector and upload must share one id function | The API parses both | One parser cannot disagree with itself |
+| May a key push with the punch permission? | - | New `attendance:devices:create` | The punch permission also adds manual punches, and keys could not be given it |
+| Treat device numbers as employee codes? | Only as an explicit setting | Not offered; every number is enrolled with the date of agreement | ADR 0118 requires agreement |
+| Face terminals under HR-06 | Check the decision covers them | Built: no templates, off by default | HR-06 option 3 accepts device results |
+| CORS refused PUT | - | Added PUT | Confirmed by preflight and in the browser |
 
 ## Weekly pay: what "complete" means
 
@@ -91,4 +97,4 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 ## Weekly pay: duplicate ADR number
 
 - Question: 0133 was used by both weekly wages and task rules.
-- Chosen: weekly wages is now 0135; the released migration's comment is left as it was.
+- Chosen: weekly wages is now 0136 (0135 went to attendance terminals); the released migration's comment is left as it was.

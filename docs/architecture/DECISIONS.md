@@ -261,7 +261,7 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Chosen:** the same import endpoint and queue as CSV, telling them apart by the leading bracket; JSON items are turned into CSV rows so both are checked by one rule.
 
-## Payroll: weekly wages and commission (ADR 0135, 0134)
+## Payroll: weekly wages and commission (ADR 0136, 0134)
 
 - Weekly wages are money on account, recovered by the month's run; runs stay monthly.
 - Commission is calculated from Retail through its exported service, never from its tables.
@@ -273,3 +273,29 @@ Accepted ADRs are superseded, never edited (`skills/write-adr`).
 
 - **Question:** reuse a card's board position, or a separate rank? Positions are per status column, so they cannot order a backlog.
 - **Chosen:** `tasks.backlog_rank`, fed by a sequence so new tasks join the bottom; a move takes the midpoint and respaces the project when precision runs out.
+
+## Tasks: portfolios
+
+- **Chosen:** owners and admins manage them; everyone who has the module reads them, but only projects and tasks the reader may see are listed or counted.
+
+## Tasks: baselines and critical path
+
+- **Chosen:** a baseline is a stored snapshot of dates; the critical path is computed on request from "blocks" links and task lengths, ignoring calendars and non-working days. Circles are reported and left out.
+
+## Tasks: workload
+
+- **Chosen:** computed on request from open estimates, spread from today over each person's working days and split between assignees. Leave is asked through its exported calendar service; without Leave the weekly days off come from configuration. Owners and admins only, since it reflects people's leave.
+
+## Tasks: formatted descriptions
+
+- **Question:** store HTML from the Documents editor, or Markdown?
+- **Chosen:** Markdown in the existing column, so CSV, JSON, search and mobile keep working; a small parser in contracts, drawn as elements, so no HTML is ever injected and only http, https and mailto links are live.
+
+## Tasks: documents on tasks
+
+- **Chosen:** reuse the Documents module as the wiki; a task stores page ids only and asks Documents for titles, showing them to readers who have that module. Notes are not linked.
+
+## Tasks: duplicates and suggestions without a model
+
+- **Question:** wait for a language model key, or work from the data?
+- **Chosen:** trigram likeness of titles within the project, over tasks the reader may see; a suggestion needs two related tasks to agree. No text leaves the server. Labelled as rule based.

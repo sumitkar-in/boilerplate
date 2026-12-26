@@ -32,6 +32,10 @@ export const hrAttendanceSettings = pgTable('hr_attendance_settings', {
     .default([])
     .$type<string[]>(),
   shortageAlertDays: integer('shortage_alert_days').notNull().default(2),
+  deviceCapture: boolean('device_capture').notNull().default(false),
+  duplicatePunchSeconds: integer('duplicate_punch_seconds')
+    .notNull()
+    .default(60),
   updatedAt: time('updated_at').notNull().defaultNow(),
 });
 

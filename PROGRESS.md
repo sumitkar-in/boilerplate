@@ -3,6 +3,25 @@
 Source lists: the visitor management request, then `docs/modules/hrms-checklist.md` (phases H0 to H9).
 One task at a time: implement, test, tick, commit. Nothing is pushed or deployed.
 
+## Attendance management (checklist section 5)
+
+### Checklist
+- [x] Terminal register, enrolments, unmatched reads, log upload (5.3, 5.4, 5.11)
+- [x] Local collector for terminal pushes (25.1, 25.4, 25.5)
+- [x] Devices screen
+- [x] Fixed: the API's CORS list had no PUT, so a browser on another origin could not save through PUT routes
+- [ ] Next: the accounting checklist (`docs/modules/accounting-checklist.md`)
+
+### Blocked
+- No terminal hardware: the push and file formats are tested against a simulation only.
+
+### Needs my approval
+- Accept ADR 0118 (HR-06) and have it reviewed legally before biometrics are enabled.
+- A public endpoint that terminals call directly, if running the collector on site is not wanted.
+
+### Not in this section, still open
+- Mobile attendance: 26.5 and 26.6 (location needs `expo-location`), 26.7, 26.9 (correction requests), 26.17 (offline).
+
 ## Visitor management
 
 - [x] V1 API: pre-register, check-in, check-out, cancel, badges, host, arrival email
@@ -305,9 +324,7 @@ Next: 9.7 ECR (needs EPF, EPS and EDLI wages stored on the payslip; take the lay
 - Choices: a returned document reduces the next calculation; if returns outweigh new sales nothing is deducted from pay, the documents stay uncounted until sales cover them. A sale queued offline keeps its salesperson, since the queued request carries it. A held bill does not keep its salesperson; it is chosen again when the bill is resumed.
 
 ## Needs my approval
-- Device integrations (5.3, 5.4, 5.11) are blocked: they need the device models and vendor access from you. No biometric templates will be stored.
-- Accepting ADR 0135 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
-- Merging `feat/payroll-weekly-complete` (the rest of weekly pay, 8.2) into `main` and pushing it. Commission and weekly pay themselves are already on `main` (PR #130).
+- Accepting ADR 0136 (weekly wages on account) and ADR 0134 (commission from Retail); both are `proposed`.
 - Dropping the `ui_check` scratch database in the `bp-e2e-pg` container, used for the browser checks.
 
 ## Employee Self-Service (checklist section 10)
@@ -374,6 +391,12 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Tasks 13.3: JSON import and export.
 - [x] Tasks 13.6 (dates): overdue and repeats follow the tenant time zone; languages other than English still missing.
 - [x] Tasks 5.1: ranked product backlog.
+- [x] Tasks 2.1: portfolios.
+- [x] Tasks 5.7: baselines and critical path.
+- [x] Tasks 5.6: capacity and workload.
+- [x] Tasks 1.4: formatted task descriptions.
+- [x] Tasks 6.5: documents linked to tasks.
+- [x] Tasks 14.3 and 14.5: suggestions and duplicate warning (rule based).
 
 
 ## Weekly pay completion (8.2)
@@ -382,6 +405,6 @@ Row marks and notes live in the checklist; this is the order of work and what st
 - [x] Bank file for paid weeks, built in the worker
 - [x] Weekly wage slip
 - [x] Pay chosen people only
-- [x] Weekly pay ADR renumbered to 0135
+- [x] Weekly pay ADR renumbered to 0136
 
 A bank file is made per ledger the wages left from, so cash payments stay out of it. Weeks paid before this change have no ledger recorded and are not offered a file.

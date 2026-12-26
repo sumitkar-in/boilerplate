@@ -1,6 +1,8 @@
+import { Documents } from "../components/detail/Documents";
+import { Description } from "../components/detail/Description";
 import { ApprovalBanner } from "../components/detail/ApprovalBanner";
 import { TASK_LIMITS } from "@boilerplate/contracts";
-import { Button, Textarea } from "@boilerplate/ui-common";
+import { Button } from "@boilerplate/ui-common";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -65,7 +67,7 @@ function TaskEditor({
   task: TaskDetail;
   sprints: TaskSprint[];
   reload: () => Promise<void>;
-  update: (patch: TaskInput) => Promise<void>;
+  update: (patch: TaskInput) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -106,18 +108,15 @@ function TaskEditor({
               onDelete={() => setDeleting(true)}
             />
           </div>
-          <Textarea
-            label={t("tasks.fields.description")}
-            rows={6}
-            defaultValue={task.description}
-            onBlur={(event) => {
-              const description = event.target.value.trim();
-              if (description !== task.description) void update({ description });
-            }}
+          <Description
+            key={task.id}
+            value={task.description}
+            onSave={(description) => update({ description })}
           />
           <Checklist task={task} reload={reload} />
           <Relations task={task} reload={reload} />
           <Attachments task={task} reload={reload} />
+          <Documents taskId={task.id} />
           <Restriction taskId={task.id} />
           <Shares task={task} />
           <Reminders taskId={task.id} />

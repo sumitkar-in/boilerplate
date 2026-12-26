@@ -47,7 +47,7 @@ export const weeklyOut = (r: typeof prWeeklyPay.$inferSelect) => ({
 
 /**
  * Wages handed over week by week to daily and hourly workers. It is money on account: the month's run stays the
- * only statutory record and takes it back as a recovery (ADR 0135).
+ * only statutory record and takes it back as a recovery (ADR 0136).
  */
 @Injectable()
 export class WeeklyPayService {

@@ -33,7 +33,11 @@ import {
 } from './modules/leave/cron/leave-accrual.cron';
 import { LeaveAccrualCronProcessor } from './modules/leave/cron/leave-accrual-cron.processor';
 import { TenantsModule } from './core/tenants/tenants.module';
-import { AttendanceModule } from './modules/attendance';
+import {
+  AttendanceModule,
+  DEVICE_IMPORT_QUEUE,
+  DeviceImportProcessor,
+} from './modules/attendance';
 import {
   ATTENDANCE_DAYS_QUEUE,
   AttendanceDaysCron,
@@ -169,7 +173,10 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
     BullModule.registerQueue({ name: REPORT_SCHEDULE_QUEUE }),
     BullModule.registerQueue({ name: CRM_SYNC_QUEUE }),
     BullModule.registerQueue({ name: PAYMENT_LINK_QUEUE }),
-    BullModule.registerQueue({ name: EMPLOYEE_CSV_QUEUE }),
+    BullModule.registerQueue(
+      { name: EMPLOYEE_CSV_QUEUE },
+      { name: DEVICE_IMPORT_QUEUE },
+    ),
     BullModule.registerQueue({ name: CRM_CSV_QUEUE }),
     BullModule.registerQueue({ name: ACCOUNTING_CSV_QUEUE }),
     BullModule.registerQueue({ name: INVENTORY_CSV_QUEUE }),
@@ -190,6 +197,7 @@ import { PAYMENT_LINK_QUEUE } from './modules/retail/cron/payment-links.types';
   ],
   providers: [
     EmployeeCsvProcessor,
+    DeviceImportProcessor,
     CrmCsvProcessor,
     AccountingCsvProcessor,
     AuditExportProcessor,

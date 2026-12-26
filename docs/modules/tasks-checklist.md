@@ -4,16 +4,16 @@ Status of the requested feature list, first surveyed in the code on 2026-12-25 a
 
 `[x]` = seen in code. `[~]` = partial. `[ ]` = missing.
 
-Totals: 52 in code, 10 partial, 17 missing, of 79.
+Totals: 59 in code, 8 partial, 12 missing, of 79.
 
 | Section | In code | Partial | Missing |
 |---|---|---|---|
-| Task and work item management | 10 | 1 | 0 |
-| Projects and organisation | 5 | 1 | 0 |
+| Task and work item management | 11 | 0 | 0 |
+| Projects and organisation | 6 | 0 | 0 |
 | Views | 4 | 0 | 0 |
 | Workflow | 6 | 0 | 0 |
-| Agile and planning | 5 | 0 | 2 |
-| Collaboration | 4 | 0 | 2 |
+| Agile and planning | 7 | 0 | 0 |
+| Collaboration | 5 | 0 | 1 |
 | Notifications | 3 | 1 | 0 |
 | Time tracking | 4 | 0 | 0 |
 | Search and filters | 4 | 0 | 0 |
@@ -21,14 +21,14 @@ Totals: 52 in code, 10 partial, 17 missing, of 79.
 | Intake and service requests | 0 | 0 | 4 |
 | Users, security and administration | 2 | 3 | 1 |
 | Integrations and platform | 2 | 3 | 1 |
-| AI features | 0 | 0 | 5 |
+| AI features | 2 | 0 | 3 |
 
 ## 1. Task and work item management
 
 - [x] **1.1** Create, edit, clone, move, archive and delete tasks - All on the task page. Archived tasks leave lists and limits until restored. Clone and archive are web only.
 - [x] **1.2** Subtasks, checklists and multi-level hierarchy (goal, epic, story, task, subtask) - A parent is never below its child. Checklists on web; mobile ticks them.
 - [x] **1.3** Task types such as task, bug, story, epic and request - All five, plus subtask.
-- [~] **1.4** Title, rich-text description, priority, status, labels and tags - Has all of these, but the description is plain text.
+- [x] **1.4** Title, rich-text description, priority, status, labels and tags - The description is Markdown (headings, lists, links, bold, italic, code, quotes), formatted on web and mobile; raw HTML stays text.
 - [x] **1.5** Single or multiple assignees, reporters, watchers and followers - Primary and more assignees, a reporter (the creator by default) and watchers, all employees. Watching is following.
 - [x] **1.6** Start dates, due dates and reminders - A task cannot start after it is due. One email before the due date, and personal reminders at a chosen time (web).
 - [x] **1.7** Recurring tasks and task templates - A task can be saved as a template or repeated daily, weekly or monthly (web).
@@ -39,7 +39,7 @@ Totals: 52 in code, 10 partial, 17 missing, of 79.
 
 ## 2. Projects and organisation
 
-- [~] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; has projects. Missing portfolios. User groups exist (owners and admins manage them) and a project can give a group a role.
+- [x] **2.1** Workspaces, teams, projects and portfolios - The tenant is the workspace; user groups are teams; portfolios roll up the health and progress of projects.
 - [x] **2.2** Project templates - A project's workflow, custom fields, groups, folder and description, used to start new ones. Tasks are not copied.
 - [x] **2.3** Sections, folders, components and categories - Sections, components and categories per project, set and filtered on tasks; projects sit in named folders.
 - [x] **2.4** Custom fields - Text, number, date and select, per project.
@@ -69,8 +69,8 @@ Totals: 52 in code, 10 partial, 17 missing, of 79.
 - [x] **5.3** Story points and estimation - Story points and estimated minutes.
 - [x] **5.4** Epics and roadmaps - A roadmap of goals and epics across projects, dated from their children when undated.
 - [x] **5.5** Release and version tracking - Releases per project with a date, progress and released mark; tasks are set and filtered by release.
-- [ ] **5.6** Capacity and workload planning
-- [ ] **5.7** Baselines and critical path
+- [x] **5.6** Capacity and workload planning - Owners and admins see planned hours from open estimates against capacity by week, less holidays and leave.
+- [x] **5.7** Baselines and critical path - On the Gantt view: the critical path from blocking links, and saved baselines to compare due dates against.
 
 ## 6. Collaboration
 
@@ -78,7 +78,7 @@ Totals: 52 in code, 10 partial, 17 missing, of 79.
 - [x] **6.2** File attachments and previews - Upload and download up to 5 MB; images, PDFs and plain text preview in the page.
 - [x] **6.3** Activity history
 - [ ] **6.4** Proofing and annotation on files
-- [ ] **6.5** Shared documents and wiki pages - The platform has Documents and Notes modules, not linked to tasks.
+- [x] **6.5** Shared documents and wiki pages - Tasks link pages of the Documents module, which has spaces and revisions.
 - [x] **6.6** Guest and client access - Invite as a guest; they see only the projects they are added to, read and comment, and are refused everywhere else.
 
 ## 7. Notifications
@@ -140,6 +140,6 @@ Totals: 52 in code, 10 partial, 17 missing, of 79.
 
 - [ ] **14.1** Task creation from natural language
 - [ ] **14.2** Summaries of tasks, threads and projects
-- [ ] **14.3** Suggested priority, assignee and due date
+- [x] **14.3** Suggested priority, assignee and due date - Offered while creating a task, from how similarly titled tasks of the project went. Rule based, not a language model.
 - [ ] **14.4** Risk and delay prediction
-- [ ] **14.5** Duplicate detection - People can link duplicates by hand.
+- [x] **14.5** Duplicate detection - Likely duplicates of the title show while creating a task (shared trigrams); people can also link duplicates.

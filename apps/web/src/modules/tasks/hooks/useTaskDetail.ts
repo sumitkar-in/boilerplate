@@ -46,8 +46,9 @@ export function useTaskDetail(taskKey: string) {
     sprints: sprints.filter((s) => s.projectId === current?.projectId),
     update: async (patch: TaskInput) => {
       if (!current) return;
-      await run(() => updateTask(current.id, patch));
+      const ok = await run(() => updateTask(current.id, patch));
       await reload();
+      return ok;
     },
   };
 }

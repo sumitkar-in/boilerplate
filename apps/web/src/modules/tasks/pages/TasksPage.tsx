@@ -1,3 +1,4 @@
+import { useAccess } from "@boilerplate/ui-common";
 import { useShortcuts } from "../hooks/useShortcuts";
 import { ShortcutHelp } from "../components/ShortcutHelp";
 import { ProjectHealth } from "../components/ProjectHealth";
@@ -30,6 +31,7 @@ export function TasksPage() {
 function Workbench() {
   const { t } = useTranslation();
   const run = useAction();
+  const { isAdmin } = useAccess();
   const workspace = useWorkspace();
   const filters = useFilters();
   const [settingsFor, setSettingsFor] = useState<string | null>(null);
@@ -70,6 +72,14 @@ function Workbench() {
             <div className="flex gap-2">
               {project && (
                 <ProjectHealth key={project.id} projectId={project.id} />
+              )}
+              <Link to="/tasks/portfolios" className="text-sm">
+                {t("tasks.portfolio.title")}
+              </Link>
+              {isAdmin && (
+                <Link to="/tasks/workload" className="text-sm">
+                  {t("tasks.workload.title")}
+                </Link>
               )}
               <Link to="/tasks/search" className="flex items-center gap-1 text-sm">
                 <Search size={14} aria-hidden="true" />

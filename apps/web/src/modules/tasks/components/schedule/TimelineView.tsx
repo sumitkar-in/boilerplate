@@ -5,6 +5,7 @@ import { useSchedule } from "../../hooks/useSchedule";
 import { Chart, type ChartRow } from "./Chart";
 import { monthRange } from "./dates";
 import { MonthNav } from "./MonthNav";
+import { PlanPanel } from "./PlanPanel";
 
 const MONTHS = 3;
 
@@ -52,6 +53,7 @@ export function TimelineView({
       ) : (
         <p>{t("tasks.schedule.nothing")}</p>
       )}
+      {gantt && <PlanPanel projectId={projectId} />}
       {truncated && <p className="text-xs">{t("tasks.schedule.truncated")}</p>}
     </section>
   );

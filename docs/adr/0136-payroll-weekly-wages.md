@@ -1,4 +1,4 @@
-# ADR 0135 — PY: Weekly wages are paid on account
+# ADR 0136 — PY: Weekly wages are paid on account
 
 - Status: proposed
 - Alignment with boilerplate: Adopted
@@ -38,5 +38,5 @@ month's run remains the only statutory record.
 
 ## Links
 
-- Numbered 0133 until it was found to clash with the task rules ADR; migration `0023_weekly_pay.sql` still cites 0133.
+- Numbered 0133, then 0135, until each was found to be taken by another ADR; migration `0023_weekly_pay.sql` still cites 0133.
 - [Money](../architecture/MONEY.md)

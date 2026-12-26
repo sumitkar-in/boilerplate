@@ -1,3 +1,13 @@
+import { TaskHintsService } from './task-hints.service';
+import { TaskHintsQueryDto } from './dto/hints.dto';
+import { TaskWorkloadService } from './task-workload.service';
+import { WorkloadQueryDto } from './dto/workload.dto';
+import { TaskPlanService } from './task-plan.service';
+import { CreateBaselineDto, PlanQueryDto } from './dto/baseline.dto';
+import { TaskPortfoliosService } from './task-portfolios.service';
+import { SavePortfolioDto } from './dto/portfolio.dto';
+import { Roles } from '../../core/common/decorators/roles.decorator';
+import { RolesGuard } from '../../core/common/guards/roles.guard';
 import { TaskProjectUpdatesService } from './task-project-updates.service';
 import { CreateProjectUpdateDto } from './dto/project-update.dto';
 import { TaskReportsService } from './task-reports.service';
@@ -13,6 +23,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
@@ -65,6 +76,10 @@ import { SaveRuleDto } from './dto/rule.dto';
 export class TaskSettingsController {
   constructor(
     private readonly statuses: TaskStatusesService,
+    private readonly hinter: TaskHintsService,
+    private readonly workloads: TaskWorkloadService,
+    private readonly plans: TaskPlanService,
+    private readonly portfolios: TaskPortfoliosService,
     private readonly updates: TaskProjectUpdatesService,
     private readonly reports: TaskReportsService,
     private readonly rules: TaskRulesService,
@@ -134,6 +149,105 @@ export class TaskSettingsController {
     @Query() query: TaskReportQueryDto,
   ) {
     return this.reports.project(tenant, id, query.days);
+  }
+
+  @Get('workload')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:read')
+  workload(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: WorkloadQueryDto,
+  ) {
+    return this.workloads.read(tenant, query);
+  }
+
+  @Get('hints')
+  @Permissions('modules:read')
+  hints(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: TaskHintsQueryDto,
+  ) {
+    return this.hinter.hints(tenant, query);
+  }
+
+  @Get('portfolios')
+  @Permissions('modules:read')
+  listPortfolios(@CurrentTenant() tenant: TenantContext) {
+    return this.portfolios.list(tenant);
+  }
+
+  @Post('portfolios')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:create')
+  createPortfolio(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: SavePortfolioDto,
+  ) {
+    return this.portfolios.create(tenant, dto);
+  }
+
+  @Put('portfolios/:id')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:update')
+  updatePortfolio(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SavePortfolioDto,
+  ) {
+    return this.portfolios.update(tenant, id, dto);
+  }
+
+  @Delete('portfolios/:id')
+  @Roles('owner', 'admin')
+  @UseGuards(RolesGuard)
+  @Permissions('modules:delete')
+  removePortfolio(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.portfolios.remove(tenant, id);
+  }
+
+  @Get('projects/:id/plan')
+  @Permissions('modules:read')
+  plan(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: PlanQueryDto,
+  ) {
+    return this.plans.plan(tenant, id, query.baselineId);
+  }
+
+  @Get('projects/:id/baselines')
+  @Permissions('modules:read')
+  listBaselines(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.plans.baselines(tenant, id);
+  }
+
+  @Post('projects/:id/baselines')
+  @Permissions('modules:update')
+  saveBaseline(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateBaselineDto,
+  ) {
+    return this.plans.save(tenant, id, dto);
+  }
+
+  @Delete('projects/:id/baselines/:baselineId')
+  @Permissions('modules:update')
+  removeBaseline(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('baselineId', ParseUUIDPipe) baselineId: string,
+  ) {
+    return this.plans.remove(tenant, id, baselineId);
   }
 
   @Get('projects/:id/updates')

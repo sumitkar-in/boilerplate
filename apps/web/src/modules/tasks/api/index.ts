@@ -1,3 +1,8 @@
+import type { TaskHints } from "@boilerplate/contracts";
+import type { TaskDocumentLink } from "@boilerplate/contracts";
+import type { TaskWorkload } from "@boilerplate/contracts";
+import type { TaskBaseline, TaskPlan } from "@boilerplate/contracts";
+import type { TaskPortfolio } from "@boilerplate/contracts";
 import type {
   TaskProjectHealth,
   TaskProjectUpdates,
@@ -390,3 +395,42 @@ export const rankTask = (
   id: string,
   input: { afterId?: string; beforeId?: string },
 ) => put<unknown>(`/tasks/${id}/rank`, input);
+export type PortfolioInput = {
+  name: string;
+  description: string;
+  projectIds: string[];
+};
+export const listPortfolios = () =>
+  apiFetch<TaskPortfolio[]>("/tasks/portfolios");
+export const savePortfolio = (id: string | null, input: PortfolioInput) =>
+  id
+    ? put<unknown>(`/tasks/portfolios/${id}`, input)
+    : post<unknown>("/tasks/portfolios", input);
+export const deletePortfolio = (id: string) =>
+  remove(`/tasks/portfolios/${id}`);
+export const getPlan = (projectId: string, baselineId?: string) =>
+  apiFetch<TaskPlan>(
+    `/tasks/projects/${projectId}/plan${buildQueryString({ baselineId })}`,
+  );
+export const listBaselines = (projectId: string) =>
+  apiFetch<TaskBaseline[]>(`/tasks/projects/${projectId}/baselines`);
+export const saveBaseline = (projectId: string, name: string) =>
+  post<{ id: string }>(`/tasks/projects/${projectId}/baselines`, { name });
+export const deleteBaseline = (projectId: string, id: string) =>
+  remove(`/tasks/projects/${projectId}/baselines/${id}`);
+export const getWorkload = (from?: string) =>
+  apiFetch<TaskWorkload>(`/tasks/workload${buildQueryString({ from })}`);
+export const listTaskDocuments = (taskId: string) =>
+  apiFetch<TaskDocumentLink[]>(`/tasks/${taskId}/documents`);
+export const linkDocument = (taskId: string, documentId: string) =>
+  post<unknown>(`/tasks/${taskId}/documents`, { documentId });
+export const unlinkDocument = (taskId: string, documentId: string) =>
+  remove(`/tasks/${taskId}/documents/${documentId}`);
+export const searchPages = (search: string) =>
+  apiFetch<{ rows: { id: string; title: string }[] }>(
+    `/documents/pages${buildQueryString({ search, limit: 10 })}`,
+  );
+export const getHints = (projectId: string, title: string) =>
+  apiFetch<TaskHints>(
+    `/tasks/hints${buildQueryString({ projectId, title })}`,
+  );

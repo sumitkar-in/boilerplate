@@ -87,6 +87,13 @@ const pageListConfig: ListQueryConfig = {
   defaultSort: { field: 'updatedAt', direction: 'desc' },
 };
 
+export type PageRef = {
+  id: string;
+  title: string;
+  slug: string;
+  spaceKey: string;
+};
+
 function slugify(value: string) {
   return (
     value
@@ -161,6 +168,24 @@ export class DocumentsService {
     if (query.label) extra.push(sql`${documentPage.labels} ? ${query.label}`);
     return this.tenantDb.withTenantDb(tenant, (db) =>
       listAndCount(db, documentPage, query, pageListConfig, extra),
+    );
+  }
+
+  /** What other modules may ask: the names and addresses of pages they refer to. */
+  pageRefs(tenant: TenantContext, ids: string[]): Promise<PageRef[]> {
+    if (!ids.length) return Promise.resolve([]);
+    return this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          id: documentPage.id,
+          title: documentPage.title,
+          slug: documentPage.slug,
+          spaceKey: docSpace.key,
+        })
+        .from(documentPage)
+        .innerJoin(docSpace, eq(docSpace.id, documentPage.spaceId))
+        .where(inArray(documentPage.id, ids))
+        .orderBy(asc(documentPage.title)),
     );
   }
 
