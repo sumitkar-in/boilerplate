@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CsvActionButtons, useToast } from "@boilerplate/ui-common";
-import {
-  startCostCentresExport,
-} from "../../api/costCentres";
+import { startCostCentresExport } from "../../api/costCentres";
 import {
   downloadPartiesCsv as downloadCsv,
   waitForPartyJob as waitForJob,

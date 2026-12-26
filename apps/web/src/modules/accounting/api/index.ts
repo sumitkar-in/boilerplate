@@ -21,6 +21,7 @@ export type ChartLedger = {
   tdsApplicable: boolean;
   requiresCostCentre: boolean;
   requiresBranch: boolean;
+  defaultCostCentreId: string | null;
 };
 export type ChartNode = {
   id: string;

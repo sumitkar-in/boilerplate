@@ -4,6 +4,7 @@ import { SchemaFormModal, type SchemaFieldSpec } from "@boilerplate/ui-common";
 import type { ChartLedger } from "../../api";
 import type { LedgerInput } from "../../api/setup";
 import type { GroupOption } from "./groupOptions";
+import { useCostCentres } from "../costCentres/useCostCentres";
 
 type Props = {
   ledger: ChartLedger | null;
@@ -29,6 +30,7 @@ export function LedgerFormModal({
   const [saving, setSaving] = useState(false);
   const editing = ledger !== null;
   const from = ledger ?? copyOf;
+  const centres = useCostCentres().options;
 
   const fields: SchemaFieldSpec[] = [
     {
@@ -60,6 +62,15 @@ export function LedgerFormModal({
       key: "description",
       label: t("accounting.chart.description"),
       maxLength: 500,
+    },
+    {
+      key: "defaultCostCentreId",
+      label: t("accounting.chart.defaultCostCentre"),
+      type: "select",
+      options: [
+        { value: "", label: t("accounting.costCentres.choose") },
+        ...centres,
+      ],
     },
     ...(
       [
@@ -93,6 +104,7 @@ export function LedgerFormModal({
       tdsApplicable: Boolean(values.tdsApplicable),
       requiresCostCentre: Boolean(values.requiresCostCentre),
       requiresBranch: Boolean(values.requiresBranch),
+      defaultCostCentreId: String(values.defaultCostCentreId ?? "") || null,
     });
     setSaving(false);
     if (ok) onClose();
@@ -116,6 +128,7 @@ export function LedgerFormModal({
         tdsApplicable: String(from?.tdsApplicable ?? false),
         requiresCostCentre: String(from?.requiresCostCentre ?? false),
         requiresBranch: String(from?.requiresBranch ?? false),
+        defaultCostCentreId: from?.defaultCostCentreId ?? "",
       }}
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}

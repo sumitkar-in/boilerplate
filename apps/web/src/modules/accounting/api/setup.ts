@@ -20,6 +20,7 @@ export type LedgerInput = {
   tdsApplicable?: boolean;
   requiresCostCentre?: boolean;
   requiresBranch?: boolean;
+  defaultCostCentreId?: string | null;
 };
 export type VoucherTypeInput = {
   code?: string;

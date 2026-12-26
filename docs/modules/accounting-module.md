@@ -420,3 +420,9 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Report directory (RPT-1)
 
 - Route `reports`: every report by category with search; one not built is listed as such.
+
+## Cost centres at entry (CC-1)
+
+- A ledger may name a default cost centre; a new voucher line of that ledger starts with it.
+- A saved split can be applied to a line; the server allocates the amount exactly.
+- A shared cost is moved with a journal: credit the ledger in the source centre, debit it split over the others. A centre's ledger is the ledger report filtered by cost centre.

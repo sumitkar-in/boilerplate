@@ -8,6 +8,7 @@ export type LedgerOption = {
   name: string;
   nature: "asset" | "liability" | "equity" | "income" | "expense";
   isSystem: boolean;
+  defaultCostCentreId?: string | null;
 };
 export type PartyOption = {
   id: string;

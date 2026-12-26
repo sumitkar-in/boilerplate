@@ -12,7 +12,14 @@ export type GroupOption = {
 /** Every group of the chart tree as a flat list, depth first, for the parent and group pickers. */
 export function flattenGroups(nodes: ChartNode[]): GroupOption[] {
   return nodes.flatMap((g) => [
-    { id: g.id, name: g.name, nature: g.nature, parentId: g.parentId, schedule: g.schedule, statementSection: g.statementSection },
+    {
+      id: g.id,
+      name: g.name,
+      nature: g.nature,
+      parentId: g.parentId,
+      schedule: g.schedule,
+      statementSection: g.statementSection,
+    },
     ...flattenGroups(g.children),
   ]);
 }

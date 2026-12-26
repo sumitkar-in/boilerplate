@@ -48,11 +48,19 @@ export function DraftButtons({ f, draftId, needsApproval, disabled }: Props) {
   return (
     <>
       {needsApproval && (
-        <Button variant="primary" disabled={disabled || busy} onClick={() => void save(true)}>
+        <Button
+          variant="primary"
+          disabled={disabled || busy}
+          onClick={() => void save(true)}
+        >
           {t("accounting.drafts.submit")}
         </Button>
       )}
-      <Button variant="outline" disabled={disabled || busy} onClick={() => void save(false)}>
+      <Button
+        variant="outline"
+        disabled={disabled || busy}
+        onClick={() => void save(false)}
+      >
         {t("accounting.drafts.save")}
       </Button>
     </>

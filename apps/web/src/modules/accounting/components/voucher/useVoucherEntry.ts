@@ -45,7 +45,9 @@ export function useVoucherEntry(
   const [narration, setNarration] = useState(initial?.narration ?? "");
   const [reference, setReference] = useState(initial?.reference ?? "");
   const [instrumentNo, setInstrumentNo] = useState(initial?.instrumentNo ?? "");
-  const [instrumentDate, setInstrumentDate] = useState(initial?.instrumentDate ?? "");
+  const [instrumentDate, setInstrumentDate] = useState(
+    initial?.instrumentDate ?? "",
+  );
   const [branchId, setBranchId] = useState(initial?.branchId ?? "");
   const [state, setState] = useState<EntryState>(
     () =>
@@ -91,7 +93,6 @@ export function useVoucherEntry(
     setInstrumentDate("");
     setState(fresh());
   }
-
 
   // A draft this form cannot show as it is (made through the API) must not be saved over with a blank one.
   const [unsupported] = useState(

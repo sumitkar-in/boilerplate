@@ -129,15 +129,31 @@ export function stateFrom(
   const credits = lines.filter((l) => l.side === "credit");
   const plain = (l?: VoucherLineInput) =>
     !!l && !l.narration && !l.costCentres?.length;
-  const empty = { items: [], creditItems: [], account: "", toAccount: "", amount: "0" };
+  const empty = {
+    items: [],
+    creditItems: [],
+    account: "",
+    toAccount: "",
+    amount: "0",
+  };
   if (kind === "journal")
     return { ...empty, items: debits.map(row), creditItems: credits.map(row) };
   if (kind === "contra") {
     const [to] = debits;
     const [from] = credits;
-    if (debits.length !== 1 || credits.length !== 1 || !plain(to) || !plain(from))
+    if (
+      debits.length !== 1 ||
+      credits.length !== 1 ||
+      !plain(to) ||
+      !plain(from)
+    )
       return null;
-    return { ...empty, account: from.ledgerId, toAccount: to.ledgerId, amount: to.minor };
+    return {
+      ...empty,
+      account: from.ledgerId,
+      toAccount: to.ledgerId,
+      amount: to.minor,
+    };
   }
   const [items, balancing] =
     kind === "payment" ? [debits, credits] : [credits, debits];

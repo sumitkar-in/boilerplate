@@ -56,6 +56,7 @@ export class ChartService {
         tdsApplicable: l.tdsApplicable,
         requiresCostCentre: l.requiresCostCentre,
         requiresBranch: l.requiresBranch,
+        defaultCostCentreId: l.defaultCostCentreId,
       })),
     );
   }

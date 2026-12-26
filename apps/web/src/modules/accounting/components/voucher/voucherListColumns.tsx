@@ -45,11 +45,7 @@ export function voucherListColumns(
     text("kind", "accounting.reports.type", (r) =>
       t(`accounting.voucherTypes.kinds.${r.kind}`, r.kind),
     ),
-    text(
-      "narration",
-      "accounting.reports.narration",
-      (r) => r.narration ?? "",
-    ),
+    text("narration", "accounting.reports.narration", (r) => r.narration ?? ""),
     {
       ...text("total", "accounting.reports.amount", (r) => r.totalMinor),
       align: "right",

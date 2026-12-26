@@ -71,6 +71,11 @@ export class CreateLedgerDto {
   @IsBoolean()
   requiresBranch?: boolean;
 
+  @ApiProperty({ required: false, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  defaultCostCentreId?: string | null;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()

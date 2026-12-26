@@ -209,6 +209,33 @@ describe('Accounting cost centres (e2e)', () => {
     ).resolves.toMatchObject({ rowCount: 5 });
   });
 
+  it('keeps a default cost centre on a ledger and clears it', async () => {
+    const group = (await get('/accounting/groups?limit=200')).body.rows.find(
+      (g: { nature: string }) => g.nature === 'expense',
+    );
+    const body = {
+      code: 'DEF-CC',
+      name: 'Defaulted',
+      nature: 'expense',
+      groupId: group.id,
+    };
+    await post('/accounting/ledgers', {
+      ...body,
+      defaultCostCentreId: randomUUID(),
+    }).expect(404);
+    const made = (
+      await post('/accounting/ledgers', {
+        ...body,
+        defaultCostCentreId: ops,
+      }).expect(201)
+    ).body;
+    expect(made.defaultCostCentreId).toBe(ops);
+    const cleared = await send('patch', `/accounting/ledgers/${made.id}`, {
+      defaultCostCentreId: null,
+    }).expect(200);
+    expect(cleared.body.defaultCostCentreId).toBeNull();
+  });
+
   it('lets the tenant choose which natures carry a cost centre', async () => {
     const res = await send('put', '/accounting/cost-centres/settings', {
       natures: ['income'],

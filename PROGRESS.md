@@ -35,7 +35,7 @@ recommendations and proposed layouts are used.
 - [ ] 7d. Expense and income: search on the lists, expense reports
 - [ ] 7e. Recurring: edit a schedule, mail on failure, stop when the creator loses the right to post
 - [ ] 7f. Petty cash: choose the custodian, edit the float and see count history on screen
-- [ ] 8a. CC-1: apply a split template in voucher entry, shared cost journal, cost centre ledger, default centre per account
+- [x] 8a. CC-1 split at entry, default centre per ledger (browser check pending)
 - [ ] 8b. Budgets: edit a draft on screen, cost centre and branch on screen, overspend notifications, export
 - [x] 9a. DEP-1 preview and reversal
 - [ ] 9b. DEP-1: approval of a run, per-asset schedule, accumulated depreciation report

@@ -4,7 +4,11 @@ import type { LedgerOption } from "../../api/documents";
 import { blankRow } from "./useVoucherEntry";
 import type { EntryRow } from "./voucherLines";
 import { CostCentreAllocator } from "../costCentres/CostCentreAllocator";
-import { useCostCentres } from "../costCentres/useCostCentres";
+import {
+  useCostCentres,
+  useCostTemplates,
+} from "../costCentres/useCostCentres";
+import { withDefaultShares } from "../costCentres/defaultShares";
 
 type Props = {
   rows: EntryRow[];
@@ -25,6 +29,18 @@ export function EntryItems({
   const { t } = useTranslation();
   const { options, natures } = useCostCentres();
   const natureOf = new Map(ledgers.map((l) => [l.id, l.nature]));
+  const templates = useCostTemplates();
+  const defaultFor = (ledgerId: string) => {
+    const ledger = ledgers.find((l) => l.id === ledgerId);
+    const centre = ledger?.defaultCostCentreId;
+    return ledger &&
+      natures.includes(ledger.nature) &&
+      options.some((o) => o.value === centre)
+      ? (centre ?? undefined)
+      : undefined;
+  };
+  const change = (next: EntryRow[]) =>
+    onChange(withDefaultShares(next, rows, defaultFor));
   const allocator = (row: EntryRow) => {
     const nature = natureOf.get(row.ledgerId);
     if (options.length === 0 || !nature || !natures.includes(nature))
@@ -35,6 +51,7 @@ export function EntryItems({
         lineMinor={row.amountMinor}
         currency={currency}
         options={options}
+        templates={templates}
         onChange={(costCentres) =>
           onChange(
             rows.map((r) => (r.key === row.key ? { ...r, costCentres } : r)),
@@ -46,7 +63,7 @@ export function EntryItems({
   return (
     <DocumentItemsTable
       items={rows}
-      onChange={onChange as (items: EntryRow[]) => void}
+      onChange={change as (items: EntryRow[]) => void}
       onAddItem={() => onChange([...rows, blankRow()])}
       ledgerOptions={ledgers.map((l) => ({
         value: l.id,

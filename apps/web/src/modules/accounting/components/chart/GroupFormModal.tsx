@@ -70,7 +70,10 @@ export function GroupFormModal({
       // A new group's nature is still open, so every section is offered and the server checks the pair.
       options: [
         { value: NONE, label: t("accounting.groups.inherit") },
-        ...STATEMENT_SECTIONS.map((s) => ({ value: s, label: t(`accounting.sections.${s}`) })),
+        ...STATEMENT_SECTIONS.map((s) => ({
+          value: s,
+          label: t(`accounting.sections.${s}`),
+        })),
       ],
     },
   ];

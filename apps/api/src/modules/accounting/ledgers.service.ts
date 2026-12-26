@@ -1,3 +1,4 @@
+import { acCostCentre } from './entities/cost-centre';
 import {
   BadRequestException,
   ConflictException,
@@ -94,11 +95,24 @@ export class LedgersService extends TenantCrudService<typeof acLedger> {
             tdsApplicable: dto.tdsApplicable,
             requiresCostCentre: dto.requiresCostCentre,
             requiresBranch: dto.requiresBranch,
+            defaultCostCentreId: await this.centreId(
+              tx,
+              dto.defaultCostCentreId,
+            ),
           })
           .returning();
         return row;
       }),
     );
+  }
+
+  private async centreId(db: NodePgDatabase, id?: string | null) {
+    if (!id) return null;
+    const [row] = await db
+      .select({ id: acCostCentre.id })
+      .from(acCostCentre)
+      .where(eq(acCostCentre.id, id));
+    return assertFound(row, 'Cost centre').id;
   }
 
   override updateFromDto(
@@ -170,6 +184,10 @@ export class LedgersService extends TenantCrudService<typeof acLedger> {
             requiresCostCentre:
               dto.requiresCostCentre ?? current.requiresCostCentre,
             requiresBranch: dto.requiresBranch ?? current.requiresBranch,
+            defaultCostCentreId:
+              dto.defaultCostCentreId === undefined
+                ? current.defaultCostCentreId
+                : await this.centreId(tx, dto.defaultCostCentreId),
             updatedAt: new Date(),
           })
           .where(eq(acLedger.id, id))

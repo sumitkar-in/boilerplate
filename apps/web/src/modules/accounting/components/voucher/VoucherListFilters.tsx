@@ -1,8 +1,5 @@
 import { useTranslation } from "react-i18next";
-import {
-  VOUCHER_KINDS,
-  VOUCHER_LIST_STATUSES,
-} from "@boilerplate/contracts";
+import { VOUCHER_KINDS, VOUCHER_LIST_STATUSES } from "@boilerplate/contracts";
 import { Select } from "@boilerplate/ui-common";
 
 type Value = { status: string; kind: string };

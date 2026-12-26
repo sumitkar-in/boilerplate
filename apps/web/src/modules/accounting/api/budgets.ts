@@ -63,5 +63,10 @@ const TEMPLATES = "/accounting/cost-templates";
 export const listCostTemplates = () => apiFetch<CostTemplate[]>(TEMPLATES);
 export const addCostTemplate = (body: Omit<CostTemplate, "id">) =>
   apiFetch<CostTemplate>(TEMPLATES, { method: "POST", body });
+export const splitByTemplate = (id: string, amountMinor: string) =>
+  apiFetch<Array<{ costCentreId: string; minor: string }>>(
+    `${TEMPLATES}/${id}/split`,
+    { method: "POST", body: { amountMinor } },
+  );
 export const removeCostTemplate = (id: string) =>
   apiFetch(`${TEMPLATES}/${id}`, { method: "DELETE" });

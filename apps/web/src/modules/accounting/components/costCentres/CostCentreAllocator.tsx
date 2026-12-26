@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
-import { Button, MoneyInput, Select } from "@boilerplate/ui-common";
+import { Button, MoneyInput, Select, useToast } from "@boilerplate/ui-common";
+import { splitByTemplate, type CostTemplate } from "../../api/budgets";
 import type { CostCentreShare } from "../../api/costCentres";
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   lineMinor: string;
   currency: string;
   options: Array<{ value: string; label: string }>;
+  templates: CostTemplate[];
   onChange: (shares: CostCentreShare[]) => void;
 };
 
@@ -19,9 +21,20 @@ export function CostCentreAllocator({
   lineMinor,
   currency,
   options,
+  templates,
   onChange,
 }: Props) {
   const { t } = useTranslation();
+  const { showToast } = useToast();
+  const apply = (id: string) =>
+    splitByTemplate(id, lineMinor)
+      .then(onChange)
+      .catch((e: unknown) =>
+        showToast(
+          e instanceof Error ? e.message : t("accounting.drafts.failed"),
+          "error",
+        ),
+      );
   const left =
     amount(lineMinor) - shares.reduce((s, x) => s + amount(x.minor), 0n);
   const patch = (i: number, p: Partial<CostCentreShare>) =>
@@ -65,6 +78,17 @@ export function CostCentreAllocator({
           <Plus size={14} aria-hidden="true" />{" "}
           {t("accounting.costCentres.add")}
         </Button>
+        {templates.length > 0 && amount(lineMinor) > 0n && (
+          <Select
+            aria-label={t("accounting.costCentres.applySplit")}
+            value=""
+            options={[
+              { value: "", label: t("accounting.costCentres.applySplit") },
+              ...templates.map((tpl) => ({ value: tpl.id, label: tpl.name })),
+            ]}
+            onChange={(e) => e.target.value && void apply(e.target.value)}
+          />
+        )}
         {shares.length > 0 && left !== 0n && (
           <span className="text-xs text-[var(--danger)]">
             {t("accounting.costCentres.mismatch")}

@@ -20,6 +20,7 @@ export const acLedger = pgTable('ac_ledgers', {
   tdsApplicable: boolean('tds_applicable').notNull().default(false),
   requiresCostCentre: boolean('requires_cost_centre').notNull().default(false),
   requiresBranch: boolean('requires_branch').notNull().default(false),
+  defaultCostCentreId: uuid('default_cost_centre_id'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
