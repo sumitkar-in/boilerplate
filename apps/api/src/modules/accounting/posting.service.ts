@@ -84,6 +84,7 @@ export interface PostResult {
   /** True when the idempotency key had already posted this exact request; nothing new was written. */
   replayed: boolean;
 }
+import { assertNotesWithin, liveNotes } from './note-source';
 
 /**
  * The ONLY writer of ac_vouchers and ac_voucher_lines (skills/post-voucher). Everything happens in one
@@ -274,6 +275,15 @@ export class PostingService {
       throw new ConflictException(
         'This voucher has live allocations: reverse them before reversing the voucher',
       );
+    const [note] = await tx
+      .select({ id: acTaxDocument.voucherId })
+      .from(acTaxDocument)
+      .where(liveNotes(voucherId))
+      .limit(1);
+    if (note)
+      throw new ConflictException(
+        'Reverse the credit or debit notes against this document first',
+      );
     const lines = await tx
       .select()
       .from(acVoucherLine)
@@ -339,6 +349,8 @@ export class PostingService {
         rateClass: i.taxCodeId ? codes.get(i.taxCodeId) : null,
       })),
     );
+    if (doc.originalVoucherId)
+      await assertNotesWithin(tx, doc.originalVoucherId);
   }
 
   /**

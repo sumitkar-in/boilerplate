@@ -40,6 +40,8 @@ export type RegisterRow = Record<Amount, string | null> & {
   itc: string | null;
   status: 'posted' | 'reversed' | 'reversal';
   dueDate: string | null;
+  originalNumber: string | null;
+  reason: string | null;
 };
 
 /** The sales and purchase registers: a page of documents, with totals over everything the filter matches. */
@@ -65,6 +67,7 @@ export class RegistersService {
       to: q.to,
       partyId: q.partyId,
       search: q.search,
+      notesOnly: q.notesOnly === 'true',
       branch: branchFilter(await this.access.scope(tenant), q.branchId),
       // A new set of return rules adds component codes; it does not move an old code to another head.
       heads: GST_RETURN_RULES.resolve<GstReturnData>(

@@ -35,6 +35,8 @@ export type RegisterRow = Record<RegisterAmount, string | null> & {
   itc: ItcEligibility | null;
   status: "posted" | "reversed" | "reversal";
   dueDate: string | null;
+  originalNumber: string | null;
+  reason: string | null;
   receipt: ReceiptMatch | null;
 };
 
@@ -44,6 +46,7 @@ export type RegisterFilters = {
   branchId?: string;
   partyId?: string;
   search?: string;
+  notesOnly?: "true";
 };
 
 export type RegisterPage = {

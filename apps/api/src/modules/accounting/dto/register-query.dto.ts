@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsIn, IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
 import { ListQueryDto } from '../../../core/common/query/list-query.dto';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,4 +26,9 @@ export class RegisterQueryDto extends ListQueryDto {
   @IsOptional()
   @IsUUID()
   branchId?: string;
+
+  @ApiPropertyOptional({ description: 'Only credit or debit notes.' })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  notesOnly?: 'true' | 'false';
 }

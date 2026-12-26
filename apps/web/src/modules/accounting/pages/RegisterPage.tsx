@@ -11,13 +11,27 @@ import type { Range } from "../api";
 import { listRegister, type RegisterRow } from "../api/registers";
 import { ExportButtons } from "../components/ExportButtons";
 import { RangeBar } from "../components/RangeBar";
+import { useCanConfigure } from "../hooks";
 import { PartySelect } from "../components/receivables/PartySelect";
 import { registerColumns } from "../components/registers/registerColumns";
 import { RegisterTotals } from "../components/registers/RegisterTotals";
 
 /** What was sold or bought, one row per posted document. */
-export function RegisterPage({ side }: { side: RegisterSide }) {
+export function RegisterPage({
+  side,
+  notesOnly,
+}: {
+  side: RegisterSide;
+  notesOnly?: boolean;
+}) {
   const { t } = useTranslation();
+  const canPost = useCanConfigure();
+  const page = notesOnly
+    ? side === "sales"
+      ? "credit-notes"
+      : "debit-notes"
+    : `${side}-register`;
+  const only = notesOnly ? ("true" as const) : undefined;
   const table = useServerTable();
   const [range, setRange] = useState<Range>({});
   const [partyId, setPartyId] = useState("");
@@ -28,10 +42,11 @@ export function RegisterPage({ side }: { side: RegisterSide }) {
         ...range,
         partyId: partyId || undefined,
         search,
+        notesOnly: only,
         limit,
         offset,
       }),
-    [side, range, partyId, search, limit, offset],
+    [side, range, partyId, search, only, limit, offset],
   );
   const { data, loading, error, reload } = useAsyncData(
     load,
@@ -42,7 +57,7 @@ export function RegisterPage({ side }: { side: RegisterSide }) {
   return (
     <section
       className="boilerplate-view-container"
-      aria-label={t(`accounting.tabs.${side}-register`)}
+      aria-label={t(`accounting.tabs.${page}`)}
     >
       <div className="ui-page-body">
         <RangeBar
@@ -62,7 +77,12 @@ export function RegisterPage({ side }: { side: RegisterSide }) {
           />
           <ExportButtons
             resource={`register-${side}`}
-            query={{ ...range, partyId: partyId || undefined, search }}
+            query={{
+              ...range,
+              partyId: partyId || undefined,
+              search,
+              notesOnly: only,
+            }}
           />
         </div>
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
@@ -71,7 +91,11 @@ export function RegisterPage({ side }: { side: RegisterSide }) {
         )}
         <AdvancedDataTable<RegisterRow>
           data={data?.rows ?? []}
-          columns={registerColumns(t, side)}
+          columns={registerColumns(t, side, {
+            notesOnly,
+            canPost,
+            onChanged: () => void reload(),
+          })}
           rowKey={(r) => r.id}
           isLoading={loading}
           emptyMessage={t("accounting.reports.empty")}

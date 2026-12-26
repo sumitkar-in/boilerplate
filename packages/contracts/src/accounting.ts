@@ -274,3 +274,14 @@ export const RECEIPT_MATCH_STATUSES = [
 ] as const;
 export type ReceiptMatchStatus = (typeof RECEIPT_MATCH_STATUSES)[number];
 export type ReceiptMatch = { status: ReceiptMatchStatus; receipts: string[] };
+
+/** Why a credit or debit note was raised. */
+export const NOTE_REASONS = [
+  "return",
+  "discount",
+  "rate_difference",
+  "quality",
+  "quantity",
+  "price",
+] as const;
+export type NoteReason = (typeof NOTE_REASONS)[number];
