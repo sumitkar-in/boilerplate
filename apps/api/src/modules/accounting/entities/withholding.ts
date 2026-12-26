@@ -43,4 +43,6 @@ export const acWithholdingEntry = pgTable('ac_withholding_entries', {
   liableBaseMinor: minor('liable_base_minor').notNull(),
   amountMinor: minor('amount_minor').notNull(),
   currency: char('currency', { length: 3 }).notNull(),
+  certificateId: uuid('certificate_id'),
+  certificateBaseMinor: minor('certificate_base_minor').notNull().default(0n),
 });

@@ -249,3 +249,9 @@ Each entry: the question, the advice (from the advisor review), what was chosen,
 - Question: what can be confirmed about the credit utilisation order?
 - Advice: keep it as dated rule data with verified false, and check an official source.
 - Chose: that. The CBIC Act pages returned 404 and the circulars page failed, so nothing is confirmed; an adviser must sign off.
+
+## PAN storage
+
+- Question: where does the PAN cipher live, when Accounting must not import People?
+- Advice: move the cipher to core and prove old ciphertext still opens.
+- Chose: nothing to move. `SecretCipher` is already in core; People's `PiiService` is a thin wrapper and stays. Accounting uses the cipher and `pii.config` with its own purpose and context.

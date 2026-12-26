@@ -45,7 +45,8 @@ recommendations and proposed layouts are used.
 - [x] 10a. GST-2 CSV/XLSX import and matching (portal JSON blocked: no official schema)
 - [x] 10b. GST-2 input credit reversal and reclaim (ADR 0141 proposed; not yet in GSTR-3B)
 - [x] 10c. GST-1 overview and GST-3 set-off, payment, filing status (rules unverified)
-- [ ] 11. WHT-1, WHT-2, WHT-3, TXR-1 (needs an adviser's sign-off)
+- [x] 11a. PAN, lower-rate certificates, challans, quarterly data, TXR-1 links
+- [ ] 11b. Deduction at payment on the part not allocated to a bill, across every payment path
 - [x] 12a. FY-1 pre-close checks
 - [ ] 12b. FY-1: year list, month and quarter lock buttons, unreconciled and opening balance checks, audit view
 - [ ] 12. AUD-1, INT-1, INT-2
@@ -504,3 +505,4 @@ Needs my approval: ADR 0140 (depreciation run reversal, proposed).
 
 CI on 2026-12-26: the one failing e2e on main was payroll-weekly (stale constructor arguments after the ESIC commit); fixed in passing.
 Needs my approval: ADR 0141 (input tax credit adjustments, proposed).
+Needs my approval: a TDS return export with full (unmasked) PANs.

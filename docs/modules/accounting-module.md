@@ -448,3 +448,11 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - One live set-off per GSTIN and month, never before an already set-off later month. It posts a journal (or waits for approval); reverse charge is paid in cash.
 - The set-off order is dated rule data with `verified: false`. Interest and late fees are entered, not computed. Filing is recorded by hand.
 - One ledger per tax head is assumed (the most recent line's).
+
+## TDS and TCS returns (WHT-1 to WHT-3)
+
+- A payee's PAN is sealed with `HR_PII_KEYS` under its own purpose; only the mask and payee type are read back. It must agree with the PAN inside the party's GSTIN. Masking does not hide it where the GSTIN is shown.
+- A lower-rate certificate applies to bills in its dates up to its limit, counted under the party and section lock.
+- A challan pays chosen deductions with a journal; a deduction is on one live challan only. Interest and late fee are entered.
+- Quarterly figures export with masked PANs. Certificates issued to payees are recorded by hand.
+- Not built: deduction at payment (advances), and a return file with full PANs.

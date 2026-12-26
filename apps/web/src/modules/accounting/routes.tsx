@@ -21,6 +21,7 @@ import { BudgetsPage } from "./pages/BudgetsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { Gstr2bPage } from "./pages/Gstr2bPage";
 import { ItcPage } from "./pages/ItcPage";
+import { TdsReturnsPage } from "./pages/TdsReturnsPage";
 import { GstOverviewPage } from "./pages/GstOverviewPage";
 import { BillsPage } from "./pages/BillsPage";
 import { ForeignPage } from "./pages/ForeignPage";
@@ -87,6 +88,7 @@ const routes: RouteObject[] = [
       { path: "gst-returns", element: <GstReturnsPage /> },
       { path: "gstr-2b", element: <Gstr2bPage /> },
       { path: "itc", element: <ItcPage /> },
+      { path: "tds-returns", element: <TdsReturnsPage /> },
       { path: "gst", element: <GstOverviewPage /> },
       { path: "periods", element: <PeriodsPage /> },
       { path: "settings", element: <SettingsPage /> },

@@ -48,10 +48,10 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 - [~] **GST-1** GST dashboard and sub-pages (page 23) — overview page with head-wise figures, set-off and filing status built; browser check and adviser sign-off pending
 - [~] **GST-2** GSTR-2B match, ITC reversal (page 23) — CSV/XLSX import and matching built; portal JSON blocked (no official schema), ITC reversal and reclaim built (ADR 0141 proposed), adjustments not yet in GSTR-3B, adviser sign-off pending
 - [~] **GST-3** GST payment and set-off, return status (page 23) — set-off, payment journal, recorded filings built; set-off order unverified, interest and late fee entered by hand
-- [ ] **WHT-1** PAN, payee types, deduction at payment, certificates (pages 24, 25)
-- [ ] **WHT-2** Challans, interest and late fee (pages 24, 25)
-- [ ] **WHT-3** Return data and certificate tracking (pages 24, 25)
-- [ ] **TXR-1** Tax report hub (page 26)
+- [~] **WHT-1** PAN, payee types, deduction at payment, certificates (pages 24, 25) — PAN, payee type and lower-rate certificates built; deduction at payment not built
+- [~] **WHT-2** Challans, interest and late fee (pages 24, 25) — challans built with interest and late fee entered by hand; adviser sign-off pending
+- [~] **WHT-3** Return data and certificate tracking (pages 24, 25) — quarterly data with masked PANs and certificate tracking built; no file with full PANs
+- [~] **TXR-1** Tax report hub (page 26) — tax reports listed in the report directory
 
 ## Phase 5: statements and operations (P1)
 

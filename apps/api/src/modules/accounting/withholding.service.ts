@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import { listAndCount } from '../../core/common/crud/crud.helpers';
@@ -16,6 +16,7 @@ import {
   acWithholdingEntry,
   acWithholdingSection,
 } from './entities/withholding';
+import { acWithholdingCertificate } from './entities/withholding-returns';
 import {
   WITHHOLDING_PRESETS,
   WITHHOLDING_YEAR_START_MONTH,
@@ -125,6 +126,7 @@ export class WithholdingService {
           party: names.get(e.partyId) ?? '',
           baseMinor: e.baseMinor.toString(),
           liableBaseMinor: e.liableBaseMinor.toString(),
+          certificateBaseMinor: e.certificateBaseMinor.toString(),
           amountMinor: e.amountMinor.toString(),
         })),
       };
@@ -194,7 +196,13 @@ export class WithholdingService {
       BigInt(sums.base),
       BigInt(sums.taxed),
     );
-    const amountMinor = withheld(due, section.rateBp, a.currency);
+    const certificate = await this.certificate(tx, a);
+    const lowered =
+      certificate && certificate.left < due ? certificate.left : due;
+    const atLower = certificate ? lowered : 0n;
+    const amountMinor =
+      withheld(due - atLower, section.rateBp, a.currency) +
+      (certificate ? withheld(atLower, certificate.rateBp, a.currency) : 0n);
     return {
       kind: a.kind,
       ledgerId: section.ledgerId,
@@ -211,8 +219,52 @@ export class WithholdingService {
         liableBaseMinor: due,
         amountMinor,
         currency: a.currency,
+        certificateId: atLower > 0n ? certificate!.id : null,
+        certificateBaseMinor: atLower,
       },
     };
+  }
+
+  /** A lower-rate certificate in force, and how much of its limit is unused. Held under the plan's lock. */
+  private async certificate(
+    tx: NodePgDatabase,
+    a: {
+      partyId: string;
+      sectionCode: string;
+      date: string;
+      currency: string;
+      idempotencyKey: string;
+    },
+  ) {
+    const [row] = await tx
+      .select()
+      .from(acWithholdingCertificate)
+      .where(
+        and(
+          eq(acWithholdingCertificate.partyId, a.partyId),
+          eq(acWithholdingCertificate.sectionCode, a.sectionCode),
+          eq(acWithholdingCertificate.currency, a.currency),
+          lte(acWithholdingCertificate.validFrom, a.date),
+          gte(acWithholdingCertificate.validTo, a.date),
+        ),
+      )
+      .orderBy(desc(acWithholdingCertificate.validFrom))
+      .limit(1);
+    if (!row) return undefined;
+    const [used] = await tx
+      .select({
+        n: sql<string>`coalesce(sum(${acWithholdingEntry.certificateBaseMinor}), 0)::text`,
+      })
+      .from(acWithholdingEntry)
+      .where(
+        and(
+          eq(acWithholdingEntry.certificateId, row.id),
+          sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acWithholdingEntry.voucherId})`,
+          sql`NOT EXISTS (SELECT 1 FROM ac_vouchers v WHERE v.id = ${acWithholdingEntry.voucherId} AND v.idempotency_key = ${a.idempotencyKey})`,
+        ),
+      );
+    const left = row.limitMinor - BigInt(used.n);
+    return { id: row.id, rateBp: row.rateBp, left: left > 0n ? left : 0n };
   }
 
   async record(tx: NodePgDatabase, voucherId: string, plan: WithholdingPlan) {
