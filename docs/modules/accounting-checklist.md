@@ -39,9 +39,9 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Phase 3: banking (P0)
 
-- [~] **BNK-1** Cash beside bank balances, contra shortcuts, default accounts (page 15) — cash balances built (default accounts were built earlier); contra shortcuts and bank branch name pending
-- [~] **BK-1** Daily closing, cheque details, statement comparison (pages 16, 17) — daily closing and cheque details built; side-by-side statement comparison is the reconciliation page
-- [~] **REC-1** Auto-match suggestions, voucher from a statement line, unmatched report (page 18) — suggestions and voucher from a line built; unmatched export, duplicate report and XLSX upload pending
+- [x] **BNK-1** Cash beside bank balances, contra shortcuts, default accounts (page 15) — cash balances, contra shortcut, bank branch name, default accounts
+- [x] **BK-1** Daily closing, cheque details, statement comparison (pages 16, 17) — daily closing and cheque details; statement comparison is the reconciliation page
+- [x] **REC-1** Auto-match suggestions, voucher from a statement line, unmatched report (page 18) — suggestions, voucher from a line, unmatched export, repeated lines, XLSX upload
 
 ## Phase 4: tax (P1, needs an adviser's sign-off)
 

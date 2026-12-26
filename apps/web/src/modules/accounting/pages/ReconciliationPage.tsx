@@ -1,3 +1,5 @@
+import { DuplicatesCard } from "../components/reconciliation/DuplicatesCard";
+import { ExportButtons } from "../components/ExportButtons";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState, Input, Select } from "@boilerplate/ui-common";
@@ -74,6 +76,8 @@ export function ReconciliationPage() {
               onImported={bump}
             />
           )}
+          <DuplicatesCard key={`duplicates:${account.id}:${version}`} bankAccountId={account.id} currency={account.currency} />
+          <ExportButtons resource="statement-lines" query={{ bankAccountId: account.id, status: "unmatched" }} />
           <SuggestionsCard
             key={`suggestions:${account.id}:${version}`}
             bankAccountId={account.id}

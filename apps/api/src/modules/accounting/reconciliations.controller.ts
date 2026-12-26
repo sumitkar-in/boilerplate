@@ -1,3 +1,5 @@
+import { statementCsv } from './domain/statement-sheet';
+import { XlsxError } from './domain/xlsx';
 import { BankSuggestionsService } from './bank-suggestions.service';
 import {
   LineVoucherDto,
@@ -11,6 +13,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
@@ -53,7 +56,13 @@ export class ReconciliationsController {
     @Body() dto: ImportStatementDto,
   ) {
     await this.statements.assertMayImport(tenant, dto.bankAccountId);
-    return this.csv.enqueueStatement(tenant, dto);
+    const { xlsx, ...rest } = dto;
+    if (xlsx)
+      rest.csv = await statementCsv(xlsx).catch((e: unknown) => {
+        if (e instanceof XlsxError) throw new BadRequestException(e.message);
+        throw e;
+      });
+    return this.csv.enqueueStatement(tenant, rest);
   }
 
   @Get('statements')
@@ -83,6 +92,16 @@ export class ReconciliationsController {
     @Query() q: StatementLinesQueryDto,
   ) {
     return this.matching.lines(tenant, q);
+  }
+
+  @Get('duplicates')
+  @Permissions('accounting:reconciliations:read')
+  @ApiOkResponse({ description: 'Statement lines that look entered twice.' })
+  duplicates(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: SuggestionsQueryDto,
+  ) {
+    return this.suggestions.duplicates(tenant, q.bankAccountId);
   }
 
   @Get('suggestions')

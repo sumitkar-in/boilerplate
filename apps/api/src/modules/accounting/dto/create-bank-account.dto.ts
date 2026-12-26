@@ -48,6 +48,12 @@ export class CreateBankAccountDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  bankBranch?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @Matches(IFSC_PATTERN, { message: 'ifsc must look like ABCD0123456' })
   ifsc?: string;
 

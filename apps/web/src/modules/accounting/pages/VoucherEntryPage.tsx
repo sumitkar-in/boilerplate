@@ -20,9 +20,11 @@ const KINDS: EntryKind[] = ["journal", "payment", "receipt", "contra"];
 /** Manual vouchers: journal, payment, receipt and contra. Each posts a voucher; there is no editing. */
 export function VoucherEntryPage() {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<EntryKind>("payment");
-  const [last, setLast] = useState<PostedVoucher | null>(null);
   const [query] = useSearchParams();
+  const [kind, setKind] = useState<EntryKind>(
+    () => KINDS.find((k) => k === query.get("kind")) ?? "payment",
+  );
+  const [last, setLast] = useState<PostedVoucher | null>(null);
   const draftId = query.get("draft");
   // A copy starts a new voucher from a saved one: nothing of the original changes.
   const copyId = query.get("copy");

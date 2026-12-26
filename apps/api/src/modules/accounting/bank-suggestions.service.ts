@@ -98,6 +98,34 @@ export class BankSuggestionsService {
     });
   }
 
+  /** Lines of the same day, amount and reference; the bank may have sent a row twice. */
+  async duplicates(tenant: TenantContext, bankAccountId: string) {
+    const scope = await this.access.scope(tenant);
+    return this.tenantDb.withTenantDb(tenant, async (db) => {
+      await wholeAccount(db, scope, bankAccountId);
+      const rows = await db
+        .select({
+          lineDate: acBankStatementLine.lineDate,
+          amountMinor: sql<string>`${acBankStatementLine.amountMinor}::text`,
+          reference: acBankStatementLine.reference,
+          description: acBankStatementLine.description,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(acBankStatementLine)
+        .where(eq(acBankStatementLine.bankAccountId, bankAccountId))
+        .groupBy(
+          acBankStatementLine.lineDate,
+          acBankStatementLine.amountMinor,
+          acBankStatementLine.reference,
+          acBankStatementLine.description,
+        )
+        .having(sql`count(*) > 1`)
+        .orderBy(asc(acBankStatementLine.lineDate))
+        .limit(SCAN);
+      return { rows };
+    });
+  }
+
   /** A receipt or payment for a statement line, posted and matched in one transaction. */
   async book(tenant: TenantContext, lineId: string, dto: LineVoucherDto) {
     const scope = await this.access.scope(tenant);

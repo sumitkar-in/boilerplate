@@ -1,3 +1,5 @@
+import { BankMatchingService } from './bank-matching.service';
+import { StatementLinesQueryDto } from './dto/bank-reconciliation.dto';
 import type { PartySide } from '@boilerplate/contracts';
 import { PartyBalanceQueryDto } from './dto/party-balance-query.dto';
 import { PartyBalancesService } from './party-balances.service';
@@ -161,6 +163,7 @@ export class ReportExportService {
     private readonly vouchers: VoucherListService,
     private readonly registers: RegistersService,
     private readonly partyBalancesService: PartyBalancesService,
+    private readonly matching: BankMatchingService,
   ) {}
 
   async table(
@@ -280,6 +283,11 @@ export class ReportExportService {
           tenant,
           resource === 'receivable-bills' ? 'receivable' : 'payable',
           await valid(PartyBalanceQueryDto, query),
+        );
+      case 'statement-lines':
+        return this.statementLines(
+          tenant,
+          await valid(StatementLinesQueryDto, query),
         );
       case 'voucher-list':
         return this.voucherList(
@@ -763,6 +771,35 @@ export class ReportExportService {
         })),
         { partyName: 'Total', ...amounts(totals) },
       ],
+    };
+  }
+
+  private async statementLines(
+    tenant: TenantContext,
+    q: StatementLinesQueryDto,
+  ): Promise<ExportTable> {
+    const rows = await all((limit, offset) =>
+      this.matching.lines(tenant, { ...q, limit, offset }),
+    );
+    const { currency } = await this.bankAccounts.findOne(
+      tenant,
+      q.bankAccountId,
+    );
+    return {
+      title: 'Statement lines',
+      subtitle: q.status ?? 'all',
+      columns: [
+        col('lineDate', 'Date'),
+        col('description', 'Description'),
+        col('reference', 'Reference'),
+        amount('amount', 'Amount'),
+      ],
+      rows: rows.map((r) => ({
+        lineDate: r.lineDate,
+        description: r.description,
+        reference: r.reference,
+        amount: money(currency)(r.amountMinor),
+      })),
     };
   }
 

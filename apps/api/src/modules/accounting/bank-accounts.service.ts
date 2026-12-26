@@ -137,6 +137,7 @@ export class BankAccountsService {
             name: dto.name.trim(),
             accountType: dto.accountType,
             bankName: dto.bankName.trim(),
+            bankBranch: dto.bankBranch?.trim() || null,
             ifsc: dto.ifsc ?? null,
             accountLast4: dto.accountLast4,
             overdraftLimitMinor: BigInt(dto.overdraftLimitMinor ?? '0'),

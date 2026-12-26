@@ -19,11 +19,11 @@ recommendations and proposed layouts are used.
 - [x] 4c. Draft document payload, note approval (3b) and AR-2 write-off
 - [x] 4e. AR-2 bad debt provision and overdue reminders (reminders tested as logic only, no mail sent)
 - [x] 4d. AP-1 payment batch (ADR 0139, maker and checker, generic bank CSV)
-- [ ] 5. BNK-1, BK-1, REC-1
+- [x] 5. BNK-1, BK-1, REC-1
 - [x] 5a. REC-1 suggested matches and voucher from a statement line
-- [ ] 5b. REC-1 unmatched export, duplicate report, XLSX upload
+- [x] 5b. REC-1 unmatched export, duplicate report, XLSX upload
 - [x] 5c. BK-1 daily closing and cheque details; BNK-1 cash balances
-- [ ] 5d. BNK-1 contra shortcuts and bank branch name
+- [x] 5d. BNK-1 contra shortcuts and bank branch name
 - [ ] 6. D-1, D-2
 - [ ] 7. EXP-1, INC-1, RCR-1, PC-1
 - [ ] 8. CC-1, BUD-1, BUD-2

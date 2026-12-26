@@ -9,6 +9,7 @@ export type BankAccount = {
   name: string;
   accountType: BankAccountType;
   bankName: string;
+  bankBranch?: string | null;
   ifsc: string | null;
   accountLast4: string;
   overdraftLimitMinor: string;

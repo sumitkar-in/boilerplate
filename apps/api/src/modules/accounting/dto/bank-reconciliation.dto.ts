@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBase64,
   IsDateString,
   IsIn,
   IsInt,
@@ -14,6 +15,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { IsMoneyMinor } from '../../../core/money';
@@ -36,10 +38,19 @@ export class ImportStatementDto {
     description:
       'Header: date (YYYY-MM-DD), description, reference, withdrawal, deposit.',
   })
+  @ValidateIf((o: ImportStatementDto) => !o.xlsx)
   @IsString()
   @IsNotEmpty()
   @MaxLength(ACCOUNTING_CSV_LIMITS.maxCsvChars)
   csv!: string;
+
+  @ApiPropertyOptional({
+    description: 'The same columns as an .xlsx file, base64.',
+  })
+  @IsOptional()
+  @IsBase64()
+  @MaxLength(ACCOUNTING_CSV_LIMITS.maxCsvChars)
+  xlsx?: string;
 }
 
 class PageDto {

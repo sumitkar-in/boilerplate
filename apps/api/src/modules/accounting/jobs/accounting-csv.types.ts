@@ -26,6 +26,7 @@ export const ACCOUNTING_REPORT_RESOURCES = [
   'payables',
   'receivable-bills',
   'payable-bills',
+  'statement-lines',
 ] as const;
 export type AccountingReportResource =
   (typeof ACCOUNTING_REPORT_RESOURCES)[number];
@@ -172,6 +173,7 @@ export const ACCOUNTING_CSV_PERMISSION: Record<
   payables: 'reports',
   'receivable-bills': 'reports',
   'payable-bills': 'reports',
+  'statement-lines': 'reconciliations',
   tally: 'vouchers',
 };
 

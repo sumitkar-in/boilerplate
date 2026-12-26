@@ -54,7 +54,8 @@ export const importStatement = (body: {
   bankAccountId: string;
   openingBalanceMinor: string;
   closingBalanceMinor: string;
-  csv: string;
+  csv?: string;
+  xlsx?: string;
 }) =>
   apiFetch<{ jobId: string }>(`${base}/statements/import`, {
     method: "POST",
@@ -113,3 +114,7 @@ export const bookLine = (
   id: string,
   body: { ledgerId: string; narration?: string; idempotencyKey: string },
 ) => apiFetch<{ number: string }>(`${base}/lines/${id}/voucher`, { method: "POST", body });
+
+export type DuplicateLine = { lineDate: string; amountMinor: string; reference: string; description: string; count: number };
+export const listDuplicates = (bankAccountId: string) =>
+  apiFetch<{ rows: DuplicateLine[] }>(`${base}/duplicates${buildQueryString({ bankAccountId })}`);

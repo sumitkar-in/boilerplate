@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { CashBalances } from "../components/bank/CashBalances";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -77,6 +78,9 @@ export function BankAccountsPage() {
     >
       <div className="ui-page-body">
         <div className="px-4 py-2">
+          <Link className="mr-3 text-sm underline" to="../vouchers?kind=contra">
+            {t("accounting.daily.transfer")}
+          </Link>
           <ExportButtons
             resource="bank-accounts"
             query={{ search: table.query.search }}

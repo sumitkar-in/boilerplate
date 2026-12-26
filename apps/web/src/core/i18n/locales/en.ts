@@ -836,6 +836,7 @@ export const en = {
         paid: "Paid",
         closing: "Closing",
         cashInHand: "Cash in hand",
+        transfer: "Deposit, withdraw or transfer",
       },
       suggestions: {
         title: "Suggested matches",
@@ -843,6 +844,7 @@ export const en = {
         choose: "Choose one",
         match: "Match",
         book: "Record it",
+        duplicates: "Lines that appear more than once",
       },
       care: {
         title: "Bad debts and reminders",
@@ -1166,6 +1168,7 @@ export const en = {
           cash_credit: "Cash credit",
         },
         bankName: "Bank",
+        bankBranch: "Bank branch",
         ifsc: "IFSC",
         accountLast4: "Last 4 digits of the account number",
         overdraftLimit: "Overdraft limit",

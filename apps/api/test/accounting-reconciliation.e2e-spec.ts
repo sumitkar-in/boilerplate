@@ -1,3 +1,5 @@
+import { toXlsx } from '../src/modules/accounting/domain/xlsx';
+import { statementCsv } from '../src/modules/accounting/domain/statement-sheet';
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -282,5 +284,27 @@ describe('Accounting bank reconciliation (e2e)', () => {
     ).body.rows;
     expect(day).toMatchObject({ date: '2026-08-03', receivedMinor: '900' });
     expect(BigInt(day.closingMinor) - BigInt(day.openingMinor)).toBe(900n);
+  });
+
+  it('reads a statement workbook and points out repeated lines', async () => {
+    const xlsx = await toXlsx({
+      title: 'Statement',
+      columns: header.split(',').map((key) => ({ key, header: key })),
+      rows: [0, 1].map(() => ({
+        date: '2026-09-01',
+        description: 'Repeat',
+        reference: 'R1',
+        withdrawal: '',
+        deposit: '1.00',
+      })),
+    });
+    const csv = await statementCsv(xlsx.toString('base64'));
+    await importStatement('148650', '148850', csv.split('\r\n').slice(1));
+    const { rows } = (
+      await get(`${base}/duplicates?bankAccountId=${account.id}`).expect(200)
+    ).body;
+    expect(rows).toContainEqual(
+      expect.objectContaining({ reference: 'R1', count: 2 }),
+    );
   });
 });

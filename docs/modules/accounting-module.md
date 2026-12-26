@@ -363,3 +363,8 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 - `GET reports/books/daily?ledgerId=&from=&to=`: opening, received, paid and closing per day with movement. Shown on the cash and bank books once a date range is set.
 - Cash ledger balances are listed on the bank accounts page (not to users limited to branches).
 - Migration `accounting/0052_instrument_details.sql`.
+
+## Statement workbooks, repeated lines, transfers
+
+- Statement import also takes `.xlsx` (same columns). `GET reconciliations/duplicates?bankAccountId=` lists lines that repeat; unmatched lines export as CSV, XLSX or PDF (`statement-lines`).
+- Bank accounts carry a branch name; the page links to a contra voucher for deposits, withdrawals and transfers. Migration `accounting/0053_bank_branch_name.sql`.

@@ -18,6 +18,7 @@ export const acBankAccount = pgTable('ac_bank_accounts', {
     .$type<BankAccountType>()
     .notNull(),
   bankName: varchar('bank_name', { length: 255 }).notNull(),
+  bankBranch: varchar('bank_branch', { length: 255 }),
   ifsc: varchar('ifsc', { length: 11 }),
   accountLast4: char('account_last4', { length: 4 }).notNull(),
   overdraftLimitMinor: bigint('overdraft_limit_minor', { mode: 'bigint' })

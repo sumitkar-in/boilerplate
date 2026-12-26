@@ -54,6 +54,7 @@ export function BankAccountFormModal({
       })),
     }),
     field("bankName", { maxLength: 255, required: true }),
+    field("bankBranch", { maxLength: 255 }),
     field("ifsc", { maxLength: 11 }),
     field("accountLast4", { maxLength: 4, required: true }),
     field("overdraftLimit"),
@@ -75,6 +76,7 @@ export function BankAccountFormModal({
       name: text("name"),
       accountType: text("accountType") as BankAccount["accountType"],
       bankName: text("bankName"),
+      bankBranch: text("bankBranch"),
       accountLast4: text("accountLast4"),
       overdraftLimitMinor: limit,
       branchIds: branches.filter((b) => v[branchKey(b.id)]).map((b) => b.id),
@@ -99,6 +101,7 @@ export function BankAccountFormModal({
         name: account?.name ?? "",
         accountType: account?.accountType ?? BANK_ACCOUNT_TYPES[0],
         bankName: account?.bankName ?? "",
+        bankBranch: account?.bankBranch ?? "",
         ifsc: account?.ifsc ?? "",
         accountLast4: account?.accountLast4 ?? "",
         overdraftLimit: account

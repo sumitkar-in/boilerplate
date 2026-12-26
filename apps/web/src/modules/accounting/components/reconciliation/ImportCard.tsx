@@ -5,6 +5,14 @@ import { Button, Card, Input, useToast } from "@boilerplate/ui-common";
 import { waitForPartyJob as waitForJob } from "../../api/partiesCsv";
 import { importStatement } from "../../api/reconciliation";
 
+const base64Of = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
 type Props = {
   bankAccountId: string;
   currency: string;
@@ -31,7 +39,9 @@ export function ImportCard({ bankAccountId, currency, onImported }: Props) {
         bankAccountId,
         openingBalanceMinor,
         closingBalanceMinor,
-        csv: await file.text(),
+        ...(file.name.toLowerCase().endsWith(".xlsx")
+          ? { xlsx: await base64Of(file) }
+          : { csv: await file.text() }),
       });
       await waitForJob(jobId);
       showToast(t("accounting.reconciliation.imported"), "success");
@@ -51,7 +61,7 @@ export function ImportCard({ bankAccountId, currency, onImported }: Props) {
       <div className="ui-form ui-form--inline">
         <Input
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,text/csv,.xlsx"
           label={t("accounting.reconciliation.file")}
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
