@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS pf_reviews (
   employee_id uuid NOT NULL,
   manager_id uuid,
   status varchar(16) NOT NULL DEFAULT 'open',
-  final_score double precision,
+  final_score numeric,
   released_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (cycle_id, employee_id)

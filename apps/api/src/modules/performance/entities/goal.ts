@@ -1,6 +1,6 @@
 import {
   date,
-  doublePrecision,
+  numeric,
   integer,
   pgTable,
   timestamp,
@@ -20,9 +20,13 @@ export const pfGoal = pgTable('pf_goals', {
   title: varchar('title', { length: 200 }).notNull(),
   description: varchar('description', { length: 2000 }).notNull().default(''),
   unit: varchar('unit', { length: 24 }).notNull().default(''),
-  startValue: doublePrecision('start_value').notNull().default(0),
-  targetValue: doublePrecision('target_value').notNull().default(100),
-  currentValue: doublePrecision('current_value').notNull().default(0),
+  startValue: numeric('start_value', { mode: 'number' }).notNull().default(0),
+  targetValue: numeric('target_value', { mode: 'number' })
+    .notNull()
+    .default(100),
+  currentValue: numeric('current_value', { mode: 'number' })
+    .notNull()
+    .default(0),
   weight: integer('weight').notNull().default(0),
   dueOn: date('due_on'),
   status: varchar('status', { length: 16 })
@@ -37,7 +41,7 @@ export const pfGoal = pgTable('pf_goals', {
 export const pfGoalUpdate = pgTable('pf_goal_updates', {
   id: uuid('id').primaryKey().defaultRandom(),
   goalId: uuid('goal_id').notNull(),
-  value: doublePrecision('value').notNull(),
+  value: numeric('value', { mode: 'number' }).notNull(),
   note: varchar('note', { length: 1000 }).notNull().default(''),
   createdBy: uuid('created_by').notNull(),
   createdAt: stamp('created_at'),

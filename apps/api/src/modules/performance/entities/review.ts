@@ -1,7 +1,7 @@
 import {
   boolean,
   date,
-  doublePrecision,
+  numeric,
   integer,
   jsonb,
   pgTable,
@@ -52,7 +52,7 @@ export const pfReview = pgTable('pf_reviews', {
     .notNull()
     .default('open')
     .$type<ReviewStatus>(),
-  finalScore: doublePrecision('final_score'),
+  finalScore: numeric('final_score', { mode: 'number' }),
   releasedAt: at('released_at'),
   createdAt: at('created_at').notNull().defaultNow(),
 });
