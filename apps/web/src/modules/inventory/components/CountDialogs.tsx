@@ -1,5 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog, SchemaFormModal } from "@boilerplate/ui-common";
+import {
+  ConfirmDialog,
+  SchemaFormModal,
+  localDay,
+} from "@boilerplate/ui-common";
 import type { Warehouse } from "../api/masters";
 import {
   createCountSheet,
@@ -13,7 +17,7 @@ export type Reload = () => Promise<unknown>;
 export type CountDialog =
   | { kind: "new"; reload: Reload }
   | { kind: "lines" | "post" | "delete"; sheet: CountSheet; reload: Reload };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 /** The dialog the counts page has open: new sheet, enter counts, or confirm post or delete. */
 export function CountDialogs({

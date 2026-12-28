@@ -6,12 +6,13 @@ import {
   Modal,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getTransfer, receiveTransfer } from "../api/stock";
 import { GrnLots } from "./GrnLots";
 import { NONE, unitLine, type GrnUnits } from "./grnUnits";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 /** Goods received note: what arrived in good order and what is short, per line. Defaults to all arrived. */
 export function GrnModal({

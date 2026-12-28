@@ -6,6 +6,7 @@ import {
   PageShell,
   StatusPill,
   type AdvancedTableColumn,
+  localDay,
 } from "@boilerplate/ui-common";
 import {
   getInTransit,
@@ -23,7 +24,7 @@ type ReportTab = "valuation" | "reorder" | "in-transit" | "transfers";
 export function StockReportsPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<ReportTab>("valuation");
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => localDay());
   const [loading, setLoading] = useState(true);
   const [valuation, setValuation] = useState<ValuationRow[]>([]);
   const [reorder, setReorder] = useState<ReorderRow[]>([]);

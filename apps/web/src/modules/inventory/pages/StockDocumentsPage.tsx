@@ -7,6 +7,7 @@ import {
   ConfirmDialog,
   useAccess,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import {
   listStockDocuments,
@@ -17,7 +18,7 @@ import { StockDocumentModal } from "../components/StockDocumentModal";
 import { StockListPage } from "../components/StockListPage";
 import { textColumn } from "../components/masterColumns";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 export function StockDocumentsPage() {
   const { t } = useTranslation();

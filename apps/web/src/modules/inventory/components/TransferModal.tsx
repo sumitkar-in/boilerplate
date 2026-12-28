@@ -8,13 +8,14 @@ import {
   SearchableSelect,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { warehouses } from "../api/masters";
 import { chosenTotal } from "../../../core/lots";
 import { TransferRows, type TransferRow } from "./TransferRows";
 import { createTransfer } from "../api/stock";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 /** Sends stock from one warehouse to another. It leaves the source at once and waits in transit for the GRN. */
 export function TransferModal({
