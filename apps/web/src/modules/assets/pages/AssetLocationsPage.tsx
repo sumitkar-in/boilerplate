@@ -15,6 +15,7 @@ import {
   useAccess,
   useAsyncData,
   useToast,
+  ConfirmDialog,
 } from "@boilerplate/ui-common";
 import {
   allBranches,
@@ -80,8 +81,9 @@ export function AssetLocationsPage() {
     [branches],
   );
 
+  const [deletingZone, setDeletingZone] = useState<AssetZone | null>(null);
+
   async function handleDeleteZone(z: AssetZone) {
-    if (!window.confirm(`Delete zone "${z.name}"?`)) return;
     try {
       await deleteZone(z.id);
       showToast("Zone deleted", "success");
@@ -321,7 +323,7 @@ export function AssetLocationsPage() {
                               size="sm"
                               variant="ghost"
                               aria-label="Delete zone"
-                              onClick={() => void handleDeleteZone(z)}
+                              onClick={() => setDeletingZone(z)}
                             >
                               <Trash2 size={14} />
                             </Button>
@@ -355,6 +357,19 @@ export function AssetLocationsPage() {
           onDone={() => void reloadZones()}
         />
       )}
+      <ConfirmDialog
+        danger
+        isOpen={!!deletingZone}
+        title="Delete zone"
+        message={`Delete zone "${deletingZone?.name ?? ""}"?`}
+        confirmLabel="Delete"
+        onCancel={() => setDeletingZone(null)}
+        onConfirm={() => {
+          const zone = deletingZone!;
+          setDeletingZone(null);
+          void handleDeleteZone(zone);
+        }}
+      />
     </div>
   );
 }
