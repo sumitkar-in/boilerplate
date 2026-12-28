@@ -5,6 +5,7 @@ import {
   Modal,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
 import { listLedgers, listParties } from "../../api/documents";
@@ -13,7 +14,7 @@ import { partyLedgerIds } from "./partyLedgerIds";
 import { ForeignHeader, type Head } from "./ForeignHeader";
 import { ForeignLines, type ForeignLine } from "./ForeignLines";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 const EMPTY: ForeignLine = { ledgerId: "", foreignMinor: "0" };
 
 /** A sales or purchase invoice in another currency; the server converts it at the rate entered. */

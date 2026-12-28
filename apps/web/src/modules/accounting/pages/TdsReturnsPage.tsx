@@ -7,6 +7,7 @@ import {
   Select,
   useAccess,
   useAsyncData,
+  localDay,
 } from "@boilerplate/ui-common";
 import {
   getQuarter,
@@ -76,7 +77,7 @@ export function TdsReturnsPage() {
     ]);
   }
   async function issue(partyId: string) {
-    const issuedOn = new Date().toISOString().slice(0, 10);
+    const issuedOn = localDay();
     if (await run(() => markIssued({ ...q, partyId, issuedOn })))
       await reload();
   }

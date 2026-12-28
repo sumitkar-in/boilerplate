@@ -7,6 +7,7 @@ import {
   useAccess,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getGstr2b, importGstr2b, type Gstr2bStatus } from "../api/gstr2b";
 import { Gstr2bTable } from "../components/reconciliation/Gstr2bTable";
@@ -19,7 +20,7 @@ const STATUSES: Gstr2bStatus[] = [
   "only_books",
   "only_2b",
 ];
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+const thisMonth = () => localDay().slice(0, 7);
 
 export function Gstr2bPage() {
   const { t } = useTranslation();

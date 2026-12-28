@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Input, MoneyDisplay, useToast } from "@boilerplate/ui-common";
+import {
+  Button,
+  Input,
+  MoneyDisplay,
+  useToast,
+  localDay,
+} from "@boilerplate/ui-common";
 import {
   bookProvision,
   previewProvision,
@@ -11,7 +17,7 @@ import {
 export function ProvisionPreview({ canWrite }: { canWrite: boolean }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => localDay());
   const [found, setFound] = useState<Provision>();
 
   async function run(work: () => Promise<unknown>) {

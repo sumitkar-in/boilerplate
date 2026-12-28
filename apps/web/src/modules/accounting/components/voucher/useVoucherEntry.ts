@@ -13,8 +13,9 @@ import {
   type EntryRow,
   type EntryState,
 } from "./voucherLines";
+import { localDay } from "@boilerplate/ui-common";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 let nextKey = 1;
 export const blankRow = (): EntryRow => ({
   key: nextKey++,

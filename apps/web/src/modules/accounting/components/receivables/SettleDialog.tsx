@@ -8,6 +8,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getCashLedgers } from "../../api/approvals";
 import { settleBill, type Bill } from "../../api/receivables";
@@ -20,7 +21,7 @@ export function SettleDialog({ bill, onClose, onDone }: Props) {
   const { showToast } = useToast();
   const key = useRef(`settle-${crypto.randomUUID()}`);
   const { data } = useAsyncData(getCashLedgers, t("accounting.loadFailed"));
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [ledger, setLedger] = useState("");
   const [amount, setAmount] = useState(bill.outstandingMinor);
   const [reference, setReference] = useState("");

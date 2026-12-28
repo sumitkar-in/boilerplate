@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, useToast } from "@boilerplate/ui-common";
+import { Button, useToast, localDay } from "@boilerplate/ui-common";
 import { previewSeries } from "../api";
 
 /** Shows the number the next voucher would get today; it never consumes a number. */
@@ -10,7 +10,7 @@ export function SeriesPreviewCell({ seriesId }: { seriesId: string }) {
   const [next, setNext] = useState<string | null>(null);
   async function show() {
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDay();
       setNext((await previewSeries(seriesId, today)).next);
     } catch (e) {
       showToast(

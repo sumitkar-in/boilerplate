@@ -8,6 +8,7 @@ import {
   MoneyDisplay,
   Tabs,
   useAsyncData,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getPeriods, listVoucherTypes } from "../api";
 import { listLedgers } from "../api/documents";
@@ -113,7 +114,7 @@ export function VoucherEntryPage() {
             startFrom={
               data.copy && {
                 ...data.copy.payload,
-                voucherDate: new Date().toISOString().slice(0, 10),
+                voucherDate: localDay(),
                 reference: undefined,
               }
             }

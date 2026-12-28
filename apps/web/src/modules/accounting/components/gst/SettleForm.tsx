@@ -7,6 +7,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { listLedgers } from "../../api/documents";
 import { settleGst, type GstOverview } from "../../api/gstOverview";
@@ -16,7 +17,7 @@ type Props = { overview: GstOverview; onDone: () => void };
 export function SettleForm({ overview, onDone }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [bank, setBank] = useState("");
   const [interest, setInterest] = useState("");
   const [fee, setFee] = useState("");
