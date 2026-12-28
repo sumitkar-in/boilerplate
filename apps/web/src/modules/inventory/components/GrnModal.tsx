@@ -107,64 +107,66 @@ export function GrnModal({
           onChange={(e) => setReason(e.target.value)}
         />
       </div>
-      <table className="mt-3 w-full text-sm">
-        <thead>
-          <tr className="text-left">
-            <th>{t("inventory.name")}</th>
-            <th>{t("inventory.transfers.onTheWay")}</th>
-            <th>{t("inventory.transfers.arrived")}</th>
-            <th>{t("inventory.transfers.short")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(data?.lines ?? [])
-            .filter((l) => Number(l.inTransitQty) > 0)
-            .map((l) => (
-              <tr key={l.itemId}>
-                <td>
-                  {l.sku} {l.item}
-                </td>
-                <td>
-                  {l.inTransitQty} {l.unit}
-                </td>
-                {l.lots.length > 0 ? (
-                  <td colSpan={2}>
-                    <GrnLots
-                      lots={l.lots}
-                      value={units[l.itemId] ?? NONE}
-                      onChange={(v) => setUnits({ ...units, [l.itemId]: v })}
-                    />
+      <div className="overflow-x-auto">
+        <table className="mt-3 w-full text-sm">
+          <thead>
+            <tr className="text-left">
+              <th>{t("inventory.name")}</th>
+              <th>{t("inventory.transfers.onTheWay")}</th>
+              <th>{t("inventory.transfers.arrived")}</th>
+              <th>{t("inventory.transfers.short")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data?.lines ?? [])
+              .filter((l) => Number(l.inTransitQty) > 0)
+              .map((l) => (
+                <tr key={l.itemId}>
+                  <td>
+                    {l.sku} {l.item}
                   </td>
-                ) : (
-                  <>
-                    <td>
-                      <input
-                        className="ui-input"
-                        aria-label={`${t("inventory.transfers.arrived")} ${l.item}`}
-                        inputMode="decimal"
-                        value={got[l.itemId] ?? l.inTransitQty}
-                        onChange={(e) =>
-                          setGot({ ...got, [l.itemId]: e.target.value })
-                        }
+                  <td>
+                    {l.inTransitQty} {l.unit}
+                  </td>
+                  {l.lots.length > 0 ? (
+                    <td colSpan={2}>
+                      <GrnLots
+                        lots={l.lots}
+                        value={units[l.itemId] ?? NONE}
+                        onChange={(v) => setUnits({ ...units, [l.itemId]: v })}
                       />
                     </td>
-                    <td>
-                      <input
-                        className="ui-input"
-                        aria-label={`${t("inventory.transfers.short")} ${l.item}`}
-                        inputMode="decimal"
-                        value={short[l.itemId] ?? ""}
-                        onChange={(e) =>
-                          setShort({ ...short, [l.itemId]: e.target.value })
-                        }
-                      />
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
+                  ) : (
+                    <>
+                      <td>
+                        <input
+                          className="ui-input"
+                          aria-label={`${t("inventory.transfers.arrived")} ${l.item}`}
+                          inputMode="decimal"
+                          value={got[l.itemId] ?? l.inTransitQty}
+                          onChange={(e) =>
+                            setGot({ ...got, [l.itemId]: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="ui-input"
+                          aria-label={`${t("inventory.transfers.short")} ${l.item}`}
+                          inputMode="decimal"
+                          value={short[l.itemId] ?? ""}
+                          onChange={(e) =>
+                            setShort({ ...short, [l.itemId]: e.target.value })
+                          }
+                        />
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
     </Modal>
   );
 }
