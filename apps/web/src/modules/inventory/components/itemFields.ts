@@ -9,6 +9,7 @@ import type {
   Uom,
 } from "../api/masters";
 import { generated, optional, text } from "./formValues";
+import { localDay } from "@boilerplate/ui-common";
 
 export const itemFields = (
   t: TFunction,
@@ -146,7 +147,7 @@ export const itemInitial = (r: Item | null) => ({
   reorderQty: r?.reorderQty ?? "",
   hsnCodeId: r?.hsnCodeId ?? "",
   taxCodeId: r?.taxCodeId ?? "",
-  effectiveFrom: new Date().toISOString().slice(0, 10),
+  effectiveFrom: localDay(),
   priceIncludesTax: String(r?.priceIncludesTax ?? false),
   description: r?.description ?? "",
   isActive: String(r?.isActive ?? true),

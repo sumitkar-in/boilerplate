@@ -38,7 +38,7 @@ export function SavedReports({ definition, onOpen }: Props) {
       );
 
   return (
-    <div className="flex flex-wrap items-end gap-2 [&_.ui-field]:mb-0">
+    <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-3 [&_.ui-field]:mb-0 [&_.ui-field]:w-52">
       <Select
         label={t("retail.analytics.saved")}
         value={picked}

@@ -9,6 +9,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { createNote, raiseNote, returnable } from "../../api/notes";
 import { NoteItems } from "./NoteItems";
@@ -27,7 +28,7 @@ export function NoteDialog({ voucherId, title, onClose, onDone }: Props) {
   const key = useRef(`note-${crypto.randomUUID()}`);
   const load = useCallback(() => returnable(voucherId), [voucherId]);
   const { data, error } = useAsyncData(load, t("accounting.loadFailed"));
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [reason, setReason] = useState<NoteReason>("return");
   const [amounts, setAmounts] = useState<Record<number, string>>({});
   const [saving, setSaving] = useState(false);

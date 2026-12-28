@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
-import { Button, Input, useToast } from "@boilerplate/ui-common";
+import { Button, Input, useToast, localDay } from "@boilerplate/ui-common";
 import { isPending, lockPeriodRange } from "../api";
 
 type Props = { onChanged: () => void };
@@ -14,7 +14,7 @@ export function PeriodRangeForm({ onChanged }: Props) {
   const [to, setTo] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const invalid = !from || !to || from > to;
 
   async function submit() {

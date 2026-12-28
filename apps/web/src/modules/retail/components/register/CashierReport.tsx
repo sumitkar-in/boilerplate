@@ -42,30 +42,32 @@ export function CashierReport({ currency }: { currency: string }) {
           onChange={(e) => setTo(e.target.value)}
         />
       </div>
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            {heads.map((h) => (
-              <th key={h} className="text-start">
-                {t(`retail.register.cols.${h}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {(data ?? []).map((r) => (
-            <tr key={r.userId} className="border-t border-[var(--border)]">
-              <td>{r.name}</td>
-              <td>{r.employeeName}</td>
-              <td>{r.bills}</td>
-              <td>{money(r.salesMinor)}</td>
-              <td>{r.returns}</td>
-              <td>{money(r.returnedMinor)}</td>
-              <td>{money(r.differenceMinor)}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr>
+              {heads.map((h) => (
+                <th key={h} className="text-start">
+                  {t(`retail.register.cols.${h}`)}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(data ?? []).map((r) => (
+              <tr key={r.userId} className="border-t border-[var(--border)]">
+                <td>{r.name}</td>
+                <td>{r.employeeName}</td>
+                <td>{r.bills}</td>
+                <td>{money(r.salesMinor)}</td>
+                <td>{r.returns}</td>
+                <td>{money(r.returnedMinor)}</td>
+                <td>{money(r.differenceMinor)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

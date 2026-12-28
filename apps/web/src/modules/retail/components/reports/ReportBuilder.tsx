@@ -43,8 +43,8 @@ export function ReportBuilder({ q, onChange }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-3 [&_.ui-field]:mb-0">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 [&_.ui-field]:mb-0">
         <Select
           label={t("retail.analytics.report")}
           value={q.kind}
@@ -107,7 +107,7 @@ export function ReportBuilder({ q, onChange }: Props) {
         )}
       </div>
       {flexible && (
-        <div className="flex flex-wrap gap-3 text-sm">
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
           {MEASURES.map((m) => (
             <label key={m} className="flex items-center gap-1">
               <input

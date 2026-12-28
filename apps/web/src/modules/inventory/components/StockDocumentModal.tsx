@@ -1,6 +1,13 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Modal, Select, useToast } from "@boilerplate/ui-common";
+import {
+  Button,
+  Input,
+  Modal,
+  Select,
+  useToast,
+  localDay,
+} from "@boilerplate/ui-common";
 import { StockLinesEditor } from "./StockLinesEditor";
 import { blankLine, toApiLines, type StockLine } from "./stockLine";
 import { postStockDocument, type StockDocType } from "../api/stock";
@@ -12,7 +19,7 @@ const TYPES: StockDocType[] = [
   "consumption",
   "adjustment",
 ];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 /** A stock document with any number of lines. A retry of the same content keeps its key, so it cannot post twice. */
 export function StockDocumentModal({

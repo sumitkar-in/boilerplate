@@ -8,6 +8,7 @@ import {
   useAccess,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { saveBlob } from "../../api/exports";
 import {
@@ -34,7 +35,7 @@ export function BatchDetailDialog({ id, onClose, onChanged }: Props) {
   } = useAsyncData(load, t("accounting.loadFailed"));
   const [failed, setFailed] = useState<string[]>([]);
   const [paidOn, setPaidOn] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+    localDay(),
   );
   const [busy, setBusy] = useState(false);
   const payable = batch?.status === "approved" || batch?.status === "exported";

@@ -89,16 +89,18 @@ export function ChartRenderer({
         className="bpql-chart-table"
         style={{ maxHeight: height, overflowY: "auto" }}
       >
-        <table>
-          <tbody>
-            {data.map((row) => (
-              <tr key={row.name}>
-                <td>{row.name}</td>
-                <td>{row.value.toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table>
+            <tbody>
+              {data.map((row) => (
+                <tr key={row.name}>
+                  <td>{row.name}</td>
+                  <td>{row.value.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }

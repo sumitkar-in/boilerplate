@@ -8,6 +8,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getCashLedgers } from "../../api/approvals";
 import { listParties } from "../../api/documents";
@@ -29,7 +30,7 @@ export function PayAdvanceDialog({ currency, onClose, onDone }: Props) {
   );
   const { data } = useAsyncData(load, t("accounting.loadFailed"));
   const [picked, setPicked] = useState(EMPTY);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [amount, setAmount] = useState("");
   const [saving, setSaving] = useState(false);
   const [parties, sections, ledgers] = data ?? [{ rows: [] }, [], []];

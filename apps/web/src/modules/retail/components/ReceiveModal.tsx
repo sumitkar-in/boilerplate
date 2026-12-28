@@ -9,6 +9,7 @@ import {
   SearchableSelect,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import type { ItemTracking } from "../../../core/lots";
 import { useIdempotentKey } from "../../../core/hooks/useIdempotentKey";
@@ -16,7 +17,7 @@ import { warehouseRefs } from "../api/refs";
 import { ReceiveLotRows } from "./ReceiveLotRows";
 import { getPurchase, receivePurchase, type GrnLotInput } from "../api/retail";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 /** Goods received note: what arrived against the purchase, per line, with optional lot breakdown. */
 export function ReceiveModal({

@@ -8,6 +8,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getCashLedgers } from "../../api/approvals";
 import { refundAdvance } from "../../api/receivables";
@@ -28,7 +29,7 @@ export function RefundDialog({ advance, onClose, onDone }: Props) {
   const { showToast } = useToast();
   const key = useRef(`refund-${crypto.randomUUID()}`);
   const { data } = useAsyncData(getCashLedgers, t("accounting.loadFailed"));
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [ledger, setLedger] = useState("");
   const [amount, setAmount] = useState(advance.unappliedMinor);
   const [reference, setReference] = useState("");

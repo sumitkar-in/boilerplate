@@ -10,6 +10,7 @@ import {
   useAsyncData,
   useToast,
   type AdvancedTableColumn,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getCashLedgers } from "../../api/approvals";
 import { createBatch } from "../../api/paymentBatches";
@@ -33,7 +34,7 @@ export function NewBatchDialog({ onClose, onDone }: Props) {
     FILTERS,
     t("accounting.loadFailed"),
   );
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [ledger, setLedger] = useState("");
   // Kept by id with its amount, so ticks survive a change of page.
   const [picked, setPicked] = useState<Map<string, string>>(new Map());

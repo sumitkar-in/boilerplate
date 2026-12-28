@@ -8,26 +8,28 @@ export function WorkloadTable({
 }) {
   const { t } = useTranslation();
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr>
-          <th scope="col">{t("tasks.reports.person")}</th>
-          <th scope="col">{t("tasks.reports.open")}</th>
-          <th scope="col">{t("tasks.reports.overdue")}</th>
-          <th scope="col">{t("tasks.reports.estimate")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.employeeId ?? "none"}>
-            <td>{row.name ?? t("tasks.reports.unassigned")}</td>
-            <td>{row.open}</td>
-            <td>{row.overdue}</td>
-            <td>{row.estimateMinutes}</td>
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr>
+            <th scope="col">{t("tasks.reports.person")}</th>
+            <th scope="col">{t("tasks.reports.open")}</th>
+            <th scope="col">{t("tasks.reports.overdue")}</th>
+            <th scope="col">{t("tasks.reports.estimate")}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.employeeId ?? "none"}>
+              <td>{row.name ?? t("tasks.reports.unassigned")}</td>
+              <td>{row.open}</td>
+              <td>{row.overdue}</td>
+              <td>{row.estimateMinutes}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -37,26 +39,28 @@ export function FlowTable({ flow }: { flow: TaskProjectReport["flow"] }) {
   return (
     <details>
       <summary>{t("tasks.reports.asTable")}</summary>
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th scope="col">{t("tasks.detail.date")}</th>
-            <th scope="col">{t("tasks.reports.todo")}</th>
-            <th scope="col">{t("tasks.reports.inProgress")}</th>
-            <th scope="col">{t("tasks.reports.done")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {flow.map((day) => (
-            <tr key={day.date}>
-              <td>{day.date}</td>
-              <td>{day.todo}</td>
-              <td>{day.inProgress}</td>
-              <td>{day.done}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr>
+              <th scope="col">{t("tasks.detail.date")}</th>
+              <th scope="col">{t("tasks.reports.todo")}</th>
+              <th scope="col">{t("tasks.reports.inProgress")}</th>
+              <th scope="col">{t("tasks.reports.done")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {flow.map((day) => (
+              <tr key={day.date}>
+                <td>{day.date}</td>
+                <td>{day.todo}</td>
+                <td>{day.inProgress}</td>
+                <td>{day.done}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </details>
   );
 }

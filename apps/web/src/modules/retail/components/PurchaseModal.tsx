@@ -7,6 +7,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../core/hooks/useIdempotentKey";
 import { BranchSelect } from "../../accounting";
@@ -18,7 +19,7 @@ import { rowsReady, toPurchaseLines, type PurchaseRow } from "./purchaseRow";
 import { TotalsSummary } from "./TotalsSummary";
 import { useServerTotals } from "./useServerTotals";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 const price = (key: string) => previewPurchase(JSON.parse(key));
 
 /** The supplier's bill: what was bought and at what cost. Goods arrive later, through a GRN. */

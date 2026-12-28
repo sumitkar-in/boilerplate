@@ -9,6 +9,7 @@ import {
   useAsyncData,
   useToast,
   type AdvancedTableColumn,
+  ConfirmDialog,
 } from "@boilerplate/ui-common";
 import {
   getBaseCurrency,
@@ -50,8 +51,8 @@ export function DepreciationPage() {
   const { data: base } = useAsyncData(getBaseCurrency, failed);
   const cur = base ?? "";
   const m = (v: string) => money(v, cur, i18n.language);
+  const [reversing, setReversing] = useState<string | null>(null);
   async function reverse(id: string) {
-    if (!window.confirm(t("assets.depreciation.confirmReverse"))) return;
     try {
       await reverseRun(id);
       setTick((n) => n + 1);
@@ -144,7 +145,7 @@ export function DepreciationPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => void reverse(r.id)}
+                        onClick={() => setReversing(r.id)}
                       >
                         {t("assets.depreciation.reverse")}
                       </Button>
@@ -171,6 +172,20 @@ export function DepreciationPage() {
           )}
         </Card>
       </div>
+      <ConfirmDialog
+        danger
+        isOpen={!!reversing}
+        title={t("assets.depreciation.reverse")}
+        message={t("assets.depreciation.confirmReverse")}
+        confirmLabel={t("assets.depreciation.reverse")}
+        cancelLabel={t("assets.cancel")}
+        onCancel={() => setReversing(null)}
+        onConfirm={() => {
+          const id = reversing!;
+          setReversing(null);
+          void reverse(id);
+        }}
+      />
     </section>
   );
 }

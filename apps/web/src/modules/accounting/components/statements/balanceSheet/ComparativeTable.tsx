@@ -44,46 +44,48 @@ export function ComparativeTable({ current, earlier, linkTo }: Props) {
   const currency = current.currency ?? undefined;
   const before = sections(earlier, t);
   return (
-    <table className="ui-table">
-      <thead>
-        <tr>
-          <th />
-          <th className="text-right">{t("accounting.statements.asOf")}</th>
-          <th className="text-right">{t("accounting.statements.compareTo")}</th>
-          <th className="text-right">{t("accounting.statements.change")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {sections(current, t).map((s, i) => (
-          <SectionBlock
-            key={s.key}
-            title={s.title}
-            current={s.data.totalMinor}
-            earlier={before[i].data.totalMinor}
-            rows={compareRows(
-              flattenSection(s.data),
-              flattenSection(before[i].data),
-            )}
-            currency={currency}
-            linkTo={linkTo}
-          />
-        ))}
-        {totalRow(
-          t("accounting.statements.profitToDate"),
-          current.profitToDateMinor,
-          earlier.profitToDateMinor,
-          currency,
-        )}
-      </tbody>
-      <tfoot>
-        {totalRow(
-          t("accounting.statements.liabilitiesAndEquity"),
-          current.liabilitiesAndEquityMinor,
-          earlier.liabilitiesAndEquityMinor,
-          currency,
-        )}
-      </tfoot>
-    </table>
+    <div className="overflow-x-auto">
+      <table className="ui-table">
+        <thead>
+          <tr>
+            <th />
+            <th className="text-right">{t("accounting.statements.asOf")}</th>
+            <th className="text-right">{t("accounting.statements.compareTo")}</th>
+            <th className="text-right">{t("accounting.statements.change")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sections(current, t).map((s, i) => (
+            <SectionBlock
+              key={s.key}
+              title={s.title}
+              current={s.data.totalMinor}
+              earlier={before[i].data.totalMinor}
+              rows={compareRows(
+                flattenSection(s.data),
+                flattenSection(before[i].data),
+              )}
+              currency={currency}
+              linkTo={linkTo}
+            />
+          ))}
+          {totalRow(
+            t("accounting.statements.profitToDate"),
+            current.profitToDateMinor,
+            earlier.profitToDateMinor,
+            currency,
+          )}
+        </tbody>
+        <tfoot>
+          {totalRow(
+            t("accounting.statements.liabilitiesAndEquity"),
+            current.liabilitiesAndEquityMinor,
+            earlier.liabilitiesAndEquityMinor,
+            currency,
+          )}
+        </tfoot>
+      </table>
+    </div>
   );
 }
 

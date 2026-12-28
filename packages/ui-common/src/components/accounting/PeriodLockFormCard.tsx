@@ -4,6 +4,7 @@ import { Button } from '../Button';
 import { Card } from '../FeedbackContainers';
 import { Input } from '../FormControls';
 import { StatusPill } from '../StatusIndicators';
+import { localDay } from '../../dates';
 
 export interface PeriodLockFormCardProps {
   lockedThrough: string | null;
@@ -25,7 +26,7 @@ export const PeriodLockFormCard: React.FC<PeriodLockFormCardProps> = ({
   lockedThrough,
   canConfigure,
   busy = false,
-  maxDate = new Date().toISOString().slice(0, 10),
+  maxDate = localDay(),
   title = 'Period lock',
   lockedLabel,
   notLockedLabel = 'No period is locked.',

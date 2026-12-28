@@ -7,6 +7,7 @@ import {
   MoneyInput,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { getPeriods } from "../../api";
 import { listLedgers } from "../../api/documents";
@@ -32,7 +33,7 @@ export function BoxDialog({ action, box, onClose, onDone }: Props) {
   const [name, setName] = useState("");
   const [ledgerId, setLedger] = useState("");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [busy, setBusy] = useState(false);
   const key = useRef(`petty-${crypto.randomUUID()}`);
   const load = useCallback(

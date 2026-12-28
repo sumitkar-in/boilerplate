@@ -6,6 +6,7 @@ import {
   MoneyInput,
   Select,
   useAsyncData,
+  localDay,
 } from "@boilerplate/ui-common";
 import { listLedgers } from "../../api/documents";
 import { addChallan } from "../../api/withholdingReturns";
@@ -25,7 +26,7 @@ export function ChallanForm({ kind, currency, voucherIds, onDone }: Props) {
   const [form, setForm] = useState({
     challanNo: "",
     bankCode: "",
-    paidOn: new Date().toISOString().slice(0, 10),
+    paidOn: localDay(),
     paidFromLedgerId: "",
     chargesLedgerId: "",
     interestMinor: "",

@@ -9,6 +9,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
 import { listLedgers, listParties } from "../../api/documents";
@@ -34,7 +35,7 @@ export function ForeignSettleDialog({
   );
   const { data } = useAsyncData(load, t("accounting.loadFailed"));
   const [form, setForm] = useState({
-    date: new Date().toISOString().slice(0, 10),
+    date: localDay(),
     rate: "",
     ledgerId: "",
     foreignMinor: bill.foreignOutstanding,

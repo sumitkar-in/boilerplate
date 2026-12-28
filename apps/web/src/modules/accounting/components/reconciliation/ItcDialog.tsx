@@ -7,6 +7,7 @@ import {
   Select,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { adjustItc, type ItcKind, type ItcLine } from "../../api/itc";
 import { listLedgers } from "../../api/documents";
@@ -24,7 +25,7 @@ export function ItcDialog({ line, kind, onClose, onDone }: Props) {
   const [amount, setAmount] = useState(
     kind === "reverse" ? line.reversibleMinor : line.reclaimableMinor,
   );
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [reason, setReason] = useState("");
   const [ledgerId, setLedger] = useState("");
   // One key per dialog, so a second click repeats the first request.

@@ -6,6 +6,7 @@ import {
   Modal,
   MoneyInput,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import { writeOffBill, type Bill } from "../../api/receivables";
 
@@ -15,7 +16,7 @@ type Props = { bill: Bill; onClose: () => void; onDone: () => void };
 export function WriteOffDialog({ bill, onClose, onDone }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDay());
   const [amount, setAmount] = useState(bill.outstandingMinor);
   const [narration, setNarration] = useState("");
   const [saving, setSaving] = useState(false);

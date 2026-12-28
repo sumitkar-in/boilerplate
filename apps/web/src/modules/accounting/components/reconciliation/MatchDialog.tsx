@@ -95,27 +95,29 @@ export function MatchDialog({
         {line.lineDate} {line.description}: {money(line.amountMinor)} ·{" "}
         {t("accounting.reconciliation.selected")}: {money(total.toString())}
       </p>
-      <table className="ui-table">
-        <tbody>
-          {data?.map((c) => (
-            <tr key={keyOf(c)}>
-              <td>
-                <input
-                  type="checkbox"
-                  aria-label={c.number}
-                  checked={picked.has(keyOf(c))}
-                  onChange={() => toggle(keyOf(c))}
-                />
-              </td>
-              <td>{c.voucherDate}</td>
-              <td>
-                {c.number} {c.narration}
-              </td>
-              <td className="text-right">{money(c.amountMinor)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="overflow-x-auto">
+        <table className="ui-table">
+          <tbody>
+            {data?.map((c) => (
+              <tr key={keyOf(c)}>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={c.number}
+                    checked={picked.has(keyOf(c))}
+                    onChange={() => toggle(keyOf(c))}
+                  />
+                </td>
+                <td>{c.voucherDate}</td>
+                <td>
+                  {c.number} {c.narration}
+                </td>
+                <td className="text-right">{money(c.amountMinor)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {data?.length === 0 && (
         <p>{t("accounting.reconciliation.noCandidates")}</p>
       )}

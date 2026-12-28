@@ -84,48 +84,50 @@ export function CountLinesModal({
         </>
       }
     >
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left">
-            <th>{t("inventory.name")}</th>
-            <th>{t("inventory.counts.system")}</th>
-            <th>{t("inventory.counts.counted")}</th>
-            <th>{t("inventory.counts.variance")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(data?.lines ?? []).map((l) => (
-            <tr key={l.itemId}>
-              <td>
-                {l.sku} {l.item}
-              </td>
-              <td>
-                {l.systemQty} {l.unit}
-              </td>
-              <td>
-                {l.lots.length > 0 ? (
-                  <CountLots
-                    line={l}
-                    value={unitsOf(l)}
-                    onChange={(v) => setUnits({ ...units, [l.itemId]: v })}
-                  />
-                ) : (
-                  <input
-                    className="ui-input"
-                    aria-label={`${t("inventory.counts.counted")} ${l.item}`}
-                    inputMode="decimal"
-                    value={typed[l.itemId] ?? l.countedQty ?? ""}
-                    onChange={(e) =>
-                      setTyped({ ...typed, [l.itemId]: e.target.value })
-                    }
-                  />
-                )}
-              </td>
-              <td>{l.variance ?? ""}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left">
+              <th>{t("inventory.name")}</th>
+              <th>{t("inventory.counts.system")}</th>
+              <th>{t("inventory.counts.counted")}</th>
+              <th>{t("inventory.counts.variance")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(data?.lines ?? []).map((l) => (
+              <tr key={l.itemId}>
+                <td>
+                  {l.sku} {l.item}
+                </td>
+                <td>
+                  {l.systemQty} {l.unit}
+                </td>
+                <td>
+                  {l.lots.length > 0 ? (
+                    <CountLots
+                      line={l}
+                      value={unitsOf(l)}
+                      onChange={(v) => setUnits({ ...units, [l.itemId]: v })}
+                    />
+                  ) : (
+                    <input
+                      className="ui-input"
+                      aria-label={`${t("inventory.counts.counted")} ${l.item}`}
+                      inputMode="decimal"
+                      value={typed[l.itemId] ?? l.countedQty ?? ""}
+                      onChange={(e) =>
+                        setTyped({ ...typed, [l.itemId]: e.target.value })
+                      }
+                    />
+                  )}
+                </td>
+                <td>{l.variance ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Modal>
   );
 }

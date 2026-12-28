@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { recalculate } from "../api/payroll";
+import { localDay } from "@boilerplate/ui-common";
 
 export type CorrectionNote = { text: string; type: "success" | "error" };
 
@@ -12,7 +13,7 @@ export async function correctPastMonths(
   employeeIds: string[],
   t: TFunction,
 ): Promise<CorrectionNote | null> {
-  if (from.slice(0, 7) >= new Date().toISOString().slice(0, 7)) return null;
+  if (from.slice(0, 7) >= localDay().slice(0, 7)) return null;
   try {
     const next = await recalculate(from, employeeIds);
     return {

@@ -1,6 +1,11 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AsyncBoundary, Input, useAsyncData } from "@boilerplate/ui-common";
+import {
+  AsyncBoundary,
+  Input,
+  useAsyncData,
+  localDay,
+} from "@boilerplate/ui-common";
 import { getFiscalYears } from "../api";
 import { getDashboard } from "../api/dashboard";
 import { BranchFilterSelect } from "../components/branches/BranchFilterSelect";
@@ -11,7 +16,6 @@ import { GstCard } from "../components/dashboard/GstCard";
 import { MonthlyChart } from "../components/dashboard/MonthlyChart";
 import type { DashboardView } from "../components/dashboard/widgets";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** The current fiscal year, from the books; the calendar year where it may not be read. */
 const yearStart = () =>
   getFiscalYears()
@@ -23,7 +27,7 @@ export function DashboardPage() {
   const [chosen, setFrom] = useState("");
   const year = useAsyncData(yearStart, t("accounting.loadFailed"));
   const from = chosen || year.data || "";
-  const [to, setTo] = useState(() => iso(new Date()));
+  const [to, setTo] = useState(() => localDay());
   const [branchId, setBranchId] = useState("");
   const [view, setView] = useState<DashboardView>({ hidden: [] });
   const load = useCallback(

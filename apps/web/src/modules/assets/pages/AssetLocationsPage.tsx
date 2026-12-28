@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   ASSET_ZONE_TYPES,
   BRANCH_TYPES,
@@ -15,6 +16,7 @@ import {
   useAccess,
   useAsyncData,
   useToast,
+  ConfirmDialog,
 } from "@boilerplate/ui-common";
 import {
   allBranches,
@@ -26,24 +28,15 @@ import {
   type BranchLocation,
 } from "../api/assets";
 
-const ZONE_TYPE_LABELS: Record<AssetZoneType, string> = {
-  building: "Building",
-  floor: "Floor",
-  room: "Room",
-  area: "Area",
-};
-
-const formatBranchType = (t?: string | null) =>
-  t ? t.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "—";
-
 export function AssetLocationsPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const { canConfigure } = useAccess();
   const [section, setSection] = useState<"locations" | "zones">("locations");
 
   const { data: branches, reload: reloadBranches } = useAsyncData(
     allBranches,
-    "Could not load locations",
+    t("assets.locations.loadFailed"),
   );
   const [branchFilter, setBranchFilter] = useState("");
   const loadZones = useCallback(
@@ -52,7 +45,7 @@ export function AssetLocationsPage() {
   );
   const { data: zones, reload: reloadZones } = useAsyncData(
     loadZones,
-    "Could not load zones",
+    t("assets.locations.zonesFailed"),
   );
 
   const [editingBranch, setEditingBranch] = useState<BranchLocation | null>(
@@ -80,14 +73,15 @@ export function AssetLocationsPage() {
     [branches],
   );
 
+  const [deletingZone, setDeletingZone] = useState<AssetZone | null>(null);
+
   async function handleDeleteZone(z: AssetZone) {
-    if (!window.confirm(`Delete zone "${z.name}"?`)) return;
     try {
       await deleteZone(z.id);
-      showToast("Zone deleted", "success");
+      showToast(t("assets.locations.zoneDeleted"), "success");
       await reloadZones();
     } catch (e) {
-      showToast(e instanceof Error ? e.message : "Delete failed", "error");
+      showToast(e instanceof Error ? e.message : t("assets.locations.deleteFailed"), "error");
     }
   }
 
@@ -97,11 +91,10 @@ export function AssetLocationsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <h2 className="text-base font-semibold text-[var(--text-h)]">
-              Locations & Zones
+              {t("assets.locations.title")}
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Manage branch/site locations and nested zones (building, floor,
-              room, area).
+              {t("assets.locations.subtitle")}
             </p>
           </div>
           <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface-soft)] p-0.5">
@@ -114,7 +107,7 @@ export function AssetLocationsPage() {
                   : "text-[var(--text-muted)] hover:text-[var(--text-h)]"
               }`}
             >
-              Locations ({branches?.length ?? 0})
+              {t("assets.locations.locationsTab")} ({branches?.length ?? 0})
             </button>
             <button
               type="button"
@@ -125,7 +118,7 @@ export function AssetLocationsPage() {
                   : "text-[var(--text-muted)] hover:text-[var(--text-h)]"
               }`}
             >
-              Zones ({zones?.length ?? 0})
+              {t("assets.locations.zonesTab")} ({zones?.length ?? 0})
             </button>
           </div>
         </div>
@@ -140,7 +133,7 @@ export function AssetLocationsPage() {
             }}
           >
             <Plus size={14} aria-hidden="true" />
-            New location
+            {t("assets.locations.newLocation")}
           </Button>
         )}
         {canConfigure && section === "zones" && (
@@ -153,7 +146,7 @@ export function AssetLocationsPage() {
             }}
           >
             <Plus size={14} aria-hidden="true" />
-            New zone
+            {t("assets.locations.newZone")}
           </Button>
         )}
       </div>
@@ -163,15 +156,15 @@ export function AssetLocationsPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-xs uppercase text-[var(--text-muted)]">
               <tr>
-                <th className="px-4 py-2.5">Code</th>
-                <th className="px-4 py-2.5">Name</th>
-                <th className="px-4 py-2.5">Type</th>
-                <th className="px-4 py-2.5">City / State</th>
-                <th className="px-4 py-2.5">Manager</th>
-                <th className="px-4 py-2.5">Phone</th>
-                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5">{t("assets.locations.code")}</th>
+                <th className="px-4 py-2.5">{t("assets.locations.name")}</th>
+                <th className="px-4 py-2.5">{t("assets.locations.type")}</th>
+                <th className="px-4 py-2.5">{t("assets.locations.cityState")}</th>
+                <th className="px-4 py-2.5">{t("assets.locations.manager")}</th>
+                <th className="px-4 py-2.5">{t("assets.locations.phone")}</th>
+                <th className="px-4 py-2.5">{t("assets.locations.status")}</th>
                 {canConfigure && (
-                  <th className="px-4 py-2.5 text-right">Actions</th>
+                  <th className="px-4 py-2.5 text-right">{t("assets.locations.actions")}</th>
                 )}
               </tr>
             </thead>
@@ -182,7 +175,7 @@ export function AssetLocationsPage() {
                     colSpan={canConfigure ? 8 : 7}
                     className="px-4 py-8 text-center text-[var(--text-muted)]"
                   >
-                    No locations configured yet.
+                    {t("assets.locations.noLocations")}
                   </td>
                 </tr>
               ) : (
@@ -193,7 +186,9 @@ export function AssetLocationsPage() {
                       {b.name}
                     </td>
                     <td className="px-4 py-2.5">
-                      {formatBranchType(b.branchType)}
+                      {b.branchType
+                        ? t(`assets.branchTypes.${b.branchType}`)
+                        : "—"}
                     </td>
                     <td className="px-4 py-2.5">
                       {[b.city, b.state].filter(Boolean).join(", ") || "—"}
@@ -204,7 +199,7 @@ export function AssetLocationsPage() {
                     </td>
                     <td className="px-4 py-2.5">
                       <StatusPill
-                        label={b.isActive === false ? "Inactive" : "Active"}
+                        label={b.isActive === false ? t("assets.locations.inactive") : t("assets.locations.active")}
                         tone={b.isActive === false ? "neutral" : "success"}
                       />
                     </td>
@@ -219,7 +214,7 @@ export function AssetLocationsPage() {
                               setBranchModalOpen(true);
                             }}
                           >
-                            Edit
+                            {t("assets.locations.edit")}
                           </Button>
                           <Button
                             size="sm"
@@ -229,7 +224,7 @@ export function AssetLocationsPage() {
                               setSection("zones");
                             }}
                           >
-                            Zones
+                            {t("assets.locations.zonesTab")}
                           </Button>
                         </div>
                       </td>
@@ -244,14 +239,14 @@ export function AssetLocationsPage() {
         <div className="flex flex-col gap-3">
           <div className="w-64">
             <SearchableSelect
-              label="Filter by location"
+              label={t("assets.locations.filterByLocation")}
               value={branchFilter}
               options={[
-                { value: "", label: "All locations" },
+                { value: "", label: t("assets.locations.allLocations") },
                 ...branchOptions,
               ]}
-              placeholder="All locations"
-              searchPlaceholder="Search location..."
+              placeholder={t("assets.locations.allLocations")}
+              searchPlaceholder={t("assets.locations.searchLocation")}
               onValueChange={setBranchFilter}
             />
           </div>
@@ -259,14 +254,14 @@ export function AssetLocationsPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-xs uppercase text-[var(--text-muted)]">
                 <tr>
-                  <th className="px-4 py-2.5">Code</th>
-                  <th className="px-4 py-2.5">Name</th>
-                  <th className="px-4 py-2.5">Type</th>
-                  <th className="px-4 py-2.5">Location</th>
-                  <th className="px-4 py-2.5">Parent Zone</th>
-                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">{t("assets.locations.code")}</th>
+                  <th className="px-4 py-2.5">{t("assets.locations.name")}</th>
+                  <th className="px-4 py-2.5">{t("assets.locations.type")}</th>
+                  <th className="px-4 py-2.5">{t("assets.locations.location")}</th>
+                  <th className="px-4 py-2.5">{t("assets.locations.parentZone")}</th>
+                  <th className="px-4 py-2.5">{t("assets.locations.status")}</th>
                   {canConfigure && (
-                    <th className="px-4 py-2.5 text-right">Actions</th>
+                    <th className="px-4 py-2.5 text-right">{t("assets.locations.actions")}</th>
                   )}
                 </tr>
               </thead>
@@ -277,7 +272,7 @@ export function AssetLocationsPage() {
                       colSpan={canConfigure ? 7 : 6}
                       className="px-4 py-8 text-center text-[var(--text-muted)]"
                     >
-                      No zones configured yet.
+                      {t("assets.locations.noZones")}
                     </td>
                   </tr>
                 ) : (
@@ -290,7 +285,7 @@ export function AssetLocationsPage() {
                         {z.name}
                       </td>
                       <td className="px-4 py-2.5">
-                        {ZONE_TYPE_LABELS[z.zoneType] ?? z.zoneType}
+                        {t(`assets.zoneTypes.${z.zoneType}`)}
                       </td>
                       <td className="px-4 py-2.5">
                         {branchMap.get(z.branchId) ?? "—"}
@@ -300,7 +295,7 @@ export function AssetLocationsPage() {
                       </td>
                       <td className="px-4 py-2.5">
                         <StatusPill
-                          label={z.isActive ? "Active" : "Inactive"}
+                          label={z.isActive ? t("assets.locations.active") : t("assets.locations.inactive")}
                           tone={z.isActive ? "success" : "neutral"}
                         />
                       </td>
@@ -315,13 +310,13 @@ export function AssetLocationsPage() {
                                 setZoneModalOpen(true);
                               }}
                             >
-                              Edit
+                              {t("assets.locations.edit")}
                             </Button>
                             <Button
                               size="sm"
                               variant="ghost"
-                              aria-label="Delete zone"
-                              onClick={() => void handleDeleteZone(z)}
+                              aria-label={t("assets.locations.deleteZone")}
+                              onClick={() => setDeletingZone(z)}
                             >
                               <Trash2 size={14} />
                             </Button>
@@ -355,6 +350,22 @@ export function AssetLocationsPage() {
           onDone={() => void reloadZones()}
         />
       )}
+      <ConfirmDialog
+        danger
+        isOpen={!!deletingZone}
+        title={t("assets.locations.deleteZone")}
+        message={t("assets.locations.deleteConfirm", {
+          name: deletingZone?.name ?? "",
+        })}
+        confirmLabel={t("assets.delete")}
+        cancelLabel={t("assets.locations.cancel")}
+        onCancel={() => setDeletingZone(null)}
+        onConfirm={() => {
+          const zone = deletingZone!;
+          setDeletingZone(null);
+          void handleDeleteZone(zone);
+        }}
+      />
     </div>
   );
 }
@@ -369,6 +380,7 @@ function LocationFormModal({
   onDone: () => void;
 }) {
   const { showToast } = useToast();
+  const { t } = useTranslation();
   const [code, setCode] = useState(row?.code ?? "");
   const [name, setName] = useState(row?.name ?? "");
   const [branchType, setBranchType] = useState<string>(
@@ -386,7 +398,7 @@ function LocationFormModal({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if ((!row && !code.trim()) || !name.trim()) {
-      showToast("Code and name are required", "error");
+      showToast(t("assets.locations.codeNameRequired"), "error");
       return;
     }
     setSaving(true);
@@ -404,11 +416,11 @@ function LocationFormModal({
         ...(managerName.trim() ? { managerName: managerName.trim() } : {}),
       };
       await saveBranch(row?.id ?? null, payload);
-      showToast(row ? "Location updated" : "Location created", "success");
+      showToast(row ? t("assets.locations.locationUpdated") : t("assets.locations.locationCreated"), "success");
       onDone();
       onClose();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Save failed", "error");
+      showToast(err instanceof Error ? err.message : t("assets.locations.saveFailed"), "error");
     } finally {
       setSaving(false);
     }
@@ -417,7 +429,7 @@ function LocationFormModal({
   return (
     <Modal
       isOpen
-      title={row ? "Edit location" : "New location"}
+      title={row ? t("assets.locations.editLocation") : t("assets.locations.newLocation")}
       onClose={onClose}
     >
       <form
@@ -425,7 +437,7 @@ function LocationFormModal({
         className="grid grid-cols-1 gap-3 md:grid-cols-2"
       >
         <Input
-          label="Location Code *"
+          label={t("assets.locations.locationCode")}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="BLR-HQ"
@@ -433,7 +445,7 @@ function LocationFormModal({
           required={!row}
         />
         <Input
-          label="Location Name *"
+          label={t("assets.locations.locationName")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Bengaluru HQ"
@@ -441,61 +453,61 @@ function LocationFormModal({
         />
         <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-[var(--text-muted)]">
-            Location Type
+            {t("assets.locations.locationType")}
           </label>
           <select
             value={branchType}
             onChange={(e) => setBranchType(e.target.value)}
             className="h-9 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-h)]"
           >
-            {BRANCH_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {formatBranchType(t)}
+            {BRANCH_TYPES.map((k) => (
+              <option key={k} value={k}>
+                {t(`assets.branchTypes.${k}`)}
               </option>
             ))}
           </select>
         </div>
         <Input
-          label="Manager Name"
+          label={t("assets.locations.managerName")}
           value={managerName}
           onChange={(e) => setManagerName(e.target.value)}
-          placeholder="Site manager"
+          placeholder={t("assets.locations.managerHint")}
         />
         <div className="md:col-span-2">
           <Input
-            label="Address"
+            label={t("assets.locations.address")}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="Street address"
+            placeholder={t("assets.locations.addressHint")}
           />
         </div>
         <Input
-          label="City"
+          label={t("assets.locations.city")}
           value={city}
           onChange={(e) => setCity(e.target.value)}
           placeholder="Bengaluru"
         />
         <Input
-          label="State"
+          label={t("assets.locations.state")}
           value={state}
           onChange={(e) => setState(e.target.value)}
           placeholder="Karnataka"
         />
         <Input
-          label="PIN Code"
+          label={t("assets.locations.pinCode")}
           value={pinCode}
           onChange={(e) => setPinCode(e.target.value)}
           placeholder="560001"
         />
         <Input
-          label="Phone"
+          label={t("assets.locations.phone")}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="+91 ..."
         />
         <div className="md:col-span-2">
           <Input
-            label="Email"
+            label={t("assets.locations.email")}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -504,10 +516,10 @@ function LocationFormModal({
         </div>
         <div className="flex justify-end gap-2 pt-2 md:col-span-2">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t("assets.locations.cancel")}
           </Button>
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving..." : "Save"}
+            {saving ? t("assets.locations.saving") : t("assets.locations.save")}
           </Button>
         </div>
       </form>
@@ -531,6 +543,7 @@ function ZoneFormModal({
   onDone: () => void;
 }) {
   const { showToast } = useToast();
+  const { t } = useTranslation();
   const [branchId, setBranchId] = useState(
     row?.branchId ?? defaultBranchId ?? branches[0]?.value ?? "",
   );
@@ -548,15 +561,15 @@ function ZoneFormModal({
         .filter((z) => z.branchId === branchId && z.id !== row?.id)
         .map((z) => ({
           value: z.id,
-          label: `${z.name} (${ZONE_TYPE_LABELS[z.zoneType] ?? z.zoneType})`,
+          label: `${z.name} (${t(`assets.zoneTypes.${z.zoneType}`)})`,
         })),
-    [existingZones, branchId, row?.id],
+    [existingZones, branchId, row?.id, t],
   );
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!branchId || !code.trim() || !name.trim()) {
-      showToast("Location, code, and name are required", "error");
+      showToast(t("assets.locations.zoneRequired"), "error");
       return;
     }
     setSaving(true);
@@ -568,25 +581,25 @@ function ZoneFormModal({
         code: code.trim(),
         name: name.trim(),
       });
-      showToast(row ? "Zone updated" : "Zone created", "success");
+      showToast(row ? t("assets.locations.zoneUpdated") : t("assets.locations.zoneCreated"), "success");
       onDone();
       onClose();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Save failed", "error");
+      showToast(err instanceof Error ? err.message : t("assets.locations.saveFailed"), "error");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal isOpen title={row ? "Edit zone" : "New zone"} onClose={onClose}>
+    <Modal isOpen title={row ? t("assets.locations.editZone") : t("assets.locations.newZone")} onClose={onClose}>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
         <SearchableSelect
-          label="Location *"
+          label={t("assets.locations.locationRequired")}
           value={branchId}
           options={branches}
-          placeholder="Select location"
-          searchPlaceholder="Search location..."
+          placeholder={t("assets.locations.selectLocation")}
+          searchPlaceholder={t("assets.locations.searchLocation")}
           onValueChange={(v) => {
             setBranchId(v);
             setParentId("");
@@ -594,37 +607,37 @@ function ZoneFormModal({
         />
         <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-[var(--text-muted)]">
-            Zone Type *
+            {t("assets.locations.zoneType")}
           </label>
           <select
             value={zoneType}
             onChange={(e) => setZoneType(e.target.value as AssetZoneType)}
             className="h-9 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-sm text-[var(--text-h)]"
           >
-            {ASSET_ZONE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {ZONE_TYPE_LABELS[t]}
+            {ASSET_ZONE_TYPES.map((k) => (
+              <option key={k} value={k}>
+                {t(`assets.zoneTypes.${k}`)}
               </option>
             ))}
           </select>
         </div>
         <SearchableSelect
-          label="Parent Zone (Optional)"
+          label={t("assets.locations.parentOptional")}
           value={parentId}
           options={parentOptions}
-          placeholder="None (Top-level)"
-          searchPlaceholder="Search parent zone..."
+          placeholder={t("assets.locations.topLevel")}
+          searchPlaceholder={t("assets.locations.searchParent")}
           onValueChange={setParentId}
         />
         <Input
-          label="Code *"
+          label={t("assets.locations.codeRequired")}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="BLDG-A"
           required
         />
         <Input
-          label="Name *"
+          label={t("assets.locations.nameRequired")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Building A - Floor 2"
@@ -632,10 +645,10 @@ function ZoneFormModal({
         />
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {t("assets.locations.cancel")}
           </Button>
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving..." : "Save"}
+            {saving ? t("assets.locations.saving") : t("assets.locations.save")}
           </Button>
         </div>
       </form>

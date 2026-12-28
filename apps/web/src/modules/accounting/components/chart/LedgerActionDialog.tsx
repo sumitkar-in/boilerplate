@@ -5,6 +5,7 @@ import {
   SchemaFormModal,
   useToast,
   type SchemaFieldSpec,
+  localDay,
 } from "@boilerplate/ui-common";
 import type { ChartLedger } from "../../api";
 import { mergeLedger, postLedgerOpening } from "../../api/setup";
@@ -20,7 +21,7 @@ type Props = {
   onDone: () => void;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 /** Opening balance of a ledger, or merging it into another one. */
 export function LedgerActionDialog(p: Props) {
