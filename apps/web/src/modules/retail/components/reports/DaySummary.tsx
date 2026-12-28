@@ -2,19 +2,17 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Input,
+  localDay,
   MoneyDisplay,
   StatCard,
   useAsyncData,
 } from "@boilerplate/ui-common";
 import { dayReport } from "../../api/retail";
 
-/** The date as the counter's own clock has it, not UTC. */
-const today = () => new Date().toLocaleDateString("en-CA");
-
 /** One day at the counter: bills, returns, sales, tax and how the money came in. */
 export function DaySummary() {
   const { t } = useTranslation();
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => localDay());
   const load = useCallback(() => dayReport(date), [date]);
   const { data } = useAsyncData(load, t("retail.failed"));
   const money = (minor: string) => (

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAsyncData, useToast } from "@boilerplate/ui-common";
+import { useAsyncData, useToast, localDay } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
 import {
   createReturn,
@@ -13,7 +13,7 @@ import { useServerTotals } from "../useServerTotals";
 import { listModes } from "../../api/retail";
 import { openDrawer, printerSetup } from "../../printing/printer";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 export type Entry = { quantity: string; lotId?: string };
 
