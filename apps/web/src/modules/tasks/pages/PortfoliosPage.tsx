@@ -1,5 +1,9 @@
 import type { TaskPortfolio } from "@boilerplate/contracts";
-import { Button, useAccess } from "@boilerplate/ui-common";
+import {
+  Button,
+  useAccess,
+  ConfirmDialog,
+} from "@boilerplate/ui-common";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +26,7 @@ export function PortfoliosPage() {
   const [rows, setRows] = useState<TaskPortfolio[] | null>(null);
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const [editing, setEditing] = useState<TaskPortfolio | "new" | null>(null);
+  const [removing, setRemoving] = useState<TaskPortfolio | null>(null);
   const load = useCallback(async () => {
     await run(async () => {
       setRows(await listPortfolios());
@@ -62,10 +67,7 @@ export function PortfoliosPage() {
                 <button
                   type="button"
                   aria-label={`${t("tasks.delete")}: ${portfolio.name}`}
-                  onClick={() =>
-                    window.confirm(t("tasks.portfolio.confirm")) &&
-                    void run(() => deletePortfolio(portfolio.id)).then(load)
-                  }
+                  onClick={() => setRemoving(portfolio)}
                 >
                   <Trash2 size={14} aria-hidden="true" />
                 </button>
@@ -76,6 +78,20 @@ export function PortfoliosPage() {
           <PortfolioTable projects={portfolio.projects} />
         </article>
       ))}
+      <ConfirmDialog
+        danger
+        isOpen={!!removing}
+        title={`${t("tasks.delete")}: ${removing?.name ?? ""}`}
+        message={t("tasks.portfolio.confirm")}
+        confirmLabel={t("tasks.delete")}
+        cancelLabel={t("tasks.cancel")}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          const id = removing!.id;
+          setRemoving(null);
+          void run(() => deletePortfolio(id)).then(load);
+        }}
+      />
       {editing && (
         <PortfolioForm
           portfolio={editing === "new" ? null : editing}
