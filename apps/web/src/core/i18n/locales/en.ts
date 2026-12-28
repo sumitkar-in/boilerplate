@@ -3833,6 +3833,7 @@ export const en = {
         returns: "Returns",
         returned: "Returned value",
         byMode: "Collected by payment mode",
+        noPayments: "Nothing collected on this day",
       },
       settings: {
         saved: "Settings saved",

@@ -17,8 +17,8 @@ export function ReportRows({ table }: { table: ReportTable }) {
   };
   const align = (type: string) => (type === "text" ? "text-start" : "text-end");
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="ui-table-wrap rounded-md border border-[var(--border)]">
+      <table className="ui-table">
         <thead>
           <tr>
             {table.columns.map((c) => (
@@ -30,7 +30,7 @@ export function ReportRows({ table }: { table: ReportTable }) {
         </thead>
         <tbody>
           {table.rows.map((r, i) => (
-            <tr key={i} className="border-t border-[var(--border)]">
+            <tr key={i}>
               {table.columns.map((c) => (
                 <td key={c.key} className={align(c.type)}>
                   {cell(c.type, r[c.key])}
@@ -40,7 +40,7 @@ export function ReportRows({ table }: { table: ReportTable }) {
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-[var(--border)] font-semibold">
+          <tr className="font-semibold">
             {table.columns.map((c, i) => (
               <td key={c.key} className={align(c.type)}>
                 {i === 0

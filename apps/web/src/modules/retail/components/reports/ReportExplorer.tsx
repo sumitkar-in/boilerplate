@@ -31,14 +31,17 @@ export function ReportExplorer() {
   const { from, to, ...definition } = q;
 
   return (
-    <section className="flex flex-col gap-3">
+    <section
+      className="flex flex-col gap-4 rounded-lg border border-[var(--border)] p-4"
+      aria-label={t("retail.analytics.title")}
+    >
       <h2 className="font-semibold">{t("retail.analytics.title")}</h2>
+      <ReportBuilder q={q} onChange={(patch) => setQ({ ...q, ...patch })} />
       <SavedReports
         definition={definition}
         onOpen={(saved) => setQ({ ...saved, from, to })}
       />
-      <ReportBuilder q={q} onChange={(patch) => setQ({ ...q, ...patch })} />
-      <div className="flex gap-2">
+      <div className="flex justify-end gap-2">
         {FORMATS.map((f) => (
           <Button
             key={f}
