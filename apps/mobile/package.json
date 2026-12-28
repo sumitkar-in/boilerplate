@@ -9,7 +9,7 @@
     "@react-native-async-storage/async-storage": "^3.2.1",
     "@react-navigation/native": "^7.5.5",
     "@react-navigation/native-stack": "^7.22.0",
-    "expo": "~59.0.6",
+    "expo": "~59.0.7",
     "expo-camera": "~59.0.1",
     "expo-file-system": "~59.0.3",
     "expo-secure-store": "~59.0.1",
