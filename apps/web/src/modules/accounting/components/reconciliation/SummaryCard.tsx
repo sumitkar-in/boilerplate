@@ -51,17 +51,19 @@ export function SummaryCard({ report }: { report: ReconciliationReport }) {
               count: report.uncleared.length,
             })}
           </summary>
-          <table className="ui-table mt-2">
-            <tbody>
-              {report.uncleared.map((e) => (
-                <tr key={`${e.voucherId}:${e.lineNo}`}>
-                  <td>{e.voucherDate}</td>
-                  <td>{e.number}</td>
-                  <td className="text-right">{money(e.amountMinor)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="ui-table mt-2">
+              <tbody>
+                {report.uncleared.map((e) => (
+                  <tr key={`${e.voucherId}:${e.lineNo}`}>
+                    <td>{e.voucherDate}</td>
+                    <td>{e.number}</td>
+                    <td className="text-right">{money(e.amountMinor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </details>
       )}
     </Card>

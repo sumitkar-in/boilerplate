@@ -41,36 +41,38 @@ export function TaxRatesModal({ code, canConfigure, onClose }: Props) {
       title={t("accounting.tax.ratesOf", { code: code.code })}
       maxWidth="860px"
     >
-      <table className="ui-table">
-        <thead>
-          <tr>
-            <th>{t("accounting.tax.component")}</th>
-            <th>{t("accounting.tax.label")}</th>
-            <th>{t("accounting.tax.scope")}</th>
-            <th>{t("accounting.tax.percent")}</th>
-            <th>{t("accounting.tax.effectiveFrom")}</th>
-            <th>{t("accounting.tax.verified")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(data ?? []).map((r) => (
-            <tr key={r.id}>
-              <td>{r.component}</td>
-              <td>{r.label}</td>
-              <td>{t(`accounting.tax.scopes.${r.scope}`)}</td>
-              <td>{bpToPercent(r.rateBp)}</td>
-              <td>{r.effectiveFrom}</td>
-              <td>
-                {t(
-                  r.verified
-                    ? "accounting.tax.yes"
-                    : "accounting.tax.unverified",
-                )}
-              </td>
+      <div className="overflow-x-auto">
+        <table className="ui-table">
+          <thead>
+            <tr>
+              <th>{t("accounting.tax.component")}</th>
+              <th>{t("accounting.tax.label")}</th>
+              <th>{t("accounting.tax.scope")}</th>
+              <th>{t("accounting.tax.percent")}</th>
+              <th>{t("accounting.tax.effectiveFrom")}</th>
+              <th>{t("accounting.tax.verified")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(data ?? []).map((r) => (
+              <tr key={r.id}>
+                <td>{r.component}</td>
+                <td>{r.label}</td>
+                <td>{t(`accounting.tax.scopes.${r.scope}`)}</td>
+                <td>{bpToPercent(r.rateBp)}</td>
+                <td>{r.effectiveFrom}</td>
+                <td>
+                  {t(
+                    r.verified
+                      ? "accounting.tax.yes"
+                      : "accounting.tax.unverified",
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {data?.length === 0 && <p>{t("accounting.tax.noRates")}</p>}
       {canConfigure && <RateForm taxCodeId={code.id} onAdd={add} />}
     </Modal>

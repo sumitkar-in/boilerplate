@@ -117,29 +117,31 @@ export function ProfitLossPage() {
       )}
       {tree && !bySection && (
         <Card>
-          <table className="ui-table">
-            <tbody>
-              <SectionRows
-                title={t("accounting.statements.income")}
-                section={tree.income}
-                currency={currency}
-                linkTo={linkTo}
-              />
-              <SectionRows
-                title={t("accounting.statements.expense")}
-                section={tree.expense}
-                currency={currency}
-                linkTo={linkTo}
-              />
-            </tbody>
-            <tfoot>
-              <TotalRow
-                label={t("accounting.statements.profit")}
-                minor={tree.profitMinor}
-                currency={currency}
-              />
-            </tfoot>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="ui-table">
+              <tbody>
+                <SectionRows
+                  title={t("accounting.statements.income")}
+                  section={tree.income}
+                  currency={currency}
+                  linkTo={linkTo}
+                />
+                <SectionRows
+                  title={t("accounting.statements.expense")}
+                  section={tree.expense}
+                  currency={currency}
+                  linkTo={linkTo}
+                />
+              </tbody>
+              <tfoot>
+                <TotalRow
+                  label={t("accounting.statements.profit")}
+                  minor={tree.profitMinor}
+                  currency={currency}
+                />
+              </tfoot>
+            </table>
+          </div>
         </Card>
       )}
     </section>
