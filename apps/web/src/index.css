@@ -340,9 +340,16 @@ table {
   border-collapse: collapse;
   font-size: 13px;
 }
+/* Layered, so that `text-end` and `text-center` on a cell still win over this default. */
+@layer base {
+  th,
+  td {
+    text-align: start;
+  }
+}
+
 th,
 td {
-  text-align: left;
   padding: 8px 12px;
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
