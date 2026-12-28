@@ -5,6 +5,7 @@
 // Web UI Building Block Components (web-only DOM components)
 export * from './components';
 export * from './components/PageShell';
+export * from './dates';
 
 // Shared API transport (web + mobile) — see skills/frontend-module/SKILL.md
 export * from './api/http-client';
