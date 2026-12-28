@@ -33,41 +33,9 @@ import {
   uploadAssetAttachment,
 } from "../api/assets";
 
-const ASSET_TYPE_LABELS: Record<AssetType, string> = {
-  tangible_fixed: "Tangible Fixed Asset",
-  intangible: "Intangible Asset",
-  low_value: "Low-Value Asset",
-  leased: "Leased Asset",
-  cwip: "Capital Work in Progress",
-};
-
-const CONDITION_LABELS: Record<AssetCondition, string> = {
-  excellent: "Excellent",
-  good: "Good",
-  fair: "Fair",
-  poor: "Poor",
-  damaged: "Damaged",
-  scrap: "Scrap",
-};
-
-const OWNERSHIP_LABELS: Record<AssetOwnershipType, string> = {
-  owned: "Owned",
-  leased: "Leased",
-  rented: "Rented",
-  client_owned: "Client Owned",
-};
-
-const METHOD_LABELS: Record<DepreciationMethod, string> = {
-  slm: "Straight Line",
-  wdv: "Written Down Value",
-};
-
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_PDF_COUNT = 5;
 const MAX_PDF_TOTAL_BYTES = 5 * 1024 * 1024;
-
-const labelize = (k: string) =>
-  k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** Full 3-section Asset creation modal: Basic Information, Finance Information, Depreciation. */
 export function AssetFormModal({
@@ -171,9 +139,9 @@ export function AssetFormModal({
         .filter((z) => z.isActive)
         .map((z) => ({
           value: z.id,
-          label: `${z.name} (${labelize(z.zoneType)})`,
+          label: `${z.name} (${t(`assets.zoneTypes.${z.zoneType}`)})`,
         })),
-    [zones],
+    [zones, t],
   );
 
   const vendorOptions = useMemo(
@@ -205,11 +173,11 @@ export function AssetFormModal({
   function handleImageSelect(file: File | undefined) {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      showToast("Image must be JPEG, PNG, or WebP", "error");
+      showToast(t("assets.form.imageType"), "error");
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      showToast("Image must be 2 MB or smaller", "error");
+      showToast(t("assets.form.imageSize"), "error");
       return;
     }
     setImageFile(file);
@@ -220,16 +188,16 @@ export function AssetFormModal({
     const next = [...pdfFiles];
     for (const file of Array.from(files)) {
       if (file.type !== "application/pdf") {
-        showToast("Only PDF files are allowed", "error");
+        showToast(t("assets.form.pdfOnly"), "error");
         return;
       }
       if (next.length >= MAX_PDF_COUNT) {
-        showToast(`Maximum ${MAX_PDF_COUNT} PDF files allowed`, "error");
+        showToast(t("assets.form.pdfCount", { max: MAX_PDF_COUNT }), "error");
         break;
       }
       const total = next.reduce((s, f) => s + f.size, 0) + file.size;
       if (total > MAX_PDF_TOTAL_BYTES) {
-        showToast("Total PDF size cannot exceed 5 MB", "error");
+        showToast(t("assets.form.pdfSize"), "error");
         return;
       }
       next.push(file);
@@ -240,11 +208,11 @@ export function AssetFormModal({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !categoryId || !purchaseDate) {
-      showToast("Fill in all required fields", "error");
+      showToast(t("assets.form.required"), "error");
       return;
     }
     if (!autoGenerate && !assetNo.trim()) {
-      showToast("Asset ID is required", "error");
+      showToast(t("assets.form.idRequired"), "error");
       return;
     }
     const yearsNum = Number(usefulLifeYears);
@@ -322,35 +290,36 @@ export function AssetFormModal({
         <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="mb-3">
             <h3 className="text-sm font-semibold text-[var(--text-h)]">
-              01. Basic Information
+              {t("assets.form.basicTitle")}
             </h3>
             <p className="text-xs text-[var(--text-muted)]">
-              Identification, classification, physical site location, and
-              optional image.
+              {t("assets.form.basicHint")}
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <Input
-              label={`Asset ID${autoGenerate ? "" : " *"}`}
+              label={`${t("assets.form.assetId")}${autoGenerate ? "" : " *"}`}
               value={assetNo}
               onChange={(e) => setAssetNo(e.target.value)}
               placeholder={
                 autoGenerate
-                  ? `Auto (${settings?.idPrefix ?? "ASCH"}...)`
+                  ? t("assets.form.assetIdAuto", {
+                      prefix: settings?.idPrefix ?? "ASCH",
+                    })
                   : "ASCH000115"
               }
               required={!autoGenerate}
             />
             <Input
-              label="Asset Name *"
+              label={t("assets.form.name")}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enter asset name"
+              placeholder={t("assets.form.nameHint")}
               required
             />
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-[var(--text-muted)]">
-                Asset Type *
+                {t("assets.form.type")}
               </label>
               <select
                 value={assetType}
@@ -359,34 +328,34 @@ export function AssetFormModal({
               >
                 {ASSET_TYPES.map((k) => (
                   <option key={k} value={k}>
-                    {ASSET_TYPE_LABELS[k]}
+                    {t(`assets.types.${k}`)}
                   </option>
                 ))}
               </select>
             </div>
 
             <SearchableSelect
-              label="Category *"
+              label={t("assets.form.category")}
               value={categoryId}
               options={categoryOptions}
-              placeholder="Select category"
-              searchPlaceholder="Search category..."
+              placeholder={t("assets.form.categoryHint")}
+              searchPlaceholder={t("assets.form.categorySearch")}
               onValueChange={handleCategoryChange}
             />
             <SearchableSelect
-              label="Sub Category"
+              label={t("assets.form.subCategory")}
               value={subCategoryId}
               options={subCategoryOptions}
-              placeholder="Select sub-category"
-              searchPlaceholder="Search sub-category..."
+              placeholder={t("assets.form.subCategoryHint")}
+              searchPlaceholder={t("assets.form.subCategorySearch")}
               onValueChange={setSubCategoryId}
             />
             <SearchableSelect
-              label="Location *"
+              label={t("assets.form.location")}
               value={branchId}
               options={branchOptions}
-              placeholder="Select location"
-              searchPlaceholder="Search location..."
+              placeholder={t("assets.form.locationHint")}
+              searchPlaceholder={t("assets.form.locationSearch")}
               onValueChange={(v) => {
                 setBranchId(v);
                 setZoneId("");
@@ -394,22 +363,22 @@ export function AssetFormModal({
             />
 
             <SearchableSelect
-              label="Zone (Building / Floor / Room)"
+              label={t("assets.form.zone")}
               value={zoneId}
               options={zoneOptions}
-              placeholder="Select a zone"
-              searchPlaceholder="Search zone..."
+              placeholder={t("assets.form.zoneHint")}
+              searchPlaceholder={t("assets.form.zoneSearch")}
               onValueChange={setZoneId}
             />
             <Input
-              label="Unit of Measurement"
+              label={t("assets.form.uom")}
               value={uomCode}
               onChange={(e) => setUomCode(e.target.value)}
               placeholder="nos"
             />
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-[var(--text-muted)]">
-                Asset Condition
+                {t("assets.form.condition")}
               </label>
               <select
                 value={condition}
@@ -418,7 +387,7 @@ export function AssetFormModal({
               >
                 {ASSET_CONDITIONS.map((k) => (
                   <option key={k} value={k}>
-                    {CONDITION_LABELS[k]}
+                    {t(`assets.conditions.${k}`)}
                   </option>
                 ))}
               </select>
@@ -426,7 +395,7 @@ export function AssetFormModal({
 
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-[var(--text-muted)]">
-                Ownership
+                {t("assets.form.ownership")}
               </label>
               <select
                 value={ownershipType}
@@ -437,80 +406,80 @@ export function AssetFormModal({
               >
                 {ASSET_OWNERSHIP_TYPES.map((k) => (
                   <option key={k} value={k}>
-                    {OWNERSHIP_LABELS[k]}
+                    {t(`assets.ownership.${k}`)}
                   </option>
                 ))}
               </select>
             </div>
             <Input
-              label="Brand"
+              label={t("assets.form.brand")}
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder="Brand name"
+              placeholder={t("assets.form.brandHint")}
             />
             <Input
-              label="Model"
+              label={t("assets.form.model")}
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="Model name"
+              placeholder={t("assets.form.modelHint")}
             />
 
             <Input
-              label="Serial Number"
+              label={t("assets.form.serial")}
               value={serialNumber}
               onChange={(e) => setSerialNumber(e.target.value)}
-              placeholder="Serial number"
+              placeholder={t("assets.form.serialHint")}
             />
             <Input
-              label="Warranty Date"
+              label={t("assets.form.warranty")}
               type="date"
               value={warrantyExpiryDate}
               onChange={(e) => setWarrantyExpiryDate(e.target.value)}
             />
             <SearchableSelect
-              label="Assign Custodian (Optional)"
+              label={t("assets.form.custodian")}
               value={custodianEmployeeId}
               options={employeeOptions}
-              placeholder="Unassigned"
-              searchPlaceholder="Search employee..."
+              placeholder={t("assets.form.unassigned")}
+              searchPlaceholder={t("assets.form.employeeSearch")}
               onValueChange={setCustodianEmployeeId}
             />
 
             <Input
-              label="Latitude"
+              label={t("assets.form.latitude")}
               value={latitude}
               onChange={(e) => setLatitude(e.target.value)}
-              placeholder="e.g., 12.9279"
+              placeholder={t("assets.form.latitudeHint")}
             />
             <Input
-              label="Longitude"
+              label={t("assets.form.longitude")}
               value={longitude}
               onChange={(e) => setLongitude(e.target.value)}
-              placeholder="e.g., 77.6762"
+              placeholder={t("assets.form.longitudeHint")}
             />
             <div className="hidden md:block" />
 
             <div className="flex flex-col gap-1 md:col-span-2">
               <label className="text-xs font-medium text-[var(--text-muted)]">
-                Description ({description.length}/250)
+                {t("assets.form.description", { count: description.length })}
               </label>
               <textarea
                 maxLength={250}
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Short technical or custody note (max 250 characters)"
+                placeholder={t("assets.form.noteHint")}
                 className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-2.5 text-sm text-[var(--text-h)]"
               />
             </div>
 
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-[var(--text-muted)]">
-                Asset Image (max 2 MB)
+                {t("assets.form.image")}
               </label>
               <label className="flex h-[84px] cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-[var(--border)] bg-[var(--surface-soft)] px-2 text-center text-xs text-[var(--text-muted)] hover:border-[var(--accent)]">
                 <Upload size={16} className="mb-1" />
-                {imageFile ? imageFile.name : "Click to upload image"}
+                {imageFile ? imageFile.name : t("assets.form.uploadImage")}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -526,16 +495,15 @@ export function AssetFormModal({
         <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="mb-3">
             <h3 className="text-sm font-semibold text-[var(--text-h)]">
-              02. Finance Information
+              {t("assets.form.financeTitle")}
             </h3>
             <p className="text-xs text-[var(--text-muted)]">
-              Acquisition pricing, vendor invoice reference, and supporting PDF
-              documents.
+              {t("assets.form.financeHint")}
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <MoneyInput
-              label={`Purchase Price (${currency})`}
+              label={t("assets.form.purchasePrice", { currency })}
               currency={currency}
               value={purchasePriceMinor}
               onChange={(m) => {
@@ -544,47 +512,47 @@ export function AssetFormModal({
               }}
             />
             <Input
-              label="Purchase Date *"
+              label={t("assets.form.purchaseDate")}
               type="date"
               value={purchaseDate}
               onChange={(e) => setPurchaseDate(e.target.value)}
               required
             />
             <MoneyInput
-              label={`Capitalization Price (${currency})`}
+              label={t("assets.form.capitalizationPrice", { currency })}
               currency={currency}
               value={costMinor}
               onChange={setCostMinor}
             />
             <Input
-              label="Capitalization Date"
+              label={t("assets.form.capitalizationDate")}
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
 
             <SearchableSelect
-              label="Vendor Name"
+              label={t("assets.form.vendor")}
               value={vendorPartyId}
               options={vendorOptions}
-              placeholder="Select a vendor"
-              searchPlaceholder="Search vendor..."
+              placeholder={t("assets.form.vendorHint")}
+              searchPlaceholder={t("assets.form.vendorSearch")}
               onValueChange={setVendorPartyId}
             />
             <Input
-              label="Purchase Order No."
+              label={t("assets.form.poNo")}
               value={purchaseOrderNo}
               onChange={(e) => setPurchaseOrderNo(e.target.value)}
               placeholder="PO-2026-..."
             />
             <Input
-              label="Invoice No."
+              label={t("assets.form.invoiceNo")}
               value={invoiceNo}
               onChange={(e) => setInvoiceNo(e.target.value)}
               placeholder="INV-..."
             />
             <Input
-              label="Invoice Date"
+              label={t("assets.form.invoiceDate")}
               type="date"
               value={invoiceDate}
               onChange={(e) => setInvoiceDate(e.target.value)}
@@ -593,13 +561,12 @@ export function AssetFormModal({
 
           <div className="mt-3">
             <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
-              Attachments (PDF only, max {MAX_PDF_COUNT} files, total limit 5
-              MB)
+              {t("assets.form.attachments", { max: MAX_PDF_COUNT })}
             </label>
             <div className="flex flex-wrap items-center gap-2">
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1.5 text-xs font-medium text-[var(--text-h)] hover:border-[var(--accent)]">
                 <Upload size={14} />
-                Browse PDF Files
+                {t("assets.form.browsePdf")}
                 <input
                   type="file"
                   accept="application/pdf"
@@ -609,7 +576,10 @@ export function AssetFormModal({
                 />
               </label>
               <span className="text-xs text-[var(--text-muted)]">
-                {pdfFiles.length} of {MAX_PDF_COUNT} files attached
+                {t("assets.form.attached", {
+                  count: pdfFiles.length,
+                  max: MAX_PDF_COUNT,
+                })}
               </span>
             </div>
             {pdfFiles.length > 0 && (
@@ -625,7 +595,7 @@ export function AssetFormModal({
                       onClick={() =>
                         setPdfFiles(pdfFiles.filter((_, i) => i !== idx))
                       }
-                      aria-label="Remove file"
+                      aria-label={t("assets.form.removeFile")}
                     >
                       <X size={12} />
                     </button>
@@ -640,29 +610,28 @@ export function AssetFormModal({
         <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="mb-3">
             <h3 className="text-sm font-semibold text-[var(--text-h)]">
-              03. Depreciation
+              {t("assets.form.depreciationTitle")}
             </h3>
             <p className="text-xs text-[var(--text-muted)]">
-              Configure accounting method, useful life, and residual salvage
-              value.
+              {t("assets.form.depreciationHint")}
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <MoneyInput
-              label="Scrap / Salvage / Residual Value"
+              label={t("assets.form.salvage")}
               currency={currency}
               value={salvageMinor}
               onChange={setSalvageMinor}
             />
             <MoneyInput
-              label="Accumulated Depreciation"
+              label={t("assets.form.accumulated")}
               currency={currency}
               value={depreciatedMinor}
               onChange={setDepreciatedMinor}
             />
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-[var(--text-muted)]">
-                Depreciation Method
+                {t("assets.form.method")}
               </label>
               <select
                 value={method}
@@ -673,13 +642,13 @@ export function AssetFormModal({
               >
                 {DEPRECIATION_METHODS.map((k) => (
                   <option key={k} value={k}>
-                    {METHOD_LABELS[k]}
+                    {t(`assets.categories.methods.${k}`)}
                   </option>
                 ))}
               </select>
             </div>
             <Input
-              label="Useful Life (Years)"
+              label={t("assets.form.usefulLife")}
               type="number"
               min="1"
               step="1"
@@ -694,7 +663,7 @@ export function AssetFormModal({
             {t("assets.cancel")}
           </Button>
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving..." : t("assets.save")}
+            {saving ? t("assets.form.saving") : t("assets.save")}
           </Button>
         </div>
       </form>
