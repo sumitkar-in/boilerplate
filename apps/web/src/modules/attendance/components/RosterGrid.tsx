@@ -13,25 +13,27 @@ export function RosterGrid({ dates, rows, shifts }: Props) {
   };
 
   return (
-    <table className="ui-table">
-      <thead>
-        <tr>
-          <th>{t("attendance.fields.employee")}</th>
-          {dates.map((d) => (
-            <th key={d}>{d.slice(5)}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.employeeId}>
-            <td>{row.employeeName}</td>
+    <div className="overflow-x-auto">
+      <table className="ui-table">
+        <thead>
+          <tr>
+            <th>{t("attendance.fields.employee")}</th>
             {dates.map((d) => (
-              <td key={d}>{cell(row, d)}</td>
+              <th key={d}>{d.slice(5)}</th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.employeeId}>
+              <td>{row.employeeName}</td>
+              {dates.map((d) => (
+                <td key={d}>{cell(row, d)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

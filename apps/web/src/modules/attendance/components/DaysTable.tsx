@@ -19,29 +19,31 @@ export function DaysTable({ days }: { days: Day[] }) {
   const named = days.some((d) => d.employeeName);
   if (!days.length) return <p>{t("attendance.noDays")}</p>;
   return (
-    <table className="ui-table">
-      <thead>
-        <tr>
-          {named && <th>{t("attendance.fields.employee")}</th>}
-          {COLUMNS.map((c) => (
-            <th key={c}>{t(`attendance.columns.${c}`)}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {[...days].reverse().map((d) => (
-          <tr key={`${d.employeeId}:${d.workDate}`}>
-            {named && <td>{d.employeeName}</td>}
-            <td>{d.workDate}</td>
-            <td>{t(`attendance.statuses.${d.status}`)}</td>
-            <td>{clock(d.firstIn)}</td>
-            <td>{clock(d.lastOut)}</td>
-            <td>{hours(d.workedMinutes)}</td>
-            <td>{hours(d.lateMinutes)}</td>
-            <td>{hours(d.overtimeMinutes)}</td>
+    <div className="overflow-x-auto">
+      <table className="ui-table">
+        <thead>
+          <tr>
+            {named && <th>{t("attendance.fields.employee")}</th>}
+            {COLUMNS.map((c) => (
+              <th key={c}>{t(`attendance.columns.${c}`)}</th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {[...days].reverse().map((d) => (
+            <tr key={`${d.employeeId}:${d.workDate}`}>
+              {named && <td>{d.employeeName}</td>}
+              <td>{d.workDate}</td>
+              <td>{t(`attendance.statuses.${d.status}`)}</td>
+              <td>{clock(d.firstIn)}</td>
+              <td>{clock(d.lastOut)}</td>
+              <td>{hours(d.workedMinutes)}</td>
+              <td>{hours(d.lateMinutes)}</td>
+              <td>{hours(d.overtimeMinutes)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
