@@ -8,6 +8,7 @@ import {
   SchemaFormModal,
   useAsyncData,
   useToast,
+  localDay,
 } from "@boilerplate/ui-common";
 import {
   suggestedStructure,
@@ -43,7 +44,7 @@ export function PayModal({
           payHistory(payee.employeeId),
           suggestedStructure(
             payee.employeeId,
-            new Date().toISOString().slice(0, 10),
+            localDay(),
           ),
         ]),
       [payee.employeeId],
