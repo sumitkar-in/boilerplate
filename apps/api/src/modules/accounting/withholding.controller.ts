@@ -4,7 +4,10 @@ import { Permissions } from '../../core/common/decorators/permissions.decorator'
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { InstallWithholdingDto } from './dto/withholding.dto';
+import {
+  InstallWithholdingDto,
+  LastSectionQueryDto,
+} from './dto/withholding.dto';
 import { WithholdingService } from './withholding.service';
 
 @TenantModuleController('accounting', 'accounting/withholding')
@@ -25,6 +28,15 @@ export class WithholdingController {
     @Body() dto: InstallWithholdingDto,
   ) {
     return this.service.install(tenant, dto);
+  }
+
+  @Get('last-section')
+  @Permissions('accounting:tax-codes:read')
+  lastSection(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: LastSectionQueryDto,
+  ) {
+    return this.service.lastSection(tenant, q.partyId, q.kind);
   }
 
   @Get('entries')

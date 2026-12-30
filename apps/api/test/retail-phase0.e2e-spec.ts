@@ -544,11 +544,11 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
     await bill('TDS-3', '1000000');
     const entries = (await get('/accounting/withholding/entries').expect(200))
       .body.rows as Array<{ amountMinor: string; baseMinor: string }>;
-    // Nothing on the first; 10% of both once the year passes 50,000.
+    // Nothing on the first; then both, once the year passes 50,000. The vendor gave no PAN, so it is 20%.
     expect(entries.map((e) => e.amountMinor).sort()).toEqual([
       '0',
-      '100000',
-      '600000',
+      '1200000',
+      '200000',
     ]);
   });
 

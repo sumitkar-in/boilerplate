@@ -732,7 +732,10 @@ export class InvoicesService {
         ...input,
         lines: linesFor(extra),
         actorId: tenant.userId,
-        afterPost: (t, voucher) => this.withholding.record(t, voucher.id, plan),
+        afterPost: async (t, voucher) => {
+          await this.withholding.record(t, voucher.id, plan);
+          await afterPost?.(t, voucher);
+        },
       });
     };
     if (tx) return postResultToApi(posted(await run(tx)));

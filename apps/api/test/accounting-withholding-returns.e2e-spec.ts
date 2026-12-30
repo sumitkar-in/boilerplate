@@ -105,6 +105,45 @@ describe('TDS challans, certificates and returns (e2e)', () => {
     expect(JSON.stringify((await get(url)).body)).not.toContain('ABCPE1234F');
   });
 
+  it('charges the higher rate, in whole rupees, until a PAN is given', async () => {
+    const nameless = (
+      await post('/accounting/parties', {
+        code: 'W0',
+        name: 'No PAN yet',
+        kind: 'vendor',
+      }).expect(201)
+    ).body.id as string;
+    const deducted = async (billNo: string, amountMinor: string) => {
+      const { id } = (
+        await post('/accounting/invoices/purchase', {
+          partyId: nameless,
+          billNo,
+          date: '2026-05-10',
+          currency: 'INR',
+          idempotencyKey: `no-pan-${billNo}`,
+          withholdingSection: 'DIRECTOR',
+          items: [{ ledgerId: expense, amountMinor }],
+        }).expect(201)
+      ).body as { id: string };
+      const { rows } = (
+        await get('/accounting/withholding/entries?limit=100').expect(200)
+      ).body as { rows: Array<{ voucherId: string; amountMinor: string }> };
+      return rows.find((e) => e.voucherId === id)!.amountMinor;
+    };
+    // 20% of 1,002.00 is 200.40; 10% once the PAN is known is 100.20.
+    expect(await deducted('NP-1', '100200')).toBe('20000');
+    await put(`/accounting/withholding/parties/${nameless}/pan`, {
+      pan: 'ABCPE1234F',
+    }).expect(200);
+    expect(await deducted('NP-2', '100200')).toBe('10000');
+    const last = (kind: string) =>
+      get(
+        `/accounting/withholding/last-section?partyId=${nameless}&kind=${kind}`,
+      ).expect(200);
+    expect((await last('tds')).body.sectionCode).toBe('DIRECTOR');
+    expect((await last('tcs')).body.sectionCode).toBeNull();
+  });
+
   it('applies a lower rate up to its limit and pays each deduction once', async () => {
     await post('/accounting/withholding/certificates', {
       partyId: vendor,

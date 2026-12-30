@@ -1,14 +1,25 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  sql,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import { listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
+import { isGstin } from '../../core/common/gstin';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { acVoucher } from './entities/voucher';
-import { liableBase, withheld, yearStart } from './domain/withholding';
+import { liableBase, rateFor, withheld, yearStart } from './domain/withholding';
 import type { InstallWithholdingDto } from './dto/withholding.dto';
 import { acLedger } from './entities/ledger';
 import { acParty } from './entities/party';
@@ -16,9 +27,13 @@ import {
   acWithholdingEntry,
   acWithholdingSection,
 } from './entities/withholding';
-import { acWithholdingCertificate } from './entities/withholding-returns';
+import {
+  acPartyPan,
+  acWithholdingCertificate,
+} from './entities/withholding-returns';
 import {
   WITHHOLDING_PRESETS,
+  WITHHOLDING_ROUND_TO_MINOR,
   WITHHOLDING_YEAR_START_MONTH,
 } from './rules/presets/withholding-in';
 
@@ -62,11 +77,12 @@ export class WithholdingService {
         ...s,
         singleThresholdMinor: s.singleThresholdMinor?.toString() ?? null,
         annualThresholdMinor: s.annualThresholdMinor?.toString() ?? null,
+        roundToMinor: s.roundToMinor.toString(),
       })),
     );
   }
 
-  /** Adds the sample sections; safe to run again, and never changes a row that exists. */
+  /** Adds the sample sections; safe to run again, and never changes the rate or limits of a row that exists. */
   install(tenant: TenantContext, dto: InstallWithholdingDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       for (const id of [dto.tdsLedgerId, dto.tcsLedgerId]) {
@@ -82,6 +98,7 @@ export class WithholdingService {
           WITHHOLDING_PRESETS.map((p) => ({
             ...p,
             currency: 'INR',
+            roundToMinor: BigInt(WITHHOLDING_ROUND_TO_MINOR),
             ledgerId: p.kind === 'tds' ? dto.tdsLedgerId : dto.tcsLedgerId,
             singleThresholdMinor: p.singleThresholdMinor
               ? BigInt(p.singleThresholdMinor)
@@ -93,6 +110,19 @@ export class WithholdingService {
         )
         .onConflictDoNothing()
         .returning({ id: acWithholdingSection.id });
+      // Sections added before the no-PAN rate was known get it now; nothing else about them changes.
+      for (const p of WITHHOLDING_PRESETS)
+        await db
+          .update(acWithholdingSection)
+          .set({ noPanRateBp: p.noPanRateBp })
+          .where(
+            and(
+              eq(acWithholdingSection.code, p.code),
+              eq(acWithholdingSection.effectiveFrom, p.effectiveFrom),
+              eq(acWithholdingSection.rateBp, p.rateBp),
+              isNull(acWithholdingSection.noPanRateBp),
+            ),
+          );
       return { added: added.length };
     });
   }
@@ -204,13 +234,21 @@ export class WithholdingService {
       BigInt(sums.base),
       BigInt(sums.taxed),
     );
-    const certificate = await this.certificate(tx, a);
+    const hasPan = await this.hasPan(tx, a.partyId);
+    const rateBp = rateFor(section, hasPan);
+    // A lower rate certificate is granted against a PAN, so it is no use without one.
+    const certificate = hasPan ? await this.certificate(tx, a) : undefined;
     const lowered =
       certificate && certificate.left < due ? certificate.left : due;
     const atLower = certificate ? lowered : 0n;
-    const amountMinor =
-      withheld(due - atLower, section.rateBp, a.currency) +
-      (certificate ? withheld(atLower, certificate.rateBp, a.currency) : 0n);
+    const amountMinor = withheld(
+      [
+        { base: due - atLower, rateBp },
+        { base: atLower, rateBp: certificate?.rateBp ?? 0 },
+      ],
+      a.currency,
+      section.roundToMinor,
+    );
     return {
       kind: a.kind,
       ledgerId: section.ledgerId,
@@ -225,7 +263,7 @@ export class WithholdingService {
         baseMinor: base,
         onAdvance: !!a.onAdvance,
         advanceOffsetMinor: offset,
-        rateBp: section.rateBp,
+        rateBp,
         liableBaseMinor: due,
         amountMinor,
         currency: a.currency,
@@ -233,6 +271,38 @@ export class WithholdingService {
         certificateBaseMinor: atLower,
       },
     };
+  }
+
+  /** The section last used for a party, so the next document does not go out without it by mistake. */
+  async lastSection(
+    tenant: TenantContext,
+    partyId: string,
+    kind: 'tds' | 'tcs',
+  ) {
+    const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({ code: acWithholdingEntry.sectionCode })
+        .from(acWithholdingEntry)
+        .where(
+          and(
+            eq(acWithholdingEntry.partyId, partyId),
+            eq(acWithholdingEntry.kind, kind),
+          ),
+        )
+        .orderBy(desc(acWithholdingEntry.entryDate))
+        .limit(1),
+    );
+    return { sectionCode: row?.code ?? null };
+  }
+
+  /** Whether the party's PAN is known: recorded on its own, or inside its GSTIN. */
+  private async hasPan(tx: NodePgDatabase, partyId: string): Promise<boolean> {
+    const [row] = await tx
+      .select({ taxId: acParty.taxId, pan: acPartyPan.partyId })
+      .from(acParty)
+      .leftJoin(acPartyPan, eq(acPartyPan.partyId, acParty.id))
+      .where(eq(acParty.id, partyId));
+    return !!row?.pan || isGstin(row?.taxId);
   }
 
   /** A lower-rate certificate in force, and how much of its limit is unused. Held under the plan's lock. */
