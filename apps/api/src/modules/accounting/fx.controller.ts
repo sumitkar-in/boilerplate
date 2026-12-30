@@ -1,11 +1,25 @@
-import { Body, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import { ListQueryDto } from '../../core/common/query/list-query.dto';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { FxInvoiceDto, FxSettleDto } from './dto/fx.dto';
+import {
+  FxInvoiceDto,
+  FxRevalueBookDto,
+  FxRevalueDto,
+  FxSettleDto,
+} from './dto/fx.dto';
 import { DraftApprovalService } from './draft-approval.service';
+import { FxRevaluationService } from './fx-revaluation.service';
 import { FxService } from './fx.service';
 import { AccountingSettingsService } from './settings.service';
 
@@ -16,12 +30,32 @@ export class FxController {
     private readonly fx: FxService,
     private readonly approval: DraftApprovalService,
     private readonly settings: AccountingSettingsService,
+    private readonly revaluation: FxRevaluationService,
   ) {}
 
   @Get('bills')
   @Permissions('accounting:bills:read')
   bills(@CurrentTenant() tenant: TenantContext, @Query() q: ListQueryDto) {
     return this.fx.bills(tenant, q);
+  }
+
+  @Post('revaluation/preview')
+  @HttpCode(200)
+  @Permissions('accounting:bills:read')
+  previewRevaluation(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: FxRevalueDto,
+  ) {
+    return this.revaluation.preview(tenant, dto);
+  }
+
+  @Post('revaluation')
+  @Permissions('accounting:vouchers:create')
+  bookRevaluation(
+    @CurrentTenant() tenant: TenantContext,
+    @Body() dto: FxRevalueBookDto,
+  ) {
+    return this.revaluation.book(tenant, dto);
   }
 
   @Post('invoices')

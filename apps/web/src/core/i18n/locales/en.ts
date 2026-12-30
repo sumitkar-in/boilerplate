@@ -525,6 +525,7 @@ export const en = {
           retained_earnings: "Retained earnings",
           fx_realised: "Exchange gain or loss, settled",
           fx_unrealised: "Exchange gain or loss, not yet settled",
+          fx_revaluation: "Foreign bills revaluation (balance sheet)",
           inventory: "Inventory (stock value)",
           stock_received_not_billed: "Stock received, not yet billed",
           cost_of_goods_sold: "Cost of goods sold",
@@ -666,6 +667,16 @@ export const en = {
       },
       fx: {
         newInvoice: "New foreign invoice",
+        revalue: "Period-end revaluation",
+        revalueHelp:
+          "Values open foreign bills at the closing rates. The difference is booked on that day and taken back the next.",
+        asOf: "As of",
+        preview: "Show difference",
+        bookRevaluation: "Book it",
+        atClosing: "At closing rate",
+        gain: "Gain or loss",
+        toBook: "To book now",
+        sides: { receivable: "owed to us", payable: "owed by us" },
         dueDate: "Due date",
         noGst:
           "Goods and service details go to the GST returns. An export needs a letter of undertaking; on an import you pay the tax yourself.",

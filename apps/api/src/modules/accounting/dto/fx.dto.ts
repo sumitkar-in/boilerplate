@@ -20,6 +20,40 @@ import { RATE_PATTERN } from '../domain/fx';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MINOR = /^[1-9]\d{0,17}$/;
 
+export class ClosingRateDto {
+  @ApiProperty({ example: 'USD' })
+  @IsISO4217CurrencyCode()
+  currency!: string;
+
+  @ApiProperty({ example: '84.25' })
+  @Matches(RATE_PATTERN)
+  rate!: string;
+}
+
+export class FxRevalueDto {
+  @ApiProperty({ example: '2027-03-31' })
+  @IsISO8601({ strict: true })
+  @Matches(DAY)
+  asOf!: string;
+
+  @ApiProperty({
+    type: [ClosingRateDto],
+    description: 'The rate on that day of each currency with an open bill.',
+  })
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => ClosingRateDto)
+  rates!: ClosingRateDto[];
+}
+
+export class FxRevalueBookDto extends FxRevalueDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  idempotencyKey!: string;
+}
+
 export class FxItemDto {
   @ApiProperty()
   @IsUUID()

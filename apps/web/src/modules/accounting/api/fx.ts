@@ -62,3 +62,27 @@ export const settleFxBill = (
   body: FxSettleBody & { idempotencyKey: string },
 ) =>
   send<{ voucherId: string }>(`/accounting/fx/bills/${billId}/settle`, body);
+
+export type Revaluation = {
+  asOf: string;
+  currency: string;
+  rows: Array<{
+    currency: string;
+    direction: "receivable" | "payable";
+    foreignMinor: string;
+    carriedMinor: string;
+    valueMinor: string;
+    gainMinor: string;
+  }>;
+  bookedMinor: string;
+  adjustmentMinor: string;
+};
+export type RevaluationBody = {
+  asOf: string;
+  rates: Array<{ currency: string; rate: string }>;
+};
+export const previewRevaluation = (body: RevaluationBody) =>
+  send<Revaluation>("/accounting/fx/revaluation/preview", body);
+export const bookRevaluation = (
+  body: RevaluationBody & { idempotencyKey: string },
+) => send<{ number: string | null }>("/accounting/fx/revaluation", body);

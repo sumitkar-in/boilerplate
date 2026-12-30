@@ -91,6 +91,7 @@ describe('Accounting settings: party control and system ledger roles (e2e)', () 
     expect(first.systemLedgers.map((s) => s.role).sort()).toEqual([
       'cost_of_goods_sold',
       'fx_realised',
+      'fx_revaluation',
       'fx_unrealised',
       'inventory',
       'opening_balance',

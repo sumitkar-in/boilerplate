@@ -1,4 +1,4 @@
-import { carriedValue, RATE_PATTERN, toBase } from './fx';
+import { carriedValue, FxRuleError, RATE_PATTERN, revalue, toBase } from './fx';
 
 describe('foreign amounts in base currency', () => {
   it('respects the minor units of both currencies', () => {
@@ -53,5 +53,41 @@ describe('foreign amounts in base currency', () => {
         'HALF_EVEN',
       ),
     ).toThrow();
+  });
+});
+
+describe('revaluation of open bills', () => {
+  const bill = (
+    direction: 'receivable' | 'payable',
+    foreignMinor: bigint,
+    carriedMinor: bigint,
+    code = 'USD',
+  ) => ({ direction, foreignMinor, carriedMinor, currency: code });
+
+  it('gains on what is owed to us and loses on what we owe when a currency rises', () => {
+    const rows = revalue(
+      [
+        bill('receivable', 10_000n, 800_000n),
+        bill('receivable', 5_000n, 410_000n),
+        bill('payable', 10_000n, 800_000n),
+      ],
+      new Map([['USD', '85']]),
+      'INR',
+      'HALF_UP',
+    );
+    expect(rows.map((r) => [r.direction, r.valueMinor, r.gainMinor])).toEqual([
+      ['receivable', 1_275_000n, 65_000n],
+      ['payable', 850_000n, -50_000n],
+    ]);
+  });
+  it('needs a rate for every currency', () => {
+    expect(() =>
+      revalue(
+        [bill('payable', 1n, 1n, 'EUR')],
+        new Map([['USD', '85']]),
+        'INR',
+        'HALF_UP',
+      ),
+    ).toThrow(FxRuleError);
   });
 });

@@ -85,6 +85,8 @@ export const SYSTEM_LEDGER_ROLES = [
   "retained_earnings",
   "fx_realised",
   "fx_unrealised",
+  // What open foreign bills are worth above or below the books at a period end (ADR 0145).
+  "fx_revaluation",
   // Stock journals (ADR 0098): the stock asset and the counter side of each stock document type.
   "inventory",
   "stock_received_not_billed",
