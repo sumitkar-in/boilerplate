@@ -155,6 +155,11 @@ describe('Party opening balances (e2e)', () => {
 
   it('refuses a second opening balance for the same party, but replays the same request', async () => {
     await post(url(customer.id), opening()).expect(409);
+    // Each bill still open can be brought in, once.
+    const another = opening({ billNo: 'OLD-7', dueDate: '2026-04-20' });
+    await post(url(customer.id), another).expect(201);
+    await post(url(customer.id), opening({ billNo: 'OLD-7' })).expect(409);
+    await post(url(customer.id), opening({ billNo: 'OLD-8' })).expect(201);
     const body = opening({ balance: 'advance' });
     const first = await post(url(extra.advance.id), body).expect(201);
     expect(first.body.bills).toEqual([]); // an advance has no bill

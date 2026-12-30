@@ -17,6 +17,7 @@ import {
 } from './domain/opening';
 import type { DraftLine } from './domain/voucher';
 import type { PartyOpeningDto } from './dto/party-opening.dto';
+import { acBill } from './entities/bill';
 import { acParty } from './entities/party';
 import { acSettings, acVoucher } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
@@ -63,10 +64,11 @@ export class PartyOpeningService {
           throw new ConflictException('The party has no ledger for this side');
         }
 
-        // One live opening voucher per party; a retry of the same request replays instead of failing.
+        // Either one opening balance, or one for each bill that was still open. A retry replays instead of failing.
         const live = await tx
-          .select({ key: acVoucher.idempotencyKey })
+          .select({ key: acVoucher.idempotencyKey, billNo: acBill.billNo })
           .from(acVoucher)
+          .leftJoin(acBill, eq(acBill.voucherId, acVoucher.id))
           .where(
             and(
               eq(acVoucher.sourceType, OPENING_SOURCE),
@@ -79,13 +81,15 @@ export class PartyOpeningService {
               ),
             ),
           );
-        if (
-          live.length > 0 &&
-          !live.some((v) => v.key === dto.idempotencyKey)
-        ) {
-          throw new ConflictException(
-            'This party already has an opening balance. Reverse that voucher to correct it',
-          );
+        if (!live.some((v) => v.key === dto.idempotencyKey)) {
+          if (live.length > 0 && !dto.billNo)
+            throw new ConflictException(
+              'This party already has an opening balance. Give a bill number to add another open bill, or reverse that voucher to correct it',
+            );
+          if (dto.billNo && live.some((v) => v.billNo === dto.billNo))
+            throw new ConflictException(
+              `Bill ${dto.billNo} is already among this party's opening balances`,
+            );
         }
 
         const [first] = await tx
