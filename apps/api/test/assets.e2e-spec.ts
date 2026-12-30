@@ -301,9 +301,9 @@ describe('Fixed assets (e2e)', () => {
         '/accounting/tax/returns?report=gstr1&from=2027-02-01&to=2027-02-28&limit=100',
       ).expect(200)
     ).body as { rows: Array<{ section: string; hsn?: string }> };
-    expect(rows.some((r) => r.section.startsWith('hsn') && r.hsn === '8471')).toBe(
-      true,
-    );
+    expect(
+      rows.some((r) => r.section.startsWith('hsn') && r.hsn === '8471'),
+    ).toBe(true);
   });
 
   it('asks a second person where depreciation needs approval', async () => {
