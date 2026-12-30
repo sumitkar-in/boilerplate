@@ -376,6 +376,12 @@ export class EinvoiceService {
       );
       const { doc } = found;
       const entity = await this.companies.ofBranch(db, found.branchId);
+      const [original] = doc.originalVoucherId
+        ? await db
+            .select()
+            .from(acTaxDocument)
+            .where(eq(acTaxDocument.voucherId, doc.originalVoucherId))
+        : [];
       const [party] = doc.partyId
         ? await db
             .select({ name: acParty.name, details: acPartyDetails })
@@ -411,6 +417,9 @@ export class EinvoiceService {
         reverseCharge: doc.reverseCharge,
         placeOfSupply: doc.placeOfSupply,
         currency: doc.currency,
+        original: original?.documentNo
+          ? { documentNo: original.documentNo, date: original.documentDate }
+          : undefined,
         seller: {
           gstin: doc.sellerGstin,
           name:
