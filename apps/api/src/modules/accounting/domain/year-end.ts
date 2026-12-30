@@ -51,6 +51,8 @@ export function assertCloseable(input: {
   startMonth: number;
   today: string;
   lastClosedEnd: string | null;
+  /** The earliest date with income or expense in it, when there is any. */
+  firstActivity?: string | null;
 }): FiscalYear {
   const year = fiscalYearOf(input.yearEnd, input.startMonth);
   if (year.end !== input.yearEnd)
@@ -61,6 +63,15 @@ export function assertCloseable(input: {
     throw new YearEndError('The year has not ended yet');
   if (input.lastClosedEnd && input.yearEnd <= input.lastClosedEnd)
     throw new YearEndError('This year, or a later one, is already closed');
+  const due = input.lastClosedEnd
+    ? nextYearEnd(input.lastClosedEnd, input.startMonth)
+    : input.firstActivity
+      ? fiscalYearOf(input.firstActivity, input.startMonth).end
+      : input.yearEnd;
+  if (input.yearEnd > due)
+    throw new YearEndError(
+      `Years are closed in order: close the year ending ${due} first`,
+    );
   return year;
 }
 

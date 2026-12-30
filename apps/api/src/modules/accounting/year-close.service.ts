@@ -169,12 +169,22 @@ export class YearCloseService {
           throw new ConflictException(
             'This year already has a close waiting or done',
           );
+        // Opening balances alone do not make a year that needs closing.
+        const [first] = await tx
+          .select({
+            on: sql<string | null>`min(${acVoucher.voucherDate})::text`,
+          })
+          .from(acVoucherLine)
+          .innerJoin(acVoucher, eq(acVoucher.id, acVoucherLine.voucherId))
+          .innerJoin(acLedger, eq(acLedger.id, acVoucherLine.ledgerId))
+          .where(inArray(acLedger.nature, ['income', 'expense']));
         const year = rules(() =>
           assertCloseable({
             yearEnd,
             startMonth: s?.fiscalYearStartMonth ?? CALENDAR_YEAR_START,
             today: todayUtc(),
             lastClosedEnd: last?.e ?? null,
+            firstActivity: first.on,
           }),
         );
         await this.assertNothingOpen(tx, year);
