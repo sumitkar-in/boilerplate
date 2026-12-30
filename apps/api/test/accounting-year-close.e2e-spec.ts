@@ -112,15 +112,17 @@ describe('Year-end close (e2e)', () => {
   });
 
   it('starts the fiscal year in the month the books choose', async () => {
-    expect(
-      (await get('/accounting/year-close').expect(200)).body.startMonth,
-    ).toBe(1);
-    await put('/accounting/year-close/start-month', { startMonth: 4 }).expect(
-      200,
-    );
-    expect(
-      (await get('/accounting/year-close').expect(200)).body.startMonth,
-    ).toBe(4);
+    const startMonth = async () =>
+      (await get('/accounting/year-close').expect(200)).body.startMonth;
+    // Books kept in rupees begin with April.
+    expect(await startMonth()).toBe(4);
+    const choose = (month: number) =>
+      put('/accounting/year-close/start-month', { startMonth: month }).expect(
+        200,
+      );
+    await choose(1);
+    expect(await startMonth()).toBe(1);
+    await choose(4);
   });
 
   it('refuses a date that is not a year end, or a year that has not ended', async () => {

@@ -23,6 +23,8 @@ import { acParty } from './entities/party';
 import { acPartySettings, acSystemLedger } from './entities/settings-maps';
 import { acSettings, acVoucherLine } from './entities/voucher';
 import { acVoucherType } from './entities/voucher-type';
+import { CALENDAR_YEAR_START } from './domain/year-end';
+import { FISCAL_YEAR_START_BY_CURRENCY } from './rules/presets/fiscal-year';
 import { CHART_PRESET } from './rules/presets/chart-default';
 
 type Db = NodePgDatabase;
@@ -53,10 +55,19 @@ export class AccountingSettingsService {
 
   async setBaseCurrency(tenant: TenantContext, currency: string) {
     // A change after vouchers exist is rejected by the ac_settings_lock trigger (400 via the Postgres filter).
+    const yearStart = FISCAL_YEAR_START_BY_CURRENCY[currency];
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .update(acSettings)
-        .set({ baseCurrency: currency })
+        .set({
+          baseCurrency: currency,
+          // Only the first choice of currency brings its usual year, and never over one already chosen.
+          ...(yearStart && {
+            fiscalYearStartMonth: sql`CASE WHEN ${acSettings.baseCurrency} IS NULL
+              AND ${acSettings.fiscalYearStartMonth} = ${CALENDAR_YEAR_START}
+              THEN ${yearStart} ELSE ${acSettings.fiscalYearStartMonth} END`,
+          }),
+        })
         .where(eq(acSettings.id, true))
         .returning(),
     );
