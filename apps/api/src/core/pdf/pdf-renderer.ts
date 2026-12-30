@@ -374,6 +374,18 @@ export async function renderPdf(
       case 'pageBreak':
         pdf.addPage();
         break;
+      case 'image': {
+        need(b.size + 14);
+        const y = pdf.y;
+        pdf.image(b.image, left, y, { fit: [b.size, b.size] });
+        pdf.x = left;
+        pdf.y = y + b.size + 2;
+        if (b.caption)
+          write(cleanedText(b.caption), left, pdf.y, width, { color: MUTED });
+        pdf.x = left;
+        pdf.moveDown(0.4);
+        break;
+      }
       case 'signature': {
         const boxW = Math.min(180, width);
         const x = left + width - boxW;

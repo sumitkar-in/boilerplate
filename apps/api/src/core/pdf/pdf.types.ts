@@ -44,7 +44,9 @@ export type PdfBlock =
   | { type: 'spacer'; height?: number }
   | { type: 'pageBreak' }
   /** Room to sign, with a verified PNG or JPEG of the signature when there is one. */
-  | { type: 'signature'; image?: Buffer; name?: string | null };
+  | { type: 'signature'; image?: Buffer; name?: string | null }
+  /** A PNG or JPEG the server made itself, such as a QR code, in a square of `size` points. */
+  | { type: 'image'; image: Buffer; size: number; caption?: string };
 
 /** `receipt` is an 80 mm till roll; it ignores orientation. */
 export type PdfPageSize = 'A4' | 'A5' | 'receipt';

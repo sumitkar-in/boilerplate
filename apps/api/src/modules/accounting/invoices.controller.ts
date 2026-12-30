@@ -1,8 +1,17 @@
-import { Body, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Get,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ExpenseSuggestionDto } from './dto/expense-suggestion.dto';
 import { ExpenseSuggestService } from './expense-suggest.service';
-import { ApiCreatedResponse } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { CurrentTenant } from '../../core/common/decorators/current-tenant.decorator';
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
@@ -16,6 +25,11 @@ import {
 } from './dto/invoice.dto';
 import { DraftApprovalService } from './draft-approval.service';
 import { InvoicesService } from './invoices.service';
+import type { Response } from 'express';
+import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
+import { DefaultsService } from './defaults.service';
+import { InvoicePrintService } from './invoice-print.service';
+import { taxInvoicePdf } from './prints/tax-invoice.print';
 import { AccountingSettingsService } from './settings.service';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
@@ -31,6 +45,9 @@ export class InvoicesController {
     private readonly suggestions: ExpenseSuggestService,
     private readonly drafts: VoucherDraftsService,
     private readonly settings: AccountingSettingsService,
+    private readonly prints: InvoicePrintService,
+    private readonly defaults: DefaultsService,
+    private readonly pdf: PdfService,
   ) {}
 
   @Post('invoices/sales')
@@ -47,6 +64,31 @@ export class InvoicesController {
     return (
       (await this.forApproval(tenant, 'sales', dto)) ??
       this.invoices.sales(tenant, dto)
+    );
+  }
+
+  @Get('invoices/:id/pdf')
+  @Permissions('accounting:vouchers:read')
+  @ApiOkResponse({
+    description: 'The tax invoice or credit note to hand to the customer.',
+  })
+  async pdfOf(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('accept-language') lang: string | undefined,
+    @Res() res: Response,
+  ) {
+    const found = await this.prints.printData(tenant, id);
+    const { print } = await this.defaults.get(tenant);
+    const doc = taxInvoicePdf(found, this.pdf.localeFor(lang), {
+      ...print,
+      // The title set for vouchers is not the name of a tax invoice.
+      title: null,
+    });
+    sendPdf(
+      res,
+      await this.pdf.render(tenant, doc),
+      safeFileName(doc.fileName, 'invoice'),
     );
   }
 

@@ -594,6 +594,25 @@ describe('Accounting invoices and expenses (e2e)', () => {
     expect(lines.map((l) => l.creditMinor)).toContain('40');
   });
 
+  it('prints a sales invoice for the customer, and nothing else that way', async () => {
+    const sold = (await post('/accounting/invoices/sales', sale()).expect(201))
+      .body as { id: string };
+    const res = await get(`/accounting/invoices/${sold.id}/pdf`).expect(200);
+    expect(res.headers['content-type']).toContain('application/pdf');
+    expect(res.headers['content-disposition']).toContain('invoice-');
+    const bought = (
+      await post('/accounting/invoices/purchase', {
+        partyId: vendor.id,
+        billNo: 'PRINT-1',
+        date: '2026-06-20',
+        currency: 'INR',
+        idempotencyKey: 'print-buy-0001',
+        items: [{ ledgerId: expense, amountMinor: '100' }],
+      }).expect(201)
+    ).body as { id: string };
+    await get(`/accounting/invoices/${bought.id}/pdf`).expect(404);
+  });
+
   it('suggests nothing for a description never booked, with AI off', async () => {
     const ask = (text: string) =>
       auth(api().get(`/api/v1/accounting/expense-suggestion?text=${text}`));

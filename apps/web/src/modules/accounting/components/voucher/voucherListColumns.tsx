@@ -22,6 +22,9 @@ const TONE: Record<VoucherListRow["status"], StatusTone> = {
   cancelled: "neutral",
 };
 
+/** The documents a customer is given on paper. */
+const INVOICE_KINDS = ["sales", "credit_note"];
+
 type Actions = {
   canReverse: boolean;
   openDraft: (id: string) => void;
@@ -80,6 +83,13 @@ export function voucherListColumns(
         ) : (
           <div className="flex justify-end gap-1">
             <AttachmentsButton voucherId={r.id} />
+            {INVOICE_KINDS.includes(r.kind) && (
+              <PdfButton
+                path={`/accounting/invoices/${r.id}/pdf`}
+                variant="ghost"
+                label={t("accounting.voucherList.printInvoice")}
+              />
+            )}
             <PdfButton
               path={`/accounting/vouchers/${r.id}/pdf`}
               variant="ghost"

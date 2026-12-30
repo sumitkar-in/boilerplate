@@ -102,6 +102,7 @@ import { WithholdingController } from './withholding.controller';
 import { WithholdingService } from './withholding.service';
 import { EinvoiceController } from './einvoice.controller';
 import { EinvoiceService } from './einvoice.service';
+import { InvoicePrintService } from './invoice-print.service';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { GspModule } from '../../core/adapters/gsp/gsp.module';
 import { GstReturnsService } from './gst-returns.service';
@@ -254,6 +255,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     PostingSources,
     WithholdingService,
     EinvoiceService,
+    InvoicePrintService,
     TaxCodesService,
     PartiesService,
     PartyDetailsService,

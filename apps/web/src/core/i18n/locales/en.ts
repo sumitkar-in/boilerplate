@@ -1858,6 +1858,7 @@ export const en = {
         },
       },
       voucherList: {
+        printInvoice: "Invoice for the customer",
         anyStatus: "Any status",
         reverse: "Reverse {{number}}",
         reverseHelp:

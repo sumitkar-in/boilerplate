@@ -357,7 +357,8 @@ export class EinvoiceService {
     }
   }
 
-  private async source(
+  /** The facts of an outward document, as filed and as printed. */
+  async source(
     tenant: TenantContext,
     voucherId: string,
   ): Promise<EinvoiceSource> {
