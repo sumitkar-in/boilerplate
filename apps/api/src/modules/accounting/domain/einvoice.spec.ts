@@ -44,6 +44,24 @@ describe('e-invoice', () => {
     expect(json.ItemList[0].UnitPrice).toBe(500);
     expect(json.ValDtls.TotInvVal).toBe(1180);
   });
+  it('names the invoice a credit note corrects', () => {
+    expect(einvoiceJson(source)).not.toHaveProperty('RefDtls');
+    const note = {
+      ...source,
+      kind: 'sales_return',
+      original: { documentNo: 'SI/1', date: '2026-11-30' },
+    };
+    expect(einvoiceJson(note).RefDtls).toEqual({
+      PrecDocDtls: [{ InvNo: 'SI/1', InvDt: '30/11/2026' }],
+    });
+  });
+  it('refuses a number the portal would not take', () => {
+    for (const documentNo of ['SALES/2026-27/00001', '0001', 'A B'])
+      expect(einvoiceProblems({ ...source, documentNo })).toHaveLength(1);
+    expect(
+      einvoiceProblems({ ...source, documentNo: 'SI/2026-27/00001' }),
+    ).toEqual([]);
+  });
   it('names what is missing', () => {
     const bad = {
       ...source,

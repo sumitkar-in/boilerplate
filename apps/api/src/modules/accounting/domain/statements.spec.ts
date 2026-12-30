@@ -2,6 +2,7 @@ import {
   buildBalanceSheet,
   buildProfitLoss,
   buildSection,
+  onTheirOwnSide,
   type StmtGroup,
   type StmtLedger,
 } from './statements';
@@ -137,5 +138,36 @@ describe('balance sheet', () => {
       equityTotal: 0n,
       balanced: true,
     });
+  });
+});
+
+describe('advances and overdrafts', () => {
+  it('stand on their own side, and the sheet still balances', () => {
+    const books = [
+      l('owes', 'debtors', 5000n),
+      l('ahead', 'debtors', -2000n),
+      l('od', 'cash', -1000n),
+      l('cap', 'eq', -2000n),
+    ];
+    const plain = buildBalanceSheet(GROUPS, books);
+    expect(plain.assets.total).toBe(2000n);
+    const moved = onTheirOwnSide(
+      GROUPS,
+      books,
+      new Map([
+        ['owes', 'receivable'],
+        ['ahead', 'receivable'],
+        ['od', 'bank'],
+      ]),
+      { asset: 'assets', liability: 'liab' },
+    );
+    const sheet = buildBalanceSheet(moved.groups, moved.ledgers);
+    expect(sheet.assets.total).toBe(5000n);
+    expect(sheet.liabilities.total).toBe(3000n);
+    expect(sheet.liabilities.nodes[0].children.map((n) => n.name)).toEqual([
+      'Advances from customers',
+      'Bank overdrafts',
+    ]);
+    expect(sheet.balanced).toBe(true);
   });
 });

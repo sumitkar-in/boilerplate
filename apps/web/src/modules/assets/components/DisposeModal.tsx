@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Input, Modal, Select, useAsyncData } from "@boilerplate/ui-common";
 import { DISPOSAL_METHODS, type DisposalMethod } from "@boilerplate/contracts";
 import { allLedgers, disposeAsset, type Asset } from "../api/assets";
+import { DisposalTaxFields, type DisposalTax } from "./DisposalTaxFields";
 import { today } from "./money";
 import { ModalFooter } from "./ModalFooter";
 import { useAct } from "./useAct";
@@ -19,6 +20,11 @@ export function DisposeModal(p: {
   const [date, setDate] = useState(today());
   const [proceeds, setProceeds] = useState("");
   const [ledger, setLedger] = useState("");
+  const [tax, setTax] = useState<DisposalTax>({
+    taxCodeId: "",
+    partyId: "",
+    hsnCode: "",
+  });
   const [key] = useState(() => `dispose-${crypto.randomUUID()}`);
   const { saving, act } = useAct(p.onDone, p.onClose);
   const none = { value: "", label: t("assets.none") };
@@ -39,6 +45,9 @@ export function DisposeModal(p: {
                   disposedOn: date,
                   proceedsMinor: proceeds.trim() || undefined,
                   proceedsLedgerId: ledger || undefined,
+                  taxCodeId: tax.taxCodeId || undefined,
+                  partyId: tax.partyId || undefined,
+                  hsnCode: tax.hsnCode.trim() || undefined,
                   idempotencyKey: key,
                 }),
               t("assets.register.disposed"),
@@ -83,6 +92,7 @@ export function DisposeModal(p: {
           ]}
           onChange={(e) => setLedger(e.target.value)}
         />
+        {proceeds.trim() && <DisposalTaxFields value={tax} onChange={setTax} />}
       </div>
     </Modal>
   );

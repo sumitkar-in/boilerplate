@@ -10,7 +10,11 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { CompanyProfileService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { noTax, setOff, type Heads } from './domain/gst-setoff';
-import type { GstFilingDto, GstSettleDto } from './dto/gst-settlement.dto';
+import type {
+  GstFilingDto,
+  GstPeriodDto,
+  GstSettleDto,
+} from './dto/gst-settlement.dto';
 import {
   acGstFiling,
   acGstSettlement,
@@ -20,6 +24,7 @@ import { acLedger } from './entities/ledger';
 import { acVoucherDraft } from './entities/voucher-draft';
 import { acVoucherType } from './entities/voucher-type';
 import { GstReturnsService } from './gst-returns.service';
+import { Gstr2bService } from './gstr2b.service';
 import {
   GST_RETURN_RULES,
   type GstReturnData,
@@ -42,6 +47,16 @@ const lastDay = (period: string) => {
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 };
 
+/** Leaves out credit no supplier has filed yet. It stays in its ledger, for a later month. */
+function hold(credit: Heads, held: Heads | null) {
+  if (!held)
+    throw new ConflictException(
+      'Import GSTR-2B first to use matched credit only',
+    );
+  for (const k of HEADS)
+    credit[k] = credit[k] > held[k] ? credit[k] - held[k] : 0n;
+}
+
 /** Set-off of input credit against output tax, its journal, and what has been filed. */
 @Injectable()
 export class GstSettlementService {
@@ -49,12 +64,15 @@ export class GstSettlementService {
     private readonly tenantDb: TenantDbService,
     private readonly company: CompanyProfileService,
     private readonly returns: GstReturnsService,
+    private readonly statements: Gstr2bService,
     private readonly drafts: VoucherDraftsService,
     private readonly audit: AuditLogService,
   ) {}
 
-  async overview(tenant: TenantContext, period: string, given?: string) {
-    const gstin = await this.gstin(tenant, given);
+  async overview(tenant: TenantContext, q: GstPeriodDto) {
+    const { period } = q;
+    const gstin = await this.gstin(tenant, q.gstin);
+    const held = await this.statements.held(tenant, gstin, period);
     const { movements, code } = await this.returns.taxMovements(
       tenant,
       gstin,
@@ -62,6 +80,7 @@ export class GstSettlementService {
     );
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const figures = await this.figures(db, gstin, period, movements);
+      if (q.matchedOnly) hold(figures.credit, held);
       const filings = await db
         .select()
         .from(acGstFiling)
@@ -87,6 +106,7 @@ export class GstSettlementService {
           sum(result.cash) + sum(figures.reverseCharge)
         ).toString(),
         settled: figures.settled.some((s) => s.period === period),
+        held: held && text(held),
         filings,
         rulesVerified: false,
       };
@@ -106,12 +126,16 @@ export class GstSettlementService {
     const charges = interest + BigInt(dto.lateFeeMinor ?? '0');
     if (charges > 0n && !dto.chargesLedgerId)
       throw new BadRequestException('Choose a ledger for interest and fees');
+    const held = dto.matchedOnly
+      ? await this.statements.held(tenant, gstin, dto.period)
+      : null;
     const done = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await tx.execute(
           sql`SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':ac-gst:' || ${gstin}))`,
         );
         const figures = await this.figures(tx, gstin, dto.period, movements);
+        if (dto.matchedOnly) hold(figures.credit, held);
         if (figures.settled.some((s) => s.period >= dto.period))
           throw new ConflictException(
             'This month, or a later one, is already set off',

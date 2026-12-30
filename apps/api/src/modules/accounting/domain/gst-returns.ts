@@ -44,6 +44,9 @@ export interface ReportRow extends Partial<Amounts> {
   [key: string]: string | number | bigint | null | undefined;
 }
 
+/** The rate class of what GST does not cover at all, such as petrol or alcohol for drinking. */
+const NON_GST = 'out-of-scope';
+
 const zero = (): Amounts => ({
   taxable: 0n,
   igst: 0n,
@@ -115,12 +118,17 @@ export function register(docs: readonly ReturnDocument[]): ReportRow[] {
   );
 }
 
+/** How a note is marked in the return: C takes value off an invoice, D adds to one. */
+const noteType = (d: ReturnDocument) =>
+  d.kind === 'sales_return' ? 'C' : d.original ? 'D' : null;
+
 /** The GSTR-1 table a document belongs to. */
 export function gstr1Section(
   d: ReturnDocument,
   b2cLargeAbove: bigint,
 ): 'b2b' | 'b2cl' | 'b2cs' | 'exp' | 'cdnr' | 'cdnur' {
-  const note = d.kind === 'sales_return';
+  // A debit note names the invoice it adds to, a credit note the one it takes from.
+  const note = d.kind === 'sales_return' || !!d.original;
   if (d.buyerGstin && !d.category.startsWith('export'))
     return note ? 'cdnr' : 'b2b';
   const value = note && d.original ? d.original.valueMinor : valueOf(d);
@@ -130,6 +138,48 @@ export function gstr1Section(
   if (large) return note ? 'cdnur' : 'b2cl';
   return 'b2cs';
 }
+
+/** Table 13: the documents of each series, first to last, and how many. A series is all but the last digits. */
+function documentsIssued(outward: readonly ReturnDocument[]): ReportRow[] {
+  const series = new Map<
+    string,
+    { kind: string; from: string; to: string; count: number }
+  >();
+  for (const d of outward) {
+    // One cancelled now was counted in the period it was issued in.
+    if (d.cancelled || !d.documentNo) continue;
+    const kind =
+      d.kind === 'sales_return'
+        ? 'credit note'
+        : d.original
+          ? 'debit note'
+          : 'invoice';
+    const id = `${kind}|${d.documentNo.replace(/\d+$/, '')}`;
+    const at = series.get(id);
+    if (!at)
+      series.set(id, {
+        kind,
+        from: d.documentNo,
+        to: d.documentNo,
+        count: 1,
+      });
+    else {
+      at.count += 1;
+      if (byNumber(d.documentNo, at.from) < 0) at.from = d.documentNo;
+      if (byNumber(d.documentNo, at.to) > 0) at.to = d.documentNo;
+    }
+  }
+  return [...series.values()].map(({ kind, from, to, count }) => ({
+    section: 'docs',
+    category: kind,
+    documentNo: from === to ? from : `${from} to ${to}`,
+    quantity: String(count),
+  }));
+}
+
+/** Numbers of one series in order, whether or not they are padded with zeros. */
+const byNumber = (a: string, b: string) =>
+  a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
 
 /** GSTR-1: listed invoices and notes, the B2C summary, and the HSN summary. */
 export function gstr1(
@@ -156,6 +206,7 @@ export function gstr1(
           placeOfSupply: d.placeOfSupply,
           reverseCharge: d.reverseCharge ? 'Y' : 'N',
           category: d.category,
+          noteType: noteType(d),
           rate: item.rateBp / 100,
         },
         item,
@@ -175,6 +226,25 @@ export function gstr1(
         by: sign(d),
       })),
     ),
+  );
+  // Table 8: supplies at home that bear no tax, by what kind they are and to whom.
+  const nil = group(
+    outward
+      .filter((d) => d.category === 'domestic')
+      .flatMap((d) =>
+        d.items
+          .filter((item) => item.rateBp === 0)
+          .map((item) => ({
+            key: {
+              section: 'nil',
+              category: item.rateClass ?? 'unclassified',
+              supply: item.interState ? 'inter-state' : 'intra-state',
+              buyer: d.buyerGstin ? 'registered' : 'unregistered',
+            },
+            item,
+            by: sign(d),
+          })),
+      ),
   );
   const hsn = group(
     outward.flatMap((d) =>
@@ -202,6 +272,8 @@ export function gstr1(
   return [
     ...rows,
     ...b2cs,
+    ...nil,
+    ...documentsIssued(outward),
     ...hsn.map((r) => ({
       ...r,
       quantity: (
@@ -214,6 +286,16 @@ export function gstr1(
 /** Credit reversed or reclaimed in the period, already placed in its box. */
 export type ItcEntry = { box: string; head: TaxHead; minor: bigint };
 
+/** Which box of 4(A) a purchase's credit is shown in. Service codes (SAC) start with 99. */
+const creditBox = (d: ReturnDocument, i: ReturnItem) =>
+  d.category === 'import'
+    ? i.hsnCode?.startsWith('99')
+      ? '4(A)(2)'
+      : '4(A)(1)'
+    : d.reverseCharge
+      ? '4(A)(3)'
+      : '4(A)(5)';
+
 /** GSTR-3B: the summary boxes, netted for returns. */
 export function gstr3b(
   docs: readonly ReturnDocument[],
@@ -225,6 +307,9 @@ export function gstr3b(
       '3.1(b)',
       '3.1(c)',
       '3.1(d)',
+      '3.1(e)',
+      '4(A)(1)',
+      '4(A)(2)',
       '4(A)(3)',
       '4(A)(5)',
       '4(B)(1)',
@@ -244,9 +329,11 @@ export function gstr3b(
             ? '3.1(b)'
             : taxed
               ? '3.1(a)'
-              : i.rateClass
-                ? '3.1(c)'
-                : 'unclassified outward';
+              : i.rateClass === NON_GST
+                ? '3.1(e)'
+                : i.rateClass
+                  ? '3.1(c)'
+                  : 'unclassified outward';
         add(box.get(where)!, i, by);
         if (where === '3.1(a)' && i.interState && !d.buyerGstin)
           unregistered.push({
@@ -262,7 +349,7 @@ export function gstr3b(
         continue;
       }
       // All credit is shown as available; what cannot be claimed is then reversed, so net is 4(A) less 4(B).
-      add(box.get(d.reverseCharge ? '4(A)(3)' : '4(A)(5)')!, i, by);
+      add(box.get(creditBox(d, i))!, i, by);
       if (i.blocked > 0n) add(box.get('4(B)(1)')!, i, by);
     }
   }
@@ -315,6 +402,9 @@ const COLUMNS: Record<GstReportName, readonly string[]> = {
     'placeOfSupply',
     'reverseCharge',
     'category',
+    'noteType',
+    'supply',
+    'buyer',
     'rate',
     'hsn',
     'unit',

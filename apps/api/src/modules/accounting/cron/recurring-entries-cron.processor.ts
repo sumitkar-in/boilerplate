@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
 import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
-import { todayUtc } from '../clock';
+import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { RecurringService } from '../recurring.service';
 import { RECURRING_ENTRIES_QUEUE } from './recurring-entries.types';
 
@@ -16,6 +16,7 @@ export class RecurringEntriesCronProcessor extends WorkerHost {
     private readonly tenantSweep: TenantSweepService,
     private readonly featureFlags: FeatureFlagsService,
     private readonly recurring: RecurringService,
+    private readonly clock: TenantClock,
   ) {
     super();
   }
@@ -40,7 +41,10 @@ export class RecurringEntriesCronProcessor extends WorkerHost {
         permissions: new Set<string>(),
       } as unknown as TenantContext;
       try {
-        made += await this.recurring.sweep(context, todayUtc());
+        made += await this.recurring.sweep(
+          context,
+          await this.clock.today(context),
+        );
       } catch (e) {
         this.logger.error(
           `Could not repeat entries for tenant ${tenant.id}: ${e instanceof Error ? e.message : 'unknown error'}`,

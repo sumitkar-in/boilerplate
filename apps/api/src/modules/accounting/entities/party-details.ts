@@ -1,4 +1,10 @@
-import { pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  smallint,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 /** Registration and contact details of a party. contactPerson, address, city and postalCode are PII. */
 export const acPartyDetails = pgTable('ac_party_details', {
@@ -8,6 +14,9 @@ export const acPartyDetails = pgTable('ac_party_details', {
   address: varchar('address', { length: 2000 }),
   city: varchar('city', { length: 100 }),
   postalCode: varchar('postal_code', { length: 16 }),
+  msmeClass: varchar('msme_class', { length: 8 }),
+  /** Days to pay agreed in writing; null when nothing was. */
+  agreedCreditDays: smallint('agreed_credit_days'),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

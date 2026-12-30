@@ -37,8 +37,20 @@ export function liableBase(
   return single !== null && base > single ? base : 0n;
 }
 
-/** The tax on a liable base, rounded to the nearest minor unit. */
-export function withheld(base: bigint, rateBp: number, code: string): bigint {
-  const exact = div(money(base * BigInt(rateBp), currency(code)), 10_000n);
-  return round(exact, 'HALF_UP').minor;
+/** The rate for a party: a missing PAN raises it to the section's higher rate, never lowers it. */
+export const rateFor = (
+  rule: { rateBp: number; noPanRateBp: number | null },
+  hasPan: boolean,
+): number =>
+  hasPan ? rule.rateBp : Math.max(rule.rateBp, rule.noPanRateBp ?? 0);
+
+/** The tax on the liable parts, each at its own rate, rounded once to the nearest `roundTo` minor units. */
+export function withheld(
+  parts: ReadonlyArray<{ base: bigint; rateBp: number }>,
+  code: string,
+  roundTo = 1n,
+): bigint {
+  const total = parts.reduce((s, p) => s + p.base * BigInt(p.rateBp), 0n);
+  const units = div(money(total, currency(code)), 10_000n * roundTo);
+  return round(units, 'HALF_UP').minor * roundTo;
 }

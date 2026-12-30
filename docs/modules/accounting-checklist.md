@@ -46,7 +46,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 ## Phase 4: tax (P1, needs an adviser's sign-off)
 
 - [~] **GST-1** GST dashboard and sub-pages (page 23) — overview page with head-wise figures, set-off and filing status built and seen with a GSTIN set (no vouchers); adviser sign-off pending
-- [~] **GST-2** GSTR-2B match, ITC reversal (page 23) — CSV/XLSX import and matching built; ITC reversal and reclaim built (ADR 0141 proposed) and shown in GSTR-3B boxes 4(B)(2) and 4(D)(1); portal JSON blocked (no official schema); box mapping and adviser sign-off pending
+- [~] **GST-2** GSTR-2B match, ITC reversal (page 23) — CSV/XLSX import and matching built; ITC reversal and reclaim built (ADR 0141 proposed) and shown in GSTR-3B boxes 4(B)(2) and 4(D)(1); portal JSON blocked (no official schema); box mapping and adviser sign-off pending; set-off on matched credit only, 180-day list, last day for credit and composition built; GST on advances (11A, 11B) and amendments not built
 - [~] **GST-3** GST payment and set-off, return status (page 23) — set-off, payment journal, recorded filings built; set-off order unverified, interest and late fee entered by hand
 - [~] **WHT-1** PAN, payee types, deduction at payment, certificates (pages 24, 25) — PAN, payee type, lower-rate certificates, deduction at invoice and on a supplier advance built; a hand-typed payment voucher does not deduct
 - [~] **WHT-2** Challans, interest and late fee (pages 24, 25) — challans built with interest and late fee entered by hand; adviser sign-off pending
@@ -81,7 +81,7 @@ Status on 2026-12-25, for [accounting-pages-plan.md](accounting-pages-plan.md). 
 
 ## Later
 
-- [~] Multi-currency — foreign documents on base-currency books with realised gain or loss are built (ADR 0129). Multi-currency ledgers were rejected there; period-end revaluation is one of its recorded exclusions
+- [~] Multi-currency — foreign documents on base-currency books with realised gain or loss are built (ADR 0129). Multi-currency ledgers were rejected there; period-end revaluation is one of its recorded exclusions Period-end revaluation of open bills is built since (ADR 0145, proposed).
 - [~] Consolidation — several companies in one tenant with profit and loss, trial balance and balance sheet by company as a plain sum (ADR 0125). Inter-company eliminations are not built and need a new ADR
 - [ ] Direct tax filing — blocked: needs a filing provider or portal credentials, which this work does not have
 - [ ] Bank feeds — blocked: needs a bank or aggregator provider and credentials; statements are imported from files

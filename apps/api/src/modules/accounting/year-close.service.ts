@@ -14,12 +14,12 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { todayUtc } from './clock';
 import {
   YearEndError,
   assertCloseable,
-  closingLines,
+  closingJournals,
   fiscalYearOf,
   CALENDAR_YEAR_START,
 } from './domain/year-end';
@@ -63,6 +63,7 @@ export class YearCloseService {
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
     private readonly config: ConfigService,
+    private readonly clock: TenantClock,
   ) {}
 
   async list(tenant: TenantContext) {
@@ -87,17 +88,16 @@ export class YearCloseService {
         .from(acVoucher);
       return row.date;
     });
-    return fiscalYears(first ?? todayUtc(), todayUtc(), startMonth).map(
-      (y) => ({
-        ...y,
-        status:
-          closes.find(
-            (c) =>
-              c.yearEnd === y.end &&
-              (LIVE as readonly string[]).includes(c.status),
-          )?.status ?? 'open',
-      }),
-    );
+    const today = await this.clock.today(tenant);
+    return fiscalYears(first ?? today, today, startMonth).map((y) => ({
+      ...y,
+      status:
+        closes.find(
+          (c) =>
+            c.yearEnd === y.end &&
+            (LIVE as readonly string[]).includes(c.status),
+        )?.status ?? 'open',
+    }));
   }
 
   async setStartMonth(tenant: TenantContext, startMonth: number) {
@@ -147,6 +147,7 @@ export class YearCloseService {
   }
 
   async request(tenant: TenantContext, yearEnd: string) {
+    const today = await this.clock.today(tenant);
     const row = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [s] = await tx.select().from(acSettings).for('update');
@@ -169,12 +170,22 @@ export class YearCloseService {
           throw new ConflictException(
             'This year already has a close waiting or done',
           );
+        // Opening balances alone do not make a year that needs closing.
+        const [first] = await tx
+          .select({
+            on: sql<string | null>`min(${acVoucher.voucherDate})::text`,
+          })
+          .from(acVoucherLine)
+          .innerJoin(acVoucher, eq(acVoucher.id, acVoucherLine.voucherId))
+          .innerJoin(acLedger, eq(acLedger.id, acVoucherLine.ledgerId))
+          .where(inArray(acLedger.nature, ['income', 'expense']));
         const year = rules(() =>
           assertCloseable({
             yearEnd,
             startMonth: s?.fiscalYearStartMonth ?? CALENDAR_YEAR_START,
-            today: todayUtc(),
+            today,
             lastClosedEnd: last?.e ?? null,
+            firstActivity: first.on,
           }),
         );
         await this.assertNothingOpen(tx, year);
@@ -264,21 +275,22 @@ export class YearCloseService {
         const typeId = await this.settings.journalVoucherTypeId(tx);
         const vouchers: string[] = [];
         for (const g of await this.balances(tx, c.yearEnd)) {
-          const lines = closingLines(g.rows, retained);
-          if (lines.length === 0) continue;
-          const posted = await this.posting.postWithin(tx, {
-            voucherTypeId: typeId,
-            voucherDate: c.yearEnd,
-            currency,
-            narration: `Year-end close ${c.yearStart} to ${c.yearEnd}`,
-            lines,
-            idempotencyKey: `yearclose:${c.id}:${g.branchId ?? 'none'}`,
-            branchId: g.branchId ?? undefined,
-            closing: true,
-            source: { type: 'year_close', id: c.id },
-            actorId: tenant.userId,
-          });
-          vouchers.push(posted.voucher.id);
+          const journals = closingJournals(g.rows, retained);
+          for (const [i, lines] of journals.entries()) {
+            const posted = await this.posting.postWithin(tx, {
+              voucherTypeId: typeId,
+              voucherDate: c.yearEnd,
+              currency,
+              narration: `Year-end close ${c.yearStart} to ${c.yearEnd}`,
+              lines,
+              idempotencyKey: `yearclose:${c.id}:${g.branchId ?? 'none'}${i ? `:${i}` : ''}`,
+              branchId: g.branchId ?? undefined,
+              closing: true,
+              source: { type: 'year_close', id: c.id },
+              actorId: tenant.userId,
+            });
+            vouchers.push(posted.voucher.id);
+          }
         }
         if (vouchers.length > 0)
           await tx

@@ -7,6 +7,7 @@ import {
   purchaseInvoiceLines,
   purchaseReturnLines,
   salesInvoiceLines,
+  roundingOf,
   salesReturnLines,
   sumItems,
 } from './invoice';
@@ -135,6 +136,37 @@ describe('invoice domain', () => {
     expect(lines.some((l) => l.bill)).toBe(false);
     expect(sums(lines)).toEqual({ debit: 118n, credit: 118n });
     expect(validateVoucher(lines).total).toBe(118n);
+  });
+
+  it('rounds a document to the rupee and books the difference', () => {
+    expect(roundingOf(10_049n, 100n)).toBe(-49n);
+    expect(roundingOf(10_050n, 100n)).toBe(50n);
+    expect(roundingOf(10_000n, 100n)).toBe(0n);
+    const roundOff = { ledgerId: 'r', unitMinor: 100n };
+    const up = salesInvoiceLines({
+      partyLedgerId: 'p',
+      items: [item('i', 10_060n)],
+      roundOff,
+    });
+    expect(up[0].minor).toBe(10_100n);
+    expect(up.at(-1)).toEqual({ ledgerId: 'r', side: 'credit', minor: 40n });
+    expect(sums(up)).toEqual({ debit: 10_100n, credit: 10_100n });
+    const down = purchaseInvoiceLines({
+      partyLedgerId: 'v',
+      billNo: 'R-1',
+      items: [item('e', 10_020n)],
+      deducted: [item('tds', 1_000n)],
+      roundOff,
+    });
+    // The vendor billed 100.20, asks for 100.00, and 10.00 is deducted.
+    expect(down.at(-1)!.minor).toBe(9_000n);
+    expect(sums(down)).toEqual({ debit: 10_020n, credit: 10_020n });
+    const whole = salesInvoiceLines({
+      partyLedgerId: 'p',
+      items: [item('i', 10_000n)],
+      roundOff,
+    });
+    expect(whole).toHaveLength(2);
   });
 
   it('checks ledger natures per document', () => {

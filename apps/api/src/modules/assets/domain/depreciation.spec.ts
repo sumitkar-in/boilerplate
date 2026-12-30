@@ -18,6 +18,7 @@ const slm: DepreciableAsset = {
   depreciatedMinor: 0n,
   depreciatedThrough: null,
   currency: 'INR',
+  yearStartMonth: 1,
 };
 
 /** Runs month ends one after another, the way the depreciation run does. */
@@ -108,7 +109,59 @@ describe('written down value', () => {
     salvageMinor: 100_000n,
   };
 
-  it('takes a share of what is left and rounds once per run', () => {
+  it('comes to the same whether run monthly, quarterly or once a year', () => {
+    const car = {
+      ...wdv,
+      costMinor: 10_000_000n,
+      salvageMinor: 0n,
+      rateBp: 4_000,
+    };
+    const total = (ends: string[]) =>
+      runThrough(car, ends).reduce((s, x) => s + x, 0n);
+    // 40% of 100,000.00; charging what was left each month gave 33,423.88.
+    expect(total(['2026-12-31'])).toBe(4_000_000n);
+    expect(total(monthEnds(2026, 1, 12))).toBe(4_000_000n);
+    expect(total(['2026-03-31', '2026-06-30', '2026-12-31'])).toBe(4_000_000n);
+    // The second year is charged on what the first left.
+    expect(total([...monthEnds(2026, 1, 12), '2027-12-31'])).toBe(6_400_000n);
+    expect(total(['2027-12-31'])).toBe(6_400_000n);
+  });
+
+  it('starts a new value when the financial year turns', () => {
+    const car = {
+      ...wdv,
+      costMinor: 10_000_000n,
+      salvageMinor: 0n,
+      startDate: '2025-10-01',
+      yearStartMonth: 4,
+    };
+    // 182 of 365 days at 15%, then a full year on the rest.
+    const [first, second] = runThrough(car, ['2026-03-31', '2027-03-31']);
+    expect(first).toBe(747_945n);
+    expect(second).toBe(1_387_808n);
+  });
+
+  it('goes on from a value taken over or written down', () => {
+    const car = {
+      ...wdv,
+      costMinor: 10_000_000n,
+      salvageMinor: 0n,
+      depreciatedMinor: 2_000_000n,
+      rebasedMinor: 2_000_000n,
+    };
+    expect(depreciationFor(car, '2026-12-31', 'HALF_UP')).toBe(1_200_000n);
+    const impaired = {
+      ...car,
+      depreciatedMinor: 6_000_000n,
+      rebasedMinor: 6_000_000n,
+      rebasedFrom: '2026-07-01',
+      depreciatedThrough: '2026-06-30',
+    };
+    // 184 of 365 days on the 40,000.00 that is left.
+    expect(depreciationFor(impaired, '2026-12-31', 'HALF_UP')).toBe(302_466n);
+  });
+
+  it('takes a share of the value at the start of the year', () => {
     const [jan] = runThrough(wdv, ['2026-01-31']);
     expect(jan).toBe(
       (1_200_000n * 1_500n * 31n * 2n + 10_000n * 365n) / (10_000n * 365n * 2n),
@@ -122,6 +175,8 @@ describe('written down value', () => {
           {
             ...wdv,
             depreciatedMinor: 1_099_990n,
+            rebasedMinor: 1_099_990n,
+            rebasedFrom: '2027-01-01',
             depreciatedThrough: '2026-12-31',
           },
           ['2027-01-31'],
@@ -133,6 +188,8 @@ describe('written down value', () => {
       {
         ...wdv,
         depreciatedMinor: 1_099_990n,
+        rebasedMinor: 1_099_990n,
+        rebasedFrom: '2027-01-01',
         depreciatedThrough: '2026-12-31',
       },
       '2027-01-31',

@@ -10,7 +10,12 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { currency } from '../../core/money';
 import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { AccountingSettingsService, PostingService } from '../accounting';
+import {
+  AccountingSettingsService,
+  PostingService,
+  TaxDocumentsService,
+  TaxService,
+} from '../accounting';
 import { AssetsSettingsService } from './assets-settings.service';
 import {
   AssetRuleError,
@@ -31,6 +36,8 @@ export class DisposalsService {
     private readonly accounting: AccountingSettingsService,
     private readonly access: BranchAccessService,
     private readonly settings: AssetsSettingsService,
+    private readonly taxes: TaxService,
+    private readonly documents: TaxDocumentsService,
   ) {}
 
   /**
@@ -46,6 +53,8 @@ export class DisposalsService {
     const proceeds = BigInt(dto.proceedsMinor ?? '0');
     if (proceeds > 0n && !dto.proceedsLedgerId)
       throw new BadRequestException('Name the ledger the proceeds go to');
+    if (dto.taxCodeId && proceeds === 0n)
+      throw new BadRequestException('Tax is charged on a sale with proceeds');
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [asset] = await tx
@@ -77,6 +86,7 @@ export class DisposalsService {
           .from(assetsCategory)
           .where(eq(assetsCategory.id, asset.categoryId));
         const { gainLossLedgerId, roundingMode } = await this.settings.read(tx);
+        const yearStartMonth = await this.accounting.fiscalYearStartMonth(tx);
         if (
           !category.assetLedgerId ||
           !category.accumulatedLedgerId ||
@@ -99,6 +109,7 @@ export class DisposalsService {
             depreciatedThrough: asset.depreciatedThrough,
             rebasedFrom: asset.rebasedFrom,
             rebasedMinor: asset.rebasedMinor,
+            yearStartMonth,
             currency: currency(asset.currency),
           },
           dto.disposedOn,
@@ -113,6 +124,9 @@ export class DisposalsService {
             throw new BadRequestException(e.message);
           throw e;
         }
+        const sale = dto.taxCodeId
+          ? await this.taxed(tenant, dto, proceeds, asset)
+          : undefined;
         const lines = [
           ...(catchup > 0n
             ? [
@@ -137,6 +151,15 @@ export class DisposalsService {
             proceedsLedgerId: dto.proceedsLedgerId ?? category.assetLedgerId,
             gainLossLedgerId,
           }),
+          // The buyer pays the tax on top; it is owed on, so it is no part of the gain.
+          ...(sale?.tax ?? []).flatMap((t) => [
+            {
+              ledgerId: dto.proceedsLedgerId!,
+              side: 'debit' as const,
+              minor: t.minor,
+            },
+            { ledgerId: t.ledgerId, side: 'credit' as const, minor: t.minor },
+          ]),
         ];
         const posted = await this.posting.postWithin(tx, {
           voucherTypeId: await this.accounting.journalVoucherTypeId(tx),
@@ -148,6 +171,8 @@ export class DisposalsService {
           idempotencyKey: `assets-dispose:${dto.idempotencyKey}`,
           actorId: tenant.userId,
           lines,
+          taxLines: sale?.taxLines,
+          taxDocument: sale?.taxDocument,
         });
         await tx.insert(assetsDisposal).values({
           assetId: asset.id,
@@ -177,5 +202,47 @@ export class DisposalsService {
         };
       }),
     );
+  }
+
+  /** The tax on the sale of an asset, and the document the GST returns list it by. */
+  private async taxed(
+    tenant: TenantContext,
+    dto: DisposeDto,
+    proceeds: bigint,
+    asset: typeof assetsAsset.$inferSelect,
+  ) {
+    const common = {
+      date: dto.disposedOn,
+      partyId: dto.partyId,
+      branchId: asset.branchId ?? undefined,
+    };
+    const plan = await this.taxes.planDocument(tenant, {
+      ...common,
+      docKind: 'sales',
+      currency: asset.currency,
+      items: [{ amount: proceeds, taxCodeId: dto.taxCodeId }],
+      counterpartyIsLocal: !dto.partyId,
+      // The gain or loss is worked out on proceeds without tax.
+      priceInclusive: false,
+      itemLedgerIds: [dto.proceedsLedgerId!],
+    });
+    const taxDocument = await this.documents.describe(tenant, {
+      ...common,
+      kind: 'sales',
+      taxLines: plan?.taxLines,
+      items: [
+        {
+          taxCodeId: dto.taxCodeId,
+          hsnCode: dto.hsnCode,
+          quantity: '1',
+          taxableMinor: proceeds,
+        },
+      ],
+    });
+    return {
+      tax: plan?.ledgerLines ?? [],
+      taxLines: plan?.taxLines,
+      taxDocument,
+    };
   }
 }

@@ -9,6 +9,7 @@ import {
 } from "@boilerplate/ui-common";
 import { useIdempotentKey } from "../../../../core/hooks/useIdempotentKey";
 import { listLedgers, listParties } from "../../api/documents";
+import { listTaxCodes } from "../../api/tax";
 import { createFxInvoice, type FxInvoiceBody } from "../../api/fx";
 import { partyLedgerIds } from "./partyLedgerIds";
 import { ForeignHeader, type Head } from "./ForeignHeader";
@@ -29,7 +30,12 @@ export function ForeignInvoiceDialog({
   const { showToast } = useToast();
   const keyFor = useIdempotentKey("fx-invoice");
   const load = useCallback(
-    () => Promise.all([listParties(), listLedgers()]),
+    () =>
+      Promise.all([
+        listParties(),
+        listLedgers(),
+        listTaxCodes({ limit: 500, offset: 0, sortBy: "code" }),
+      ]),
     [],
   );
   const { data } = useAsyncData(load, t("accounting.loadFailed"));
@@ -76,6 +82,7 @@ export function ForeignInvoiceDialog({
       ...(sells ? {} : { billNo: head.billNo }),
       ...(head.dueDate ? { dueDate: head.dueDate } : {}),
       ...(head.branchId ? { branchId: head.branchId } : {}),
+      ...(lines.some((l) => l.taxCodeId) ? { reverseCharge: true } : {}),
       items: lines,
     };
     setSaving(true);
@@ -135,6 +142,9 @@ export function ForeignInvoiceDialog({
           lines={lines}
           ledgers={ledgers}
           currency={head.currency}
+          taxCodes={
+            sells ? [] : (data?.[2].rows ?? []).filter((c) => c.isActive)
+          }
           onChange={setLines}
         />
       </div>

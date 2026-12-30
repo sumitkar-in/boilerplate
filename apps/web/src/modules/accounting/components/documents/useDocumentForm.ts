@@ -34,6 +34,10 @@ export const totalMinor = (items: readonly DocItem[]): bigint =>
 export const isBuying = (kind: DocKind) =>
   kind === "purchase" || kind === "purchase_return" || kind === "expense";
 
+/** A tax invoice can be rounded to a whole unit of its currency. */
+export const canRoundOff = (kind: DocKind) =>
+  kind === "sales" || kind === "purchase";
+
 export type FormInitial = {
   date: string;
   narration?: string | null;
@@ -50,6 +54,7 @@ export function useDocumentForm(
   const [dueDate, setDueDate] = useState(was?.dueDate ?? "");
   const [partyId, setPartyId] = useState(was?.partyId ?? "");
   const [billNo, setBillNo] = useState(was?.billNo ?? "");
+  const [billDate, setBillDate] = useState(was?.billDate ?? "");
   const [paidMode, setPaidMode] = useState<PaidMode>(
     was?.partyId ? "credit" : "now",
   );
@@ -63,6 +68,8 @@ export function useDocumentForm(
   const [reverseCharge, setReverseCharge] = useState(
     was?.reverseCharge ?? false,
   );
+  const [addsToInvoiceId, setAddsTo] = useState(was?.addsToInvoiceId ?? "");
+  const [roundOff, setRoundOff] = useState(was?.roundOff ?? false);
   const [withholdingSection, setWithholdingSection] = useState(
     was?.withholdingSection ?? "",
   );
@@ -156,11 +163,14 @@ export function useDocumentForm(
       }),
     ...(dueDate &&
       (kind === "sales" || kind === "purchase" || onCredit) && { dueDate }),
+    ...(roundOff && canRoundOff(kind) && { roundOff }),
+    ...(kind === "sales" && addsToInvoiceId && { addsToInvoiceId }),
     ...(needsParty && { partyId }),
     ...(needsParty &&
       kind !== "income" &&
       withholdingSection && { withholdingSection }),
     ...(onCredit && kind !== "income" && { billNo: billNo.trim() }),
+    ...(onCredit && kind !== "income" && billDate && { billDate }),
     ...(kind === "expense" && paidMode === "now" && { paidFromLedgerId }),
     ...(kind === "income" &&
       paidMode === "now" && { receivedIntoLedgerId: paidFromLedgerId }),
@@ -186,9 +196,12 @@ export function useDocumentForm(
     attempt.current = null;
     setDueDate("");
     setBillNo("");
+    setBillDate("");
     setNarration("");
     setPriceInclusive(false);
     setReverseCharge(false);
+    setRoundOff(false);
+    setAddsTo("");
     setWithholdingSection("");
     setCounterpartyJurisdiction("");
     setItems([blankItem()]);
@@ -203,9 +216,15 @@ export function useDocumentForm(
     dueDate,
     setDueDate,
     partyId,
-    setPartyId,
+    setPartyId: (id: string) => {
+      setPartyId(id);
+      // An invoice picked for one customer is not another's.
+      setAddsTo("");
+    },
     billNo,
     setBillNo,
+    billDate,
+    setBillDate,
     paidMode,
     setPaidMode,
     paidFromLedgerId,
@@ -216,6 +235,10 @@ export function useDocumentForm(
     setPriceInclusive,
     reverseCharge,
     setReverseCharge,
+    addsToInvoiceId,
+    setAddsTo,
+    roundOff,
+    setRoundOff,
     withholdingSection,
     setWithholdingSection,
     counterpartyJurisdiction,

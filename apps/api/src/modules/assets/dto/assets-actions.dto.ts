@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -62,6 +63,26 @@ export class DisposeDto {
   @IsOptional()
   @IsUUID()
   proceedsLedgerId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The GST on the sale, charged on top of the proceeds and listed in the returns.',
+  })
+  @IsOptional()
+  @IsUUID()
+  taxCodeId?: string;
+
+  @ApiPropertyOptional({
+    description: 'The customer it was sold to; without one the sale is local.',
+  })
+  @IsOptional()
+  @IsUUID()
+  partyId?: string;
+
+  @ApiPropertyOptional({ example: '8471' })
+  @IsOptional()
+  @Matches(/^\d{4,8}$/)
+  hsnCode?: string;
 
   @ApiProperty()
   @IsString()

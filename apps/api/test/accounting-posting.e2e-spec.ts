@@ -336,6 +336,15 @@ describe('Accounting posting engine (e2e)', () => {
     expect(events.rows.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('refuses a reversal dated before the voucher it reverses', async () => {
+    const original = (await post('/accounting/vouchers', body()).expect(201))
+      .body;
+    await post(`/accounting/vouchers/${original.id}/reverse`, {
+      idempotencyKey: key(),
+      voucherDate: '2026-05-31',
+    }).expect(400);
+  });
+
   it('replays a reversal retry even when the date differs, and can reverse under a deactivated type', async () => {
     const original = (await post('/accounting/vouchers', body()).expect(201))
       .body;

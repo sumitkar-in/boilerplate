@@ -494,3 +494,22 @@ Archetype-neutral (TAX.md A1, split variant). Nothing in code names a country or
 ## Reports by email (RPT-2)
 
 - From the reports page a person asks for a report after each day, week or month. The daily job builds it with their current rights and mails it once per period. Needs the notifications feature.
+
+## GST and period-end rules added in December 2026
+
+All statutory figures below are rule data marked `verified: false`: an adviser signs them off before use.
+
+- **Rates:** the installed codes are dated. 12% and 28% end and 40% begins on 22 September 2025; 3% and "Outside GST" are included. 0.25% (its halves are finer than a basis point) and compensation cess are not.
+- **Equal halves:** central and state GST are rounded on their own (ADR 0144, proposed).
+- **Composition** (`scheme: simplified`): sales charge no tax and nothing paid can be claimed. The scheme is locked once tax is posted.
+- **Last day for credit:** a bill booked after 30 November following the year of the supplier's invoice has its tax charged to cost. Needs the country set to India in the tax settings.
+- **Unpaid suppliers:** `itc?unpaid=true` lists credit on bills unpaid for over 180 days with the amount to give back. Nothing is reversed on its own.
+- **Matched credit:** the set-off can leave out credit no imported GSTR-2B offers. Purchases before the first imported month are taken as checked.
+- **GSTR-1** also has nil, exempt and non-GST supplies, documents issued, and debit notes (`addsToInvoiceId` on a sales invoice). **GSTR-3B** has 3.1(e), 4(A)(1) and 4(A)(2).
+- **Not built:** GST on advances received (tables 11A and 11B), amendments of filed documents, credit from an input service distributor, exports with tax paid in a foreign currency.
+- **MSME suppliers:** the class and agreed days are on the party's details; `bills/msme-dues` gives the last day to pay (15 days, or as agreed up to 45). Interest is not worked out.
+- **Foreign bills:** `fx/revaluation` values open bills at closing rates and takes it back the next day (ADR 0145, proposed).
+- **Balance sheet:** customer advances, supplier advances and overdrawn banks stand on their own side. The books are not changed.
+- **Cash:** with "block negative cash" on, a payment is refused if cash would be below zero on its day or any later one.
+- **Asset sales** can charge GST (`taxCodeId` on a disposal). The rule that compares it with the credit taken on the asset is left to the user.
+- **Nightly check:** also compares each voucher's tax lines with its tax ledgers.

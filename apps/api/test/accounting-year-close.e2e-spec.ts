@@ -112,15 +112,17 @@ describe('Year-end close (e2e)', () => {
   });
 
   it('starts the fiscal year in the month the books choose', async () => {
-    expect(
-      (await get('/accounting/year-close').expect(200)).body.startMonth,
-    ).toBe(1);
-    await put('/accounting/year-close/start-month', { startMonth: 4 }).expect(
-      200,
-    );
-    expect(
-      (await get('/accounting/year-close').expect(200)).body.startMonth,
-    ).toBe(4);
+    const startMonth = async () =>
+      (await get('/accounting/year-close').expect(200)).body.startMonth;
+    // Books kept in rupees begin with April.
+    expect(await startMonth()).toBe(4);
+    const choose = (month: number) =>
+      put('/accounting/year-close/start-month', { startMonth: month }).expect(
+        200,
+      );
+    await choose(1);
+    expect(await startMonth()).toBe(1);
+    await choose(4);
   });
 
   it('refuses a date that is not a year end, or a year that has not ended', async () => {
@@ -180,6 +182,11 @@ describe('Year-end close (e2e)', () => {
     const r = await post('/accounting/year-close', { yearEnd: '2026-03-31' });
     expect(r.status).toBe(201);
     closeId = r.body.id;
+    // The usual order of work: March is locked before the year is closed.
+    await put('/accounting/periods/lock', {
+      lockedThrough: '2026-03-31',
+      reason: 'March is final',
+    }).expect(200);
     const done = (
       await post(
         `/accounting/year-close/${closeId}/approve`,
@@ -214,6 +221,19 @@ describe('Year-end close (e2e)', () => {
     // With the closing journal counted, profit would read as nil and reappear under financing.
     expect(flow.profitMinor).toBe('70000');
     expect(flow.balanced).toBe(true);
+  });
+
+  it('does not let the closing journal be reversed like any voucher', async () => {
+    const closing = (
+      await get('/accounting/vouchers?limit=100').expect(200)
+    ).body.rows.find(
+      (v: { sourceType: string }) => v.sourceType === 'year_close',
+    );
+    const res = await post(`/accounting/vouchers/${closing.id}/reverse`, {
+      voucherDate: '2026-04-15',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+    expect(res.body.message).toMatch(/reopen the year/);
   });
 
   it('refuses to close the same year again', async () => {

@@ -51,6 +51,18 @@ const QUERIES: Array<[VerifyCheck, ReturnType<typeof sql>]> = [
         SELECT l.voucher_id::text || ':' || l.line_no FROM ac_voucher_lines l
         WHERE ac_net_allocated_from_line(l.voucher_id, l.line_no) NOT BETWEEN 0 AND l.debit_minor + l.credit_minor`,
   ],
+  [
+    // The tax a voucher's returns are built from is the tax on its ledgers.
+    'tax',
+    sql`SELECT DISTINCT t.voucher_id::text AS id FROM (
+          SELECT voucher_id, ledger_id, sum(amount_minor) AS tax FROM ac_tax_lines GROUP BY voucher_id, ledger_id
+        ) t
+        LEFT JOIN (
+          SELECT voucher_id, ledger_id, abs(sum(debit_minor - credit_minor)) AS posted
+          FROM ac_voucher_lines GROUP BY voucher_id, ledger_id
+        ) l ON l.voucher_id = t.voucher_id AND l.ledger_id = t.ledger_id
+        WHERE t.tax <> coalesce(l.posted, 0)`,
+  ],
 ];
 
 /** Recomputes one tenant's books and raises an alert for anything that does not add up. Reads only. */

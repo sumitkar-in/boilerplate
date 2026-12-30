@@ -123,7 +123,7 @@ export const acTaxDocument = pgTable('ac_tax_documents', {
   sellerGstin: varchar('seller_gstin', { length: 15 }),
   buyerGstin: varchar('buyer_gstin', { length: 15 }),
   placeOfSupply: varchar('place_of_supply', { length: 32 }),
-  supplyCategory: varchar('supply_category', { length: 16 }).notNull(),
+  supplyCategory: varchar('supply_category', { length: 24 }).notNull(),
   reverseCharge: boolean('reverse_charge').notNull().default(false),
   originalVoucherId: uuid('original_voucher_id'),
   reason: varchar('reason', { length: 24 }),

@@ -1,10 +1,12 @@
 import {
   assertCloseable,
+  closingJournals,
   closingLines,
   fiscalYearOf,
   nextYearEnd,
   YearEndError,
 } from './year-end';
+import { MAX_LINES, validateVoucher } from './voucher';
 
 describe('fiscal year', () => {
   it('follows the calendar when the year starts in January', () => {
@@ -47,6 +49,30 @@ describe('closing a year', () => {
     expect(() => assertCloseable({ ...base, yearEnd: '2027-03-31' })).toThrow(
       /not ended/,
     );
+  });
+
+  it('never skips a year', () => {
+    expect(() =>
+      assertCloseable({
+        ...base,
+        yearEnd: '2026-03-31',
+        lastClosedEnd: '2024-03-31',
+      }),
+    ).toThrow(/2025-03-31 first/);
+    expect(() =>
+      assertCloseable({
+        ...base,
+        yearEnd: '2026-03-31',
+        firstActivity: '2024-08-01',
+      }),
+    ).toThrow(/2025-03-31 first/);
+    expect(
+      assertCloseable({
+        ...base,
+        yearEnd: '2026-03-31',
+        firstActivity: '2025-08-01',
+      }).end,
+    ).toBe('2026-03-31');
   });
 
   it('closes in order, never a year already closed', () => {
@@ -112,5 +138,29 @@ describe('closing lines', () => {
       re,
     );
     expect(lines.some((l) => l.ledgerId === re)).toBe(false);
+  });
+});
+
+describe('closing journals', () => {
+  it('splits a branch with more ledgers than a voucher has lines', () => {
+    const rows = Array.from({ length: 450 }, (_, i) => ({
+      ledgerId: `l${i}`,
+      net: BigInt(i + 1),
+    }));
+    const journals = closingJournals(rows, 're');
+    expect(journals).toHaveLength(3);
+    for (const lines of journals) {
+      expect(lines.length).toBeLessThanOrEqual(MAX_LINES);
+      expect(() => validateVoucher(lines)).not.toThrow();
+    }
+    const carried = journals
+      .flat()
+      .filter((l) => l.ledgerId === 're')
+      .reduce((sum, l) => sum + l.minor, 0n);
+    expect(carried).toBe((450n * 451n) / 2n);
+  });
+
+  it('is empty when nothing is to close', () => {
+    expect(closingJournals([{ ledgerId: 'a', net: 0n }], 're')).toEqual([]);
   });
 });

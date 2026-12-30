@@ -32,10 +32,11 @@ export const Input: React.FC<InputProps> = ({ label, error, helperText, classNam
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
+  helperText?: string;
   options: { label: string; value: string | number }[];
 }
 
-export const Select: React.FC<SelectProps> = ({ label, error, options, className = '', id, ...props }) => {
+export const Select: React.FC<SelectProps> = ({ label, error, helperText, options, className = '', id, ...props }) => {
   // Unique per field: two fields may carry the same label.
   const generatedId = React.useId();
   const selectId = id || (label ? generatedId : undefined);
@@ -58,6 +59,7 @@ export const Select: React.FC<SelectProps> = ({ label, error, options, className
         ))}
       </select>
       {error && <span className="ui-field__error">{error}</span>}
+      {!error && helperText && <span className="ui-field__hint">{helperText}</span>}
     </div>
   );
 };

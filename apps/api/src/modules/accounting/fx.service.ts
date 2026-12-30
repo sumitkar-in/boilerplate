@@ -76,6 +76,10 @@ export class FxService {
         ledgerId: i.ledgerId,
         amountMinor: minor.toString(),
         narration: i.narration,
+        taxCodeId: i.taxCodeId,
+        hsnCode: i.hsnCode,
+        unitCode: i.unitCode,
+        quantity: i.quantity,
       };
     });
     const foreignMinor = dto.items.reduce(
@@ -112,7 +116,11 @@ export class FxService {
         ? await this.invoices.sales(tenant, header, extension)
         : await this.invoices.purchase(
             tenant,
-            { ...header, billNo: dto.billNo! },
+            {
+              ...header,
+              billNo: dto.billNo!,
+              reverseCharge: dto.reverseCharge,
+            },
             undefined,
             undefined,
             extension,

@@ -27,6 +27,8 @@ describe('GSTR-2B import and matching (e2e)', () => {
   const put = (url: string, body: object) =>
     auth(api().put(`/api/v1${url}`)).send(body);
 
+  /** Voucher number of each supplier bill. */
+  const voucherOf: Record<string, string> = {};
   beforeAll(async () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({ features: ['accounting'] });
@@ -78,14 +80,16 @@ describe('GSTR-2B import and matching (e2e)', () => {
       await get('/accounting/tax-codes?limit=50').expect(200)
     ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
     for (const billNo of ['INV/001', 'INV/002'])
-      await post('/accounting/invoices/purchase', {
-        partyId: vendor,
-        billNo,
-        date: '2026-06-02',
-        currency: 'INR',
-        idempotencyKey: randomUUID(),
-        items: [{ ledgerId: expense, amountMinor: '100000', taxCodeId }],
-      }).expect(201);
+      voucherOf[billNo] = (
+        await post('/accounting/invoices/purchase', {
+          partyId: vendor,
+          billNo,
+          date: '2026-06-02',
+          currency: 'INR',
+          idempotencyKey: randomUUID(),
+          items: [{ ledgerId: expense, amountMinor: '100000', taxCodeId }],
+        }).expect(201)
+      ).body.number;
   });
   afterAll(async () => {
     await teardownTestTenant(tenant);
@@ -212,6 +216,42 @@ describe('GSTR-2B import and matching (e2e)', () => {
     // Purchases only: everything is credit, nothing to pay.
     expect(Number(before.credit.cgst)).toBeGreaterThan(0);
     expect(before.cashTotalMinor).toBe('0');
+    // INV/002 is in no statement, so its credit can be held back.
+    expect(before.held.cgst).toBe('9000');
+    const matched = await get(
+      '/accounting/gst/overview?period=2026-06&matchedOnly=true',
+    ).expect(200);
+    expect(Number(matched.body.credit.cgst)).toBe(
+      Number(before.credit.cgst) - 9000,
+    );
+    await get(
+      '/accounting/gst/overview?period=2026-05&matchedOnly=true',
+    ).expect(409);
+    // Giving that credit back takes it out of the books, so it is no longer held as well.
+    const itc = (await get('/accounting/itc').expect(200)).body.rows as Array<{
+      id: string;
+      number: string;
+      component: string;
+      amountMinor: string;
+    }>;
+    const unfiled = itc.find(
+      (r) =>
+        r.number === voucherOf['INV/002'] && /cgst|central/i.test(r.component),
+    )!;
+    const rent = (await get('/accounting/ledgers?search=RENT-2B').expect(200))
+      .body.rows[0].id;
+    await post(`/accounting/itc/${unfiled.id}/reverse`, {
+      amountMinor: unfiled.amountMinor,
+      date: '2026-06-30',
+      reason: 'Supplier has not filed',
+      idempotencyKey: randomUUID(),
+      expenseLedgerId: rent,
+    }).expect(201);
+    const given = await get(
+      '/accounting/gst/overview?period=2026-06&matchedOnly=true',
+    ).expect(200);
+    expect(given.body.held.cgst).toBe('0');
+    expect(given.body.credit.cgst).toBe(matched.body.credit.cgst);
 
     const group = (
       await get('/accounting/groups?search=Sales').expect(200)
@@ -276,6 +316,47 @@ describe('GSTR-2B import and matching (e2e)', () => {
       reference: 'ARN-1',
     }).expect(200);
     expect((await overview()).filings).toHaveLength(1);
+  });
+
+  it('pays reverse-charge tax in cash and claims the same amount', async () => {
+    const overview = async () =>
+      (await get('/accounting/gst/overview?period=2026-08').expect(200)).body;
+    const before = await overview();
+    const vendor = (await get('/accounting/parties?search=V1').expect(200)).body
+      .rows[0].id;
+    const expense = (
+      await get('/accounting/ledgers?search=RENT-2B').expect(200)
+    ).body.rows[0].id;
+    const taxCodeId = (
+      await get('/accounting/tax-codes?limit=50').expect(200)
+    ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
+    await post('/accounting/invoices/purchase', {
+      partyId: vendor,
+      billNo: 'RCM/1',
+      date: '2026-08-03',
+      currency: 'INR',
+      reverseCharge: true,
+      idempotencyKey: randomUUID(),
+      items: [{ ledgerId: expense, amountMinor: '100000', taxCodeId }],
+    }).expect(201);
+    const due = await overview();
+    expect(due.reverseCharge).toMatchObject({ cgst: '9000', sgst: '9000' });
+    expect(Number(due.cashTotalMinor) - Number(before.cashTotalMinor)).toBe(
+      18000,
+    );
+    // Not the exact 9000: the reclaim reversed above left the credit overdrawn, and that is made good first.
+    expect(Number(due.credit.cgst)).toBeGreaterThan(Number(before.credit.cgst));
+    const cash = (
+      await get('/accounting/ledgers?limit=200').expect(200)
+    ).body.rows.find((l: { nature: string }) => l.nature === 'asset').id;
+    await post('/accounting/gst/settlements', {
+      period: '2026-08',
+      date: '2026-09-15',
+      paidFromLedgerId: cash,
+    }).expect(201);
+    const after = await overview();
+    expect(after.reverseCharge).toMatchObject({ cgst: '0', sgst: '0' });
+    expect(after.cashTotalMinor).toBe('0');
   });
 
   it('queues an import and refuses a request without one file', async () => {

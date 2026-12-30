@@ -74,18 +74,23 @@ import {
   type PlanItem,
   type TaxTreatment,
 } from './domain/tax-plan';
+import { claimDeadline } from './domain/itc';
+import { itcRulesFor } from './rules/presets/itc-in';
 import { acSettings, acVoucher } from './entities/voucher';
 import {
-  TAX_PRESETS,
+  currentTaxPreset,
+  TAX_BEGAN,
   TAX_PRESET_KEY,
-  type TaxPresetData,
 } from './rules/presets/gst-sample';
+
+/** The scheme under which a small business pays tax on its turnover and charges none. */
+const COMPOSITION = 'simplified';
 
 type Scope = 'always' | 'within' | 'between';
 
 /** The tenant's rounding mode, or the preset's when the tenant has not chosen one: the default lives there. */
 function roundingModeOf(tenantMode?: string | null): RoundingMode {
-  const preset = TAX_PRESETS.versions<TaxPresetData>(TAX_PRESET_KEY)[0];
+  const preset = currentTaxPreset();
   return (
     (tenantMode as RoundingMode | null | undefined) ?? preset.data.rounding.mode
   );
@@ -483,7 +488,7 @@ export class TaxService implements OnModuleInit {
 
   /** Clones the immutable sample pack into this tenant's own rows. Safe to run again; never overwrites. */
   async installPreset(tenant: TenantContext) {
-    const preset = TAX_PRESETS.versions<TaxPresetData>(TAX_PRESET_KEY)[0];
+    const preset = currentTaxPreset();
     const counts = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         let codes = 0;
@@ -504,7 +509,14 @@ export class TaxService implements OnModuleInit {
             .select({ id: acTaxCode.id })
             .from(acTaxCode)
             .where(sql`lower(${acTaxCode.code}) = lower(${c.code})`);
-          for (const r of c.rates) {
+          // A rate that ended leaves a retired row on the day it did.
+          const dated = c.rates.flatMap((r) => [
+            { ...r, effectiveFrom: c.from ?? TAX_BEGAN, retired: false },
+            ...(c.until
+              ? [{ ...r, effectiveFrom: c.until, retired: true }]
+              : []),
+          ]);
+          for (const r of dated) {
             const added = await tx
               .insert(acTaxRate)
               .values({
@@ -513,7 +525,8 @@ export class TaxService implements OnModuleInit {
                 label: r.label,
                 scope: r.scope,
                 rateBp: r.rateBp,
-                effectiveFrom: preset.effectiveFrom,
+                effectiveFrom: r.effectiveFrom,
+                retired: r.retired,
                 verified: preset.verified,
                 source: preset.source ?? null,
                 createdBy: tenant.userId ?? null,
@@ -615,6 +628,8 @@ export class TaxService implements OnModuleInit {
       reverseCharge?: boolean;
       /** The branch the document is booked on: its jurisdiction is the company's side of the supply. */
       branchId?: string;
+      /** The day a purchase is booked, when later than its `date`: credit cannot be taken after its last day. */
+      bookedOn?: string;
       /** The item ledgers of the document, so a tax ledger that is also an item ledger is refused. */
       itemLedgerIds?: readonly string[];
     },
@@ -661,6 +676,15 @@ export class TaxService implements OnModuleInit {
       );
       // Zero-rated under a letter of undertaking: nothing is charged.
       if (isUntaxed(category)) return null;
+      // Under the composition scheme no tax is charged to a buyer, and none paid can be claimed.
+      const composition = settings.scheme === COMPOSITION;
+      if (composition && isSales) return null;
+      const rule = itcRulesFor(settings.country, a.date);
+      const tooLate =
+        !a.reverseCharge &&
+        !!rule &&
+        !!a.bookedOn &&
+        a.bookedOn > claimDeadline(a.date, rule);
       if (a.partyId && !counterparty) {
         if (profile)
           counterparty =
@@ -743,9 +767,14 @@ export class TaxService implements OnModuleInit {
           ? {
               taxCodeId: i.taxCodeId,
               credit:
-                direction === 'input'
-                  ? this.credit(creditRules, codes.get(i.taxCodeId)!.rateClass)
-                  : 'recoverable',
+                direction === 'input' && (composition || tooLate)
+                  ? 'blocked'
+                  : direction === 'input'
+                    ? this.credit(
+                        creditRules,
+                        codes.get(i.taxCodeId)!.rateClass,
+                      )
+                    : 'recoverable',
               components: rates.get(i.taxCodeId)!.map((r) => ({
                 component: r.component,
                 scope: r.scope as Scope,

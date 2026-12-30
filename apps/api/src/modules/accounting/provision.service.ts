@@ -11,9 +11,10 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { AccountingSettingsService } from './settings.service';
 import { AgeingService } from './ageing.service';
 import { bucketLabels, DEFAULT_EDGES } from './domain/ageing';
-import { requiredProvision } from './domain/provision';
+import { lessOnAccount, requiredProvision } from './domain/provision';
 import type { ReceivableCareDto } from './dto/receivable-care.dto';
 import { acLedger } from './entities/ledger';
+import { acParty } from './entities/party';
 import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
 import { acVoucherDraft } from './entities/voucher-draft';
 import { acVoucherType } from './entities/voucher-type';
@@ -105,7 +106,18 @@ export class ProvisionService {
       direction: 'receivable',
       asOf,
     });
-    const buckets = aged.totalsMinor.map(BigInt);
+    const net = await this.partyBalances(tenant, asOf);
+    const buckets = aged.rows
+      .map((row) => {
+        const own = row.bucketsMinor.map(BigInt);
+        const owed = net.get(row.partyId) ?? 0n;
+        // Bills in excess of the ledger's balance are covered by receipts not matched to a bill.
+        return lessOnAccount(own, BigInt(row.totalMinor) - owed);
+      })
+      .reduce(
+        (sum, own) => sum.map((x, i) => x + own[i]),
+        aged.totalsMinor.map(() => 0n),
+      );
     // Rates set for other bucket edges would leave some bucket unprovided without saying so.
     if (cfg.provisionRatesBp.length !== buckets.length)
       throw new ConflictException(
@@ -142,6 +154,26 @@ export class ProvisionService {
       bookedMinor: booked.toString(),
       adjustmentMinor: (required - booked).toString(),
     };
+  }
+
+  /** What each customer's ledger says it owes on that day. */
+  private async partyBalances(tenant: TenantContext, asOf: string) {
+    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          partyId: acParty.id,
+          net: sql<string>`sum(${acVoucherLine.debitMinor} - ${acVoucherLine.creditMinor})::text`,
+        })
+        .from(acParty)
+        .innerJoin(
+          acVoucherLine,
+          eq(acVoucherLine.ledgerId, acParty.receivableLedgerId),
+        )
+        .innerJoin(acVoucher, eq(acVoucher.id, acVoucherLine.voucherId))
+        .where(lte(acVoucher.voucherDate, asOf))
+        .groupBy(acParty.id),
+    );
+    return new Map(rows.map((r) => [r.partyId, BigInt(r.net)]));
   }
 
   async book(tenant: TenantContext, asOf: string) {

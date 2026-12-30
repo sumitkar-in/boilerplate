@@ -138,15 +138,16 @@ export class NotesService {
       return v?.branchId ?? undefined;
     });
     await this.access.assertCanPost(tenant, branch);
-    return this.tenantDb.withTenantDb(tenant, (db) =>
+    const { result, ...note } = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         await lockOriginal(tx, dto.originalVoucherId);
         const prior = await this.replay(tx, dto);
-        if (prior) return { ...prior, replayed: true };
-        const { result: _, ...made } = await this.post(tenant, tx, dto);
-        return { ...made, replayed: false };
+        if (prior) return { ...prior, replayed: true, result: null };
+        return { ...(await this.post(tenant, tx, dto)), replayed: false };
       }),
     );
+    if (result) await this.posting.auditPosted(tenant, result);
+    return note;
   }
 
   /** Posts inside the caller's transaction, for a note that was approved first. */

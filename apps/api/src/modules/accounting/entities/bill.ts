@@ -18,6 +18,8 @@ export const acBill = pgTable('ac_bills', {
   lineNo: smallint('line_no').notNull(),
   billNo: varchar('bill_no', { length: 64 }).notNull(),
   billDate: date('bill_date', { mode: 'string' }).notNull(),
+  /** The date on the supplier's invoice; null when it is the bill date. */
+  documentDate: date('document_date', { mode: 'string' }),
   dueDate: date('due_date', { mode: 'string' }).notNull(),
   currency: char('currency', { length: 3 }).notNull(),
   amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),

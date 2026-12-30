@@ -49,7 +49,7 @@ describe('Accounting chart of accounts (e2e)', () => {
     expect(first.body).toMatchObject({
       template: 'group-tree',
       verified: false,
-      ledgersCreated: 12,
+      ledgersCreated: 13,
     });
     expect(first.body.groupsCreated).toBeGreaterThan(25);
     const second = await post('/accounting/chart/seed-default').expect(201);

@@ -37,6 +37,7 @@ export const deleteParty = (id: string) =>
 export type BillStatus = "open" | "settled" | "reversed";
 export type Bill = {
   id: string;
+  voucherId: string;
   partyId: string;
   partyCode: string;
   partyName: string;

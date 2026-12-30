@@ -127,6 +127,14 @@ describe('Stock journals into Accounting (e2e)', () => {
       inSync: true,
     });
 
+    // Reversing only the voucher would leave the stock behind.
+    const journal = (
+      await get('/accounting/vouchers?limit=100').expect(200)
+    ).body.rows.find((v: { sourceId: string }) => v.sourceId === issue.id);
+    await post(`/accounting/vouchers/${journal.id}/reverse`, {
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+
     // A reversal is the mirror journal: the issue back first, then the receipt.
     await post(`/inventory/documents/${issue.id}/reverse`, {
       documentDate: '2026-12-03',

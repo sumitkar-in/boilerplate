@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import {
   and,
   asc,
@@ -37,7 +37,12 @@ import {
   type TaxHead,
 } from './rules/returns/gstr';
 import { acParty } from './entities/party';
-import { acTaxDocument, acTaxDocumentItem, acTaxLine } from './entities/tax';
+import {
+  acTaxDocument,
+  acTaxDocumentItem,
+  acTaxLedgerMap,
+  acTaxLine,
+} from './entities/tax';
 import { acVoucher } from './entities/voucher';
 
 function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
@@ -341,13 +346,21 @@ export class GstReturnsService {
           },
         ]),
       );
-      const movements = lines.map((l) => {
+      const owedLedgers = new Map(
+        (
+          await db
+            .select()
+            .from(acTaxLedgerMap)
+            .where(eq(acTaxLedgerMap.treatment, 'payable'))
+        ).map((m) => [`${m.direction}:${m.component}`, m.ledgerId]),
+      );
+      const movements = lines.flatMap((l) => {
         const doc = signs.get(l.voucherId)!;
         const rules = GST_RETURN_RULES.resolve<GstReturnData>(
           'accounting.gst.returns',
           doc.date,
         ).data;
-        return {
+        const line = {
           head: rules.heads[l.component.toLowerCase()],
           ledgerId: l.ledgerId,
           direction: l.direction,
@@ -355,6 +368,19 @@ export class GstReturnsService {
           reverseCharge: doc.reverseCharge,
           minor: l.amountMinor * doc.sign,
         };
+        if (!doc.reverseCharge || l.direction !== 'input') return [line];
+        // The buyer owes this tax as well as claiming it: only the input side is stored as a tax line.
+        const ledgerId =
+          owedLedgers.get(`reverse:${l.component}`) ??
+          owedLedgers.get(`output:${l.component}`);
+        if (!ledgerId)
+          throw new ConflictException(
+            `No payable ledger is mapped for tax component "${l.component}"`,
+          );
+        return [
+          line,
+          { ...line, ledgerId, direction: 'output', recoverable: 'none' },
+        ];
       });
 
       return {

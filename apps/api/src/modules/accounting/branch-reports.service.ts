@@ -13,6 +13,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   UNASSIGNED,
   balanceSheetByBranch,
+  cellsOnTheirOwnSide,
   profitLossByBranch,
   trialBalanceByBranch,
   type ColumnRow,
@@ -23,6 +24,7 @@ import { scopeCondition } from './branch-scope';
 import type { ByBranchQueryDto } from './dto/report-query.dto';
 import { acLedger } from './entities/ledger';
 import { acSettings, acVoucher, acVoucherLine } from './entities/voucher';
+import { twoSidedLedgers } from './two-sided.query';
 
 /** The largest page the branch list is read in; a tenant's branches are read whole to make the columns. */
 const BRANCH_PAGE = 500;
@@ -185,7 +187,11 @@ export class BranchReportsService {
   /** A balance sheet counts everything up to the date, closing journals included. */
   async balanceSheet(tenant: TenantContext, q: ByBranchQueryDto) {
     const d = await this.data(tenant, { to: q.to }, true);
-    const b = balanceSheetByBranch(d.cells, d.columns);
+    const kinds = await this.tenantDb.withTenantDb(tenant, twoSidedLedgers);
+    const b = balanceSheetByBranch(
+      cellsOnTheirOwnSide(d.cells, kinds),
+      d.columns,
+    );
     return {
       currency: d.currency,
       to: d.to,

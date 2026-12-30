@@ -10,8 +10,11 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
 import { BranchAccessService, BranchesService, inScope } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { assertNotBackdated } from './backdating-check';
 import { todayUtc } from './clock';
+import { assertIrnCancellable } from './irn-check';
 import { assertBankAccounts } from './bank-check';
 import { assertCashStaysPositive } from './cash-guard';
 import { assertCostCentres } from './cost-centre-check';
@@ -20,6 +23,7 @@ import {
   BillRuleError,
   billDirection,
   normalizeBillNo,
+  resolveDocumentDate,
   resolveDueDate,
 } from './domain/bill';
 import {
@@ -38,6 +42,7 @@ import {
 import { acBill } from './entities/bill';
 import { acLedger } from './entities/ledger';
 import { ledgerRefusal } from './domain/ledger-rules';
+import { reversalDate, reversalRefusal } from './domain/reversal';
 import { acParty } from './entities/party';
 import { acPeriodLock } from './entities/period-lock';
 import { acSeries } from './entities/series';
@@ -102,6 +107,7 @@ export class PostingService {
     private readonly audit: AuditLogService,
     private readonly branches: BranchesService,
     private readonly access: BranchAccessService,
+    private readonly clock: TenantClock,
   ) {}
 
   async post(
@@ -200,13 +206,16 @@ export class PostingService {
       });
     }
     // Allocations must be undone first; the database enforces this too (race-safe), this gives a clean 409.
-    const live = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.execute(sql`SELECT (
+    const live = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      await this.assertReversibleByHand(db, original.v, input.voucherDate);
+      // Only a date someone chose can be too old: the default is today.
+      if (input.voucherDate) await assertNotBackdated(db, input.voucherDate);
+      return db.execute(sql`SELECT (
         EXISTS (SELECT 1 FROM ac_bills b WHERE b.voucher_id = ${voucherId}::uuid AND ac_net_allocated_to_bill(b.id) > 0)
         OR EXISTS (SELECT 1 FROM ac_voucher_lines l WHERE l.voucher_id = ${voucherId}::uuid
                    AND ac_net_allocated_from_line(l.voucher_id, l.line_no) > 0)
-      ) AS live`),
-    );
+      ) AS live`);
+    });
     if ((live.rows[0] as { live: boolean }).live) {
       throw new ConflictException(
         'This voucher has live allocations: reverse them before reversing the voucher',
@@ -224,10 +233,11 @@ export class PostingService {
           minor: s.amountMinor,
         })),
     }));
-    const today = todayUtc();
     return this.post(tenant, {
       voucherTypeId: original.v.voucherTypeId,
-      voucherDate: input.voucherDate ?? today,
+      voucherDate:
+        input.voucherDate ??
+        reversalDate(original.v.voucherDate, await this.clock.today(tenant)),
       currency: original.v.currency,
       narration: input.narration ?? `Reversal of ${original.v.number}`,
       lines: reverseLines(draft),
@@ -236,6 +246,21 @@ export class PostingService {
       branchId: original.v.branchId ?? undefined,
       closing: original.v.isClosing || undefined,
     });
+  }
+
+  /** The rules for a person reversing a voucher; a module undoing its own document keeps its own. */
+  private async assertReversibleByHand(
+    db: Pick<NodePgDatabase, 'select'>,
+    v: PostedVoucher,
+    voucherDate?: string,
+  ) {
+    const refusal = reversalRefusal(v);
+    if (refusal) throw new ConflictException(refusal);
+    if (voucherDate && voucherDate < v.voucherDate)
+      throw new BadRequestException(
+        `A reversal cannot be dated before the voucher it reverses (${v.voucherDate})`,
+      );
+    await assertIrnCancellable(db, v.id);
   }
 
   /**
@@ -252,6 +277,8 @@ export class PostingService {
       idempotencyKey: string;
       actorId?: string;
     },
+    /** A person asked for it: the rules of the voucher list apply. */
+    { byHand = false } = {},
   ): Promise<PostResult> {
     const [v] = await tx
       .select()
@@ -268,6 +295,8 @@ export class PostingService {
       .where(eq(acVoucher.reversalOfId, voucherId));
     if (already && already.key !== input.idempotencyKey)
       throw new ConflictException('This voucher has already been reversed');
+    if (byHand && !already)
+      await this.assertReversibleByHand(tx, v, input.voucherDate);
     const live = await tx.execute(sql`SELECT (
       EXISTS (SELECT 1 FROM ac_bills b WHERE b.voucher_id = ${voucherId}::uuid AND ac_net_allocated_to_bill(b.id) > 0)
       OR EXISTS (SELECT 1 FROM ac_voucher_lines l WHERE l.voucher_id = ${voucherId}::uuid
@@ -319,7 +348,7 @@ export class PostingService {
       ...head,
       documentNo: head.documentNo ?? voucher.number,
       voucherId: voucher.id,
-      documentDate: voucher.voucherDate,
+      documentDate: head.documentDate ?? voucher.voucherDate,
       currency: voucher.currency,
     });
     if (items.length === 0) return;
@@ -342,7 +371,7 @@ export class PostingService {
         rateClass: i.taxCodeId ? codes.get(i.taxCodeId) : null,
       })),
     );
-    if (doc.originalVoucherId)
+    if (doc.originalVoucherId && doc.kind !== 'sales')
       await assertNotesWithin(tx, doc.originalVoucherId);
   }
 
@@ -400,8 +429,9 @@ export class PostingService {
       );
     }
     // After the idempotency replay above: a retry of a voucher posted before the lock still replays.
+    // The year-end journal is the one voucher a lock lets through (the database agrees).
     try {
-      assertOpen(input.voucherDate, settings.lockedThrough);
+      if (!input.closing) assertOpen(input.voucherDate, settings.lockedThrough);
       const held = rangeHolding(
         input.voucherDate,
         await tx
@@ -409,7 +439,7 @@ export class PostingService {
           .from(acPeriodLock)
           .where(isNull(acPeriodLock.unlockedAt)),
       );
-      if (held) {
+      if (held && !input.closing) {
         throw new PeriodLockedError(
           `The period ${held.fromDate} to ${held.toDate} is locked: a voucher cannot be dated ${input.voucherDate}`,
         );
@@ -474,7 +504,7 @@ export class PostingService {
 
     // A reversal or the year-end close must stay possible whatever the balance.
     if (settings.blockNegativeCash && !input.reversalOfId && !input.closing)
-      await assertCashStaysPositive(tx, draft);
+      await assertCashStaysPositive(tx, draft, input.voucherDate);
 
     const billPlans = await this.planBills(tx, draft, input);
 
@@ -663,6 +693,10 @@ export class PostingService {
           l.side,
           asReceivable ? 'receivable' : 'payable',
         );
+        const documentDate = resolveDocumentDate(
+          input.voucherDate,
+          l.bill!.documentDate,
+        );
         return {
           partyId: party.id,
           direction,
@@ -672,7 +706,11 @@ export class PostingService {
             l.bill!.billNo === undefined
               ? null
               : normalizeBillNo(l.bill!.billNo),
-          dueDate: resolveDueDate(input.voucherDate, l.bill!.dueDate),
+          documentDate,
+          dueDate: resolveDueDate(
+            documentDate ?? input.voucherDate,
+            l.bill!.dueDate,
+          ),
           amountMinor: l.minor,
         };
       } catch (e) {

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsIn,
   IsISO8601,
   IsOptional,
   IsString,
@@ -20,6 +21,14 @@ export class ItcQueryDto extends ListQueryDto {
   @IsOptional()
   @IsISO8601({ strict: true })
   to?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Only credit on supplier bills left unpaid past the country's limit.",
+  })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  unpaid?: 'true' | 'false';
 }
 
 export class ItcReclaimDto {

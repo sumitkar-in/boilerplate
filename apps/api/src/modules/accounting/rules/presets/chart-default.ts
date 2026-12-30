@@ -55,6 +55,7 @@ export const CHART_PRESET: RuleFile<ChartPresetData> = {
       retained_earnings: 'equity',
       fx_realised: 'expense',
       fx_unrealised: 'expense',
+      fx_revaluation: 'asset',
       inventory: 'asset',
       stock_received_not_billed: 'liability',
       cost_of_goods_sold: 'expense',
@@ -235,6 +236,13 @@ export const CHART_PRESET: RuleFile<ChartPresetData> = {
         name: 'FX Gain/Loss (unrealised)',
         nature: 'expense',
         group: 'finance-costs',
+      },
+      {
+        code: 'SYS-FX-REVALUATION',
+        role: 'fx_revaluation',
+        name: 'Foreign bills revaluation',
+        nature: 'asset',
+        group: 'current-assets',
       },
       {
         code: 'SYS-SUSPENSE',

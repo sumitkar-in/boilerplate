@@ -48,14 +48,19 @@ export type DocInput = {
   receivedIntoLedgerId?: string;
   partyId?: string;
   billNo?: string;
+  billDate?: string;
   paidFromLedgerId?: string;
   priceInclusive?: boolean;
   reverseCharge?: boolean;
   withholdingSection?: string;
+  roundOff?: boolean;
+  addsToInvoiceId?: string;
   counterpartyJurisdiction?: string;
   branchId?: string;
 };
 export type PostedDoc = {
+  /** Nothing is in the books yet: a draft waits for a second person. */
+  awaitingApproval?: boolean;
   id: string;
   number: string;
   totalMinor: string;

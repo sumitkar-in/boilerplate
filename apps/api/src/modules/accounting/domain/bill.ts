@@ -37,6 +37,25 @@ export function normalizeBillNo(billNo: string): string {
   return v;
 }
 
+/** The supplier's own invoice date, or null when it is the day the bill is booked. It cannot be later. */
+export function resolveDocumentDate(
+  billDate: string,
+  documentDate?: string,
+): string | null {
+  if (documentDate === undefined || documentDate === billDate) return null;
+  try {
+    assertRealDate(documentDate, 'Supplier invoice date');
+  } catch (e) {
+    if (e instanceof PeriodLockError) throw new BillRuleError(e.message);
+    throw e;
+  }
+  if (documentDate > billDate)
+    throw new BillRuleError(
+      'The supplier invoice date cannot be after the date it is booked',
+    );
+  return documentDate;
+}
+
 /** The due date defaults to the bill date (due on receipt); it cannot be earlier. */
 export function resolveDueDate(billDate: string, dueDate?: string): string {
   if (dueDate === undefined) return billDate;

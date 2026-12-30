@@ -141,6 +141,22 @@ abstract class DocumentBaseDto {
 export class SalesInvoiceDto extends DocumentBaseDto {
   @ApiPropertyOptional({
     description:
+      'Makes this a debit note that adds to an earlier sales invoice of the same customer, filed as such in GSTR-1.',
+  })
+  @IsOptional()
+  @IsUUID()
+  addsToInvoiceId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Rounds the total to a whole unit of the currency; the difference goes to the round-off ledger.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  roundOff?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       'Section code to deduct (TDS) or collect (TCS) income-tax under.',
   })
   @IsOptional()
@@ -275,6 +291,14 @@ export class PurchaseReturnDto extends DocumentBaseDto {
 export class PurchaseInvoiceDto extends DocumentBaseDto {
   @ApiPropertyOptional({
     description:
+      'Rounds the total to a whole unit of the currency; the difference goes to the round-off ledger.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  roundOff?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       'Section code to deduct (TDS) or collect (TCS) income-tax under.',
   })
   @IsOptional()
@@ -302,6 +326,15 @@ export class PurchaseInvoiceDto extends DocumentBaseDto {
   @MinLength(1)
   @MaxLength(64)
   billNo!: string;
+
+  @ApiPropertyOptional({
+    description:
+      "The date on the vendor's invoice, when it is booked later. Tax rates, credit days and GST matching use it.",
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(DATE)
+  billDate?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -354,6 +387,15 @@ export class ExpenseDto extends DocumentBaseDto {
   @MinLength(1)
   @MaxLength(64)
   billNo?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "The date on the vendor's invoice, when it is booked later. Tax rates, credit days and GST matching use it.",
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(DATE)
+  billDate?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

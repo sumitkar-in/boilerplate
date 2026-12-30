@@ -4,7 +4,7 @@ import { todayUtc } from './clock';
 import { backdateRefusal } from './domain/backdating';
 import { acSettings } from './entities/voucher';
 
-/** For vouchers a person enters. Postings by other modules, reversals and openings are not limited. */
+/** For vouchers a person enters. Postings by other modules and openings are not limited. */
 export async function assertNotBackdated(
   db: Pick<NodePgDatabase, 'select'>,
   voucherDate: string,

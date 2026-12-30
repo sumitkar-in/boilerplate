@@ -85,6 +85,8 @@ export const SYSTEM_LEDGER_ROLES = [
   "retained_earnings",
   "fx_realised",
   "fx_unrealised",
+  // What open foreign bills are worth above or below the books at a period end (ADR 0145).
+  "fx_revaluation",
   // Stock journals (ADR 0098): the stock asset and the counter side of each stock document type.
   "inventory",
   "stock_received_not_billed",
@@ -147,6 +149,10 @@ export const PARTY_REGISTRATION_TYPES = [
 ] as const;
 export type PartyRegistrationType = (typeof PARTY_REGISTRATION_TYPES)[number];
 
+/** The size a supplier is registered as under the MSME law. */
+export const MSME_CLASSES = ["micro", "small", "medium"] as const;
+export type MsmeClass = (typeof MSME_CLASSES)[number];
+
 export const VOUCHER_KINDS = [
   "journal",
   "payment",
@@ -201,6 +207,9 @@ export const DOCUMENT_DRAFT_KINDS = [
   "write_off",
   "expense",
   "income",
+  "sales",
+  "purchase",
+  "reversal",
 ] as const;
 export type DocumentDraftKind = (typeof DOCUMENT_DRAFT_KINDS)[number];
 export type DraftKind = VoucherDraftKind | DocumentDraftKind;
@@ -212,6 +221,9 @@ export const APPROVAL_KINDS = [
   "debit_note",
   "expense",
   "income",
+  "sales",
+  "purchase",
+  "reversal",
 ] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 

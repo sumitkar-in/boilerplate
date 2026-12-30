@@ -23,7 +23,11 @@ export function ItcDialog({ line, kind, onClose, onDone }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [amount, setAmount] = useState(
-    kind === "reverse" ? line.reversibleMinor : line.reclaimableMinor,
+    kind === "reclaim"
+      ? line.reclaimableMinor
+      : line.giveBackMinor !== "0"
+        ? line.giveBackMinor
+        : line.reversibleMinor,
   );
   const [date, setDate] = useState(() => localDay());
   const [reason, setReason] = useState("");

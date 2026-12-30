@@ -303,6 +303,48 @@ describe('Accounting invoices and expenses (e2e)', () => {
       });
     });
 
+    it('takes a bill number again after a reversal, and in another financial year', async () => {
+      const enter = (over: object = {}) =>
+        post(
+          '/accounting/invoices/purchase',
+          purchase({ billNo: 'AGAIN/1', ...over }),
+        );
+      const wrong = (await enter().expect(201)).body;
+      const twice = await enter({ billNo: 'again/1' }).expect(409);
+      expect(twice.body.message).toMatch(/bill with this number/);
+      await post(`/accounting/vouchers/${wrong.id}/reverse`, {
+        idempotencyKey: key(),
+      }).expect(201);
+      await enter().expect(201);
+      await enter().expect(409);
+      await enter({ date: '2027-07-01', dueDate: undefined }).expect(201);
+    });
+
+    it('keeps the date on the supplier invoice when it is booked later', async () => {
+      const late = (over: object = {}) =>
+        post(
+          '/accounting/invoices/purchase',
+          purchase({
+            billNo: 'LATE/1',
+            date: '2026-07-20',
+            billDate: '2026-06-25',
+            dueDate: undefined,
+            ...over,
+          }),
+        );
+      await late({ billDate: '2026-07-21' }).expect(400);
+      const booked = (await late().expect(201)).body;
+      expect(booked.voucherDate).toBe('2026-07-20');
+      const bill = (
+        await get(`/accounting/bills/${booked.bills[0].id}`).expect(200)
+      ).body;
+      expect(bill).toMatchObject({
+        billDate: '2026-07-20',
+        documentDate: '2026-06-25',
+        dueDate: '2026-06-25',
+      });
+    });
+
     it('refuses a duplicate vendor invoice number (any case), and a missing one', async () => {
       await post(
         '/accounting/invoices/purchase',
@@ -533,6 +575,42 @@ describe('Accounting invoices and expenses (e2e)', () => {
       const closing = BigInt(led.closing.minor);
       expect(closing).toBe(outstanding); // no receipts or payments recorded for these ledgers except the settled one
     }
+  });
+
+  it('rounds an invoice to the rupee through the round-off ledger', async () => {
+    const body = {
+      partyId: customer.id,
+      date: '2026-06-20',
+      currency: 'INR',
+      idempotencyKey: 'round-off-0001',
+      roundOff: true,
+      items: [{ ledgerId: income, amountMinor: '10060' }],
+    };
+    const made = (await post('/accounting/invoices/sales', body).expect(201))
+      .body;
+    expect(made.bills[0].amountMinor).toBe('10100');
+    const { lines } = (await get(`/accounting/vouchers/${made.id}`).expect(200))
+      .body as { lines: Array<{ creditMinor: string }> };
+    expect(lines.map((l) => l.creditMinor)).toContain('40');
+  });
+
+  it('prints a sales invoice for the customer, and nothing else that way', async () => {
+    const sold = (await post('/accounting/invoices/sales', sale()).expect(201))
+      .body as { id: string };
+    const res = await get(`/accounting/invoices/${sold.id}/pdf`).expect(200);
+    expect(res.headers['content-type']).toContain('application/pdf');
+    expect(res.headers['content-disposition']).toContain('invoice-');
+    const bought = (
+      await post('/accounting/invoices/purchase', {
+        partyId: vendor.id,
+        billNo: 'PRINT-1',
+        date: '2026-06-20',
+        currency: 'INR',
+        idempotencyKey: 'print-buy-0001',
+        items: [{ ledgerId: expense, amountMinor: '100' }],
+      }).expect(201)
+    ).body as { id: string };
+    await get(`/accounting/invoices/${bought.id}/pdf`).expect(404);
   });
 
   it('suggests nothing for a description never booked, with AI off', async () => {

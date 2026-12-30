@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   AsyncBoundary,
+  Checkbox,
   MoneyDisplay,
   useAccess,
   useAsyncData,
@@ -16,6 +17,7 @@ const ROWS = [
   "liability",
   "reverseCharge",
   "credit",
+  "held",
   "cash",
   "carried",
 ] as const;
@@ -30,7 +32,11 @@ export function GstOverviewPage() {
   const { t } = useTranslation();
   const { canWrite, canConfigure } = useAccess();
   const [period, setPeriod] = useState(lastMonth);
-  const load = useCallback(() => getGstOverview(period), [period]);
+  const [matchedOnly, setMatchedOnly] = useState(false);
+  const load = useCallback(
+    () => getGstOverview(period, matchedOnly),
+    [period, matchedOnly],
+  );
   const { data, loading, error, reload } = useAsyncData(
     load,
     t("accounting.loadFailed"),
@@ -52,7 +58,10 @@ export function GstOverviewPage() {
             type="month"
             className="ui-input"
             value={period}
-            onChange={(e) => setPeriod(e.target.value || lastMonth())}
+            onChange={(e) => {
+              setPeriod(e.target.value || lastMonth());
+              setMatchedOnly(false);
+            }}
           />
         </label>
         <nav className="flex flex-wrap gap-3">
@@ -80,12 +89,12 @@ export function GstOverviewPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {ROWS.map((row) => (
+                    {ROWS.filter((row) => data[row]).map((row) => (
                       <tr key={row}>
                         <th>{t(`accounting.gstOverview.rows.${row}`)}</th>
                         {HEADS.map((h) => (
                           <td key={h} className="text-right">
-                            {money(data[row][h])}
+                            {money(data[row]![h])}
                           </td>
                         ))}
                       </tr>
@@ -93,13 +102,24 @@ export function GstOverviewPage() {
                   </tbody>
                 </table>
               </div>
+              {data.held && (
+                <Checkbox
+                  label={t("accounting.gstOverview.matchedOnly")}
+                  checked={matchedOnly}
+                  onChange={(e) => setMatchedOnly(e.target.checked)}
+                />
+              )}
               <p>
                 {t("accounting.gstOverview.cashTotal")}{" "}
                 {money(data.cashTotalMinor)}
                 {data.settled && ` · ${t("accounting.gstOverview.settled")}`}
               </p>
               {canWrite && !data.settled && (
-                <SettleForm overview={data} onDone={() => void reload()} />
+                <SettleForm
+                  overview={data}
+                  matchedOnly={matchedOnly}
+                  onDone={() => void reload()}
+                />
               )}
               <FilingCard
                 overview={data}

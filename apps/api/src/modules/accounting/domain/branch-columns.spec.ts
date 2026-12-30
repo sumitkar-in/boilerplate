@@ -1,4 +1,4 @@
-import { balanceSheetByBranch } from './branch-columns';
+import { balanceSheetByBranch, cellsOnTheirOwnSide } from './branch-columns';
 import {
   UNASSIGNED,
   columnTotals,
@@ -116,5 +116,36 @@ describe('balanceSheetByBranch', () => {
     expect(b.assetTotals.byBranch).toEqual({ a: 150n, b: 0n });
     expect(b.profit.byBranch).toEqual({ a: 50n, b: 0n });
     expect(b.balanced).toBe(true);
+  });
+});
+
+describe('advances by branch', () => {
+  it('moves a customer advance to liabilities whole, and still balances', () => {
+    const cell = (
+      ledgerId: string,
+      branchKey: string,
+      net: bigint,
+    ): LedgerNet => ({
+      ledgerId,
+      code: ledgerId,
+      name: ledgerId,
+      nature: 'asset',
+      branchKey,
+      net,
+    });
+    const cells = cellsOnTheirOwnSide(
+      [
+        cell('cash', 'a', 100n),
+        cell('customer', 'a', -100n),
+        cell('cash', 'b', -40n),
+        cell('customer', 'b', 40n),
+      ],
+      new Map([['customer', 'receivable' as const]]),
+    );
+    const sheet = balanceSheetByBranch(cells, ['a', 'b']);
+    expect(sheet.assetTotals.total).toBe(60n);
+    expect(sheet.liabilityTotals.total).toBe(60n);
+    expect(sheet.liabilityTotals.byBranch).toEqual({ a: 100n, b: -40n });
+    expect(sheet.balanced).toBe(true);
   });
 });

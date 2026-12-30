@@ -1,6 +1,18 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { PARTY_REGISTRATION_TYPES } from '@boilerplate/contracts';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  MSME_CLASSES,
+  PARTY_REGISTRATION_TYPES,
+  type MsmeClass,
+} from '@boilerplate/contracts';
 
 /** Registration and contact details. Fields left out are unchanged; null clears one. All but the type are PII. */
 export class PartyDetailsDto {
@@ -32,4 +44,23 @@ export class PartyDetailsDto {
   @IsString()
   @MaxLength(16)
   postalCode?: string | null;
+
+  @ApiPropertyOptional({
+    enum: MSME_CLASSES,
+    nullable: true,
+    description: 'What a supplier is registered as under the MSME law.',
+  })
+  @IsOptional()
+  @IsIn([...MSME_CLASSES])
+  msmeClass?: MsmeClass | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Days to pay agreed with the supplier in writing.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  agreedCreditDays?: number | null;
 }

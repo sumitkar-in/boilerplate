@@ -347,6 +347,8 @@ export class AssetsService {
             lifeMonths,
             rateBp,
             depreciatedMinor: depreciated,
+            // Written down value goes on from what was taken before the asset came here.
+            rebasedMinor: depreciated,
           })
           .returning();
 
@@ -515,6 +517,8 @@ export class AssetsService {
             costMinor: cost,
             salvageMinor: salvage,
             depreciatedMinor: depreciated,
+            // Written down value goes on from what was taken before the asset came here.
+            rebasedMinor: depreciated,
             method,
             lifeMonths,
             rateBp,

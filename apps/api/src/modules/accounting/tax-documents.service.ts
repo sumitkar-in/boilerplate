@@ -29,6 +29,8 @@ export interface TaxDocumentDraft {
   kind: TaxDocumentKind;
   /** The number on the document; the voucher's own number when not given. */
   documentNo?: string;
+  /** The date on the document; the voucher's own date when not given. */
+  documentDate?: string;
   partyId?: string;
   sellerGstin: string | null;
   buyerGstin: string | null;

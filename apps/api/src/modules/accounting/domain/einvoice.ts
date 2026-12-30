@@ -16,6 +16,8 @@ export interface EinvoiceSource {
   reverseCharge: boolean;
   placeOfSupply: string | null;
   currency: string;
+  /** The invoice a note corrects. */
+  original?: { documentNo: string; date: string };
   seller: PartyBlock;
   buyer: PartyBlock;
   items: Array<{
@@ -45,6 +47,9 @@ const SUPPLY: Record<string, string> = {
   export_without_tax: 'EXPWOP',
 };
 
+/** What the portal accepts as a document number: 16 letters, digits, dashes and slashes at most. */
+const DOCUMENT_NO = /^[A-Za-z1-9][A-Za-z0-9/-]{0,15}$/;
+
 const isExport = (s: EinvoiceSource) => s.category.startsWith('export');
 const day = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -53,6 +58,10 @@ export function einvoiceProblems(s: EinvoiceSource): string[] {
   const out: string[] = [];
   if (!['sales', 'sales_return'].includes(s.kind))
     out.push('Only our own sales and credit notes are reported');
+  if (!DOCUMENT_NO.test(s.documentNo))
+    out.push(
+      'The document number is not one the portal accepts: at most 16 letters, digits, - and /, not starting with 0',
+    );
   if (!s.seller.gstin) out.push('Our GSTIN is missing');
   if (!s.buyer.gstin && !isExport(s))
     out.push('The buyer has no GSTIN (B2C is not reported)');
@@ -95,7 +104,7 @@ export function einvoiceJson(s: EinvoiceSource) {
       RegRev: s.reverseCharge ? 'Y' : 'N',
     },
     DocDtls: {
-      Typ: s.kind === 'sales_return' ? 'CRN' : 'INV',
+      Typ: s.kind === 'sales_return' ? 'CRN' : s.original ? 'DBN' : 'INV',
       No: s.documentNo,
       Dt: day(s.date),
     },
@@ -132,6 +141,13 @@ export function einvoiceJson(s: EinvoiceSource) {
       CesVal: n(total((i) => i.cess)),
       TotInvVal: n(total(value)),
     },
+    ...(s.original && {
+      RefDtls: {
+        PrecDocDtls: [
+          { InvNo: s.original.documentNo, InvDt: day(s.original.date) },
+        ],
+      },
+    }),
   };
 }
 

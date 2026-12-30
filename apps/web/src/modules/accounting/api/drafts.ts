@@ -17,7 +17,16 @@ export type VoucherDraft = {
   voucherDate: string;
   currency: string;
   totalMinor: string;
-  payload: DraftInput & { document?: { type: "note" | "write_off" | "expense" | "income" } };
+  payload: DraftInput & { document?: {
+      type:
+        | "note"
+        | "write_off"
+        | "expense"
+        | "income"
+        | "sales"
+        | "purchase"
+        | "reversal";
+    } };
   approvalRequestId: string | null;
   voucherId: string | null;
   failureReason: string | null;

@@ -83,6 +83,55 @@ export function buildSection(
   return { nodes, total: nodes.reduce((s, n) => s + n.amount, 0n) };
 }
 
+/** A ledger that changes side with its balance: a party's, or a bank account's. */
+export type TwoSided = 'receivable' | 'payable' | 'bank';
+
+const OTHER_SIDE = {
+  receivable: {
+    id: 'advances-from-customers',
+    name: 'Advances from customers',
+    nature: 'liability',
+  },
+  payable: {
+    id: 'advances-to-suppliers',
+    name: 'Advances to suppliers',
+    nature: 'asset',
+  },
+  bank: {
+    id: 'bank-overdrafts',
+    name: 'Bank overdrafts',
+    nature: 'liability',
+  },
+} as const;
+
+/** The side and group a balance moves to; null when it stands where its ledger does. */
+export function otherSide(kind: TwoSided | undefined, net: bigint) {
+  if (!kind) return null;
+  const moves = kind === 'payable' ? net > 0n : net < 0n;
+  return moves ? OTHER_SIDE[kind] : null;
+}
+
+/**
+ * Money a customer has paid ahead is owed to it, and an overdrawn bank is owed: on a balance sheet each such ledger
+ * goes to the other side, in a group of its own, instead of reducing what others owe. `parents` are the groups to
+ * put them under. The books are not touched.
+ */
+export function onTheirOwnSide(
+  groups: readonly StmtGroup[],
+  ledgers: readonly StmtLedger[],
+  kinds: ReadonlyMap<string, TwoSided>,
+  parents: { asset: string | null; liability: string | null },
+): { groups: StmtGroup[]; ledgers: StmtLedger[] } {
+  const added = new Map<string, StmtGroup>();
+  const moved = ledgers.map((l) => {
+    const side = otherSide(kinds.get(l.id), l.net);
+    if (!side) return l;
+    added.set(side.id, { ...side, parentId: parents[side.nature] });
+    return { ...l, groupId: side.id };
+  });
+  return { groups: [...groups, ...added.values()], ledgers: moved };
+}
+
 export interface ProfitLoss {
   income: StmtSection;
   expense: StmtSection;

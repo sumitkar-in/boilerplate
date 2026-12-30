@@ -3,6 +3,7 @@ import {
   AccountingDocumentForm,
   useAccess,
   useToast,
+  Input,
 } from "@boilerplate/ui-common";
 import { getCompany } from "../../../../core/pages/settings/company/companyApi";
 import type {
@@ -14,10 +15,7 @@ import type {
 } from "../../api/documents";
 import { useLoad } from "../../hooks";
 import { BranchSelect } from "../branches/BranchSelect";
-import { DocumentTaxFields } from "./DocumentTaxFields";
-import { WithholdingField } from "./WithholdingField";
-import { StockReturnEditor } from "./StockReturnEditor";
-import { SuggestAccount } from "./SuggestAccount";
+import { DocumentExtras } from "./DocumentExtras";
 import {
   blankItem,
   useDocumentForm,
@@ -98,6 +96,11 @@ export function DocumentForm({
         return;
       }
       const doc = await f.submit();
+      if (doc.awaitingApproval) {
+        showToast(t("accounting.documents.awaitingApproval"), "success");
+        f.reset();
+        return;
+      }
       showToast(
         t(
           doc.replayed
@@ -186,36 +189,22 @@ export function DocumentForm({
       onNarrationChange={f.setNarration}
       onSubmit={() => void onSubmit()}
       headerExtra={
-        branchAccounting ? (
-          <BranchSelect value={f.branchId} onChange={f.setBranchId} />
-        ) : null
-      }
-      extraContent={
-        <div className="flex flex-col gap-3">
-          {kind === "expense" && (
-            <SuggestAccount items={f.items} onChange={f.setItems} />
+        <>
+          {branchAccounting && (
+            <BranchSelect value={f.branchId} onChange={f.setBranchId} />
           )}
-          <DocumentTaxFields kind={kind} form={f} currency={currency} />
-          {f.needsParty &&
-            kind !== "income" &&
-            kind !== "sales_return" &&
-            kind !== "purchase_return" && (
-              <WithholdingField
-                kind={kind === "sales" ? "tcs" : "tds"}
-                value={f.withholdingSection}
-                onChange={f.setWithholdingSection}
-              />
-            )}
-          {(kind === "sales_return" || kind === "purchase_return") && (
-            <StockReturnEditor
-              direction={kind === "sales_return" ? "in" : "out"}
-              items={f.stockItems}
-              currency={currency}
-              onChange={f.setStockItems}
+          {f.onCredit && kind !== "income" && (
+            <Input
+              type="date"
+              label={t("accounting.documents.billDate")}
+              value={f.billDate}
+              max={f.date}
+              onChange={(e) => f.setBillDate(e.target.value)}
             />
           )}
-        </div>
+        </>
       }
+      extraContent={<DocumentExtras kind={kind} form={f} currency={currency} />}
     />
   );
 }

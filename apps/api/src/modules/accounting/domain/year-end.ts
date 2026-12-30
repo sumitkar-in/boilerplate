@@ -1,3 +1,5 @@
+import { MAX_LINES } from './voucher';
+
 /** A broken year-end rule; the service maps it to 400. */
 export class YearEndError extends Error {}
 
@@ -49,6 +51,8 @@ export function assertCloseable(input: {
   startMonth: number;
   today: string;
   lastClosedEnd: string | null;
+  /** The earliest date with income or expense in it, when there is any. */
+  firstActivity?: string | null;
 }): FiscalYear {
   const year = fiscalYearOf(input.yearEnd, input.startMonth);
   if (year.end !== input.yearEnd)
@@ -59,6 +63,15 @@ export function assertCloseable(input: {
     throw new YearEndError('The year has not ended yet');
   if (input.lastClosedEnd && input.yearEnd <= input.lastClosedEnd)
     throw new YearEndError('This year, or a later one, is already closed');
+  const due = input.lastClosedEnd
+    ? nextYearEnd(input.lastClosedEnd, input.startMonth)
+    : input.firstActivity
+      ? fiscalYearOf(input.firstActivity, input.startMonth).end
+      : input.yearEnd;
+  if (input.yearEnd > due)
+    throw new YearEndError(
+      `Years are closed in order: close the year ending ${due} first`,
+    );
   return year;
 }
 
@@ -101,4 +114,20 @@ export function closingLines(
         : { ledgerId: retainedEarningsLedgerId, side: 'credit', minor: -total },
     );
   return lines;
+}
+
+/** The closing journals of one branch: as many as the line limit of a voucher needs, each balanced by itself. */
+export function closingJournals(
+  rows: readonly NetRow[],
+  retainedEarningsLedgerId: string,
+): ClosingLine[][] {
+  const live = rows.filter((r) => r.net !== 0n);
+  // One line of each is kept for retained earnings.
+  const size = MAX_LINES - 1;
+  const journals: ClosingLine[][] = [];
+  for (let i = 0; i < live.length; i += size)
+    journals.push(
+      closingLines(live.slice(i, i + size), retainedEarningsLedgerId),
+    );
+  return journals;
 }

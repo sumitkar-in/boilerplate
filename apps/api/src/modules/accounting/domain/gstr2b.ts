@@ -1,3 +1,5 @@
+import type { TaxHead } from '../rules/returns/gstr';
+import type { ReturnDocument } from './gst-returns';
 import { isGstin } from '../../../core/common/gstin';
 /** GSTR-2B rows from our own CSV or XLSX columns, and their match against purchases in the books. */
 export const GSTR2B_COLUMNS = [
@@ -149,4 +151,43 @@ export function matchGstr2b(
     for (const b of rest)
       out.push({ status: 'only_books', differences: [], books: b });
   return out;
+}
+
+/** What names a document on both sides: its supplier, whether it is a note, and its number. */
+export const documentId = (d: {
+  supplierGstin: string;
+  documentType: string;
+  documentNo: string;
+}) => `${d.supplierGstin}|${d.documentType}|${documentKey(d.documentNo)}`;
+
+/**
+ * Credit of the invoices in the books that no imported statement offers. It can be taken once the supplier files
+ * them. A credit note always reduces credit, whether or not the supplier has filed it. Credit already given back,
+ * by document, is out of the books' credit and so is not held a second time.
+ */
+export function heldCredit(
+  books: readonly ReturnDocument[],
+  offered: ReadonlySet<string>,
+  givenBack: ReadonlyMap<string, Record<TaxHead, bigint>> = new Map(),
+): Record<TaxHead, bigint> {
+  const held = { igst: 0n, cgst: 0n, sgst: 0n, cess: 0n };
+  for (const d of books) {
+    if (d.reverseCharge || d.kind === 'purchase_return' || !d.buyerGstin)
+      continue;
+    const id = documentId({
+      supplierGstin: d.buyerGstin,
+      documentType: 'invoice',
+      documentNo: d.documentNo,
+    });
+    if (offered.has(id)) continue;
+    const back = givenBack.get(id);
+    for (const head of ['igst', 'cgst', 'sgst', 'cess'] as const) {
+      const claimed = d.items
+        .filter((i) => i.blocked === 0n)
+        .reduce((sum, i) => sum + i.tax[head], 0n);
+      const left = claimed - (back?.[head] ?? 0n);
+      if (left > 0n) held[head] += left;
+    }
+  }
+  return held;
 }

@@ -1,4 +1,4 @@
-import { liableBase, withheld, yearStart } from './withholding';
+import { liableBase, rateFor, withheld, yearStart } from './withholding';
 
 const contractor = {
   rateBp: 100,
@@ -24,8 +24,22 @@ describe('withholding', () => {
     };
     expect(liableBase(goods, 2_000_000n, 9_000_000n, 0n)).toBe(1_000_000n);
   });
+  it('charges the higher rate without a PAN', () => {
+    expect(rateFor({ rateBp: 100, noPanRateBp: 2000 }, true)).toBe(100);
+    expect(rateFor({ rateBp: 100, noPanRateBp: 2000 }, false)).toBe(2000);
+    expect(rateFor({ rateBp: 100, noPanRateBp: null }, false)).toBe(100);
+  });
+  it('rounds the whole tax once, to the rupee', () => {
+    const parts = [
+      { base: 1_012_300n, rateBp: 100 },
+      { base: 1_012_300n, rateBp: 50 },
+    ];
+    // 101.23 + 50.615 = 151.845, so 152 rupees.
+    expect(withheld(parts, 'INR', 100n)).toBe(15_200n);
+    expect(withheld(parts, 'INR')).toBe(15_185n);
+  });
   it('rounds the tax and finds the financial year', () => {
-    expect(withheld(150n, 100, 'INR')).toBe(2n);
+    expect(withheld([{ base: 150n, rateBp: 100 }], 'INR')).toBe(2n);
     expect(yearStart('2027-03-31', 4)).toBe('2026-04-01');
     expect(yearStart('2026-04-01', 4)).toBe('2026-04-01');
   });

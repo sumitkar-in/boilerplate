@@ -40,8 +40,15 @@ export function addMonths(date: string, months: number): string {
   return iso(target);
 }
 
-const daysInYear = (year: number): number =>
-  (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
+const addDays = (date: string, days: number): string =>
+  iso(new Date(parse(date).getTime() + days * DAY_MS));
+
+/** The first day of the financial year holding `date`. */
+const yearStart = (date: string, startMonth: number): string => {
+  const [year, month] = date.split('-').map(Number);
+  const from = month >= startMonth ? year : year - 1;
+  return `${from}-${String(startMonth).padStart(2, '0')}-01`;
+};
 
 export interface DepreciableAsset {
   method: DepreciationMethod;
@@ -58,9 +65,12 @@ export interface DepreciableAsset {
   /** The last day already depreciated, or null for none yet. */
   depreciatedThrough: string | null;
   currency: CurrencyCode;
-  /** Straight line after an impairment: what is left is spread from this day over the remaining life. */
+  /** After an impairment, depreciation is worked out afresh from this day. */
   rebasedFrom?: string | null;
+  /** Depreciation already taken on the day it is worked out from. */
   rebasedMinor?: bigint;
+  /** The month the financial year starts in: written down value is charged on the value at its first day. */
+  yearStartMonth: number;
 }
 
 export function validateAsset(a: {
@@ -89,9 +99,9 @@ export function validateAsset(a: {
 /**
  * Depreciation for the days from the day after the last run (or the start date) through `periodEnd`.
  * Straight line is the share of the days of its life that have passed, taken from the total so the amounts
- * of all periods add up to exactly cost less salvage. Written down value is the opening book value times the
- * yearly rate for the days in the period; each amount is rounded once, and the book value never goes below
- * salvage. Returns nil before the start, after the end of life or when nothing is left to depreciate.
+ * of all periods add up to exactly cost less salvage. Written down value is the book value at the start of the
+ * financial year times the yearly rate for the days gone in it, less what is booked, so monthly runs add up to
+ * the yearly charge; the book value never goes below salvage. Returns nil before the start, after the end of life or when nothing is left to depreciate.
  */
 export function depreciationFor(
   a: DepreciableAsset,
@@ -99,7 +109,7 @@ export function depreciationFor(
   mode: RoundingMode,
 ): bigint {
   const from = a.depreciatedThrough
-    ? iso(new Date(parse(a.depreciatedThrough).getTime() + DAY_MS))
+    ? addDays(a.depreciatedThrough, 1)
     : a.startDate;
   const first = from > a.startDate ? from : a.startDate;
   if (periodEnd < first) return 0n;
@@ -121,15 +131,33 @@ export function depreciationFor(
     return amount > 0n ? amount : 0n;
   }
 
-  const days = daysBetween(first, periodEnd) + 1;
-  const year = parse(periodEnd).getUTCFullYear();
-  const opening = a.costMinor - a.depreciatedMinor;
-  const share = new Rational(
-    BigInt(a.rateBp!) * BigInt(days),
-    BP_SCALE * BigInt(daysInYear(year)),
-  );
-  const raw = round(mul(money(opening, a.currency), share), mode).minor;
-  return raw > room ? room : raw;
+  const target = writtenDownBy(a, periodEnd, mode);
+  const amount = target - a.depreciatedMinor;
+  if (amount <= 0n) return 0n;
+  return amount > room ? room : amount;
+}
+
+/** All the written down value depreciation through `periodEnd`, one financial year after another. */
+function writtenDownBy(
+  a: DepreciableAsset,
+  periodEnd: string,
+  mode: RoundingMode,
+): bigint {
+  let from = a.rebasedFrom ?? a.startDate;
+  let taken = a.rebasedMinor ?? 0n;
+  while (from <= periodEnd) {
+    const start = yearStart(from, a.yearStartMonth);
+    const next = addMonths(start, MONTHS_PER_YEAR);
+    const until = next > periodEnd ? addDays(periodEnd, 1) : next;
+    const share = new Rational(
+      BigInt(a.rateBp!) * BigInt(daysBetween(from, until)),
+      BP_SCALE * BigInt(daysBetween(start, next)),
+    );
+    const left = money(a.costMinor - taken, a.currency);
+    taken += round(mul(left, share), mode).minor;
+    from = until;
+  }
+  return taken;
 }
 
 /** Months a yearly rate is quoted over, for screens that show a monthly figure. */

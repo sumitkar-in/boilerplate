@@ -46,6 +46,8 @@ import { AllocationsService } from './allocations.service';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
 import { FxController } from './fx.controller';
+import { MsmeService } from './msme.service';
+import { FxRevaluationService } from './fx-revaluation.service';
 import { FxService } from './fx.service';
 import { BillsController } from './bills.controller';
 import { BillsService } from './bills.service';
@@ -102,6 +104,7 @@ import { WithholdingController } from './withholding.controller';
 import { WithholdingService } from './withholding.service';
 import { EinvoiceController } from './einvoice.controller';
 import { EinvoiceService } from './einvoice.service';
+import { InvoicePrintService } from './invoice-print.service';
 import { TenantsModule } from '../../core/tenants/tenants.module';
 import { GspModule } from '../../core/adapters/gsp/gsp.module';
 import { GstReturnsService } from './gst-returns.service';
@@ -254,6 +257,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     PostingSources,
     WithholdingService,
     EinvoiceService,
+    InvoicePrintService,
     TaxCodesService,
     PartiesService,
     PartyDetailsService,
@@ -283,6 +287,8 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     AllocationsService,
     InvoicesService,
     FxService,
+    FxRevaluationService,
+    MsmeService,
     AgeingService,
     ReportsService,
     AccountingSettingsService,

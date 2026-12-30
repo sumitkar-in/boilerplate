@@ -19,6 +19,10 @@ export const acWithholdingSection = pgTable('ac_withholding_sections', {
   kind: varchar('kind', { length: 3 }).notNull(),
   lawRef: varchar('law_ref', { length: 64 }),
   rateBp: integer('rate_bp').notNull(),
+  /** Charged instead when the party has given no PAN; null when the section has no such rule. */
+  noPanRateBp: integer('no_pan_rate_bp'),
+  /** The tax is rounded to a multiple of this: 100 is a whole rupee. */
+  roundToMinor: minor('round_to_minor').notNull().default(1n),
   singleThresholdMinor: minor('single_threshold_minor'),
   annualThresholdMinor: minor('annual_threshold_minor'),
   excessOnly: boolean('excess_only').notNull().default(false),

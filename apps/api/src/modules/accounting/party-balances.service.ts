@@ -3,9 +3,9 @@ import type { PartySide } from '@boilerplate/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { voucherBranchFilter } from './branch-sql';
-import { todayUtc } from './clock';
 import {
   AgeingError,
   bucketIndex,
@@ -60,6 +60,7 @@ export class PartyBalancesService {
     private readonly tenantDb: TenantDbService,
     private readonly access: BranchAccessService,
     private readonly settings: AccountingSettingsService,
+    private readonly clock: TenantClock,
   ) {}
 
   async parties(
@@ -67,7 +68,7 @@ export class PartyBalancesService {
     side: PartySide,
     q: PartyBalanceQueryDto,
   ) {
-    const asOf = q.asOf ?? todayUtc();
+    const asOf = q.asOf ?? (await this.clock.today(tenant));
     const page = await this.page<PartyBalanceRow>(
       tenant,
       partyBalanceRows(await this.filter(tenant, side, asOf, q)),
@@ -83,7 +84,7 @@ export class PartyBalancesService {
   }
 
   async bills(tenant: TenantContext, side: PartySide, q: PartyBalanceQueryDto) {
-    const asOf = q.asOf ?? todayUtc();
+    const asOf = q.asOf ?? (await this.clock.today(tenant));
     const own = await this.tenantDb.withTenantDb(tenant, (db) =>
       this.settings.ageingEdges(db),
     );

@@ -51,18 +51,30 @@ describe('tax calculator', () => {
     ]);
   });
 
-  it('never rounds the parts on their own: an odd tax gives one part the extra minor unit', () => {
-    // 18% of 1.01 (101 minor) = 18.18 -> 18; parts 9 and 9. 18% of 1.05 = 18.9 -> 19: parts 10 and 9, sum exact.
+  it('charges equal parts the same amount, each from its own rate', () => {
+    // 9% of 1.05 is 0.0945: 9 each, 18 in all. 18% of 1.05 would be 19, which has no equal halves.
     const r = calculateTax({
       ...base,
       lines: [105n],
       components: SPLIT,
       supply: 'within',
     });
-    expect(r.lines[0].taxMinor).toBe(19n);
-    const [a, b] = r.lines[0].components.map((c) => c.amountMinor);
-    expect(a + b).toBe(19n);
-    expect(a - b === 1n || b - a === 1n).toBe(true);
+    expect(r.lines[0].taxMinor).toBe(18n);
+    expect(r.lines[0].components.map((c) => c.amountMinor)).toEqual([9n, 9n]);
+  });
+
+  it('gives unequal parts an exact share of one rounded total', () => {
+    const r = calculateTax({
+      ...base,
+      lines: [105n],
+      components: [
+        { component: 'state', scope: 'always', rateBp: 600 },
+        { component: 'city', scope: 'always', rateBp: 300 },
+      ],
+      supply: 'within',
+    });
+    // 9% of 105 = 9.45, so 9, shared 6 to 3.
+    expect(r.lines[0].components.map((c) => c.amountMinor)).toEqual([6n, 3n]);
   });
 
   it('extracts tax from an inclusive price and the two sides add back to the price (golden)', () => {
@@ -158,6 +170,7 @@ describe('tax calculator', () => {
         );
         if (priceInclusive) expect(l.baseMinor + l.taxMinor).toBe(amount);
         expect(r.grossMinor).toBe(r.baseMinor + r.taxMinor);
+        expect(l.components[0].amountMinor).toBe(l.components[1].amountMinor);
       }
     }
   });

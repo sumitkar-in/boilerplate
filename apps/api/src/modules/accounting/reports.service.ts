@@ -19,6 +19,7 @@ import {
 import { yearEarlier } from './domain/period-columns';
 import {
   buildBalanceSheet,
+  onTheirOwnSide,
   buildProfitLoss,
   type StmtGroup,
   type StmtLedger,
@@ -39,6 +40,7 @@ import { acLedger } from './entities/ledger';
 import { acVoucherType } from './entities/voucher-type';
 import { acSettings, acVoucher } from './entities/voucher';
 import { lineSource } from './line-source';
+import { twoSidedLedgers } from './two-sided.query';
 
 const big = (v: unknown): bigint =>
   typeof v === 'bigint' || typeof v === 'number' || typeof v === 'string'
@@ -505,6 +507,8 @@ export class ReportsService {
       costCentreId?: string;
       /** Leave year-end closing journals out: profit and loss shows a closed year's income and expense. */
       excludeClosing?: boolean;
+      /** For a balance sheet: advances and overdrafts on the side they belong to. */
+      ownSide?: boolean;
     },
   ): Promise<{ groups: StmtGroup[]; ledgers: StmtLedger[] }> {
     const conds: SQL[] = [];
@@ -538,7 +542,7 @@ export class ReportsService {
         .where(conds.length ? and(...conds) : undefined)
         .groupBy(acLedger.id)
         .orderBy(asc(acLedger.code));
-      return {
+      const data = {
         groups: [...groups].sort(byGroupOrder).map((g) => ({
           id: g.id,
           name: g.name,
@@ -547,6 +551,18 @@ export class ReportsService {
         })),
         ledgers: rows.map((r) => ({ ...r, net: big(r.net) })),
       };
+      if (!bounds.ownSide) return data;
+      const parent = (code: string) =>
+        groups.find((g) => g.templateCode === code)?.id ?? null;
+      return onTheirOwnSide(
+        data.groups,
+        data.ledgers,
+        await twoSidedLedgers(db),
+        {
+          asset: parent('current-assets'),
+          liability: parent('current-liabilities'),
+        },
+      );
     });
   }
 
@@ -580,6 +596,7 @@ export class ReportsService {
     const { groups, ledgers } = await this.statementData(tenant, {
       to: q.asOf,
       branchId: q.branchId,
+      ownSide: true,
     });
     const b = buildBalanceSheet(groups, ledgers);
     return {

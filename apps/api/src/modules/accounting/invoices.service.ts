@@ -1,3 +1,7 @@
+import { currency, exponentOf } from '../../core/money';
+import type { RoundOff } from './domain/invoice';
+import { assertCanAddTo } from './note-source';
+import { AccountingSettingsService } from './settings.service';
 import type { EntryInput } from './entities/voucher-draft';
 import { receivedIncomeLines } from './domain/invoice';
 import type { PostResult } from './posting.service';
@@ -99,6 +103,22 @@ export type Within = {
   posted: (result: PostResult) => void;
 };
 
+/** A foreign document is owed in its own currency, so no tax in ours may be added to what the party owes. */
+function assertNothingAdded(tax: {
+  ledgerLines?: ItemInput[];
+  selfAssessed?: ItemInput[];
+}) {
+  const sum = (lines: ItemInput[] = []) =>
+    lines.reduce((s, l) => s + l.minor, 0n);
+  if (sum(tax.ledgerLines) !== sum(tax.selfAssessed))
+    throw new BadRequestException(
+      'A foreign-currency invoice cannot charge tax: export under a letter of undertaking, or use reverse charge for an import',
+    );
+}
+
+/** A document that can be stored as typed and posted later. */
+export type EntryDocument = 'expense' | 'income' | 'sales' | 'purchase';
+
 @Injectable()
 export class InvoicesService {
   private stockReturnHandler: StockReturnHandler | null = null;
@@ -113,6 +133,7 @@ export class InvoicesService {
     private readonly credit: PartyCreditService,
     private readonly withholding: WithholdingService,
     private readonly access: BranchAccessService,
+    private readonly settings: AccountingSettingsService,
   ) {}
 
   /** Registered by InventoryModule on init so accounting stays free of an inventory dependency. */
@@ -128,26 +149,31 @@ export class InvoicesService {
   /** Fills an entry's defaults once, so what is approved is what posts. */
   async resolveEntry(
     tenant: TenantContext,
-    kind: 'expense' | 'income',
+    kind: EntryDocument,
     input: EntryInput,
   ): Promise<EntryInput> {
-    return this.withDefaults(
-      tenant,
-      input,
-      kind === 'expense' ? 'expense' : 'sales',
-    );
+    return this.withDefaults(tenant, input, kind === 'income' ? 'sales' : kind);
   }
 
   /** Posts a stored entry inside the caller's transaction, by the same path that posts one outright. */
   async postEntry(
     tenant: TenantContext,
-    kind: 'expense' | 'income',
+    kind: EntryDocument,
     input: EntryInput,
     head: { date: string; narration?: string; idempotencyKey: string },
     within: Within,
   ): Promise<void> {
     const dto = { ...input, ...head };
     if (kind === 'expense') await this.expense(tenant, dto, within);
+    else if (kind === 'purchase')
+      await this.purchase(
+        tenant,
+        dto as PurchaseInvoiceDto,
+        undefined,
+        undefined,
+        undefined,
+        within,
+      );
     else if (dto.partyId)
       await this.sales(tenant, dto as SalesInvoiceDto, undefined, within);
     else await this.receivedIncome(tenant, dto, within);
@@ -215,13 +241,20 @@ export class InvoicesService {
       partyId: dto.partyId,
       itemLedgerIds: items.map((i) => i.ledgerId),
     });
+    const { addsToInvoiceId, partyId, date } = dto;
+    if (addsToInvoiceId)
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        assertCanAddTo(db, addsToInvoiceId, { partyId, date }),
+      );
     const tax = await this.taxFor(tenant, 'sales', dto, items);
+    if (extension) assertNothingAdded(tax);
     const dueDate = await this.dueDate(
       tenant,
       dto.partyId,
       dto.date,
       dto.dueDate,
     );
+    const roundOff = await this.roundOff(tenant, dto);
     const posted = await this.post(
       tenant,
       dto,
@@ -232,11 +265,11 @@ export class InvoicesService {
           items: tax.items,
           tax: [...(tax.ledgerLines ?? []), ...extra],
           dueDate,
+          roundOff,
         }),
       tax.taxLines,
       undefined,
-      // A foreign-currency document carries no GST details.
-      extension ? undefined : tax.document,
+      tax.document,
       this.withhold(dto, 'tcs', [...tax.items, ...(tax.ledgerLines ?? [])]),
       extension?.afterPost,
       within,
@@ -402,8 +435,11 @@ export class InvoicesService {
     /** The stock-received-not-billed ledger of a stock purchase: a liability that items may be booked to (ADR 0090). */
     stockClearingLedgerId?: string,
     extension?: InvoiceExtension,
+    within?: Within,
   ) {
-    const dto = await this.withDefaults(tenant, given, 'purchase');
+    const dto = within
+      ? given
+      : await this.withDefaults(tenant, given, 'purchase');
     const items = this.items(dto.items);
     const ctx = await this.prepare(tenant, {
       voucherKind: 'purchase',
@@ -413,12 +449,14 @@ export class InvoicesService {
       exemptFromNature: stockClearingLedgerId,
     });
     const tax = await this.taxFor(tenant, 'purchase', dto, items);
+    if (extension) assertNothingAdded(tax);
     const dueDate = await this.dueDate(
       tenant,
       dto.partyId,
-      dto.date,
+      dto.billDate ?? dto.date,
       dto.dueDate,
     );
+    const roundOff = await this.roundOff(tenant, dto);
     return this.post(
       tenant,
       dto,
@@ -432,15 +470,18 @@ export class InvoicesService {
             (i) => !stockClearingLedgerId || i.minor > 0n,
           ),
           tax: tax.ledgerLines,
-          // Tax deducted is owed to the government, so the vendor is owed that much less.
-          selfAssessed: [...(tax.selfAssessed ?? []), ...extra],
+          selfAssessed: tax.selfAssessed,
+          deducted: extra,
           dueDate,
+          billDate: dto.billDate,
+          roundOff,
         }),
       tax.taxLines,
       tx,
-      extension ? undefined : tax.document,
+      tax.document,
       this.withhold(dto, 'tds', tax.items),
       extension?.afterPost,
+      within,
     );
   }
 
@@ -459,9 +500,9 @@ export class InvoicesService {
         "billNo (the vendor's invoice number) is required with partyId",
       );
     }
-    if (!onCredit && (dto.billNo || dto.dueDate)) {
+    if (!onCredit && (dto.billNo || dto.dueDate || dto.billDate)) {
       throw new BadRequestException(
-        'billNo and dueDate apply only to an expense on credit',
+        'billNo, billDate and dueDate apply only to an expense on credit',
       );
     }
     const items = this.items(dto.items);
@@ -486,6 +527,7 @@ export class InvoicesService {
               tax: tax.ledgerLines,
               selfAssessed: [...(tax.selfAssessed ?? []), ...extra],
               dueDate: dto.dueDate,
+              billDate: dto.billDate,
             })
           : paidExpenseLines({
               paidFromLedgerId: dto.paidFromLedgerId!,
@@ -528,12 +570,17 @@ export class InvoicesService {
       priceInclusive?: boolean;
       branchId?: string;
       reverseCharge?: boolean;
+      billDate?: string;
+      addsToInvoiceId?: string;
     },
     items: ItemInput[],
   ) {
+    // The rate is the one in force when the supplier invoiced, not when the bill was booked.
+    const date = dto.billDate ?? dto.date;
     const plan = await this.taxes.planDocument(tenant, {
       docKind,
-      date: dto.date,
+      date,
+      bookedOn: dto.date,
       currency: dto.currency,
       items: items.map((it, i) => ({
         amount: it.minor,
@@ -553,11 +600,12 @@ export class InvoicesService {
     const document = await this.documents.describe(tenant, {
       kind: docKind,
       documentNo: 'billNo' in dto ? (dto.billNo as string) : undefined,
-      date: dto.date,
+      date,
       partyId: dto.partyId,
       branchId: dto.branchId,
       counterpartyJurisdiction: dto.counterpartyJurisdiction,
       reverseCharge: dto.reverseCharge,
+      originalVoucherId: dto.addsToInvoiceId,
       taxLines: plan?.taxLines,
       items: items.map((it, i) => ({
         taxCodeId: dto.items[i].taxCodeId,
@@ -567,20 +615,35 @@ export class InvoicesService {
         taxableMinor: plan ? plan.itemAmounts[i] : it.minor,
       })),
     });
+    const dated = document && { ...document, documentDate: dto.billDate };
     if (!plan)
       return {
         items,
         ledgerLines: undefined,
         selfAssessed: undefined,
         taxLines: undefined,
-        document,
+        document: dated,
       };
     return {
-      document,
+      document: dated,
       items: items.map((it, i) => ({ ...it, minor: plan.itemAmounts[i] })),
       ledgerLines: plan.ledgerLines,
       selfAssessed: plan.selfAssessed,
       taxLines: plan.taxLines,
+    };
+  }
+
+  /** Where the difference goes when a document is rounded to whole units of its currency. */
+  private async roundOff(
+    tenant: TenantContext,
+    dto: { roundOff?: boolean; currency: string },
+  ): Promise<RoundOff | undefined> {
+    if (!dto.roundOff) return undefined;
+    return {
+      ledgerId: await this.tenantDb.withTenantDb(tenant, (db) =>
+        this.settings.systemLedgerId(db, 'round_off'),
+      ),
+      unitMinor: 10n ** BigInt(exponentOf(currency(dto.currency))),
     };
   }
 
@@ -714,7 +777,10 @@ export class InvoicesService {
         ...input,
         lines: linesFor(extra),
         actorId: tenant.userId,
-        afterPost: (t, voucher) => this.withholding.record(t, voucher.id, plan),
+        afterPost: async (t, voucher) => {
+          await this.withholding.record(t, voucher.id, plan);
+          await afterPost?.(t, voucher);
+        },
       });
     };
     if (tx) return postResultToApi(posted(await run(tx)));

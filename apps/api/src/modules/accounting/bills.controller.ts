@@ -7,6 +7,8 @@ import { CurrentTenant } from '../../core/common/decorators/current-tenant.decor
 import { Permissions } from '../../core/common/decorators/permissions.decorator';
 import { TenantModuleController } from '../../core/common/decorators/tenant-module-controller.decorator';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { MsmeDuesQueryDto } from './dto/msme.dto';
+import { MsmeService } from './msme.service';
 import { BillsService } from './bills.service';
 import { BillsQueryDto } from './dto/bills-query.dto';
 
@@ -14,6 +16,7 @@ import { BillsQueryDto } from './dto/bills-query.dto';
 @TenantModuleController('accounting', 'accounting/bills')
 export class BillsController {
   constructor(
+    private readonly msme: MsmeService,
     private readonly bills: BillsService,
     private readonly pdf: PdfService,
   ) {}
@@ -26,6 +29,19 @@ export class BillsController {
   })
   list(@CurrentTenant() tenant: TenantContext, @Query() q: BillsQueryDto) {
     return this.bills.list(tenant, q);
+  }
+
+  @Get('msme-dues')
+  @Permissions('accounting:bills:read')
+  @ApiOkResponse({
+    description:
+      'Unpaid bills of micro and small suppliers, with the last day to pay each.',
+  })
+  msmeDues(
+    @CurrentTenant() tenant: TenantContext,
+    @Query() q: MsmeDuesQueryDto,
+  ) {
+    return this.msme.dues(tenant, q);
   }
 
   @Get(':id/pdf')

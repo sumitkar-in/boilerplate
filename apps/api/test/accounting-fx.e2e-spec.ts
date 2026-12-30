@@ -349,6 +349,56 @@ describe('Foreign-currency documents (e2e)', () => {
     await post('/accounting/fx/invoices', invoice(), viewerToken).expect(403);
   });
 
+  it('revalues open bills at a closing rate and takes it back the next day', async () => {
+    const asOf = '2026-07-31';
+    const all = (await get('/accounting/fx/bills?limit=200').expect(200)).body
+      .rows as Array<{ currency: string }>;
+    const rates = [...new Set(all.map((b) => b.currency))].map((currency) => ({
+      currency,
+      rate: currency === 'USD' ? '90' : '1',
+    }));
+    const url = '/accounting/fx/revaluation';
+    await post(`${url}/preview`, { asOf, rates: [] }).expect(400);
+    const preview = (await post(`${url}/preview`, { asOf, rates }).expect(200))
+      .body as {
+      rows: Array<{
+        currency: string;
+        direction: string;
+        foreignMinor: string;
+        carriedMinor: string;
+        gainMinor: string;
+      }>;
+      adjustmentMinor: string;
+    };
+    const usd = preview.rows.find(
+      (r) => r.currency === 'USD' && r.direction === 'receivable',
+    )!;
+    expect(BigInt(usd.gainMinor)).toBe(
+      BigInt(usd.foreignMinor) * 90n - BigInt(usd.carriedMinor),
+    );
+    const book = { asOf, rates, idempotencyKey: key() };
+    await post(url, book, viewerToken).expect(403);
+    await post(url, book).expect(201);
+    await post(url, { ...book, idempotencyKey: key() }).expect(409);
+    const on = async (to: string) => {
+      const { rows } = (
+        await get(`/accounting/reports/trial-balance?to=${to}`).expect(200)
+      ).body as {
+        rows: Array<{
+          code: string;
+          closingDebitMinor: string;
+          closingCreditMinor: string;
+        }>;
+      };
+      const row = rows.find((r) => r.code === 'SYS-FX-REVALUATION');
+      return row
+        ? BigInt(row.closingDebitMinor) - BigInt(row.closingCreditMinor)
+        : 0n;
+    };
+    expect(await on(asOf)).toBe(BigInt(preview.adjustmentMinor));
+    expect(await on('2026-08-01')).toBe(0n);
+  });
+
   it('keeps one company away from another', async () => {
     const bill = await raise();
     const other = await provisionTestTenant({ features: ['accounting'] });

@@ -15,7 +15,7 @@ import type {
   VoucherDraftPayload,
 } from './entities/voucher-draft';
 import { NotesService } from './notes.service';
-import type { PostResult } from './posting.service';
+import { PostingService, type PostResult } from './posting.service';
 import { WriteOffsService } from './write-offs.service';
 
 /** Who a draft posts as: the event relay has no more of the caller than this. */
@@ -46,7 +46,7 @@ class Checked extends Error {
   }
 }
 
-/** Posts the note or write-off a draft holds, by the same services that post one outright. */
+/** Posts the document a draft holds, by the same services that post one outright. */
 @Injectable()
 export class DraftDocumentsService {
   constructor(
@@ -55,11 +55,12 @@ export class DraftDocumentsService {
     private readonly notes: NotesService,
     private readonly writeOffs: WriteOffsService,
     private readonly invoices: InvoicesService,
+    private readonly posting: PostingService,
   ) {}
 
   /** What a person asked to approve needs to see; the stored request holds only ids. */
   async describe(db: NodePgDatabase, document: DraftDocument) {
-    if (document.type === 'expense' || document.type === 'income') {
+    if ('input' in document) {
       const { input } = document;
       const [party] = input.partyId
         ? await db
@@ -118,8 +119,8 @@ export class DraftDocumentsService {
       number: original?.number,
       party: original?.party ?? undefined,
       ledger: undefined,
-      reason: document.reason,
-      items: document.items,
+      reason: 'reason' in document ? document.reason : undefined,
+      items: 'items' in document ? document.items : [],
     };
   }
 
@@ -133,24 +134,37 @@ export class DraftDocumentsService {
     const idempotencyKey = `voucher-draft:${draft.id}`;
     // Posting and allocating read the tenant and the user, and nothing else of the context.
     const as = tenant as TenantContext;
-    if (document!.type === 'expense' || document!.type === 'income') {
+    if (!document) throw new Error('The draft holds no document');
+    if ('input' in document) {
       let result: PostResult | undefined;
       await this.invoices.postEntry(
         as,
-        document!.type,
-        document!.input,
+        document.type,
+        document.input,
         { date: draft.voucherDate, narration, idempotencyKey },
         { tx, posted: (r) => (result = r) },
       );
       return result!;
     }
-    if (document!.type === 'note')
+    if (document.type === 'reversal')
+      return this.posting.reverseWithin(
+        tx,
+        document.originalVoucherId,
+        {
+          voucherDate: draft.voucherDate,
+          narration,
+          idempotencyKey,
+          actorId: tenant.userId,
+        },
+        { byHand: true },
+      );
+    if (document.type === 'note')
       return (
         await this.notes.postWithin(
           as,
           tx,
           {
-            ...document!,
+            ...document,
             date: draft.voucherDate,
             narration,
             idempotencyKey,
@@ -159,7 +173,7 @@ export class DraftDocumentsService {
         )
       ).result;
     return this.writeOffs.postWithin(as, tx, {
-      ...document!,
+      ...document,
       date: draft.voucherDate,
       narration,
       idempotencyKey,

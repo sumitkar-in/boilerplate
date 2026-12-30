@@ -66,6 +66,7 @@ export class StatementLayoutsService {
       const data = await this.reports.statementData(tenant, {
         to,
         branchId: q.branchId,
+        ownSide: true,
       });
       sheets.push(buildBalanceSheet(data.groups, data.ledgers));
     }

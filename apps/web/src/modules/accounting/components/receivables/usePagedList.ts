@@ -7,8 +7,8 @@ import type { Paging } from "../../api/receivables";
  * Server-paged list for endpoints that take only page parameters plus their own filters (bills, settlements).
  * Keep `filters` referentially stable (useMemo); on a filter change call `table.setPage(0)`.
  */
-export function usePagedList<T, F extends object>(
-  fetcher: (p: F & Paging) => Promise<ListResult<T>>,
+export function usePagedList<R extends ListResult<unknown>, F extends object>(
+  fetcher: (p: F & Paging) => Promise<R>,
   filters: F,
   fallbackError: string,
 ) {

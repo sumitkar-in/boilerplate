@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   AdvancedDataTable,
   Button,
+  Checkbox,
   ErrorState,
   MoneyDisplay,
   useAccess,
@@ -12,21 +13,24 @@ import { listItc, type ItcKind, type ItcLine } from "../api/itc";
 import { ItcDialog } from "../components/reconciliation/ItcDialog";
 import { usePagedList } from "../components/receivables/usePagedList";
 
-const NO_FILTERS = {};
+const ALL = {};
+const UNPAID = { unpaid: "true" };
 const AMOUNTS = [
   "amountMinor",
   "reversedMinor",
   "reclaimedMinor",
   "pendingMinor",
+  "giveBackMinor",
 ] as const;
 
 export function ItcPage() {
   const { t } = useTranslation();
   const { canWrite } = useAccess();
   const [chosen, setChosen] = useState<{ line: ItcLine; kind: ItcKind }>();
+  const [unpaidOnly, setUnpaidOnly] = useState(false);
   const { table, data, loading, error, reload } = usePagedList(
     listItc,
-    NO_FILTERS,
+    unpaidOnly ? UNPAID : ALL,
     t("accounting.loadFailed"),
   );
   const plain = { sortable: false, filterable: false } as const;
@@ -83,6 +87,14 @@ export function ItcPage() {
       aria-label={t("accounting.itc.title")}
     >
       <div className="ui-page-body">
+        <Checkbox
+          label={t("accounting.itc.unpaidOnly")}
+          checked={unpaidOnly}
+          onChange={(e) => {
+            setUnpaidOnly(e.target.checked);
+            table.setPage(0);
+          }}
+        />
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
         <AdvancedDataTable<ItcLine>
           data={data?.rows ?? []}

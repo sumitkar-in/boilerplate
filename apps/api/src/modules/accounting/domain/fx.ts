@@ -55,3 +55,43 @@ export function carriedValue(
   ).minor;
   return share < a.baseLeft ? share : a.baseLeft;
 }
+
+export interface OpenForeignBill {
+  direction: 'receivable' | 'payable';
+  currency: string;
+  /** Still owed, in the bill's currency and at its value in the books. */
+  foreignMinor: bigint;
+  carriedMinor: bigint;
+}
+
+/**
+ * Open bills at a closing rate, one row for each currency and side. `gainMinor` is what the books gain by it: more
+ * owed to us, or less owed by us. Each bill is converted and rounded once.
+ */
+export function revalue(
+  bills: readonly OpenForeignBill[],
+  rates: ReadonlyMap<string, string>,
+  base: string,
+  mode: RoundingMode,
+) {
+  const rows = new Map<string, OpenForeignBill & { valueMinor: bigint }>();
+  for (const b of bills) {
+    const rate = rates.get(b.currency);
+    if (!rate) throw new FxRuleError(`Give the closing rate of ${b.currency}`);
+    const value = toBase(b.foreignMinor, b.currency, base, rate, mode);
+    const id = `${b.currency}|${b.direction}`;
+    const row = rows.get(id);
+    if (row) {
+      row.foreignMinor += b.foreignMinor;
+      row.carriedMinor += b.carriedMinor;
+      row.valueMinor += value;
+    } else rows.set(id, { ...b, valueMinor: value });
+  }
+  return [...rows.values()].map((r) => ({
+    ...r,
+    gainMinor:
+      r.direction === 'receivable'
+        ? r.valueMinor - r.carriedMinor
+        : r.carriedMinor - r.valueMinor,
+  }));
+}
