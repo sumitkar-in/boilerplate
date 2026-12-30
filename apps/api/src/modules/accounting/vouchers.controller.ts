@@ -21,6 +21,9 @@ import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import { voucherPdf } from './prints/voucher.print';
 import { PostVoucherDto, ReverseVoucherDto } from './dto/post-voucher.dto';
 import { DraftApprovalService } from './draft-approval.service';
+import { todayUtc } from './clock';
+import { reversalDate } from './domain/reversal';
+import { VoucherDraftsService } from './voucher-drafts.service';
 import { PostingService } from './posting.service';
 import { toPostInput } from './voucher-input';
 import { VoucherListQueryDto } from './dto/voucher-list-query.dto';
@@ -41,6 +44,7 @@ export class VouchersController {
     private readonly settings: AccountingSettingsService,
     private readonly list: VoucherListService,
     private readonly approval: DraftApprovalService,
+    private readonly drafts: VoucherDraftsService,
   ) {}
 
   @Get()
@@ -120,13 +124,25 @@ export class VouchersController {
   @Permissions('accounting:vouchers:reverse')
   @ApiCreatedResponse({
     description:
-      'Posts the opposite voucher. A voucher is reversed at most once.',
+      'Posts the opposite voucher. A voucher is reversed at most once. While reversals need approval, a draft waits instead.',
   })
   async reverse(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReverseVoucherDto,
   ) {
+    if (await this.approval.requires(tenant, 'reversal')) {
+      // Reads as not found outside the caller's branches.
+      const original = await this.vouchers.detail(tenant, id);
+      const draft = await this.drafts.raise(tenant, {
+        kind: 'reversal',
+        date: dto.voucherDate ?? reversalDate(original.voucherDate, todayUtc()),
+        narration: dto.narration,
+        idempotencyKey: dto.idempotencyKey,
+        document: { type: 'reversal', originalVoucherId: id },
+      });
+      return { ...draft, awaitingApproval: true };
+    }
     return toApi(await this.posting.reverse(tenant, id, dto));
   }
 }

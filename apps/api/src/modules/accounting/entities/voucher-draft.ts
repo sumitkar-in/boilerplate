@@ -30,7 +30,10 @@ export type DraftDocument =
       expenseLedgerId: string;
     }
   | { type: 'expense'; input: EntryInput }
-  | { type: 'income'; input: EntryInput };
+  | { type: 'income'; input: EntryInput }
+  | { type: 'sales'; input: EntryInput }
+  | { type: 'purchase'; input: EntryInput }
+  | { type: 'reversal'; originalVoucherId: string };
 
 /** An expense or income entry as typed, with its defaults already filled in; tax is worked out when it posts. */
 export type EntryInput = {

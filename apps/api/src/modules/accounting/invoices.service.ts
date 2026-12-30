@@ -99,6 +99,9 @@ export type Within = {
   posted: (result: PostResult) => void;
 };
 
+/** A document that can be stored as typed and posted later. */
+export type EntryDocument = 'expense' | 'income' | 'sales' | 'purchase';
+
 @Injectable()
 export class InvoicesService {
   private stockReturnHandler: StockReturnHandler | null = null;
@@ -128,26 +131,31 @@ export class InvoicesService {
   /** Fills an entry's defaults once, so what is approved is what posts. */
   async resolveEntry(
     tenant: TenantContext,
-    kind: 'expense' | 'income',
+    kind: EntryDocument,
     input: EntryInput,
   ): Promise<EntryInput> {
-    return this.withDefaults(
-      tenant,
-      input,
-      kind === 'expense' ? 'expense' : 'sales',
-    );
+    return this.withDefaults(tenant, input, kind === 'income' ? 'sales' : kind);
   }
 
   /** Posts a stored entry inside the caller's transaction, by the same path that posts one outright. */
   async postEntry(
     tenant: TenantContext,
-    kind: 'expense' | 'income',
+    kind: EntryDocument,
     input: EntryInput,
     head: { date: string; narration?: string; idempotencyKey: string },
     within: Within,
   ): Promise<void> {
     const dto = { ...input, ...head };
     if (kind === 'expense') await this.expense(tenant, dto, within);
+    else if (kind === 'purchase')
+      await this.purchase(
+        tenant,
+        dto as PurchaseInvoiceDto,
+        undefined,
+        undefined,
+        undefined,
+        within,
+      );
     else if (dto.partyId)
       await this.sales(tenant, dto as SalesInvoiceDto, undefined, within);
     else await this.receivedIncome(tenant, dto, within);
@@ -402,8 +410,11 @@ export class InvoicesService {
     /** The stock-received-not-billed ledger of a stock purchase: a liability that items may be booked to (ADR 0090). */
     stockClearingLedgerId?: string,
     extension?: InvoiceExtension,
+    within?: Within,
   ) {
-    const dto = await this.withDefaults(tenant, given, 'purchase');
+    const dto = within
+      ? given
+      : await this.withDefaults(tenant, given, 'purchase');
     const items = this.items(dto.items);
     const ctx = await this.prepare(tenant, {
       voucherKind: 'purchase',
@@ -442,6 +453,7 @@ export class InvoicesService {
       extension ? undefined : tax.document,
       this.withhold(dto, 'tds', tax.items),
       extension?.afterPost,
+      within,
     );
   }
 
