@@ -267,6 +267,45 @@ describe('Fixed assets (e2e)', () => {
     expect(summary[0].code).toBe('MACH');
   });
 
+  it('charges GST on the sale of an asset and lists it in the returns', async () => {
+    await post('/accounting/tax/presets/install').expect(201);
+    await put('/accounting/tax/settings', { jurisdictionCode: 'ST-A' }).expect(
+      200,
+    );
+    const { rows: codes } = (
+      await get('/accounting/tax-codes?limit=50').expect(200)
+    ).body as { rows: Array<{ id: string; code: string }> };
+    const a = (await newAsset('A-GST', '1000000').expect(201)).body;
+    await post(`/assets/${a.id}/capitalise`, {
+      startDate: '2027-02-01',
+    }).expect(201);
+    const before = await balance(bank);
+    const out = (
+      await post(`/assets/${a.id}/dispose`, {
+        method: 'sale',
+        disposedOn: '2027-02-28',
+        proceedsMinor: '1000000',
+        proceedsLedgerId: bank,
+        taxCodeId: codes.find((c) => c.code === 'TAX-18')!.id,
+        hsnCode: '8471',
+        idempotencyKey: randomUUID(),
+      }).expect(201)
+    ).body;
+    // The buyer pays the tax too, and it is no part of the gain.
+    expect((await balance(bank)) - before).toBe(1_180_000n);
+    expect(out.gainLossMinor).toBe(
+      (1_000_000n - BigInt(out.bookValueMinor)).toString(),
+    );
+    const { rows } = (
+      await get(
+        '/accounting/tax/returns?report=gstr1&from=2027-02-01&to=2027-02-28&limit=100',
+      ).expect(200)
+    ).body as { rows: Array<{ section: string; hsn?: string }> };
+    expect(rows.some((r) => r.section.startsWith('hsn') && r.hsn === '8471')).toBe(
+      true,
+    );
+  });
+
   it('asks a second person where depreciation needs approval', async () => {
     const a = (await newAsset('A-4', '1000000').expect(201)).body;
     await post(`/assets/${a.id}/capitalise`, {

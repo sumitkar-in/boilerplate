@@ -3013,6 +3013,10 @@ export const en = {
         method: "Method",
         proceeds: "Proceeds",
         proceedsLedger: "Proceeds go to",
+        taxCode: "GST on the sale",
+        taxHint: "Added on top of the proceeds.",
+        buyer: "Sold to",
+        hsn: "HSN code",
         statuses: {
           draft: "Draft",
           active: "In service",

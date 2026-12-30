@@ -147,6 +147,9 @@ export const disposeAsset = (
     disposedOn: string;
     proceedsMinor?: string;
     proceedsLedgerId?: string;
+    taxCodeId?: string;
+    partyId?: string;
+    hsnCode?: string;
     idempotencyKey: string;
   },
 ) =>
@@ -229,6 +232,16 @@ export const saveSettings = (body: Partial<AssetsSettings>) =>
   apiFetch<AssetsSettings>("/assets/settings", { method: "PUT", body });
 
 export type LedgerOption = { id: string; code: string; name: string };
+export type PickOption = { id: string; code: string; name: string };
+export const allTaxCodes = () =>
+  apiFetch<ListResult<PickOption>>(
+    `/accounting/tax-codes${buildQueryString({ limit: PICKER_PAGE })}`,
+  ).then((r) => r.rows);
+export const allParties = () =>
+  apiFetch<ListResult<PickOption>>(
+    `/accounting/parties${buildQueryString({ limit: PICKER_PAGE, sortBy: "code" })}`,
+  ).then((r) => r.rows);
+
 export const allLedgers = () =>
   apiFetch<ListResult<LedgerOption>>(
     `/accounting/ledgers${buildQueryString({ limit: PICKER_PAGE })}`,
