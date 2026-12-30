@@ -123,6 +123,68 @@ describe('GST returns', () => {
     });
   });
 
+  it('sums what bears no tax by kind, and tells non-GST from exempt', () => {
+    const untaxed = (rateClass: string, interState = false) =>
+      item(1_000n, interState, {
+        rateBp: 0,
+        rateClass,
+        tax: { igst: 0n, cgst: 0n, sgst: 0n, cess: 0n },
+      });
+    const docs = [
+      doc('N1', 'sales', [untaxed('exempt'), untaxed('out-of-scope')]),
+      doc('N2', 'sales', [untaxed('exempt')], { buyerGstin: GSTIN }),
+      doc('N3', 'sales_return', [untaxed('exempt')]),
+    ];
+    const nil = find(gstr1(docs, large), 'section', 'nil');
+    expect(nil).toHaveLength(3);
+    expect(
+      nil.find((r) => r.category === 'exempt' && r.buyer === 'registered'),
+    ).toMatchObject({ taxable: 1_000n, supply: 'intra-state' });
+    expect(
+      nil.find((r) => r.category === 'exempt' && r.buyer === 'unregistered'),
+    ).toMatchObject({ taxable: 0n });
+    const boxes = gstr3b(docs);
+    expect(find(boxes, 'box', '3.1(c)')[0].taxable).toBe(1_000n);
+    expect(find(boxes, 'box', '3.1(e)')[0].taxable).toBe(1_000n);
+  });
+
+  it('counts the documents issued in each series', () => {
+    const docs = ['SI/9', 'SI/10', 'SI/8'].map((no) =>
+      doc(no, 'sales', [item(100n, false)]),
+    );
+    const issued = find(
+      gstr1([...docs, doc('CN/1', 'sales_return', [item(1n, false)])], large),
+      'section',
+      'docs',
+    );
+    expect(issued).toEqual([
+      {
+        section: 'docs',
+        category: 'invoice',
+        documentNo: 'SI/8 to SI/10',
+        quantity: '3',
+      },
+      {
+        section: 'docs',
+        category: 'credit note',
+        documentNo: 'CN/1',
+        quantity: '1',
+      },
+    ]);
+  });
+
+  it('puts credit on imports in its own boxes', () => {
+    const bought = (hsnCode: string) =>
+      doc('I1', 'purchase', [item(1_000n, true, { hsnCode })], {
+        category: 'import',
+        reverseCharge: true,
+      });
+    const boxes = gstr3b([bought('8471'), bought('998314')]);
+    expect(find(boxes, 'box', '4(A)(1)')[0].igst).toBe(180n);
+    expect(find(boxes, 'box', '4(A)(2)')[0].igst).toBe(180n);
+    expect(find(boxes, 'box', '4(A)(3)')[0].igst).toBe(0n);
+  });
+
   it('shows blocked credit as available and then reversed', () => {
     const rows = gstr3b([
       doc('B1', 'purchase', [item(10_000n, false, { blocked: 1_800n })]),

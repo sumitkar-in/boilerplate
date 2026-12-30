@@ -303,6 +303,8 @@ export const en = {
           category: "Supply",
           reverseCharge: "Reverse charge",
           noteType: "Note (C or D)",
+          supply: "Between states",
+          buyer: "Buyer",
           rate: "Rate %",
           section: "Table",
           hsn: "HSN/SAC",
