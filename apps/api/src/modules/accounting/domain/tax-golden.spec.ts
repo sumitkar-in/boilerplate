@@ -2,7 +2,7 @@ import { calculateTax, type TaxComponentRate } from './tax';
 import type { RoundingMode } from '../../../core/money';
 
 // Golden fixtures for the split-consumption archetype (TAX.md A1). Every expected value is worked by hand:
-// tax = round(base x rate); the two parts of a split rate are an exact allocation of the line tax.
+// tax = round(base x rate); the two equal parts of a split rate are each round(base x half rate).
 const slab = (pct: number): TaxComponentRate[] => [
   { component: 'part-a', scope: 'within', rateBp: (pct * 100) / 2 },
   { component: 'part-b', scope: 'within', rateBp: (pct * 100) / 2 },
@@ -142,14 +142,37 @@ const CASES: Golden[] = [
     parts: [[2n]],
   },
   {
-    name: 'odd tax: extra unit goes to one part',
+    // 105 x 9% = 9.45 each. Rounding the total first gave 19 and two different halves.
+    name: 'equal parts stay equal when the total would be odd',
     pct: 18,
     supply: 'within',
     inclusive: false,
     mode: 'HALF_UP',
     lines: [105n],
-    tax: [19n],
-    parts: [[10n, 9n]],
+    tax: [18n],
+    parts: [[9n, 9n]],
+  },
+  {
+    // 10050 x 9% = 904.5 each.
+    name: 'equal parts both round up at the half',
+    pct: 18,
+    supply: 'within',
+    inclusive: false,
+    mode: 'HALF_UP',
+    lines: [10050n],
+    tax: [1810n],
+    parts: [[905n, 905n]],
+  },
+  {
+    // 100000 x 9 / 118 = 7627.1 each, and the rest is the taxable value.
+    name: 'equal parts inside an inclusive price',
+    pct: 18,
+    supply: 'within',
+    inclusive: true,
+    mode: 'HALF_UP',
+    lines: [100000n],
+    tax: [15254n],
+    parts: [[7627n, 7627n]],
   },
   {
     name: 'odd tax of 1.01',

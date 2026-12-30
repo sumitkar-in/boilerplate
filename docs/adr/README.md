@@ -146,3 +146,4 @@ The saas-starter ADRs that shared a number with the boilerplate-adapted series (
 | 0141 | AC Input tax credit reversal and reclaim | Accounting | Proposed |
 | 0142 | Stand-in approvers and department conditions | Core approvals | Accepted |
 | 0143 | Performance is its own module | Performance | Accepted |
+| 0144 | Equal GST halves are rounded on their own | Accounting | Proposed |

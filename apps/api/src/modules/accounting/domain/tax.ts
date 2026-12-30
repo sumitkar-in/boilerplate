@@ -60,9 +60,27 @@ export const applicableComponents = (
   components.filter((c) => c.scope === 'always' || c.scope === supply);
 
 /**
+ * True when a rate is charged as equal parts inside one place (half to the centre, half to the state). The
+ * law charges each part on its own and both must be the same, so they cannot share a total unevenly.
+ */
+const hasTwins = (parts: readonly TaxComponentRate[]): boolean =>
+  parts.some((a, i) =>
+    parts.some(
+      (b, j) =>
+        i < j &&
+        a.scope === 'within' &&
+        b.scope === 'within' &&
+        a.rateBp === b.rateBp &&
+        a.rateBp > 0,
+    ),
+  );
+
+/**
  * Line-level tax: the line's total tax is rounded once, then split across components by rate with
  * largest-remainder allocation, so the parts always add up to the total and no component is rounded on
  * its own (M8). Inclusive prices extract the net with one rounding and take the tax as gross minus net.
+ * Equal parts are the exception (ADR 0144): each is worked out from its own rate, so they come out the same,
+ * and the line's tax is their sum.
  */
 export function calculateTax(input: TaxCalcInput): TaxCalcResult {
   if (input.lines.length === 0) throw new TaxRuleError('No lines to tax');
@@ -78,6 +96,29 @@ export function calculateTax(input: TaxCalcInput): TaxCalcResult {
     if (amount <= 0n) throw new TaxRuleError('Line amounts must be positive');
     let base = amount;
     let tax = 0n;
+    if (hasTwins(parts)) {
+      const over = BigInt(10000 + (input.priceInclusive ? totalBp : 0));
+      const each = weights.map(
+        (bp) =>
+          round(
+            mul(money(amount, input.currency), new Rational(bp, over)),
+            input.mode,
+          ).minor,
+      );
+      tax = each.reduce((s, x) => s + x, 0n);
+      base = input.priceInclusive ? amount - tax : amount;
+      if (base <= 0n)
+        throw new TaxRuleError('The amount is too small to hold its tax');
+      return {
+        baseMinor: base,
+        taxMinor: tax,
+        components: parts.map((c, i) => ({
+          component: c.component,
+          rateBp: c.rateBp,
+          amountMinor: each[i],
+        })),
+      };
+    }
     if (totalBp > 0) {
       if (input.priceInclusive) {
         base = round(
