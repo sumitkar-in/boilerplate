@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsISO8601,
   IsOptional,
@@ -23,6 +25,17 @@ export class GstPeriodDto {
   @IsOptional()
   @Matches(GSTIN)
   gstin?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Use only credit that an imported GSTR-2B offers; the rest is held.',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value,
+  )
+  @IsBoolean()
+  matchedOnly?: boolean;
 }
 
 export class GstSettleDto extends GstPeriodDto {

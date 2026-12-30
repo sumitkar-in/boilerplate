@@ -1,3 +1,5 @@
+import type { TaxHead } from '../rules/returns/gstr';
+import type { ReturnDocument } from './gst-returns';
 import { isGstin } from '../../../core/common/gstin';
 /** GSTR-2B rows from our own CSV or XLSX columns, and their match against purchases in the books. */
 export const GSTR2B_COLUMNS = [
@@ -149,4 +151,40 @@ export function matchGstr2b(
     for (const b of rest)
       out.push({ status: 'only_books', differences: [], books: b });
   return out;
+}
+
+/** What names a document on both sides: its supplier, whether it is a note, and its number. */
+export const documentId = (d: {
+  supplierGstin: string;
+  documentType: string;
+  documentNo: string;
+}) => `${d.supplierGstin}|${d.documentType}|${documentKey(d.documentNo)}`;
+
+/**
+ * Credit of the invoices in the books that no imported statement offers. It can be taken once the supplier files
+ * them. A credit note always reduces credit, whether or not the supplier has filed it.
+ */
+export function heldCredit(
+  books: readonly ReturnDocument[],
+  offered: ReadonlySet<string>,
+): Record<TaxHead, bigint> {
+  const held = { igst: 0n, cgst: 0n, sgst: 0n, cess: 0n };
+  for (const d of books) {
+    if (d.reverseCharge || d.kind === 'purchase_return' || !d.buyerGstin)
+      continue;
+    const id = documentId({
+      supplierGstin: d.buyerGstin,
+      documentType: 'invoice',
+      documentNo: d.documentNo,
+    });
+    if (offered.has(id)) continue;
+    for (const i of d.items) {
+      if (i.blocked > 0n) continue;
+      held.igst += i.tax.igst;
+      held.cgst += i.tax.cgst;
+      held.sgst += i.tax.sgst;
+      held.cess += i.tax.cess;
+    }
+  }
+  return held;
 }

@@ -212,6 +212,17 @@ describe('GSTR-2B import and matching (e2e)', () => {
     // Purchases only: everything is credit, nothing to pay.
     expect(Number(before.credit.cgst)).toBeGreaterThan(0);
     expect(before.cashTotalMinor).toBe('0');
+    // INV/002 is in no statement, so its credit can be held back.
+    expect(before.held.cgst).toBe('9000');
+    const matched = await get(
+      '/accounting/gst/overview?period=2026-06&matchedOnly=true',
+    ).expect(200);
+    expect(Number(matched.body.credit.cgst)).toBe(
+      Number(before.credit.cgst) - 9000,
+    );
+    await get(
+      '/accounting/gst/overview?period=2026-05&matchedOnly=true',
+    ).expect(409);
 
     const group = (
       await get('/accounting/groups?search=Sales').expect(200)

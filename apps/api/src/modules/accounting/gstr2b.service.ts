@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, lte } from 'drizzle-orm';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { parseCsv } from '../../core/common/csv';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -13,7 +13,9 @@ import { CompanyProfileService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   Gstr2bError,
+  documentId,
   documentKey,
+  heldCredit,
   matchGstr2b,
   parseGstr2b,
   type Gstr2bDocument,
@@ -158,6 +160,38 @@ export class Gstr2bService {
       offset,
       rows: shown.slice(offset, offset + limit).map((m) => row(m, major)),
     };
+  }
+
+  /**
+   * Credit in the books up to the month's end that no imported GSTR-2B offers, by head; null when none has been
+   * imported. Purchases from before the first imported month are taken as checked.
+   */
+  async held(tenant: TenantContext, gstin: string, period: string) {
+    const lines = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db
+        .select({
+          period: acGstr2bLine.period,
+          supplierGstin: acGstr2bLine.supplierGstin,
+          documentType: acGstr2bLine.documentType,
+          documentNo: acGstr2bLine.documentNo,
+          itcAvailable: acGstr2bLine.itcAvailable,
+        })
+        .from(acGstr2bLine)
+        .where(
+          and(eq(acGstr2bLine.gstin, gstin), lte(acGstr2bLine.period, period)),
+        ),
+    );
+    if (lines.length === 0) return null;
+    const first = lines.map((l) => l.period).sort()[0];
+    const [year, month] = period.split('-').map(Number);
+    const books = await this.returns.purchases(tenant, gstin, {
+      from: `${first}-01`,
+      to: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10),
+    });
+    return heldCredit(
+      books,
+      new Set(lines.filter((l) => l.itcAvailable).map(documentId)),
+    );
   }
 
   /** Purchases from registered suppliers as posted in the month; reversed ones are not in the books. */

@@ -12,9 +12,13 @@ import {
 import { listLedgers } from "../../api/documents";
 import { settleGst, type GstOverview } from "../../api/gstOverview";
 
-type Props = { overview: GstOverview; onDone: () => void };
+type Props = {
+  overview: GstOverview;
+  matchedOnly: boolean;
+  onDone: () => void;
+};
 
-export function SettleForm({ overview, onDone }: Props) {
+export function SettleForm({ overview, matchedOnly, onDone }: Props) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [date, setDate] = useState(() => localDay());
@@ -53,6 +57,7 @@ export function SettleForm({ overview, onDone }: Props) {
         interestMinor: interest || undefined,
         lateFeeMinor: fee || undefined,
         chargesLedgerId: extra ? charges : undefined,
+        matchedOnly: matchedOnly || undefined,
       });
       showToast(
         t(`accounting.itc.${done.posted ? "posted" : "waiting"}`),

@@ -13,6 +13,8 @@ export type GstOverview = {
   carried: HeadAmounts;
   cashTotalMinor: string;
   settled: boolean;
+  /** Credit no imported GSTR-2B offers; null when none was imported. */
+  held: HeadAmounts | null;
   filings: Array<{
     returnType: "gstr1" | "gstr3b";
     filedOn: string;
@@ -20,9 +22,12 @@ export type GstOverview = {
   }>;
 };
 
-export const getGstOverview = (period: string) =>
+export const getGstOverview = (period: string, matchedOnly: boolean) =>
   apiFetch<GstOverview>(
-    `/accounting/gst/overview${buildQueryString({ period })}`,
+    `/accounting/gst/overview${buildQueryString({
+      period,
+      matchedOnly: matchedOnly ? "true" : undefined,
+    })}`,
   );
 export const settleGst = (body: {
   period: string;
@@ -31,6 +36,7 @@ export const settleGst = (body: {
   interestMinor?: string;
   lateFeeMinor?: string;
   chargesLedgerId?: string;
+  matchedOnly?: boolean;
 }) =>
   apiFetch<{ posted: boolean }>("/accounting/gst/settlements", {
     method: "POST",

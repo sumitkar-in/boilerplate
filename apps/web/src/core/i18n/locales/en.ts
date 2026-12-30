@@ -1030,6 +1030,8 @@ export const en = {
       gstOverview: {
         title: "GST overview",
         hint: "What is owed and claimable up to the month's end, after earlier set-offs. The set-off order is not yet verified against the official text, and interest and late fees are what you enter: confirm both with your adviser.",
+        matchedOnly:
+          "Use only credit found in GSTR-2B, and hold the rest for a later month",
         settle: "Set off and pay",
         settled: "Set off",
         paidFrom: "Paid from",
@@ -1048,6 +1050,7 @@ export const en = {
           liability: "Output tax",
           reverseCharge: "Reverse charge (cash only)",
           credit: "Input credit",
+          held: "Of it, not in any GSTR-2B",
           cash: "Cash after credit",
           carried: "Credit carried forward",
         },

@@ -21,7 +21,7 @@ export class GstSettlementController {
     description: 'Liability, credit, set-off and filing status for a month.',
   })
   overview(@CurrentTenant() tenant: TenantContext, @Query() q: GstPeriodDto) {
-    return this.service.overview(tenant, q.period, q.gstin);
+    return this.service.overview(tenant, q);
   }
 
   @Post('settlements')
