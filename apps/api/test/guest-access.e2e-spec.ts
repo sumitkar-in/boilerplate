@@ -132,7 +132,8 @@ describe('Guests (e2e)', () => {
         leaks.push(`${route.verb} ${route.path} ${res.status}`);
     }
     expect(leaks).toEqual([]);
-  });
+    // It calls every route of the application in turn.
+  }, 120_000);
 
   it('opens only these routes to guests', () => {
     const marked = routes(app)
