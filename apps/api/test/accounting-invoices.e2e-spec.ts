@@ -303,6 +303,23 @@ describe('Accounting invoices and expenses (e2e)', () => {
       });
     });
 
+    it('takes a bill number again after a reversal, and in another financial year', async () => {
+      const enter = (over: object = {}) =>
+        post(
+          '/accounting/invoices/purchase',
+          purchase({ billNo: 'AGAIN/1', ...over }),
+        );
+      const wrong = (await enter().expect(201)).body;
+      const twice = await enter({ billNo: 'again/1' }).expect(409);
+      expect(twice.body.message).toMatch(/bill with this number/);
+      await post(`/accounting/vouchers/${wrong.id}/reverse`, {
+        idempotencyKey: key(),
+      }).expect(201);
+      await enter().expect(201);
+      await enter().expect(409);
+      await enter({ date: '2027-07-01', dueDate: undefined }).expect(201);
+    });
+
     it('refuses a duplicate vendor invoice number (any case), and a missing one', async () => {
       await post(
         '/accounting/invoices/purchase',
