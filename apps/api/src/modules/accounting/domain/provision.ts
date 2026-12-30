@@ -12,6 +12,25 @@ export function requiredProvision(
   return (weighted + BASIS_POINTS / 2n) / BASIS_POINTS;
 }
 
+/**
+ * A party's buckets less what it has paid without saying for which bill. The oldest debt is taken to be paid first,
+ * so money already received is not provided for.
+ */
+export function lessOnAccount(
+  bucketsMinor: readonly bigint[],
+  onAccountMinor: bigint,
+): bigint[] {
+  let left = onAccountMinor > 0n ? onAccountMinor : 0n;
+  return [...bucketsMinor]
+    .reverse()
+    .map((b) => {
+      const used = left < b ? left : b;
+      left -= used;
+      return b - used;
+    })
+    .reverse();
+}
+
 /** The stages a bill has reached and not yet been reminded for, given how many days it is overdue. */
 export function dueStages(
   stages: number[],

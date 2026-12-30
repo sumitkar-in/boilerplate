@@ -134,6 +134,30 @@ describe('Accounting provision and reminders (e2e)', () => {
     await post('/accounting/receivables-provision', {
       asOf: '2026-06-20',
     }).expect(409);
+    // Money received but not matched to the bill is not provided for.
+    const { rows: types } = (
+      await get('/accounting/voucher-types?limit=100').expect(200)
+    ).body as { rows: Array<{ id: string; kind: string }> };
+    const party = (
+      await get(`/accounting/parties/${customerIn.id}`).expect(200)
+    ).body as { receivableLedgerId: string };
+    await post('/accounting/vouchers', {
+      voucherTypeId: types.find((t) => t.kind === 'journal')!.id,
+      voucherDate: '2026-06-15',
+      currency: 'INR',
+      idempotencyKey: key(),
+      lines: [
+        { ledgerId: held, side: 'debit', minor: '40000' },
+        { ledgerId: party.receivableLedgerId, side: 'credit', minor: '40000' },
+      ],
+    }).expect(201);
+    expect(
+      (
+        await get('/accounting/receivables-provision?asOf=2026-06-20').expect(
+          200,
+        )
+      ).body.requiredMinor,
+    ).toBe('6000');
   });
 
   it('mails an overdue customer once per stage', async () => {
