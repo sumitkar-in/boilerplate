@@ -108,7 +108,7 @@ export function PartyDetailsDialog({ party, canWrite, onClose }: Props) {
         city: data.city ?? "",
         postalCode: data.postalCode ?? "",
         msmeClass: data.msmeClass ?? "",
-        agreedCreditDays: data.agreedCreditDays ?? "",
+        agreedCreditDays: data.agreedCreditDays?.toString() ?? "",
       }}
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}

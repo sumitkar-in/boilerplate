@@ -8,7 +8,7 @@ import { getGstOverview } from "../../api/gstOverview";
 export function GstCard({ period }: { period: string }) {
   const { t } = useTranslation();
   const load = useCallback(
-    () => getGstOverview(period).catch(() => null),
+    () => getGstOverview(period, false).catch(() => null),
     [period],
   );
   const { data } = useAsyncData(load, t("accounting.loadFailed"));
