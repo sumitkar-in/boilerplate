@@ -216,6 +216,19 @@ describe('Year-end close (e2e)', () => {
     expect(flow.balanced).toBe(true);
   });
 
+  it('does not let the closing journal be reversed like any voucher', async () => {
+    const closing = (
+      await get('/accounting/vouchers?limit=100').expect(200)
+    ).body.rows.find(
+      (v: { sourceType: string }) => v.sourceType === 'year_close',
+    );
+    const res = await post(`/accounting/vouchers/${closing.id}/reverse`, {
+      voucherDate: '2026-04-15',
+      idempotencyKey: randomUUID(),
+    }).expect(409);
+    expect(res.body.message).toMatch(/reopen the year/);
+  });
+
   it('refuses to close the same year again', async () => {
     await post('/accounting/year-close', { yearEnd: '2026-03-31' }).expect(409);
   });

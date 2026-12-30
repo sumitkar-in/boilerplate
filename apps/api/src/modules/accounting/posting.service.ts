@@ -38,6 +38,7 @@ import {
 import { acBill } from './entities/bill';
 import { acLedger } from './entities/ledger';
 import { ledgerRefusal } from './domain/ledger-rules';
+import { reversalRefusal } from './domain/reversal';
 import { acParty } from './entities/party';
 import { acPeriodLock } from './entities/period-lock';
 import { acSeries } from './entities/series';
@@ -199,6 +200,8 @@ export class PostingService {
         };
       });
     }
+    const refusal = reversalRefusal(original.v);
+    if (refusal) throw new ConflictException(refusal);
     // Allocations must be undone first; the database enforces this too (race-safe), this gives a clean 409.
     const live = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.execute(sql`SELECT (
