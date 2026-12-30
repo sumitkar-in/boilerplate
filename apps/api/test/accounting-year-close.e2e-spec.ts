@@ -180,6 +180,11 @@ describe('Year-end close (e2e)', () => {
     const r = await post('/accounting/year-close', { yearEnd: '2026-03-31' });
     expect(r.status).toBe(201);
     closeId = r.body.id;
+    // The usual order of work: March is locked before the year is closed.
+    await put('/accounting/periods/lock', {
+      lockedThrough: '2026-03-31',
+      reason: 'March is final',
+    }).expect(200);
     const done = (
       await post(
         `/accounting/year-close/${closeId}/approve`,

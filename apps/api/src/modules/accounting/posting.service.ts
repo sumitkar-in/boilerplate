@@ -414,8 +414,10 @@ export class PostingService {
       );
     }
     // After the idempotency replay above: a retry of a voucher posted before the lock still replays.
+    // The year-end journal is the one voucher a lock lets through (the database agrees).
     try {
-      assertOpen(input.voucherDate, settings.lockedThrough);
+      if (!input.closing)
+        assertOpen(input.voucherDate, settings.lockedThrough);
       const held = rangeHolding(
         input.voucherDate,
         await tx
@@ -423,7 +425,7 @@ export class PostingService {
           .from(acPeriodLock)
           .where(isNull(acPeriodLock.unlockedAt)),
       );
-      if (held) {
+      if (held && !input.closing) {
         throw new PeriodLockedError(
           `The period ${held.fromDate} to ${held.toDate} is locked: a voucher cannot be dated ${input.voucherDate}`,
         );
