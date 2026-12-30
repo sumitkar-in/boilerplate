@@ -6,6 +6,7 @@ import type { TenantContext } from '../../core/tenants/tenant-context';
 import { CreateNoteDto } from './dto/note.dto';
 import { DraftApprovalService } from './draft-approval.service';
 import { NotesService } from './notes.service';
+import { AccountingSettingsService } from './settings.service';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
 @TenantModuleController('accounting', 'accounting/notes')
@@ -14,6 +15,7 @@ export class NotesController {
     private readonly notes: NotesService,
     private readonly approval: DraftApprovalService,
     private readonly drafts: VoucherDraftsService,
+    private readonly settings: AccountingSettingsService,
   ) {}
 
   @Get('returnable/:voucherId')
@@ -31,9 +33,12 @@ export class NotesController {
   @Post()
   @Permissions('accounting:vouchers:create')
   async create(@CurrentTenant() t: TenantContext, @Body() dto: CreateNoteDto) {
-    return this.approval
-      .assertDocumentPost(t, await this.notes.kindOf(t, dto.originalVoucherId))
-      .then(() => this.notes.create(t, dto));
+    await this.approval.assertDocumentPost(
+      t,
+      await this.notes.kindOf(t, dto.originalVoucherId),
+    );
+    await this.settings.assertEntryDate(t, dto.date);
+    return this.notes.create(t, dto);
   }
 
   @Post('drafts')

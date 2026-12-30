@@ -16,6 +16,7 @@ import {
 } from './dto/invoice.dto';
 import { DraftApprovalService } from './draft-approval.service';
 import { InvoicesService } from './invoices.service';
+import { AccountingSettingsService } from './settings.service';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
 /**
@@ -29,6 +30,7 @@ export class InvoicesController {
     private readonly approval: DraftApprovalService,
     private readonly suggestions: ExpenseSuggestService,
     private readonly drafts: VoucherDraftsService,
+    private readonly settings: AccountingSettingsService,
   ) {}
 
   @Post('invoices/sales')
@@ -41,6 +43,7 @@ export class InvoicesController {
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: SalesInvoiceDto,
   ) {
+    await this.settings.assertEntryDate(tenant, dto.date);
     return (
       (await this.forApproval(tenant, 'sales', dto)) ??
       this.invoices.sales(tenant, dto)
@@ -58,6 +61,7 @@ export class InvoicesController {
     @Body() dto: SalesReturnDto,
   ) {
     await this.approval.assertDocumentPost(tenant, 'credit_note');
+    await this.settings.assertEntryDate(tenant, dto.date);
     return this.invoices.salesReturn(tenant, dto);
   }
 
@@ -71,6 +75,7 @@ export class InvoicesController {
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: PurchaseInvoiceDto,
   ) {
+    await this.settings.assertEntryDate(tenant, dto.date);
     return (
       (await this.forApproval(tenant, 'purchase', dto)) ??
       this.invoices.purchase(tenant, dto)
@@ -109,6 +114,7 @@ export class InvoicesController {
     @Body() dto: PurchaseReturnDto,
   ) {
     await this.approval.assertDocumentPost(tenant, 'debit_note');
+    await this.settings.assertEntryDate(tenant, dto.date);
     return this.invoices.purchaseReturn(tenant, dto);
   }
 
@@ -134,6 +140,7 @@ export class InvoicesController {
   ) {
     // Anything not on credit is paid now, whether or not it names the account (a default may supply it).
     await this.approval.assertDocumentPost(tenant, 'expense');
+    await this.settings.assertEntryDate(tenant, dto.date);
     if (!dto.partyId) await this.approval.assertPaidExpense(tenant);
     return this.invoices.expense(tenant, dto);
   }

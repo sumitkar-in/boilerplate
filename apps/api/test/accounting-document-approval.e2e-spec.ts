@@ -104,6 +104,21 @@ describe('Approval of invoices and reversals (e2e)', () => {
     await app.close();
   });
 
+  it('holds invoices and expenses to the backdating limit', async () => {
+    const purchase = {
+      ...sale(),
+      partyId: vendor,
+      billNo: 'OLD-1',
+      items: [{ ledgerId: expense, amountMinor: '100' }],
+    };
+    await put('/accounting/settings/backdating', { days: 1 }).expect(200);
+    await post('/accounting/invoices/sales', sale()).expect(400);
+    await post('/accounting/invoices/purchase', purchase).expect(400);
+    await post('/accounting/expenses', purchase).expect(400);
+    await post('/accounting/invoices/sales-return', sale()).expect(400);
+    await put('/accounting/settings/backdating', { days: null }).expect(200);
+  });
+
   it('posts at once while approval is off, then waits for a second person', async () => {
     const direct = (
       await post('/accounting/invoices/sales', sale()).expect(201)
