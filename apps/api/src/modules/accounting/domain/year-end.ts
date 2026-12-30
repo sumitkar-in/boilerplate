@@ -1,3 +1,5 @@
+import { MAX_LINES } from './voucher';
+
 /** A broken year-end rule; the service maps it to 400. */
 export class YearEndError extends Error {}
 
@@ -101,4 +103,20 @@ export function closingLines(
         : { ledgerId: retainedEarningsLedgerId, side: 'credit', minor: -total },
     );
   return lines;
+}
+
+/** The closing journals of one branch: as many as the line limit of a voucher needs, each balanced by itself. */
+export function closingJournals(
+  rows: readonly NetRow[],
+  retainedEarningsLedgerId: string,
+): ClosingLine[][] {
+  const live = rows.filter((r) => r.net !== 0n);
+  // One line of each is kept for retained earnings.
+  const size = MAX_LINES - 1;
+  const journals: ClosingLine[][] = [];
+  for (let i = 0; i < live.length; i += size)
+    journals.push(
+      closingLines(live.slice(i, i + size), retainedEarningsLedgerId),
+    );
+  return journals;
 }

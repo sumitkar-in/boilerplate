@@ -19,7 +19,7 @@ import { todayUtc } from './clock';
 import {
   YearEndError,
   assertCloseable,
-  closingLines,
+  closingJournals,
   fiscalYearOf,
   CALENDAR_YEAR_START,
 } from './domain/year-end';
@@ -264,21 +264,22 @@ export class YearCloseService {
         const typeId = await this.settings.journalVoucherTypeId(tx);
         const vouchers: string[] = [];
         for (const g of await this.balances(tx, c.yearEnd)) {
-          const lines = closingLines(g.rows, retained);
-          if (lines.length === 0) continue;
-          const posted = await this.posting.postWithin(tx, {
-            voucherTypeId: typeId,
-            voucherDate: c.yearEnd,
-            currency,
-            narration: `Year-end close ${c.yearStart} to ${c.yearEnd}`,
-            lines,
-            idempotencyKey: `yearclose:${c.id}:${g.branchId ?? 'none'}`,
-            branchId: g.branchId ?? undefined,
-            closing: true,
-            source: { type: 'year_close', id: c.id },
-            actorId: tenant.userId,
-          });
-          vouchers.push(posted.voucher.id);
+          const journals = closingJournals(g.rows, retained);
+          for (const [i, lines] of journals.entries()) {
+            const posted = await this.posting.postWithin(tx, {
+              voucherTypeId: typeId,
+              voucherDate: c.yearEnd,
+              currency,
+              narration: `Year-end close ${c.yearStart} to ${c.yearEnd}`,
+              lines,
+              idempotencyKey: `yearclose:${c.id}:${g.branchId ?? 'none'}${i ? `:${i}` : ''}`,
+              branchId: g.branchId ?? undefined,
+              closing: true,
+              source: { type: 'year_close', id: c.id },
+              actorId: tenant.userId,
+            });
+            vouchers.push(posted.voucher.id);
+          }
         }
         if (vouchers.length > 0)
           await tx
