@@ -103,13 +103,13 @@ describe('Accounting tax codes, rates and preview (e2e)', () => {
   it('installs the sample pack once, flagged as not verified', async () => {
     const first = (await post('/accounting/tax/presets/install').expect(201))
       .body;
-    expect(first).toMatchObject({ verified: false, codes: 5, rates: 12 });
+    expect(first).toMatchObject({ verified: false, codes: 9, rates: 27 });
     const again = (await post('/accounting/tax/presets/install').expect(201))
       .body;
     expect(again).toMatchObject({ codes: 0, rates: 0 });
     const codes = (await get('/accounting/tax-codes?limit=50').expect(200))
       .body;
-    expect(codes.total).toBe(5);
+    expect(codes.total).toBe(9);
     std = codes.rows.find((c: { code: string }) => c.code === 'TAX-18');
     const rates = (
       await get(`/accounting/tax-rates?taxCodeId=${std.id}`).expect(200)

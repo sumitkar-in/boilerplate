@@ -76,16 +76,16 @@ import {
 } from './domain/tax-plan';
 import { acSettings, acVoucher } from './entities/voucher';
 import {
-  TAX_PRESETS,
+  currentTaxPreset,
+  TAX_BEGAN,
   TAX_PRESET_KEY,
-  type TaxPresetData,
 } from './rules/presets/gst-sample';
 
 type Scope = 'always' | 'within' | 'between';
 
 /** The tenant's rounding mode, or the preset's when the tenant has not chosen one: the default lives there. */
 function roundingModeOf(tenantMode?: string | null): RoundingMode {
-  const preset = TAX_PRESETS.versions<TaxPresetData>(TAX_PRESET_KEY)[0];
+  const preset = currentTaxPreset();
   return (
     (tenantMode as RoundingMode | null | undefined) ?? preset.data.rounding.mode
   );
@@ -483,7 +483,7 @@ export class TaxService implements OnModuleInit {
 
   /** Clones the immutable sample pack into this tenant's own rows. Safe to run again; never overwrites. */
   async installPreset(tenant: TenantContext) {
-    const preset = TAX_PRESETS.versions<TaxPresetData>(TAX_PRESET_KEY)[0];
+    const preset = currentTaxPreset();
     const counts = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         let codes = 0;
@@ -504,7 +504,14 @@ export class TaxService implements OnModuleInit {
             .select({ id: acTaxCode.id })
             .from(acTaxCode)
             .where(sql`lower(${acTaxCode.code}) = lower(${c.code})`);
-          for (const r of c.rates) {
+          // A rate that ended leaves a retired row on the day it did.
+          const dated = c.rates.flatMap((r) => [
+            { ...r, effectiveFrom: c.from ?? TAX_BEGAN, retired: false },
+            ...(c.until
+              ? [{ ...r, effectiveFrom: c.until, retired: true }]
+              : []),
+          ]);
+          for (const r of dated) {
             const added = await tx
               .insert(acTaxRate)
               .values({
@@ -513,7 +520,8 @@ export class TaxService implements OnModuleInit {
                 label: r.label,
                 scope: r.scope,
                 rateBp: r.rateBp,
-                effectiveFrom: preset.effectiveFrom,
+                effectiveFrom: r.effectiveFrom,
+                retired: r.retired,
                 verified: preset.verified,
                 source: preset.source ?? null,
                 createdBy: tenant.userId ?? null,
