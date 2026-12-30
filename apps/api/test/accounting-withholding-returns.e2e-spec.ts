@@ -118,7 +118,7 @@ describe('TDS challans, certificates and returns (e2e)', () => {
         await post('/accounting/invoices/purchase', {
           partyId: nameless,
           billNo,
-          date: '2026-05-10',
+          date: '2026-08-10',
           currency: 'INR',
           idempotencyKey: `no-pan-${billNo}`,
           withholdingSection: 'DIRECTOR',
