@@ -1,3 +1,5 @@
+import { otherSide, type TwoSided } from './statements';
+
 /** The column key of vouchers that carry no branch. */
 export const UNASSIGNED = 'none';
 
@@ -137,4 +139,21 @@ export function balanceSheetByBranch(
     profit,
     balanced: columns.every(balances),
   };
+}
+
+/**
+ * Advances and overdrafts on the side they belong to. The side comes from the ledger's balance across every column,
+ * so a row stays whole and the totals agree with the balance sheet that has no columns.
+ */
+export function cellsOnTheirOwnSide(
+  cells: readonly LedgerNet[],
+  kinds: ReadonlyMap<string, TwoSided>,
+): LedgerNet[] {
+  const net = new Map<string, bigint>();
+  for (const c of cells)
+    net.set(c.ledgerId, (net.get(c.ledgerId) ?? 0n) + c.net);
+  return cells.map((c) => {
+    const side = otherSide(kinds.get(c.ledgerId), net.get(c.ledgerId) ?? 0n);
+    return side ? { ...c, nature: side.nature } : c;
+  });
 }

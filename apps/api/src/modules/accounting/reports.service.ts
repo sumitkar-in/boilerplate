@@ -20,7 +20,6 @@ import { yearEarlier } from './domain/period-columns';
 import {
   buildBalanceSheet,
   onTheirOwnSide,
-  type TwoSided,
   buildProfitLoss,
   type StmtGroup,
   type StmtLedger,
@@ -36,13 +35,12 @@ import type {
 } from './dto/report-query.dto';
 import { byGroupOrder } from './domain/group-tree';
 import { previousPeriod } from './domain/periods-compare';
-import { acBankAccount } from './entities/bank-account';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
-import { acParty } from './entities/party';
 import { acVoucherType } from './entities/voucher-type';
 import { acSettings, acVoucher } from './entities/voucher';
 import { lineSource } from './line-source';
+import { twoSidedLedgers } from './two-sided.query';
 
 const big = (v: unknown): bigint =>
   typeof v === 'bigint' || typeof v === 'number' || typeof v === 'string'
@@ -559,33 +557,13 @@ export class ReportsService {
       return onTheirOwnSide(
         data.groups,
         data.ledgers,
-        await this.twoSided(db),
+        await twoSidedLedgers(db),
         {
           asset: parent('current-assets'),
           liability: parent('current-liabilities'),
         },
       );
     });
-  }
-
-  /** The ledgers of parties and bank accounts, by what they are. */
-  private async twoSided(db: NodePgDatabase) {
-    const parties = await db
-      .select({
-        receivable: acParty.receivableLedgerId,
-        payable: acParty.payableLedgerId,
-      })
-      .from(acParty);
-    const banks = await db
-      .select({ ledgerId: acBankAccount.ledgerId })
-      .from(acBankAccount);
-    const kinds = new Map<string, TwoSided>();
-    for (const p of parties) {
-      if (p.receivable) kinds.set(p.receivable, 'receivable');
-      if (p.payable) kinds.set(p.payable, 'payable');
-    }
-    for (const b of banks) kinds.set(b.ledgerId, 'bank');
-    return kinds;
   }
 
   /** Income and expense over a period with group subtotals; profit is income minus expense (negative is a loss). */
