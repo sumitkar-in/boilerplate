@@ -57,6 +57,8 @@ export type DocInput = {
   branchId?: string;
 };
 export type PostedDoc = {
+  /** Nothing is in the books yet: a draft waits for a second person. */
+  awaitingApproval?: boolean;
   id: string;
   number: string;
   totalMinor: string;

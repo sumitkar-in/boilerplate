@@ -99,6 +99,11 @@ export function DocumentForm({
         return;
       }
       const doc = await f.submit();
+      if (doc.awaitingApproval) {
+        showToast(t("accounting.documents.awaitingApproval"), "success");
+        f.reset();
+        return;
+      }
       showToast(
         t(
           doc.replayed

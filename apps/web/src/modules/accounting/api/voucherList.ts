@@ -31,7 +31,7 @@ export const listAllVouchers = (query: VoucherListQuery) =>
   );
 
 export const reverseVoucher = (id: string, idempotencyKey: string) =>
-  apiFetch<{ number: string }>(`/accounting/vouchers/${id}/reverse`, {
+  apiFetch<{ number: string; awaitingApproval?: boolean }>(`/accounting/vouchers/${id}/reverse`, {
     method: "POST",
     body: { idempotencyKey },
   });

@@ -20,7 +20,9 @@ export function ReverseButton({ id, number, onDone }: Props) {
     try {
       const made = await reverseVoucher(id, key.current);
       showToast(
-        t("accounting.voucherList.reversed", { number: made.number }),
+        made.awaitingApproval
+          ? t("accounting.documents.awaitingApproval")
+          : t("accounting.voucherList.reversed", { number: made.number }),
         "success",
       );
       setOpen(false);
