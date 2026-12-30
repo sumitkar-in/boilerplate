@@ -577,6 +577,23 @@ describe('Accounting invoices and expenses (e2e)', () => {
     }
   });
 
+  it('rounds an invoice to the rupee through the round-off ledger', async () => {
+    const body = {
+      partyId: customer.id,
+      date: '2026-06-20',
+      currency: 'INR',
+      idempotencyKey: 'round-off-0001',
+      roundOff: true,
+      items: [{ ledgerId: income, amountMinor: '10060' }],
+    };
+    const made = (await post('/accounting/invoices/sales', body).expect(201))
+      .body;
+    expect(made.bills[0].amountMinor).toBe('10100');
+    const { lines } = (await get(`/accounting/vouchers/${made.id}`).expect(200))
+      .body as { lines: Array<{ creditMinor: string }> };
+    expect(lines.map((l) => l.creditMinor)).toContain('40');
+  });
+
   it('suggests nothing for a description never booked, with AI off', async () => {
     const ask = (text: string) =>
       auth(api().get(`/api/v1/accounting/expense-suggestion?text=${text}`));

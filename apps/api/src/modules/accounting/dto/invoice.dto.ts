@@ -141,6 +141,14 @@ abstract class DocumentBaseDto {
 export class SalesInvoiceDto extends DocumentBaseDto {
   @ApiPropertyOptional({
     description:
+      'Rounds the total to a whole unit of the currency; the difference goes to the round-off ledger.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  roundOff?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       'Section code to deduct (TDS) or collect (TCS) income-tax under.',
   })
   @IsOptional()
@@ -273,6 +281,14 @@ export class PurchaseReturnDto extends DocumentBaseDto {
 }
 
 export class PurchaseInvoiceDto extends DocumentBaseDto {
+  @ApiPropertyOptional({
+    description:
+      'Rounds the total to a whole unit of the currency; the difference goes to the round-off ledger.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  roundOff?: boolean;
+
   @ApiPropertyOptional({
     description:
       'Section code to deduct (TDS) or collect (TCS) income-tax under.',

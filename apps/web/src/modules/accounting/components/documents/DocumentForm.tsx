@@ -15,10 +15,7 @@ import type {
 } from "../../api/documents";
 import { useLoad } from "../../hooks";
 import { BranchSelect } from "../branches/BranchSelect";
-import { DocumentTaxFields } from "./DocumentTaxFields";
-import { WithholdingField } from "./WithholdingField";
-import { StockReturnEditor } from "./StockReturnEditor";
-import { SuggestAccount } from "./SuggestAccount";
+import { DocumentExtras } from "./DocumentExtras";
 import {
   blankItem,
   useDocumentForm,
@@ -207,33 +204,7 @@ export function DocumentForm({
           )}
         </>
       }
-      extraContent={
-        <div className="flex flex-col gap-3">
-          {kind === "expense" && (
-            <SuggestAccount items={f.items} onChange={f.setItems} />
-          )}
-          <DocumentTaxFields kind={kind} form={f} currency={currency} />
-          {f.needsParty &&
-            kind !== "income" &&
-            kind !== "sales_return" &&
-            kind !== "purchase_return" && (
-              <WithholdingField
-                kind={kind === "sales" ? "tcs" : "tds"}
-                partyId={f.partyId}
-                value={f.withholdingSection}
-                onChange={f.setWithholdingSection}
-              />
-            )}
-          {(kind === "sales_return" || kind === "purchase_return") && (
-            <StockReturnEditor
-              direction={kind === "sales_return" ? "in" : "out"}
-              items={f.stockItems}
-              currency={currency}
-              onChange={f.setStockItems}
-            />
-          )}
-        </div>
-      }
+      extraContent={<DocumentExtras kind={kind} form={f} currency={currency} />}
     />
   );
 }

@@ -77,6 +77,32 @@ function sumTax(tax: readonly ItemInput[] = []): bigint {
   return total;
 }
 
+/** Rounds a document to whole units of its currency (a rupee): where the difference goes, and that unit. */
+export interface RoundOff {
+  ledgerId: string;
+  unitMinor: bigint;
+}
+
+/** What rounding to the nearest unit adds to a total (or takes off it), the half going up. */
+export const roundingOf = (total: bigint, unitMinor: bigint): bigint =>
+  ((total * 2n + unitMinor) / (unitMinor * 2n)) * unitMinor - total;
+
+/** The voucher line for a rounding difference; `side` is where it goes when the total was rounded up. */
+const roundOffLine = (
+  r: RoundOff | undefined,
+  difference: bigint,
+  side: 'debit' | 'credit',
+): DraftLine[] =>
+  !r || difference === 0n
+    ? []
+    : [
+        {
+          ledgerId: r.ledgerId,
+          side: difference > 0n ? side : side === 'debit' ? 'credit' : 'debit',
+          minor: difference > 0n ? difference : -difference,
+        },
+      ];
+
 const lineOf = (it: ItemInput, side: 'debit' | 'credit'): DraftLine => ({
   ledgerId: it.ledgerId,
   side,
@@ -99,17 +125,20 @@ export function salesInvoiceLines(a: {
   /** Output tax, one entry per ledger: credited, and included in the party's total. */
   tax?: readonly ItemInput[];
   dueDate?: string;
+  roundOff?: RoundOff;
 }): DraftLine[] {
   const total = sumItems(a.items) + sumTax(a.tax);
+  const rounding = a.roundOff ? roundingOf(total, a.roundOff.unitMinor) : 0n;
   return [
     {
       ledgerId: a.partyLedgerId,
       side: 'debit',
-      minor: total,
+      minor: total + rounding,
       bill: a.dueDate ? { dueDate: a.dueDate } : {},
     },
     ...a.items.map((it) => lineOf(it, 'credit')),
     ...(a.tax ?? []).map((it) => lineOf(it, 'credit')),
+    ...roundOffLine(a.roundOff, rounding, 'credit'),
   ];
 }
 
@@ -150,12 +179,20 @@ export function purchaseInvoiceLines(a: {
   dueDate?: string;
   /** The date on the supplier's invoice, when booked later. */
   billDate?: string;
+  /** Tax deducted at source: owed to the government, so the vendor is owed that much less. */
+  deducted?: readonly ItemInput[];
+  roundOff?: RoundOff;
 }): DraftLine[] {
-  const total = sumItems(a.items) + sumTax(a.tax) - sumTax(a.selfAssessed);
+  const billed = sumItems(a.items) + sumTax(a.tax) - sumTax(a.selfAssessed);
+  // The supplier's own total is what is rounded, before any tax is deducted from it.
+  const rounding = a.roundOff ? roundingOf(billed, a.roundOff.unitMinor) : 0n;
+  const total = billed + rounding - sumTax(a.deducted);
   return [
     ...a.items.map((it) => lineOf(it, 'debit')),
     ...(a.tax ?? []).map((it) => lineOf(it, 'debit')),
     ...(a.selfAssessed ?? []).map((it) => lineOf(it, 'credit')),
+    ...(a.deducted ?? []).map((it) => lineOf(it, 'credit')),
+    ...roundOffLine(a.roundOff, rounding, 'debit'),
     {
       ledgerId: a.partyLedgerId,
       side: 'credit',

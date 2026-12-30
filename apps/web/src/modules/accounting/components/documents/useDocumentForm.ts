@@ -34,6 +34,10 @@ export const totalMinor = (items: readonly DocItem[]): bigint =>
 export const isBuying = (kind: DocKind) =>
   kind === "purchase" || kind === "purchase_return" || kind === "expense";
 
+/** A tax invoice can be rounded to a whole unit of its currency. */
+export const canRoundOff = (kind: DocKind) =>
+  kind === "sales" || kind === "purchase";
+
 export type FormInitial = {
   date: string;
   narration?: string | null;
@@ -64,6 +68,7 @@ export function useDocumentForm(
   const [reverseCharge, setReverseCharge] = useState(
     was?.reverseCharge ?? false,
   );
+  const [roundOff, setRoundOff] = useState(was?.roundOff ?? false);
   const [withholdingSection, setWithholdingSection] = useState(
     was?.withholdingSection ?? "",
   );
@@ -157,6 +162,7 @@ export function useDocumentForm(
       }),
     ...(dueDate &&
       (kind === "sales" || kind === "purchase" || onCredit) && { dueDate }),
+    ...(roundOff && canRoundOff(kind) && { roundOff }),
     ...(needsParty && { partyId }),
     ...(needsParty &&
       kind !== "income" &&
@@ -192,6 +198,7 @@ export function useDocumentForm(
     setNarration("");
     setPriceInclusive(false);
     setReverseCharge(false);
+    setRoundOff(false);
     setWithholdingSection("");
     setCounterpartyJurisdiction("");
     setItems([blankItem()]);
@@ -221,6 +228,8 @@ export function useDocumentForm(
     setPriceInclusive,
     reverseCharge,
     setReverseCharge,
+    roundOff,
+    setRoundOff,
     withholdingSection,
     setWithholdingSection,
     counterpartyJurisdiction,

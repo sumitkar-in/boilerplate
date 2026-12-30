@@ -470,6 +470,7 @@ export const en = {
         posting: "Posting...",
         posted: "Posted {{number}}",
         replayed: "Already posted as {{number}}",
+        roundOff: "Round the total to a whole number",
         awaitingApproval: "Sent for approval. It is posted once a second person approves it",
         billCreated: "bill {{billNo}} created",
         stockReturned: "stock return {{number}} posted",

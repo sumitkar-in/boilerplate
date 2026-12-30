@@ -43,6 +43,7 @@ export type EntryInput = {
   counterpartyJurisdiction?: string;
   reverseCharge?: boolean;
   withholdingSection?: string;
+  roundOff?: boolean;
   partyId?: string;
   billNo?: string;
   billDate?: string;

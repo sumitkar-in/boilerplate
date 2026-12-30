@@ -53,6 +53,7 @@ export type DocInput = {
   priceInclusive?: boolean;
   reverseCharge?: boolean;
   withholdingSection?: string;
+  roundOff?: boolean;
   counterpartyJurisdiction?: string;
   branchId?: string;
 };

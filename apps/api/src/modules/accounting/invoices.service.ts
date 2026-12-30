@@ -1,3 +1,6 @@
+import { currency, exponentOf } from '../../core/money';
+import type { RoundOff } from './domain/invoice';
+import { AccountingSettingsService } from './settings.service';
 import type { EntryInput } from './entities/voucher-draft';
 import { receivedIncomeLines } from './domain/invoice';
 import type { PostResult } from './posting.service';
@@ -116,6 +119,7 @@ export class InvoicesService {
     private readonly credit: PartyCreditService,
     private readonly withholding: WithholdingService,
     private readonly access: BranchAccessService,
+    private readonly settings: AccountingSettingsService,
   ) {}
 
   /** Registered by InventoryModule on init so accounting stays free of an inventory dependency. */
@@ -230,6 +234,7 @@ export class InvoicesService {
       dto.date,
       dto.dueDate,
     );
+    const roundOff = await this.roundOff(tenant, dto);
     const posted = await this.post(
       tenant,
       dto,
@@ -240,6 +245,7 @@ export class InvoicesService {
           items: tax.items,
           tax: [...(tax.ledgerLines ?? []), ...extra],
           dueDate,
+          roundOff,
         }),
       tax.taxLines,
       undefined,
@@ -430,6 +436,7 @@ export class InvoicesService {
       dto.billDate ?? dto.date,
       dto.dueDate,
     );
+    const roundOff = await this.roundOff(tenant, dto);
     return this.post(
       tenant,
       dto,
@@ -443,10 +450,11 @@ export class InvoicesService {
             (i) => !stockClearingLedgerId || i.minor > 0n,
           ),
           tax: tax.ledgerLines,
-          // Tax deducted is owed to the government, so the vendor is owed that much less.
-          selfAssessed: [...(tax.selfAssessed ?? []), ...extra],
+          selfAssessed: tax.selfAssessed,
+          deducted: extra,
           dueDate,
           billDate: dto.billDate,
+          roundOff,
         }),
       tax.taxLines,
       tx,
@@ -599,6 +607,20 @@ export class InvoicesService {
       ledgerLines: plan.ledgerLines,
       selfAssessed: plan.selfAssessed,
       taxLines: plan.taxLines,
+    };
+  }
+
+  /** Where the difference goes when a document is rounded to whole units of its currency. */
+  private async roundOff(
+    tenant: TenantContext,
+    dto: { roundOff?: boolean; currency: string },
+  ): Promise<RoundOff | undefined> {
+    if (!dto.roundOff) return undefined;
+    return {
+      ledgerId: await this.tenantDb.withTenantDb(tenant, (db) =>
+        this.settings.systemLedgerId(db, 'round_off'),
+      ),
+      unitMinor: 10n ** BigInt(exponentOf(currency(dto.currency))),
     };
   }
 
