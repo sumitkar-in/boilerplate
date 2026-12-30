@@ -580,6 +580,7 @@ export class InvoicesService {
     const plan = await this.taxes.planDocument(tenant, {
       docKind,
       date,
+      bookedOn: dto.date,
       currency: dto.currency,
       items: items.map((it, i) => ({
         amount: it.minor,

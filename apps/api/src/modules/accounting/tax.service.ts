@@ -74,12 +74,17 @@ import {
   type PlanItem,
   type TaxTreatment,
 } from './domain/tax-plan';
+import { claimDeadline } from './domain/itc';
+import { itcRulesFor } from './rules/presets/itc-in';
 import { acSettings, acVoucher } from './entities/voucher';
 import {
   currentTaxPreset,
   TAX_BEGAN,
   TAX_PRESET_KEY,
 } from './rules/presets/gst-sample';
+
+/** The scheme under which a small business pays tax on its turnover and charges none. */
+const COMPOSITION = 'simplified';
 
 type Scope = 'always' | 'within' | 'between';
 
@@ -623,6 +628,8 @@ export class TaxService implements OnModuleInit {
       reverseCharge?: boolean;
       /** The branch the document is booked on: its jurisdiction is the company's side of the supply. */
       branchId?: string;
+      /** The day a purchase is booked, when later than its `date`: credit cannot be taken after its last day. */
+      bookedOn?: string;
       /** The item ledgers of the document, so a tax ledger that is also an item ledger is refused. */
       itemLedgerIds?: readonly string[];
     },
@@ -669,6 +676,15 @@ export class TaxService implements OnModuleInit {
       );
       // Zero-rated under a letter of undertaking: nothing is charged.
       if (isUntaxed(category)) return null;
+      // Under the composition scheme no tax is charged to a buyer, and none paid can be claimed.
+      const composition = settings.scheme === COMPOSITION;
+      if (composition && isSales) return null;
+      const rule = itcRulesFor(settings.country, a.date);
+      const tooLate =
+        !a.reverseCharge &&
+        !!rule &&
+        !!a.bookedOn &&
+        a.bookedOn > claimDeadline(a.date, rule);
       if (a.partyId && !counterparty) {
         if (profile)
           counterparty =
@@ -751,9 +767,14 @@ export class TaxService implements OnModuleInit {
           ? {
               taxCodeId: i.taxCodeId,
               credit:
-                direction === 'input'
-                  ? this.credit(creditRules, codes.get(i.taxCodeId)!.rateClass)
-                  : 'recoverable',
+                direction === 'input' && (composition || tooLate)
+                  ? 'blocked'
+                  : direction === 'input'
+                    ? this.credit(
+                        creditRules,
+                        codes.get(i.taxCodeId)!.rateClass,
+                      )
+                    : 'recoverable',
               components: rates.get(i.taxCodeId)!.map((r) => ({
                 component: r.component,
                 scope: r.scope as Scope,
