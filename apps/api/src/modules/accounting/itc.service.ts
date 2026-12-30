@@ -9,9 +9,9 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { scopeCondition } from './branch-scope';
-import { todayUtc } from './clock';
 import { addDays } from './domain/credit';
 import { itcRoom, unpaidCredit } from './domain/itc';
 import type { ItcQueryDto, ItcReclaimDto, ItcReverseDto } from './dto/itc.dto';
@@ -51,6 +51,7 @@ export class ItcService {
     private readonly drafts: VoucherDraftsService,
     private readonly access: BranchAccessService,
     private readonly audit: AuditLogService,
+    private readonly clock: TenantClock,
   ) {}
 
   async list(tenant: TenantContext, q: ItcQueryDto) {
@@ -58,7 +59,7 @@ export class ItcService {
     const { limit = 50, offset = 0 } = q;
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const [settings] = await db.select().from(acTaxSettings);
-      const today = todayUtc();
+      const today = await this.clock.today(tenant);
       const rule = itcRulesFor(settings?.country, today);
       const cutoff = rule && addDays(today, -rule.unpaidDays);
       const where = and(

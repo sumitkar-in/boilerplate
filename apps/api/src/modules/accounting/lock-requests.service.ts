@@ -11,6 +11,7 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   LockRequestError,
@@ -58,9 +59,11 @@ export class LockRequestsService {
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
     private readonly config: ConfigService,
+    private readonly clock: TenantClock,
   ) {}
 
   async approve(tenant: TenantContext, id: string) {
+    const today = await this.clock.today(tenant);
     const applied = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const request = await this.lock(tx, id);
@@ -70,6 +73,7 @@ export class LockRequestsService {
           this.events,
           toChange(request),
           this.config.getOrThrow<number>('REASON_MIN_LENGTH'),
+          today,
         );
         if (request.kind === 'set_through') {
           rules(() =>

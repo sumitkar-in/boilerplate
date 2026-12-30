@@ -21,6 +21,7 @@ import {
   inScope,
   LegalEntitiesService,
 } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { TenantsService } from '../../core/tenants/tenants.service';
 import {
@@ -31,7 +32,6 @@ import {
   type Transport,
 } from './domain/einvoice';
 import type { EinvoiceCancelDto, EinvoiceSubmitDto } from './dto/einvoice.dto';
-import { todayUtc } from './clock';
 import {
   cancellable,
   IRN_CANCEL_RULES,
@@ -68,6 +68,7 @@ export class EinvoiceService {
     private readonly audit: AuditLogService,
     @Inject(GSP_PROVIDER) private readonly gsp: GspProvider,
     @InjectQueue(ACCOUNTING_CSV_QUEUE) private readonly queue: Queue,
+    private readonly clock: TenantClock,
   ) {}
 
   /** Our sales and credit notes to registered or foreign buyers, newest first, with what was sent for each. */
@@ -236,7 +237,7 @@ export class EinvoiceService {
         );
       const rule = IRN_CANCEL_RULES.resolve<IrnCancelData>(
         'accounting.einvoice.cancel',
-        todayUtc(),
+        await this.clock.today(tenant),
       ).data;
       const hours =
         type === 'einvoice' ? rule.windowHours : rule.ewayBillWindowHours;

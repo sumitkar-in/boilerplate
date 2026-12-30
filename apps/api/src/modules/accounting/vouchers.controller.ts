@@ -21,7 +21,7 @@ import { PdfService, safeFileName, sendPdf } from '../../core/pdf';
 import { voucherPdf } from './prints/voucher.print';
 import { PostVoucherDto, ReverseVoucherDto } from './dto/post-voucher.dto';
 import { DraftApprovalService } from './draft-approval.service';
-import { todayUtc } from './clock';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import { reversalDate } from './domain/reversal';
 import { VoucherDraftsService } from './voucher-drafts.service';
 import { PostingService } from './posting.service';
@@ -45,6 +45,7 @@ export class VouchersController {
     private readonly list: VoucherListService,
     private readonly approval: DraftApprovalService,
     private readonly drafts: VoucherDraftsService,
+    private readonly clock: TenantClock,
   ) {}
 
   @Get()
@@ -136,7 +137,9 @@ export class VouchersController {
       const original = await this.vouchers.detail(tenant, id);
       const draft = await this.drafts.raise(tenant, {
         kind: 'reversal',
-        date: dto.voucherDate ?? reversalDate(original.voucherDate, todayUtc()),
+        date:
+          dto.voucherDate ??
+          reversalDate(original.voucherDate, await this.clock.today(tenant)),
         narration: dto.narration,
         idempotencyKey: dto.idempotencyKey,
         document: { type: 'reversal', originalVoucherId: id },

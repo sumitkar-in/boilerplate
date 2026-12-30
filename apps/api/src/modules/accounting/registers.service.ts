@@ -3,6 +3,7 @@ import type { ReceiptMatch, RegisterSide } from '@boilerplate/contracts';
 import { sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { assertRange, ReportRangeError } from './domain/reports';
 import { voucherBranchFilter } from './branch-sql';
@@ -52,6 +53,7 @@ export class RegistersService {
     private readonly tenantDb: TenantDbService,
     private readonly access: BranchAccessService,
     private readonly matches: ReceiptMatchRegistry,
+    private readonly clock: TenantClock,
   ) {}
 
   async list(tenant: TenantContext, side: RegisterSide, q: RegisterQueryDto) {
@@ -73,7 +75,7 @@ export class RegistersService {
       // A new set of return rules adds component codes; it does not move an old code to another head.
       heads: GST_RETURN_RULES.resolve<GstReturnData>(
         'accounting.gst.returns',
-        q.to ?? new Date().toISOString().slice(0, 10),
+        q.to ?? (await this.clock.today(tenant)),
       ).data.heads,
     });
     const limit = q.limit ?? 50;

@@ -3,11 +3,11 @@ import { Injectable } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { AccountNature } from '@boilerplate/contracts';
 import { TenantDbService } from '../../core/database/tenant-db.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { buildChartTree } from './domain/group-tree';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
-import { todayUtc } from './clock';
 import { CALENDAR_YEAR_START, fiscalYearOf } from './domain/year-end';
 import { acSettings } from './entities/voucher';
 import { ReportsService } from './reports.service';
@@ -21,6 +21,7 @@ export class ChartService {
     private readonly tenantDb: TenantDbService,
     private readonly settings: AccountingSettingsService,
     private readonly reports: ReportsService,
+    private readonly clock: TenantClock,
   ) {}
 
   /** Groups with their child groups and ledgers, ready for a tree view. */
@@ -66,7 +67,7 @@ export class ChartService {
     const [settings] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.select({ month: acSettings.fiscalYearStartMonth }).from(acSettings),
     );
-    const today = todayUtc();
+    const today = await this.clock.today(tenant);
     const { start } = fiscalYearOf(
       today,
       settings?.month ?? CALENDAR_YEAR_START,

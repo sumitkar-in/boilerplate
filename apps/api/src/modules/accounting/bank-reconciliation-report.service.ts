@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { asc, eq, sql } from 'drizzle-orm';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { wholeAccount } from './bank-access';
 import { liveMatch } from './bank-match-sql';
-import { todayUtc } from './clock';
 import { BANK_OPENING_SOURCE } from './domain/bank-account';
 import { reconcile } from './domain/reconciliation';
 import type { ReconciliationReportQueryDto } from './dto/bank-reconciliation.dto';
@@ -30,11 +30,12 @@ export class BankReconciliationReportService {
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly access: BranchAccessService,
+    private readonly clock: TenantClock,
   ) {}
 
   async report(tenant: TenantContext, q: ReconciliationReportQueryDto) {
     const scope = await this.access.scope(tenant);
-    const asOf = q.asOf ?? todayUtc();
+    const asOf = q.asOf ?? (await this.clock.today(tenant));
     return this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(
         async (tx) => {

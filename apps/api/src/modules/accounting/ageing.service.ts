@@ -4,8 +4,8 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, eq, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { TenantDbService } from '../../core/database/tenant-db.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { todayUtc } from './clock';
 import {
   AgeingError,
   ageBills,
@@ -25,12 +25,13 @@ export class AgeingService {
     private readonly tenantDb: TenantDbService,
     private readonly settings: AccountingSettingsService,
     private readonly access: BranchAccessService,
+    private readonly clock: TenantClock,
   ) {}
 
   async ageing(tenant: TenantContext, q: AgeingQueryDto) {
     const scope = await this.access.scope(tenant);
     const direction = q.direction ?? 'receivable';
-    const asOf = q.asOf ?? todayUtc();
+    const asOf = q.asOf ?? (await this.clock.today(tenant));
     let edges: number[];
     try {
       const own = await this.tenantDb.withTenantDb(tenant, (db) =>

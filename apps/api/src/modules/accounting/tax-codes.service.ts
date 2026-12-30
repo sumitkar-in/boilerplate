@@ -3,13 +3,17 @@ import { and, desc, eq, inArray, lte } from 'drizzle-orm';
 import { TenantCrudService } from '../../core/common/crud/tenant-crud.service';
 import type { ListQueryDto } from '../../core/common/query/list-query.dto';
 import { TenantDbService } from '../../core/database/tenant-db.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { acTaxRate } from './entities/tax';
 import { acTaxCode } from './entities/tax-code';
 
 @Injectable()
 export class TaxCodesService extends TenantCrudService<typeof acTaxCode> {
-  constructor(tenantDb: TenantDbService) {
+  constructor(
+    tenantDb: TenantDbService,
+    private readonly clock: TenantClock,
+  ) {
     super(tenantDb, acTaxCode, 'Tax Code', {
       fields: {
         code: acTaxCode.code,
@@ -29,7 +33,7 @@ export class TaxCodesService extends TenantCrudService<typeof acTaxCode> {
     const rows = page.rows as Array<typeof acTaxCode.$inferSelect>;
     const ids = rows.map((r) => r.id);
     if (ids.length === 0) return page;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await this.clock.today(tenant);
     const rates = await this.tenantDb.withTenantDb(tenant, (db) =>
       db
         .select()

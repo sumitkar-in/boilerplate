@@ -7,6 +7,7 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
 import { hasPermission } from '../../core/rbac/permissions';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import {
   acLockRequest,
@@ -23,6 +24,7 @@ export class PeriodsService {
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
     private readonly config: ConfigService,
+    private readonly clock: TenantClock,
   ) {}
 
   /** The current lock, the base currency, the change history (newest first) and the change requests. */
@@ -151,6 +153,7 @@ export class PeriodsService {
    * Checks the change, then either applies it or, when approval is on, records a request and changes nothing.
    */
   private async submit(tenant: TenantContext, change: LockChange) {
+    const today = await this.clock.today(tenant);
     const outcome = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const prepared = await prepareLockChange(
@@ -158,6 +161,7 @@ export class PeriodsService {
           this.events,
           change,
           this.config.getOrThrow<number>('REASON_MIN_LENGTH'),
+          today,
         );
         const [settings] = await tx.select().from(acSettings);
         if (!settings?.lockApprovalRequired) {

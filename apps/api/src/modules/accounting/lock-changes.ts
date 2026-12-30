@@ -3,7 +3,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import type { EventsService } from '../../core/events/events.service';
-import { todayUtc } from './clock';
 import {
   PeriodLockError,
   overlapping,
@@ -61,6 +60,7 @@ export async function prepareLockChange(
   events: EventsService,
   change: LockChange,
   minReasonLength: number,
+  today: string,
 ): Promise<Prepared> {
   const [settings] = await tx.select().from(acSettings).for('update');
   const previous = settings?.lockedThrough ?? null;
@@ -76,7 +76,7 @@ export async function prepareLockChange(
         validateLockChange({
           previous,
           next,
-          today: todayUtc(),
+          today,
           reason: change.reason,
           minReasonLength,
         }),
@@ -108,7 +108,7 @@ export async function prepareLockChange(
     }
     case 'lock_range': {
       const { from, to } = change;
-      rules(() => validateRange({ from, to, today: todayUtc() }));
+      rules(() => validateRange({ from, to, today }));
       const active = await tx
         .select()
         .from(acPeriodLock)

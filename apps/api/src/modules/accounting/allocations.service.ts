@@ -28,8 +28,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { todayUtc } from './clock';
 import {
   AllocationRuleError,
   allocationDate,
@@ -72,6 +72,7 @@ export class AllocationsService {
     private readonly audit: AuditLogService,
     private readonly access: BranchAccessService,
     private readonly companies: LegalEntitiesService,
+    private readonly clock: TenantClock,
   ) {}
 
   /** How much of each settlement line (an advance, say) has been matched against bills. */
@@ -453,7 +454,7 @@ export class AllocationsService {
           throw new ConflictException(
             'This allocation has already been reversed',
           );
-        const today = todayUtc();
+        const today = await this.clock.today(tenant);
         const [row] = await tx
           .insert(acBillAllocation)
           .values({

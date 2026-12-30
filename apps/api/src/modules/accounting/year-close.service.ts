@@ -14,8 +14,8 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { assertFound } from '../../core/common/crud/crud.helpers';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
-import { todayUtc } from './clock';
 import {
   YearEndError,
   assertCloseable,
@@ -63,6 +63,7 @@ export class YearCloseService {
     private readonly events: EventsService,
     private readonly audit: AuditLogService,
     private readonly config: ConfigService,
+    private readonly clock: TenantClock,
   ) {}
 
   async list(tenant: TenantContext) {
@@ -87,17 +88,16 @@ export class YearCloseService {
         .from(acVoucher);
       return row.date;
     });
-    return fiscalYears(first ?? todayUtc(), todayUtc(), startMonth).map(
-      (y) => ({
-        ...y,
-        status:
-          closes.find(
-            (c) =>
-              c.yearEnd === y.end &&
-              (LIVE as readonly string[]).includes(c.status),
-          )?.status ?? 'open',
-      }),
-    );
+    const today = await this.clock.today(tenant);
+    return fiscalYears(first ?? today, today, startMonth).map((y) => ({
+      ...y,
+      status:
+        closes.find(
+          (c) =>
+            c.yearEnd === y.end &&
+            (LIVE as readonly string[]).includes(c.status),
+        )?.status ?? 'open',
+    }));
   }
 
   async setStartMonth(tenant: TenantContext, startMonth: number) {
@@ -147,6 +147,7 @@ export class YearCloseService {
   }
 
   async request(tenant: TenantContext, yearEnd: string) {
+    const today = await this.clock.today(tenant);
     const row = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const [s] = await tx.select().from(acSettings).for('update');
@@ -182,7 +183,7 @@ export class YearCloseService {
           assertCloseable({
             yearEnd,
             startMonth: s?.fiscalYearStartMonth ?? CALENDAR_YEAR_START,
-            today: todayUtc(),
+            today,
             lastClosedEnd: last?.e ?? null,
             firstActivity: first.on,
           }),

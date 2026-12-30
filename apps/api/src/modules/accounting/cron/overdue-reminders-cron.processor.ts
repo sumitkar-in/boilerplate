@@ -4,7 +4,7 @@ import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.s
 import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
 import type { TenantContext } from '../../../core/tenants/tenant-context';
 import { BudgetAlertsService } from '../budget-alerts.service';
-import { todayUtc } from '../clock';
+import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { ReportSchedulesService } from '../report-schedules.service';
 import { OverdueRemindersService } from '../overdue-reminders.service';
 import { OVERDUE_REMINDERS_QUEUE } from './overdue-reminders.types';
@@ -20,6 +20,7 @@ export class OverdueRemindersCronProcessor extends WorkerHost {
     private readonly reminders: OverdueRemindersService,
     private readonly budgetAlerts: BudgetAlertsService,
     private readonly reportMail: ReportSchedulesService,
+    private readonly clock: TenantClock,
   ) {
     super();
   }
@@ -42,9 +43,10 @@ export class OverdueRemindersCronProcessor extends WorkerHost {
         permissions: new Set<string>(),
       } as unknown as TenantContext;
       try {
-        queued += await this.reminders.run(context, todayUtc());
+        const today = await this.clock.today(context);
+        queued += await this.reminders.run(context, today);
         await this.budgetAlerts.run(context);
-        await this.reportMail.run(context, todayUtc());
+        await this.reportMail.run(context, today);
       } catch (e) {
         this.logger.error(
           `Could not remind for tenant ${tenant.id}: ${e instanceof Error ? e.message : 'unknown error'}`,
