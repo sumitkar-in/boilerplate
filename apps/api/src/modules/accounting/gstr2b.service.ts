@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, asc, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, lte, sql } from 'drizzle-orm';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { parseCsv } from '../../core/common/csv';
 import { TenantDbService } from '../../core/database/tenant-db.service';
@@ -26,6 +26,11 @@ import type { Gstr2bQueryDto } from './dto/gstr2b.dto';
 import { acGstr2bLine } from './entities/gstr2b';
 import { acSettings } from './entities/voucher';
 import { GstReturnsService } from './gst-returns.service';
+import {
+  GST_RETURN_RULES,
+  type GstReturnData,
+  type TaxHead,
+} from './rules/returns/gstr';
 import { ACCOUNTING_CSV_LIMITS as L } from './jobs/accounting-csv.types';
 
 /** Amounts are written the Indian way in these files: 1,23,456.78. */
@@ -184,14 +189,59 @@ export class Gstr2bService {
     if (lines.length === 0) return null;
     const first = lines.map((l) => l.period).sort()[0];
     const [year, month] = period.split('-').map(Number);
+    const to = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
     const books = await this.returns.purchases(tenant, gstin, {
       from: `${first}-01`,
-      to: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10),
+      to,
     });
     return heldCredit(
       books,
       new Set(lines.filter((l) => l.itcAvailable).map(documentId)),
+      await this.givenBack(tenant, gstin, to),
     );
+  }
+
+  /** Credit reversed and not taken again up to a day, by document and head, as its journals were posted. */
+  private async givenBack(tenant: TenantContext, gstin: string, to: string) {
+    const { heads } = GST_RETURN_RULES.resolve<GstReturnData>(
+      'accounting.gst.returns',
+      to,
+    ).data;
+    const { rows } = await this.tenantDb.withTenantDb(tenant, (db) =>
+      db.execute(sql`
+        SELECT doc.buyer_gstin AS "supplierGstin", doc.document_no AS "documentNo",
+               lower(t.component) AS component,
+               sum(CASE WHEN a.kind = 'reversal' THEN a.amount_minor ELSE -a.amount_minor END)::text AS minor
+        FROM ac_itc_adjustments a
+        JOIN ac_tax_lines t ON t.id = a.tax_line_id
+        JOIN ac_tax_documents doc ON doc.voucher_id = t.voucher_id
+        JOIN ac_voucher_drafts d ON d.id = a.draft_id AND d.status = 'posted'
+        JOIN ac_vouchers v ON v.id = d.voucher_id
+        WHERE doc.seller_gstin = ${gstin} AND doc.buyer_gstin IS NOT NULL
+          AND v.voucher_date <= ${to}::date
+          AND NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = v.id
+            AND r.voucher_date <= ${to}::date)
+        GROUP BY 1, 2, 3`),
+    );
+    const back = new Map<string, Record<TaxHead, bigint>>();
+    for (const row of rows as Array<{
+      supplierGstin: string;
+      documentNo: string | null;
+      component: string;
+      minor: string;
+    }>) {
+      const head = heads[row.component];
+      if (!head) continue;
+      const id = documentId({
+        supplierGstin: row.supplierGstin,
+        documentType: 'invoice',
+        documentNo: row.documentNo ?? '',
+      });
+      const sums = back.get(id) ?? { igst: 0n, cgst: 0n, sgst: 0n, cess: 0n };
+      sums[head] += BigInt(row.minor);
+      back.set(id, sums);
+    }
+    return back;
   }
 
   /** Purchases from registered suppliers as posted in the month; reversed ones are not in the books. */

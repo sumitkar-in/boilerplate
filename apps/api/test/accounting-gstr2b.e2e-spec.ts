@@ -27,6 +27,8 @@ describe('GSTR-2B import and matching (e2e)', () => {
   const put = (url: string, body: object) =>
     auth(api().put(`/api/v1${url}`)).send(body);
 
+  /** Voucher number of each supplier bill. */
+  const voucherOf: Record<string, string> = {};
   beforeAll(async () => {
     app = await createTestApp();
     tenant = await provisionTestTenant({ features: ['accounting'] });
@@ -78,14 +80,16 @@ describe('GSTR-2B import and matching (e2e)', () => {
       await get('/accounting/tax-codes?limit=50').expect(200)
     ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
     for (const billNo of ['INV/001', 'INV/002'])
-      await post('/accounting/invoices/purchase', {
-        partyId: vendor,
-        billNo,
-        date: '2026-06-02',
-        currency: 'INR',
-        idempotencyKey: randomUUID(),
-        items: [{ ledgerId: expense, amountMinor: '100000', taxCodeId }],
-      }).expect(201);
+      voucherOf[billNo] = (
+        await post('/accounting/invoices/purchase', {
+          partyId: vendor,
+          billNo,
+          date: '2026-06-02',
+          currency: 'INR',
+          idempotencyKey: randomUUID(),
+          items: [{ ledgerId: expense, amountMinor: '100000', taxCodeId }],
+        }).expect(201)
+      ).body.number;
   });
   afterAll(async () => {
     await teardownTestTenant(tenant);
@@ -223,6 +227,31 @@ describe('GSTR-2B import and matching (e2e)', () => {
     await get(
       '/accounting/gst/overview?period=2026-05&matchedOnly=true',
     ).expect(409);
+    // Giving that credit back takes it out of the books, so it is no longer held as well.
+    const itc = (await get('/accounting/itc').expect(200)).body.rows as Array<{
+      id: string;
+      number: string;
+      component: string;
+      amountMinor: string;
+    }>;
+    const unfiled = itc.find(
+      (r) =>
+        r.number === voucherOf['INV/002'] && /cgst|central/i.test(r.component),
+    )!;
+    const rent = (await get('/accounting/ledgers?search=RENT-2B').expect(200))
+      .body.rows[0].id;
+    await post(`/accounting/itc/${unfiled.id}/reverse`, {
+      amountMinor: unfiled.amountMinor,
+      date: '2026-06-30',
+      reason: 'Supplier has not filed',
+      idempotencyKey: randomUUID(),
+      expenseLedgerId: rent,
+    }).expect(201);
+    const given = await get(
+      '/accounting/gst/overview?period=2026-06&matchedOnly=true',
+    ).expect(200);
+    expect(given.body.held.cgst).toBe('0');
+    expect(given.body.credit.cgst).toBe(matched.body.credit.cgst);
 
     const group = (
       await get('/accounting/groups?search=Sales').expect(200)

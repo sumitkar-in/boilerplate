@@ -162,11 +162,13 @@ export const documentId = (d: {
 
 /**
  * Credit of the invoices in the books that no imported statement offers. It can be taken once the supplier files
- * them. A credit note always reduces credit, whether or not the supplier has filed it.
+ * them. A credit note always reduces credit, whether or not the supplier has filed it. Credit already given back,
+ * by document, is out of the books' credit and so is not held a second time.
  */
 export function heldCredit(
   books: readonly ReturnDocument[],
   offered: ReadonlySet<string>,
+  givenBack: ReadonlyMap<string, Record<TaxHead, bigint>> = new Map(),
 ): Record<TaxHead, bigint> {
   const held = { igst: 0n, cgst: 0n, sgst: 0n, cess: 0n };
   for (const d of books) {
@@ -178,12 +180,13 @@ export function heldCredit(
       documentNo: d.documentNo,
     });
     if (offered.has(id)) continue;
-    for (const i of d.items) {
-      if (i.blocked > 0n) continue;
-      held.igst += i.tax.igst;
-      held.cgst += i.tax.cgst;
-      held.sgst += i.tax.sgst;
-      held.cess += i.tax.cess;
+    const back = givenBack.get(id);
+    for (const head of ['igst', 'cgst', 'sgst', 'cess'] as const) {
+      const claimed = d.items
+        .filter((i) => i.blocked === 0n)
+        .reduce((sum, i) => sum + i.tax[head], 0n);
+      const left = claimed - (back?.[head] ?? 0n);
+      if (left > 0n) held[head] += left;
     }
   }
   return held;
