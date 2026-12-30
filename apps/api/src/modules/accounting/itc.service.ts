@@ -11,14 +11,18 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { BranchAccessService } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { scopeCondition } from './branch-scope';
-import { itcRoom } from './domain/itc';
+import { todayUtc } from './clock';
+import { addDays } from './domain/credit';
+import { itcRoom, unpaidCredit } from './domain/itc';
 import type { ItcQueryDto, ItcReclaimDto, ItcReverseDto } from './dto/itc.dto';
+import { acBill } from './entities/bill';
 import { acItcAdjustment } from './entities/itc';
 import { acLedger } from './entities/ledger';
-import { acTaxLine } from './entities/tax';
+import { acTaxLine, acTaxSettings } from './entities/tax';
 import { acVoucher } from './entities/voucher';
 import { acVoucherDraft } from './entities/voucher-draft';
 import { acVoucherType } from './entities/voucher-type';
+import { itcRulesFor } from './rules/presets/itc-in';
 import { VoucherDraftsService } from './voucher-drafts.service';
 
 type Line = typeof acTaxLine.$inferSelect;
@@ -29,6 +33,15 @@ const claimable = and(
   eq(acTaxLine.recoverable, 'full'),
   sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acTaxLine.voucherId} OR (r.id = ${acTaxLine.voucherId} AND r.reversal_of_id IS NOT NULL))`,
 );
+
+const billDate = sql`COALESCE(${acBill.documentDate}, ${acBill.billDate})`;
+const outstanding = sql`(${acBill.amountMinor} - ac_net_allocated_to_bill(${acBill.id}))`;
+const supplierBill = and(
+  eq(acBill.direction, 'payable'),
+  sql`NOT EXISTS (SELECT 1 FROM ac_tax_documents d WHERE d.voucher_id = ${acBill.voucherId} AND d.reverse_charge)`,
+);
+const unpaidSince = (cutoff: string) =>
+  sql`EXISTS (SELECT 1 FROM ${acBill} WHERE ${acBill.voucherId} = ${acTaxLine.voucherId} AND ${billDate} < ${cutoff} AND ${outstanding} > 0 AND ${supplierBill})`;
 
 /** Input tax credit given back and taken again, beside the tax lines that stay as posted (ADR 0141). */
 @Injectable()
@@ -44,8 +57,17 @@ export class ItcService {
     const scope = await this.access.scope(tenant);
     const { limit = 50, offset = 0 } = q;
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      const [settings] = await db.select().from(acTaxSettings);
+      const today = todayUtc();
+      const rule = itcRulesFor(settings?.country, today);
+      const cutoff = rule && addDays(today, -rule.unpaidDays);
       const where = and(
         claimable,
+        q.unpaid === 'true'
+          ? cutoff
+            ? unpaidSince(cutoff)
+            : sql`false`
+          : undefined,
         scopeCondition(acVoucher.branchId, scope),
         q.from ? gte(acVoucher.voucherDate, q.from) : undefined,
         q.to ? lte(acVoucher.voucherDate, q.to) : undefined,
@@ -71,8 +93,14 @@ export class ItcService {
         db,
         found.map((f) => f.line),
       );
+      const bills = await this.billsOf(
+        db,
+        found.map((f) => f.line.voucherId),
+      );
       const rows = found.map(({ line, number, date }) => {
         const room = itcRoom(line.amountMinor, live.get(line.id) ?? []);
+        const bill = bills.get(line.voucherId);
+        const overdue = !!cutoff && !!bill && bill.date < cutoff;
         return {
           id: line.id,
           number,
@@ -80,6 +108,15 @@ export class ItcService {
           component: line.label,
           currency: line.currency,
           amountMinor: line.amountMinor.toString(),
+          giveBackMinor: (overdue
+            ? unpaidCredit({
+                lineMinor: line.amountMinor,
+                outstandingMinor: bill.outstanding,
+                billMinor: bill.amount,
+                givenBackMinor: room.reversedMinor - room.reclaimedMinor,
+              })
+            : 0n
+          ).toString(),
           ...Object.fromEntries(
             Object.entries(room).map(([k, v]) => [k, v.toString()]),
           ),
@@ -201,6 +238,26 @@ export class ItcService {
         metadata: { taxLineId: lineId, amountMinor: dto.amountMinor },
       });
     return result;
+  }
+
+  /** The supplier bill of each voucher, by the supplier's own date; tax the buyer paid itself has no limit. */
+  private async billsOf(db: NodePgDatabase, voucherIds: string[]) {
+    if (voucherIds.length === 0) return new Map<string, never>();
+    const rows = await db
+      .select({
+        voucherId: acBill.voucherId,
+        date: sql<string>`${billDate}::text`,
+        amount: acBill.amountMinor,
+        outstanding: sql<string>`${outstanding}::text`,
+      })
+      .from(acBill)
+      .where(and(inArray(acBill.voucherId, voucherIds), supplierBill));
+    return new Map(
+      rows.map((b) => [
+        b.voucherId,
+        { ...b, outstanding: BigInt(b.outstanding) },
+      ]),
+    );
   }
 
   /** Adjustments that still count: not cancelled, and their journal not reversed. */

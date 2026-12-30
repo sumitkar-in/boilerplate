@@ -993,7 +993,9 @@ export const en = {
           reversedMinor: "Reversed",
           reclaimedMinor: "Reclaimed",
           pendingMinor: "Waiting",
+          giveBackMinor: "To give back (bill unpaid)",
         },
+        unpaidOnly: "Only bills unpaid for more than 180 days",
       },
       gstOverview: {
         title: "GST overview",

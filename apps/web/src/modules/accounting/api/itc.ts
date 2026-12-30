@@ -14,10 +14,12 @@ export type ItcLine = {
   pendingMinor: string;
   reversibleMinor: string;
   reclaimableMinor: string;
+  /** What to give back because the supplier is still unpaid. */
+  giveBackMinor: string;
 };
 export type ItcKind = "reverse" | "reclaim";
 
-export const listItc = (q: { limit: number; offset: number }) =>
+export const listItc = (q: { unpaid?: string; limit: number; offset: number }) =>
   apiFetch<ListResult<ItcLine>>(`/accounting/itc${buildQueryString(q)}`);
 export const adjustItc = (
   lineId: string,
