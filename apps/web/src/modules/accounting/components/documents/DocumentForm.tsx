@@ -219,6 +219,7 @@ export function DocumentForm({
             kind !== "purchase_return" && (
               <WithholdingField
                 kind={kind === "sales" ? "tcs" : "tds"}
+                partyId={f.partyId}
                 value={f.withholdingSection}
                 onChange={f.setWithholdingSection}
               />

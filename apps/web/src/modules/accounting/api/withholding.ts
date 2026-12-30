@@ -22,6 +22,10 @@ export type WithholdingEntry = {
 
 export const listWithholdingSections = () =>
   apiFetch<WithholdingSection[]>("/accounting/withholding/sections");
+export const lastWithholdingSection = (partyId: string, kind: "tds" | "tcs") =>
+  apiFetch<{ sectionCode: string | null }>(
+    `/accounting/withholding/last-section${buildQueryString({ partyId, kind })}`,
+  );
 export const installWithholdingSections = (body: {
   tdsLedgerId: string;
   tcsLedgerId: string;

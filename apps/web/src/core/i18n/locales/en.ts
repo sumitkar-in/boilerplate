@@ -202,6 +202,7 @@ export const en = {
       withholding: {
         tdsSection: "TDS section",
         tcsSection: "TCS section",
+        suggested: "Used last time for this party",
         none: "None",
         setup: "TDS and TCS sections",
         unverified:
