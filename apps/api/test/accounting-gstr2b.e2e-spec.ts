@@ -278,6 +278,47 @@ describe('GSTR-2B import and matching (e2e)', () => {
     expect((await overview()).filings).toHaveLength(1);
   });
 
+  it('pays reverse-charge tax in cash and claims the same amount', async () => {
+    const overview = async () =>
+      (await get('/accounting/gst/overview?period=2026-08').expect(200)).body;
+    const before = await overview();
+    const vendor = (await get('/accounting/parties?search=V1').expect(200)).body
+      .rows[0].id;
+    const expense = (
+      await get('/accounting/ledgers?search=RENT-2B').expect(200)
+    ).body.rows[0].id;
+    const taxCodeId = (
+      await get('/accounting/tax-codes?limit=50').expect(200)
+    ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
+    await post('/accounting/invoices/purchase', {
+      partyId: vendor,
+      billNo: 'RCM/1',
+      date: '2026-08-03',
+      currency: 'INR',
+      reverseCharge: true,
+      idempotencyKey: randomUUID(),
+      items: [{ ledgerId: expense, amountMinor: '100000', taxCodeId }],
+    }).expect(201);
+    const due = await overview();
+    expect(due.reverseCharge).toMatchObject({ cgst: '9000', sgst: '9000' });
+    expect(Number(due.cashTotalMinor) - Number(before.cashTotalMinor)).toBe(
+      18000,
+    );
+    // Not the exact 9000: the reclaim reversed above left the credit overdrawn, and that is made good first.
+    expect(Number(due.credit.cgst)).toBeGreaterThan(Number(before.credit.cgst));
+    const cash = (
+      await get('/accounting/ledgers?limit=200').expect(200)
+    ).body.rows.find((l: { nature: string }) => l.nature === 'asset').id;
+    await post('/accounting/gst/settlements', {
+      period: '2026-08',
+      date: '2026-09-15',
+      paidFromLedgerId: cash,
+    }).expect(201);
+    const after = await overview();
+    expect(after.reverseCharge).toMatchObject({ cgst: '0', sgst: '0' });
+    expect(after.cashTotalMinor).toBe('0');
+  });
+
   it('queues an import and refuses a request without one file', async () => {
     await post('/accounting/gstr-2b/import', { period: '2026-06' }).expect(400);
     await post('/accounting/gstr-2b/import', {
