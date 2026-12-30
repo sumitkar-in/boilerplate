@@ -41,6 +41,14 @@ export class AccountingSettingsService {
     private readonly audit: AuditLogService,
   ) {}
 
+  /** The month the books' financial year starts in. */
+  async fiscalYearStartMonth(db: Pick<Db, 'select'>): Promise<number> {
+    const [row] = await db
+      .select({ month: acSettings.fiscalYearStartMonth })
+      .from(acSettings);
+    return row?.month ?? CALENDAR_YEAR_START;
+  }
+
   async get(tenant: TenantContext) {
     const [row] = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.select().from(acSettings),

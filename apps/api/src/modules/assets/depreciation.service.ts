@@ -231,6 +231,7 @@ export class DepreciationService {
             `A run through ${last.periodEnd} already exists: choose a later period end`,
           );
         const { roundingMode } = await this.settings.read(tx);
+        const yearStartMonth = await this.accounting.fiscalYearStartMonth(tx);
         const rows = await tx
           .select({ asset: assetsAsset, category: assetsCategory })
           .from(assetsAsset)
@@ -263,6 +264,7 @@ export class DepreciationService {
               depreciatedThrough: asset.depreciatedThrough,
               rebasedFrom: asset.rebasedFrom,
               rebasedMinor: asset.rebasedMinor,
+              yearStartMonth,
               currency: currency(asset.currency),
             },
             dto.periodEnd,

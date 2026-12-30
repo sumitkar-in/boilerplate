@@ -77,6 +77,7 @@ export class DisposalsService {
           .from(assetsCategory)
           .where(eq(assetsCategory.id, asset.categoryId));
         const { gainLossLedgerId, roundingMode } = await this.settings.read(tx);
+        const yearStartMonth = await this.accounting.fiscalYearStartMonth(tx);
         if (
           !category.assetLedgerId ||
           !category.accumulatedLedgerId ||
@@ -99,6 +100,7 @@ export class DisposalsService {
             depreciatedThrough: asset.depreciatedThrough,
             rebasedFrom: asset.rebasedFrom,
             rebasedMinor: asset.rebasedMinor,
+            yearStartMonth,
             currency: currency(asset.currency),
           },
           dto.disposedOn,
