@@ -662,7 +662,8 @@ export const en = {
         newInvoice: "New foreign invoice",
         dueDate: "Due date",
         noGst:
-          "These invoices carry no GST: they are left out of GST returns and e-invoices.",
+          "Goods and service details go to the GST returns. An export needs a letter of undertaking; on an import you pay the tax yourself.",
+        reverseChargeTax: "Tax you pay on it",
         kind: "Invoice type",
         sales: "Sales",
         purchase: "Purchase",

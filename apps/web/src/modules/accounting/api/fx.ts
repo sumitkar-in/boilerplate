@@ -27,7 +27,15 @@ export type FxInvoiceBody = {
   billNo?: string;
   dueDate?: string;
   branchId?: string;
-  items: Array<{ ledgerId: string; foreignMinor: string }>;
+  reverseCharge?: boolean;
+  items: Array<{
+    ledgerId: string;
+    foreignMinor: string;
+    taxCodeId?: string;
+    hsnCode?: string;
+    unitCode?: string;
+    quantity?: string;
+  }>;
 };
 
 export type FxSettleBody = {

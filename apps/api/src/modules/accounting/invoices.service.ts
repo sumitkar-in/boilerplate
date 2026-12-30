@@ -102,6 +102,19 @@ export type Within = {
   posted: (result: PostResult) => void;
 };
 
+/** A foreign document is owed in its own currency, so no tax in ours may be added to what the party owes. */
+function assertNothingAdded(tax: {
+  ledgerLines?: ItemInput[];
+  selfAssessed?: ItemInput[];
+}) {
+  const sum = (lines: ItemInput[] = []) =>
+    lines.reduce((s, l) => s + l.minor, 0n);
+  if (sum(tax.ledgerLines) !== sum(tax.selfAssessed))
+    throw new BadRequestException(
+      'A foreign-currency invoice cannot charge tax: export under a letter of undertaking, or use reverse charge for an import',
+    );
+}
+
 /** A document that can be stored as typed and posted later. */
 export type EntryDocument = 'expense' | 'income' | 'sales' | 'purchase';
 
@@ -228,6 +241,7 @@ export class InvoicesService {
       itemLedgerIds: items.map((i) => i.ledgerId),
     });
     const tax = await this.taxFor(tenant, 'sales', dto, items);
+    if (extension) assertNothingAdded(tax);
     const dueDate = await this.dueDate(
       tenant,
       dto.partyId,
@@ -249,8 +263,7 @@ export class InvoicesService {
         }),
       tax.taxLines,
       undefined,
-      // A foreign-currency document carries no GST details.
-      extension ? undefined : tax.document,
+      tax.document,
       this.withhold(dto, 'tcs', [...tax.items, ...(tax.ledgerLines ?? [])]),
       extension?.afterPost,
       within,
@@ -430,6 +443,7 @@ export class InvoicesService {
       exemptFromNature: stockClearingLedgerId,
     });
     const tax = await this.taxFor(tenant, 'purchase', dto, items);
+    if (extension) assertNothingAdded(tax);
     const dueDate = await this.dueDate(
       tenant,
       dto.partyId,
@@ -458,7 +472,7 @@ export class InvoicesService {
         }),
       tax.taxLines,
       tx,
-      extension ? undefined : tax.document,
+      tax.document,
       this.withhold(dto, 'tds', tax.items),
       extension?.afterPost,
       within,
