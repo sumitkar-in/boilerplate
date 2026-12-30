@@ -416,7 +416,7 @@ export class InvoicesService {
     const dueDate = await this.dueDate(
       tenant,
       dto.partyId,
-      dto.date,
+      dto.billDate ?? dto.date,
       dto.dueDate,
     );
     return this.post(
@@ -435,6 +435,7 @@ export class InvoicesService {
           // Tax deducted is owed to the government, so the vendor is owed that much less.
           selfAssessed: [...(tax.selfAssessed ?? []), ...extra],
           dueDate,
+          billDate: dto.billDate,
         }),
       tax.taxLines,
       tx,
@@ -459,9 +460,9 @@ export class InvoicesService {
         "billNo (the vendor's invoice number) is required with partyId",
       );
     }
-    if (!onCredit && (dto.billNo || dto.dueDate)) {
+    if (!onCredit && (dto.billNo || dto.dueDate || dto.billDate)) {
       throw new BadRequestException(
-        'billNo and dueDate apply only to an expense on credit',
+        'billNo, billDate and dueDate apply only to an expense on credit',
       );
     }
     const items = this.items(dto.items);
@@ -486,6 +487,7 @@ export class InvoicesService {
               tax: tax.ledgerLines,
               selfAssessed: [...(tax.selfAssessed ?? []), ...extra],
               dueDate: dto.dueDate,
+              billDate: dto.billDate,
             })
           : paidExpenseLines({
               paidFromLedgerId: dto.paidFromLedgerId!,
@@ -528,12 +530,15 @@ export class InvoicesService {
       priceInclusive?: boolean;
       branchId?: string;
       reverseCharge?: boolean;
+      billDate?: string;
     },
     items: ItemInput[],
   ) {
+    // The rate is the one in force when the supplier invoiced, not when the bill was booked.
+    const date = dto.billDate ?? dto.date;
     const plan = await this.taxes.planDocument(tenant, {
       docKind,
-      date: dto.date,
+      date,
       currency: dto.currency,
       items: items.map((it, i) => ({
         amount: it.minor,
@@ -553,7 +558,7 @@ export class InvoicesService {
     const document = await this.documents.describe(tenant, {
       kind: docKind,
       documentNo: 'billNo' in dto ? (dto.billNo as string) : undefined,
-      date: dto.date,
+      date,
       partyId: dto.partyId,
       branchId: dto.branchId,
       counterpartyJurisdiction: dto.counterpartyJurisdiction,
@@ -567,16 +572,17 @@ export class InvoicesService {
         taxableMinor: plan ? plan.itemAmounts[i] : it.minor,
       })),
     });
+    const dated = document && { ...document, documentDate: dto.billDate };
     if (!plan)
       return {
         items,
         ledgerLines: undefined,
         selfAssessed: undefined,
         taxLines: undefined,
-        document,
+        document: dated,
       };
     return {
-      document,
+      document: dated,
       items: items.map((it, i) => ({ ...it, minor: plan.itemAmounts[i] })),
       ledgerLines: plan.ledgerLines,
       selfAssessed: plan.selfAssessed,

@@ -42,6 +42,7 @@ export type EntryInput = {
   withholdingSection?: string;
   partyId?: string;
   billNo?: string;
+  billDate?: string;
   dueDate?: string;
   paidFromLedgerId?: string;
   receivedIntoLedgerId?: string;

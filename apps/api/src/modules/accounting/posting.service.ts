@@ -22,6 +22,7 @@ import {
   BillRuleError,
   billDirection,
   normalizeBillNo,
+  resolveDocumentDate,
   resolveDueDate,
 } from './domain/bill';
 import {
@@ -332,7 +333,7 @@ export class PostingService {
       ...head,
       documentNo: head.documentNo ?? voucher.number,
       voucherId: voucher.id,
-      documentDate: voucher.voucherDate,
+      documentDate: head.documentDate ?? voucher.voucherDate,
       currency: voucher.currency,
     });
     if (items.length === 0) return;
@@ -676,6 +677,10 @@ export class PostingService {
           l.side,
           asReceivable ? 'receivable' : 'payable',
         );
+        const documentDate = resolveDocumentDate(
+          input.voucherDate,
+          l.bill!.documentDate,
+        );
         return {
           partyId: party.id,
           direction,
@@ -685,7 +690,11 @@ export class PostingService {
             l.bill!.billNo === undefined
               ? null
               : normalizeBillNo(l.bill!.billNo),
-          dueDate: resolveDueDate(input.voucherDate, l.bill!.dueDate),
+          documentDate,
+          dueDate: resolveDueDate(
+            documentDate ?? input.voucherDate,
+            l.bill!.dueDate,
+          ),
           amountMinor: l.minor,
         };
       } catch (e) {

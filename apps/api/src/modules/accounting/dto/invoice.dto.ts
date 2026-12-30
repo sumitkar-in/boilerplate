@@ -303,6 +303,15 @@ export class PurchaseInvoiceDto extends DocumentBaseDto {
   @MaxLength(64)
   billNo!: string;
 
+  @ApiPropertyOptional({
+    description:
+      "The date on the vendor's invoice, when it is booked later. Tax rates, credit days and GST matching use it.",
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(DATE)
+  billDate?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -354,6 +363,15 @@ export class ExpenseDto extends DocumentBaseDto {
   @MinLength(1)
   @MaxLength(64)
   billNo?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "The date on the vendor's invoice, when it is booked later. Tax rates, credit days and GST matching use it.",
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(DATE)
+  billDate?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

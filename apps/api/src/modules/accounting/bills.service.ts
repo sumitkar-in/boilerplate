@@ -51,6 +51,7 @@ export class BillsService {
         lineNo: acBill.lineNo,
         billNo: acBill.billNo,
         billDate: acBill.billDate,
+        documentDate: sql<string>`coalesce(${acBill.documentDate}, ${acBill.billDate})::text`,
         dueDate: acBill.dueDate,
         currency: acBill.currency,
         amountMinor: acBill.amountMinor,

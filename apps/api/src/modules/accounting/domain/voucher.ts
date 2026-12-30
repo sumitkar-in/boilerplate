@@ -16,7 +16,7 @@ export interface DraftLine {
    * Makes this line a bill (a debit to a receivable ledger or a credit to a payable ledger of a party).
    * Without a `billNo` the bill is numbered with the voucher's own gapless number (sales invoices).
    */
-  bill?: { billNo?: string; dueDate?: string };
+  bill?: { billNo?: string; dueDate?: string; documentDate?: string };
   /** Split of this line over cost centres (ADR 0095); must add up to `minor` when given. */
   costCentres?: readonly { costCentreId: string; minor: bigint }[];
 }
@@ -132,6 +132,8 @@ export function requestHash(f: PostFingerprint): string {
         l.bill.billNo ?? VOUCHER_NUMBER_BILL,
         l.bill.dueDate ?? '',
       );
+      // Joins the hash only when present, so earlier requests still replay.
+      if (l.bill.documentDate) parts.push('dated', l.bill.documentDate);
     }
     // Only an allocated line adds parts, for the same reason. Sorted: the order of a split means nothing.
     for (const c of [...(l.costCentres ?? [])].sort((a, b) =>

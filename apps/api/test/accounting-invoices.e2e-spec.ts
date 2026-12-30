@@ -320,6 +320,31 @@ describe('Accounting invoices and expenses (e2e)', () => {
       await enter({ date: '2027-07-01', dueDate: undefined }).expect(201);
     });
 
+    it('keeps the date on the supplier invoice when it is booked later', async () => {
+      const late = (over: object = {}) =>
+        post(
+          '/accounting/invoices/purchase',
+          purchase({
+            billNo: 'LATE/1',
+            date: '2026-07-20',
+            billDate: '2026-06-25',
+            dueDate: undefined,
+            ...over,
+          }),
+        );
+      await late({ billDate: '2026-07-21' }).expect(400);
+      const booked = (await late().expect(201)).body;
+      expect(booked.voucherDate).toBe('2026-07-20');
+      const bill = (
+        await get(`/accounting/bills/${booked.bills[0].id}`).expect(200)
+      ).body;
+      expect(bill).toMatchObject({
+        billDate: '2026-07-20',
+        documentDate: '2026-06-25',
+        dueDate: '2026-06-25',
+      });
+    });
+
     it('refuses a duplicate vendor invoice number (any case), and a missing one', async () => {
       await post(
         '/accounting/invoices/purchase',

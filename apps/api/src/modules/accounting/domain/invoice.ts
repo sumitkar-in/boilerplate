@@ -148,6 +148,8 @@ export function purchaseInvoiceLines(a: {
   /** Reverse charge: the tax we owe ourselves. Credited here, and then the vendor is not owed the tax. */
   selfAssessed?: readonly ItemInput[];
   dueDate?: string;
+  /** The date on the supplier's invoice, when booked later. */
+  billDate?: string;
 }): DraftLine[] {
   const total = sumItems(a.items) + sumTax(a.tax) - sumTax(a.selfAssessed);
   return [
@@ -158,7 +160,11 @@ export function purchaseInvoiceLines(a: {
       ledgerId: a.partyLedgerId,
       side: 'credit',
       minor: total,
-      bill: { billNo: a.billNo, ...(a.dueDate ? { dueDate: a.dueDate } : {}) },
+      bill: {
+        billNo: a.billNo,
+        ...(a.dueDate ? { dueDate: a.dueDate } : {}),
+        ...(a.billDate ? { documentDate: a.billDate } : {}),
+      },
     },
   ];
 }
