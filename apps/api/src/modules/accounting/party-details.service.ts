@@ -21,6 +21,8 @@ const EMPTY = {
   address: null,
   city: null,
   postalCode: null,
+  msmeClass: null,
+  agreedCreditDays: null,
 };
 
 /** Registration and contact details of a party. The values are PII: audited by field name only, never by value. */
@@ -73,6 +75,14 @@ export class PartyDetailsService {
             dto.postalCode === undefined
               ? (current?.postalCode ?? null)
               : dto.postalCode,
+          msmeClass:
+            dto.msmeClass === undefined
+              ? (current?.msmeClass ?? null)
+              : dto.msmeClass,
+          agreedCreditDays:
+            dto.agreedCreditDays === undefined
+              ? (current?.agreedCreditDays ?? null)
+              : dto.agreedCreditDays,
         };
         await this.assertConsistent(
           tx,

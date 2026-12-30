@@ -7,6 +7,8 @@ export type PartyDetails = {
   address: string | null;
   city: string | null;
   postalCode: string | null;
+  msmeClass: string | null;
+  agreedCreditDays: number | null;
 };
 export type PartyDetailsInput = Partial<Omit<PartyDetails, "partyId">>;
 

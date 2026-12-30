@@ -52,6 +52,7 @@ export const REPORT_CATALOG: Array<{
       { id: "gstReturns", path: "gst-returns" },
       { id: "gstr2b", path: "gstr-2b" },
       { id: "itc", path: "itc" },
+      { id: "msme", path: "msme" },
       { id: "withholding", path: "withholding" },
       { id: "tdsReturns", path: "tds-returns" },
     ],

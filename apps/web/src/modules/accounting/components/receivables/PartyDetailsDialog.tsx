@@ -8,6 +8,7 @@ import {
   type SchemaFieldSpec,
 } from "@boilerplate/ui-common";
 import type { Party } from "../../api/receivables";
+import { msmeFields } from "./msmeFields";
 import { getPartyDetails, putPartyDetails } from "../../api/partyDetails";
 
 type Props = { party: Party; canWrite: boolean; onClose: () => void };
@@ -64,6 +65,7 @@ export function PartyDetailsDialog({ party, canWrite, onClose }: Props) {
       maxLength: 16,
       disabled: !canWrite,
     },
+    ...msmeFields(t, canWrite, party.kind !== "customer"),
   ];
 
   async function submit(v: Record<string, unknown>) {
@@ -75,6 +77,12 @@ export function PartyDetailsDialog({ party, canWrite, onClose }: Props) {
         address: text(v.address),
         city: text(v.city),
         postalCode: text(v.postalCode),
+        ...(party.kind !== "customer" && {
+          msmeClass: text(v.msmeClass),
+          agreedCreditDays: text(v.agreedCreditDays)
+            ? Number(v.agreedCreditDays)
+            : null,
+        }),
       });
       showToast(t("accounting.parties.detailsSaved"), "success");
       onClose();
@@ -99,6 +107,8 @@ export function PartyDetailsDialog({ party, canWrite, onClose }: Props) {
         address: data.address ?? "",
         city: data.city ?? "",
         postalCode: data.postalCode ?? "",
+        msmeClass: data.msmeClass ?? "",
+        agreedCreditDays: data.agreedCreditDays ?? "",
       }}
       isSubmitting={saving}
       cancelLabel={t("accounting.receivables.cancel")}

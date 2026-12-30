@@ -353,6 +353,18 @@ describe('Accounting parties (e2e)', () => {
       expect(cleared.body.address).toBeNull();
     });
 
+    it('keeps the MSME class and agreed days of a supplier', async () => {
+      const url = `/accounting/parties/${id}/details`;
+      await put(url, { msmeClass: 'huge' }).expect(400);
+      await put(url, { msmeClass: 'micro', agreedCreditDays: 60 }).expect(200);
+      expect((await get(url).expect(200)).body).toMatchObject({
+        msmeClass: 'micro',
+        agreedCreditDays: 60,
+        city: 'Mumbai',
+      });
+      await put(url, { msmeClass: null, agreedCreditDays: null }).expect(200);
+    });
+
     it('applies the registration rules from rule data', async () => {
       const url = `/accounting/parties/${id}/details`;
       await put(url, { registrationType: 'regular' }).expect(400); // needs a tax id

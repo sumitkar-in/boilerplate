@@ -149,6 +149,10 @@ export const PARTY_REGISTRATION_TYPES = [
 ] as const;
 export type PartyRegistrationType = (typeof PARTY_REGISTRATION_TYPES)[number];
 
+/** The size a supplier is registered as under the MSME law. */
+export const MSME_CLASSES = ["micro", "small", "medium"] as const;
+export type MsmeClass = (typeof MSME_CLASSES)[number];
+
 export const VOUCHER_KINDS = [
   "journal",
   "payment",

@@ -111,7 +111,7 @@ describe('Input credit rules (e2e)', () => {
         number: string;
         giveBackMinor: string;
       }>;
-    return { bill, sale, credit };
+    return { bill, sale, credit, call, vendor };
   }
 
   it('finds credit on a bill left unpaid too long, and claims none taken too late', async () => {
@@ -133,5 +133,30 @@ describe('Input credit rules (e2e)', () => {
     expect((await sale()).totalMinor).toBe('100000');
     expect((await bill('B-1', '2026-06-02')).totalMinor).toBe('118000');
     expect(await credit()).toEqual([]);
+  });
+
+  it('lists what a small supplier must be paid, by its last day', async () => {
+    const { bill, call, vendor } = await company('group');
+    await bill('M-1', '2026-06-02');
+    const dues = async (query: string) =>
+      (await call('get', `/bills/msme-dues?${query}`).expect(200)).body as {
+        lateMinor: string;
+        rows: Array<{ payBy: string; daysLate: number }>;
+      };
+    expect((await dues('asOf=2026-07-20')).rows).toEqual([]);
+    const details = (body: object) =>
+      call('put', `/parties/${vendor}/details`, body).expect(200);
+    await details({ msmeClass: 'small' });
+    // Nothing in writing: 15 days.
+    expect((await dues('asOf=2026-07-20')).rows[0]).toMatchObject({
+      payBy: '2026-06-17',
+      daysLate: 33,
+    });
+    // However many days are agreed, 45 is the most.
+    await details({ agreedCreditDays: 90 });
+    const later = await dues('asOf=2026-07-20&late=true');
+    expect(later.rows[0]).toMatchObject({ payBy: '2026-07-17', daysLate: 3 });
+    expect(later.lateMinor).toBe('118000');
+    expect((await dues('asOf=2026-07-17&late=true')).rows).toEqual([]);
   });
 });

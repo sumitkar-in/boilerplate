@@ -46,6 +46,7 @@ import { AllocationsService } from './allocations.service';
 import { InvoicesController } from './invoices.controller';
 import { InvoicesService } from './invoices.service';
 import { FxController } from './fx.controller';
+import { MsmeService } from './msme.service';
 import { FxRevaluationService } from './fx-revaluation.service';
 import { FxService } from './fx.service';
 import { BillsController } from './bills.controller';
@@ -287,6 +288,7 @@ import { VoucherDraftsService } from './voucher-drafts.service';
     InvoicesService,
     FxService,
     FxRevaluationService,
+    MsmeService,
     AgeingService,
     ReportsService,
     AccountingSettingsService,
