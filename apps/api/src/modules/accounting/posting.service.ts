@@ -10,6 +10,7 @@ import { AuditLogService } from '../../core/common/audit-log.service';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
 import { BranchAccessService, BranchesService, inScope } from '../../core/org';
+import { TenantClock } from '../../core/tenants/tenant-clock';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { assertNotBackdated } from './backdating-check';
 import { todayUtc } from './clock';
@@ -106,6 +107,7 @@ export class PostingService {
     private readonly audit: AuditLogService,
     private readonly branches: BranchesService,
     private readonly access: BranchAccessService,
+    private readonly clock: TenantClock,
   ) {}
 
   async post(
@@ -234,7 +236,8 @@ export class PostingService {
     return this.post(tenant, {
       voucherTypeId: original.v.voucherTypeId,
       voucherDate:
-        input.voucherDate ?? reversalDate(original.v.voucherDate, todayUtc()),
+        input.voucherDate ??
+        reversalDate(original.v.voucherDate, await this.clock.today(tenant)),
       currency: original.v.currency,
       narration: input.narration ?? `Reversal of ${original.v.number}`,
       lines: reverseLines(draft),
@@ -501,7 +504,7 @@ export class PostingService {
 
     // A reversal or the year-end close must stay possible whatever the balance.
     if (settings.blockNegativeCash && !input.reversalOfId && !input.closing)
-      await assertCashStaysPositive(tx, draft);
+      await assertCashStaysPositive(tx, draft, input.voucherDate);
 
     const billPlans = await this.planBills(tx, draft, input);
 

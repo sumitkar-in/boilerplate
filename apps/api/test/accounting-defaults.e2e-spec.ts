@@ -209,6 +209,24 @@ describe('Accounting defaults and print settings (e2e)', () => {
       blockNegativeCash: true,
     }).expect(200);
     await expense('100').expect(400);
+    // Money that comes in tomorrow does not pay for today.
+    const types = (await get('/accounting/voucher-types?limit=100').expect(200))
+      .body.rows as { id: string; code: string }[];
+    const receive = (minor: string, voucherDate: string) =>
+      post('/accounting/vouchers', {
+        voucherTypeId: types.find((t) => t.code === 'AJ')!.id,
+        voucherDate,
+        currency: 'INR',
+        idempotencyKey: randomUUID(),
+        lines: [
+          { ledgerId: cash.id, side: 'debit', minor },
+          { ledgerId: sales.id, side: 'credit', minor },
+        ],
+      }).expect(201);
+    await receive('500000', '2026-06-02');
+    await expense('100').expect(400);
+    await receive('500000', date);
+    await expense('100').expect(201);
     await invoice('D-3').expect(201);
     await put('/accounting/settings/defaults', {
       blockNegativeCash: false,
