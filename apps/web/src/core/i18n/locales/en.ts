@@ -436,6 +436,7 @@ export const en = {
         customer: "Customer",
         vendor: "Vendor",
         billNo: "Vendor invoice number",
+        billDate: "Vendor invoice date, if earlier",
         ledger: "Ledger",
         amount: "Amount",
         suggestAccount: "Suggest account for “{{line}}”",

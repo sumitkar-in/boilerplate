@@ -50,6 +50,7 @@ export function useDocumentForm(
   const [dueDate, setDueDate] = useState(was?.dueDate ?? "");
   const [partyId, setPartyId] = useState(was?.partyId ?? "");
   const [billNo, setBillNo] = useState(was?.billNo ?? "");
+  const [billDate, setBillDate] = useState(was?.billDate ?? "");
   const [paidMode, setPaidMode] = useState<PaidMode>(
     was?.partyId ? "credit" : "now",
   );
@@ -161,6 +162,7 @@ export function useDocumentForm(
       kind !== "income" &&
       withholdingSection && { withholdingSection }),
     ...(onCredit && kind !== "income" && { billNo: billNo.trim() }),
+    ...(onCredit && kind !== "income" && billDate && { billDate }),
     ...(kind === "expense" && paidMode === "now" && { paidFromLedgerId }),
     ...(kind === "income" &&
       paidMode === "now" && { receivedIntoLedgerId: paidFromLedgerId }),
@@ -186,6 +188,7 @@ export function useDocumentForm(
     attempt.current = null;
     setDueDate("");
     setBillNo("");
+    setBillDate("");
     setNarration("");
     setPriceInclusive(false);
     setReverseCharge(false);
@@ -206,6 +209,8 @@ export function useDocumentForm(
     setPartyId,
     billNo,
     setBillNo,
+    billDate,
+    setBillDate,
     paidMode,
     setPaidMode,
     paidFromLedgerId,

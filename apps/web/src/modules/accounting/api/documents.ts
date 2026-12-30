@@ -48,6 +48,7 @@ export type DocInput = {
   receivedIntoLedgerId?: string;
   partyId?: string;
   billNo?: string;
+  billDate?: string;
   paidFromLedgerId?: string;
   priceInclusive?: boolean;
   reverseCharge?: boolean;

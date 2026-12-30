@@ -3,6 +3,7 @@ import {
   AccountingDocumentForm,
   useAccess,
   useToast,
+  Input,
 } from "@boilerplate/ui-common";
 import { getCompany } from "../../../../core/pages/settings/company/companyApi";
 import type {
@@ -186,9 +187,20 @@ export function DocumentForm({
       onNarrationChange={f.setNarration}
       onSubmit={() => void onSubmit()}
       headerExtra={
-        branchAccounting ? (
-          <BranchSelect value={f.branchId} onChange={f.setBranchId} />
-        ) : null
+        <>
+          {branchAccounting && (
+            <BranchSelect value={f.branchId} onChange={f.setBranchId} />
+          )}
+          {f.onCredit && kind !== "income" && (
+            <Input
+              type="date"
+              label={t("accounting.documents.billDate")}
+              value={f.billDate}
+              max={f.date}
+              onChange={(e) => f.setBillDate(e.target.value)}
+            />
+          )}
+        </>
       }
       extraContent={
         <div className="flex flex-col gap-3">
