@@ -607,6 +607,13 @@ describe('Accounting voucher drafts (e2e)', () => {
         idempotencyKey: randomUUID(),
       })
       .expect(400);
+    // A reversal dated by hand is held to the same limit; one dated today is not.
+    await as(token)
+      .post(`/accounting/vouchers/${posted.body.id}/reverse`, {
+        voucherDate: posted.body.voucherDate,
+        idempotencyKey: randomUUID(),
+      })
+      .expect(400);
     await as(token)
       .put('/accounting/settings/backdating', { days: null })
       .expect(200);

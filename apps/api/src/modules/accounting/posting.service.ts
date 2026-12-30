@@ -11,6 +11,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events/events.service';
 import { BranchAccessService, BranchesService, inScope } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
+import { assertNotBackdated } from './backdating-check';
 import { todayUtc } from './clock';
 import { assertBankAccounts } from './bank-check';
 import { assertCashStaysPositive } from './cash-guard';
@@ -38,7 +39,7 @@ import {
 import { acBill } from './entities/bill';
 import { acLedger } from './entities/ledger';
 import { ledgerRefusal } from './domain/ledger-rules';
-import { reversalRefusal } from './domain/reversal';
+import { reversalDate, reversalRefusal } from './domain/reversal';
 import { acParty } from './entities/party';
 import { acPeriodLock } from './entities/period-lock';
 import { acSeries } from './entities/series';
@@ -202,14 +203,22 @@ export class PostingService {
     }
     const refusal = reversalRefusal(original.v);
     if (refusal) throw new ConflictException(refusal);
+    const voucherDate =
+      input.voucherDate ?? reversalDate(original.v.voucherDate, todayUtc());
+    if (voucherDate < original.v.voucherDate)
+      throw new BadRequestException(
+        `A reversal cannot be dated before the voucher it reverses (${original.v.voucherDate})`,
+      );
     // Allocations must be undone first; the database enforces this too (race-safe), this gives a clean 409.
-    const live = await this.tenantDb.withTenantDb(tenant, (db) =>
-      db.execute(sql`SELECT (
+    const live = await this.tenantDb.withTenantDb(tenant, async (db) => {
+      // Only a date someone chose can be too old: the default is today.
+      if (input.voucherDate) await assertNotBackdated(db, input.voucherDate);
+      return db.execute(sql`SELECT (
         EXISTS (SELECT 1 FROM ac_bills b WHERE b.voucher_id = ${voucherId}::uuid AND ac_net_allocated_to_bill(b.id) > 0)
         OR EXISTS (SELECT 1 FROM ac_voucher_lines l WHERE l.voucher_id = ${voucherId}::uuid
                    AND ac_net_allocated_from_line(l.voucher_id, l.line_no) > 0)
-      ) AS live`),
-    );
+      ) AS live`);
+    });
     if ((live.rows[0] as { live: boolean }).live) {
       throw new ConflictException(
         'This voucher has live allocations: reverse them before reversing the voucher',
@@ -227,10 +236,9 @@ export class PostingService {
           minor: s.amountMinor,
         })),
     }));
-    const today = todayUtc();
     return this.post(tenant, {
       voucherTypeId: original.v.voucherTypeId,
-      voucherDate: input.voucherDate ?? today,
+      voucherDate,
       currency: original.v.currency,
       narration: input.narration ?? `Reversal of ${original.v.number}`,
       lines: reverseLines(draft),
