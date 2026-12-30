@@ -18,3 +18,9 @@ const window: RuleFile<IrnCancelData> = {
 };
 
 export const IRN_CANCEL_RULES = new RuleSet([window]);
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Whether a number issued then can still be cancelled on the portal. */
+export const cancellable = (issuedAt: Date, hours: number, now = Date.now()) =>
+  now - issuedAt.getTime() <= hours * HOUR_MS;

@@ -32,7 +32,11 @@ import {
 } from './domain/einvoice';
 import type { EinvoiceCancelDto, EinvoiceSubmitDto } from './dto/einvoice.dto';
 import { todayUtc } from './clock';
-import { IRN_CANCEL_RULES, type IrnCancelData } from './rules/einvoice-cancel';
+import {
+  cancellable,
+  IRN_CANCEL_RULES,
+  type IrnCancelData,
+} from './rules/einvoice-cancel';
 import { AuditLogService } from '../../core/common/audit-log.service';
 import { acEinvoice } from './entities/einvoice';
 import { fromJobTenant, toJobTenant, type JobTenant } from './jobs/job-tenant';
@@ -51,7 +55,6 @@ export type GspJobData = {
 };
 
 type DocType = GspJobData['type'];
-const HOUR_MS = 60 * 60 * 1000;
 
 /** E-invoices and e-way bills. Posting never depends on the provider: this only reads what was posted. */
 @Injectable()
@@ -238,7 +241,7 @@ export class EinvoiceService {
       const hours =
         type === 'einvoice' ? rule.windowHours : rule.ewayBillWindowHours;
       // The row is not written again after the number is issued, so this is when it was.
-      if (Date.now() - found.updatedAt.getTime() > hours * HOUR_MS)
+      if (!cancellable(found.updatedAt, hours))
         throw new ConflictException(
           `The ${name} can be cancelled only within ${hours} hours of issue`,
         );

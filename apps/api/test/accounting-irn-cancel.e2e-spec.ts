@@ -189,6 +189,15 @@ describe('Cancelling an IRN (e2e)', () => {
     expect(await row(id)).toBeUndefined();
   });
 
+  it('refuses to reverse an invoice whose IRN can no longer be cancelled', async () => {
+    const id = await raise();
+    await issued(id, 'einvoice', 25);
+    const res = await post(`/accounting/vouchers/${id}/reverse`, {
+      idempotencyKey: key(),
+    }).expect(409);
+    expect(res.body.message).toMatch(/credit note/);
+  });
+
   it('keeps one company away from another', async () => {
     const id = await raise();
     await issued(id);

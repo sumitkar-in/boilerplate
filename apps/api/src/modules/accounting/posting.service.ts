@@ -13,6 +13,7 @@ import { BranchAccessService, BranchesService, inScope } from '../../core/org';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { assertNotBackdated } from './backdating-check';
 import { todayUtc } from './clock';
+import { assertIrnCancellable } from './irn-check';
 import { assertBankAccounts } from './bank-check';
 import { assertCashStaysPositive } from './cash-guard';
 import { assertCostCentres } from './cost-centre-check';
@@ -213,6 +214,7 @@ export class PostingService {
     const live = await this.tenantDb.withTenantDb(tenant, async (db) => {
       // Only a date someone chose can be too old: the default is today.
       if (input.voucherDate) await assertNotBackdated(db, input.voucherDate);
+      await assertIrnCancellable(db, voucherId);
       return db.execute(sql`SELECT (
         EXISTS (SELECT 1 FROM ac_bills b WHERE b.voucher_id = ${voucherId}::uuid AND ac_net_allocated_to_bill(b.id) > 0)
         OR EXISTS (SELECT 1 FROM ac_voucher_lines l WHERE l.voucher_id = ${voucherId}::uuid
