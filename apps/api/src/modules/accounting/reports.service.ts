@@ -19,6 +19,8 @@ import {
 import { yearEarlier } from './domain/period-columns';
 import {
   buildBalanceSheet,
+  onTheirOwnSide,
+  type TwoSided,
   buildProfitLoss,
   type StmtGroup,
   type StmtLedger,
@@ -34,8 +36,10 @@ import type {
 } from './dto/report-query.dto';
 import { byGroupOrder } from './domain/group-tree';
 import { previousPeriod } from './domain/periods-compare';
+import { acBankAccount } from './entities/bank-account';
 import { acGroup } from './entities/group';
 import { acLedger } from './entities/ledger';
+import { acParty } from './entities/party';
 import { acVoucherType } from './entities/voucher-type';
 import { acSettings, acVoucher } from './entities/voucher';
 import { lineSource } from './line-source';
@@ -505,6 +509,8 @@ export class ReportsService {
       costCentreId?: string;
       /** Leave year-end closing journals out: profit and loss shows a closed year's income and expense. */
       excludeClosing?: boolean;
+      /** For a balance sheet: advances and overdrafts on the side they belong to. */
+      ownSide?: boolean;
     },
   ): Promise<{ groups: StmtGroup[]; ledgers: StmtLedger[] }> {
     const conds: SQL[] = [];
@@ -538,7 +544,7 @@ export class ReportsService {
         .where(conds.length ? and(...conds) : undefined)
         .groupBy(acLedger.id)
         .orderBy(asc(acLedger.code));
-      return {
+      const data = {
         groups: [...groups].sort(byGroupOrder).map((g) => ({
           id: g.id,
           name: g.name,
@@ -547,7 +553,39 @@ export class ReportsService {
         })),
         ledgers: rows.map((r) => ({ ...r, net: big(r.net) })),
       };
+      if (!bounds.ownSide) return data;
+      const parent = (code: string) =>
+        groups.find((g) => g.templateCode === code)?.id ?? null;
+      return onTheirOwnSide(
+        data.groups,
+        data.ledgers,
+        await this.twoSided(db),
+        {
+          asset: parent('current-assets'),
+          liability: parent('current-liabilities'),
+        },
+      );
     });
+  }
+
+  /** The ledgers of parties and bank accounts, by what they are. */
+  private async twoSided(db: NodePgDatabase) {
+    const parties = await db
+      .select({
+        receivable: acParty.receivableLedgerId,
+        payable: acParty.payableLedgerId,
+      })
+      .from(acParty);
+    const banks = await db
+      .select({ ledgerId: acBankAccount.ledgerId })
+      .from(acBankAccount);
+    const kinds = new Map<string, TwoSided>();
+    for (const p of parties) {
+      if (p.receivable) kinds.set(p.receivable, 'receivable');
+      if (p.payable) kinds.set(p.payable, 'payable');
+    }
+    for (const b of banks) kinds.set(b.ledgerId, 'bank');
+    return kinds;
   }
 
   /** Income and expense over a period with group subtotals; profit is income minus expense (negative is a loss). */
@@ -580,6 +618,7 @@ export class ReportsService {
     const { groups, ledgers } = await this.statementData(tenant, {
       to: q.asOf,
       branchId: q.branchId,
+      ownSide: true,
     });
     const b = buildBalanceSheet(groups, ledgers);
     return {
