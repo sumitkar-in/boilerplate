@@ -3,7 +3,12 @@
  * refuses to write most of these; this is the backstop that would notice if something got round it.
  */
 export type VerifyCheck =
-  'trial-balance' | 'voucher' | 'bill' | 'allocation' | 'control-account';
+  | 'trial-balance'
+  | 'voucher'
+  | 'bill'
+  | 'allocation'
+  | 'tax'
+  | 'control-account';
 
 export interface Finding {
   check: VerifyCheck;

@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { CHART_PRESET } from '../src/modules/accounting/rules/presets/chart-default';
+import { AuditLogService } from '../src/core/common/audit-log.service';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { LedgerVerifyService } from '../src/modules/accounting/ledger-verify.service';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -239,6 +242,13 @@ describe('Retail: no tax, free lines, branch access, variance (e2e)', () => {
   });
 
   afterAll(async () => {
+    // Whatever these tests posted, the nightly check must find nothing wrong.
+    expect(
+      await new LedgerVerifyService(
+        app.get(TenantDbService, { strict: false }),
+        app.get(AuditLogService, { strict: false }),
+      ).verify(tenant),
+    ).toEqual([]);
     await teardownTestTenant(tenant);
     await app.close();
   });

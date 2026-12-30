@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { AuditLogService } from '../src/core/common/audit-log.service';
+import { LedgerVerifyService } from '../src/modules/accounting/ledger-verify.service';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -143,6 +145,13 @@ describe('Tax on invoices and expenses (e2e)', () => {
     ).body;
   });
   afterAll(async () => {
+    // Whatever these tests posted, the nightly check must find nothing wrong.
+    expect(
+      await new LedgerVerifyService(
+        app.get(TenantDbService, { strict: false }),
+        app.get(AuditLogService, { strict: false }),
+      ).verify(tenant),
+    ).toEqual([]);
     await teardownTestTenant(tenant);
     await app.close();
   });

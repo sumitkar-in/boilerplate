@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { gstinCheckDigit } from '../src/core/common/gstin';
+import { AuditLogService } from '../src/core/common/audit-log.service';
+import { TenantDbService } from '../src/core/database/tenant-db.service';
+import { LedgerVerifyService } from '../src/modules/accounting/ledger-verify.service';
 import { createTestApp } from './utils/test-app';
 import {
   provisionTestTenant,
@@ -91,6 +94,13 @@ describe('GST on foreign-currency invoices (e2e)', () => {
     ).body.rows.find((c: { code: string }) => c.code === 'TAX-18').id;
   });
   afterAll(async () => {
+    // Whatever these tests posted, the nightly check must find nothing wrong.
+    expect(
+      await new LedgerVerifyService(
+        app.get(TenantDbService, { strict: false }),
+        app.get(AuditLogService, { strict: false }),
+      ).verify(tenant),
+    ).toEqual([]);
     await teardownTestTenant(tenant);
     await app.close();
   });
