@@ -115,12 +115,17 @@ export function register(docs: readonly ReturnDocument[]): ReportRow[] {
   );
 }
 
+/** How a note is marked in the return: C takes value off an invoice, D adds to one. */
+const noteType = (d: ReturnDocument) =>
+  d.kind === 'sales_return' ? 'C' : d.original ? 'D' : null;
+
 /** The GSTR-1 table a document belongs to. */
 export function gstr1Section(
   d: ReturnDocument,
   b2cLargeAbove: bigint,
 ): 'b2b' | 'b2cl' | 'b2cs' | 'exp' | 'cdnr' | 'cdnur' {
-  const note = d.kind === 'sales_return';
+  // A debit note names the invoice it adds to, a credit note the one it takes from.
+  const note = d.kind === 'sales_return' || !!d.original;
   if (d.buyerGstin && !d.category.startsWith('export'))
     return note ? 'cdnr' : 'b2b';
   const value = note && d.original ? d.original.valueMinor : valueOf(d);
@@ -156,6 +161,7 @@ export function gstr1(
           placeOfSupply: d.placeOfSupply,
           reverseCharge: d.reverseCharge ? 'Y' : 'N',
           category: d.category,
+          noteType: noteType(d),
           rate: item.rateBp / 100,
         },
         item,
@@ -315,6 +321,7 @@ const COLUMNS: Record<GstReportName, readonly string[]> = {
     'placeOfSupply',
     'reverseCharge',
     'category',
+    'noteType',
     'rate',
     'hsn',
     'unit',

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@boilerplate/ui-common";
 import type { DocKind } from "../../api/documents";
+import { AddsToInvoiceField } from "./AddsToInvoiceField";
 import { DocumentTaxFields } from "./DocumentTaxFields";
 import { StockReturnEditor } from "./StockReturnEditor";
 import { SuggestAccount } from "./SuggestAccount";
@@ -22,6 +23,13 @@ export function DocumentExtras({ kind, form: f, currency }: Props) {
         <SuggestAccount items={f.items} onChange={f.setItems} />
       )}
       <DocumentTaxFields kind={kind} form={f} currency={currency} />
+      {kind === "sales" && (
+        <AddsToInvoiceField
+          partyId={f.partyId}
+          value={f.addsToInvoiceId}
+          onChange={f.setAddsTo}
+        />
+      )}
       {canRoundOff(kind) && (
         <Checkbox
           label={t("accounting.documents.roundOff")}

@@ -141,6 +141,14 @@ abstract class DocumentBaseDto {
 export class SalesInvoiceDto extends DocumentBaseDto {
   @ApiPropertyOptional({
     description:
+      'Makes this a debit note that adds to an earlier sales invoice of the same customer, filed as such in GSTR-1.',
+  })
+  @IsOptional()
+  @IsUUID()
+  addsToInvoiceId?: string;
+
+  @ApiPropertyOptional({
+    description:
       'Rounds the total to a whole unit of the currency; the difference goes to the round-off ledger.',
   })
   @IsOptional()

@@ -68,6 +68,7 @@ export function useDocumentForm(
   const [reverseCharge, setReverseCharge] = useState(
     was?.reverseCharge ?? false,
   );
+  const [addsToInvoiceId, setAddsTo] = useState(was?.addsToInvoiceId ?? "");
   const [roundOff, setRoundOff] = useState(was?.roundOff ?? false);
   const [withholdingSection, setWithholdingSection] = useState(
     was?.withholdingSection ?? "",
@@ -163,6 +164,7 @@ export function useDocumentForm(
     ...(dueDate &&
       (kind === "sales" || kind === "purchase" || onCredit) && { dueDate }),
     ...(roundOff && canRoundOff(kind) && { roundOff }),
+    ...(kind === "sales" && addsToInvoiceId && { addsToInvoiceId }),
     ...(needsParty && { partyId }),
     ...(needsParty &&
       kind !== "income" &&
@@ -199,6 +201,7 @@ export function useDocumentForm(
     setPriceInclusive(false);
     setReverseCharge(false);
     setRoundOff(false);
+    setAddsTo("");
     setWithholdingSection("");
     setCounterpartyJurisdiction("");
     setItems([blankItem()]);
@@ -213,7 +216,11 @@ export function useDocumentForm(
     dueDate,
     setDueDate,
     partyId,
-    setPartyId,
+    setPartyId: (id: string) => {
+      setPartyId(id);
+      // An invoice picked for one customer is not another's.
+      setAddsTo("");
+    },
     billNo,
     setBillNo,
     billDate,
@@ -228,6 +235,8 @@ export function useDocumentForm(
     setPriceInclusive,
     reverseCharge,
     setReverseCharge,
+    addsToInvoiceId,
+    setAddsTo,
     roundOff,
     setRoundOff,
     withholdingSection,

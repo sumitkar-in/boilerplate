@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { acTaxDocument, acTaxDocumentItem, acTaxLine } from './entities/tax';
 import { acVoucher } from './entities/voucher';
@@ -20,6 +20,41 @@ export const liveNotes = (voucherId: string) =>
     eq(acTaxDocument.originalVoucherId, voucherId),
     sql`NOT EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acTaxDocument.voucherId})`,
   );
+
+/** Those that take back from the document; a debit note that adds to an invoice is not one. */
+const takingBack = (voucherId: string) =>
+  and(liveNotes(voucherId), ne(acTaxDocument.kind, 'sales'));
+
+/** Refuses a debit note that could not add to the invoice it names. */
+export async function assertCanAddTo(
+  db: Pick<NodePgDatabase, 'select'>,
+  invoiceId: string,
+  note: { partyId: string; date: string },
+) {
+  const [found] = await db
+    .select({
+      kind: acTaxDocument.kind,
+      partyId: acTaxDocument.partyId,
+      adds: acTaxDocument.originalVoucherId,
+      date: acVoucher.voucherDate,
+      reversed: sql<boolean>`EXISTS (SELECT 1 FROM ac_vouchers r WHERE r.reversal_of_id = ${acVoucher.id})`,
+    })
+    .from(acVoucher)
+    .innerJoin(acTaxDocument, eq(acTaxDocument.voucherId, acVoucher.id))
+    .where(eq(acVoucher.id, invoiceId));
+  if (!found || found.kind !== 'sales' || found.adds)
+    throw new BadRequestException(
+      'A debit note can only add to a sales invoice',
+    );
+  if (found.partyId !== note.partyId)
+    throw new BadRequestException('That invoice belongs to another customer');
+  if (found.reversed)
+    throw new ConflictException('That invoice has been reversed');
+  if (note.date < found.date)
+    throw new BadRequestException(
+      'A note cannot be dated before the document it corrects',
+    );
+}
 
 /** A document with notes against it cannot be reversed from under them. */
 export async function assertNoLiveNotes(tx: NodePgDatabase, voucherId: string) {
@@ -59,7 +94,7 @@ export async function assertNotesWithin(
       acTaxDocument,
       eq(acTaxDocument.voucherId, acTaxDocumentItem.voucherId),
     )
-    .where(liveNotes(originalVoucherId));
+    .where(takingBack(originalVoucherId));
   if (BigInt(notes.gross) > cap)
     throw new ConflictException(
       'The notes against this document would come to more than the document',
@@ -100,7 +135,7 @@ export async function noteSource(tx: NodePgDatabase, voucherId: string) {
     await tx
       .select({ id: acTaxDocument.voucherId })
       .from(acTaxDocument)
-      .where(liveNotes(voucherId))
+      .where(takingBack(voucherId))
   ).map((n) => n.id);
   const takenItems = notes.length
     ? await tx

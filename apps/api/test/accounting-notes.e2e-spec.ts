@@ -256,6 +256,30 @@ describe('Accounting credit and debit notes (e2e)', () => {
     expect(refused.body.message).toContain('notes against this document');
   });
 
+  it('adds to an invoice by a debit note, which no credit note cap counts', async () => {
+    const first = (await post('/accounting/invoices/sales', sale()).expect(201))
+      .body as { id: string };
+    const more = (over: object = {}) =>
+      post(
+        '/accounting/invoices/sales',
+        sale({ addsToInvoiceId: first.id, ...over }),
+      );
+    const added = (await more().expect(201)).body as { id: string };
+    // It is not itself an invoice to add to, and must be the same customer's and not earlier.
+    await more({ addsToInvoiceId: added.id }).expect(400);
+    await more({ partyId: vendor.id }).expect(400);
+    await more({ date: '2026-04-02' }).expect(400);
+    // The invoice cannot be undone from under the note that adds to it.
+    await post(`/accounting/vouchers/${first.id}/reverse`, {
+      idempotencyKey: key(),
+    }).expect(409);
+    // The whole invoice can still be credited: the debit note has used none of it.
+    const { items } = (
+      await get(`/accounting/notes/returnable/${first.id}`).expect(200)
+    ).body as { items: Array<{ leftMinor: string; taxableMinor: string }> };
+    expect(items[0].leftMinor).toBe(items[0].taxableMinor);
+  });
+
   it('takes back from the same cost centres, and refuses a bill that received stock', async () => {
     const centre = async (code: string) =>
       (await post('/accounting/cost-centres', { code, name: code }).expect(201))

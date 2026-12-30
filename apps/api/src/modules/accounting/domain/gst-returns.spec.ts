@@ -107,6 +107,22 @@ describe('GST returns', () => {
     expect(gstr1([note], large)[0].section).toBe('cdnur');
   });
 
+  it('lists a debit note beside credit notes, and adds a small one to B2C sales', () => {
+    const original = { valueMinor: 118_000n, date: '2026-11-01' };
+    const items = [item(5_000n, false)];
+    const add = doc('SI9', 'sales', items, { buyerGstin: GSTIN, original });
+    expect(gstr1([add], large)[0]).toMatchObject({
+      section: 'cdnr',
+      noteType: 'D',
+      taxable: 5_000n,
+    });
+    const small = doc('SI10', 'sales', items, { original });
+    expect(gstr1([small], large)[0]).toMatchObject({
+      section: 'b2cs',
+      taxable: 5_000n,
+    });
+  });
+
   it('shows blocked credit as available and then reversed', () => {
     const rows = gstr3b([
       doc('B1', 'purchase', [item(10_000n, false, { blocked: 1_800n })]),

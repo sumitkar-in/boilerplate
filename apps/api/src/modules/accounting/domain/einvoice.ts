@@ -104,7 +104,7 @@ export function einvoiceJson(s: EinvoiceSource) {
       RegRev: s.reverseCharge ? 'Y' : 'N',
     },
     DocDtls: {
-      Typ: s.kind === 'sales_return' ? 'CRN' : 'INV',
+      Typ: s.kind === 'sales_return' ? 'CRN' : s.original ? 'DBN' : 'INV',
       No: s.documentNo,
       Dt: day(s.date),
     },

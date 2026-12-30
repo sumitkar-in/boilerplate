@@ -1,5 +1,6 @@
 import { currency, exponentOf } from '../../core/money';
 import type { RoundOff } from './domain/invoice';
+import { assertCanAddTo } from './note-source';
 import { AccountingSettingsService } from './settings.service';
 import type { EntryInput } from './entities/voucher-draft';
 import { receivedIncomeLines } from './domain/invoice';
@@ -240,6 +241,11 @@ export class InvoicesService {
       partyId: dto.partyId,
       itemLedgerIds: items.map((i) => i.ledgerId),
     });
+    const { addsToInvoiceId, partyId, date } = dto;
+    if (addsToInvoiceId)
+      await this.tenantDb.withTenantDb(tenant, (db) =>
+        assertCanAddTo(db, addsToInvoiceId, { partyId, date }),
+      );
     const tax = await this.taxFor(tenant, 'sales', dto, items);
     if (extension) assertNothingAdded(tax);
     const dueDate = await this.dueDate(
@@ -565,6 +571,7 @@ export class InvoicesService {
       branchId?: string;
       reverseCharge?: boolean;
       billDate?: string;
+      addsToInvoiceId?: string;
     },
     items: ItemInput[],
   ) {
@@ -597,6 +604,7 @@ export class InvoicesService {
       branchId: dto.branchId,
       counterpartyJurisdiction: dto.counterpartyJurisdiction,
       reverseCharge: dto.reverseCharge,
+      originalVoucherId: dto.addsToInvoiceId,
       taxLines: plan?.taxLines,
       items: items.map((it, i) => ({
         taxCodeId: dto.items[i].taxCodeId,

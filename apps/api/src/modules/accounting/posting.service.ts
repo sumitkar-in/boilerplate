@@ -368,7 +368,7 @@ export class PostingService {
         rateClass: i.taxCodeId ? codes.get(i.taxCodeId) : null,
       })),
     );
-    if (doc.originalVoucherId)
+    if (doc.originalVoucherId && doc.kind !== 'sales')
       await assertNotesWithin(tx, doc.originalVoucherId);
   }
 

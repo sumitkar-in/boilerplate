@@ -54,6 +54,7 @@ export type DocInput = {
   reverseCharge?: boolean;
   withholdingSection?: string;
   roundOff?: boolean;
+  addsToInvoiceId?: string;
   counterpartyJurisdiction?: string;
   branchId?: string;
 };

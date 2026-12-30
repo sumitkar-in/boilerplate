@@ -44,6 +44,7 @@ export type EntryInput = {
   reverseCharge?: boolean;
   withholdingSection?: string;
   roundOff?: boolean;
+  addsToInvoiceId?: string;
   partyId?: string;
   billNo?: string;
   billDate?: string;

@@ -32,6 +32,7 @@ const HEADS = ['cgst', 'sgst', 'igst', 'cess'] as const;
 
 const titleOf = (v: TaxInvoicePrint, taxed: boolean) => {
   if (v.kind === 'sales_return') return 'Credit note';
+  if (v.original) return 'Debit note';
   return taxed || ENDORSEMENT[v.category] ? 'Tax invoice' : 'Bill of supply';
 };
 
@@ -73,7 +74,11 @@ export function taxInvoicePdf(
         columns: 2,
         rows: [
           {
-            label: note ? 'Credit note no.' : 'Invoice no.',
+            label: note
+              ? 'Credit note no.'
+              : v.original
+                ? 'Debit note no.'
+                : 'Invoice no.',
             value: v.documentNo,
           },
           { label: 'Date', value: v.date },
