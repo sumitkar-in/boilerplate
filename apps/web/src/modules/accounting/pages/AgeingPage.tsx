@@ -52,7 +52,7 @@ export function AgeingPage() {
       aria-label={t("accounting.tabs.ageing")}
     >
       <div className="flex flex-wrap items-end gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 [&_.ui-field]:mb-0!">
-        <div className="w-36">
+        <div className="w-full md:w-36">
           <Select
             label={t("accounting.bills.direction")}
             value={direction}
@@ -63,7 +63,7 @@ export function AgeingPage() {
             onChange={(e) => setDirection(e.target.value as Direction)}
           />
         </div>
-        <div className="w-40">
+        <div className="w-full md:w-40">
           <Input
             type="date"
             label={t("accounting.ageing.asOf")}
@@ -71,7 +71,7 @@ export function AgeingPage() {
             onChange={(e) => setAsOf(e.target.value)}
           />
         </div>
-        <div className="w-44">
+        <div className="w-full md:w-44">
           <Input
             label={t("accounting.ageing.edges")}
             value={edges}

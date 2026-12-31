@@ -42,6 +42,13 @@ Status: done, two passes. Branch `fix/web-responsive`.
 | 27 | Single-column grid takes its width from a wide table, so the page scrolls sideways | People headcount (once there is data); same latent pattern in 8 more grids (POS, counter, sprints, accounting dashboard, ratios, reports, GRN lots) | 320-430 | `grid-cols-1` (`minmax(0,1fr)`) below the breakpoint | Done (second pass) |
 | 28 | Tenant list on phones shows only Slug and Status; users, created date and Open / Suspend / Delete are off-screen in the table's sideways scroll; toolbar breaks into three ragged rows. On tablets the actions stack three high | Super admin, tenants | 320-1279 | Opt-in `.table-stack-mobile`: each row a card (slug and full schema name, labelled lines, 40px action buttons); toolbar in two rows. Tablets: actions column 232px, no 780px table minimum. 1280+ unchanged (pixel-identical) | Done |
 | 29 | Menu order on phones: "Shown" drops under each item, badge wraps into a circle, header buttons on ragged rows, 34px drag handle that scrolls the page on touch | Super admin and tenant menu order | 320-720 | Row is handle, label, toggle on one line (decorative icon dropped on phones); 40px handle with `touch-action: none` for touch dragging; badge nowrap; header buttons share a row when they fit | Done |
+| 30 | Drawer links 281x26px, too small to tap; only the visible 768px+ sidebar had been measured | Phone drawer, every page | <=820 | 40px rows in the drawer, desktop sidebar unchanged | Done (dark-theme pass) |
+| 31 | Chat button drawn over the open drawer | Phone drawer | <=820 | Drawer and its backdrop at 995/994: above the chat button, below dialogs | Done (dark-theme pass) |
+| 32 | Filter fields keep desktop widths, so dates read "mm/dd/yyy" under the calendar icon and selects cut their label ("Choose a bank accou") | Inline filter forms (cash book, balance sheet, reconciliation and others); accounting receivables, payables, ageing; inventory near expiry and settings; asset depreciation and locations | 320-430 | Inline form fields take the row on phones, 200px share from 768px; fixed field wrappers `w-full md:w-NN` | Done (dark-theme pass) |
+| 33 | Branch, cashier and status selects float alone mid-row in table toolbars | Retail bills, advances, purchases, returns, online orders; members and others | 320-430 | Toolbar actions take a full row on phones and selects fill it | Done (dark-theme pass) |
+| 34 | Knowledge bot Send button under the floating chat button (full-height page, nothing scrolls) | Knowledge bot | <=820 | Composer keeps 76px clear on the right | Done (dark-theme pass) |
+| 35 | "Sign out everywhere else" squeezes the heading | Security settings | 320-430 | Row wraps | Done (dark-theme pass) |
+| 36 | Retail defaults in two columns: "Main Warehous" | Retail settings | 320-430 | One column on phones, two from 640px | Done (dark-theme pass) |
 
 ## Not changed, by decision
 
@@ -83,6 +90,16 @@ Covered what the first pass skipped, with a seeded super-admin and detail record
 - Desktop: the pages touched in the second pass compared pixel by pixel at 1280 and 1440; the only differences are data (the seeded employees add a salesperson field to POS and counter).
 
 Screenshots: `dialogs-320.png` (chat button over a dialog; purchase dialog fields).
+
+## Dark-theme pass
+
+All 211 routes again at 390px in the dark theme (the theme users see in the screenshots that prompted it), plus the open phone drawer at 398px. Each module's contact sheet reviewed by eye, and three new checks:
+
+- Bright boxes left from the light theme: none.
+- Text contrast: primary buttons are white on `#35abc0` at 2.71:1 in both themes, under the 4.5:1 WCAG AA minimum for 12-13px text. This is the brand accent, so it is reported, not changed. Coloured badges flagged by the first version of the check were a false positive (`oklch()` colours); they use light text on a tint in dark mode.
+- Fields too narrow for their own text: 17 on 15 routes before, 6 after; the 6 are long placeholders, a long URL and a long task title, normal truncation on a phone.
+
+Full audit re-run after the fixes: 0 non-table overflow at all 8 widths; desktop (1280, 1440) identical apart from data and the sidebar's module list loading later in one run.
 
 ## Not covered
 

@@ -237,7 +237,7 @@ export function AssetLocationsPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="w-64">
+          <div className="w-full md:w-64">
             <SearchableSelect
               label={t("assets.locations.filterByLocation")}
               value={branchFilter}

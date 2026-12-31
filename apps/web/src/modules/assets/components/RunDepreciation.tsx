@@ -78,7 +78,7 @@ export function RunDepreciation({
 
   return (
     <div className="flex flex-wrap items-end gap-3 [&_.ui-field]:mb-0!">
-      <div className="w-48">
+      <div className="w-full md:w-48">
         <Input
           label={t("assets.depreciation.periodEnd")}
           value={date}

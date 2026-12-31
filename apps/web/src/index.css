@@ -472,9 +472,16 @@ tr:hover td {
 }
 
 .ui-form--inline .ui-field {
-  flex: 0 1 200px;
+  /* Phones: a filter takes the row; from 768px the original 200px share. */
+  flex: 1 1 200px;
   min-width: 160px;
   margin: 0;
+}
+
+@media (min-width: 768px) {
+  .ui-form--inline .ui-field {
+    flex: 0 1 200px;
+  }
 }
 
 .ui-form__actions {
@@ -642,6 +649,25 @@ tr:hover td {
 .advanced-table-toolbar__actions > div {
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+/* Phones: the actions get their own full row and a filter select in it
+   fills the space, instead of a 190px select floating mid-row. */
+@media (max-width: 767px) {
+  .advanced-table-toolbar__actions {
+    flex: 1 1 100%;
+  }
+
+  .advanced-table-toolbar__actions .toolbar-select {
+    flex: 1 1 140px;
+    width: auto;
+    min-height: 40px;
+  }
+
+  .advanced-table-toolbar__actions > .ui-field {
+    flex: 1 1 140px;
+    margin: 0;
+  }
 }
 
 .advanced-table-toolbar__search {
@@ -7039,6 +7065,14 @@ input[type="checkbox"] {
 
   .knowledge-chat__header .field {
     width: 100%;
+  }
+}
+
+/* The page's own composer sits on the bottom edge, where the floating chat
+   button is; keep Send clear of it while the drawer layout is on. */
+@media (max-width: 820px) {
+  .knowledge-page main > form:last-child {
+    padding-right: 76px;
   }
 }
 

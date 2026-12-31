@@ -697,7 +697,8 @@
   .app-shell__sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    z-index: 50;
+    /* Above the chat button (990), below dialogs (1000). */
+    z-index: 995;
     width: min(82vw, 320px);
     height: 100svh;
     padding: 16px 14px;
@@ -759,6 +760,13 @@
     flex: initial;
   }
 
+  /* The drawer is used by touch: 40px rows instead of the desktop 26px.
+     The list scrolls inside the drawer. */
+  .app-shell__sidebar .ui-sidebar__menu-button {
+    min-height: 40px;
+    font-size: 14px;
+  }
+
   .app-shell__topbar {
     position: sticky;
     grid-template-columns: 40px minmax(0, 1fr);
@@ -787,7 +795,7 @@
   .app-shell__nav-overlay {
     position: fixed;
     inset: 0;
-    z-index: 45;
+    z-index: 994;
     display: block;
     border: 0;
     background: rgba(8, 17, 26, 0);
