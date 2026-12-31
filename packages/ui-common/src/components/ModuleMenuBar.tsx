@@ -151,7 +151,7 @@ export const ModuleMenuBar: React.FC<ModuleMenuBarProps> = ({
               setOpenGroupId(null);
               onSelect(e.target.value);
             }}
-            className="h-7 appearance-none rounded border border-[var(--border)] bg-[var(--surface)] ps-2.5 pe-7 text-xs font-medium text-[var(--text-h)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="module-menu-select h-7 appearance-none rounded border border-[var(--border)] bg-[var(--surface)] ps-2.5 pe-7 text-xs font-medium text-[var(--text-h)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             {groups.map((group) =>
               group.items.length === 1 ? (

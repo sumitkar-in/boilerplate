@@ -326,6 +326,16 @@ select {
 [dir="rtl"] select {
   background-position: left 12px center;
 }
+
+/* Module section select (ModuleMenuBar): on phones it is the only section
+   navigation, so it is touch-sized, and its 16px text needs the height the
+   global 8px block padding would take. From 768px the compact h-7 stays. */
+@media (max-width: 767px) {
+  .module-menu-select {
+    height: 40px;
+    padding-block: 0;
+  }
+}
 /* iOS Safari zooms the whole page into any field under 16px when it gets
    focus. Phones get 16px fields; from 768px the compact sizes above apply. */
 @media (max-width: 767px) {
