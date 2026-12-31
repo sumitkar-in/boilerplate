@@ -28,7 +28,7 @@ export function RatiosPage() {
         errorTitle={t("accounting.loadFailed")}
         retryLabel={t("accounting.documents.retry")}
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {RATIOS.map((key) => (
             <Card key={key} title={t(`accounting.ratios.${key}`)}>
               <p className="text-lg font-semibold">

@@ -761,12 +761,21 @@
 
   .app-shell__topbar {
     position: sticky;
-    grid-template-columns: 38px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
     padding: 8px 14px;
   }
 
+  /* Touch-sized targets for the two buttons a phone user reaches for first. */
   .app-shell__mobile-menu {
     display: inline-flex;
+    width: 40px;
+    height: 40px;
+  }
+
+  .app-shell__topbar-spacer > button {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
   }
 
   .app-shell__search {
@@ -804,6 +813,9 @@
 
   .app-shell__content {
     padding: 12px;
+    /* Room to scroll the last row clear of the floating chat button
+       (24px offset + 56px button). */
+    padding-bottom: 88px;
   }
 }
 

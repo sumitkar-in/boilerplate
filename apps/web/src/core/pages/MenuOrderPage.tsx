@@ -366,7 +366,10 @@ export function MenuOrderPage({
               Arrange the navigation items that users see in the sidebar.
             </p>
           </div>
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div
+            className="menu-order-hero__actions"
+            style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}
+          >
             <Button variant="ghost" onClick={() => void resetToDefault()}>
               <RotateCcw size={16} />
               {t("menuOrder.resetButton")}
@@ -397,7 +400,10 @@ export function MenuOrderPage({
               Arrange the navigation items that users see in the sidebar.
             </p>
           </div>
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div
+            className="menu-order-hero__actions"
+            style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}
+          >
             <Button variant="ghost" onClick={() => void resetToDefault()}>
               <RotateCcw size={16} />
               {t("menuOrder.resetButton")}

@@ -52,7 +52,7 @@ export function DevicesPage() {
 
   return (
     <>
-      <div className="mb-3 flex gap-2">
+      <div className="mb-3 flex flex-wrap gap-2">
         <Button size="sm" onClick={() => setEditing({})}>
           {t("attendance.devices.add")}
         </Button>

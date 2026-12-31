@@ -36,7 +36,7 @@ export function InboxPage() {
 
   return (
     <section className="flex flex-col gap-3">
-      <header className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center gap-3">
         <h1>{t("inbox.title")}</h1>
         <Link to="/notifications/preferences">{t("inbox.preferences")}</Link>
         <Button size="sm" variant="outline" onClick={() => void read(markAllRead())}>

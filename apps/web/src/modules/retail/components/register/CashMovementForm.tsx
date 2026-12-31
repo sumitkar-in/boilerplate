@@ -44,7 +44,7 @@ export function CashMovementForm({ sessionId, currency, run }: Props) {
         maxLength={255}
         onChange={(e) => setReason(e.target.value)}
       />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
           disabled={!ready}

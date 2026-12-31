@@ -33,7 +33,7 @@ export const Tabs: React.FC<TabsProps> = ({ items, activeId, onChange, className
         if (last && !last.disabled) onChange(last.id);
       }
     }}
-    className={`flex items-center gap-1 border-b border-[var(--border)] ${className}`.trim()}
+    className={`flex items-center gap-1 overflow-x-auto border-b border-[var(--border)] ${className}`.trim()}
   >
     {items.map((item) => {
       const active = item.id === activeId;
@@ -46,7 +46,7 @@ export const Tabs: React.FC<TabsProps> = ({ items, activeId, onChange, className
           aria-selected={active}
           disabled={item.disabled}
           onClick={() => onChange(item.id)}
-          className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
+          className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors flex shrink-0 items-center gap-1.5 whitespace-nowrap ${
             active
               ? 'border-current text-[var(--accent,#0ea5e9)]'
               : 'border-transparent opacity-70 hover:opacity-100'

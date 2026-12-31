@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useActiveItemInView } from "../../hooks/useActiveItemInView";
 import {
   Bell,
   Building2,
@@ -83,6 +84,7 @@ export function TenantSettingsLayout() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const navRef = useActiveItemInView<HTMLElement>(useLocation().pathname);
   const [settings, setSettings] = useState<TenantSettings | null>(null);
 
   const reload = useCallback(async () => {
@@ -146,6 +148,7 @@ export function TenantSettingsLayout() {
 
       <div className="tenant-settings-shell">
         <aside
+          ref={navRef}
           className="tenant-settings-nav"
           aria-label="Tenant settings sections"
         >

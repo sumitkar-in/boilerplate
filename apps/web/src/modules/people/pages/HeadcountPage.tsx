@@ -27,7 +27,7 @@ export function HeadcountPage() {
             count: m.count,
           }))}
         />
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {HEADCOUNT_GROUPS.filter((g) => data[g].some((c) => c.id !== "")).map(
             (group) => (
               <CountTable
