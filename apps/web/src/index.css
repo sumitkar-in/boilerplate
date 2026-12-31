@@ -2882,6 +2882,213 @@ tr:hover td {
   margin-top: 8px;
 }
 
+/* Dashboard on phones: the summary, shortcuts and task counts fit about one
+   screen instead of three. From 768px the shared metric grid is unchanged. */
+@media (max-width: 767px) {
+  .dashboard-page {
+    gap: 12px;
+  }
+
+  .dashboard-page .card {
+    padding: 14px;
+  }
+
+  .dashboard-page .metric-card {
+    padding: 12px 14px;
+  }
+
+  .dashboard-page .metric-card:hover {
+    box-shadow: none;
+  }
+
+  /* Summary: two columns; the first card spans the row when the count is odd
+     (tenant above role and module count). */
+  .dashboard-page > .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-page > .metric-grid > .metric-card:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-page > .metric-grid .metric-value {
+    margin-top: 4px;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Module shortcuts: two per row, the whole tile is the link. */
+  .dashboard-page .metric-grid:has(> .module-tile) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .dashboard-page .module-tile {
+    position: relative;
+    min-height: 48px;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .dashboard-page .module-tile__name {
+    min-width: 0;
+    font-size: 14px;
+  }
+
+  .dashboard-page .module-tile__name svg {
+    flex-shrink: 0;
+  }
+
+  /* Arrow only; the word stays for screen readers. */
+  .dashboard-page .module-tile a {
+    flex-shrink: 0;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .dashboard-page .module-tile a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .dashboard-page .module-tile__name {
+    overflow-wrap: break-word;
+  }
+
+  /* Task panels: label and count on one line, the list under them. */
+  .dashboard-page .metric-grid:has(> .metric-card[role="group"]) {
+    gap: 8px;
+  }
+
+  .dashboard-page .metric-card[role="group"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .dashboard-page .metric-card[role="group"] .metric-value {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .dashboard-page .metric-card[role="group"] > ul {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-page .metric-card[role="group"] > ul:empty {
+    display: none;
+  }
+
+  /* My work filters: project select takes the row, checkboxes share the next. */
+  .dashboard-page .card > .flex-wrap > .ui-field {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  /* My work: the counts come before the filters. While nothing is listed
+     they are one row of three tiles; the 0 already says "nothing here". */
+  .dashboard-page .card > .metric-grid:has(> .metric-card[role="group"]) {
+    order: -1;
+  }
+
+  .dashboard-page .card > .section-title {
+    order: -2;
+  }
+
+  .dashboard-page .metric-grid:has(> .metric-card[role="group"]):not(:has(li)) {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 2px;
+    padding: 10px 12px;
+  }
+
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] .metric-label {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+  }
+
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] > ul,
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] > small {
+    display: none;
+  }
+
+  /* Retail today: an even 2 x 2 instead of 3 + 1. The page gap already
+     spaces the cards; drop their extra 24px top margin. */
+  .dashboard-page > .card.mt-6,
+  .dashboard-page .retail-overview {
+    margin-top: 0;
+  }
+
+  .dashboard-page .retail-overview__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .dashboard-page .retail-overview__tiles dd {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Empty charts: a short note, not a 230px box. */
+  .dashboard-page .empty-state {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    padding: 14px;
+    text-align: left;
+  }
+
+  .dashboard-page .empty-state > :not(.empty-state__icon) {
+    grid-column: 2;
+  }
+
+  .dashboard-page .empty-state__icon {
+    grid-row: span 2;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border-radius: 10px;
+  }
+
+  .dashboard-page .empty-state__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .dashboard-page .empty-state__title {
+    font-size: 15px;
+  }
+
+  .dashboard-page .empty-state__description {
+    font-size: 13px;
+  }
+}
+
+/* Smallest phones: no room for icon, name and arrow in a half-width tile;
+   the tile itself is the link, so the arrow goes. */
+@media (max-width: 374px) {
+  .dashboard-page .module-tile a svg {
+    display: none;
+  }
+
+  .dashboard-page .module-tile__name {
+    font-size: 13px;
+  }
+}
+
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--border);

@@ -44,12 +44,15 @@ export function RetailOverview({ reportsPath }: { reportsPath: string }) {
     );
 
   return (
-    <section className="card mt-6" aria-label={t("retail.overview.title")}>
+    <section
+      className="card mt-6 retail-overview"
+      aria-label={t("retail.overview.title")}
+    >
       <div className="flex items-baseline justify-between">
         <h2 className="font-semibold">{t("retail.overview.title")}</h2>
         <Link to={reportsPath}>{t("retail.overview.reports")}</Link>
       </div>
-      <dl className="my-2 flex flex-wrap gap-6">
+      <dl className="retail-overview__tiles my-2 flex flex-wrap gap-6">
         {tiles.map(([key, value]) => (
           <div key={key}>
             <dt className="text-sm opacity-70">
