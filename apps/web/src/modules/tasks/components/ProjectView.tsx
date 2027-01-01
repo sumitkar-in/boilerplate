@@ -73,7 +73,12 @@ export function ProjectView({
             onGroupBy={(next) => {
               setGroupBy(next);
               list.table.onSortChange(
-                next === "none" ? null : { key: next, direction: "asc" },
+                next === "none"
+                  ? null
+                  : {
+                      key: next,
+                      direction: next === "priority" ? "desc" : "asc",
+                    },
               );
             }}
           />

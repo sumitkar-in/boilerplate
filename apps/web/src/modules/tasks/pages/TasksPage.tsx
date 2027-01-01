@@ -1,8 +1,6 @@
-import { useAccess } from "@boilerplate/ui-common";
 import { useShortcuts } from "../hooks/useShortcuts";
 import { ShortcutHelp } from "../components/ShortcutHelp";
 import { ProjectHealth } from "../components/ProjectHealth";
-import { Link } from "react-router-dom";
 import { GuestTasks } from "../components/GuestTasks";
 import type { TaskStatus } from "@boilerplate/contracts";
 import {
@@ -10,11 +8,14 @@ import {
   EmptyState,
   PageHeader,
   ProjectSidebarList,
-  Tabs, useTenant } from "@boilerplate/ui-common";
-import { Plus, Settings2, Clock, ChartColumn, Search } from "lucide-react";
+  Tabs,
+  useTenant,
+} from "@boilerplate/ui-common";
+import { Plus, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setProjectStarred } from "../api";
+import { TaskLinks } from "../components/TaskLinks";
 import { MyTasks } from "../components/MyTasks";
 import { Roadmap } from "../components/schedule/Roadmap";
 import { ProjectView } from "../components/ProjectView";
@@ -31,22 +32,27 @@ export function TasksPage() {
 function Workbench() {
   const { t } = useTranslation();
   const run = useAction();
-  const { isAdmin } = useAccess();
   const workspace = useWorkspace();
-  const filters = useFilters();
   const [settingsFor, setSettingsFor] = useState<string | null>(null);
   const [creating, setCreating] = useState<TaskStatus | null>(null);
   const { project } = workspace;
+  const filters = useFilters(project?.id);
   const [scope, setScope] = useState("project");
   const [help, setHelp] = useState(false);
   useShortcuts((shortcut) => {
     if (shortcut === "help") setHelp(true);
-    else if (shortcut === "board" || shortcut === "list")
+    else if (shortcut === "board" || shortcut === "list") {
+      setScope("project");
       workspace.setView(shortcut);
-    else if (shortcut === "search")
+    } else if (shortcut === "search")
       document.querySelector<HTMLInputElement>("[data-task-search]")?.focus();
-    else if (project && !project.archivedAt) setCreating("");
+    else if (project && !project.archivedAt) create("");
   });
+  // The dialog belongs to the project's own view, so that is shown with it.
+  function create(status: TaskStatus | null) {
+    if (status !== null) setScope("project");
+    setCreating(status);
+  }
 
   return (
     <section
@@ -73,37 +79,21 @@ function Workbench() {
               {project && (
                 <ProjectHealth key={project.id} projectId={project.id} />
               )}
-              <Link to="/tasks/portfolios" className="text-sm">
-                {t("tasks.portfolio.title")}
-              </Link>
-              {isAdmin && (
-                <Link to="/tasks/workload" className="text-sm">
-                  {t("tasks.workload.title")}
-                </Link>
-              )}
-              <Link to="/tasks/exports" className="text-sm">
-                {t("tasks.exports.title")}
-              </Link>
-              <Link to="/tasks/requests" className="text-sm">
-                {t("tasks.requests.title")}
-              </Link>
-              <Link to="/tasks/search" className="flex items-center gap-1 text-sm">
-                <Search size={14} aria-hidden="true" />
-                {t("tasks.find.title")}
-              </Link>
-              <Link to="/tasks/reports" className="flex items-center gap-1 text-sm">
-                <ChartColumn size={14} aria-hidden="true" />
-                {t("tasks.reports.title")}
-              </Link>
-              <Link to="/tasks/timesheets" className="flex items-center gap-1 text-sm">
-                <Clock size={14} aria-hidden="true" />
-                {t("tasks.timesheets.title")}
-              </Link>
-              <Button variant="outline" size="sm" onClick={() => setSettingsFor(project?.id ?? "")}>
+              <TaskLinks />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSettingsFor(project?.id ?? "")}
+              >
                 <Settings2 size={14} aria-hidden="true" />
                 {t("tasks.settings")}
               </Button>
-              <Button variant="primary" size="sm" disabled={!project || !!project.archivedAt} onClick={() => setCreating("")}>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!project || !!project.archivedAt}
+                onClick={() => create("")}
+              >
                 <Plus size={14} aria-hidden="true" />
                 {t("tasks.newTask")}
               </Button>
@@ -133,7 +123,7 @@ function Workbench() {
               workspace={workspace}
               filters={filters}
               creating={creating}
-              onCreate={setCreating}
+              onCreate={create}
               statusVersion={settingsFor}
             />
           </>

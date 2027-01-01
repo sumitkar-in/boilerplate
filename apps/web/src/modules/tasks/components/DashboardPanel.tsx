@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { listTasks } from "../api";
 import type { Task, TaskListParams } from "../api/types";
-import { useAction } from "../hooks/useAction";
+import { useLatest } from "../hooks/useLatest";
 
 const SHOWN = 5;
 
@@ -16,14 +16,14 @@ export function DashboardPanel({
   params: TaskListParams;
 }) {
   const { t } = useTranslation();
-  const run = useAction();
-  const [data, setData] = useState<{ rows: Task[]; total: number } | null>(null);
+  const latest = useLatest();
+  const [data, setData] = useState<{ rows: Task[]; total: number } | null>(
+    null,
+  );
   const key = JSON.stringify(params);
   useEffect(() => {
-    void run(async () =>
-      setData(await listTasks({ ...JSON.parse(key), limit: SHOWN })),
-    );
-  }, [key, run]);
+    void latest(() => listTasks({ ...JSON.parse(key), limit: SHOWN }), setData);
+  }, [key, latest]);
 
   return (
     <div className="metric-card" aria-label={title} role="group">

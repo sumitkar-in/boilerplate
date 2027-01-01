@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { TASK_SPRINT_STATUSES } from "@boilerplate/contracts";
 import { Button, Input, Select, Textarea } from "@boilerplate/ui-common";
 import { useState } from "react";
@@ -18,6 +19,7 @@ export function SprintForm({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [draft, setDraft] = useState({
     name: sprint?.name ?? "",
     goal: sprint?.goal ?? "",
@@ -81,8 +83,8 @@ export function SprintForm({
       />
       <Button
         variant="primary"
-        disabled={!draft.name.trim()}
-        onClick={() => void save()}
+        disabled={busy || !draft.name.trim()}
+        onClick={() => void once(() => save())}
       >
         {t("tasks.save")}
       </Button>

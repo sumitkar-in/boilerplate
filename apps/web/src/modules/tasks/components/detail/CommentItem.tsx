@@ -1,3 +1,5 @@
+import { useBusy } from "../../hooks/useBusy";
+import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +22,7 @@ export function CommentItem({
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
+  const { busy, once } = useBusy();
 
   return (
     <article className="rounded-md border border-[var(--border)] p-2">
@@ -31,7 +34,9 @@ export function CommentItem({
         <p className="whitespace-pre-wrap">{comment.body}</p>
       ) : (
         <Textarea
+          aria-label={t("tasks.edit")}
           rows={3}
+          maxLength={TASK_LIMITS.commentLength}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
@@ -51,8 +56,10 @@ export function CommentItem({
           <Button
             variant="primary"
             size="sm"
-            disabled={!draft.trim()}
-            onClick={() => void onSave(draft).then((ok) => ok && setDraft(null))}
+            disabled={busy || !draft.trim()}
+            onClick={() =>
+              void once(() => onSave(draft).then((ok) => ok && setDraft(null)))
+            }
           >
             {t("tasks.save")}
           </Button>

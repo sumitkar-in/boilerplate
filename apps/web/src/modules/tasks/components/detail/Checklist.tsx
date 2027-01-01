@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { Button, Input } from "@boilerplate/ui-common";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -19,16 +20,19 @@ export function Checklist({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [title, setTitle] = useState("");
   const done = task.checklist.filter((i) => i.done).length;
   const act = async (work: () => Promise<unknown>) => {
     if (await run(work)) await reload();
   };
   const add = () =>
-    void act(async () => {
-      await addChecklistItem(task.id, title.trim());
-      setTitle("");
-    });
+    void once(() =>
+      act(async () => {
+        await addChecklistItem(task.id, title.trim());
+        setTitle("");
+      }),
+    );
 
   return (
     <section aria-label={t("tasks.checklist.title")}>
@@ -72,7 +76,12 @@ export function Checklist({
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && title.trim() && add()}
         />
-        <Button variant="outline" size="sm" disabled={!title.trim()} onClick={add}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || !title.trim()}
+          onClick={add}
+        >
           {t("tasks.add")}
         </Button>
       </div>

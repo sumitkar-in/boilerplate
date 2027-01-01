@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { Button } from "@boilerplate/ui-common";
 import { Archive, ArchiveRestore, Copy, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ export function TaskActions({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const navigate = useNavigate();
   const archived = !!task.archivedAt;
   return (
@@ -28,11 +30,14 @@ export function TaskActions({
       <Button
         variant="outline"
         size="sm"
+        disabled={busy}
         onClick={() =>
-          void run(async () => {
-            const copy = await cloneTask(task.id);
-            navigate(`/tasks/${copy.taskKey}`);
-          })
+          void once(() =>
+            run(async () => {
+              const copy = await cloneTask(task.id);
+              navigate(`/tasks/${copy.taskKey}`);
+            }),
+          )
         }
       >
         <Copy size={14} aria-hidden="true" /> {t("tasks.actions.clone")}

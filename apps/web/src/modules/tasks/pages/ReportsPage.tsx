@@ -15,6 +15,7 @@ import { FlowChart } from "../components/reports/FlowChart";
 import { FlowTable, WorkloadTable } from "../components/reports/ReportTables";
 import { VelocityChart } from "../components/reports/VelocityChart";
 import { useAction } from "../hooks/useAction";
+import { useLatest } from "../hooks/useLatest";
 
 const RANGES = [
   TASK_REPORT_DAYS.min,
@@ -52,6 +53,7 @@ function Duration({
 export function ReportsPage() {
   const { t } = useTranslation();
   const run = useAction();
+  const latest = useLatest();
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const [projectId, setProjectId] = useState("");
   const [days, setDays] = useState<number>(TASK_REPORT_DAYS.default);
@@ -66,10 +68,8 @@ export function ReportsPage() {
   }, [run]);
   const load = useCallback(async () => {
     if (projectId)
-      await run(async () =>
-        setReport(await getProjectReport(projectId, days)),
-      );
-  }, [projectId, days, run]);
+      await latest(() => getProjectReport(projectId, days), setReport);
+  }, [projectId, days, latest]);
   useEffect(() => {
     void Promise.resolve().then(load);
   }, [load]);

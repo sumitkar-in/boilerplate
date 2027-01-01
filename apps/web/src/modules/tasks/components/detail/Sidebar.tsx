@@ -1,9 +1,11 @@
-import { Input, MultiSelectList } from "@boilerplate/ui-common";
+import { MultiSelectList } from "@boilerplate/ui-common";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../../employees/api";
 import type { TaskDetail, TaskInput, TaskSprint } from "../../api";
 import { CustomFieldInput } from "../CustomFieldInput";
-import { formatDateTime } from "../format";
+import { useDraftSave } from "../../hooks/useDraftSave";
+import { formatDateTime, toLabels } from "../format";
+import { SavedInput } from "../SavedInput";
 import { TaskFields } from "../TaskFields";
 
 export function Sidebar({
@@ -15,33 +17,40 @@ export function Sidebar({
   task: TaskDetail;
   sprints: TaskSprint[];
   employees: Employee[];
-  onChange: (patch: TaskInput) => void;
+  onChange: (patch: TaskInput) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
+  const [assigneeIds, setAssignees] = useDraftSave(task.assigneeIds, (ids) =>
+    onChange({ assigneeIds: ids }),
+  );
+  const [watcherIds, setWatchers] = useDraftSave(task.watcherIds, (ids) =>
+    onChange({ watcherIds: ids }),
+  );
   const people = employees.map((e) => ({ id: e.id, label: e.name }));
   return (
     <aside className="flex flex-col gap-2">
-      <TaskFields value={task} sprints={sprints} employees={employees} onChange={onChange} />
-      <Input
-        key={task.labels.join()}
+      <TaskFields
+        value={task}
+        sprints={sprints}
+        employees={employees}
+        onChange={onChange}
+      />
+      <SavedInput
         label={t("tasks.fields.labels")}
-        defaultValue={task.labels.join(", ")}
-        onBlur={(event) => {
-          const labels = event.target.value.split(",").map((l) => l.trim()).filter(Boolean);
-          if (labels.join() !== task.labels.join()) onChange({ labels });
-        }}
+        value={task.labels.join(", ")}
+        onCommit={(text) => onChange({ labels: toLabels(text) })}
       />
       <MultiSelectList
         title={t("tasks.fields.assignees")}
         options={people}
-        selected={task.assigneeIds}
-        onChange={(assigneeIds) => onChange({ assigneeIds })}
+        selected={assigneeIds}
+        onChange={setAssignees}
       />
       <MultiSelectList
         title={t("tasks.fields.watchers")}
         options={people}
-        selected={task.watcherIds}
-        onChange={(watcherIds) => onChange({ watcherIds })}
+        selected={watcherIds}
+        onChange={setWatchers}
       />
       {task.customFieldDefinitions.map((field) => (
         <CustomFieldInput
@@ -49,7 +58,7 @@ export function Sidebar({
           field={field}
           value={task.customFields[field.fieldKey] ?? ""}
           onCommit={(value) =>
-            onChange({ customFields: { ...task.customFields, [field.fieldKey]: value } })
+            onChange({ customFields: { [field.fieldKey]: value } })
           }
         />
       ))}

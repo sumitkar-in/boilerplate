@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -17,9 +17,12 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   maxWidth = '860px',
 }) => {
+  const overlay = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
+        // A question asked from inside a dialog is answered first; the dialog behind it stays.
+        if (overlay.current?.querySelector('.ui-modal-overlay')) return;
         onClose();
       }
     };
@@ -33,6 +36,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
+      ref={overlay}
       className="ui-modal-overlay"
       onClick={onClose}
       role="dialog"

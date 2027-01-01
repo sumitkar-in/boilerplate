@@ -4,7 +4,7 @@ import { useContext, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { StatusesContext } from "../hooks/useStatuses";
 import { Board } from "./Board";
-import { useGroupName } from "./grouping";
+import { compareGroups, useGroupName } from "./grouping";
 
 type Props = ComponentProps<typeof Board> & { groupBy: TaskGroupBy };
 
@@ -16,8 +16,16 @@ export function Swimlanes({ groupBy, ...props }: Props) {
   if (groupBy === "none") return <Board {...props} />;
   const columns = Object.entries(props.board.columns);
   const lanes = [
-    ...new Set(columns.flatMap(([, column]) => column.rows.map(nameOf))),
-  ].sort();
+    ...new Set(
+      columns
+        .flatMap(([, column]) => column.rows)
+        .sort(
+          (a, b) =>
+            compareGroups(groupBy, a, b) || nameOf(a).localeCompare(nameOf(b)),
+        )
+        .map(nameOf),
+    ),
+  ];
 
   return (
     <div className="flex flex-col gap-3">

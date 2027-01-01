@@ -1,3 +1,4 @@
+import { useBusy } from "../hooks/useBusy";
 import {
   TASK_PROJECT_HEALTH,
   TASK_UPDATE_LIMITS,
@@ -30,6 +31,7 @@ const NONE: TaskProjectUpdates = { canPost: false, rows: [] };
 export function ProjectHealth({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [data, setData] = useState<TaskProjectUpdates>(NONE);
   const [open, setOpen] = useState(false);
   const [health, setHealth] = useState<TaskProjectHealth>("on_track");
@@ -78,15 +80,17 @@ export function ProjectHealth({ projectId }: { projectId: string }) {
             <Button
               variant="primary"
               size="sm"
-              disabled={!body.trim()}
+              disabled={busy || !body.trim()}
               onClick={() =>
-                void run(() =>
-                  addProjectUpdate(projectId, { health, body }),
-                ).then((ok) => {
-                  if (!ok) return;
-                  setBody("");
-                  void reload();
-                })
+                void once(() =>
+                  run(() => addProjectUpdate(projectId, { health, body })).then(
+                    (ok) => {
+                      if (!ok) return;
+                      setBody("");
+                      void reload();
+                    },
+                  ),
+                )
               }
             >
               {t("tasks.health.post")}

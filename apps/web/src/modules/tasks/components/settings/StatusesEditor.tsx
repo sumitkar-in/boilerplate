@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { TASK_STATUS_CATEGORIES } from "@boilerplate/contracts";
 import { Button, Input, Select } from "@boilerplate/ui-common";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { StatusRow } from "./StatusRow";
 export function StatusesEditor({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const { statuses, reload } = useStatuses(projectId);
   const [name, setName] = useState("");
   const [category, setCategory] =
@@ -54,8 +56,8 @@ export function StatusesEditor({ projectId }: { projectId: string }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={!name.trim()}
-          onClick={() => void add()}
+          disabled={busy || !name.trim()}
+          onClick={() => void once(() => add())}
         >
           {t("tasks.add")}
         </Button>

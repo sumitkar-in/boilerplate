@@ -1,3 +1,5 @@
+import { useBusy } from "../../hooks/useBusy";
+import { useConfirm } from "../../hooks/useConfirm";
 import { Button, Input } from "@boilerplate/ui-common";
 import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -23,6 +25,8 @@ export function TemplatesEditor({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
+  const { ask, dialog } = useConfirm();
   const [rows, setRows] = useState<TaskTemplate[]>([]);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -35,22 +39,25 @@ export function TemplatesEditor({
   }, [reload]);
 
   const use = (template: TaskTemplate) =>
-    void run(async () => {
-      if (template.kind === "task") {
-        await createTaskFromTemplate(template.id, project!.id);
-        onCreated();
-      } else {
-        const made = await createProjectFromTemplate(template.id, {
-          name: name.trim(),
-          code: code.trim().toUpperCase(),
-        });
-        onCreated(made.id);
-      }
-    }, t("tasks.saved"));
+    void once(() =>
+      run(async () => {
+        if (template.kind === "task") {
+          await createTaskFromTemplate(template.id, project!.id);
+          onCreated();
+        } else {
+          const made = await createProjectFromTemplate(template.id, {
+            name: name.trim(),
+            code: code.trim().toUpperCase(),
+          });
+          onCreated(made.id);
+        }
+      }, t("tasks.saved")),
+    );
 
   return (
     <section aria-label={t("tasks.templates.title")} className="flex flex-col gap-2">
       <h3>{t("tasks.templates.title")}</h3>
+      {dialog}
       <div className="flex flex-wrap items-end gap-2">
         <Input
           label={t("tasks.templates.newName")}
@@ -67,12 +74,14 @@ export function TemplatesEditor({
           <Button
             variant="outline"
             size="sm"
-            disabled={!name.trim()}
+            disabled={busy || !name.trim()}
             onClick={() =>
-              void run(async () => {
-                await saveProjectTemplate(project.id, name.trim());
-                await reload();
-              }, t("tasks.saved"))
+              void once(() =>
+                run(async () => {
+                  await saveProjectTemplate(project.id, name.trim());
+                  await reload();
+                }, t("tasks.saved")),
+              )
             }
           >
             {t("tasks.templates.saveProject")}
@@ -88,9 +97,10 @@ export function TemplatesEditor({
             variant="outline"
             size="sm"
             disabled={
-              template.kind === "task"
+              busy ||
+              (template.kind === "task"
                 ? !project
-                : !name.trim() || !code.trim()
+                : !name.trim() || !code.trim())
             }
             onClick={() => use(template)}
           >
@@ -101,10 +111,12 @@ export function TemplatesEditor({
             size="sm"
             aria-label={t("tasks.delete")}
             onClick={() =>
-              void run(async () => {
-                await removeTemplate(template.id);
-                await reload();
-              })
+              ask(t("tasks.confirm.template", { name: template.name }), () =>
+                run(async () => {
+                  await removeTemplate(template.id);
+                  await reload();
+                }),
+              )
             }
           >
             <Trash2 size={13} aria-hidden="true" />

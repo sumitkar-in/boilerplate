@@ -1,3 +1,5 @@
+import { useBusy } from "../../hooks/useBusy";
+import { useConfirm } from "../../hooks/useConfirm";
 import { TASK_CUSTOM_FIELD_TYPES } from "@boilerplate/contracts";
 import { Button, Input, Select } from "@boilerplate/ui-common";
 import { Pencil, Trash2 } from "lucide-react";
@@ -19,6 +21,8 @@ export function FieldsEditor({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
+  const { ask, dialog } = useConfirm();
   const [draft, setDraft] = useState<{
     id: string;
     label: string;
@@ -43,6 +47,7 @@ export function FieldsEditor({
   return (
     <div className="flex flex-col gap-2">
       <h3>{t("tasks.project.customFields")}</h3>
+      {dialog}
       {fields.map((field) => (
         <div key={field.id} className="flex items-center gap-2">
           <span>
@@ -58,7 +63,11 @@ export function FieldsEditor({
           <button
             type="button"
             aria-label={t("tasks.delete")}
-            onClick={() => void run(() => deleteField(field.id)).then(onChanged)}
+            onClick={() =>
+              ask(t("tasks.confirm.field", { name: field.label }), () =>
+                run(() => deleteField(field.id)).then(onChanged),
+              )
+            }
           >
             <Trash2 size={13} aria-hidden="true" />
           </button>
@@ -87,7 +96,11 @@ export function FieldsEditor({
           onChange={(e) => setDraft({ ...draft, options: e.target.value })}
         />
       )}
-      <Button variant="outline" disabled={!draft.label.trim()} onClick={() => void save()}>
+      <Button
+        variant="outline"
+        disabled={busy || !draft.label.trim()}
+        onClick={() => void once(() => save())}
+      >
         {t(draft.id ? "tasks.save" : "tasks.add")}
       </Button>
     </div>

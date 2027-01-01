@@ -23,6 +23,7 @@ import { Reminders } from "../components/detail/Reminders";
 import { Sidebar } from "../components/detail/Sidebar";
 import { TimeLogs } from "../components/detail/TimeLogs";
 import { useEmployees } from "../hooks/useEmployees";
+import { useFieldDraft } from "../hooks/useFieldDraft";
 import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
 import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskDetail } from "../hooks/useTaskDetail";
@@ -68,7 +69,7 @@ function TaskEditor({
   task: TaskDetail;
   sprints: TaskSprint[];
   reload: () => Promise<void>;
-  update: (patch: TaskInput) => Promise<unknown>;
+  update: (patch: TaskInput) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -76,6 +77,9 @@ function TaskEditor({
   const { statuses } = useStatuses(task.projectId);
   const { groupings } = useGroupings(task.projectId);
   const [deleting, setDeleting] = useState(false);
+  const title = useFieldDraft(task.title, (next) =>
+    next.trim() ? update({ title: next.trim() }) : false,
+  );
 
   return (
     <section
@@ -92,16 +96,10 @@ function TaskEditor({
           <ApprovalBanner task={task} statuses={statuses} reload={reload} />
           <div className="task-detail-titlebar">
             <input
-              key={task.title}
+              {...title}
               aria-label={t("tasks.fields.title")}
               className="task-detail-title"
               maxLength={TASK_LIMITS.titleLength}
-              defaultValue={task.title}
-              onBlur={(event) => {
-                const title = event.target.value.trim();
-                if (!title) event.target.value = task.title;
-                else if (title !== task.title) void update({ title });
-              }}
             />
             <TaskActions
               task={task}
@@ -134,7 +132,7 @@ function TaskEditor({
                 task={task}
                 sprints={sprints}
                 employees={employees}
-                onChange={(patch) => void update(patch)}
+                onChange={update}
               />
             </GroupingsContext.Provider>
           </StatusesContext.Provider>

@@ -1,3 +1,4 @@
+import { useConfirm } from "../../hooks/useConfirm";
 import { Button } from "@boilerplate/ui-common";
 import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { useAction } from "../../hooks/useAction";
 export function RecurrencesEditor({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { ask, dialog } = useConfirm();
   const [rows, setRows] = useState<TaskRecurrence[]>([]);
   const reload = useCallback(async () => {
     await run(async () => setRows(await listRecurrences(projectId)));
@@ -31,6 +33,7 @@ export function RecurrencesEditor({ projectId }: { projectId: string }) {
   return (
     <section aria-label={t("tasks.repeating.title")} className="flex flex-col gap-2">
       <h3>{t("tasks.repeating.title")}</h3>
+      {dialog}
       {rows.map((row) => (
         <div key={row.id} className="flex items-center gap-2 text-sm">
           <span className="flex-1">
@@ -52,7 +55,11 @@ export function RecurrencesEditor({ projectId }: { projectId: string }) {
             variant="ghost"
             size="sm"
             aria-label={t("tasks.delete")}
-            onClick={() => void act(() => removeRecurrence(row.id))}
+            onClick={() =>
+              ask(t("tasks.confirm.repeat", { name: row.content.title }), () =>
+                act(() => removeRecurrence(row.id)),
+              )
+            }
           >
             <Trash2 size={13} aria-hidden="true" />
           </Button>

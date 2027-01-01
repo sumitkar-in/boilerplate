@@ -10,6 +10,24 @@ export const tasksEn = {
   retry: "Try again",
   saved: "Saved",
   deleted: "Task deleted",
+  unknownPerson: "Name not available",
+  confirm: {
+    title: "Are you sure?",
+    item: "Delete {{name}}? This cannot be undone.",
+    comment: "Delete this comment? This cannot be undone.",
+    time: "Delete this entry of {{minutes}} minutes? This cannot be undone.",
+    field:
+      "Delete {{name}}? What was filled in for it is erased from every task. This cannot be undone.",
+    group: "Delete {{name}}? Its tasks stay, but leave the group.",
+    status: "Delete the status {{name}}? Rules that use it are turned off.",
+    repeat: "Stop repeating {{name}}? Tasks already made stay.",
+    template:
+      "Delete the template {{name}}? Nobody will be able to use it. This cannot be undone.",
+    export: "Delete {{name}}? The files it made are deleted too.",
+    newLink: "Make a new public link? The one you shared before stops working.",
+    stopLink:
+      "Remove the public link? People who have it can no longer send requests.",
+  },
   requestFailed: "Request failed",
   search: "Search",
   any: "Any",
@@ -115,6 +133,7 @@ export const tasksEn = {
     approve: "Approve",
     reject: "Reject",
     decided: "Decision recorded.",
+    applying: "Decision recorded. The task is being updated.",
   },
   rules: {
     title: "Automation rules",
@@ -443,6 +462,8 @@ export const tasksEn = {
     down: "Move later",
     moveTo: "Move its tasks to",
     none: "Choose if it holds tasks",
+    rulesOff: "{{count}} automation rules were turned off.",
+    rulesOff_one: "{{count}} automation rule was turned off.",
   },
   priority: {
     lowest: "Lowest",
@@ -526,6 +547,7 @@ export const tasksEn = {
     reply: "Reply",
     notFound: "Task {{key}} was not found",
     failed: "Could not load {{key}}",
+    stale: "Could not refresh the task. What you see may be out of date.",
     back: "Back to tasks",
     comments: "Comments",
     comment: "Comment",

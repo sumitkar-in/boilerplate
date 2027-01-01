@@ -1,3 +1,5 @@
+import { useBusy } from "../../hooks/useBusy";
+import { useConfirm } from "../../hooks/useConfirm";
 import {
   TASK_DATED_GROUPINGS,
   TASK_GROUPING_KINDS,
@@ -15,6 +17,8 @@ import { useGroupings } from "../../hooks/useGroupings";
 export function GroupingsEditor({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
+  const { ask, dialog } = useConfirm();
   const { groupings, reload } = useGroupings(projectId);
   const [kind, setKind] = useState<TaskGroupingKind>("section");
   const [name, setName] = useState("");
@@ -27,6 +31,7 @@ export function GroupingsEditor({ projectId }: { projectId: string }) {
   return (
     <section aria-label={t("tasks.grouping.title")} className="flex flex-col gap-2">
       <h3>{t("tasks.grouping.title")}</h3>
+      {dialog}
       {groupings.map((group) => (
         <div key={group.id} className="flex items-center gap-2 text-sm">
           <span className="flex-1">
@@ -49,7 +54,11 @@ export function GroupingsEditor({ projectId }: { projectId: string }) {
             variant="ghost"
             size="sm"
             aria-label={t("tasks.delete")}
-            onClick={() => void act(() => removeGrouping(group.id))}
+            onClick={() =>
+              ask(t("tasks.confirm.group", { name: group.name }), () =>
+                act(() => removeGrouping(group.id)),
+              )
+            }
           >
             <Trash2 size={13} aria-hidden="true" />
           </Button>
@@ -82,18 +91,20 @@ export function GroupingsEditor({ projectId }: { projectId: string }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={!name.trim()}
+          disabled={busy || !name.trim()}
           onClick={() =>
-            void act(async () => {
-              await createGrouping({
-                projectId,
-                kind,
-                name: name.trim(),
-                dueDate: (dated && dueDate) || undefined,
-              });
-              setName("");
-              setDueDate("");
-            })
+            void once(() =>
+              act(async () => {
+                await createGrouping({
+                  projectId,
+                  kind,
+                  name: name.trim(),
+                  dueDate: (dated && dueDate) || undefined,
+                });
+                setName("");
+                setDueDate("");
+              }),
+            )
           }
         >
           {t("tasks.add")}

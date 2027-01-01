@@ -1,3 +1,6 @@
+import { useConfirm } from "../../hooks/useConfirm";
+import { useBusy } from "../../hooks/useBusy";
+import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,13 +30,19 @@ export function CommentThread({
 }) {
   const { t } = useTranslation();
   const [reply, setReply] = useState<string | null>(null);
+  const { ask, dialog } = useConfirm();
+  const { busy, once } = useBusy();
   const item = (comment: TaskComment) => (
     <CommentItem
       key={comment.id}
       comment={comment}
       own={comment.authorUserId === task.currentUserId}
       onSave={(next) => act(() => updateComment(task.id, comment.id, next))}
-      onDelete={() => void act(() => deleteComment(task.id, comment.id))}
+      onDelete={() =>
+        ask(t("tasks.confirm.comment"), () =>
+          act(() => deleteComment(task.id, comment.id)),
+        )
+      }
     >
       {canReact && (
         <Reactions
@@ -49,6 +58,7 @@ export function CommentThread({
   return (
     <div className="flex flex-col gap-2">
       {item(root)}
+      {dialog}
       <div className="ml-6 flex flex-col gap-2">
         {replies.map(item)}
         {task.access !== "view" &&
@@ -61,17 +71,20 @@ export function CommentThread({
               <Textarea
                 label={t("tasks.detail.reply")}
                 rows={2}
+                maxLength={TASK_LIMITS.commentLength}
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
               />
               <Button
                 variant="primary"
                 size="sm"
-                disabled={!reply.trim()}
+                disabled={busy || !reply.trim()}
                 onClick={() =>
-                  void act(() =>
-                    addComment(task.id, reply, [], root.id),
-                  ).then((ok) => ok && setReply(null))
+                  void once(() =>
+                    act(() => addComment(task.id, reply, [], root.id)).then(
+                      (ok) => ok && setReply(null),
+                    ),
+                  )
                 }
               >
                 {t("tasks.detail.comment")}

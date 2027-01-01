@@ -1,3 +1,5 @@
+import { useConfirm } from "../../hooks/useConfirm";
+import { useBusy } from "../../hooks/useBusy";
 import { Markdown } from "./Markdown";
 import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
@@ -26,6 +28,8 @@ export function SharedTask({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { ask, dialog } = useConfirm();
+  const { busy, once } = useBusy();
   const [body, setBody] = useState("");
   const canComment = task.access === "comment";
   const act = async (work: () => Promise<unknown>) => {
@@ -36,6 +40,7 @@ export function SharedTask({
   return (
     <section className="task-detail-page" aria-label={task.taskKey}>
       <Link to="/tasks">{t("tasks.detail.back")}</Link>
+      {dialog}
       <main className="task-detail-main">
         <h1>
           {task.taskKey} {task.title}
@@ -80,7 +85,9 @@ export function SharedTask({
                 act(() => updateComment(task.id, comment.id, next))
               }
               onDelete={() =>
-                void act(() => deleteComment(task.id, comment.id))
+                ask(t("tasks.confirm.comment"), () =>
+                  act(() => deleteComment(task.id, comment.id)),
+                )
               }
             />
           ))}
@@ -96,10 +103,12 @@ export function SharedTask({
               <Button
                 variant="primary"
                 size="sm"
-                disabled={!body.trim()}
+                disabled={busy || !body.trim()}
                 onClick={() =>
-                  void act(() => addComment(task.id, body, [])).then(
-                    (ok) => ok && setBody(""),
+                  void once(() =>
+                    act(() => addComment(task.id, body, [])).then(
+                      (ok) => ok && setBody(""),
+                    ),
                   )
                 }
               >

@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { Button, Input } from "@boilerplate/ui-common";
 import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { useAction } from "../../hooks/useAction";
 export function Reminders({ taskId }: { taskId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [rows, setRows] = useState<TaskReminder[]>([]);
   const [at, setAt] = useState("");
   const reload = useCallback(async () => {
@@ -54,12 +56,14 @@ export function Reminders({ taskId }: { taskId: string }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={!at}
+          disabled={busy || !at}
           onClick={() =>
-            void act(async () => {
-              await addReminder(taskId, new Date(at).toISOString());
-              setAt("");
-            })
+            void once(() =>
+              act(async () => {
+                await addReminder(taskId, new Date(at).toISOString());
+                setAt("");
+              }),
+            )
           }
         >
           {t("tasks.add")}

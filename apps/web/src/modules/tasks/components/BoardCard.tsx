@@ -15,8 +15,7 @@ export function BoardCard(props: {
   const { t } = useTranslation();
   const { task, employeeById } = props;
   const names = task.assigneeIds
-    .map((id) => employeeById.get(id)?.name)
-    .filter(Boolean)
+    .map((id) => employeeById.get(id)?.name ?? t("tasks.unknownPerson"))
     .join(", ");
 
   return (
@@ -35,6 +34,8 @@ export function BoardCard(props: {
         props.onDropBefore(event.dataTransfer.getData("text/plain"));
       }}
       onKeyDown={(event) => {
+        // Keys pressed on a button inside the card are that button's.
+        if (event.target !== event.currentTarget) return;
         if (event.key === "Enter") props.onOpen();
         if (event.key.startsWith("Arrow")) {
           event.preventDefault();

@@ -1,75 +1,20 @@
-import { DndContext, useDraggable, useDroppable } from "@dnd-kit/core";
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { DndContext } from "@dnd-kit/core";
+import { Button } from "@boilerplate/ui-common";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { listTasks, rankTask, updateTask, type Task, type TaskSprint } from "../../api";
+import {
+  rankTask,
+  updateTask,
+  type TaskListParams,
+  type TaskSprint,
+} from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { useTaskGroups } from "../../hooks/useTaskGroups";
+import { SprintGroup, SprintRow, type Move } from "./SprintRow";
 
 const BACKLOG = "backlog";
 
-function Row({ task, move }: { task: Task; move?: Move }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
-    id: task.id,
-  });
-  return (
-    <div
-      ref={setNodeRef}
-      className="flex items-center gap-2 py-1"
-      style={
-        transform
-          ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
-          : undefined
-      }
-    >
-      <button type="button" {...listeners} {...attributes} aria-label={task.taskKey}>
-        <GripVertical size={14} aria-hidden="true" />
-      </button>
-      <button type="button" onClick={() => navigate(`/tasks/${task.taskKey}`)}>
-        {task.taskKey} {task.title}
-      </button>
-      {move && (
-        <>
-          <button
-            type="button"
-            disabled={!move.up}
-            aria-label={`${t("tasks.sprint.moveUp")}: ${task.taskKey}`}
-            onClick={move.up}
-          >
-            <ArrowUp size={14} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            disabled={!move.down}
-            aria-label={`${t("tasks.sprint.moveDown")}: ${task.taskKey}`}
-            onClick={move.down}
-          >
-            <ArrowDown size={14} aria-hidden="true" />
-          </button>
-        </>
-      )}
-    </div>
-  );
-}
-
-type Move = { up?: () => void; down?: () => void };
-
-function Group(props: { id: string; title: string; children: ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({ id: props.id });
-  return (
-    <section
-      ref={setNodeRef}
-      className={`rounded-md border p-2 ${isOver ? "border-[var(--accent)]" : "border-[var(--border)]"}`}
-    >
-      <strong>{props.title}</strong>
-      {props.children}
-    </section>
-  );
-}
-
-/** Drag tasks between open sprints and the ranked backlog. Shows the top 500 tasks of the project by rank. */
+/** Drag tasks between open sprints and the ranked backlog of open work. */
 export function SprintTasks({
   projectId,
   sprints,
@@ -79,30 +24,33 @@ export function SprintTasks({
 }) {
   const { t } = useTranslation();
   const run = useAction();
-  const [tasks, setTasks] = useState<Task[]>([]);
   const open = sprints.filter((s) => s.status !== "closed");
-
-  const load = useCallback(async () => {
-    await run(async () =>
-      setTasks(
-        (
-          await listTasks({
-            projectId,
-            limit: 500,
-            sortBy: "backlogRank",
-            sortDir: "asc",
-          })
-        ).rows,
-      ),
-    );
-  }, [projectId, run]);
+  const paramsOf = useCallback(
+    (key: string): TaskListParams => ({
+      projectId,
+      sortBy: "backlogRank",
+      sortDir: "asc",
+      ...(key === BACKLOG
+        ? { backlog: true, q: "is:open" }
+        : { sprintId: key }),
+    }),
+    [projectId],
+  );
+  const { groups, reload, loadMore } = useTaskGroups(
+    [...open.map((s) => s.id), BACKLOG].join(","),
+    paramsOf,
+  );
+  // Closing or deleting a sprint moves its tasks, so a new list of sprints means new lists of tasks.
+  const seen = useRef(sprints.length);
   useEffect(() => {
-    void Promise.resolve().then(load);
-  }, [load, sprints]);
+    if (seen.current === sprints.length) return;
+    seen.current = sprints.length;
+    void reload();
+  }, [sprints.length, reload]);
 
-  const ranked = tasks.filter((task) => !task.sprintId);
+  const ranked = groups[BACKLOG]?.rows ?? [];
   const rank = (id: string, input: { afterId?: string; beforeId?: string }) =>
-    void run(() => rankTask(id, input)).then(load);
+    void run(() => rankTask(id, input)).then(reload);
   const moves = (index: number): Move => {
     const { id } = ranked[index];
     return {
@@ -125,31 +73,50 @@ export function SprintTasks({
     };
   };
 
-  const groups = [...open, { id: BACKLOG, name: t("tasks.backlog") }];
-
   return (
     <DndContext
       onDragEnd={({ active, over }) => {
-        const task = tasks.find((item) => item.id === active.id);
-        if (!task || !over) return;
+        const from = Object.keys(groups).find((key) =>
+          groups[key].rows.some((task) => task.id === active.id),
+        );
+        if (!from || !over || from === over.id) return;
         const sprintId = over.id === BACKLOG ? null : String(over.id);
-        if (task.sprintId !== sprintId)
-          void run(() => updateTask(task.id, { sprintId })).then(load);
+        void run(() => updateTask(String(active.id), { sprintId })).then(
+          reload,
+        );
       }}
     >
-      {groups.map((group) => (
-        <Group key={group.id} id={group.id} title={group.name}>
-          {tasks
-            .filter((task) => (task.sprintId ?? BACKLOG) === group.id)
-            .map((task, index) => (
-              <Row
+      {[...open, { id: BACKLOG, name: t("tasks.backlog") }].map((group) => {
+        const { rows, total } = groups[group.id] ?? { rows: [], total: 0 };
+        return (
+          <SprintGroup
+            key={group.id}
+            id={group.id}
+            title={`${group.name} (${total})`}
+          >
+            {rows.map((task, index) => (
+              <SprintRow
                 key={task.id}
                 task={task}
                 move={group.id === BACKLOG ? moves(index) : undefined}
               />
             ))}
-        </Group>
-      ))}
+            {rows.length < total && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void loadMore(group.id)}
+              >
+                {t("tasks.loadMoreIn", {
+                  status: group.name,
+                  shown: rows.length,
+                  total,
+                })}
+              </Button>
+            )}
+          </SprintGroup>
+        );
+      })}
     </DndContext>
   );
 }

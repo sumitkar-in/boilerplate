@@ -203,7 +203,10 @@ export const changeStatus = (
   input: Partial<Omit<TaskStatusRow, "id" | "key">>,
 ) => patch<TaskStatusRow>(`/tasks/statuses/${id}`, input);
 export const removeStatus = (id: string, moveTo?: string) =>
-  remove(`/tasks/statuses/${id}${moveTo ? `?moveTo=${moveTo}` : ""}`);
+  apiFetch<{ moved: number; rulesOff: number }>(
+    `/tasks/statuses/${id}${moveTo ? `?moveTo=${moveTo}` : ""}`,
+    { method: "DELETE" },
+  );
 
 export const listProjectPeople = (projectId: string) =>
   apiFetch<TaskProjectPerson[]>(`/tasks/projects/${projectId}/members`);

@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { Button } from "@boilerplate/ui-common";
 import { Play, Square, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -26,6 +27,7 @@ export function Timer({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [timer, setTimer] = useState<TaskTimer | null>(null);
   const reload = useCallback(async () => {
     await run(async () => setTimer((await getTimer()).timer));
@@ -42,7 +44,8 @@ export function Timer({
       <Button
         variant="outline"
         size="sm"
-        onClick={() => void act(() => startTimer(taskId))}
+        disabled={busy}
+        onClick={() => void once(() => act(() => startTimer(taskId)))}
       >
         <Play size={13} aria-hidden="true" /> {t("tasks.timer.start")}
       </Button>
@@ -60,10 +63,13 @@ export function Timer({
       <Button
         variant="primary"
         size="sm"
+        disabled={busy}
         onClick={() =>
-          void act(() =>
-            stopTimer({ spentOn: today(), note, billable }),
-          ).then(onLogged)
+          void once(() =>
+            act(() => stopTimer({ spentOn: today(), note, billable })).then(
+              onLogged,
+            ),
+          )
         }
       >
         <Square size={13} aria-hidden="true" /> {t("tasks.timer.stop")}
