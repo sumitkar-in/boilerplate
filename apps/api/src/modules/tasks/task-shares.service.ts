@@ -1,6 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { and, asc, eq, getTableColumns, isNull } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { seesEveryProject } from './domain/access';
@@ -9,7 +8,7 @@ import { taskProject } from './entities/task-project';
 import { taskProjectLink } from './entities/task-project-link';
 import { taskStatus } from './entities/task-status';
 import { holdsProjectRole } from './project-roles';
-import { requireProject, requireTask } from './task-lookups';
+import { requireMayPublish, requireProject, requireTask } from './task-lookups';
 import { visibleTasks } from './task-visibility';
 
 /** Showing a task in projects other than its own. */
@@ -46,7 +45,7 @@ export class TaskSharesService {
       const row = await requireTask(db, tenant, taskId, 'edit');
       if (row.projectId === projectId)
         throw new ConflictException('The task already belongs there');
-      await this.assertMayPublish(db, tenant, row.projectId);
+      await requireMayPublish(db, tenant, row.projectId);
       await requireProject(db, tenant, projectId, 'edit');
       await db
         .insert(taskProjectLink)
@@ -104,16 +103,5 @@ export class TaskSharesService {
         )
         .orderBy(asc(task.taskKey));
     });
-  }
-
-  /** Showing a private project's task elsewhere widens who sees it, so only its managers may. */
-  private async assertMayPublish(
-    db: NodePgDatabase,
-    tenant: TenantContext,
-    homeId: string,
-  ) {
-    const home = await requireProject(db, tenant, homeId, 'edit');
-    if (home.visibility === 'private')
-      await requireProject(db, tenant, homeId, 'manage');
   }
 }

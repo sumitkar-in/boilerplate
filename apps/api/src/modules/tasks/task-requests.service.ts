@@ -18,6 +18,7 @@ import type {
   CreateRequestDto,
   QueryRequestsDto,
 } from './dto/request.dto';
+import { REQUESTS_LINK } from './events/task-audience';
 import { task } from './entities/task';
 import { taskRequest } from './entities/task-request';
 import { requireProject } from './task-lookups';
@@ -156,7 +157,7 @@ export class TaskRequestsService {
     const title = `Your request was ${status}: ${row.title}`;
     await this.inbox.notify(db, tenant, {
       eventId: row.id,
-      link: '/tasks/requests',
+      link: REQUESTS_LINK,
       recipients: [
         { userId, email, type: 'tasks.request', title, body: title },
       ],

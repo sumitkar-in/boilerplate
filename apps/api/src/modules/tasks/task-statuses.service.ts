@@ -105,7 +105,8 @@ export class TaskStatusesService {
         if (dto.position !== undefined)
           await this.reorder(tx, row, dto.position);
         // Tasks already there become done, or stop being done, with the status.
-        if (category !== before.category)
+        if (category !== before.category) {
+          await this.recordAll(tx, tenant, before, row);
           await tx
             .update(task)
             .set({
@@ -115,6 +116,7 @@ export class TaskStatusesService {
                   : null,
             })
             .where(this.inStatus(before));
+        }
         return row;
       }),
     );
@@ -144,23 +146,7 @@ export class TaskStatusesService {
             throw new ConflictException(
               `"${target.name}" needs approval, so tasks cannot be moved there this way`,
             );
-          await tx.insert(taskStatusHistory).select(
-            tx
-              .select({
-                id: sql<string>`gen_random_uuid()`.as('id'),
-                taskId: task.id,
-                projectId: task.projectId,
-                fromStatus: task.status,
-                toStatus: sql<string>`${target.key}`.as('to_status'),
-                toCategory: sql<
-                  TaskStatusRow['category']
-                >`${target.category}`.as('to_category'),
-                changedBy: sql<string>`${tenant.userId}::uuid`.as('changed_by'),
-                changedAt: sql<Date>`now()`.as('changed_at'),
-              })
-              .from(task)
-              .where(this.inStatus(gone)),
-          );
+          await this.recordAll(tx, tenant, gone, target);
           await tx
             .update(task)
             .set({
@@ -206,6 +192,32 @@ export class TaskStatusesService {
           );
         return { ok: true, moved: total };
       }),
+    );
+  }
+
+  /** Writes into the history of every task in `from` that it now stands in `to`; the reports read only that. */
+  private recordAll(
+    tx: NodePgDatabase,
+    tenant: TenantContext,
+    from: TaskStatusRow,
+    to: TaskStatusRow,
+  ) {
+    return tx.insert(taskStatusHistory).select(
+      tx
+        .select({
+          id: sql<string>`gen_random_uuid()`.as('id'),
+          taskId: task.id,
+          projectId: task.projectId,
+          fromStatus: task.status,
+          toStatus: sql<string>`${to.key}`.as('to_status'),
+          toCategory: sql<TaskStatusRow['category']>`${to.category}`.as(
+            'to_category',
+          ),
+          changedBy: sql<string>`${tenant.userId}::uuid`.as('changed_by'),
+          changedAt: sql<Date>`now()`.as('changed_at'),
+        })
+        .from(task)
+        .where(this.inStatus(from)),
     );
   }
 

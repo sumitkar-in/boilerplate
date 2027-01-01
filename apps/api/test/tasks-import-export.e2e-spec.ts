@@ -112,4 +112,17 @@ describe('Task import and export (e2e)', () => {
       .expect(201);
     expect(await run(queued.body.jobId)).toMatchObject({ created: 1 });
   });
+
+  it('makes no row twice when the queue runs a job again', async () => {
+    const queued = await http('post', '/tasks/import')
+      .send({ projectId, csv: 'Title\nAgain one\nAgain two' })
+      .expect(201);
+    for (let i = 0; i < 2; i += 1)
+      expect(await run(queued.body.jobId)).toMatchObject({
+        created: 2,
+        skipped: 0,
+      });
+    const found = await http('get', '/tasks?search=Again&limit=50').expect(200);
+    expect(found.body.total).toBe(2);
+  });
 });

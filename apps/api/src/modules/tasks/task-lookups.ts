@@ -63,6 +63,17 @@ export async function requireTask(
   return row;
 }
 
+/** Letting a private project's task be seen from elsewhere widens who sees it, so only its managers may. */
+export async function requireMayPublish(
+  db: NodePgDatabase,
+  caller: Caller,
+  homeId: string,
+) {
+  const home = await requireProject(db, caller, homeId, 'edit');
+  if (home.visibility === 'private')
+    await requireProject(db, caller, homeId, 'manage');
+}
+
 /** The private projects to leave out of anything listed for this caller. */
 export async function hiddenProjectIds(
   db: NodePgDatabase,
