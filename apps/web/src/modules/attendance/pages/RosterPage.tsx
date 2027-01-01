@@ -48,7 +48,7 @@ export function RosterPage() {
   return (
     <>
       {canConfigure && (
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div className="mb-3 flex max-md:flex-wrap gap-2">
           {FORMS.map((kind) => (
             <Button key={kind} size="sm" onClick={() => setForm(kind)}>
               {t(`attendance.rosterForms.${kind}`)}

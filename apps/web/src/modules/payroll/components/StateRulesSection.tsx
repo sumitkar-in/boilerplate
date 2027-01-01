@@ -12,7 +12,7 @@ export function StateRulesSection({ onSaved }: { onSaved: () => void }) {
   if (!canConfigure) return null;
   const close = () => setOpen(null);
   return (
-    <div className="mb-4 flex flex-wrap gap-2">
+    <div className="mb-4 flex max-md:flex-wrap gap-2">
       <Button variant="ghost" onClick={() => setOpen("minWage")}>
         {t("payroll.minimumWage.add")}
       </Button>

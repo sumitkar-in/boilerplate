@@ -44,7 +44,7 @@ export function TeamAttendancePage() {
   return (
     <>
       {canConfigure && (
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div className="mb-3 flex max-md:flex-wrap gap-2">
           <Button size="sm" onClick={() => void refresh()}>
             {t("attendance.recalculate")}
           </Button>

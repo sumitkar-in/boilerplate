@@ -50,7 +50,7 @@ export function DashboardTasks() {
   return (
     <section className="card flex flex-col gap-3">
       <h2 className="section-title">{t("tasks.widgets.title")}</h2>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="dashboard-tasks__filters flex flex-wrap items-end gap-3">
         <Select
           label={t("tasks.widgets.project")}
           value={choice.projectId}

@@ -59,7 +59,7 @@ export function RunActions({
   }
 
   return (
-    <div className="mb-4 flex flex-wrap gap-2">
+    <div className="mb-4 flex max-md:flex-wrap gap-2">
       {run.status === "draft" && (
         <Button
           variant="primary"

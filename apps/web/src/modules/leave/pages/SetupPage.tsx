@@ -54,7 +54,7 @@ export function SetupPage() {
   return (
     <>
       {canConfigure && (
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div className="mb-3 flex max-md:flex-wrap gap-2">
           <Button size="sm" variant="ghost" onClick={() => void seed()}>
             {t("leave.setup.seed")}
           </Button>

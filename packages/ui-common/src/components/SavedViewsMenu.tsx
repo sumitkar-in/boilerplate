@@ -18,9 +18,9 @@ export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, o
   const current = views.find((v) => v.id === chosen);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="saved-views flex flex-wrap items-center gap-2">
       <select
-        className="ui-select text-sm"
+        className="saved-views__pick ui-select text-sm"
         aria-label={labels.pick}
         value={current ? chosen : ''}
         onChange={(e) => {
@@ -41,7 +41,7 @@ export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, o
         </Button>
       )}
       <form
-        className="flex items-center gap-1"
+        className="saved-views__save flex items-center gap-1"
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
@@ -50,7 +50,7 @@ export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, o
         }}
       >
         <input
-          className="ui-input text-sm w-36"
+          className="saved-views__name ui-input text-sm w-36"
           aria-label={labels.name}
           placeholder={labels.name}
           maxLength={80}
@@ -58,7 +58,7 @@ export const SavedViewsMenu: React.FC<SavedViewsMenuProps> = ({ views, labels, o
           onChange={(e) => setName(e.target.value)}
         />
         {labels.share && (
-          <label className="flex items-center gap-1 text-sm">
+          <label className="saved-views__share flex items-center gap-1 text-sm">
             <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
             {labels.share}
           </label>

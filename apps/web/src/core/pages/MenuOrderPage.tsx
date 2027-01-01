@@ -368,7 +368,7 @@ export function MenuOrderPage({
           </div>
           <div
             className="menu-order-hero__actions"
-            style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}
+            style={{ display: "flex", gap: "8px" }}
           >
             <Button variant="ghost" onClick={() => void resetToDefault()}>
               <RotateCcw size={16} />
@@ -402,7 +402,7 @@ export function MenuOrderPage({
           </div>
           <div
             className="menu-order-hero__actions"
-            style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}
+            style={{ display: "flex", gap: "8px" }}
           >
             <Button variant="ghost" onClick={() => void resetToDefault()}>
               <RotateCcw size={16} />
