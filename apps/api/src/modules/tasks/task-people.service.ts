@@ -28,10 +28,14 @@ import { employee } from '../employees/entities/employee';
 export class TaskPeopleService {
   constructor(@Inject(CORE_DB) private readonly coreDb: CoreDb) {}
 
-  async userNames(ids: (string | null)[]): Promise<Map<string, string>> {
+  /** Pass `db` from inside a tenant scope: waiting there for a second connection can stop the whole API. */
+  async userNames(
+    ids: (string | null)[],
+    db: NodePgDatabase | CoreDb = this.coreDb,
+  ): Promise<Map<string, string>> {
     const wanted = Array.from(new Set(ids.filter((id): id is string => !!id)));
     if (!wanted.length) return new Map();
-    const rows = await this.coreDb
+    const rows = await (db as NodePgDatabase)
       .select({ id: users.id, name: users.fullName, email: users.email })
       .from(users)
       .where(inArray(users.id, wanted));

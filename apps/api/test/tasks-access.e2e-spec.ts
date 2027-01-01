@@ -186,4 +186,27 @@ describe('Private task projects (e2e)', () => {
       409,
     );
   });
+
+  it('tells each person what they may do in a project', async () => {
+    const access = async (token: string) =>
+      (await as(token, 'get', '/projects').expect(200)).body.find(
+        (p: { id: string }) => p.id === projectId,
+      )?.access;
+    for (const [role, level] of [
+      ['viewer', 'view'],
+      ['member', 'edit'],
+      ['manager', 'manage'],
+    ]) {
+      await letIn(role);
+      expect(await access(member)).toBe(level);
+    }
+    expect(await access(owner)).toBe('manage');
+  });
+
+  it('refuses text that cannot be stored instead of failing', async () => {
+    await as(owner, 'post', '')
+      .send({ projectId, title: 'a\u0000b' })
+      .expect(400);
+    await as(owner, 'get', '?search=a%00b').expect(400);
+  });
 });

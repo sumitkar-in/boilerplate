@@ -25,10 +25,11 @@ const SURFACE_SELECTOR = [
 ].join(", ");
 
 export function PageMotion({ children }: { children: ReactNode }) {
-  const location = useLocation();
+  // The path only: filters, tabs and searches live in the query string, and fading the page out drops keyboard focus.
+  const { pathname } = useLocation();
   return (
     <UiPageMotion
-      routeKey={`${location.pathname}${location.search}`}
+      routeKey={pathname}
       surfaceSelector={SURFACE_SELECTOR}
     >
       {children}

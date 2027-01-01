@@ -18,9 +18,11 @@ const BACKLOG = "backlog";
 export function SprintTasks({
   projectId,
   sprints,
+  canEdit,
 }: {
   projectId: string;
   sprints: TaskSprint[];
+  canEdit: boolean;
 }) {
   const { t } = useTranslation();
   const run = useAction();
@@ -98,7 +100,10 @@ export function SprintTasks({
               <SprintRow
                 key={task.id}
                 task={task}
-                move={group.id === BACKLOG ? moves(index) : undefined}
+                canEdit={canEdit}
+                move={
+                  canEdit && group.id === BACKLOG ? moves(index) : undefined
+                }
               />
             ))}
             {rows.length < total && (

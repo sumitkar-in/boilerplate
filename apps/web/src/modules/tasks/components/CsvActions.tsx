@@ -21,9 +21,11 @@ async function waitForJob(jobId: string, timeout: string) {
 
 export function CsvActions({
   projectId,
+  canImport,
   onImported,
 }: {
   projectId: string;
+  canImport: boolean;
   onImported: () => void;
 }) {
   const { t } = useTranslation();
@@ -62,6 +64,7 @@ export function CsvActions({
         busy={busy}
         importLabel={t("tasks.importCsv")}
         exportLabel={t("tasks.exportCsv")}
+        canImport={canImport}
         onImportFile={(file) => guard(() => importCsv(file))}
         accept=".csv,text/csv,.json,application/json"
         onExport={() => guard(() => exportTasks("csv"))}

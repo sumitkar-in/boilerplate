@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { deleteSprint, type TaskSprint } from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { useMayChange } from "../../hooks/useMayChange";
 import { formatDate } from "../format";
 import { Burndown } from "./Burndown";
 import { CloseSprintDialog } from "./CloseSprintDialog";
@@ -20,6 +21,7 @@ export function SprintsView({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const canEdit = useMayChange()(projectId);
   const [editing, setEditing] = useState<TaskSprint | null>(null);
   const [closing, setClosing] = useState<TaskSprint | null>(null);
   const [deleting, setDeleting] = useState<TaskSprint | null>(null);
@@ -33,13 +35,17 @@ export function SprintsView({
   };
 
   return (
-    <div className="grid max-md:grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <SprintForm
-        key={`${editing?.id ?? "new"}-${version}`}
-        projectId={projectId}
-        sprint={editing}
-        onSaved={done}
-      />
+    <div
+      className={`grid max-md:grid-cols-1 gap-4 ${canEdit ? "lg:grid-cols-[260px_minmax(0,1fr)]" : ""}`}
+    >
+      {canEdit && (
+        <SprintForm
+          key={`${editing?.id ?? "new"}-${version}`}
+          projectId={projectId}
+          sprint={editing}
+          onSaved={done}
+        />
+      )}
       <div className="flex flex-col gap-3">
         {sprints.map((sprint) => (
           <article key={sprint.id} className="rounded-md border border-[var(--border)] p-2">
@@ -49,22 +55,26 @@ export function SprintsView({
               {formatDate(sprint.startDate)} - {formatDate(sprint.endDate)}
             </small>
             <p>{sprint.goal}</p>
-            <Button variant="ghost" size="sm" onClick={() => setEditing(sprint)}>
-              {t("tasks.edit")}
-            </Button>
-            {sprint.status !== "closed" && (
-              <Button variant="ghost" size="sm" onClick={() => setClosing(sprint)}>
-                {t("tasks.sprint.close")}
-              </Button>
+            {canEdit && (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => setEditing(sprint)}>
+                  {t("tasks.edit")}
+                </Button>
+                {sprint.status !== "closed" && (
+                  <Button variant="ghost" size="sm" onClick={() => setClosing(sprint)}>
+                    {t("tasks.sprint.close")}
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" onClick={() => setDeleting(sprint)}>
+                  {t("tasks.delete")}
+                </Button>
+              </>
             )}
-            <Button variant="ghost" size="sm" onClick={() => setDeleting(sprint)}>
-              {t("tasks.delete")}
-            </Button>
             {sprint.status === "active" && <Burndown sprintId={sprint.id} />}
           </article>
         ))}
         {!sprints.length && <p>{t("tasks.sprint.empty")}</p>}
-        <SprintTasks projectId={projectId} sprints={sprints} />
+        <SprintTasks projectId={projectId} sprints={sprints} canEdit={canEdit} />
       </div>
       {closing && (
         <CloseSprintDialog

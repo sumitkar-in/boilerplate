@@ -23,6 +23,7 @@ import { ProjectView } from "../components/ProjectView";
 import { SettingsDialog } from "../components/settings/SettingsDialog";
 import { useAction } from "../hooks/useAction";
 import { useFilters } from "../hooks/useFilters";
+import { ProjectsContext } from "../hooks/useMayChange";
 import { useWorkspace } from "../hooks/useWorkspace";
 
 const VIEWS = ["board", "list", "calendar", "timeline", "gantt", "sprints"];
@@ -39,6 +40,7 @@ function Workbench() {
   const [settingsFor, setSettingsFor] = useState<string | null>(null);
   const [creating, setCreating] = useState<TaskStatus | null>(null);
   const { project } = workspace;
+  const mayEdit = project?.access === "edit" || project?.access === "manage";
   const filters = useFilters(project?.id);
   const [scope, setScope] = useState("project");
   const [help, setHelp] = useState(false);
@@ -49,7 +51,7 @@ function Workbench() {
       workspace.setView(shortcut);
     } else if (shortcut === "search")
       document.querySelector<HTMLInputElement>("[data-task-search]")?.focus();
-    else if (project && !project.archivedAt) create("");
+    else if (mayEdit && !project.archivedAt) create("");
   });
   // The dialog belongs to the project's own view, so that is shown with it.
   function create(status: TaskStatus | null) {
@@ -58,6 +60,7 @@ function Workbench() {
   }
 
   return (
+    <ProjectsContext.Provider value={workspace.projects}>
     <section
       aria-label={t("tasks.title")}
       className="grid grid-cols-1 overflow-hidden rounded-lg border border-[var(--border)] lg:grid-cols-[220px_minmax(0,1fr)]"
@@ -82,23 +85,18 @@ function Workbench() {
               {project && (
                 <ProjectHealth key={project.id} projectId={project.id} />
               )}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSettingsFor(project?.id ?? "")}
-              >
-                <Settings2 size={14} aria-hidden="true" />
-                {t("tasks.settings")}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={!project || !!project.archivedAt}
-                onClick={() => create("")}
-              >
-                <Plus size={14} aria-hidden="true" />
-                {t("tasks.newTask")}
-              </Button>
+              {(!project || mayEdit) && (
+                <Button variant="outline" size="sm" onClick={() => setSettingsFor(project?.id ?? "")}>
+                  <Settings2 size={14} aria-hidden="true" />
+                  {t("tasks.settings")}
+                </Button>
+              )}
+              {(!project || mayEdit) && (
+                <Button variant="primary" size="sm" disabled={!project || !!project.archivedAt} onClick={() => create("")}>
+                  <Plus size={14} aria-hidden="true" />
+                  {t("tasks.newTask")}
+                </Button>
+              )}
             </div>
           }
         />
@@ -141,5 +139,6 @@ function Workbench() {
         <SettingsDialog workspace={workspace} initialId={settingsFor} onClose={() => setSettingsFor(null)} />
       )}
     </section>
+    </ProjectsContext.Provider>
   );
 }

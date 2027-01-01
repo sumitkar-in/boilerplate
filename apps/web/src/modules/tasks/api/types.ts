@@ -15,6 +15,8 @@ import type {
   TaskType,
 } from "@boilerplate/contracts";
 
+export type TaskAccess = "view" | "comment" | "edit" | "manage";
+
 export type TaskProject = {
   id: string;
   name: string;
@@ -24,6 +26,8 @@ export type TaskProject = {
   starred: boolean;
   visibility: TaskProjectVisibility;
   folder: string;
+  /** What the signed-in person may do here; the server enforces the same. */
+  access: TaskAccess;
 };
 
 export type TaskProjectPerson = {
@@ -143,7 +147,7 @@ export type TaskDetail = Task & {
   };
   statusName: string;
   /** What you may do with this task. */
-  access: "view" | "comment" | "edit" | "manage";
+  access: TaskAccess;
   currentUserId: string;
   comments: TaskComment[];
   activity: TaskActivity[];

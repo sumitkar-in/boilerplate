@@ -2,6 +2,7 @@ import { Modal, Select } from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Workspace } from "../../hooks/useWorkspace";
+import { useMayChange } from "../../hooks/useMayChange";
 import { listFields, type TaskCustomField } from "../../api";
 import { FieldsEditor } from "./FieldsEditor";
 import { projectLabel } from "../format";
@@ -23,6 +24,7 @@ export function SettingsDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const mayChange = useMayChange();
   const [id, setId] = useState(initialId);
   const [fields, setFields] = useState<TaskCustomField[] | null>(null);
   const project = workspace.projects.find((p) => p.id === id) ?? null;
@@ -41,7 +43,7 @@ export function SettingsDialog({
         value={id}
         options={[
           { value: "", label: t("tasks.project.new") },
-          ...workspace.projects.map((p) => ({
+          ...workspace.projects.filter((p) => mayChange(p.id)).map((p) => ({
             value: p.id,
             label: p.archivedAt
               ? `${projectLabel(p)} (${t("tasks.project.archived")})`

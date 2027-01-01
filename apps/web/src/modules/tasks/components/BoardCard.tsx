@@ -6,6 +6,7 @@ import { formatDate } from "./format";
 
 export function BoardCard(props: {
   task: Task;
+  canEdit: boolean;
   employeeById: Map<string, Employee>;
   onOpen: () => void;
   onDelete: () => void;
@@ -13,17 +14,17 @@ export function BoardCard(props: {
   onArrow: (key: string) => void;
 }) {
   const { t } = useTranslation();
-  const { task, employeeById } = props;
+  const { task, canEdit, employeeById } = props;
   const names = task.assigneeIds
     .map((id) => employeeById.get(id)?.name ?? t("tasks.unknownPerson"))
     .join(", ");
 
   return (
     <article
-      draggable
+      draggable={canEdit}
       tabIndex={0}
       aria-label={`${task.taskKey} ${task.title}`}
-      className="flex cursor-grab flex-col gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-sm"
+      className={`flex ${canEdit ? "cursor-grab" : ""} flex-col gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-sm`}
       onDragStart={(event) =>
         event.dataTransfer.setData("text/plain", task.id)
       }
@@ -37,7 +38,7 @@ export function BoardCard(props: {
         // Keys pressed on a button inside the card are that button's.
         if (event.target !== event.currentTarget) return;
         if (event.key === "Enter") props.onOpen();
-        if (event.key.startsWith("Arrow")) {
+        if (canEdit && event.key.startsWith("Arrow")) {
           event.preventDefault();
           props.onArrow(event.key);
         }
@@ -47,13 +48,15 @@ export function BoardCard(props: {
         <small className="text-[var(--text-muted)]">
           {task.taskKey} · {t(`tasks.type.${task.type}`)}
         </small>
-        <button
-          type="button"
-          aria-label={t("tasks.delete")}
-          onClick={props.onDelete}
-        >
-          <Trash2 size={13} aria-hidden="true" />
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            aria-label={t("tasks.delete")}
+            onClick={props.onDelete}
+          >
+            <Trash2 size={13} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <button type="button" className="text-start" onClick={props.onOpen}>
         {task.title}

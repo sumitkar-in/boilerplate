@@ -76,3 +76,34 @@ export async function projectRole(
     ...grouped.map((g) => g.role),
   ]);
 }
+
+/** The caller's highest role in each project they hold one in. */
+export async function rolesByProject(
+  db: NodePgDatabase,
+  userId: string,
+): Promise<Map<string, TaskProjectRole>> {
+  const direct = await db
+    .select({
+      projectId: taskProjectMember.projectId,
+      role: taskProjectMember.role,
+    })
+    .from(taskProjectMember)
+    .where(eq(taskProjectMember.userId, userId));
+  const grouped = await db
+    .select({
+      projectId: taskProjectGroup.projectId,
+      role: taskProjectGroup.role,
+    })
+    .from(taskProjectGroup)
+    .innerJoin(
+      userGroupMember,
+      eq(userGroupMember.groupId, taskProjectGroup.groupId),
+    )
+    .where(eq(userGroupMember.userId, userId));
+  const roles = new Map<string, TaskProjectRole>();
+  for (const { projectId, role } of [...direct, ...grouped]) {
+    const held = roles.get(projectId);
+    roles.set(projectId, highestRole(held ? [held, role] : [role])!);
+  }
+  return roles;
+}

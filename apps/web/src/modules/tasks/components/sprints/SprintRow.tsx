@@ -7,11 +7,20 @@ import type { Task } from "../../api";
 
 export type Move = { up?: () => void; down?: () => void };
 
-export function SprintRow({ task, move }: { task: Task; move?: Move }) {
+export function SprintRow({
+  task,
+  move,
+  canEdit,
+}: {
+  task: Task;
+  move?: Move;
+  canEdit: boolean;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: task.id,
+    disabled: !canEdit,
   });
   return (
     <div
@@ -23,14 +32,16 @@ export function SprintRow({ task, move }: { task: Task; move?: Move }) {
           : undefined
       }
     >
-      <button
-        type="button"
-        {...listeners}
-        {...attributes}
-        aria-label={task.taskKey}
-      >
-        <GripVertical size={14} aria-hidden="true" />
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          {...listeners}
+          {...attributes}
+          aria-label={task.taskKey}
+        >
+          <GripVertical size={14} aria-hidden="true" />
+        </button>
+      )}
       <button type="button" onClick={() => navigate(`/tasks/${task.taskKey}`)}>
         {task.taskKey} {task.title}
       </button>
