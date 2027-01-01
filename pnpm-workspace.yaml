@@ -20,6 +20,8 @@ overrides:
   "minimatch@<11.0.10": ">=11.0.10"
   "glob@<=14.0.5": ">=14.0.6"
   "unzipper@<=0.12.4": ">=0.12.5"
+  "ws@>=7.0.0 <7.5.16": "^7.5.16"
+  "ws@>=8.0.0 <8.23.4": "^8.23.4"
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.2'
   - '@expo/fingerprint@0.20.1'
