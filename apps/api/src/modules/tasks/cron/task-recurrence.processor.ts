@@ -2,18 +2,15 @@ import { TaskExportSchedulesService } from '../task-export-schedules.service';
 import { TenantClock } from '../../../core/tenants/tenant-clock';
 import { TASKS_FEATURE_KEY } from '@boilerplate/contracts';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { HttpException, Inject, Logger } from '@nestjs/common';
+import { HttpException, Logger } from '@nestjs/common';
 import { and, eq, lte } from 'drizzle-orm';
-import {
-  CORE_DB,
-  type CoreDb,
-} from '../../../core/database/database.providers';
-import { tenantMemberships } from '../../../core/database/schema/core-schema';
 import { TenantDbService } from '../../../core/database/tenant-db.service';
 import { FeatureFlagsService } from '../../../core/feature-flags/feature-flags.service';
+import { MemberAccessService } from '../../../core/tenants/member-access.service';
 import { TenantSweepService } from '../../../core/scheduling/tenant-sweep.service';
 import { addDays, upcoming } from '../domain/recurrence';
 import { taskRecurrence } from '../entities/task-recurrence';
+import { actingAs } from '../task-acting';
 import { TasksService } from '../tasks.service';
 import { TASK_RECURRENCE_QUEUE } from './task-recurrence.types';
 
@@ -33,7 +30,7 @@ export class TaskRecurrenceProcessor extends WorkerHost {
     private readonly tasks: TasksService,
     private readonly exports: TaskExportSchedulesService,
     private readonly clock: TenantClock,
-    @Inject(CORE_DB) private readonly coreDb: CoreDb,
+    private readonly access: MemberAccessService,
   ) {
     super();
   }
@@ -100,28 +97,26 @@ export class TaskRecurrenceProcessor extends WorkerHost {
             .where(eq(taskRecurrence.id, id))
             .for('update');
           if (!row || !row.active || row.nextOn > today) return false;
-          const [member] = await this.coreDb
-            .select({
-              role: tenantMemberships.role,
-              roleKey: tenantMemberships.roleKey,
-            })
-            .from(tenantMemberships)
-            .where(
-              and(
-                eq(tenantMemberships.tenantId, tenant.id),
-                eq(tenantMemberships.userId, row.createdBy),
-              ),
-            );
-          if (!member) {
+          // As they are now: someone suspended or without the permission makes nothing.
+          const creator = await actingAs(
+            { features: this.featureFlags, access: this.access },
+            tenant,
+            row.createdBy,
+            'modules:create',
+          );
+          if (!creator) {
             await tx
               .update(taskRecurrence)
-              .set({ active: false, lastError: 'Its creator has left' })
+              .set({
+                active: false,
+                lastError: 'Its creator may no longer create tasks',
+              })
               .where(eq(taskRecurrence.id, id));
             return false;
           }
           await this.tasks.insertFrom(
             tx,
-            { userId: row.createdBy, ...member },
+            creator,
             row.projectId,
             row.content,
             row.dueInDays === null

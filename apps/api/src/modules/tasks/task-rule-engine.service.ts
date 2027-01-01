@@ -11,7 +11,7 @@ import { MemberAccessService } from '../../core/tenants/member-access.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { InboxService, type Recipient } from '../notifications';
 import { isGuest } from './domain/access';
-import { mayRun, meets, triggeredBy } from './domain/rules';
+import { enteredAt, mayRun, meets, triggeredBy } from './domain/rules';
 import { TaskAudience } from './events/task-audience';
 import { RUN_DETAIL_LENGTH, taskRule, taskRuleRun } from './entities/task-rule';
 import { taskStatusHistory } from './entities/task-status';
@@ -126,13 +126,17 @@ export class TaskRuleEngine {
         );
       const before = at.getTime() - rule.triggerHours! * HOUR;
       for (const row of waiting) {
-        const [entered] = await tx
-          .select({ at: taskStatusHistory.changedAt })
+        const history = await tx
+          .select({
+            at: taskStatusHistory.changedAt,
+            projectId: taskStatusHistory.projectId,
+            from: taskStatusHistory.fromStatus,
+            to: taskStatusHistory.toStatus,
+          })
           .from(taskStatusHistory)
           .where(eq(taskStatusHistory.taskId, row.id))
-          .orderBy(desc(taskStatusHistory.changedAt))
-          .limit(1);
-        const since = entered?.at ?? row.createdAt;
+          .orderBy(desc(taskStatusHistory.changedAt));
+        const since = enteredAt(history) ?? row.createdAt;
         if (since.getTime() <= before)
           await this.run(
             tx,

@@ -11,6 +11,7 @@ import type { SetTaskAccessDto } from './dto/access.dto';
 import { task } from './entities/task';
 import { taskViewer } from './entities/task-viewer';
 import { requireTask } from './task-lookups';
+import { spreadRestriction } from './task-restrictions';
 
 /** Restricting one task to named people. */
 @Injectable()
@@ -62,6 +63,8 @@ export class TaskAccessService {
           await tx
             .insert(taskViewer)
             .values([...ids].map((userId) => ({ taskId, userId })));
+        // What sits below restricted work is restricted with it.
+        if (dto.restricted) await spreadRestriction(tx, taskId);
       }),
     );
     return { ok: true as const };

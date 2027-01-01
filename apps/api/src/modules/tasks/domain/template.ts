@@ -27,6 +27,8 @@ export type ProjectContent = {
     wipLimit: number | null;
     allowedTo: string[] | null;
     requirements: string[];
+    /** Missing from templates saved before it was remembered. */
+    requiresApproval?: boolean;
   }>;
   customFields: Array<{
     fieldKey: string;

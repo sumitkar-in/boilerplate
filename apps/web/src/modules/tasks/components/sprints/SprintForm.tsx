@@ -56,7 +56,10 @@ export function SprintForm({
       <Select
         label={t("tasks.fields.status")}
         value={draft.status}
-        options={TASK_SPRINT_STATUSES.map((value) => ({
+        options={TASK_SPRINT_STATUSES.filter(
+          // Closing has its own dialog, which asks where unfinished tasks go.
+          (value) => value !== "closed" || sprint?.status === "closed",
+        ).map((value) => ({
           value,
           label: t(`tasks.sprint.status.${value}`),
         }))}

@@ -1,3 +1,4 @@
+import { EXPORTS_LINK } from './events/task-audience';
 import {
   TASK_EXPORT_LIMITS,
   type TaskExportSchedule,
@@ -258,7 +259,7 @@ export class TaskExportSchedulesService {
     const title = 'Your scheduled task export is ready';
     await this.inbox.notify(db, owner, {
       eventId: runId,
-      link: '/tasks/exports',
+      link: EXPORTS_LINK,
       recipients: [
         {
           userId: owner.userId,

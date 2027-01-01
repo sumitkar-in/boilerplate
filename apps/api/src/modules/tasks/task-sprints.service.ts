@@ -47,6 +47,8 @@ export class TaskSprintsService {
   create(tenant: TenantContext, dto: CreateTaskSprintDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireProject(db, tenant, dto.projectId, 'edit');
+      if (dto.status === 'closed')
+        throw new ConflictException('A new sprint cannot be closed');
       const startDate = toDate(dto.startDate) ?? null;
       const endDate = toDate(dto.endDate) ?? null;
       this.assertDates(startDate, endDate);
@@ -70,6 +72,11 @@ export class TaskSprintsService {
   update(tenant: TenantContext, id: string, dto: UpdateTaskSprintDto) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
       const before = await this.require(db, tenant, id, 'edit');
+      // Closing decides where unfinished tasks go, so only close() may do it.
+      if (dto.status === 'closed' && before.status !== 'closed')
+        throw new ConflictException(
+          'Close the sprint to choose where its unfinished tasks go',
+        );
       const startDate = toDate(dto.startDate);
       const endDate = toDate(dto.endDate);
       this.assertDates(

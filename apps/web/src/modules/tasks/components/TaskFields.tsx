@@ -30,7 +30,9 @@ export function TaskFields({
       "sprintId",
       [
         { value: "", label: t("tasks.backlog") },
-        ...sprints.map((s) => ({ value: s.id, label: s.name })),
+        ...sprints
+          .filter((s) => s.status !== "closed" || s.id === value.sprintId)
+          .map((s) => ({ value: s.id, label: s.name })),
       ],
     ],
     [

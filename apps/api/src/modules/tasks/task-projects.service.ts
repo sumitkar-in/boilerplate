@@ -87,7 +87,9 @@ export class TaskProjectsService {
 
   async update(tenant: TenantContext, id: string, dto: UpdateTaskProjectDto) {
     const row = await this.tenantDb.withTenantDb(tenant, async (db) => {
-      await requireProject(db, tenant, id, 'manage');
+      const before = await requireProject(db, tenant, id, 'manage');
+      const closing =
+        dto.visibility === 'private' && before.visibility !== 'private';
       const reused =
         dto.code === undefined ? 0 : await highestSequence(db, dto.code);
       const [updated] = await db
@@ -104,7 +106,7 @@ export class TaskProjectsService {
         .where(eq(taskProject.id, id))
         .returning();
       // Closing a project also ends the showing of its tasks elsewhere.
-      if (dto.visibility === 'private')
+      if (closing)
         await db
           .delete(taskProjectLink)
           .where(
@@ -117,7 +119,7 @@ export class TaskProjectsService {
             ),
           );
       // Whoever closes a project must still be able to open it.
-      if (dto.visibility === 'private')
+      if (closing)
         await db
           .insert(taskProjectMember)
           .values({ projectId: id, userId: tenant.userId, role: 'manager' })

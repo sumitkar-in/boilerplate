@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { task } from './entities/task';
 import { taskViewer } from './entities/task-viewer';
@@ -27,4 +27,31 @@ export async function inheritRestriction(
       .insert(taskViewer)
       .values([...ids].map((userId) => ({ taskId: to, userId })))
       .onConflictDoNothing();
+}
+
+/**
+ * Passes the restriction of `from`, if it has one, to `start` and everything below it. A task that already has its
+ * own restriction keeps its own people, so nobody gains sight of it.
+ */
+export async function spreadRestriction(
+  db: NodePgDatabase,
+  from: string,
+  start: string = from,
+) {
+  const seen = new Set<string>();
+  let level = [start];
+  while (level.length) {
+    level.forEach((id) => seen.add(id));
+    const rows = await db
+      .select({ id: task.id, restricted: task.restricted })
+      .from(task)
+      .where(inArray(task.id, level));
+    for (const row of rows)
+      if (!row.restricted) await inheritRestriction(db, from, row.id);
+    const children = await db
+      .select({ id: task.id })
+      .from(task)
+      .where(inArray(task.parentId, level));
+    level = children.map((c) => c.id).filter((id) => !seen.has(id));
+  }
 }

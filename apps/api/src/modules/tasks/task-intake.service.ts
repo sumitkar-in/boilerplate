@@ -17,6 +17,7 @@ import { TenantDbService } from '../../core/database/tenant-db.service';
 import { FeatureFlagsService } from '../../core/feature-flags/feature-flags.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { InboxService, type Recipient } from '../notifications/inbox.service';
+import { REQUESTS_LINK } from './events/task-audience';
 import { task } from './entities/task';
 import { taskRequest } from './entities/task-request';
 import { taskSlaBreach, taskSlaPolicy } from './entities/task-sla';
@@ -195,7 +196,7 @@ export class TaskIntakeService {
     }
     await this.inbox.notify(db, tenant, {
       eventId,
-      link: '/tasks/requests',
+      link: REQUESTS_LINK,
       recipients,
     });
   }
