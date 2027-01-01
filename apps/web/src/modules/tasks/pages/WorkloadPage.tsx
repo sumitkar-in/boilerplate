@@ -1,12 +1,12 @@
-import type { TaskWorkload } from "@boilerplate/contracts";
+import { Loading } from "../components/Loading";
 import { Button } from "@boilerplate/ui-common";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getWorkload } from "../api";
 import { WorkloadTable } from "../components/WorkloadTable";
-import { useLatest } from "../hooks/useLatest";
+import { useLoaded } from "../hooks/useLoaded";
 
 const shift = (date: string, weeks: number) =>
   new Date(Date.parse(date) + weeks * 7 * 86_400_000).toISOString().slice(0, 10);
@@ -14,12 +14,10 @@ const shift = (date: string, weeks: number) =>
 /** Planned hours against capacity, person by week. */
 export function WorkloadPage() {
   const { t } = useTranslation();
-  const latest = useLatest();
   const [from, setFrom] = useState<string | undefined>();
-  const [data, setData] = useState<TaskWorkload | null>(null);
-  useEffect(() => {
-    void latest(() => getWorkload(from), setData);
-  }, [from, latest]);
+  const { data, loading } = useLoaded(
+    useCallback(() => getWorkload(from), [from]),
+  );
 
   return (
     <section className="flex flex-col gap-4">
@@ -28,6 +26,7 @@ export function WorkloadPage() {
       </Link>
       <h1>{t("tasks.workload.title")}</h1>
       <p className="text-sm">{t("tasks.workload.help")}</p>
+      {loading && <Loading />}
       {data && (
         <>
           <div className="flex gap-2">

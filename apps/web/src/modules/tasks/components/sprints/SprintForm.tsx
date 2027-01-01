@@ -1,5 +1,8 @@
 import { useBusy } from "../../hooks/useBusy";
-import { TASK_SPRINT_STATUSES } from "@boilerplate/contracts";
+import {
+  TASK_INPUT_LIMITS,
+  TASK_SPRINT_STATUSES,
+} from "@boilerplate/contracts";
 import { Button, Input, Select, Textarea } from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,11 +49,13 @@ export function SprintForm({
       <h2>{t(sprint ? "tasks.sprint.edit" : "tasks.sprint.create")}</h2>
       <Input
         label={t("tasks.sprint.name")}
+        maxLength={TASK_INPUT_LIMITS.sprintName}
         value={draft.name}
         onChange={(e) => change({ name: e.target.value })}
       />
       <Textarea
         label={t("tasks.sprint.goal")}
+        maxLength={TASK_INPUT_LIMITS.sprintGoal}
         value={draft.goal}
         rows={2}
         onChange={(e) => change({ goal: e.target.value })}

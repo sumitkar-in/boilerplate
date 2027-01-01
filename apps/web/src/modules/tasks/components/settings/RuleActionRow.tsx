@@ -1,5 +1,6 @@
 import {
   TASK_ASSIGN_STRATEGIES,
+  TASK_LIMITS,
   TASK_NOTIFY_TARGETS,
   TASK_PRIORITIES,
   TASK_RULE_ACTIONS,
@@ -10,21 +11,22 @@ import { Button, Input, Select } from "@boilerplate/ui-common";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TaskStatusRow } from "../../api";
-import { useEmployees } from "../../hooks/useEmployees";
+import type { Employee } from "../../../employees/api";
 
 export function RuleActionRow({
   action,
   statuses,
+  employees,
   removable,
   onChange,
 }: {
   action: TaskRuleAction;
   statuses: TaskStatusRow[];
+  employees: Employee[];
   removable: boolean;
   onChange: (next: TaskRuleAction | null) => void;
 }) {
   const { t } = useTranslation();
-  const { employees } = useEmployees();
   const defaults: Record<TaskRuleActionType, TaskRuleAction> = {
     set_status: { type: "set_status", status: statuses[0]?.key ?? "" },
     set_priority: { type: "set_priority", priority: "high" },
@@ -77,6 +79,7 @@ export function RuleActionRow({
           label={t("tasks.rules.ifLabel")}
           value={action.label ?? ""}
           required
+          maxLength={TASK_LIMITS.labelLength}
           onChange={(e) => onChange({ ...action, label: e.target.value })}
         />
       )}

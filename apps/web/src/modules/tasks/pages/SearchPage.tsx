@@ -6,8 +6,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { searchTasks, type Task } from "../api";
 import { useLatest } from "../hooks/useLatest";
+import { useStatusNames } from "../hooks/useStatusNames";
 
 const PAGE = 25;
+const NONE: Task[] = [];
 
 type Found = { q: string; rows: Task[]; total: number };
 
@@ -18,6 +20,7 @@ export function SearchPage() {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get("q") ?? "");
   const [found, setFound] = useState<Found | null>(null);
+  const statusName = useStatusNames(found?.rows ?? NONE);
   const load = useCallback(
     (q: string, before: Task[]) =>
       void latest(
@@ -70,7 +73,7 @@ export function SearchPage() {
                 </Link>
                 <small>
                   {" "}
-                  {task.status} · {t(`tasks.priority.${task.priority}`)}
+                  {statusName(task)} · {t(`tasks.priority.${task.priority}`)}
                 </small>
               </li>
             ))}

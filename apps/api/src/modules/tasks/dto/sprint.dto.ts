@@ -1,4 +1,5 @@
 import {
+  TASK_INPUT_LIMITS,
   TASK_SPRINT_STATUSES,
   type TaskSprintStatus,
 } from '@boilerplate/contracts';
@@ -28,14 +29,14 @@ export class CreateTaskSprintDto {
   @Trim()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(160)
+  @MaxLength(TASK_INPUT_LIMITS.sprintName)
   name!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @Trim()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(TASK_INPUT_LIMITS.sprintGoal)
   goal?: string;
 
   @ApiPropertyOptional({ enum: TASK_SPRINT_STATUSES, default: 'planned' })

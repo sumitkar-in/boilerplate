@@ -1,4 +1,4 @@
-import { MultiSelectList } from "@boilerplate/ui-common";
+import { PeoplePicker } from "../PeoplePicker";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../../employees/api";
 import type { TaskDetail, TaskInput, TaskSprint } from "../../api";
@@ -40,13 +40,13 @@ export function Sidebar({
         value={task.labels.join(", ")}
         onCommit={(text) => onChange({ labels: toLabels(text) })}
       />
-      <MultiSelectList
+      <PeoplePicker
         title={t("tasks.fields.assignees")}
         options={people}
         selected={assigneeIds}
         onChange={setAssignees}
       />
-      <MultiSelectList
+      <PeoplePicker
         title={t("tasks.fields.watchers")}
         options={people}
         selected={watcherIds}

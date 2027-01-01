@@ -91,6 +91,19 @@ export const TASK_LIMITS = {
   minutes: 1_000_000,
 } as const;
 
+/** Lengths of the smaller text fields, the same in the form and in the API. */
+export const TASK_INPUT_LIMITS = {
+  projectName: 160,
+  projectCode: 12,
+  projectFolder: 80,
+  projectDescription: 2_000,
+  sprintName: 160,
+  sprintGoal: 2_000,
+  fieldLabel: 255,
+  timeNote: 1_000,
+  search: 255,
+} as const;
+
 /** An open project is for everyone with access to Tasks; a private one for its members, owners and admins. */
 export const TASK_PROJECT_VISIBILITIES = ['open', 'private'] as const;
 export type TaskProjectVisibility = (typeof TASK_PROJECT_VISIBILITIES)[number];

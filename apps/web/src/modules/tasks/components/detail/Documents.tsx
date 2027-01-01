@@ -1,4 +1,5 @@
 import {
+  TASK_INPUT_LIMITS,
   DOCUMENTS_FEATURE_KEY,
   type TaskDocumentLink,
 } from "@boilerplate/contracts";
@@ -59,6 +60,7 @@ function Panel({ taskId }: { taskId: string }) {
       >
         <Input
           label={t("tasks.documents.search")}
+          maxLength={TASK_INPUT_LIMITS.search}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />

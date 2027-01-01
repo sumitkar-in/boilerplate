@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useSchedule } from "../../hooks/useSchedule";
 import { isoDay, monthRange, span } from "./dates";
+import { today } from "../format-day";
 import { MonthNav } from "./MonthNav";
 
 /** A month of the project: each task sits on the day it is due. */
@@ -11,6 +12,7 @@ export function CalendarView({ projectId }: { projectId: string }) {
   const [offset, setOffset] = useState(0);
   const { from, to, first } = monthRange(offset);
   const { rows, truncated } = useSchedule(projectId, from, to);
+  const now = today();
   const blanks = (first.getUTCDay() + 6) % 7;
   const days = Array.from({ length: Number(to.slice(8)) }, (_, i) =>
     isoDay(new Date(first.getTime() + i * 86_400_000)),
@@ -43,9 +45,12 @@ export function CalendarView({ projectId }: { projectId: string }) {
           <div
             key={day}
             data-day={day}
-            className="min-h-20 rounded border border-[var(--border)] p-1"
+            aria-current={day === now ? "date" : undefined}
+            className={`min-h-20 rounded border p-1 ${day === now ? "border-[var(--accent)] bg-[var(--accent-bg)]" : "border-[var(--border)]"}`}
           >
-            <span className="opacity-60">{Number(day.slice(8))}</span>
+            <span className={day === now ? "font-bold" : "opacity-60"}>
+              {Number(day.slice(8))}
+            </span>
             {rows
               .filter((task) => span(task)?.end === day)
               .map((task) => (

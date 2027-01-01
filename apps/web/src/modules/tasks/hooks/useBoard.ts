@@ -12,6 +12,8 @@ export function useBoard(
   query: TaskListParams,
   /** The project's status keys in board order, comma separated. */
   keys: string,
+  /** Nothing is asked for while the board is not on screen. */
+  shown: boolean,
 ) {
   const run = useAction();
   const { showToast } = useToast();
@@ -27,7 +29,7 @@ export function useBoard(
     [projectId, query],
   );
   const { groups, reload, loadMore } = useTaskGroups(
-    query.status || keys,
+    shown ? query.status || keys : "",
     paramsOf,
   );
 

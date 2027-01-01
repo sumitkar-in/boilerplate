@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 import {
   TASK_PROJECT_ROLES,
+  TASK_INPUT_LIMITS,
   TASK_PROJECT_VISIBILITIES,
   type TaskProjectRole,
   type TaskProjectVisibility,
@@ -21,12 +22,12 @@ export class CreateTaskProjectDto {
   @Trim()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(160)
+  @MaxLength(TASK_INPUT_LIMITS.projectName)
   name!: string;
 
   @ApiProperty({ example: 'WS' })
   @IsString()
-  @MaxLength(12)
+  @MaxLength(TASK_INPUT_LIMITS.projectCode)
   @Matches(/^[A-Z][A-Z0-9]*$/, {
     message:
       'code must use uppercase letters and numbers, starting with a letter',
@@ -37,7 +38,7 @@ export class CreateTaskProjectDto {
   @IsOptional()
   @Trim()
   @IsString()
-  @MaxLength(2000)
+  @MaxLength(TASK_INPUT_LIMITS.projectDescription)
   description?: string;
 
   @ApiPropertyOptional({
@@ -46,7 +47,7 @@ export class CreateTaskProjectDto {
   @IsOptional()
   @Trim()
   @IsString()
-  @MaxLength(80)
+  @MaxLength(TASK_INPUT_LIMITS.projectFolder)
   folder?: string;
 
   @ApiPropertyOptional({ enum: TASK_PROJECT_VISIBILITIES })

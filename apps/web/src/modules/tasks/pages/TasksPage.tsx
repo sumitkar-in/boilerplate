@@ -5,7 +5,6 @@ import { GuestTasks } from "../components/GuestTasks";
 import type { TaskStatus } from "@boilerplate/contracts";
 import {
   Button,
-  EmptyState,
   PageHeader,
   ProjectSidebarList,
   Tabs,
@@ -15,6 +14,8 @@ import { Plus, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setProjectStarred } from "../api";
+import { Loading } from "../components/Loading";
+import { NoProject } from "../components/NoProject";
 import { TaskLinks } from "../components/TaskLinks";
 import { MyTasks } from "../components/MyTasks";
 import { Roadmap } from "../components/schedule/Roadmap";
@@ -23,6 +24,8 @@ import { SettingsDialog } from "../components/settings/SettingsDialog";
 import { useAction } from "../hooks/useAction";
 import { useFilters } from "../hooks/useFilters";
 import { useWorkspace } from "../hooks/useWorkspace";
+
+const VIEWS = ["board", "list", "calendar", "timeline", "gantt", "sprints"];
 
 export function TasksPage() {
   const { user } = useTenant();
@@ -79,7 +82,6 @@ function Workbench() {
               {project && (
                 <ProjectHealth key={project.id} projectId={project.id} />
               )}
-              <TaskLinks />
               <Button
                 variant="outline"
                 size="sm"
@@ -100,6 +102,7 @@ function Workbench() {
             </div>
           }
         />
+        <TaskLinks />
         <Tabs
           items={["project", "mine", "roadmap"].map((id) => ({
             id,
@@ -110,10 +113,12 @@ function Workbench() {
         />
         {scope === "mine" && <MyTasks />}
         {scope === "roadmap" && <Roadmap />}
-        {scope !== "project" ? null : project ? (
+        {scope !== "project" ? null : workspace.loading ? (
+          <Loading />
+        ) : project ? (
           <>
             <Tabs
-              items={["board", "list", "calendar", "timeline", "gantt", "sprints"].map((id) => ({ id, label: t(`tasks.view.${id}`) }))}
+              items={VIEWS.map((id) => ({ id, label: t(`tasks.view.${id}`) }))}
               activeId={workspace.view}
               onChange={workspace.setView}
             />
@@ -128,15 +133,7 @@ function Workbench() {
             />
           </>
         ) : (
-          <EmptyState
-            title={t("tasks.project.none")}
-            description={t("tasks.project.noneHint")}
-            action={
-              <Button variant="primary" size="sm" onClick={() => setSettingsFor("")}>
-                {t("tasks.project.new")}
-              </Button>
-            }
-          />
+          <NoProject onCreate={() => setSettingsFor("")} />
         )}
       </div>
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}

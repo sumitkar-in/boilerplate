@@ -1,3 +1,4 @@
+import { TASK_INPUT_LIMITS } from "@boilerplate/contracts";
 import { useConfirm } from "../../hooks/useConfirm";
 import { useBusy } from "../../hooks/useBusy";
 import { Button, Input } from "@boilerplate/ui-common";
@@ -54,9 +55,25 @@ export function TimeLogs({
         </p>
       ))}
       <div className="flex flex-wrap items-end gap-2">
-        <Input label={t("tasks.detail.minutes")} type="number" min={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-        <Input label={t("tasks.detail.date")} type="date" value={spentOn} onChange={(e) => setSpentOn(e.target.value)} />
-        <Input label={t("tasks.detail.note")} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Input
+          label={t("tasks.detail.minutes")}
+          type="number"
+          min={1}
+          value={minutes}
+          onChange={(e) => setMinutes(e.target.value)}
+        />
+        <Input
+          label={t("tasks.detail.date")}
+          type="date"
+          value={spentOn}
+          onChange={(e) => setSpentOn(e.target.value)}
+        />
+        <Input
+          label={t("tasks.detail.note")}
+          maxLength={TASK_INPUT_LIMITS.timeNote}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
         <label className="checkbox-row">
           <input
             type="checkbox"

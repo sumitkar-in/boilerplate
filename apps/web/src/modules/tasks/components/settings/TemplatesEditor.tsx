@@ -1,3 +1,4 @@
+import { TASK_INPUT_LIMITS } from "@boilerplate/contracts";
 import { useBusy } from "../../hooks/useBusy";
 import { useConfirm } from "../../hooks/useConfirm";
 import { Button, Input } from "@boilerplate/ui-common";
@@ -67,6 +68,7 @@ export function TemplatesEditor({
         />
         <Input
           label={t("tasks.templates.newCode")}
+          maxLength={TASK_INPUT_LIMITS.projectCode}
           value={code}
           onChange={(e) => setCode(e.target.value)}
         />

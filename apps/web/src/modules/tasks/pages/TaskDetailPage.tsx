@@ -1,33 +1,10 @@
-import { KeyResults } from "../components/detail/KeyResults";
-import { Documents } from "../components/detail/Documents";
-import { Description } from "../components/detail/Description";
-import { ApprovalBanner } from "../components/detail/ApprovalBanner";
-import { TASK_LIMITS } from "@boilerplate/contracts";
+import { Loading } from "../components/Loading";
 import { Button } from "@boilerplate/ui-common";
-import { ChevronRight } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { DeleteTaskDialog } from "../components/DeleteTaskDialog";
-import { Attachments } from "../components/detail/Attachments";
-import { Checklist } from "../components/detail/Checklist";
-import { ProjectSelect } from "../components/detail/ProjectSelect";
-import { TaskActions } from "../components/detail/TaskActions";
-import { Comments } from "../components/detail/Comments";
-import { Relations } from "../components/detail/Relations";
-import { ReuseTask } from "../components/detail/ReuseTask";
+import { Link, useParams } from "react-router-dom";
 import { SharedTask } from "../components/detail/SharedTask";
-import { Shares } from "../components/detail/Shares";
-import { Restriction } from "../components/detail/Restriction";
-import { Reminders } from "../components/detail/Reminders";
-import { Sidebar } from "../components/detail/Sidebar";
-import { TimeLogs } from "../components/detail/TimeLogs";
-import { useEmployees } from "../hooks/useEmployees";
-import { useFieldDraft } from "../hooks/useFieldDraft";
-import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
-import { StatusesContext, useStatuses } from "../hooks/useStatuses";
 import { useTaskDetail } from "../hooks/useTaskDetail";
-import type { TaskDetail, TaskInput, TaskSprint } from "../api";
+import { TaskEditor } from "../components/detail/TaskEditor";
 
 export function TaskDetailPage() {
   const { t } = useTranslation();
@@ -45,7 +22,12 @@ export function TaskDetailPage() {
         <Link to="/tasks">{t("tasks.detail.back")}</Link>
       </section>
     );
-  if (!task) return <section aria-busy="true" />;
+  if (!task)
+    return (
+      <section aria-busy="true">
+        <Loading />
+      </section>
+    );
   if (task.access === "view" || task.access === "comment")
     return <SharedTask key={task.id} task={task} reload={reload} />;
   return (
@@ -56,93 +38,5 @@ export function TaskDetailPage() {
       reload={reload}
       update={update}
     />
-  );
-}
-
-/** The full page. Separate, so that nothing a reader may not load is asked for. */
-function TaskEditor({
-  task,
-  sprints,
-  reload,
-  update,
-}: {
-  task: TaskDetail;
-  sprints: TaskSprint[];
-  reload: () => Promise<void>;
-  update: (patch: TaskInput) => Promise<boolean>;
-}) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { employees } = useEmployees();
-  const { statuses } = useStatuses(task.projectId);
-  const { groupings } = useGroupings(task.projectId);
-  const [deleting, setDeleting] = useState(false);
-  const title = useFieldDraft(task.title, (next) =>
-    next.trim() ? update({ title: next.trim() }) : false,
-  );
-
-  return (
-    <section
-      aria-label={task.taskKey}
-      className="task-detail-page"
-    >
-      <nav aria-label="Breadcrumb" className="task-detail-breadcrumb">
-        <Link to={`/tasks?project=${task.projectId}`}>{t("tasks.title")}</Link>
-        <ChevronRight size={14} aria-hidden="true" />
-        <span>{task.taskKey}</span>
-      </nav>
-      <div className="task-detail-layout">
-        <main className="task-detail-main">
-          <ApprovalBanner task={task} statuses={statuses} reload={reload} />
-          <div className="task-detail-titlebar">
-            <input
-              {...title}
-              aria-label={t("tasks.fields.title")}
-              className="task-detail-title"
-              maxLength={TASK_LIMITS.titleLength}
-            />
-            <TaskActions
-              task={task}
-              reload={reload}
-              onDelete={() => setDeleting(true)}
-            />
-          </div>
-          <Description
-            key={task.id}
-            value={task.description}
-            onSave={(description) => update({ description })}
-          />
-          {task.type === "goal" && <KeyResults key={`results-${task.id}`} taskId={task.id} />}
-          <Checklist task={task} reload={reload} />
-          <Relations task={task} reload={reload} />
-          <Attachments task={task} reload={reload} />
-          <Documents taskId={task.id} />
-          <Restriction taskId={task.id} />
-          <Shares task={task} />
-          <Reminders taskId={task.id} />
-          <ReuseTask taskId={task.id} />
-          <TimeLogs task={task} reload={reload} />
-          <Comments task={task} employees={employees} reload={reload} />
-        </main>
-        <div className="task-detail-side">
-          <ProjectSelect task={task} reload={reload} />
-          <StatusesContext.Provider value={statuses}>
-            <GroupingsContext.Provider value={groupings}>
-              <Sidebar
-                task={task}
-                sprints={sprints}
-                employees={employees}
-                onChange={update}
-              />
-            </GroupingsContext.Provider>
-          </StatusesContext.Provider>
-        </div>
-      </div>
-      <DeleteTaskDialog
-        task={deleting ? task : null}
-        onClose={() => setDeleting(false)}
-        onDeleted={() => navigate(`/tasks?project=${task.projectId}`)}
-      />
-    </section>
   );
 }

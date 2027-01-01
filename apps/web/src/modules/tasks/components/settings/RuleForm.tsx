@@ -1,8 +1,6 @@
 import {
-  TASK_PRIORITIES,
   TASK_RULE_LIMITS,
   TASK_RULE_TRIGGERS,
-  TASK_TYPES,
   type TaskRuleTrigger,
 } from "@boilerplate/contracts";
 import { Button, Input, Select } from "@boilerplate/ui-common";
@@ -10,7 +8,9 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TaskRuleInput, TaskStatusRow } from "../../api";
+import { useEmployees } from "../../hooks/useEmployees";
 import { RuleActionRow } from "./RuleActionRow";
+import { RuleConditions } from "./RuleConditions";
 
 const NEW_ACTION = { type: "set_priority", priority: "high" } as const;
 
@@ -26,6 +26,7 @@ export function RuleForm({
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
+  const { employees } = useEmployees();
   const [rule, setRule] = useState(initial);
   const set = (patch: Partial<TaskRuleInput>) =>
     setRule((r) => ({ ...r, ...patch }));
@@ -82,52 +83,13 @@ export function RuleForm({
           }
         />
       )}
-      <div className="flex flex-wrap items-end gap-2">
-        <Select
-          label={t("tasks.rules.ifPriority")}
-          value={rule.conditions.priority ?? ""}
-          options={[
-            any,
-            ...TASK_PRIORITIES.map((p) => ({
-              value: p,
-              label: t(`tasks.priority.${p}`),
-            })),
-          ]}
-          onChange={(e) => condition({ priority: e.target.value || undefined })}
-        />
-        <Select
-          label={t("tasks.rules.ifType")}
-          value={rule.conditions.type ?? ""}
-          options={[
-            any,
-            ...TASK_TYPES.map((v) => ({
-              value: v,
-              label: t(`tasks.type.${v}`),
-            })),
-          ]}
-          onChange={(e) => condition({ type: e.target.value || undefined })}
-        />
-        <Input
-          label={t("tasks.rules.ifLabel")}
-          value={rule.conditions.label ?? ""}
-          onChange={(e) => condition({ label: e.target.value || undefined })}
-        />
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={!!rule.conditions.unassigned}
-            onChange={(e) =>
-              condition({ unassigned: e.target.checked || undefined })
-            }
-          />
-          {t("tasks.rules.ifUnassigned")}
-        </label>
-      </div>
+      <RuleConditions value={rule.conditions} onChange={condition} />
       {rule.actions.map((action, i) => (
         <RuleActionRow
           key={i}
           action={action}
           statuses={statuses}
+          employees={employees}
           onChange={(next) =>
             set({
               actions: next

@@ -1,6 +1,7 @@
+import { PeoplePicker } from "../PeoplePicker";
 import { useBusy } from "../../hooks/useBusy";
 import { TASK_LIMITS } from "@boilerplate/contracts";
-import { Button, MultiSelectList, Textarea } from "@boilerplate/ui-common";
+import { Button, Textarea } from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../../employees/api";
@@ -53,7 +54,7 @@ export function Comments({
         value={body}
         onChange={(event) => setBody(event.target.value)}
       />
-      <MultiSelectList
+      <PeoplePicker
         title={t("tasks.detail.mention")}
         options={employees.map((e) => ({ id: e.id, label: e.name }))}
         selected={mentions}

@@ -1,5 +1,6 @@
 import {
   TASK_CUSTOM_FIELD_TYPES,
+  TASK_INPUT_LIMITS,
   type TaskCustomFieldType,
 } from '@boilerplate/contracts';
 import {
@@ -29,7 +30,7 @@ export class CreateTaskCustomFieldDto {
   @Trim()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(255)
+  @MaxLength(TASK_INPUT_LIMITS.fieldLabel)
   label!: string;
 
   @ApiPropertyOptional({ enum: TASK_CUSTOM_FIELD_TYPES, default: 'text' })

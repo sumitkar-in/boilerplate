@@ -35,7 +35,11 @@ export function PortfolioForm({
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={t("tasks.portfolio.edit")}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t(portfolio ? "tasks.portfolio.edit" : "tasks.portfolio.new")}
+    >
       <form
         className="flex flex-col gap-2"
         onSubmit={(event) => {

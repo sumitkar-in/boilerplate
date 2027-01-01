@@ -1,4 +1,5 @@
 import {
+  TASK_INPUT_LIMITS,
   TASK_LIMITS,
   TASK_LINK_TYPES,
   type TaskLinkType,
@@ -60,7 +61,7 @@ export class TaskTimeLogDto {
   @IsOptional()
   @Trim()
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(TASK_INPUT_LIMITS.timeNote)
   note?: string;
 
   @IsDateString()

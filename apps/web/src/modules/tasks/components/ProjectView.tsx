@@ -49,8 +49,13 @@ export function ProjectView({
     project.id,
     filters.query,
     statuses.map((s) => s.key).join(","),
+    workspace.view === "board",
   );
-  const list = useTaskList(project.id, filters.query);
+  const list = useTaskList(
+    project.id,
+    filters.query,
+    workspace.view === "list",
+  );
   const [deleting, setDeleting] = useState<Task | null>(null);
   const [groupBy, setGroupBy] = useState<TaskGroupBy>("none");
   const open = (task: Task) => navigate(`/tasks/${task.taskKey}`);

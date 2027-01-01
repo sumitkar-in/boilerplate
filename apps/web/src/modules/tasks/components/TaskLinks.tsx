@@ -1,5 +1,13 @@
 import { useAccess } from "@boilerplate/ui-common";
-import { ChartColumn, Clock, Search } from "lucide-react";
+import {
+  CalendarClock,
+  ChartColumn,
+  Clock,
+  Gauge,
+  Inbox,
+  Layers,
+  Search,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -7,34 +15,27 @@ import { Link } from "react-router-dom";
 export function TaskLinks() {
   const { t } = useTranslation();
   const { isAdmin } = useAccess();
+  const pages = [
+    ["search", "find", Search],
+    ["reports", "reports", ChartColumn],
+    ["portfolios", "portfolio", Layers],
+    ...(isAdmin ? ([["workload", "workload", Gauge]] as const) : []),
+    ["requests", "requests", Inbox],
+    ["timesheets", "timesheets", Clock],
+    ["exports", "exports", CalendarClock],
+  ] as const;
   return (
-    <>
-      <Link to="/tasks/portfolios" className="text-sm">
-        {t("tasks.portfolio.title")}
-      </Link>
-      {isAdmin && (
-        <Link to="/tasks/workload" className="text-sm">
-          {t("tasks.workload.title")}
+    <nav aria-label={t("tasks.pages")} className="flex flex-wrap gap-1">
+      {pages.map(([path, name, Icon]) => (
+        <Link
+          key={path}
+          to={`/tasks/${path}`}
+          className="inline-flex min-h-8 items-center gap-1.5 rounded px-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-h)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+        >
+          <Icon size={14} aria-hidden="true" />
+          {t(`tasks.${name}.title`)}
         </Link>
-      )}
-      <Link to="/tasks/exports" className="text-sm">
-        {t("tasks.exports.title")}
-      </Link>
-      <Link to="/tasks/requests" className="text-sm">
-        {t("tasks.requests.title")}
-      </Link>
-      <Link to="/tasks/search" className="flex items-center gap-1 text-sm">
-        <Search size={14} aria-hidden="true" />
-        {t("tasks.find.title")}
-      </Link>
-      <Link to="/tasks/reports" className="flex items-center gap-1 text-sm">
-        <ChartColumn size={14} aria-hidden="true" />
-        {t("tasks.reports.title")}
-      </Link>
-      <Link to="/tasks/timesheets" className="flex items-center gap-1 text-sm">
-        <Clock size={14} aria-hidden="true" />
-        {t("tasks.timesheets.title")}
-      </Link>
-    </>
+      ))}
+    </nav>
   );
 }

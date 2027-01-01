@@ -1,5 +1,8 @@
 import { useBusy } from "../../hooks/useBusy";
-import { TASK_STATUS_CATEGORIES } from "@boilerplate/contracts";
+import {
+  TASK_STATUS_LIMITS,
+  TASK_STATUS_CATEGORIES,
+} from "@boilerplate/contracts";
 import { Button, Input, Select } from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,6 +42,7 @@ export function StatusesEditor({ projectId }: { projectId: string }) {
       <div className="flex flex-wrap items-end gap-2">
         <Input
           label={t("tasks.statuses.new")}
+          maxLength={TASK_STATUS_LIMITS.nameLength}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />

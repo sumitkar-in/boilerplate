@@ -2,20 +2,19 @@ import { RiskTable } from "../components/reports/RiskTable";
 import {
   TASK_REPORT_DAYS,
   type TaskDurationStats,
-  type TaskProjectReport,
 } from "@boilerplate/contracts";
 import { Select } from "@boilerplate/ui-common";
 import { ArrowLeft } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { getProjectReport, listProjects, type TaskProject } from "../api";
+import { getProjectReport, listProjects } from "../api";
 import { projectLabel } from "../components/format";
 import { FlowChart } from "../components/reports/FlowChart";
 import { FlowTable, WorkloadTable } from "../components/reports/ReportTables";
 import { VelocityChart } from "../components/reports/VelocityChart";
-import { useAction } from "../hooks/useAction";
-import { useLatest } from "../hooks/useLatest";
+import { Loading } from "../components/Loading";
+import { useLoaded } from "../hooks/useLoaded";
 
 const RANGES = [
   TASK_REPORT_DAYS.min,
@@ -40,39 +39,31 @@ function Duration({
           ? "-"
           : t("tasks.reports.days", { count: stats.medianDays })}
       </strong>
-      <p className="text-sm">
-        {t("tasks.reports.average", {
-          average: stats.averageDays ?? "-",
-          count: stats.count,
-        })}
-      </p>
+      {stats.count > 0 && (
+        <p className="text-sm">
+          {t("tasks.reports.average", {
+            average: stats.averageDays ?? "-",
+            count: stats.count,
+          })}
+        </p>
+      )}
     </div>
   );
 }
 
 export function ReportsPage() {
   const { t } = useTranslation();
-  const run = useAction();
-  const latest = useLatest();
-  const [projects, setProjects] = useState<TaskProject[]>([]);
-  const [projectId, setProjectId] = useState("");
+  const { data, loading: finding } = useLoaded(listProjects);
+  const projects = data ?? [];
+  const [chosen, setProjectId] = useState("");
+  const projectId = chosen || (projects[0]?.id ?? "");
   const [days, setDays] = useState<number>(TASK_REPORT_DAYS.default);
-  const [report, setReport] = useState<TaskProjectReport | null>(null);
-
-  useEffect(() => {
-    void run(async () => {
-      const all = await listProjects();
-      setProjects(all);
-      setProjectId((id) => id || (all[0]?.id ?? ""));
-    });
-  }, [run]);
-  const load = useCallback(async () => {
-    if (projectId)
-      await latest(() => getProjectReport(projectId, days), setReport);
-  }, [projectId, days, latest]);
-  useEffect(() => {
-    void Promise.resolve().then(load);
-  }, [load]);
+  const { data: report, loading } = useLoaded(
+    useCallback(
+      async () => (projectId ? getProjectReport(projectId, days) : null),
+      [projectId, days],
+    ),
+  );
 
   return (
     <section className="flex flex-col gap-4">
@@ -100,6 +91,7 @@ export function ReportsPage() {
           onChange={(e) => setDays(Number(e.target.value))}
         />
       </div>
+      {(finding || loading) && <Loading />}
       {report && (
         <>
           <div className="flex flex-wrap gap-2">

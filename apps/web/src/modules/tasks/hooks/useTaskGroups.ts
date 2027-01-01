@@ -24,6 +24,7 @@ export function useTaskGroups(
   const reload = useCallback(async () => {
     version.current++;
     const all = keys.split(",").filter(Boolean);
+    if (!all.length) return;
     await latest(
       () =>
         Promise.all(
