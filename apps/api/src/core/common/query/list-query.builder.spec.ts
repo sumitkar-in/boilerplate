@@ -1,5 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
-import { jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  PgDialect,
+  jsonb,
+  pgTable,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import {
   buildListConditions,
   buildListOrderBy,
@@ -83,6 +91,20 @@ describe('buildListConditions', () => {
 });
 
 describe('buildListOrderBy', () => {
+  it('sorts by the rank a module gives and settles ties by its column', () => {
+    const { sql: text } = new PgDialect().sqlToQuery(
+      buildListOrderBy(
+        { sortBy: 'name', sortDir: 'desc' },
+        {
+          ...config,
+          sortFields: { name: sql`length(${thing.name})` },
+          tieBreaker: thing.id,
+        },
+      )!,
+    );
+    expect(text).toBe('length("things"."name") desc, "things"."id" asc');
+  });
+
   it('falls back to the configured default sort', () => {
     expect(buildListOrderBy({}, config)).toBeDefined();
   });

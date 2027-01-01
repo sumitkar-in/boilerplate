@@ -129,6 +129,12 @@ export class QueryTasksDto extends ListQueryDto {
   @IsBoolean()
   overdue?: boolean;
 
+  @ApiPropertyOptional({ description: 'Only tasks in no sprint' })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  backlog?: boolean;
+
   @ApiPropertyOptional({
     description: 'Archived tasks instead of current ones',
   })

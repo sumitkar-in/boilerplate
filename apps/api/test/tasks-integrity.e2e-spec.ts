@@ -59,7 +59,9 @@ describe('Task integrity (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    tenant = await provisionTestTenant({ features: ['tasks'] });
+    tenant = await provisionTestTenant({
+      features: ['departments', 'employees', 'tasks'],
+    });
     owner = await login(tenant.ownerEmail, tenant.ownerPassword);
     const email = `p-${tenant.slug}@e2e.test`;
     await http('post', '/auth/users')
@@ -282,5 +284,166 @@ describe('Task integrity (e2e)', () => {
       );
     }
     expect(await ask(personId, '/tasks/OPN-999999')).toBe(false);
+  });
+
+  const list = async (query: string) =>
+    (await http('get', `/tasks?${query}`).expect(200)).body as {
+      rows: { id: string; priority: string; status: string; type: string }[];
+      total: number;
+    };
+
+  it('changes one custom field without erasing the others', async () => {
+    const field = async (label: string) =>
+      (
+        await http('post', '/tasks/custom-fields')
+          .send({ projectId: open, label, type: 'text' })
+          .expect(201)
+      ).body.fieldKey as string;
+    const [a, b] = [await field('Alpha'), await field('Beta')];
+    const id = await newTask({ customFields: { [a]: '1', [b]: '2' } });
+    const stored = async () =>
+      (await http('get', `/tasks/${id}`).expect(200)).body.customFields;
+    await edit(id, { customFields: { [a]: '9' } }).expect(200);
+    expect(await stored()).toEqual({ [a]: '9', [b]: '2' });
+    await Promise.all([
+      edit(id, { customFields: { [a]: 'x' } }).expect(200),
+      edit(id, { customFields: { [b]: 'y' } }).expect(200),
+    ]);
+    expect(await stored()).toEqual({ [a]: 'x', [b]: 'y' });
+    await edit(id, { customFields: { [a]: '' } }).expect(200);
+    expect(await stored()).toEqual({ [b]: 'y' });
+  });
+
+  it('sorts priority, type and status by their order, not their spelling', async () => {
+    const projectId = await project('SRT');
+    for (const priority of ['medium', 'urgent', 'lowest', 'high', 'low'])
+      await newTask({ projectId, priority });
+    await newTask({ projectId, type: 'epic', status: 'done' });
+    await newTask({ projectId, type: 'bug', status: 'in_progress' });
+    const by = async (field: 'priority' | 'type' | 'status') =>
+      (
+        await list(`projectId=${projectId}&sortBy=${field}&sortDir=asc`)
+      ).rows.map((r) => r[field]);
+    expect([...new Set(await by('priority'))]).toEqual([
+      'lowest',
+      'low',
+      'medium',
+      'high',
+      'urgent',
+    ]);
+    expect([...new Set(await by('type'))]).toEqual(['task', 'bug', 'epic']);
+    expect([...new Set(await by('status'))]).toEqual([
+      'todo',
+      'in_progress',
+      'done',
+    ]);
+  });
+
+  it('shows every task once across pages sorted by a repeated value', async () => {
+    const projectId = await project('PGS');
+    const made: string[] = [];
+    for (let i = 0; i < 12; i++) made.push(await newTask({ projectId }));
+    const seen: string[] = [];
+    for (let offset = 0; offset < 12; offset += 3)
+      seen.push(
+        ...(
+          await list(
+            `projectId=${projectId}&sortBy=priority&limit=3&offset=${offset}`,
+          )
+        ).rows.map((r) => r.id),
+      );
+    // All tie on priority, so only a fixed second key gives every page the same order.
+    expect(seen).toEqual([...made].sort());
+  });
+
+  it('lists the backlog: open work in no sprint', async () => {
+    const projectId = await project('BLG');
+    const sprint = (
+      await http('post', '/tasks/sprints')
+        .send({
+          projectId,
+          name: 'S1',
+          startDate: '2030-01-01',
+          endDate: '2030-01-14',
+        })
+        .expect(201)
+    ).body.id as string;
+    await newTask({ projectId, sprintId: sprint });
+    await newTask({ projectId, status: 'done' });
+    const waiting = await newTask({ projectId });
+    const found = await list(
+      `projectId=${projectId}&backlog=true&q=${encodeURIComponent('is:open')}`,
+    );
+    expect(found.rows.map((r) => r.id)).toEqual([waiting]);
+  });
+
+  it('keeps board order however often cards are dropped in one gap', async () => {
+    const projectId = await project('GAP');
+    // The first card stands at 0, where halving never runs out, so the gap is made lower down.
+    const first = await newTask({ projectId });
+    const top = await newTask({ projectId });
+    const a = await newTask({ projectId });
+    const b = await newTask({ projectId });
+    const order = async () =>
+      (
+        await list(
+          `projectId=${projectId}&status=todo&sortBy=position&sortDir=asc`,
+        )
+      ).rows.map((r) => r.id);
+    // Each drop goes right under the top card, halving the same gap.
+    for (let i = 0; i < 70; i++)
+      await http('put', `/tasks/${i % 2 ? a : b}/position`)
+        .send({ status: 'todo', afterId: top, beforeId: i % 2 ? b : a })
+        .expect(200);
+    expect(await order()).toEqual([first, top, a, b]);
+  });
+
+  it('turns off the rules that name a removed status', async () => {
+    const projectId = await project('RUL');
+    const status = (
+      await http('post', '/tasks/statuses')
+        .send({ projectId, name: 'Review', category: 'in_progress' })
+        .expect(201)
+    ).body as { id: string; key: string };
+    const rule = async (name: string, body: object) =>
+      http('post', `/tasks/projects/${projectId}/rules`)
+        .send({ name, trigger: 'created', conditions: {}, ...body })
+        .expect(201);
+    await rule('sets it', {
+      actions: [{ type: 'set_status', status: status.key }],
+    });
+    await rule('waits for it', {
+      trigger: 'status_changed',
+      triggerStatus: status.key,
+      actions: [{ type: 'add_label', label: 'x' }],
+    });
+    await rule('unrelated', { actions: [{ type: 'add_label', label: 'x' }] });
+    const gone = await http('delete', `/tasks/statuses/${status.id}`).expect(
+      200,
+    );
+    expect(gone.body.rulesOff).toBe(2);
+    const rules = (
+      await http('get', `/tasks/projects/${projectId}/rules`).expect(200)
+    ).body as { name: string; enabled: boolean }[];
+    expect(rules.filter((r) => r.enabled).map((r) => r.name)).toEqual([
+      'unrelated',
+    ]);
+  });
+
+  it('survives more creates at once than there are connections', async () => {
+    const projectId = await project('MNY');
+    // Each used to hold one connection while waiting for a second, so together they stopped the whole API.
+    const made = await Promise.all(
+      Array.from({ length: 25 }, (_, i) =>
+        http('post', '/tasks').send({ projectId, title: `T${i}` }),
+      ),
+    );
+    expect(made.map((r) => r.status)).toEqual(Array(25).fill(201));
+    const mine = await Promise.all(
+      Array.from({ length: 25 }, () =>
+        http('get', `/tasks?projectId=${projectId}&mine=true`),
+      ),
+    );
+    expect(mine.every((r) => r.status === 200)).toBe(true);
   });
 });

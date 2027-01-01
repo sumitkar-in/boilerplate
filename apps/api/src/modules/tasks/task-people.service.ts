@@ -170,12 +170,13 @@ export class TaskPeopleService {
     userId: string,
   ): Promise<string | null> {
     if (!(await this.hasEmployees(db))) return null;
-    const email = await this.userEmail(userId);
-    if (!email) return null;
+    // On the caller's own connection: asking the pool for a second one while holding the first lets a handful of
+    // simultaneous requests take every connection and wait for each other for ever.
     const [row] = await db
       .select({ id: employee.id })
       .from(employee)
-      .where(sql`lower(${employee.email}) = ${email}`)
+      .innerJoin(users, sql`lower(${users.email}) = lower(${employee.email})`)
+      .where(eq(users.id, userId))
       .limit(1);
     return row?.id ?? null;
   }

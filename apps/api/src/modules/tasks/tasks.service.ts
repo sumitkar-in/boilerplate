@@ -7,6 +7,8 @@ import {
   type TaskType,
   TASK_GROUPING_FIELDS,
   TASK_GROUPING_KINDS,
+  TASK_PRIORITIES,
+  TASK_TYPES,
 } from '@boilerplate/contracts';
 import {
   BadRequestException,
@@ -82,6 +84,15 @@ type TaskValues = Partial<
   }
 >;
 
+const rankIn = (
+  order: readonly string[],
+  column: typeof task.priority | typeof task.type,
+): SQL =>
+  sql`array_position(array[${sql.join(
+    order.map((value) => sql`${value}`),
+    sql`, `,
+  )}]::text[], ${column}::text)`;
+
 const listConfig: ListQueryConfig = {
   fields: {
     taskKey: task.taskKey,
@@ -104,6 +115,13 @@ const listConfig: ListQueryConfig = {
   searchFields: ['taskKey', 'title', 'description'],
   customFieldsColumn: task.customFields,
   defaultSort: { field: 'updatedAt', direction: 'desc' },
+  sortFields: {
+    priority: rankIn(TASK_PRIORITIES, task.priority),
+    type: rankIn(TASK_TYPES, task.type),
+    // Where its column stands on the project's board.
+    status: sql`(select ${taskStatus.position} from ${taskStatus} where ${taskStatus.projectId} = ${task.projectId} and ${taskStatus.key} = ${task.status})`,
+  },
+  tieBreaker: task.id,
 };
 
 const hasAny = (
@@ -148,6 +166,7 @@ export class TasksService {
       query.archived ? isNotNull(task.archivedAt) : isNull(task.archivedAt),
     );
     if (query.projectId) extra.push(eq(task.projectId, query.projectId));
+    if (query.backlog) extra.push(isNull(task.sprintId));
     if (query.sprintId) extra.push(eq(task.sprintId, query.sprintId));
     for (const field of Object.values(TASK_GROUPING_FIELDS)) {
       const id = query[field];
@@ -307,27 +326,62 @@ export class TasksService {
         const neighbours = [dto.afterId, dto.beforeId].filter(
           (value): value is string => !!value,
         );
-        const rows = neighbours.length
-          ? await tx
-              .select({ id: task.id, position: task.position })
-              .from(task)
-              .where(inArray(task.id, neighbours))
-          : [];
-        const at = (key?: string) =>
-          rows.find((row) => row.id === key)?.position;
         const row = await this.apply(tx, tenant, id, {
           status: dto.status,
         });
         // A card waiting for approval has not arrived, so it keeps its place.
         if (!neighbours.length || row.pendingApproval) return row;
+        const position = await this.placeBetween(tx, row, neighbours, dto);
+        // Neither neighbour is in the column any more, so the card stays where its arrival put it.
+        if (position === null) return row;
         const [moved] = await tx
           .update(task)
-          .set({ position: positionBetween(at(dto.afterId), at(dto.beforeId)) })
+          .set({ position })
           .where(eq(task.id, id))
           .returning();
         return moved;
       }),
     );
+  }
+
+  /** A position between two cards of the row's own column, spacing the column out when the gap is used up. */
+  private async placeBetween(
+    tx: NodePgDatabase,
+    row: TaskRow,
+    neighbours: string[],
+    dto: MoveTaskDto,
+  ): Promise<number | null> {
+    const column = and(
+      eq(task.projectId, row.projectId),
+      eq(task.status, row.status),
+    );
+    // One placing at a time per project, so two drops cannot take the same gap.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`task-position:${row.projectId}`}))`,
+    );
+    const read = async () => {
+      const rows = await tx
+        .select({ id: task.id, position: task.position })
+        .from(task)
+        .where(and(column, inArray(task.id, neighbours), ne(task.id, row.id)));
+      const at = (key?: string) => rows.find((r) => r.id === key)?.position;
+      return [at(dto.afterId), at(dto.beforeId)] as const;
+    };
+    let [above, below] = await read();
+    if (above === undefined && below === undefined) return null;
+    let next = positionBetween(above, below);
+    if (next === above || next === below) {
+      await tx.execute(sql`
+        with ordered as (
+          select id, row_number() over (order by position, id) as n
+          from ${task} where ${column}
+        )
+        update ${task} set position = ordered.n from ordered where ${task.id} = ordered.id
+      `);
+      [above, below] = await read();
+      next = positionBetween(above, below);
+    }
+    return next;
   }
 
   async remove(tenant: TenantContext, id: string) {
@@ -515,6 +569,12 @@ export class TasksService {
     ruleChain: string[] = [],
   ): Promise<TaskRow & { pendingApproval?: string }> {
     const { userId } = caller;
+    // Two edits at once take turns, so the second builds on the first and not on what it replaced.
+    await tx
+      .select({ id: task.id })
+      .from(task)
+      .where(eq(task.id, id))
+      .for('update');
     const before = await requireTask(tx, caller, id, 'edit');
     const projectId = dto.projectId ?? before.projectId;
     const moved = projectId !== before.projectId;
@@ -633,7 +693,8 @@ export class TasksService {
       values.customFields = await this.customValues(
         tx,
         projectId,
-        dto.customFields ?? before.customFields,
+        // Only the fields named change; an empty value clears one.
+        { ...before.customFields, ...dto.customFields },
         moved ? {} : before.customFields,
       );
 

@@ -17,6 +17,10 @@ export type ListQueryConfig = {
   searchFields?: string[];
   customFieldsColumn?: AnyColumn;
   defaultSort?: { field: string; direction: 'asc' | 'desc' };
+  /** Fields ordered by something other than their stored value, such as a rank; filters still use `fields`. */
+  sortFields?: Record<string, ListFieldExpression>;
+  /** Unique column that settles equal values, so that no row falls on two pages or on none. */
+  tieBreaker?: AnyColumn;
 };
 
 const CUSTOM_FIELD_PREFIX = 'custom:';
@@ -130,10 +134,11 @@ export function buildListOrderBy(
   if (field.startsWith(CUSTOM_FIELD_PREFIX) && config.customFieldsColumn) {
     expression = resolveFieldText(config, field);
   } else {
-    const configured = config.fields[field];
+    const configured = config.sortFields?.[field] ?? config.fields[field];
     if (!configured)
       throw new BadRequestException(`Unknown sort field "${field}"`);
     expression = configured;
   }
-  return direction === 'desc' ? desc(expression) : asc(expression);
+  const order = direction === 'desc' ? desc(expression) : asc(expression);
+  return config.tieBreaker ? sql`${order}, ${asc(config.tieBreaker)}` : order;
 }

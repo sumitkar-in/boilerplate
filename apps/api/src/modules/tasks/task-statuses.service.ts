@@ -15,6 +15,7 @@ import type {
   CreateTaskStatusDto,
   UpdateTaskStatusDto,
 } from './dto/status.dto';
+import { taskRule } from './entities/task-rule';
 import { taskStatus, taskStatusHistory } from './entities/task-status';
 import { task } from './entities/task';
 import { hiddenProjectIds, requireProject } from './task-lookups';
@@ -190,7 +191,22 @@ export class TaskStatusesService {
               sql`${taskStatus.allowedTo} is not null`,
             ),
           );
-        return { ok: true, moved: total };
+        // A rule that names it could only wait for ever or be refused.
+        const rulesOff = await tx
+          .update(taskRule)
+          .set({ enabled: false })
+          .where(
+            and(
+              eq(taskRule.projectId, gone.projectId),
+              eq(taskRule.enabled, true),
+              or(
+                eq(taskRule.triggerStatus, gone.key),
+                sql`${taskRule.actions} @> ${JSON.stringify([{ status: gone.key }])}::jsonb`,
+              ),
+            ),
+          )
+          .returning({ id: taskRule.id });
+        return { ok: true, moved: total, rulesOff: rulesOff.length };
       }),
     );
   }
