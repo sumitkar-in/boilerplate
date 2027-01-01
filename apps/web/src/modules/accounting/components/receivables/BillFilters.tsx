@@ -18,7 +18,7 @@ export function BillFiltersBar({ value, onChange }: Props) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-[var(--border)] px-4 py-3 [&_.ui-field]:mb-0!">
-      <div className="w-36">
+      <div className="w-full md:w-36">
         <Select
           label={t("accounting.bills.direction")}
           value={value.direction ?? ""}
@@ -35,7 +35,7 @@ export function BillFiltersBar({ value, onChange }: Props) {
           }
         />
       </div>
-      <div className="w-36">
+      <div className="w-full md:w-36">
         <Select
           label={t("accounting.bills.status")}
           value={value.status ?? "all"}

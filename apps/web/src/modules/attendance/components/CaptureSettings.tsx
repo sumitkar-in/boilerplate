@@ -40,7 +40,7 @@ export function CaptureSettings() {
   }
 
   return (
-    <div className="mb-3 flex items-center gap-2">
+    <div className="mb-3 flex flex-wrap items-center gap-2">
       <Button size="sm" onClick={() => void openRules()}>
         {t("attendance.captureRules")}
       </Button>

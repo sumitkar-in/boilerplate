@@ -94,7 +94,7 @@ export function InventorySettingsPage() {
     <div className="flex flex-col gap-4">
       <Card title={t("inventory.settings.nearExpiryTitle")}>
         <div className="flex flex-wrap items-end gap-3 [&_.ui-field]:mb-0!">
-          <div className="w-48">
+          <div className="w-full md:w-48">
             <Input
               type="number"
               min={0}

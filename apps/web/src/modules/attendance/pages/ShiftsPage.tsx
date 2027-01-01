@@ -44,7 +44,7 @@ export function ShiftsPage() {
   return (
     <>
       {canConfigure && (
-        <div className="mb-3 flex gap-2">
+        <div className="mb-3 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setForm("shift")}>
             {t("attendance.addShift")}
           </Button>

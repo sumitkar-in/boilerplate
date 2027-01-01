@@ -36,7 +36,7 @@ export function ProfileHeader({ profile: p, hasIdentifiers, onAction }: Props) {
         </p>
       )}
       {canConfigure && (
-        <div className="mb-4 flex gap-2">
+        <div className="mb-4 flex flex-wrap gap-2">
           {!p.leavingDate && !p.confirmationDate && action("confirm")}
           {p.status !== "left" && action("leave")}
           {p.status === "left" && action("rejoin")}

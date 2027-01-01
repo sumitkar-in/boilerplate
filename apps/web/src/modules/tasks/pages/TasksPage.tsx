@@ -69,7 +69,7 @@ function Workbench() {
           title={project?.name ?? t("tasks.title")}
           subtitle={project?.code}
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {project && (
                 <ProjectHealth key={project.id} projectId={project.id} />
               )}

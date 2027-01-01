@@ -326,6 +326,28 @@ select {
 [dir="rtl"] select {
   background-position: left 12px center;
 }
+
+/* Module section select (ModuleMenuBar): on phones it is the only section
+   navigation, so it is touch-sized, and its 16px text needs the height the
+   global 8px block padding would take. From 768px the compact h-7 stays. */
+@media (max-width: 767px) {
+  .module-menu-select {
+    height: 40px;
+    padding-block: 0;
+  }
+}
+/* iOS Safari zooms the whole page into any field under 16px when it gets
+   focus. Phones get 16px fields; from 768px the compact sizes above apply. */
+@media (max-width: 767px) {
+  /* Hidden and disabled fields cannot take focus, so they are left alone; the
+     :not() chains also lift these above component rules such as
+     `.advanced-table-toolbar__search input`, so the 16px wins on phones. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select:not([hidden]):not([disabled]),
+  textarea:not([hidden]):not([disabled]) {
+    font-size: 16px;
+  }
+}
 input:focus,
 select:focus,
 textarea:focus {
@@ -460,9 +482,16 @@ tr:hover td {
 }
 
 .ui-form--inline .ui-field {
-  flex: 0 1 200px;
+  /* Phones: a filter takes the row; from 768px the original 200px share. */
+  flex: 1 1 200px;
   min-width: 160px;
   margin: 0;
+}
+
+@media (min-width: 768px) {
+  .ui-form--inline .ui-field {
+    flex: 0 1 200px;
+  }
 }
 
 .ui-form__actions {
@@ -623,6 +652,32 @@ tr:hover td {
   flex: 0 1 auto;
   justify-content: flex-end;
   flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* Pages pass their own button groups in here; let those wrap too. */
+.advanced-table-toolbar__actions > div {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Phones: the actions get their own full row and a filter select in it
+   fills the space, instead of a 190px select floating mid-row. */
+@media (max-width: 767px) {
+  .advanced-table-toolbar__actions {
+    flex: 1 1 100%;
+  }
+
+  .advanced-table-toolbar__actions .toolbar-select {
+    flex: 1 1 140px;
+    width: auto;
+    min-height: 40px;
+  }
+
+  .advanced-table-toolbar__actions > .ui-field {
+    flex: 1 1 140px;
+    margin: 0;
+  }
 }
 
 .advanced-table-toolbar__search {
@@ -826,27 +881,41 @@ tr:hover td {
   background: var(--view-surface);
 }
 
+/* Mobile first: the row count and page size share the first line, and the
+   page buttons get a full-width line of their own with touch-sized targets.
+   From 768px it is the original single row. */
 .advanced-table-pagination {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 14px;
+  gap: 8px 12px;
+  padding: 8px 12px;
   border-top: 1px solid var(--border);
   background: var(--view-surface);
   color: var(--text-muted);
   font-size: 12px;
 }
 
+.advanced-table-pagination__info {
+  white-space: nowrap;
+}
+
 .advanced-table-pagination__controls {
+  display: contents;
+}
+
+.advanced-table-pagination__pager {
   display: flex;
+  flex: 1 0 100%;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .advanced-table-pagination__controls select {
-  min-height: 28px;
-  font-size: 12px;
+  width: auto;
+  min-height: 36px;
   border-radius: 7px;
 }
 
@@ -854,8 +923,8 @@ tr:hover td {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
@@ -874,8 +943,45 @@ tr:hover td {
 }
 
 .advanced-table-pagination__page {
+  flex: 1;
   padding: 0 6px;
+  text-align: center;
   white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .advanced-table-pagination {
+    flex-wrap: nowrap;
+    padding: 8px 14px;
+  }
+
+  .advanced-table-pagination__controls,
+  .advanced-table-pagination__pager {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .advanced-table-pagination__controls select {
+    width: 100%;
+    min-height: 28px;
+    font-size: 12px;
+  }
+
+  .advanced-table-pagination__controls button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .ui-modal__close {
+    width: 30px;
+    height: 30px;
+  }
+
+  .advanced-table-pagination__page {
+    flex: none;
+  }
 }
 
 .advanced-table {
@@ -918,6 +1024,126 @@ tr:hover td {
 .advanced-table th:last-child,
 .advanced-table td:last-child {
   border-right: 0;
+}
+
+/* Opt-in (.table-stack-mobile on a container): on phones each row becomes a
+   card, first column as its title, the others as label / value lines and the
+   actions as full-width buttons. For short lists where every column matters;
+   data-heavy tables keep scrolling inside their wrapper. */
+@media (max-width: 767px) {
+  .table-stack-mobile .advanced-table-wrap {
+    overflow-x: visible;
+  }
+
+  .table-stack-mobile .advanced-table {
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .table-stack-mobile .advanced-table thead {
+    display: none;
+  }
+
+  .table-stack-mobile .advanced-table tbody tr {
+    display: block;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-stack-mobile .advanced-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: auto;
+    padding: 3px 0;
+    border: 0;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  .table-stack-mobile .advanced-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .table-stack-mobile .advanced-table td:first-child {
+    display: block;
+    padding-bottom: 8px;
+    text-align: left;
+  }
+
+  .table-stack-mobile .advanced-table td:first-child::before {
+    content: none;
+  }
+
+  .table-stack-mobile .advanced-table td:last-child:not([data-label]) {
+    padding-top: 10px;
+  }
+
+  .table-stack-mobile .advanced-table td:last-child .button-row {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .table-stack-mobile .advanced-table td:last-child .button-row > .ui-button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .table-stack-mobile .advanced-table td.advanced-table__state {
+    display: block;
+    text-align: center;
+  }
+
+  /* Search on its own row; Filter, status and Create share the next one
+     and wrap (Create goes full width) when they do not fit. */
+  .admin-tenants .advanced-table-toolbar__search {
+    max-width: none;
+  }
+
+  .admin-tenants .advanced-table-toolbar__actions {
+    flex: 1 1 100%;
+    justify-content: stretch;
+  }
+
+  .admin-tenants .advanced-table-toolbar__actions .toolbar-select {
+    flex: 1 1 90px;
+    width: auto;
+    min-height: 40px;
+  }
+
+  .admin-tenants .advanced-table-toolbar__actions .ui-button {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+
+/* Tablets: the five equal columns leave about 150px for the actions, which
+   stacks Open, Suspend and Delete; give that column their width. From 1280
+   the equal share is enough and the layout is the original one. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  /* Five columns fit a tablet; no need for the shared 780px minimum. */
+  .admin-tenants .advanced-table {
+    min-width: 0;
+  }
+
+  .admin-tenants .advanced-table th:last-child {
+    width: 232px;
+  }
+
+  .admin-tenants .advanced-table td:last-child .button-row {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
 }
 
 .advanced-table tbody tr:hover td {
@@ -2085,8 +2311,11 @@ tr:hover td {
   flex-direction: row;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   min-height: 34px;
   padding: 0 10px;
+  /* Permission keys such as accounting:attachments:read have no spaces. */
+  overflow-wrap: anywhere;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface-soft);
@@ -2130,6 +2359,12 @@ tr:hover td {
 
 .admin-tenant-title-row h1 {
   margin: 0 0 4px;
+}
+
+/* Schema names (tenant_<uuid>) have no spaces to break at. */
+.admin-tenant-title-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .admin-tenant-summary {
@@ -2230,7 +2465,7 @@ tr:hover td {
 
 .menu-order-shell {
   display: grid;
-  grid-template-columns: minmax(420px, 0.95fr) minmax(360px, 0.65fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
   padding: 0 24px 24px;
@@ -2249,9 +2484,19 @@ tr:hover td {
 }
 
 .menu-order-panel--preview {
-  position: sticky;
-  top: 90px;
   overflow: hidden;
+}
+
+/* The editor and preview need ~850px side by side; below that they stack. */
+@media (min-width: 1100px) {
+  .menu-order-shell {
+    grid-template-columns: minmax(420px, 0.95fr) minmax(360px, 0.65fr);
+  }
+
+  .menu-order-panel--preview {
+    position: sticky;
+    top: 90px;
+  }
 }
 
 .menu-order-panel--preview .menu-order-panel__header {
@@ -2357,6 +2602,17 @@ tr:hover td {
 
 .menu-order-row__handle:active {
   cursor: grabbing;
+}
+
+/* The drag sensor listens to pointer events; without this a touch on the
+   handle scrolls the page instead of picking the row up. */
+.menu-order-row__handle {
+  touch-action: none;
+}
+
+.menu-order-panel__header .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .menu-order-row__icon,
@@ -2514,21 +2770,65 @@ tr:hover td {
     position: static;
   }
 
+  .menu-order-shell {
+    padding: 0 12px 12px;
+  }
+
+  .menu-order-panel--editor {
+    padding: 14px;
+  }
+
+  .menu-order-hero__actions > .ui-button {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+
+  /* Handle, label, show/hide on one line; the folder/list icon is dropped
+     here (folders still say "N nested items" under their name). */
   .menu-order-row {
-    grid-template-columns: 34px 38px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 10px 8px 4px;
+  }
+
+  .menu-order-row__icon {
+    display: none;
+  }
+
+  .menu-order-row__handle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .menu-order-row__content strong,
+  .menu-order-row__content small {
+    overflow-wrap: anywhere;
   }
 
   .menu-order-children {
-    margin-left: 20px;
+    margin-left: 12px;
+    padding-left: 10px;
   }
 
   .menu-order-row .ui-button {
-    grid-column: 3;
-    justify-self: start;
+    min-width: 0;
+    min-height: 40px;
   }
 
+  /* One scrolling row of sections, so the chosen section's content is on the
+     first screen instead of below a 14-item list. */
   .tenant-settings-nav {
     position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .tenant-settings-nav a,
+  .tenant-settings-nav button {
+    flex: 0 0 auto;
+    min-height: 40px;
+    white-space: nowrap;
   }
   .members-list__row {
     align-items: stretch;
@@ -2590,6 +2890,213 @@ tr:hover td {
   font-size: 25px;
   font-weight: 700;
   margin-top: 8px;
+}
+
+/* Dashboard on phones: the summary, shortcuts and task counts fit about one
+   screen instead of three. From 768px the shared metric grid is unchanged. */
+@media (max-width: 767px) {
+  .dashboard-page {
+    gap: 12px;
+  }
+
+  .dashboard-page .card {
+    padding: 14px;
+  }
+
+  .dashboard-page .metric-card {
+    padding: 12px 14px;
+  }
+
+  .dashboard-page .metric-card:hover {
+    box-shadow: none;
+  }
+
+  /* Summary: two columns; the first card spans the row when the count is odd
+     (tenant above role and module count). */
+  .dashboard-page > .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-page > .metric-grid > .metric-card:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-page > .metric-grid .metric-value {
+    margin-top: 4px;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Module shortcuts: two per row, the whole tile is the link. */
+  .dashboard-page .metric-grid:has(> .module-tile) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .dashboard-page .module-tile {
+    position: relative;
+    min-height: 48px;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .dashboard-page .module-tile__name {
+    min-width: 0;
+    font-size: 14px;
+  }
+
+  .dashboard-page .module-tile__name svg {
+    flex-shrink: 0;
+  }
+
+  /* Arrow only; the word stays for screen readers. */
+  .dashboard-page .module-tile a {
+    flex-shrink: 0;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .dashboard-page .module-tile a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .dashboard-page .module-tile__name {
+    overflow-wrap: break-word;
+  }
+
+  /* Task panels: label and count on one line, the list under them. */
+  .dashboard-page .metric-grid:has(> .metric-card[role="group"]) {
+    gap: 8px;
+  }
+
+  .dashboard-page .metric-card[role="group"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .dashboard-page .metric-card[role="group"] .metric-value {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .dashboard-page .metric-card[role="group"] > ul {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-page .metric-card[role="group"] > ul:empty {
+    display: none;
+  }
+
+  /* My work filters: project select takes the row, checkboxes share the next. */
+  .dashboard-page .card > .flex-wrap > .ui-field {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  /* My work: the counts come before the filters. While nothing is listed
+     they are one row of three tiles; the 0 already says "nothing here". */
+  .dashboard-page .card > .metric-grid:has(> .metric-card[role="group"]) {
+    order: -1;
+  }
+
+  .dashboard-page .card > .section-title {
+    order: -2;
+  }
+
+  .dashboard-page .metric-grid:has(> .metric-card[role="group"]):not(:has(li)) {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 2px;
+    padding: 10px 12px;
+  }
+
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] .metric-label {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+  }
+
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] > ul,
+  .dashboard-page .metric-grid:not(:has(li)) > .metric-card[role="group"] > small {
+    display: none;
+  }
+
+  /* Retail today: an even 2 x 2 instead of 3 + 1. The page gap already
+     spaces the cards; drop their extra 24px top margin. */
+  .dashboard-page > .card.mt-6,
+  .dashboard-page .retail-overview {
+    margin-top: 0;
+  }
+
+  .dashboard-page .retail-overview__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .dashboard-page .retail-overview__tiles dd {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Empty charts: a short note, not a 230px box. */
+  .dashboard-page .empty-state {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    padding: 14px;
+    text-align: left;
+  }
+
+  .dashboard-page .empty-state > :not(.empty-state__icon) {
+    grid-column: 2;
+  }
+
+  .dashboard-page .empty-state__icon {
+    grid-row: span 2;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border-radius: 10px;
+  }
+
+  .dashboard-page .empty-state__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .dashboard-page .empty-state__title {
+    font-size: 15px;
+  }
+
+  .dashboard-page .empty-state__description {
+    font-size: 13px;
+  }
+}
+
+/* Smallest phones: no room for icon, name and arrow in a half-width tile;
+   the tile itself is the link, so the arrow goes. */
+@media (max-width: 374px) {
+  .dashboard-page .module-tile a svg {
+    display: none;
+  }
+
+  .dashboard-page .module-tile__name {
+    font-size: 13px;
+  }
 }
 
 .table-wrap {
@@ -2774,6 +3281,7 @@ tr:hover td {
   width: min(100%, 360px);
   padding: 16px;
   color: var(--text);
+  container-type: inline-size;
 }
 
 .calendar-events-panel {
@@ -2810,8 +3318,23 @@ tr:hover td {
   --rdp-accent-color: var(--accent);
   --rdp-accent-background-color: var(--accent-bg);
   --rdp-day_button-border-radius: 8px;
+  /* Seven days must fit the card: 36px cells by default, the library's 44px
+     once the card is wide enough for them (7 x 44 = 308px). */
+  --rdp-day-width: 36px;
+  --rdp-day-height: 36px;
+  --rdp-day_button-width: 34px;
+  --rdp-day_button-height: 34px;
   margin: 0;
   color: var(--text);
+}
+
+@container (min-width: 310px) {
+  .calendar-picker-card .rdp-root {
+    --rdp-day-width: 44px;
+    --rdp-day-height: 44px;
+    --rdp-day_button-width: 42px;
+    --rdp-day_button-height: 42px;
+  }
 }
 
 .calendar-picker-card .rdp-month_grid {
@@ -3161,6 +3684,7 @@ tr:hover td {
   }
   .calendar-page__content {
     flex-direction: column;
+    align-items: stretch;
   }
   .calendar-picker-card {
     width: 100%;
@@ -3682,8 +4206,9 @@ textarea.ui-table__cell-input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  /* Touch-sized on phones, the original 30px from 768px. */
+  width: 40px;
+  height: 40px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -4012,7 +4537,8 @@ td {
 
 .notes-keep-controls {
   display: grid;
-  grid-template-columns: minmax(280px, 460px) minmax(0, auto);
+  /* The search gives way before the filter tabs, which are short. */
+  grid-template-columns: minmax(240px, 460px) max-content;
   justify-content: space-between;
   gap: 12px;
   align-items: center;
@@ -6167,6 +6693,7 @@ input[type="checkbox"] {
 }
 
 .documents-topbar {
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
   padding: 12px 18px;
@@ -6197,7 +6724,8 @@ input[type="checkbox"] {
 }
 
 .documents-topbar__actions {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -6754,6 +7282,14 @@ input[type="checkbox"] {
 
   .knowledge-chat__header .field {
     width: 100%;
+  }
+}
+
+/* The page's own composer sits on the bottom edge, where the floating chat
+   button is; keep Send clear of it while the drawer layout is on. */
+@media (max-width: 820px) {
+  .knowledge-page main > form:last-child {
+    padding-right: 76px;
   }
 }
 

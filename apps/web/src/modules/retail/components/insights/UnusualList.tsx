@@ -24,7 +24,7 @@ export function UnusualList() {
     <section className="flex flex-col gap-2">
       <h2 className="font-semibold">{t("retail.insights.unusualTitle")}</h2>
       <p className="text-sm opacity-70">{t("retail.insights.unusualNote")}</p>
-      <div className="flex gap-2 [&_.ui-field]:mb-0">
+      <div className="flex flex-wrap gap-2 [&_.ui-field]:mb-0">
         <Input
           type="date"
           label={t("retail.analytics.from")}

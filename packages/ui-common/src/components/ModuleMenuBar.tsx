@@ -52,7 +52,9 @@ export const ModuleMenuBar: React.FC<ModuleMenuBarProps> = ({
       aria-label={ariaLabel}
       className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-1"
     >
-      <div className="flex flex-wrap items-center gap-0.5">
+      {/* Below md the select below is the whole navigation: the native picker suits a phone, and the
+          dropdown menus would not fit. From md up the menus show as before. */}
+      <div className="hidden flex-wrap items-center gap-0.5 md:flex">
         {groups.map((group) => {
           const isSingle = group.items.length === 1;
           const isGroupActive = group.items.some((i) => i.id === activeId);
@@ -135,13 +137,13 @@ export const ModuleMenuBar: React.FC<ModuleMenuBarProps> = ({
         })}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center gap-2 md:w-auto">
         {activeGroup && activeGroup.items.length > 1 && (
           <span className="hidden sm:inline text-[11px] font-medium text-[var(--text-muted)]">
             {activeGroup.label} /
           </span>
         )}
-        <div className="relative">
+        <div className="relative min-w-0 flex-1 md:flex-none">
           <select
             aria-label="Go to section"
             value={activeId}
@@ -149,7 +151,7 @@ export const ModuleMenuBar: React.FC<ModuleMenuBarProps> = ({
               setOpenGroupId(null);
               onSelect(e.target.value);
             }}
-            className="h-7 appearance-none rounded border border-[var(--border)] bg-[var(--surface)] ps-2.5 pe-7 text-xs font-medium text-[var(--text-h)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="module-menu-select h-7 appearance-none rounded border border-[var(--border)] bg-[var(--surface)] ps-2.5 pe-7 text-xs font-medium text-[var(--text-h)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             {groups.map((group) =>
               group.items.length === 1 ? (

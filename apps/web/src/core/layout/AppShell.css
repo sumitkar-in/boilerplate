@@ -697,7 +697,8 @@
   .app-shell__sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    z-index: 50;
+    /* Above the chat button (990), below dialogs (1000). */
+    z-index: 995;
     width: min(82vw, 320px);
     height: 100svh;
     padding: 16px 14px;
@@ -759,14 +760,30 @@
     flex: initial;
   }
 
+  /* The drawer is used by touch: 40px rows instead of the desktop 26px.
+     The list scrolls inside the drawer. */
+  .app-shell__sidebar .ui-sidebar__menu-button {
+    min-height: 40px;
+    font-size: 14px;
+  }
+
   .app-shell__topbar {
     position: sticky;
-    grid-template-columns: 38px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
     padding: 8px 14px;
   }
 
+  /* Touch-sized targets for the two buttons a phone user reaches for first. */
   .app-shell__mobile-menu {
     display: inline-flex;
+    width: 40px;
+    height: 40px;
+  }
+
+  .app-shell__topbar-spacer > button {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
   }
 
   .app-shell__search {
@@ -778,7 +795,7 @@
   .app-shell__nav-overlay {
     position: fixed;
     inset: 0;
-    z-index: 45;
+    z-index: 994;
     display: block;
     border: 0;
     background: rgba(8, 17, 26, 0);
@@ -804,6 +821,9 @@
 
   .app-shell__content {
     padding: 12px;
+    /* Room to scroll the last row clear of the floating chat button
+       (24px offset + 56px button). */
+    padding-bottom: 88px;
   }
 }
 

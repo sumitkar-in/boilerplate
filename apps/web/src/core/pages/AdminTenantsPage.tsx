@@ -236,7 +236,7 @@ export function AdminTenantsPage() {
         </p>
       )}
 
-      <div className="ui-page-body">
+      <div className="ui-page-body admin-tenants table-stack-mobile">
         <AdvancedDataTable<AdminTenantRow>
           data={tenants ?? []}
           columns={columns}

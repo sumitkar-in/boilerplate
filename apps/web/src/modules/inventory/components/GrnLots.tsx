@@ -18,7 +18,7 @@ export function GrnLots({
     .map((l) => ({ ...l, max: l.inTransitQty }));
   const single = open.every((l) => l.max === "1");
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {(["got", "short"] as const).map((side) => (
         <div key={side}>
           <div className="text-xs opacity-70">

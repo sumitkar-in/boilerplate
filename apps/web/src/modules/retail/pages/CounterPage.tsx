@@ -43,7 +43,7 @@ export function CounterPage() {
   );
   const { add, addCode } = useAddItem(counter, activeWarehouseId);
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_22rem]">
       <section
         className="flex flex-col gap-3"
         aria-label={t("retail.counter.title")}

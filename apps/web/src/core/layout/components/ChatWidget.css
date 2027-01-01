@@ -2,7 +2,9 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  z-index: 1000;
+  /* Below the modal and drawer overlays (1000), so an open dialog is never
+     covered by the chat button; still above all page content. */
+  z-index: 990;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

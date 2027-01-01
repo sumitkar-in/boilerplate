@@ -26,7 +26,7 @@ export function SessionsPanel() {
 
   return (
     <div className="mt-6">
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{t("sessions.title")}</h2>
         {(data?.length ?? 0) > 1 && (
           <Button onClick={() => void run(endOtherSessions)}>

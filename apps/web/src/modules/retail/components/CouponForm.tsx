@@ -28,7 +28,7 @@ export function CouponForm({
       }).then(() => setCode("")),
     );
   return (
-    <div className="grid grid-cols-[1fr_1fr_8rem_8rem_auto] items-end gap-2">
+    <div className="grid grid-cols-2 items-end gap-2 md:grid-cols-[1fr_1fr_8rem_8rem_auto]">
       <Input
         label={t("retail.billing.coupon")}
         value={code}

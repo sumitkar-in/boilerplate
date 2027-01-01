@@ -29,7 +29,7 @@ export function PaymentLinkRow({ link, currency, busy, run }: Props) {
         </a>
       )}
       {link.failure && <p>{link.failure}</p>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {waiting && (
           <Button
             size="sm"

@@ -33,7 +33,7 @@ export function ForeignPage() {
       aria-label={t("accounting.tabs.foreign")}
     >
       {canConfigure && (
-        <div className="flex gap-2 px-4 py-2">
+        <div className="flex flex-wrap gap-2 px-4 py-2">
           <Button variant="primary" onClick={() => setAdding(true)}>
             {t("accounting.fx.newInvoice")}
           </Button>

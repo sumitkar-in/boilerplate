@@ -132,7 +132,7 @@ export function NearExpiryPage() {
           emptyMessage={t("inventory.lots.nearExpiryEmpty")}
           toolbarActions={
             <div className="flex flex-wrap items-end gap-2 [&_.ui-field]:mb-0">
-              <div className="w-48">
+              <div className="w-full md:w-48">
                 <SearchableSelect
                   value={warehouseId}
                   options={[
@@ -145,7 +145,7 @@ export function NearExpiryPage() {
                   onValueChange={setWarehouseId}
                 />
               </div>
-              <div className="w-28">
+              <div className="w-full md:w-28">
                 <Input
                   type="number"
                   min={0}

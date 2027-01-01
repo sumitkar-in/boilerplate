@@ -75,7 +75,7 @@ export function PrinterSettings() {
         {t("retail.printer.choose")}
       </Button>
       {saved && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void run(openDrawer)}>
             {t("retail.printer.drawer")}
           </Button>

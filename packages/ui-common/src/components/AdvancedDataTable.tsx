@@ -539,7 +539,11 @@ export function AdvancedDataTable<T>({
                     </td>
                   )}
                   {columns.map((column) => (
-                    <td key={column.key} style={{ textAlign: column.align || 'left' }}>
+                    <td
+                      key={column.key}
+                      data-label={column.title || undefined}
+                      style={{ textAlign: column.align || 'left' }}
+                    >
                       {column.editable && onCellEdit ? (
                         <AdvancedEditableCell
                           value={column.getEditValue ? column.getEditValue(row) : getCellValue(row, column)}
@@ -592,31 +596,33 @@ function AdvancedTablePaginationBar({ pagination }: { pagination: AdvancedTableP
             </option>
           ))}
         </select>
-        <button type="button" onClick={() => onPageChange(0)} disabled={page === 0} aria-label="First page">
-          <ChevronsLeft size={15} />
-        </button>
-        <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0} aria-label="Previous page">
-          <ChevronLeft size={15} />
-        </button>
-        <span className="advanced-table-pagination__page">
-          Page {Math.min(page + 1, pageCount)} of {pageCount}
-        </span>
-        <button
-          type="button"
-          onClick={() => onPageChange(page + 1)}
-          disabled={page >= pageCount - 1}
-          aria-label="Next page"
-        >
-          <ChevronRight size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => onPageChange(pageCount - 1)}
-          disabled={page >= pageCount - 1}
-          aria-label="Last page"
-        >
-          <ChevronsRight size={15} />
-        </button>
+        <div className="advanced-table-pagination__pager">
+          <button type="button" onClick={() => onPageChange(0)} disabled={page === 0} aria-label="First page">
+            <ChevronsLeft size={15} />
+          </button>
+          <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0} aria-label="Previous page">
+            <ChevronLeft size={15} />
+          </button>
+          <span className="advanced-table-pagination__page">
+            Page {Math.min(page + 1, pageCount)} of {pageCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= pageCount - 1}
+            aria-label="Next page"
+          >
+            <ChevronRight size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => onPageChange(pageCount - 1)}
+            disabled={page >= pageCount - 1}
+            aria-label="Last page"
+          >
+            <ChevronsRight size={15} />
+          </button>
+        </div>
       </div>
     </div>
   );

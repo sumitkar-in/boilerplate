@@ -87,7 +87,7 @@ export function DashboardPage() {
   }, []);
 
   return (
-    <div className="page">
+    <div className="page dashboard-page">
       <header className="page-header">
         <div>
           <h1 className="page-title">
@@ -177,7 +177,7 @@ export function DashboardPage() {
       )}
 
       {/* Render any BPQL charts pinned to the dashboard */}
-      <section className="card" style={{ marginTop: "24px" }}>
+      <section className="card mt-6">
         <h2 className="section-title">
           <Activity size={20} />
           {t("dashboard.customCharts", "Dashboard KPIs & Charts")}

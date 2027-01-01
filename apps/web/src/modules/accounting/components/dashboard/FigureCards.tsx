@@ -66,7 +66,7 @@ export function FigureCards({
     { key: "bank", to: "bank-book", value: data.bankMinor },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((card) => (
         <Card key={card.key} title={t(`accounting.dashboard.${card.key}`)}>
           <Link

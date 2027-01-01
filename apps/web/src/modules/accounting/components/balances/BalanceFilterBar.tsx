@@ -15,7 +15,7 @@ export function BalanceFilterBar({ value, onChange, compare }: Props) {
   const set = (patch: BalanceFilters) => onChange({ ...value, ...patch });
   return (
     <div className="flex flex-wrap items-end gap-3 px-4 py-2 [&_.ui-field]:mb-0!">
-      <div className="w-40">
+      <div className="w-full md:w-40">
         <Input
           type="date"
           label={t("accounting.ageing.asOf")}
@@ -24,7 +24,7 @@ export function BalanceFilterBar({ value, onChange, compare }: Props) {
         />
       </div>
       {compare && (
-        <div className="w-40">
+        <div className="w-full md:w-40">
           <Input
             type="date"
             label={t("accounting.balances.compareTo")}
