@@ -1,3 +1,4 @@
+import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, Textarea } from "@boilerplate/ui-common";
 import { Bold, Code, Italic, Link, List, Pencil } from "lucide-react";
 import { useRef, useState } from "react";
@@ -60,6 +61,7 @@ export function Description({
       </div>
       <Textarea
         label={t("tasks.fields.description")}
+        maxLength={TASK_LIMITS.descriptionLength}
         rows={8}
         autoFocus
         value={draft}

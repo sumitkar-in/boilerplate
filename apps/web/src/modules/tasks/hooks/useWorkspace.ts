@@ -18,6 +18,8 @@ export function useWorkspace() {
   const [sprints, setSprints] = useState<TaskSprint[]>([]);
   const [fields, setFields] = useState<TaskCustomField[]>([]);
 
+  const [loading, setLoading] = useState(true);
+
   const reload = useCallback(async () => {
     await run(async () => {
       const [nextProjects, nextSprints, nextFields] = await Promise.all([
@@ -29,6 +31,7 @@ export function useWorkspace() {
       setSprints(nextSprints);
       setFields(nextFields);
     });
+    setLoading(false);
   }, [run]);
 
   useEffect(() => {
@@ -53,6 +56,8 @@ export function useWorkspace() {
   }
 
   return {
+    /** Until the first answer, good or bad. */
+    loading,
     projects: projects ?? [],
     activeProjects: active,
     project,

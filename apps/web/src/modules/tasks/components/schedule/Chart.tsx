@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { ScheduleItem } from "../../api";
+import { today } from "../format-day";
 import { daysBetween, span } from "./dates";
 
 const ROW = 28;
@@ -20,6 +22,7 @@ export function Chart({
   to: string;
   arrows?: boolean;
 }) {
+  const { t } = useTranslation();
   const days = daysBetween(from, to) + 1;
   const bars = new Map(
     rows.flatMap((row, index) => {
@@ -45,6 +48,8 @@ export function Chart({
       new Date(Date.parse(from) + i * 86_400_000).getUTCDate() === 1,
   );
   const height = rows.length * ROW + ROW;
+  const now = today();
+  const nowX = LABEL + (daysBetween(from, now) + 0.5) * DAY;
 
   return (
     <div className="overflow-x-auto">
@@ -62,6 +67,20 @@ export function Chart({
             </text>
           </g>
         ))}
+        {now >= from && now <= to && (
+          <line
+            data-testid="today"
+            x1={nowX}
+            y1={0}
+            x2={nowX}
+            y2={height}
+            stroke="var(--accent)"
+            strokeWidth={2}
+            strokeDasharray="4 3"
+          >
+            <title>{t("tasks.schedule.today")}</title>
+          </line>
+        )}
         {rows.map((row, index) => (
           <text
             key={row.id}

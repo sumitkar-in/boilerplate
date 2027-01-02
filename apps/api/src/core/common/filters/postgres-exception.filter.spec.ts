@@ -87,6 +87,13 @@ describe('PostgresExceptionFilter', () => {
     expect(forwarded[2]).toBeInstanceOf(BadRequestException);
   });
 
+  it('maps text that cannot be stored (22021/22P05) to 400', () => {
+    filter.catch(pgError('22021'), host);
+    filter.catch(pgError('22P05'), host);
+    expect(forwarded[0]).toBeInstanceOf(BadRequestException);
+    expect(forwarded[1]).toBeInstanceOf(BadRequestException);
+  });
+
   it('passes HttpExceptions through untouched', () => {
     const original = new NotFoundException('Note not found');
     filter.catch(original, host);

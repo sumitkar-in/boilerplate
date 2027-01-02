@@ -1,6 +1,9 @@
 import { useBusy } from "../../hooks/useBusy";
 import { useConfirm } from "../../hooks/useConfirm";
-import { TASK_CUSTOM_FIELD_TYPES } from "@boilerplate/contracts";
+import {
+  TASK_CUSTOM_FIELD_TYPES,
+  TASK_INPUT_LIMITS,
+} from "@boilerplate/contracts";
 import { Button, Input, Select } from "@boilerplate/ui-common";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -75,6 +78,7 @@ export function FieldsEditor({
       ))}
       <Input
         label={t("tasks.project.fieldLabel")}
+        maxLength={TASK_INPUT_LIMITS.fieldLabel}
         value={draft.label}
         onChange={(e) => setDraft({ ...draft, label: e.target.value })}
       />

@@ -11,6 +11,8 @@ import { taskProjectStar } from './entities/task-collab';
 import { taskProject } from './entities/task-project';
 import { task } from './entities/task';
 import { seedStatuses } from './task-statuses.service';
+import { accessLevel } from './domain/access';
+import { rolesByProject } from './project-roles';
 import {
   hiddenProjectIds,
   highestSequence,
@@ -52,11 +54,15 @@ export class TaskProjectsService {
         hiddenProjectIds(db, tenant),
       ),
     );
+    const roles = await this.tenantDb.withTenantDb(tenant, (db) =>
+      rolesByProject(db, tenant.userId),
+    );
     return projects
       .filter((p) => !hidden.has(p.id))
       .map((project) => ({
         ...project,
         starred: starred.has(project.id),
+        access: accessLevel(project.visibility, roles.get(project.id), tenant),
       }));
   }
 

@@ -68,6 +68,7 @@ function uniqueViolationMessage(pg: PgError): string {
  *   23503 foreign_key_violation -> 409 Conflict
  *   23514 check_violation       -> 400 Bad Request
  *   22P02 invalid_text_representation (e.g. bad uuid) -> 400 Bad Request
+ *   22021/22P05 text Postgres cannot store (a null character) -> 400 Bad Request
  * Anything else falls through to Nest's default handling.
  */
 @Catch()
@@ -99,6 +100,11 @@ export class PostgresExceptionFilter extends BaseExceptionFilter {
         return new BadRequestException('Value violates a data constraint');
       case '22P02':
         return new BadRequestException('Malformed identifier or value');
+      case '22021':
+      case '22P05':
+        return new BadRequestException(
+          'Text contains a character that cannot be stored',
+        );
       default:
         return undefined;
     }

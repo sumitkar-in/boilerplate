@@ -6,7 +6,7 @@ const MAX_SURFACES = 12;
 
 export interface PageMotionProps {
   children: ReactNode;
-  /** The animation replays whenever this changes, for example the current path and query string. */
+  /** The animation replays whenever this changes, for example the current path. It hides the page for a moment, which drops keyboard focus. */
   routeKey: string;
   /** CSS selector of the panels that fade in one after another inside the page. */
   surfaceSelector: string;

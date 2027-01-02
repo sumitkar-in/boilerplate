@@ -2,7 +2,16 @@ import { TASK_REACTIONS } from '@boilerplate/contracts';
 import { ApprovalsService } from '../../core/approvals';
 import { taskApproval } from './entities/task-approval';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  or,
+  type SQL,
+  getTableColumns,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
@@ -39,6 +48,12 @@ export class TaskDetailService {
 
   private find(tenant: TenantContext, where: SQL) {
     return this.tenantDb.withTenantDb(tenant, async (db) => {
+      // Before the task: were the move made in between, the old status would come back with nothing left waiting.
+      const [waiting] = await db
+        .select(getTableColumns(taskApproval))
+        .from(taskApproval)
+        .innerJoin(task, eq(task.id, taskApproval.taskId))
+        .where(and(where, eq(taskApproval.state, 'pending')));
       const [found] = await db.select().from(task).where(where).limit(1);
       if (!found) throw new NotFoundException('Task not found');
       await requireTask(db, tenant, found.id);
@@ -81,11 +96,14 @@ export class TaskDetailService {
         .from(taskTimeLog)
         .where(eq(taskTimeLog.taskId, found.id))
         .orderBy(desc(taskTimeLog.spentOn));
-      const names = await this.people.userNames([
-        ...comments.map((c) => c.authorUserId),
-        ...activity.map((a) => a.actorUserId),
-        ...timeLogs.map((t) => t.userId),
-      ]);
+      const names = await this.people.userNames(
+        [
+          ...comments.map((c) => c.authorUserId),
+          ...activity.map((a) => a.actorUserId),
+          ...timeLogs.map((t) => t.userId),
+        ],
+        db,
+      );
       const nameOf = (id: string | null) => (id && names.get(id)) || null;
       const attachments = await db
         .select({
@@ -115,15 +133,6 @@ export class TaskDetailService {
       // What the caller may do here; seen only through another project means to view.
       const access = await this.access(db, tenant, found.projectId);
       const guest = isGuest(tenant);
-      const [waiting] = await db
-        .select()
-        .from(taskApproval)
-        .where(
-          and(
-            eq(taskApproval.taskId, found.id),
-            eq(taskApproval.state, 'pending'),
-          ),
-        );
       return {
         ...found,
         pendingApproval: waiting && {

@@ -1,11 +1,6 @@
+import { PeoplePicker } from "./PeoplePicker";
 import { TASK_LIMITS, type TaskStatus } from "@boilerplate/contracts";
-import {
-  Button,
-  Input,
-  Modal,
-  MultiSelectList,
-  Textarea,
-} from "@boilerplate/ui-common";
+import { Button, Input, Modal, Textarea } from "@boilerplate/ui-common";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../employees/api";
@@ -85,6 +80,7 @@ export function TaskDialog(props: {
       />
       <Textarea
         label={t("tasks.fields.description")}
+        maxLength={TASK_LIMITS.descriptionLength}
         rows={3}
         onChange={(event) => change({ description: event.target.value })}
       />
@@ -116,13 +112,13 @@ export function TaskDialog(props: {
         onChange={(event) => change({ labels: toLabels(event.target.value) })}
       />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <MultiSelectList
+        <PeoplePicker
           title={t("tasks.fields.assignees")}
           options={people}
           selected={draft.assigneeIds ?? []}
           onChange={(assigneeIds) => change({ assigneeIds })}
         />
-        <MultiSelectList
+        <PeoplePicker
           title={t("tasks.fields.watchers")}
           options={people}
           selected={draft.watcherIds ?? []}

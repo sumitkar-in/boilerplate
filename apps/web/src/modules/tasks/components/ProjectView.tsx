@@ -7,6 +7,7 @@ import { useEmployees } from "../hooks/useEmployees";
 import type { FilterState } from "../hooks/useFilters";
 import { GroupingsContext, useGroupings } from "../hooks/useGroupings";
 import { StatusesContext, useStatuses } from "../hooks/useStatuses";
+import { useMayChange } from "../hooks/useMayChange";
 import { useTaskList } from "../hooks/useTaskList";
 import type { Workspace } from "../hooks/useWorkspace";
 import { CalendarView } from "./schedule/CalendarView";
@@ -44,13 +45,19 @@ export function ProjectView({
   const first =
     statuses.find((s) => s.key === "todo")?.key ?? statuses[0]?.key ?? "";
   const navigate = useNavigate();
+  const canEdit = useMayChange()(project.id);
   const { employees, byId } = useEmployees();
   const board = useBoard(
     project.id,
     filters.query,
     statuses.map((s) => s.key).join(","),
+    workspace.view === "board",
   );
-  const list = useTaskList(project.id, filters.query);
+  const list = useTaskList(
+    project.id,
+    filters.query,
+    workspace.view === "list",
+  );
   const [deleting, setDeleting] = useState<Task | null>(null);
   const [groupBy, setGroupBy] = useState<TaskGroupBy>("none");
   const open = (task: Task) => navigate(`/tasks/${task.taskKey}`);
@@ -82,11 +89,11 @@ export function ProjectView({
               );
             }}
           />
-          <CsvActions projectId={project.id} onImported={reload} />
+          <CsvActions projectId={project.id} canImport={canEdit} onImported={reload} />
         </>
       )}
       {workspace.view === "board" && (
-        <Swimlanes groupBy={groupBy} board={board} employeeById={byId} onCreate={onCreate} onOpen={open} onDelete={setDeleting} />
+        <Swimlanes canEdit={canEdit} groupBy={groupBy} board={board} employeeById={byId} onCreate={onCreate} onOpen={open} onDelete={setDeleting} />
       )}
       {workspace.view === "list" && (
         <>

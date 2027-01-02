@@ -10,6 +10,7 @@ import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../employees/api";
 import type { Task } from "../api";
+import { useMayChange } from "../hooks/useMayChange";
 import type { useTaskList } from "../hooks/useTaskList";
 import { formatDate } from "./format";
 
@@ -29,6 +30,7 @@ export function ListView({
   const groupName = useGroupName(groupBy, employeeById);
   const { t } = useTranslation();
   const statuses = useContext(StatusesContext);
+  const mayChange = useMayChange();
   const { table, selected, setSelected } = list;
   const text = (
     key: keyof Task,
@@ -47,20 +49,21 @@ export function ListView({
       key: "select",
       title: "",
       isAction: true,
-      render: (task) => (
-        <input
-          type="checkbox"
-          aria-label={task.taskKey}
-          checked={selected.includes(task.id)}
-          onChange={(event) =>
-            setSelected(
-              event.target.checked
-                ? [...selected, task.id]
-                : selected.filter((id) => id !== task.id),
-            )
-          }
-        />
-      ),
+      render: (task) =>
+        mayChange(task.projectId) && (
+          <input
+            type="checkbox"
+            aria-label={task.taskKey}
+            checked={selected.includes(task.id)}
+            onChange={(event) =>
+              setSelected(
+                event.target.checked
+                  ? [...selected, task.id]
+                  : selected.filter((id) => id !== task.id),
+              )
+            }
+          />
+        ),
     },
     ...(groupBy === "none"
       ? []
@@ -95,15 +98,16 @@ export function ListView({
       key: "actions",
       title: "",
       isAction: true,
-      render: (task) => (
-        <button
-          type="button"
-          aria-label={t("tasks.delete")}
-          onClick={() => onDelete(task)}
-        >
-          <Trash2 size={14} aria-hidden="true" />
-        </button>
-      ),
+      render: (task) =>
+        mayChange(task.projectId) && (
+          <button
+            type="button"
+            aria-label={t("tasks.delete")}
+            onClick={() => onDelete(task)}
+          >
+            <Trash2 size={14} aria-hidden="true" />
+          </button>
+        ),
     },
   ];
 

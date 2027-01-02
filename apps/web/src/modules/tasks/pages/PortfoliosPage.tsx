@@ -1,3 +1,4 @@
+import { Loading } from "../components/Loading";
 import type { TaskPortfolio } from "@boilerplate/contracts";
 import {
   Button,
@@ -5,37 +6,27 @@ import {
   ConfirmDialog,
 } from "@boilerplate/ui-common";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import {
-  deletePortfolio,
-  listPortfolios,
-  listProjects,
-  type TaskProject,
-} from "../api";
+import { deletePortfolio, listPortfolios, listProjects } from "../api";
 import { PortfolioForm } from "../components/PortfolioForm";
 import { PortfolioTable } from "../components/PortfolioTable";
 import { useAction } from "../hooks/useAction";
+import { useLoaded } from "../hooks/useLoaded";
+
+const loadAll = () => Promise.all([listPortfolios(), listProjects()]);
 
 /** Progress and health of groups of projects. */
 export function PortfoliosPage() {
   const { t } = useTranslation();
   const run = useAction();
   const { isAdmin } = useAccess();
-  const [rows, setRows] = useState<TaskPortfolio[] | null>(null);
-  const [projects, setProjects] = useState<TaskProject[]>([]);
+  const { data, loading, reload: load } = useLoaded(loadAll);
+  const rows = data?.[0];
+  const projects = data?.[1] ?? [];
   const [editing, setEditing] = useState<TaskPortfolio | "new" | null>(null);
   const [removing, setRemoving] = useState<TaskPortfolio | null>(null);
-  const load = useCallback(async () => {
-    await run(async () => {
-      setRows(await listPortfolios());
-      setProjects(await listProjects());
-    });
-  }, [run]);
-  useEffect(() => {
-    void Promise.resolve().then(load);
-  }, [load]);
 
   return (
     <section className="flex flex-col gap-4">
@@ -50,6 +41,7 @@ export function PortfoliosPage() {
           </Button>
         </div>
       )}
+      {loading && <Loading />}
       {rows && !rows.length && <p>{t("tasks.portfolio.none")}</p>}
       {rows?.map((portfolio) => (
         <article key={portfolio.id} className="card flex flex-col gap-2">

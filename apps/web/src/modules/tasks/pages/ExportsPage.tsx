@@ -1,7 +1,7 @@
+import { Loading } from "../components/Loading";
 import { useConfirm } from "../hooks/useConfirm";
-import type { TaskExportSchedule } from "@boilerplate/contracts";
 import { ArrowLeft, Download, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -14,21 +14,19 @@ import type { TaskProject } from "../api/types";
 import { ExportForm } from "../components/ExportForm";
 import { saveBlob } from "../components/format";
 import { useAction } from "../hooks/useAction";
+import { useLoaded } from "../hooks/useLoaded";
 
 /** Your own regular exports and the files they made. */
 export function ExportsPage() {
   const { t } = useTranslation();
   const run = useAction();
   const { ask, dialog } = useConfirm();
-  const [schedules, setSchedules] = useState<TaskExportSchedule[]>([]);
+  const { data, loading, reload: load } = useLoaded(listExportSchedules);
+  const schedules = data ?? [];
   const [projects, setProjects] = useState<TaskProject[]>([]);
-  const load = useCallback(async () => {
-    await run(async () => setSchedules(await listExportSchedules()));
-  }, [run]);
   useEffect(() => {
-    void Promise.resolve().then(load);
     void run(async () => setProjects(await listProjects()));
-  }, [load, run]);
+  }, [run]);
 
   return (
     <section className="flex flex-col gap-4">
@@ -39,7 +37,8 @@ export function ExportsPage() {
       {dialog}
       <p className="text-sm">{t("tasks.exports.help")}</p>
       <ExportForm projects={projects} onAdded={() => void load()} />
-      {!schedules.length && <p>{t("tasks.exports.none")}</p>}
+      {loading && <Loading />}
+      {data && !data.length && <p>{t("tasks.exports.none")}</p>}
       {schedules.map((schedule) => {
         const name = `${schedule.projectName ?? t("tasks.exports.allProjects")} · ${schedule.format.toUpperCase()} · ${t(`tasks.exports.${schedule.frequency}`)}`;
         return (

@@ -1,4 +1,5 @@
 import {
+  TASK_STATUS_LIMITS,
   TASK_STATUS_CATEGORIES,
   TASK_STATUS_REQUIREMENTS,
 } from "@boilerplate/contracts";
@@ -44,6 +45,7 @@ export function StatusRow({
       <div className="flex flex-col gap-2 pt-2">
         <Input
           label={t("tasks.statuses.name")}
+          maxLength={TASK_STATUS_LIMITS.nameLength}
           defaultValue={status.name}
           onBlur={(e) => {
             const name = e.target.value.trim();

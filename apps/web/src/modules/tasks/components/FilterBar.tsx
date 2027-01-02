@@ -1,4 +1,6 @@
-import { Button, Input, MultiSelectList, Select } from "@boilerplate/ui-common";
+import { TASK_INPUT_LIMITS } from "@boilerplate/contracts";
+import { PeoplePicker } from "./PeoplePicker";
+import { Button, Input, Select } from "@boilerplate/ui-common";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../employees/api";
 import type { Filters, FilterState } from "../hooks/useFilters";
@@ -26,6 +28,7 @@ export function FilterBar({
     <div className="flex flex-wrap items-end gap-3">
       <Input
         label={t("tasks.search")}
+        maxLength={TASK_INPUT_LIMITS.search}
         data-task-search
         value={filters.search}
         onChange={(event) => change({ search: event.target.value })}
@@ -41,8 +44,12 @@ export function FilterBar({
           }
         />
       ))}
-      <GroupingSelects value={filters} emptyLabel={t("tasks.any")} onChange={change} />
-      <MultiSelectList
+      <GroupingSelects
+        value={filters}
+        emptyLabel={t("tasks.any")}
+        onChange={change}
+      />
+      <PeoplePicker
         title={t("tasks.fields.assignees")}
         options={employees.map((e) => ({ id: e.id, label: e.name }))}
         selected={filters.assigneeIds}

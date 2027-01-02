@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { TOOLTIP } from "./tooltip";
 
 const HEIGHT = 220;
 
@@ -24,7 +25,7 @@ export function VelocityChart({
         <CartesianGrid stroke="var(--border)" vertical={false} />
         <XAxis dataKey="sprint" />
         <YAxis allowDecimals={false} width={32} />
-        <Tooltip />
+        <Tooltip {...TOOLTIP} />
         <Bar
           dataKey="points"
           name={t("tasks.reports.points")}

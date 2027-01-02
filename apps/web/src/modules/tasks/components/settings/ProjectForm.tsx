@@ -1,5 +1,8 @@
 import { useBusy } from "../../hooks/useBusy";
-import { TASK_PROJECT_VISIBILITIES } from "@boilerplate/contracts";
+import {
+  TASK_INPUT_LIMITS,
+  TASK_PROJECT_VISIBILITIES,
+} from "@boilerplate/contracts";
 import {
   Button,
   ConfirmDialog,
@@ -44,22 +47,25 @@ export function ProjectForm({
     <div className="flex flex-col gap-2">
       <Input
         label={t("tasks.project.name")}
+        maxLength={TASK_INPUT_LIMITS.projectName}
         value={draft.name}
         onChange={(e) => change({ name: e.target.value })}
       />
       <Input
         label={t("tasks.project.code")}
+        maxLength={TASK_INPUT_LIMITS.projectCode}
         value={draft.code}
         onChange={(e) => change({ code: e.target.value.toUpperCase() })}
       />
       <Input
         label={t("tasks.project.folder")}
         value={draft.folder}
-        maxLength={80}
+        maxLength={TASK_INPUT_LIMITS.projectFolder}
         onChange={(e) => change({ folder: e.target.value })}
       />
       <Textarea
         label={t("tasks.fields.description")}
+        maxLength={TASK_INPUT_LIMITS.projectDescription}
         value={draft.description}
         rows={2}
         onChange={(e) => change({ description: e.target.value })}

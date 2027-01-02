@@ -446,4 +446,15 @@ describe('Task integrity (e2e)', () => {
     );
     expect(mine.every((r) => r.status === 200)).toBe(true);
   });
+
+  it('survives more people opening a task than there are connections', async () => {
+    const projectId = await project('CRWD');
+    const { body } = await http('post', '/tasks')
+      .send({ projectId, title: 'Popular' })
+      .expect(201);
+    const opened = await Promise.all(
+      Array.from({ length: 25 }, () => http('get', `/tasks/${body.id}`)),
+    );
+    expect(opened.map((r) => r.status)).toEqual(Array(25).fill(200));
+  });
 });

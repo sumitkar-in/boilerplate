@@ -15,6 +15,7 @@ export function Board({
   onCreate,
   onOpen,
   onDelete,
+  canEdit,
   lane,
 }: {
   board: ReturnType<typeof useBoard>;
@@ -22,6 +23,7 @@ export function Board({
   onCreate: (status: TaskStatus) => void;
   onOpen: (task: Task) => void;
   onDelete: (task: Task) => void;
+  canEdit: boolean;
   /** One row of a swimlane board: a column's limit is not this row's to show. */
   lane?: boolean;
 }) {
@@ -77,6 +79,7 @@ export function Board({
               <BoardCard
                 key={task.id}
                 task={task}
+                canEdit={canEdit}
                 employeeById={employeeById}
                 onOpen={() => onOpen(task)}
                 onDelete={() => onDelete(task)}
@@ -100,10 +103,16 @@ export function Board({
                 {t("tasks.loadMore")}
               </Button>
             )}
-            <Button variant="ghost" size="sm" onClick={() => onCreate(status)}>
-              <Plus size={14} aria-hidden="true" />
-              {t("tasks.newTask")}
-            </Button>
+            {canEdit && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onCreate(status)}
+              >
+                <Plus size={14} aria-hidden="true" />
+                {t("tasks.newTask")}
+              </Button>
+            )}
           </section>
         );
       })}

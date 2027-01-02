@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { deleteBaseline, getPlan, listBaselines, saveBaseline } from "../../api";
 import { useAction } from "../../hooks/useAction";
 import { useLatest } from "../../hooks/useLatest";
+import { useMayChange } from "../../hooks/useMayChange";
 import { SlipTable } from "./SlipTable";
 
 /** The critical path of a project, and how its dates have moved since a baseline. */
@@ -22,6 +23,7 @@ export function PlanPanel({ projectId }: { projectId: string }) {
   const latest = useLatest();
   const { busy, once } = useBusy();
   const { ask, dialog } = useConfirm();
+  const canManage = useMayChange()(projectId, "manage");
   const [plan, setPlan] = useState<TaskPlan | null>(null);
   const [baselines, setBaselines] = useState<TaskBaseline[]>([]);
   const [chosen, setChosen] = useState("");
@@ -85,7 +87,7 @@ export function PlanPanel({ projectId }: { projectId: string }) {
           ]}
           onChange={(event) => setChosen(event.target.value)}
         />
-        {chosen && (
+        {canManage && chosen && (
           <Button
             type="button"
             variant="ghost"
@@ -105,15 +107,19 @@ export function PlanPanel({ projectId }: { projectId: string }) {
             <Trash2 size={14} aria-hidden="true" />
           </Button>
         )}
-        <Input
-          label={t("tasks.plan.name")}
-          value={name}
-          maxLength={TASK_BASELINE_LIMITS.name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Button type="submit" variant="outline" disabled={busy || !name.trim()}>
-          {t("tasks.plan.save")}
-        </Button>
+        {canManage && (
+          <>
+            <Input
+              label={t("tasks.plan.name")}
+              value={name}
+              maxLength={TASK_BASELINE_LIMITS.name}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Button type="submit" variant="outline" disabled={busy || !name.trim()}>
+              {t("tasks.plan.save")}
+            </Button>
+          </>
+        )}
       </form>
       {chosen && <SlipTable plan={plan} />}
     </div>

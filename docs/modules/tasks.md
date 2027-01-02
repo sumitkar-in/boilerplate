@@ -27,4 +27,4 @@ Project task tracking: board, list, sprints and a task page. Feature key `tasks`
 ## Limits
 - Mobile covers my/all tasks, task page with status and comments, and task creation.
 - Burndown counts only tasks still in the sprint; carried-over tasks leave it.
-- The sprint drag view shows the 500 most recently updated tasks of a project.
+- The sprint drag view loads open work a page at a time; finished tasks outside a sprint are left out.
