@@ -30,7 +30,7 @@ export function JourneyPage() {
           {data.employeeName} · {data.joiningDate} ·{" "}
           {t(`onboarding.journeyStatuses.${data.status}`)}
         </h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-md:flex-wrap items-center gap-2">
           <span>{t(`onboarding.access.${data.access.status}`)}</span>
           {!(data.access.status === "active" && data.access.linked) && (
             <Button size="sm" variant="primary" onClick={() => void invite()}>

@@ -20,7 +20,7 @@ export function Breakdown({ data }: { data: Dashboard }) {
     },
   ].filter((l) => l.rows.length > 0);
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <div className="grid max-md:grid-cols-1 gap-3 md:grid-cols-3">
       {lists.map((list) => (
         <Card key={list.key} title={t(`accounting.dashboard.by.${list.key}`)}>
           <ul className="flex flex-col gap-1 text-sm">

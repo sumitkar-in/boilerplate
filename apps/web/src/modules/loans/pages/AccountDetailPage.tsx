@@ -104,7 +104,7 @@ export function AccountDetailPage() {
           {t("loans.accounts.outstanding")}: {m(a.outstandingMinor)} ·{" "}
           {t("loans.accounts.accrued")}: {m(a.accruedMinor)}
         </p>
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="mb-4 flex max-md:flex-wrap gap-2">
           <Button
             variant="ghost"
             onClick={() => download(statementFile(id), "statement")}

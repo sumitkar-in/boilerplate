@@ -33,7 +33,7 @@ export function SprintsView({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="grid max-md:grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
       <SprintForm
         key={`${editing?.id ?? "new"}-${version}`}
         projectId={projectId}

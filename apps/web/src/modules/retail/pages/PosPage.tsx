@@ -56,7 +56,7 @@ export function PosPage() {
   const { add, addCode } = useAddItem(counter, activeWarehouseId);
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_26rem]">
+    <div className="grid max-md:grid-cols-1 gap-4 lg:grid-cols-[1fr_26rem]">
       <section
         className="flex flex-col gap-3"
         aria-label={t("retail.tabs.pos")}

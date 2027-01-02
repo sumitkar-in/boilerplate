@@ -28,7 +28,7 @@ export function CashierReport({ currency }: { currency: string }) {
   return (
     <section>
       <h2 className="mb-2 font-semibold">{t("retail.register.byCashier")}</h2>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex max-md:flex-wrap gap-3">
         <Input
           type="date"
           label={t("retail.register.from")}

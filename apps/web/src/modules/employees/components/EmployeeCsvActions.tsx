@@ -85,7 +85,7 @@ export function EmployeeCsvActions({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex max-md:flex-wrap items-center gap-2">
       <CsvActionButtons
         busy={isExporting || isImporting}
         importLabel={

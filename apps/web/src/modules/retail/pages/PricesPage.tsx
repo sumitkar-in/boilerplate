@@ -88,7 +88,7 @@ export function PricesPage() {
   return (
     <>
       <div className="flex flex-col gap-3 p-4">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex max-md:flex-wrap gap-2">
           {canConfigure && (
             <Button variant="primary" onClick={() => setAdding(true)}>
               {t("retail.prices.add")}

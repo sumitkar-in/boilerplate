@@ -652,13 +652,6 @@ tr:hover td {
   flex: 0 1 auto;
   justify-content: flex-end;
   flex-wrap: wrap;
-  min-width: 0;
-}
-
-/* Pages pass their own button groups in here; let those wrap too. */
-.advanced-table-toolbar__actions > div {
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 /* Phones: the actions get their own full row and a filter select in it
@@ -666,6 +659,13 @@ tr:hover td {
 @media (max-width: 767px) {
   .advanced-table-toolbar__actions {
     flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  /* Pages pass their own button groups in here; let those wrap too. */
+  .advanced-table-toolbar__actions > div {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .advanced-table-toolbar__actions .toolbar-select {
@@ -897,10 +897,6 @@ tr:hover td {
   font-size: 12px;
 }
 
-.advanced-table-pagination__info {
-  white-space: nowrap;
-}
-
 .advanced-table-pagination__controls {
   display: contents;
 }
@@ -955,12 +951,17 @@ tr:hover td {
     padding: 8px 14px;
   }
 
-  .advanced-table-pagination__controls,
-  .advanced-table-pagination__pager {
+  /* The original single flex row: the pager wrapper drops out of layout so
+     the page buttons sit in the controls row exactly as before. */
+  .advanced-table-pagination__controls {
     display: flex;
-    flex: none;
+    flex: 0 1 auto;
     align-items: center;
     gap: 6px;
+  }
+
+  .advanced-table-pagination__pager {
+    display: contents;
   }
 
   .advanced-table-pagination__controls select {
@@ -974,13 +975,9 @@ tr:hover td {
     height: 28px;
   }
 
-  .ui-modal__close {
-    width: 30px;
-    height: 30px;
-  }
-
   .advanced-table-pagination__page {
-    flex: none;
+    flex: 0 1 auto;
+    text-align: start;
   }
 }
 
@@ -1124,25 +1121,6 @@ tr:hover td {
     flex: 1 0 auto;
     justify-content: center;
     min-height: 40px;
-  }
-}
-
-/* Tablets: the five equal columns leave about 150px for the actions, which
-   stacks Open, Suspend and Delete; give that column their width. From 1280
-   the equal share is enough and the layout is the original one. */
-@media (min-width: 768px) and (max-width: 1279px) {
-  /* Five columns fit a tablet; no need for the shared 780px minimum. */
-  .admin-tenants .advanced-table {
-    min-width: 0;
-  }
-
-  .admin-tenants .advanced-table th:last-child {
-    width: 232px;
-  }
-
-  .admin-tenants .advanced-table td:last-child .button-row {
-    flex-wrap: nowrap;
-    justify-content: flex-end;
   }
 }
 
@@ -2311,11 +2289,8 @@ tr:hover td {
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  min-width: 0;
   min-height: 34px;
   padding: 0 10px;
-  /* Permission keys such as accounting:attachments:read have no spaces. */
-  overflow-wrap: anywhere;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface-soft);
@@ -2359,12 +2334,6 @@ tr:hover td {
 
 .admin-tenant-title-row h1 {
   margin: 0 0 4px;
-}
-
-/* Schema names (tenant_<uuid>) have no spaces to break at. */
-.admin-tenant-title-row > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .admin-tenant-summary {
@@ -2465,7 +2434,7 @@ tr:hover td {
 
 .menu-order-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(420px, 0.95fr) minmax(360px, 0.65fr);
   gap: 18px;
   align-items: start;
   padding: 0 24px 24px;
@@ -2484,19 +2453,9 @@ tr:hover td {
 }
 
 .menu-order-panel--preview {
+  position: sticky;
+  top: 90px;
   overflow: hidden;
-}
-
-/* The editor and preview need ~850px side by side; below that they stack. */
-@media (min-width: 1100px) {
-  .menu-order-shell {
-    grid-template-columns: minmax(420px, 0.95fr) minmax(360px, 0.65fr);
-  }
-
-  .menu-order-panel--preview {
-    position: sticky;
-    top: 90px;
-  }
 }
 
 .menu-order-panel--preview .menu-order-panel__header {
@@ -2608,11 +2567,6 @@ tr:hover td {
    handle scrolls the page instead of picking the row up. */
 .menu-order-row__handle {
   touch-action: none;
-}
-
-.menu-order-panel__header .badge {
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 
 .menu-order-row__icon,
@@ -4206,9 +4160,8 @@ textarea.ui-table__cell-input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* Touch-sized on phones, the original 30px from 768px. */
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -4537,8 +4490,7 @@ td {
 
 .notes-keep-controls {
   display: grid;
-  /* The search gives way before the filter tabs, which are short. */
-  grid-template-columns: minmax(240px, 460px) max-content;
+  grid-template-columns: minmax(280px, 460px) minmax(0, auto);
   justify-content: space-between;
   gap: 12px;
   align-items: center;
@@ -6693,7 +6645,6 @@ input[type="checkbox"] {
 }
 
 .documents-topbar {
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
   padding: 12px 18px;
@@ -6724,8 +6675,7 @@ input[type="checkbox"] {
 }
 
 .documents-topbar__actions {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -7838,4 +7788,127 @@ input[type="checkbox"] {
 
 .notes-delete-spaces input {
   cursor: pointer;
+}
+
+/* Phone-only fixes for rules shared with desktop. Kept last so they win over
+   the base rules above; from 768px every one of these rules is the original. */
+@media (max-width: 767px) {
+  .advanced-table-pagination__info {
+    white-space: nowrap;
+  }
+
+  .ui-modal__close {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Permission keys such as accounting:attachments:read have no spaces. */
+  .feature-checkbox {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Schema names (tenant_<uuid>) have no spaces to break at. */
+  .admin-tenant-title-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .menu-order-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-order-panel--preview {
+    position: static;
+  }
+
+  .menu-order-hero__actions {
+    flex-wrap: wrap;
+  }
+
+  .menu-order-panel__header .badge {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .documents-topbar {
+    flex-wrap: wrap;
+  }
+
+  .documents-topbar__actions {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Between the single-column notes layout (720px) and 768px the search gives
+   way before the filter tabs, which are short. */
+@media (min-width: 721px) and (max-width: 767px) {
+  .notes-keep-controls {
+    grid-template-columns: minmax(240px, 460px) max-content;
+  }
+}
+
+/* Saved views (pick / name / share / save), every width. The global label is a
+   column with a 16px bottom margin and fields are 100% wide, which stacked the
+   Share checkbox over its text and stretched the picker across the row. */
+.saved-views__pick {
+  width: auto;
+  min-width: 160px;
+}
+
+.saved-views__name {
+  width: 9rem;
+}
+
+.saved-views__share {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Dashboard: the page uses the full content width instead of 1180px. */
+.dashboard-page {
+  max-width: none;
+}
+
+/* My work filters from 768px: one row, label beside the project select, the
+   panel checkboxes after it and the saved views pushed to the right. Phones
+   keep their stacked layout. */
+@media (min-width: 768px) {
+  .dashboard-tasks__filters {
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .dashboard-tasks__filters > .ui-field {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .dashboard-tasks__filters > .ui-field label {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .dashboard-tasks__filters > .ui-field select {
+    width: auto;
+    min-width: 180px;
+  }
+
+  .dashboard-tasks__filters > .checkbox-row {
+    padding: 6px 8px;
+  }
+
+  .dashboard-tasks__filters > .saved-views {
+    margin-inline-start: auto;
+  }
 }
