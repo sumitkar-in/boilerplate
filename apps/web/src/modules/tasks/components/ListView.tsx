@@ -84,7 +84,8 @@ export function ListView({
     {
       ...text("primaryAssigneeId", (task) =>
         task.primaryAssigneeId
-          ? (employeeById.get(task.primaryAssigneeId)?.name ?? "")
+          ? (employeeById.get(task.primaryAssigneeId)?.name ??
+            t("tasks.unknownPerson"))
           : t("tasks.unassigned"),
       ),
       sortable: false,

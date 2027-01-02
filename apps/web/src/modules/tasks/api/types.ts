@@ -159,6 +159,8 @@ export type TaskListParams = {
   search?: string;
   projectId?: string;
   sprintId?: string;
+  /** Only tasks in no sprint. */
+  backlog?: boolean;
   sectionId?: string;
   componentId?: string;
   categoryId?: string;

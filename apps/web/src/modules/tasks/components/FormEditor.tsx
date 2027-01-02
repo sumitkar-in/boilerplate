@@ -1,3 +1,4 @@
+import { useBusy } from "../hooks/useBusy";
 import {
   TASK_FORM_LIMITS,
   type TaskFormQuestion,
@@ -18,6 +19,7 @@ export function FormEditor({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [name, setName] = useState("");
   const [intro, setIntro] = useState("");
   const [questions, setQuestions] = useState<TaskFormQuestion[]>([]);
@@ -31,15 +33,17 @@ export function FormEditor({
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        void run(() =>
-          createForm(projectId, { name, intro, questions }),
-        ).then((ok) => {
-          if (!ok) return;
-          setName("");
-          setIntro("");
-          setQuestions([]);
-          onAdded();
-        });
+        void once(() =>
+          run(() => createForm(projectId, { name, intro, questions })).then(
+            (ok) => {
+              if (!ok) return;
+              setName("");
+              setIntro("");
+              setQuestions([]);
+              onAdded();
+            },
+          ),
+        );
       }}
     >
       <Input
@@ -97,7 +101,7 @@ export function FormEditor({
             <Plus size={13} aria-hidden="true" /> {t("tasks.forms.addQuestion")}
           </Button>
         )}
-        <Button type="submit" size="sm">
+        <Button type="submit" size="sm" disabled={busy}>
           {t("tasks.forms.create")}
         </Button>
       </div>

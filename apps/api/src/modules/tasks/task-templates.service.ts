@@ -87,6 +87,7 @@ export class TaskTemplatesService {
           wipLimit: s.wipLimit,
           allowedTo: s.allowedTo,
           requirements: s.requirements,
+          requiresApproval: s.requiresApproval,
         })),
         customFields: fields.map((f) => ({
           fieldKey: f.fieldKey,

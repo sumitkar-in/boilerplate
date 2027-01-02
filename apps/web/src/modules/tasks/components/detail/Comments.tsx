@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { TASK_LIMITS } from "@boilerplate/contracts";
 import { Button, MultiSelectList, Textarea } from "@boilerplate/ui-common";
 import { useState } from "react";
@@ -21,6 +22,7 @@ export function Comments({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [body, setBody] = useState("");
   const [mentions, setMentions] = useState<string[]>([]);
   const act = async (action: () => Promise<unknown>) => {
@@ -60,13 +62,15 @@ export function Comments({
       <Button
         variant="primary"
         size="sm"
-        disabled={!body.trim()}
+        disabled={busy || !body.trim()}
         onClick={() =>
-          void act(() => addComment(task.id, body, mentions)).then((ok) => {
-            if (!ok) return;
-            setBody("");
-            setMentions([]);
-          })
+          void once(() =>
+            act(() => addComment(task.id, body, mentions)).then((ok) => {
+              if (!ok) return;
+              setBody("");
+              setMentions([]);
+            }),
+          )
         }
       >
         {t("tasks.detail.comment")}

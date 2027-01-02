@@ -34,7 +34,9 @@ export function TimelineView({
     : lanes.flatMap((lane) => [
         {
           id: `lane-${lane}`,
-          label: employeeById.get(lane)?.name ?? t("tasks.unassigned"),
+          label: lane
+            ? (employeeById.get(lane)?.name ?? t("tasks.unknownPerson"))
+            : t("tasks.unassigned"),
         },
         ...rows.filter((r) => (r.assigneeId ?? "") === lane).map(toRow),
       ]);

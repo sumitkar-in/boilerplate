@@ -1,21 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getSchedule, type ScheduleItem } from "../api";
-import { useAction } from "./useAction";
+import { useLatest } from "./useLatest";
 
 export function useSchedule(projectId: string, from: string, to: string) {
-  const run = useAction();
-  const [data, setData] = useState<{ rows: ScheduleItem[]; truncated: boolean }>(
-    { rows: [], truncated: false },
-  );
-  const load = useCallback(async () => {
-    await run(async () =>
-      setData(await getSchedule({ projectId, from, to })),
-    );
-  }, [projectId, from, to, run]);
-
+  const latest = useLatest();
+  const [data, setData] = useState<{
+    rows: ScheduleItem[];
+    truncated: boolean;
+  }>({ rows: [], truncated: false });
   useEffect(() => {
-    void Promise.resolve().then(load);
-  }, [load]);
+    void latest(() => getSchedule({ projectId, from, to }), setData);
+  }, [projectId, from, to, latest]);
 
   return data;
 }

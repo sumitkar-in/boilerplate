@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getWorkload } from "../api";
 import { WorkloadTable } from "../components/WorkloadTable";
-import { useAction } from "../hooks/useAction";
+import { useLatest } from "../hooks/useLatest";
 
 const shift = (date: string, weeks: number) =>
   new Date(Date.parse(date) + weeks * 7 * 86_400_000).toISOString().slice(0, 10);
@@ -14,12 +14,12 @@ const shift = (date: string, weeks: number) =>
 /** Planned hours against capacity, person by week. */
 export function WorkloadPage() {
   const { t } = useTranslation();
-  const run = useAction();
+  const latest = useLatest();
   const [from, setFrom] = useState<string | undefined>();
   const [data, setData] = useState<TaskWorkload | null>(null);
   useEffect(() => {
-    void run(async () => setData(await getWorkload(from)));
-  }, [from, run]);
+    void latest(() => getWorkload(from), setData);
+  }, [from, latest]);
 
   return (
     <section className="flex flex-col gap-4">

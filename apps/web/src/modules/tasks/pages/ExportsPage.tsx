@@ -1,3 +1,4 @@
+import { useConfirm } from "../hooks/useConfirm";
 import type { TaskExportSchedule } from "@boilerplate/contracts";
 import { ArrowLeft, Download, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -18,6 +19,7 @@ import { useAction } from "../hooks/useAction";
 export function ExportsPage() {
   const { t } = useTranslation();
   const run = useAction();
+  const { ask, dialog } = useConfirm();
   const [schedules, setSchedules] = useState<TaskExportSchedule[]>([]);
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const load = useCallback(async () => {
@@ -34,6 +36,7 @@ export function ExportsPage() {
         <ArrowLeft size={14} aria-hidden="true" /> {t("tasks.timesheets.back")}
       </Link>
       <h1>{t("tasks.exports.title")}</h1>
+      {dialog}
       <p className="text-sm">{t("tasks.exports.help")}</p>
       <ExportForm projects={projects} onAdded={() => void load()} />
       {!schedules.length && <p>{t("tasks.exports.none")}</p>}
@@ -47,7 +50,9 @@ export function ExportsPage() {
                 type="button"
                 aria-label={`${t("tasks.delete")}: ${name}`}
                 onClick={() =>
-                  void run(() => removeExportSchedule(schedule.id)).then(load)
+                  ask(t("tasks.confirm.export", { name }), () =>
+                    run(() => removeExportSchedule(schedule.id)).then(load),
+                  )
                 }
               >
                 <X size={14} aria-hidden="true" />

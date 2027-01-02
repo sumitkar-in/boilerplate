@@ -2,17 +2,13 @@ import {
   TASK_STATUS_CATEGORIES,
   TASK_STATUS_REQUIREMENTS,
 } from "@boilerplate/contracts";
-import {
-  Button,
-  Input,
-  MultiSelectList,
-  Select,
-} from "@boilerplate/ui-common";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Button, Input, MultiSelectList, Select } from "@boilerplate/ui-common";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { changeStatus, removeStatus, type TaskStatusRow } from "../../api";
+import { changeStatus, type TaskStatusRow } from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { RemoveStatus } from "./RemoveStatus";
+import { useDraftSave } from "../../hooks/useDraftSave";
 
 export function StatusRow({
   status,
@@ -27,12 +23,18 @@ export function StatusRow({
 }) {
   const { t } = useTranslation();
   const run = useAction();
-  const [moveTo, setMoveTo] = useState("");
   const others = all.filter((s) => s.id !== status.id);
-  const act = (work: () => Promise<unknown>) => void run(work).then(onChanged);
+  const act = (work: () => Promise<unknown>) => run(work).then(onChanged);
   const save = (input: Parameters<typeof changeStatus>[1]) =>
     act(() => changeStatus(status.id, input));
-
+  const [allowedTo, setAllowedTo] = useDraftSave(
+    status.allowedTo ?? [],
+    (keys) => save({ allowedTo: keys.length ? keys : null }),
+  );
+  const [needs, setNeeds] = useDraftSave<string[]>(
+    status.requirements,
+    (keys) => save({ requirements: keys as TaskStatusRow["requirements"] }),
+  );
   return (
     <details className="rounded border border-[var(--border)] p-2">
       <summary>
@@ -45,7 +47,7 @@ export function StatusRow({
           defaultValue={status.name}
           onBlur={(e) => {
             const name = e.target.value.trim();
-            if (name && name !== status.name) save({ name });
+            if (name && name !== status.name) void save({ name });
           }}
         />
         <Select
@@ -56,7 +58,7 @@ export function StatusRow({
             label: t(`tasks.statuses.categories.${value}`),
           }))}
           onChange={(e) =>
-            save({ category: e.target.value as TaskStatusRow["category"] })
+            void save({ category: e.target.value as TaskStatusRow["category"] })
           }
         />
         <Input
@@ -66,14 +68,14 @@ export function StatusRow({
           defaultValue={status.wipLimit ?? ""}
           onBlur={(e) => {
             const wipLimit = e.target.value ? Number(e.target.value) : null;
-            if (wipLimit !== status.wipLimit) save({ wipLimit });
+            if (wipLimit !== status.wipLimit) void save({ wipLimit });
           }}
         />
         <MultiSelectList
           title={t("tasks.statuses.allowedTo")}
           options={others.map((s) => ({ id: s.key, label: s.name }))}
-          selected={status.allowedTo ?? []}
-          onChange={(keys) => save({ allowedTo: keys.length ? keys : null })}
+          selected={allowedTo}
+          onChange={setAllowedTo}
         />
         <MultiSelectList
           title={t("tasks.statuses.requirements")}
@@ -81,16 +83,14 @@ export function StatusRow({
             id,
             label: t(`tasks.statuses.needs.${id}`),
           }))}
-          selected={status.requirements}
-          onChange={(keys) =>
-            save({ requirements: keys as TaskStatusRow["requirements"] })
-          }
+          selected={needs}
+          onChange={setNeeds}
         />
         <label className="checkbox-row">
           <input
             type="checkbox"
             checked={status.requiresApproval}
-            onChange={(e) => save({ requiresApproval: e.target.checked })}
+            onChange={(e) => void save({ requiresApproval: e.target.checked })}
           />
           {t("tasks.statuses.requiresApproval")}
         </label>
@@ -100,7 +100,7 @@ export function StatusRow({
             size="sm"
             aria-label={t("tasks.statuses.up")}
             disabled={index === 0}
-            onClick={() => save({ position: index - 1 })}
+            onClick={() => void save({ position: index - 1 })}
           >
             <ArrowUp size={14} aria-hidden="true" />
           </Button>
@@ -109,27 +109,11 @@ export function StatusRow({
             size="sm"
             aria-label={t("tasks.statuses.down")}
             disabled={index === all.length - 1}
-            onClick={() => save({ position: index + 1 })}
+            onClick={() => void save({ position: index + 1 })}
           >
             <ArrowDown size={14} aria-hidden="true" />
           </Button>
-          <Select
-            label={t("tasks.statuses.moveTo")}
-            value={moveTo}
-            options={[
-              { value: "", label: t("tasks.statuses.none") },
-              ...others.map((s) => ({ value: s.key, label: s.name })),
-            ]}
-            onChange={(e) => setMoveTo(e.target.value)}
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={t("tasks.delete")}
-            onClick={() => act(() => removeStatus(status.id, moveTo))}
-          >
-            <Trash2 size={14} aria-hidden="true" />
-          </Button>
+          <RemoveStatus status={status} others={others} onRemoved={onChanged} />
         </div>
       </div>
     </details>

@@ -1,3 +1,4 @@
+import { useBusy } from "../hooks/useBusy";
 import type { TaskTimesheetWeek } from "@boilerplate/contracts";
 import { Button, Input } from "@boilerplate/ui-common";
 import { ArrowLeft } from "lucide-react";
@@ -10,15 +11,18 @@ import { today } from "../components/format-day";
 import { TimesheetEntries } from "../components/TimesheetEntries";
 import { TimesheetsToApprove } from "../components/TimesheetsToApprove";
 import { useAction } from "../hooks/useAction";
+import { useLatest } from "../hooks/useLatest";
 
 export function TimesheetsPage() {
   const { t } = useTranslation();
   const run = useAction();
+  const latest = useLatest();
+  const { busy, once } = useBusy();
   const [day, setDay] = useState(today);
   const [week, setWeek] = useState<TaskTimesheetWeek | null>(null);
   const reload = useCallback(async () => {
-    if (day) await run(async () => setWeek(await getTimesheetWeek(day)));
-  }, [day, run]);
+    if (day) await latest(() => getTimesheetWeek(day), setWeek);
+  }, [day, latest]);
   useEffect(() => {
     void Promise.resolve().then(reload);
   }, [reload]);
@@ -54,11 +58,14 @@ export function TimesheetsPage() {
           {open && week.entries.length > 0 && (
             <Button
               variant="primary"
+              disabled={busy}
               onClick={() =>
-                void run(
-                  () => submitTimesheet(week.weekStart),
-                  t("tasks.timesheets.sent"),
-                ).then(reload)
+                void once(() =>
+                  run(
+                    () => submitTimesheet(week.weekStart),
+                    t("tasks.timesheets.sent"),
+                  ).then(reload),
+                )
               }
             >
               {t("tasks.timesheets.submit")}

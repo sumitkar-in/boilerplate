@@ -7,11 +7,14 @@ import {
   type TaskType,
   TASK_GROUPING_FIELDS,
   TASK_GROUPING_KINDS,
+  TASK_PRIORITIES,
+  TASK_TYPES,
 } from '@boilerplate/contracts';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import {
   and,
@@ -32,6 +35,7 @@ import { assertFound, listAndCount } from '../../core/common/crud/crud.helpers';
 import type { ListQueryConfig } from '../../core/common/query/list-query.builder';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { EventsService } from '../../core/events';
+import { StorageService } from '../../core/storage/storage.service';
 import type { TenantContext } from '../../core/tenants/tenant-context';
 import { resolveAssignment, unique } from './domain/assignees';
 import {
@@ -54,7 +58,7 @@ import type {
   UpdateTaskDto,
 } from './dto/task-actions.dto';
 import { taskActivity } from './entities/task-activity';
-import { taskLink } from './entities/task-collab';
+import { taskAttachment, taskLink } from './entities/task-collab';
 import { taskStatus, taskStatusHistory } from './entities/task-status';
 import { taskCustomField } from './entities/task-custom-field';
 import { taskProject } from './entities/task-project';
@@ -64,11 +68,11 @@ import type { Caller } from './domain/access';
 import type { TaskContent } from './domain/template';
 import { mayHold } from './domain/hierarchy';
 import { taskProjectLink } from './entities/task-project-link';
-import { inheritRestriction } from './task-restrictions';
+import { inheritRestriction, spreadRestriction } from './task-restrictions';
 import { visibleTasks } from './task-visibility';
 import { taskGrouping } from './entities/task-grouping';
 import { taskChecklistItem } from './entities/task-checklist-item';
-import { requireProject, requireTask } from './task-lookups';
+import { requireMayPublish, requireProject, requireTask } from './task-lookups';
 import { TaskPeopleService } from './task-people.service';
 import { TaskApprovalsService } from './task-approvals.service';
 import { statusesOf, type TaskStatusRow } from './task-statuses.service';
@@ -79,6 +83,15 @@ type TaskValues = Partial<
     completedAt: Date | SQL | null;
   }
 >;
+
+const rankIn = (
+  order: readonly string[],
+  column: typeof task.priority | typeof task.type,
+): SQL =>
+  sql`array_position(array[${sql.join(
+    order.map((value) => sql`${value}`),
+    sql`, `,
+  )}]::text[], ${column}::text)`;
 
 const listConfig: ListQueryConfig = {
   fields: {
@@ -102,6 +115,13 @@ const listConfig: ListQueryConfig = {
   searchFields: ['taskKey', 'title', 'description'],
   customFieldsColumn: task.customFields,
   defaultSort: { field: 'updatedAt', direction: 'desc' },
+  sortFields: {
+    priority: rankIn(TASK_PRIORITIES, task.priority),
+    type: rankIn(TASK_TYPES, task.type),
+    // Where its column stands on the project's board.
+    status: sql`(select ${taskStatus.position} from ${taskStatus} where ${taskStatus.projectId} = ${task.projectId} and ${taskStatus.key} = ${task.status})`,
+  },
+  tieBreaker: task.id,
 };
 
 const hasAny = (
@@ -115,12 +135,15 @@ const hasAny = (
 
 @Injectable()
 export class TasksService {
+  private readonly logger = new Logger(TasksService.name);
+
   constructor(
     private readonly tenantDb: TenantDbService,
     private readonly clock: TenantClock,
     private readonly events: EventsService,
     private readonly people: TaskPeopleService,
     private readonly approvals: TaskApprovalsService,
+    private readonly storage: StorageService,
   ) {}
 
   findAll(tenant: TenantContext, query: QueryTasksDto) {
@@ -143,6 +166,7 @@ export class TasksService {
       query.archived ? isNotNull(task.archivedAt) : isNull(task.archivedAt),
     );
     if (query.projectId) extra.push(eq(task.projectId, query.projectId));
+    if (query.backlog) extra.push(isNull(task.sprintId));
     if (query.sprintId) extra.push(eq(task.sprintId, query.sprintId));
     for (const field of Object.values(TASK_GROUPING_FIELDS)) {
       const id = query[field];
@@ -184,8 +208,13 @@ export class TasksService {
     );
   }
 
-  /** Inserts one task inside the caller's transaction. Also used by the CSV import. */
-  async insert(tx: NodePgDatabase, caller: Caller, dto: CreateTaskDto) {
+  /** Inserts one task inside the caller's transaction. The CSV import names the id, so a row is never made twice. */
+  async insert(
+    tx: NodePgDatabase,
+    caller: Caller,
+    dto: CreateTaskDto,
+    id?: string,
+  ) {
     const { userId } = caller;
     const project = await requireProject(tx, caller, dto.projectId, 'edit');
     if (project.archivedAt) throw new ConflictException('Project is archived');
@@ -235,6 +264,7 @@ export class TasksService {
       .values({
         ...this.plainValues(dto),
         ...assigned,
+        id,
         projectId: project.id,
         createdBy: userId,
         title: dto.title,
@@ -296,22 +326,17 @@ export class TasksService {
         const neighbours = [dto.afterId, dto.beforeId].filter(
           (value): value is string => !!value,
         );
-        const rows = neighbours.length
-          ? await tx
-              .select({ id: task.id, position: task.position })
-              .from(task)
-              .where(inArray(task.id, neighbours))
-          : [];
-        const at = (key?: string) =>
-          rows.find((row) => row.id === key)?.position;
         const row = await this.apply(tx, tenant, id, {
           status: dto.status,
         });
         // A card waiting for approval has not arrived, so it keeps its place.
         if (!neighbours.length || row.pendingApproval) return row;
+        const position = await this.placeBetween(tx, row, neighbours, dto);
+        // Neither neighbour is in the column any more, so the card stays where its arrival put it.
+        if (position === null) return row;
         const [moved] = await tx
           .update(task)
-          .set({ position: positionBetween(at(dto.afterId), at(dto.beforeId)) })
+          .set({ position })
           .where(eq(task.id, id))
           .returning();
         return moved;
@@ -319,19 +344,62 @@ export class TasksService {
     );
   }
 
+  /** A position between two cards of the row's own column, spacing the column out when the gap is used up. */
+  private async placeBetween(
+    tx: NodePgDatabase,
+    row: TaskRow,
+    neighbours: string[],
+    dto: MoveTaskDto,
+  ): Promise<number | null> {
+    const column = and(
+      eq(task.projectId, row.projectId),
+      eq(task.status, row.status),
+    );
+    // One placing at a time per project, so two drops cannot take the same gap.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`task-position:${row.projectId}`}))`,
+    );
+    const read = async () => {
+      const rows = await tx
+        .select({ id: task.id, position: task.position })
+        .from(task)
+        .where(and(column, inArray(task.id, neighbours), ne(task.id, row.id)));
+      const at = (key?: string) => rows.find((r) => r.id === key)?.position;
+      return [at(dto.afterId), at(dto.beforeId)] as const;
+    };
+    let [above, below] = await read();
+    if (above === undefined && below === undefined) return null;
+    let next = positionBetween(above, below);
+    if (next === above || next === below) {
+      await tx.execute(sql`
+        with ordered as (
+          select id, row_number() over (order by position, id) as n
+          from ${task} where ${column}
+        )
+        update ${task} set position = ordered.n from ordered where ${task.id} = ordered.id
+      `);
+      [above, below] = await read();
+      next = positionBetween(above, below);
+    }
+    return next;
+  }
+
   async remove(tenant: TenantContext, id: string) {
-    await this.tenantDb.withTenantDb(tenant, async (db) => {
+    const files = await this.tenantDb.withTenantDb(tenant, async (db) => {
       await requireTask(db, tenant, id, 'edit');
-      await db.transaction(async (tx) => {
+      return db.transaction(async (tx) => {
         await this.approvals.withdraw(tx, tenant, [id]);
+        const keys = await this.fileKeys(tx, [id]);
         await tx.delete(task).where(eq(task.id, id));
+        return keys;
       });
     });
+    await this.discardFiles(files);
     return { ok: true };
   }
 
   async bulkRemove(tenant: TenantContext, ids: string[]) {
-    const rows = await this.tenantDb.withTenantDb(tenant, (db) =>
+    const { deleted, files } = await this.tenantDb.withTenantDb(tenant, (db) =>
       db.transaction(async (tx) => {
         const mine = await tx
           .select({ id: task.id, projectId: task.projectId })
@@ -339,22 +407,37 @@ export class TasksService {
           .where(and(inArray(task.id, ids), visibleTasks(tenant)));
         for (const projectId of unique(mine.map((t) => t.projectId)))
           await requireProject(tx, tenant, projectId, 'edit');
-        await this.approvals.withdraw(
-          tx,
-          tenant,
-          mine.map((t) => t.id),
-        );
-        if (mine.length)
-          await tx.delete(task).where(
-            inArray(
-              task.id,
-              mine.map((t) => t.id),
-            ),
-          );
-        return mine;
+        const gone = mine.map((t) => t.id);
+        await this.approvals.withdraw(tx, tenant, gone);
+        const keys = await this.fileKeys(tx, gone);
+        if (gone.length) await tx.delete(task).where(inArray(task.id, gone));
+        return { deleted: gone.length, files: keys };
       }),
     );
-    return { deleted: rows.length };
+    await this.discardFiles(files);
+    return { deleted };
+  }
+
+  /** Deleting a task takes the only record of its files along, so their keys are read first. */
+  private async fileKeys(tx: NodePgDatabase, taskIds: string[]) {
+    if (!taskIds.length) return [];
+    const rows = await tx
+      .select({ key: taskAttachment.storageKey })
+      .from(taskAttachment)
+      .where(inArray(taskAttachment.taskId, taskIds));
+    return rows.map((r) => r.key);
+  }
+
+  /** After the commit: the tasks are gone, so a file that will not go is logged, not an error for the user. */
+  private async discardFiles(keys: string[]) {
+    for (const key of keys)
+      try {
+        await this.storage.deleteFile(key);
+      } catch (err) {
+        this.logger.error(
+          `Could not delete stored file ${key}: ${err instanceof Error ? err.message : 'unknown error'}`,
+        );
+      }
   }
 
   /** A new task with the same content and an unticked checklist, at the start of the workflow. */
@@ -486,18 +569,30 @@ export class TasksService {
     ruleChain: string[] = [],
   ): Promise<TaskRow & { pendingApproval?: string }> {
     const { userId } = caller;
+    // Two edits at once take turns, so the second builds on the first and not on what it replaced.
+    await tx
+      .select({ id: task.id })
+      .from(task)
+      .where(eq(task.id, id))
+      .for('update');
     const before = await requireTask(tx, caller, id, 'edit');
     const projectId = dto.projectId ?? before.projectId;
     const moved = projectId !== before.projectId;
     const target = moved
       ? await requireProject(tx, caller, projectId, 'edit')
       : null;
+    if (target) {
+      await requireMayPublish(tx, caller, before.projectId);
+      if (target.archivedAt) throw new ConflictException('Project is archived');
+    }
     // Sprints and parents belong to one project, so a move drops them unless the request names new ones.
     const sprintId =
       dto.sprintId !== undefined ? dto.sprintId : moved ? null : undefined;
     const parentId =
       dto.parentId !== undefined ? dto.parentId : moved ? null : undefined;
-    if (sprintId) await this.assertSprint(tx, projectId, sprintId);
+    // A finished task saved with its own closed sprint is not being put there.
+    if (sprintId && sprintId !== before.sprintId)
+      await this.assertSprint(tx, projectId, sprintId);
     const type = dto.type ?? before.type;
     const keptParent = parentId === undefined ? before.parentId : parentId;
     await this.assertGroupings(tx, projectId, dto);
@@ -598,7 +693,8 @@ export class TasksService {
       values.customFields = await this.customValues(
         tx,
         projectId,
-        dto.customFields ?? before.customFields,
+        // Only the fields named change; an empty value clears one.
+        { ...before.customFields, ...dto.customFields },
         moved ? {} : before.customFields,
       );
 
@@ -607,6 +703,9 @@ export class TasksService {
       .set({ ...values, updatedAt: new Date() })
       .where(eq(task.id, id))
       .returning();
+    // Work placed under a restricted task is restricted to the same people.
+    if (row.parentId && row.parentId !== before.parentId)
+      await spreadRestriction(tx, row.parentId, id);
     if (entered && (row.status !== before.status || moved))
       await this.recordStatus(tx, userId, row, entered, before.status);
     if (waiting) await this.approvals.request(tx, caller, row, waiting);
@@ -699,6 +798,8 @@ export class TasksService {
             eq(taskLink.targetTaskId, taskId),
             eq(taskLink.type, 'blocks'),
             isNull(task.completedAt),
+            // Abandoned work holds nothing up.
+            isNull(task.archivedAt),
           ),
         );
       blockers = row.open;
@@ -823,12 +924,14 @@ export class TasksService {
   ) {
     if (!sprintId) return;
     const [sprint] = await tx
-      .select({ projectId: taskSprint.projectId })
+      .select({ projectId: taskSprint.projectId, status: taskSprint.status })
       .from(taskSprint)
       .where(eq(taskSprint.id, sprintId))
       .limit(1);
     if (assertFound(sprint, 'Task sprint').projectId !== projectId)
       throw new ConflictException('Sprint must belong to the task project');
+    if (sprint.status === 'closed')
+      throw new ConflictException('Sprint is closed');
   }
 
   private async assertGroupings(

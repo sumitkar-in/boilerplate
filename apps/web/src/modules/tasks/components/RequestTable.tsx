@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { listRequests } from "../api";
-import { useAction } from "../hooks/useAction";
+import { useLatest } from "../hooks/useLatest";
 import { Markdown } from "./detail/Markdown";
 import { RequestDecision } from "./RequestDecision";
 
@@ -16,7 +16,7 @@ const PAGE_SIZE = 25;
 /** Your own requests, or the queue of one project. */
 export function RequestTable({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  const run = useAction();
+  const latest = useLatest();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [data, setData] = useState<{ rows: TaskRequest[]; total: number }>({
@@ -24,16 +24,16 @@ export function RequestTable({ projectId }: { projectId: string }) {
     total: 0,
   });
   const load = useCallback(async () => {
-    await run(async () =>
-      setData(
-        await listRequests({
+    await latest(
+      () =>
+        listRequests({
           projectId: projectId || undefined,
           limit: pageSize,
           offset: page * pageSize,
         }),
-      ),
+      setData,
     );
-  }, [run, projectId, page, pageSize]);
+  }, [latest, projectId, page, pageSize]);
   useEffect(() => {
     void Promise.resolve().then(load);
   }, [load]);

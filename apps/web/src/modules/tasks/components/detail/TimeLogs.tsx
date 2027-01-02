@@ -1,3 +1,5 @@
+import { useConfirm } from "../../hooks/useConfirm";
+import { useBusy } from "../../hooks/useBusy";
 import { Button, Input } from "@boilerplate/ui-common";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +19,8 @@ export function TimeLogs({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { ask, dialog } = useConfirm();
+  const { busy, once } = useBusy();
   const [minutes, setMinutes] = useState("");
   const [note, setNote] = useState("");
   const [spentOn, setSpentOn] = useState(today);
@@ -26,6 +30,7 @@ export function TimeLogs({
   return (
     <section className="flex flex-col gap-2">
       <h2>{t("tasks.detail.time")}</h2>
+      {dialog}
       <p>
         {t("tasks.detail.spent", { spent, estimate: task.estimateMinutes ?? "-" })}
       </p>
@@ -37,7 +42,11 @@ export function TimeLogs({
             <button
               type="button"
               aria-label={t("tasks.delete")}
-              onClick={() => void run(() => deleteTimeLog(task.id, log.id)).then(reload)}
+              onClick={() =>
+                ask(t("tasks.confirm.time", { minutes: log.minutes }), () =>
+                  run(() => deleteTimeLog(task.id, log.id)).then(reload),
+                )
+              }
             >
               <X size={13} aria-hidden="true" />
             </button>
@@ -58,20 +67,22 @@ export function TimeLogs({
         </label>
         <Button
           variant="outline"
-          disabled={!(Number(minutes) > 0) || !spentOn}
+          disabled={busy || !(Number(minutes) > 0) || !spentOn}
           onClick={() =>
-            void run(() => addTimeLog(task.id, {
-              minutes: Number(minutes),
-              note,
-              spentOn,
-              billable,
-            })).then(
-              (ok) => {
+            void once(() =>
+              run(() =>
+                addTimeLog(task.id, {
+                  minutes: Number(minutes),
+                  note,
+                  spentOn,
+                  billable,
+                }),
+              ).then((ok) => {
                 if (!ok) return;
                 setMinutes("");
                 setNote("");
                 void reload();
-              },
+              }),
             )
           }
         >

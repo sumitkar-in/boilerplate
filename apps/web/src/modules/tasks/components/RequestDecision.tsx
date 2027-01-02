@@ -1,3 +1,4 @@
+import { useBusy } from "../hooks/useBusy";
 import { TASK_REQUEST_LIMITS } from "@boilerplate/contracts";
 import { Button, Input } from "@boilerplate/ui-common";
 import { Check, X } from "lucide-react";
@@ -18,10 +19,11 @@ export function RequestDecision({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState("");
   const send = (action: () => Promise<unknown>) =>
-    void run(action).then((ok) => ok && onDone());
+    void once(() => run(action).then((ok) => ok && onDone()));
 
   if (declining)
     return (
@@ -40,7 +42,7 @@ export function RequestDecision({
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
-        <Button type="submit" size="sm" variant="outline">
+        <Button type="submit" size="sm" variant="outline" disabled={busy}>
           {t("tasks.requests.decline")}
         </Button>
       </form>
@@ -49,6 +51,7 @@ export function RequestDecision({
     <div className="flex gap-2">
       <Button
         size="sm"
+        disabled={busy}
         aria-label={`${t("tasks.requests.accept")}: ${title}`}
         onClick={() => send(() => acceptRequest(id))}
       >

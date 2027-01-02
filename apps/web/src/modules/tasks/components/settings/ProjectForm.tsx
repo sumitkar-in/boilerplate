@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { TASK_PROJECT_VISIBILITIES } from "@boilerplate/contracts";
 import {
   Button,
@@ -27,6 +28,7 @@ export function ProjectForm({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [confirming, setConfirming] = useState(false);
   const [draft, setDraft] = useState({
     name: project?.name ?? "",
@@ -76,12 +78,14 @@ export function ProjectForm({
       <div className="flex flex-wrap gap-2">
         <Button
           variant="primary"
-          disabled={!draft.name.trim() || !draft.code.trim()}
+          disabled={busy || !draft.name.trim() || !draft.code.trim()}
           onClick={() =>
-            void run(async () => {
-              const saved = await saveProject(project?.id ?? null, draft);
-              onSaved(saved.id);
-            }, t("tasks.saved"))
+            void once(() =>
+              run(async () => {
+                const saved = await saveProject(project?.id ?? null, draft);
+                onSaved(saved.id);
+              }, t("tasks.saved")),
+            )
           }
         >
           {t("tasks.save")}

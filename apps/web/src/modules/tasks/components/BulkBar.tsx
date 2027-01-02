@@ -43,7 +43,9 @@ export function BulkBar(props: {
       "sprintId",
       [
         { value: "none", label: t("tasks.backlog") },
-        ...props.sprints.map((s) => ({ value: s.id, label: s.name })),
+        ...props.sprints
+          .filter((s) => s.status !== "closed")
+          .map((s) => ({ value: s.id, label: s.name })),
       ],
     ],
     [

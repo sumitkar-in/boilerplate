@@ -1,7 +1,7 @@
-import { Input, Select } from "@boilerplate/ui-common";
-import { useState } from "react";
+import { Select } from "@boilerplate/ui-common";
 import { useTranslation } from "react-i18next";
 import type { TaskCustomField } from "../api";
+import { SavedInput } from "./SavedInput";
 
 /** Renders a custom field by its type. Typed values are committed on blur, choices on change. */
 export function CustomFieldInput({
@@ -11,15 +11,10 @@ export function CustomFieldInput({
 }: {
   field: TaskCustomField;
   value: string;
-  onCommit: (value: string) => void;
+  /** Resolves to false when a save was refused. */
+  onCommit: (value: string) => unknown;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setDraft(value);
-  }
 
   if (field.type === "select")
     return (
@@ -34,12 +29,11 @@ export function CustomFieldInput({
       />
     );
   return (
-    <Input
+    <SavedInput
       label={field.label}
       type={field.type}
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => draft !== value && onCommit(draft)}
+      value={value}
+      onCommit={onCommit}
     />
   );
 }

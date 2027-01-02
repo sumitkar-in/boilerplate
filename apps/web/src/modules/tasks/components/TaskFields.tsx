@@ -1,10 +1,11 @@
-import { Input, Select } from "@boilerplate/ui-common";
+import { Select } from "@boilerplate/ui-common";
 import { useTranslation } from "react-i18next";
 import type { Employee } from "../../employees/api";
 import type { TaskInput, TaskSprint } from "../api";
 import { GroupingSelects } from "./GroupingSelects";
 import { toDateInput } from "./format";
 import { useTaskOptions } from "./options";
+import { SavedInput } from "./SavedInput";
 
 const toNumber = (value: string) => (value === "" ? null : Number(value));
 
@@ -18,7 +19,8 @@ export function TaskFields({
   value: TaskInput;
   sprints: TaskSprint[];
   employees: Employee[];
-  onChange: (patch: TaskInput) => void;
+  /** Resolves to false when a save was refused. */
+  onChange: (patch: TaskInput) => unknown;
 }) {
   const { t } = useTranslation();
   const options = useTaskOptions();
@@ -30,7 +32,9 @@ export function TaskFields({
       "sprintId",
       [
         { value: "", label: t("tasks.backlog") },
-        ...sprints.map((s) => ({ value: s.id, label: s.name })),
+        ...sprints
+          .filter((s) => s.status !== "closed" || s.id === value.sprintId)
+          .map((s) => ({ value: s.id, label: s.name })),
       ],
     ],
     [
@@ -73,33 +77,23 @@ export function TaskFields({
           )
         }
       />
-      <Input
-        label={t("tasks.fields.startDate")}
-        type="date"
-        value={toDateInput(value.startDate)}
-        onChange={(event) =>
-          onChange({ startDate: event.target.value || null })
-        }
-      />
-      <Input
-        label={t("tasks.fields.dueDate")}
-        type="date"
-        value={toDateInput(value.dueDate)}
-        onChange={(event) =>
-          onChange({ dueDate: event.target.value || null })
-        }
-      />
+      {(["startDate", "dueDate"] as const).map((key) => (
+        <SavedInput
+          key={key}
+          label={t(`tasks.fields.${key}`)}
+          type="date"
+          value={toDateInput(value[key])}
+          onCommit={(next) => onChange({ [key]: next || null })}
+        />
+      ))}
       {(["storyPoints", "estimateMinutes"] as const).map((key) => (
-        <Input
-          key={`${key}-${value[key] ?? ""}`}
+        <SavedInput
+          key={key}
           label={t(`tasks.fields.${key}`)}
           type="number"
           min={0}
-          defaultValue={value[key] ?? ""}
-          onBlur={(event) => {
-            const next = toNumber(event.target.value);
-            if (next !== (value[key] ?? null)) onChange({ [key]: next });
-          }}
+          value={String(value[key] ?? "")}
+          onCommit={(next) => onChange({ [key]: toNumber(next) })}
         />
       ))}
     </>

@@ -13,11 +13,14 @@ export function TaskHintsPanel({
   projectId,
   title,
   people,
+  assigneeIds,
   onUse,
 }: {
   projectId: string;
   title: string;
   people: { id: string; label: string }[];
+  /** Already chosen; a suggestion adds to them. */
+  assigneeIds: string[];
   onUse: (patch: TaskInput) => void;
 }) {
   const { t } = useTranslation();
@@ -29,7 +32,7 @@ export function TaskHintsPanel({
       // Help only: a failure here must not get in the way of writing the task.
       getHints(projectId, title.trim())
         .then((found) => !stale && setHints(found))
-        .catch(() => setHints(null));
+        .catch(() => !stale && setHints(null));
     }, WAIT_MS);
     return () => {
       stale = true;
@@ -45,7 +48,10 @@ export function TaskHintsPanel({
       label: t(`tasks.priority.${priority}`),
       patch: { priority },
     },
-    person && { label: person.label, patch: { assigneeIds: [person.id] } },
+    person && {
+      label: person.label,
+      patch: { assigneeIds: [...new Set([...assigneeIds, person.id])] },
+    },
     dueDate && { label: dueDate, patch: { dueDate } },
   ].filter((offer) => !!offer);
 

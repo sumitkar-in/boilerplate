@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { TASK_LINK_TYPES, type TaskLinkType } from "@boilerplate/contracts";
 import { Button, Input, Select } from "@boilerplate/ui-common";
 import { X } from "lucide-react";
@@ -30,6 +31,7 @@ export function Relations({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [key, setKey] = useState("");
   const [kind, setKind] = useState<TaskLinkType | "parent">("blocks");
 
@@ -92,7 +94,11 @@ export function Relations({
           value={key}
           onChange={(e) => setKey(e.target.value)}
         />
-        <Button variant="outline" disabled={!key.trim()} onClick={() => void add()}>
+        <Button
+          variant="outline"
+          disabled={busy || !key.trim()}
+          onClick={() => void once(() => add())}
+        >
           {t("tasks.add")}
         </Button>
       </div>

@@ -4,7 +4,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  notInArray,
+  sql,
+} from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { TenantDbService } from '../../core/database/tenant-db.service';
 import { TenantClock } from '../../core/tenants/tenant-clock';
@@ -96,7 +106,9 @@ export class TaskPortfoliosService {
           .where(eq(taskPortfolio.id, id))
           .returning({ id: taskPortfolio.id });
         if (!row) throw new NotFoundException('Portfolio not found');
-        await this.setProjects(tx, id, projectIds);
+        // The caller was never shown these, so leaving them out was not their choice.
+        const hidden = await hiddenProjectIds(tx, tenant);
+        await this.setProjects(tx, id, projectIds, hidden);
         return row;
       }),
     );
@@ -117,6 +129,7 @@ export class TaskPortfoliosService {
     tx: NodePgDatabase,
     portfolioId: string,
     projectIds: string[],
+    keep: string[] = [],
   ) {
     if (projectIds.length) {
       const found = await tx
@@ -128,11 +141,19 @@ export class TaskPortfoliosService {
     }
     await tx
       .delete(taskPortfolioProject)
-      .where(eq(taskPortfolioProject.portfolioId, portfolioId));
+      .where(
+        and(
+          eq(taskPortfolioProject.portfolioId, portfolioId),
+          keep.length
+            ? notInArray(taskPortfolioProject.projectId, keep)
+            : undefined,
+        ),
+      );
     if (projectIds.length)
       await tx
         .insert(taskPortfolioProject)
-        .values(projectIds.map((projectId) => ({ portfolioId, projectId })));
+        .values(projectIds.map((projectId) => ({ portfolioId, projectId })))
+        .onConflictDoNothing();
   }
 
   private async figures(

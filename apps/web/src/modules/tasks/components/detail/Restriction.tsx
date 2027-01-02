@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTaskAccess, setTaskAccess, type TaskAccess } from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { useDraftSave } from "../../hooks/useDraftSave";
 
 /** Limit one task to named people. */
 export function Restriction({ taskId }: { taskId: string }) {
@@ -16,12 +17,18 @@ export function Restriction({ taskId }: { taskId: string }) {
     void Promise.resolve().then(reload);
   }, [reload]);
 
+  const [{ restricted, userIds }, save] = useDraftSave(
+    {
+      restricted: access?.restricted ?? false,
+      userIds:
+        access?.people.filter((p) => p.listed).map((p) => p.userId) ?? [],
+    },
+    async (next) => {
+      await run(() => setTaskAccess(taskId, next));
+      await reload();
+    },
+  );
   if (!access) return null;
-  const listed = access.people.filter((p) => p.listed).map((p) => p.userId);
-  const save = async (restricted: boolean, userIds: string[]) => {
-    await run(() => setTaskAccess(taskId, { restricted, userIds }));
-    await reload();
-  };
 
   return (
     <section aria-label={t("tasks.restrict.title")}>
@@ -29,12 +36,12 @@ export function Restriction({ taskId }: { taskId: string }) {
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
-          checked={access.restricted}
-          onChange={(e) => void save(e.target.checked, listed)}
+          checked={restricted}
+          onChange={(e) => save({ restricted: e.target.checked, userIds })}
         />
         {t("tasks.restrict.only")}
       </label>
-      {access.restricted && (
+      {restricted && (
         <>
           <p className="text-xs opacity-70">{t("tasks.restrict.hint")}</p>
           {access.people.map((person) => (
@@ -44,14 +51,14 @@ export function Restriction({ taskId }: { taskId: string }) {
             >
               <input
                 type="checkbox"
-                checked={person.listed}
+                checked={userIds.includes(person.userId)}
                 onChange={(e) =>
-                  void save(
-                    true,
-                    e.target.checked
-                      ? [...listed, person.userId]
-                      : listed.filter((id) => id !== person.userId),
-                  )
+                  save({
+                    restricted,
+                    userIds: e.target.checked
+                      ? [...userIds, person.userId]
+                      : userIds.filter((id) => id !== person.userId),
+                  })
                 }
               />
               {person.name || person.email}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { searchTasks, type Task } from "../api";
-import { useAction } from "../hooks/useAction";
+import { useLatest } from "../hooks/useLatest";
 
 const PAGE = 25;
 
@@ -14,17 +14,18 @@ type Found = { q: string; rows: Task[]; total: number };
 /** Every task the reader may open, across projects. */
 export function SearchPage() {
   const { t } = useTranslation();
-  const run = useAction();
+  const latest = useLatest();
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get("q") ?? "");
   const [found, setFound] = useState<Found | null>(null);
   const load = useCallback(
     (q: string, before: Task[]) =>
-      void run(async () => {
-        const page = await searchTasks(q, PAGE, before.length);
-        setFound({ q, rows: [...before, ...page.rows], total: page.total });
-      }),
-    [run],
+      void latest(
+        () => searchTasks(q, PAGE, before.length),
+        (page) =>
+          setFound({ q, rows: [...before, ...page.rows], total: page.total }),
+      ),
+    [latest],
   );
   // The address holds the query, so a reload or coming back shows its results again.
   const asked = params.get("q");

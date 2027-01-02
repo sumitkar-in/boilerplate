@@ -22,3 +22,10 @@ export function saveBlob(blob: Blob, fileName: string) {
 /** A project under its folder, so that a folder's projects read together. */
 export const projectLabel = (p: { name: string; folder: string }) =>
   p.folder ? `${p.folder} / ${p.name}` : p.name;
+
+/** Labels as typed, comma separated. */
+export const toLabels = (text: string) =>
+  text
+    .split(",")
+    .map((label) => label.trim())
+    .filter(Boolean);

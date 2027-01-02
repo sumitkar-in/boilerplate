@@ -13,6 +13,8 @@ import {
   updateKeyResult,
 } from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { useBusy } from "../../hooks/useBusy";
+import { useConfirm } from "../../hooks/useConfirm";
 
 const EMPTY = { title: "", start: "0", target: "100" };
 
@@ -27,6 +29,7 @@ function Row({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { ask, dialog } = useConfirm();
   const save = (current: number) => {
     const { title, start, target } = result;
     void run(() =>
@@ -35,6 +38,7 @@ function Row({
   };
   return (
     <li className="flex flex-wrap items-center gap-2">
+      {dialog}
       <span>{result.title}</span>
       <progress max={100} value={result.percent} aria-label={result.title} />
       <small>
@@ -57,7 +61,9 @@ function Row({
         type="button"
         aria-label={`${t("tasks.delete")}: ${result.title}`}
         onClick={() =>
-          void run(() => removeKeyResult(taskId, result.id)).then(reload)
+          ask(t("tasks.confirm.item", { name: result.title }), () =>
+            run(() => removeKeyResult(taskId, result.id)).then(reload),
+          )
         }
       >
         <X size={13} aria-hidden="true" />
@@ -70,6 +76,7 @@ function Row({
 export function KeyResults({ taskId }: { taskId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [results, setResults] = useState<TaskKeyResult[]>([]);
   const [draft, setDraft] = useState(EMPTY);
   const load = useCallback(async () => {
@@ -105,24 +112,26 @@ export function KeyResults({ taskId }: { taskId: string }) {
         onSubmit={(event) => {
           event.preventDefault();
           const start = Number(draft.start);
-          void run(() =>
-            addKeyResult(taskId, {
-              title: draft.title,
-              start,
-              target: Number(draft.target),
-              current: start,
+          void once(() =>
+            run(() =>
+              addKeyResult(taskId, {
+                title: draft.title,
+                start,
+                target: Number(draft.target),
+                current: start,
+              }),
+            ).then((ok) => {
+              if (!ok) return;
+              setDraft(EMPTY);
+              void load();
             }),
-          ).then((ok) => {
-            if (!ok) return;
-            setDraft(EMPTY);
-            void load();
-          });
+          );
         }}
       >
         {field("title", "text")}
         {field("start", "number")}
         {field("target", "number")}
-        <Button type="submit" variant="outline" size="sm">
+        <Button type="submit" variant="outline" size="sm" disabled={busy}>
           {t("tasks.okr.add")}
         </Button>
       </form>

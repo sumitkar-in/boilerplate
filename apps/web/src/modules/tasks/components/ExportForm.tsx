@@ -1,3 +1,4 @@
+import { useBusy } from "../hooks/useBusy";
 import {
   TASK_EXPORT_FORMATS,
   TASK_REPEAT_FREQUENCIES,
@@ -20,6 +21,7 @@ export function ExportForm({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [projectId, setProjectId] = useState("");
   const [format, setFormat] = useState<TaskExportFormat>("csv");
   const [frequency, setFrequency] = useState<TaskRepeatFrequency>("weekly");
@@ -29,13 +31,15 @@ export function ExportForm({
       className="flex flex-wrap items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        void run(() =>
-          createExportSchedule({
-            projectId: projectId || undefined,
-            format,
-            frequency,
-          }),
-        ).then((ok) => ok && onAdded());
+        void once(() =>
+          run(() =>
+            createExportSchedule({
+              projectId: projectId || undefined,
+              format,
+              frequency,
+            }),
+          ).then((ok) => ok && onAdded()),
+        );
       }}
     >
       <Select
@@ -67,7 +71,7 @@ export function ExportForm({
           setFrequency(event.target.value as TaskRepeatFrequency)
         }
       />
-      <Button type="submit" size="sm">
+      <Button type="submit" size="sm" disabled={busy}>
         {t("tasks.exports.add")}
       </Button>
     </form>

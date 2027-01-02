@@ -39,10 +39,26 @@ const EMPTY: Filters = {
 
 const SEARCH_DELAY_MS = 250;
 
+/** Filters whose choices belong to one project. */
+const OF_PROJECT = {
+  status: "",
+  sectionId: "",
+  componentId: "",
+  categoryId: "",
+  milestoneId: "",
+  releaseId: "",
+} as const;
+
 /** Filter state, and the matching server query parameters. */
-export function useFilters() {
+export function useFilters(projectId: string | undefined) {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [search, setSearch] = useState("");
+  const [of, setOf] = useState(projectId);
+  if (of !== projectId) {
+    setOf(projectId);
+    // Another project has other statuses and groups, so these would match nothing there.
+    if (of) setFilters((current) => ({ ...current, ...OF_PROJECT }));
+  }
 
   useEffect(() => {
     const timer = setTimeout(

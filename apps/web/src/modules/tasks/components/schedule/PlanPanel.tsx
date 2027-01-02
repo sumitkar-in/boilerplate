@@ -1,3 +1,5 @@
+import { useBusy } from "../../hooks/useBusy";
+import { useConfirm } from "../../hooks/useConfirm";
 import {
   TASK_BASELINE_LIMITS,
   type TaskBaseline,
@@ -10,22 +12,33 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { deleteBaseline, getPlan, listBaselines, saveBaseline } from "../../api";
 import { useAction } from "../../hooks/useAction";
+import { useLatest } from "../../hooks/useLatest";
 import { SlipTable } from "./SlipTable";
 
 /** The critical path of a project, and how its dates have moved since a baseline. */
 export function PlanPanel({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const latest = useLatest();
+  const { busy, once } = useBusy();
+  const { ask, dialog } = useConfirm();
   const [plan, setPlan] = useState<TaskPlan | null>(null);
   const [baselines, setBaselines] = useState<TaskBaseline[]>([]);
   const [chosen, setChosen] = useState("");
   const [name, setName] = useState("");
   const load = useCallback(async () => {
-    await run(async () => {
-      setBaselines(await listBaselines(projectId));
-      setPlan(await getPlan(projectId, chosen || undefined));
-    });
-  }, [projectId, chosen, run]);
+    await latest(
+      () =>
+        Promise.all([
+          listBaselines(projectId),
+          getPlan(projectId, chosen || undefined),
+        ]),
+      ([kept, next]) => {
+        setBaselines(kept);
+        setPlan(next);
+      },
+    );
+  }, [projectId, chosen, latest]);
   useEffect(() => {
     void Promise.resolve().then(load);
   }, [load]);
@@ -33,6 +46,7 @@ export function PlanPanel({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex flex-col gap-2">
+      {dialog}
       <h2>{t("tasks.plan.critical", { count: plan.length })}</h2>
       {plan.cycle && <p role="alert">{t("tasks.plan.cycle")}</p>}
       {plan.truncated && <p role="alert">{t("tasks.schedule.truncated")}</p>}
@@ -53,11 +67,13 @@ export function PlanPanel({ projectId }: { projectId: string }) {
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          void run(() => saveBaseline(projectId, name)).then((ok) => {
-            if (!ok) return;
-            setName("");
-            void load();
-          });
+          void once(() =>
+            run(() => saveBaseline(projectId, name)).then((ok) => {
+              if (!ok) return;
+              setName("");
+              void load();
+            }),
+          );
         }}
       >
         <Select
@@ -76,8 +92,13 @@ export function PlanPanel({ projectId }: { projectId: string }) {
             size="sm"
             aria-label={t("tasks.delete")}
             onClick={() =>
-              void run(() => deleteBaseline(projectId, chosen)).then(
-                (ok) => ok && setChosen(""),
+              ask(
+                t("tasks.confirm.item", {
+                  name: baselines.find((b) => b.id === chosen)?.name,
+                }),
+                async () =>
+                  (await run(() => deleteBaseline(projectId, chosen))) &&
+                  setChosen(""),
               )
             }
           >
@@ -90,7 +111,7 @@ export function PlanPanel({ projectId }: { projectId: string }) {
           maxLength={TASK_BASELINE_LIMITS.name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={!name.trim()}>
+        <Button type="submit" variant="outline" disabled={busy || !name.trim()}>
           {t("tasks.plan.save")}
         </Button>
       </form>

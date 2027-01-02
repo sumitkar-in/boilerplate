@@ -1,3 +1,5 @@
+import { useBusy } from "../../hooks/useBusy";
+import { useConfirm } from "../../hooks/useConfirm";
 import { Button } from "@boilerplate/ui-common";
 import { History, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -37,6 +39,8 @@ const toInput = (rule: TaskRule): TaskRuleInput => ({
 export function RulesEditor({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { once } = useBusy();
+  const { ask, dialog } = useConfirm();
   const { statuses } = useStatuses(projectId);
   const [rows, setRows] = useState<TaskRule[]>([]);
   const [editing, setEditing] = useState<TaskRule | "new" | null>(null);
@@ -60,6 +64,7 @@ export function RulesEditor({ projectId }: { projectId: string }) {
   return (
     <section aria-label={t("tasks.rules.title")} className="flex flex-col gap-2">
       <h3>{t("tasks.rules.title")}</h3>
+      {dialog}
       {rows.map((row) => (
         <div key={row.id} className="flex flex-col gap-1 text-sm">
           <div className="flex items-center gap-2">
@@ -82,7 +87,14 @@ export function RulesEditor({ projectId }: { projectId: string }) {
               [
                 ["history", History, () => show(row.id)],
                 ["edit", Pencil, () => setEditing(row)],
-                ["remove", Trash2, () => void act(() => removeRule(row.id))],
+                [
+                  "remove",
+                  Trash2,
+                  () =>
+                    ask(t("tasks.confirm.item", { name: row.name }), () =>
+                      act(() => removeRule(row.id)),
+                    ),
+                ],
               ] as const
             ).map(([name, Icon, onClick]) => (
               <Button
@@ -106,11 +118,13 @@ export function RulesEditor({ projectId }: { projectId: string }) {
           statuses={statuses}
           onCancel={() => setEditing(null)}
           onSave={(input) =>
-            void act(() =>
-              saveRule(
-                projectId,
-                editing === "new" ? undefined : editing.id,
-                input,
+            void once(() =>
+              act(() =>
+                saveRule(
+                  projectId,
+                  editing === "new" ? undefined : editing.id,
+                  input,
+                ),
               ),
             )
           }

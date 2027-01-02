@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { TASK_REPEAT_FREQUENCIES } from "@boilerplate/contracts";
 import { Button, Input, Select } from "@boilerplate/ui-common";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { useAction } from "../../hooks/useAction";
 export function ReuseTask({ taskId }: { taskId: string }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [name, setName] = useState("");
   const [frequency, setFrequency] = useState("weekly");
   const [every, setEvery] = useState("1");
@@ -27,12 +29,14 @@ export function ReuseTask({ taskId }: { taskId: string }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={!name.trim()}
+          disabled={busy || !name.trim()}
           onClick={() =>
-            void run(async () => {
-              await saveTaskTemplate(taskId, name.trim());
-              setName("");
-            }, t("tasks.saved"))
+            void once(() =>
+              run(async () => {
+                await saveTaskTemplate(taskId, name.trim());
+                setName("");
+              }, t("tasks.saved")),
+            )
           }
         >
           {t("tasks.reuse.saveTemplate")}
@@ -64,16 +68,18 @@ export function ReuseTask({ taskId }: { taskId: string }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={!startOn || Number(every) < 1}
+          disabled={busy || !startOn || Number(every) < 1}
           onClick={() =>
-            void run(async () => {
-              await createRecurrence(taskId, {
-                frequency,
-                every: Number(every),
-                startOn,
-              });
-              setStartOn("");
-            }, t("tasks.saved"))
+            void once(() =>
+              run(async () => {
+                await createRecurrence(taskId, {
+                  frequency,
+                  every: Number(every),
+                  startOn,
+                });
+                setStartOn("");
+              }, t("tasks.saved")),
+            )
           }
         >
           {t("tasks.reuse.repeat")}

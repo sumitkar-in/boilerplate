@@ -1,3 +1,4 @@
+import { useBusy } from "../../hooks/useBusy";
 import { TASK_SPRINT_STATUSES } from "@boilerplate/contracts";
 import { Button, Input, Select, Textarea } from "@boilerplate/ui-common";
 import { useState } from "react";
@@ -18,6 +19,7 @@ export function SprintForm({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [draft, setDraft] = useState({
     name: sprint?.name ?? "",
     goal: sprint?.goal ?? "",
@@ -56,7 +58,10 @@ export function SprintForm({
       <Select
         label={t("tasks.fields.status")}
         value={draft.status}
-        options={TASK_SPRINT_STATUSES.map((value) => ({
+        options={TASK_SPRINT_STATUSES.filter(
+          // Closing has its own dialog, which asks where unfinished tasks go.
+          (value) => value !== "closed" || sprint?.status === "closed",
+        ).map((value) => ({
           value,
           label: t(`tasks.sprint.status.${value}`),
         }))}
@@ -78,8 +83,8 @@ export function SprintForm({
       />
       <Button
         variant="primary"
-        disabled={!draft.name.trim()}
-        onClick={() => void save()}
+        disabled={busy || !draft.name.trim()}
+        onClick={() => void once(() => save())}
       >
         {t("tasks.save")}
       </Button>

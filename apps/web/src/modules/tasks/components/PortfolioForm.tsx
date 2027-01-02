@@ -1,3 +1,4 @@
+import { useBusy } from "../hooks/useBusy";
 import {
   TASK_PORTFOLIO_LIMITS,
   type TaskPortfolio,
@@ -21,6 +22,7 @@ export function PortfolioForm({
 }) {
   const { t } = useTranslation();
   const run = useAction();
+  const { busy, once } = useBusy();
   const [name, setName] = useState(portfolio?.name ?? "");
   const [description, setDescription] = useState(portfolio?.description ?? "");
   const [chosen, setChosen] = useState(
@@ -38,13 +40,15 @@ export function PortfolioForm({
         className="flex flex-col gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          void run(() =>
-            savePortfolio(portfolio?.id ?? null, {
-              name,
-              description,
-              projectIds: [...chosen],
-            }),
-          ).then((ok) => ok && onSaved());
+          void once(() =>
+            run(() =>
+              savePortfolio(portfolio?.id ?? null, {
+                name,
+                description,
+                projectIds: [...chosen],
+              }),
+            ).then((ok) => ok && onSaved()),
+          );
         }}
       >
         <Input
@@ -73,7 +77,7 @@ export function PortfolioForm({
             </label>
           ))}
         </fieldset>
-        <Button type="submit" variant="primary" disabled={!name.trim()}>
+        <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
           {t("tasks.portfolio.save")}
         </Button>
       </form>

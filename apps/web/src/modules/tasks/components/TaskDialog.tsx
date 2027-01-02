@@ -18,6 +18,7 @@ import {
 } from "../api";
 import { useAction } from "../hooks/useAction";
 import { CustomFieldInput } from "./CustomFieldInput";
+import { toLabels } from "./format";
 import { TaskFields } from "./TaskFields";
 import { TaskHintsPanel } from "./TaskHintsPanel";
 
@@ -79,6 +80,7 @@ export function TaskDialog(props: {
         projectId={props.projectId}
         title={draft.title ?? ""}
         people={people}
+        assigneeIds={draft.assigneeIds ?? []}
         onUse={change}
       />
       <Textarea
@@ -111,14 +113,7 @@ export function TaskDialog(props: {
       </div>
       <Input
         label={t("tasks.fields.labels")}
-        onChange={(event) =>
-          change({
-            labels: event.target.value
-              .split(",")
-              .map((l) => l.trim())
-              .filter(Boolean),
-          })
-        }
+        onChange={(event) => change({ labels: toLabels(event.target.value) })}
       />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <MultiSelectList
